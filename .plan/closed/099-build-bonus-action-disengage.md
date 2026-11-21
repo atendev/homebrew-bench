@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Bonus-action Disengage](../closed/090-bonus-action-disengage.md): the `disengage` effect and its import, the live-mode command and log line, policy v4 Disengage before a step-out, the findings fix, the ADR amendments, and the regenerated curve.
+Build the decision in [Bonus-action Disengage](090-bonus-action-disengage.md): the `disengage` effect and its import, the live-mode command and log line, policy v4 Disengage before a step-out, the findings fix, the ADR amendments, and the regenerated curve.
 
 ## Notes
 

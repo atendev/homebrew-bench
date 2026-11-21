@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Plan-failure warnings split per level](../closed/096-plan-failure-warnings-split-per-level.md): role keys for party members, combatant ids in the error text replaced with labels, the level list on merged rows, and the CHANGELOG line.
+Build the decision in [Plan-failure warnings split per level](096-plan-failure-warnings-split-per-level.md): role keys for party members, combatant ids in the error text replaced with labels, the level list on merged rows, and the CHANGELOG line.
 
 ## Notes
 

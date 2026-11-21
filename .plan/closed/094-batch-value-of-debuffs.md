@@ -14,7 +14,7 @@ Once modifiers land on their target, a homebrew "the target has Disadvantage on 
 
 ## Notes
 
-- Source: [Haste extra action and ally-targeted buffs](../closed/055-haste-extra-action-and-ally-targeted-buffs.md).
+- Source: [Haste extra action and ally-targeted buffs](055-haste-extra-action-and-ally-targeted-buffs.md).
 - Related: [093](093-dice-valued-roll-bonuses.md) for Bane-style dice, and [097](../tickets/097-batch-value-of-a-target-teleport.md), which may share the same policy bump.
 - A policy change regenerates the baseline curve once. Decide whether 094 and 097 ship in one version after v4. Answered in Resolution item 7: no shared bump.
 - Skills: `grilling`, `domain-modeling`. If the answer is code, the build is a follow-up `task` ticket.

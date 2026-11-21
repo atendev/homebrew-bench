@@ -14,7 +14,7 @@ Bless, Bane and a homebrew "allies add 1d4 to attack rolls" aura need a modifier
 
 ## Notes
 
-- Source: [Haste extra action and ally-targeted buffs](../closed/055-haste-extra-action-and-ally-targeted-buffs.md).
+- Source: [Haste extra action and ally-targeted buffs](055-haste-extra-action-and-ally-targeted-buffs.md).
 - The standard party casts neither Bless nor Bane, so this matters only for homebrew monsters and agent-run live fights.
 - Overlaps with [094](094-batch-value-of-debuffs.md): Bane is a debuff die. Settle the dice representation here first, or resolve both in one session.
 - Check the replay impact: a new `ModifierChange` shape touches saved state and the log.

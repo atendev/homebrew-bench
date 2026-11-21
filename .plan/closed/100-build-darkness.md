@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Darkness and Darkvision](../closed/091-darkness-and-darkvision.md): the `darkness` lighting value, the darkness reason in the sight rule, the `dim_light` key met by darkness, the report's Lighting row and uneven-sight hint, and the docs.
+Build the decision in [Darkness and Darkvision](091-darkness-and-darkvision.md): the `darkness` lighting value, the darkness reason in the sight rule, the `dim_light` key met by darkness, the report's Lighting row and uneven-sight hint, and the docs.
 
 ## Notes
 

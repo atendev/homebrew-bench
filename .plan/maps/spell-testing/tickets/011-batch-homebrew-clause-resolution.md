@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the batch side of [Homebrew spell intake rules](../closed/002-homebrew-spell-intake-rules.md) ([ADR 0021](../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md)): `bench batch --spell <file>` loads homebrew entries, refuses until every clause is resolved, and fingerprints each entry in the report.
+Build the batch side of [Homebrew spell intake rules](002-homebrew-spell-intake-rules.md) ([ADR 0021](../../../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md)): `bench batch --spell <file>` loads homebrew entries, refuses until every clause is resolved, and fingerprints each entry in the report.
 
 ## Notes
 

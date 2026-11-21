@@ -32,20 +32,20 @@ Thirteen build tickets and one grilling ticket, numbered 005 to 018 and appended
 
 Slices and blocking edges:
 
-- [Spell entry fields](../tickets/005-spell-entry-fields.md): `casting_time`, declared agent clauses, homebrew fields, schema export. Unblocked.
-- [Spell book](../tickets/006-spell-book.md): homebrew entries in encounter state, looked up before the SRD at the three `catalog()` call sites; load refusals; `--spell` on `bench schema validate`. Blocked by 005.
-- [Live start with homebrew spells](../tickets/007-live-start-with-homebrew-spells.md): `bench start --spell` and the start-time checks. Blocked by 006.
+- [Spell entry fields](../../../tickets/005-spell-entry-fields.md): `casting_time`, declared agent clauses, homebrew fields, schema export. Unblocked.
+- [Spell book](../../../tickets/006-spell-book.md): homebrew entries in encounter state, looked up before the SRD at the three `catalog()` call sites; load refusals; `--spell` on `bench schema validate`. Blocked by 005.
+- [Live start with homebrew spells](../../../tickets/007-live-start-with-homebrew-spells.md): `bench start --spell` and the start-time checks. Blocked by 006.
 - [Live cast log for homebrew clauses](008-live-cast-log-for-homebrew-clauses.md): clause events after the window. Blocked by 007.
-- [Cast card](../tickets/009-cast-card.md): `bench spell`. Blocked by 006.
-- [Skill: homebrew spell intake and live casting](../tickets/010-skill-homebrew-spell-intake-and-live-casting.md). Blocked by 007, 008, 009.
-- [Batch homebrew clause resolution](../tickets/011-batch-homebrew-clause-resolution.md): `bench batch --spell`, clause assumptions, entry fingerprints. Blocked by 006.
-- [Control party and spell panel](../tickets/012-control-party-and-spell-panel.md). Unblocked.
-- [Spell lift runner](../tickets/013-spell-lift-runner.md): swap, rows, `bench batch --test-spell`. Blocked by 006, 011 (the batch `--spell` flag), 012.
-- [Model more SRD cantrips](../tickets/014-model-more-srd-cantrips.md): only three are modeled, so every cantrip row would be thin. Blocked by 005.
-- [Rounds per round for spell durations](../tickets/015-rounds-per-round-for-spell-durations.md): grilling. Unblocked.
-- [Spell baseline](../tickets/016-spell-baseline.md): `bench baseline generate --spells` and `check --spells`. Blocked by 013, 014, 015.
-- [Spell lift report](../tickets/017-spell-lift-report.md). Blocked by 011, 016.
-- [Skill: batch spell testing](../tickets/018-skill-batch-spell-testing.md). Blocked by 010, 017.
+- [Cast card](../../../tickets/009-cast-card.md): `bench spell`. Blocked by 006.
+- [Skill: homebrew spell intake and live casting](../../../tickets/010-skill-homebrew-spell-intake-and-live-casting.md). Blocked by 007, 008, 009.
+- [Batch homebrew clause resolution](../../../tickets/011-batch-homebrew-clause-resolution.md): `bench batch --spell`, clause assumptions, entry fingerprints. Blocked by 006.
+- [Control party and spell panel](../../../tickets/012-control-party-and-spell-panel.md). Unblocked.
+- [Spell lift runner](../../../tickets/013-spell-lift-runner.md): swap, rows, `bench batch --test-spell`. Blocked by 006, 011 (the batch `--spell` flag), 012.
+- [Model more SRD cantrips](../../../tickets/014-model-more-srd-cantrips.md): only three are modeled, so every cantrip row would be thin. Blocked by 005.
+- [Rounds per round for spell durations](../../../tickets/015-rounds-per-round-for-spell-durations.md): grilling. Unblocked.
+- [Spell baseline](../../../tickets/016-spell-baseline.md): `bench baseline generate --spells` and `check --spells`. Blocked by 013, 014, 015.
+- [Spell lift report](017-spell-lift-report.md). Blocked by 011, 016.
+- [Skill: batch spell testing](018-skill-batch-spell-testing.md). Blocked by 010, 017.
 
 Choices and reasons:
 
@@ -54,4 +54,4 @@ Choices and reasons:
 - Lift runs through `bench batch --test-spell` and the SRD table through `bench baseline --spells`, so they reuse batch's seeds, assumptions, replay and staleness code. Plain `bench baseline check` keeps reporting the monster curve only.
 - Fight count and interval method are left to the Spell lift runner, recorded in ADR 0020. Paired seeds are fixed.
 - Fog: Rounds per round becomes a grilling ticket that blocks the spell baseline. It moves Shield and Haste lift, and deciding it after the baseline is committed forces a regenerate. The other five stay in Not yet specified. Each already has a defined reading (documentary caps, "not measured", SRD clauses read from `effects.json`) and none changes the committed numbers. Counter pricing and SRD agent clauses on cast are the next candidates if the baseline review shows they matter.
-- Engine tickets name `tdd`, `codebase-design`, `domain-modeling`, `code-review`. Skill tickets name `writing-for-agents`, `domain-modeling`, `code-review`. The cantrip data ticket names `tdd`, `code-review`. Build tickets are `task`/AFK in the format of the archived map's [Build durations longer than a round](113-build-durations-longer-than-a-round.md).
+- Engine tickets name `tdd`, `codebase-design`, `domain-modeling`, `code-review`. Skill tickets name `writing-for-agents`, `domain-modeling`, `code-review`. The cantrip data ticket names `tdd`, `code-review`. Build tickets are `task`/AFK in the format of the archived map's [Build durations longer than a round](../../../closed/113-build-durations-longer-than-a-round.md).

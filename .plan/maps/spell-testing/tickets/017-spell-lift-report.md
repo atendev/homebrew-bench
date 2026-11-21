@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the batch report for a tested spell from [Spell value metric](../closed/001-spell-value-metric.md) ([ADR 0020](../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md)): placement among same-level SRD spells, row by row.
+Build the batch report for a tested spell from [Spell value metric](001-spell-value-metric.md) ([ADR 0020](../../../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md)): placement among same-level SRD spells, row by row.
 
 ## Notes
 
@@ -20,7 +20,7 @@ Build the batch report for a tested spell from [Spell value metric](../closed/00
 - "Reads like level N" appears only when the spell falls outside its own level's SRD range.
 - Damage or healing per cast is shown ungraded.
 - The report says batch measures the spell as a party tool only, and that monster testing and live mode cover the other side.
-- Stale spell baseline flagged. Homebrew entry fingerprints and clause resolutions shown, as from [Batch homebrew clause resolution](011-batch-homebrew-clause-resolution.md).
+- Stale spell baseline flagged. Homebrew entry fingerprints and clause resolutions shown, as from [Batch homebrew clause resolution](../../../tickets/011-batch-homebrew-clause-resolution.md).
 - Both the JSON envelope and the text report.
 
 ## Resolution

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build what [Upcast spell scaling](../closed/050-upcast-spell-scaling.md) decided: a cast resolves at its cast level, the effects file's scaling rules apply once per level above the spell's own level, unmodelable upcast text is kept as an `upcast_clause`, and live mode can pick a slot with `bench action --slot`.
+Build what [Upcast spell scaling](050-upcast-spell-scaling.md) decided: a cast resolves at its cast level, the effects file's scaling rules apply once per level above the spell's own level, unmodelable upcast text is kept as an `upcast_clause`, and live mode can pick a slot with `bench action --slot`.
 
 ## Notes
 

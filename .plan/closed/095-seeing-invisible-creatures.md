@@ -14,7 +14,7 @@ See Invisibility and homebrew "sees invisible creatures" traits have no effect i
 
 ## Notes
 
-- Source: [Align attack-roll condition sources](../closed/067-align-attack-roll-condition-sources-with-2024-rules.md).
+- Source: [Align attack-roll condition sources](067-align-attack-roll-condition-sources-with-2024-rules.md).
 - Related: [091](091-darkness-and-darkvision.md) shares the sight rule in ADR 0017. Read both before building either.
 - Check `data/party/standard-spells.json` for whether See Invisibility is on the list.
 - Skills: `grilling`, `domain-modeling`. If the answer is code, the build is a follow-up `task` ticket.

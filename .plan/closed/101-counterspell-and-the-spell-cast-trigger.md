@@ -14,7 +14,7 @@ How do the engine and the batch policy model Counterspell through a spell-cast r
 
 ## Notes
 
-- Source: [Reaction triggers beyond leaving reach and attack rolls](../closed/092-reaction-triggers-beyond-reach-and-attack-rolls.md). It passed that ticket's test: Protective Magic on the Mage (CR 6), Archmage (CR 12) and Lich (CR 21) can cancel a party Fireball or heal, so batch numbers move.
+- Source: [Reaction triggers beyond leaving reach and attack rolls](092-reaction-triggers-beyond-reach-and-attack-rolls.md). It passed that ticket's test: Protective Magic on the Mage (CR 6), Archmage (CR 12) and Lich (CR 21) can cancel a party Fireball or heal, so batch numbers move.
 - Today the Counterspell effects file is all agent clauses: interrupt a spell cast within 60 feet; the caster makes a Constitution save; on a failure the spell dissipates and the slot isn't expended.
 - Read "within 60 feet" as any combatant (ADR 0017, ticket 092), and "a creature you can see" through the sight rule. Sight-gated targeting is still fog, so decide whether this trigger reads it.
 - The window would hold the cast command, as ADR 0018 does for hits. A window also opens when a counter is cast, so decide whether a Counterspell can itself be countered.
@@ -34,4 +34,4 @@ Resolved on 2026-11-08 in an auto-mode grilling run by `wayfinder-runner`: a sub
 - **Protective Magic.** It splits into a Shield entry and a Counterspell entry sharing a `group` key added to `per_day` usage.
 - **Party and gate.** The party caster gets no Counterspell. A new `settings.spell_cast_windows` gate keeps old saves unchanged, with engine and policy version bumps.
 
-Build tickets: [Build the spell-cast window and counter_spell effect](../closed/110-build-the-spell-cast-window-and-counter-spell-effect.md) and [Build batch Counterspell and the Protective Magic split](111-build-batch-counterspell-and-the-protective-magic-split.md).
+Build tickets: [Build the spell-cast window and counter_spell effect](110-build-the-spell-cast-window-and-counter-spell-effect.md) and [Build batch Counterspell and the Protective Magic split](111-build-batch-counterspell-and-the-protective-magic-split.md).

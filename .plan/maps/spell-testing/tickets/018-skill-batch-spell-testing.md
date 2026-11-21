@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Write the agent steps for testing a homebrew spell in batch ([ADR 0020](../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md), [ADR 0021](../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md)) into the `homebrew-bench` skill.
+Write the agent steps for testing a homebrew spell in batch ([ADR 0020](../../../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md), [ADR 0021](../../../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md)) into the `homebrew-bench` skill.
 
 ## Notes
 

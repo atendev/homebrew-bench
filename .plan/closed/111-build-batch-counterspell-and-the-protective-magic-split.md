@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the policy and data half of [Counterspell and the spell-cast trigger](../closed/101-counterspell-and-the-spell-cast-trigger.md): the batch counter rule, the `group` key on `per_day` usage, the Protective Magic split, the fixture re-import, and the regenerated baseline.
+Build the policy and data half of [Counterspell and the spell-cast trigger](101-counterspell-and-the-spell-cast-trigger.md): the batch counter rule, the `group` key on `per_day` usage, the Protective Magic split, the fixture re-import, and the regenerated baseline.
 
 ## Notes
 

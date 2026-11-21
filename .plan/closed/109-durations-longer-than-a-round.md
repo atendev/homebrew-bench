@@ -14,7 +14,7 @@ claimed: false
 
 ## Notes
 
-- Source: [Build See Invisible](../closed/105-build-see-invisible.md), which stored See Invisibility as `permanent` to avoid this.
+- Source: [Build See Invisible](105-build-see-invisible.md), which stored See Invisibility as `permanent` to avoid this.
 - Current data that the answer changes: Charm Person's Charmed (`hours`) and Sunburst's Blinded (`minutes`) in `data/spells/effects.json`. Homebrew may carry any of these units.
 - `rounds` also loses 1 per creature's turn rather than per round. Decide whether it is part of this ticket. Four entries in `data/spells/effects.json` use `rounds`.
 - A change moves replay hashes for saves that hold such a duration, so it may need a recorded-version gate like `settings.reaction_windows`. Moving batch numbers needs a curve regeneration.

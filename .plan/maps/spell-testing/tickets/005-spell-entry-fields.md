@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the entry fields from [Homebrew spell intake rules](../closed/002-homebrew-spell-intake-rules.md) ([ADR 0021](../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md)): spell entries gain `casting_time`, declare their agent clauses, and accept the homebrew-only fields.
+Build the entry fields from [Homebrew spell intake rules](002-homebrew-spell-intake-rules.md) ([ADR 0021](../../../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md)): spell entries gain `casting_time`, declare their agent clauses, and accept the homebrew-only fields.
 
 ## Notes
 

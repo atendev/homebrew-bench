@@ -14,7 +14,7 @@ A pre-0.1.18 save can hold a down or incapacitated creature with a stale concent
 
 ## Notes
 
-- Source: [Override ends concentration for end state and concentration overrides](../closed/082-override-ends-concentration-for-end-state-and-concentration-overrides.md). The removal half was built in [Removal ends concentration](../closed/083-removal-ends-concentration.md).
+- Source: [Override ends concentration for end state and concentration overrides](082-override-ends-concentration-for-end-state-and-concentration-overrides.md). The removal half was built in [Removal ends concentration](083-removal-ends-concentration.md).
 - Replay starts from the saved initial state, so a sweep on load could change what old recorded encounters replay to. Check whether any committed save or fixture holds a stale concentration.
 - Skills: `grilling`, `domain-modeling`. If the answer is code, the build is a follow-up `task` ticket.
 

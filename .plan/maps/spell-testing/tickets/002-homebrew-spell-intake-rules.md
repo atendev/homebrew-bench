@@ -22,13 +22,13 @@ Decide:
 ## Notes
 
 - Grill with `grilling` and `domain-modeling`.
-- Read [ADR 0005](../../docs/adr/0005-closed-effect-vocabulary-with-agent-clauses.md): homebrew abilities never get a default, and batch refuses until each has a resolution. Keep that rule.
-- Read [ADR 0014](../../docs/adr/0014-spell-effects-file-authorship.md). It rejected LLM-authored entries for SRD spells because of churn. Decide how homebrew entries differ.
+- Read [ADR 0005](../../../../docs/adr/0005-closed-effect-vocabulary-with-agent-clauses.md): homebrew abilities never get a default, and batch refuses until each has a resolution. Keep that rule.
+- Read [ADR 0014](../../../../docs/adr/0014-spell-effects-file-authorship.md). It rejected LLM-authored entries for SRD spells because of churn. Decide how homebrew entries differ.
 - Settled earlier: intake is included, with human review before any run.
 
 ## Resolution
 
-Recorded in [ADR 0021](../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md). The glossary gains **Spell entry** and **Intake flag**, and **Homebrew** now covers spells.
+Recorded in [ADR 0021](../../../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md). The glossary gains **Spell entry** and **Intake flag**, and **Homebrew** now covers spells.
 
 - **Relation to `effects.json`.** A homebrew entry lives in its own file, `./.bench/spells/<id>.json` by convention, with the effects-file entry schema plus `source: "homebrew"` and `pasted_source`. `effects.json` stays SRD-only and embedded. `bench` reads the file from a repeatable `--spell <file>` flag on every command that can cast, and a live encounter copies the entry into its state. A homebrew id equal to an SRD id is refused, and two loaded files with one id are an error.
 - **What the agent fills.** All of it: level, `casting_time`, concentration, effects, scaling, upcast clause, agent clauses. ADR 0014's reason for rejecting agent-written entries was churn against upstream SRD text, and homebrew has no upstream. The agent never invents what the text doesn't say: an inferred value gets an intake flag. The entry uses the caster's DC and attack bonus. A fixed number in the text is flagged and left out, or kept as an agent clause if the user wants it. The user supplies only two things: confirmation of an inferred level, and any fixed number they choose to keep.

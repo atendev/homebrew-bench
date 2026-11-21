@@ -14,7 +14,7 @@ Should the engine model Haste's extra action and let a timed modifier land on an
 
 ## Notes
 
-Raised by [Batch policy scores buffs, forced movement and teleports](../closed/045-batch-policy-scores-buffs-forced-movement-and-teleports.md), which scores buffs as self-only. A change would amend ADR 0005 and the effect vocabulary, and would raise Haste's value in the batch policy. Consult `grilling` and `domain-modeling`.
+Raised by [Batch policy scores buffs, forced movement and teleports](045-batch-policy-scores-buffs-forced-movement-and-teleports.md), which scores buffs as self-only. A change would amend ADR 0005 and the effect vocabulary, and would raise Haste's value in the batch policy. Consult `grilling` and `domain-modeling`.
 
 ## Resolution
 

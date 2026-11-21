@@ -14,7 +14,7 @@ An encounter-wide `darkness` lighting value, read against each creature's Darkvi
 
 ## Notes
 
-- Source: [Encounter lighting setting](../closed/049-encounter-lighting-setting.md).
+- Source: [Encounter lighting setting](049-encounter-lighting-setting.md).
 - ADR 0017 treats every sense as reaching every band, so sense range does not count. Position-dependent vision stays out of scope.
 - The standard party has no Darkvision and carries no light. Decide whether it gets a light source by default or the setting is simply a lighting value the agent sets.
 - Skills: `grilling`, `domain-modeling`. If the answer is code, the build is a follow-up `task` ticket and may need a new ADR.

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build decisions 1 to 5 of [Haste extra action and ally-targeted buffs](../closed/055-haste-extra-action-and-ally-targeted-buffs.md): a timed modifier lands on a bearer apart from its source, the same spell doesn't stack on one bearer, a modifier can end on damage, and Speed modifiers are read. The batch policy's bearer choice (decision 6) is built by ticket 056, not here.
+Build decisions 1 to 5 of [Haste extra action and ally-targeted buffs](055-haste-extra-action-and-ally-targeted-buffs.md): a timed modifier lands on a bearer apart from its source, the same spell doesn't stack on one bearer, a modifier can end on damage, and Speed modifiers are read. The batch policy's bearer choice (decision 6) is built by ticket 056, not here.
 
 ## Notes
 

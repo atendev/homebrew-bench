@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the refusal decided in [Adding a combatant by override](../closed/086-adding-a-combatant-by-override.md): an override whose result holds a combatant id the encounter did not have fails whole, with an error naming `bench add`.
+Build the refusal decided in [Adding a combatant by override](086-adding-a-combatant-by-override.md): an override whose result holds a combatant id the encounter did not have fails whole, with an error naming `bench add`.
 
 ## Notes
 

@@ -21,13 +21,13 @@ Decide:
 ## Notes
 
 - Grill with `grilling` and `domain-modeling`.
-- Read [ADR 0004](../../docs/adr/0004-whole-actions-with-pending-prompts.md) for pending prompts, and [ADR 0018](../../docs/adr/0018-reaction-windows-hold-the-triggering-command.md) and [ADR 0019](../../docs/adr/0019-counterspell-through-a-spell-cast-window.md) for counters.
+- Read [ADR 0004](../../../../docs/adr/0004-whole-actions-with-pending-prompts.md) for pending prompts, and [ADR 0018](../../../../docs/adr/0018-reaction-windows-hold-the-triggering-command.md) and [ADR 0019](../../../../docs/adr/0019-counterspell-through-a-spell-cast-window.md) for counters.
 - Blocked by 002 because a cast needs an entry to read.
 - Settled earlier: both sides can cast the spell.
 
 ## Resolution
 
-Recorded in [ADR 0022](../../docs/adr/0022-live-spell-casts-reuse-bench-action.md). The glossary gains **Cast card**.
+Recorded in [ADR 0022](../../../../docs/adr/0022-live-spell-casts-reuse-bench-action.md). The glossary gains **Cast card**.
 
 - **Party cast.** No new command and no new prompt. The PC's stat block gets an action with a `cast` effect naming the homebrew id, added by the agent and shown to the user. The user casts it with `bench action ... --slot N`. ADR 0004 keeps targets and slot on the command, and the agent asks in chat.
 - **What the user sees.** A new read-only `bench spell <id> [--caster <id>] [--slot N]` cast card: the entry resolved at that cast level, the caster's save DC, attack bonus and slots, every agent clause verbatim, and how many target ids the command takes.
