@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the source-anchored `rounds` duration decided in [Rounds per round for spell durations](../closed/015-rounds-per-round-for-spell-durations.md): with `settings.round_durations` on, a `rounds: N` modifier or condition ends when the creature that applied it starts its Nth turn after it landed.
+Build the source-anchored `rounds` duration decided in [Rounds per round for spell durations](015-rounds-per-round-for-spell-durations.md): with `settings.round_durations` on, a `rounds: N` modifier or condition ends when the creature that applied it starts its Nth turn after it landed.
 
 ## Notes
 
@@ -35,6 +35,6 @@ Built. With `settings.round_durations` on, a `rounds: N` modifier or condition l
 - **Version.** Engine 0.1.46, not 0.1.45, because 0.1.45 shipped with ticket 019.
 - **Policy.** Stays v5. Shield's +5 on later turns is still not scored.
 
-Council approved in round 1 (claude 8, gemini 10, gpt 9). Decisions are in [the decision report](../reports/020-decisions.md).
+Council approved in round 1 (claude 8, gemini 10, gpt 9). Decisions are in [the decision report](../../../reports/020-decisions.md).
 
 Timing: wall 44m, active 43m, user 0s, wait 8s, blocked 0s | implement 41m, audit 2m (1 round) | tools 70 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 156k | cost $2.35 sonnet-5-5 + $0.02 haiku-5-5

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the See Invisible capability decided in [Seeing Invisible creatures by spell or trait](../closed/095-seeing-invisible-creatures.md).
+Build the See Invisible capability decided in [Seeing Invisible creatures by spell or trait](095-seeing-invisible-creatures.md).
 
 ## Notes
 

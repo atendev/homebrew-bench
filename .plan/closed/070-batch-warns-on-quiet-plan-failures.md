@@ -14,7 +14,7 @@ Make `bench batch` report, in its summary warnings, every engine error a plan th
 
 ## Notes
 
-Found by the audit of [Build upcast spell scaling](../closed/059-build-upcast-spell-scaling.md). Heal's casts failed with `invalid dice expression 70` in every fight on master before 059, and nobody saw it, because the failure only reached sampled logs.
+Found by the audit of [Build upcast spell scaling](059-build-upcast-spell-scaling.md). Heal's casts failed with `invalid dice expression 70` in every fight on master before 059, and nobody saw it, because the failure only reached sampled logs.
 
 Engine and batch (`bench-core/src/batch.rs`, the plan loop around `plan failed again`):
 

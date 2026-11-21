@@ -1,6 +1,6 @@
 # Spell lift as the spell value metric
 
-The batch report compares a homebrew spell with the SRD spells of its level. Ticket 001 of the spell-testing map ([Spell value metric](../../.plan/closed/001-spell-value-metric.md)) chose what that comparison is measured in. The verdict is spell lift: how much the party's win rate and casualty rate change when the spell goes onto the caster role. It is not damage per cast.
+The batch report compares a homebrew spell with the SRD spells of its level. Ticket 001 of the spell-testing map ([Spell value metric](../../.plan/maps/spell-testing/tickets/001-spell-value-metric.md)) chose what that comparison is measured in. The verdict is spell lift: how much the party's win rate and casualty rate change when the spell goes onto the caster role. It is not damage per cast.
 
 ## Considered options
 

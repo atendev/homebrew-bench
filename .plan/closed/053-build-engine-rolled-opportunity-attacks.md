@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Engine-rolled opportunity attacks](../closed/044-engine-rolled-opportunity-attacks.md): a shared eligibility function used by the event and the resolver, an `opportunity` list on `StepRequest::Move`, and `bench move --opportunity <reactor>[:<attack-id>]...`.
+Build the decision in [Engine-rolled opportunity attacks](044-engine-rolled-opportunity-attacks.md): a shared eligibility function used by the event and the resolver, an `opportunity` list on `StepRequest::Move`, and `bench move --opportunity <reactor>[:<attack-id>]...`.
 
 ## Notes
 

@@ -21,12 +21,12 @@ The answer decides what the baseline is measured in, and whether upcast and cant
 ## Notes
 
 - Grill with `grilling` and `domain-modeling`.
-- Read the Upcast and Cast level entries in `CONTEXT.md`, and [ADR 0014](../../docs/adr/0014-spell-effects-file-authorship.md) for the scaling rules.
+- Read the Upcast and Cast level entries in `CONTEXT.md`, and [ADR 0014](../../../../docs/adr/0014-spell-effects-file-authorship.md) for the scaling rules.
 - Settled earlier: the comparison is against SRD spells of the same level, not monster CR.
 
 ## Resolution
 
-Spell lift carries the verdict. It is the change in the standard party's win rate and casualty rate when the caster role's spells of the tested level are swapped for the tested spell, against a control run with that level's spells removed. Expected damage or healing per cast is reported beside it, ungraded. Win rate is the only candidate that puts Fireball, Hold Person and Haste on one scale, and it reuses the monster baseline's engine, party and policy. Recorded in [ADR 0020](../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md). CONTEXT.md gains Spell lift, Spell panel and Spell baseline.
+Spell lift carries the verdict. It is the change in the standard party's win rate and casualty rate when the caster role's spells of the tested level are swapped for the tested spell, against a control run with that level's spells removed. Expected damage or healing per cast is reported beside it, ungraded. Win rate is the only candidate that puts Fireball, Hold Person and Haste on one scale, and it reuses the monster baseline's engine, party and policy. Recorded in [ADR 0020](../../../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md). CONTEXT.md gains Spell lift, Spell panel and Spell baseline.
 
 Upcast and cantrip scaling count. Each gets its own row, not one folded number:
 

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build decision 7 of [Haste extra action and ally-targeted buffs](../closed/055-haste-extra-action-and-ally-targeted-buffs.md): a modifier can grant its bearer an extra action each turn, limited to a list of uses, and a modifier can apply effects to its bearer when it ends. Haste uses both: one extra action for one attack or Disengage, and lethargy when the spell ends. The batch policy's use of the extra action is built by ticket 056 under v3, not here.
+Build decision 7 of [Haste extra action and ally-targeted buffs](055-haste-extra-action-and-ally-targeted-buffs.md): a modifier can grant its bearer an extra action each turn, limited to a list of uses, and a modifier can apply effects to its bearer when it ends. Haste uses both: one extra action for one attack or Disengage, and lethargy when the spell ends. The batch policy's use of the extra action is built by ticket 056 under v3, not here.
 
 ## Notes
 

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Leftover Engaged range after a teleport](../closed/108-leftover-engaged-range-after-a-teleport.md): a teleport writes Near into the `ranges` entries of every pair it frees, behind a recorded setting so saved encounters refold as recorded.
+Build the decision in [Leftover Engaged range after a teleport](108-leftover-engaged-range-after-a-teleport.md): a teleport writes Near into the `ranges` entries of every pair it frees, behind a recorded setting so saved encounters refold as recorded.
 
 ## Notes
 

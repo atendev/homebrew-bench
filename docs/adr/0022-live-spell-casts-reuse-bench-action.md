@@ -1,6 +1,6 @@
 # Live spell casts reuse `bench action`, with a cast card to read first
 
-Ticket 003 of the spell-testing map ([Live spell casting prompts](../../.plan/closed/003-live-spell-casting-prompts.md)) decided how a spell reaches the table in live mode for both sides. The answer adds one read-only command and a few start-time checks, and no new pending prompt.
+Ticket 003 of the spell-testing map ([Live spell casting prompts](../../.plan/maps/spell-testing/tickets/003-live-spell-casting-prompts.md)) decided how a spell reaches the table in live mode for both sides. The answer adds one read-only command and a few start-time checks, and no new pending prompt.
 
 ## Considered options
 

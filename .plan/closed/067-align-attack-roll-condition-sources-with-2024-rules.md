@@ -14,7 +14,7 @@ Which of the gaps between the engine's attack-roll Advantage and Disadvantage so
 
 ## Notes
 
-Found while building [Fix Advantage and Disadvantage cancellation](../closed/061-fix-advantage-disadvantage-cancellation.md). `disposition` in `bench-core/src/engine.rs` feeds `combined_disposition`, so a new source is one more entry in its list.
+Found while building [Fix Advantage and Disadvantage cancellation](061-fix-advantage-disadvantage-cancellation.md). `disposition` in `bench-core/src/engine.rs` feeds `combined_disposition`, so a new source is one more entry in its list.
 
 Clear-cut gaps (PHB Appendix C):
 

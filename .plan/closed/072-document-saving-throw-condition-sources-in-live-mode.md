@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Add the live-mode line that ticket [069](../closed/069-build-saving-throw-condition-sources.md) asked for. The builder's edit to `.agents/skills/homebrew-bench/references/live-mode.md` was held by the shell guard and not made.
+Add the live-mode line that ticket [069](069-build-saving-throw-condition-sources.md) asked for. The builder's edit to `.agents/skills/homebrew-bench/references/live-mode.md` was held by the shell guard and not made.
 
 ## Notes
 

@@ -18,7 +18,7 @@ Implement the deterministic, versioned batch tactics policy in `bench-core` and 
 
 Consult `implement`, `tdd`, `codebase-design`, and `domain-modeling`.
 
-Standing assumptions now exist in live mode (`bench override --standing`, see [PC initiative prompts, concentration save stream and standing assumptions](../closed/041-pc-initiative-prompts-and-concentration-stream.md)). Batch logs still need the standing-assumption header block from ADR 0006.
+Standing assumptions now exist in live mode (`bench override --standing`, see [PC initiative prompts, concentration save stream and standing assumptions](041-pc-initiative-prompts-and-concentration-stream.md)). Batch logs still need the standing-assumption header block from ADR 0006.
 
 Key decisions to implement:
 - **Deterministic batch tactics policy (`docs/adr/0012-deterministic-batch-tactics-policy.md`, closed ticket 016):**

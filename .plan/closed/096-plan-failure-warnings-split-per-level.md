@@ -14,7 +14,7 @@ Batch keys a plan failure on the combatant's name and the error text, so one fau
 
 ## Notes
 
-- Source: [Batch warns on quiet plan failures](../closed/070-batch-warns-on-quiet-plan-failures.md).
+- Source: [Batch warns on quiet plan failures](070-batch-warns-on-quiet-plan-failures.md).
 - Reproduce on the current engine first: run a batch with a deliberately faulty standard-party entry and count the warnings.
 - Check whether the report format needs a count per warning instead of a repeat.
 - Skills: `grilling`, `domain-modeling`. If the answer is code, the build is a follow-up `task` ticket.

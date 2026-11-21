@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the reaction windows decided in [Live reaction windows](../closed/047-live-reaction-windows.md). When an Opportunity Attack or a hit opens a window, live mode holds the triggering `bench move` or `bench action` on a `reaction` pending prompt, one prompt per reactor. `bench respond --take [<id>]` or `--decline` answers it, and the request runs again. The batch decider passes every window, so batch numbers stay the same.
+Build the reaction windows decided in [Live reaction windows](047-live-reaction-windows.md). When an Opportunity Attack or a hit opens a window, live mode holds the triggering `bench move` or `bench action` on a `reaction` pending prompt, one prompt per reactor. `bench respond --take [<id>]` or `--decline` answers it, and the request runs again. The batch decider passes every window, so batch numbers stay the same.
 
 ## Notes
 

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build what [Live legendary actions](../closed/048-live-legendary-actions.md) decided: a legendary window between the end of one turn and the start of the next, declared with `bench end-turn --legendary <holder>:<action-id>[=<target>,...]`, shared by live and batch.
+Build what [Live legendary actions](048-live-legendary-actions.md) decided: a legendary window between the end of one turn and the start of the next, declared with `bench end-turn --legendary <holder>:<action-id>[=<target>,...]`, shared by live and batch.
 
 ## Notes
 

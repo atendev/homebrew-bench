@@ -14,7 +14,7 @@ The importer keeps only later sentences of an attack's Hit clause as agent claus
 
 ## Notes
 
-Consult `implement`, `tdd` and `domain-modeling`. Raised by the ticket 037 audit; see [closed/037](../closed/037-conditional-and-later-clause-damage.md). The tail may start with "and" or ", and" once the damage phrases are removed, so decide how to trim it. Rerun `python3 -I scripts/import-srd-monsters.py` and `cargo test --all` afterward and report which fixtures gained clauses.
+Consult `implement`, `tdd` and `domain-modeling`. Raised by the ticket 037 audit; see [closed/037](037-conditional-and-later-clause-damage.md). The tail may start with "and" or ", and" once the damage phrases are removed, so decide how to trim it. Rerun `python3 -I scripts/import-srd-monsters.py` and `cargo test --all` afterward and report which fixtures gained clauses.
 
 ## Resolution
 

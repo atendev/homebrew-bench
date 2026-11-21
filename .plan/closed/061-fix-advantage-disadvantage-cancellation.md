@@ -14,7 +14,7 @@ Make attack rolls follow the PHB rule: a roll has at most one Advantage and one 
 
 ## Notes
 
-Found by the audit of [Encounter lighting setting](../closed/049-encounter-lighting-setting.md).
+Found by the audit of [Encounter lighting setting](049-encounter-lighting-setting.md).
 
 The fault: an Invisible, Poisoned attacker against a Paralyzed target reads Poisoned first (Disadvantage), then Paralyzed (straight), then Invisible (Advantage), and rolls with Advantage. By the rules it has both, so the roll is straight. `apply_modifier_target_disposition` chains the same way for timed modifiers.
 

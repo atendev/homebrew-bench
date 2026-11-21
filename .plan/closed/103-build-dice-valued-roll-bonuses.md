@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Dice-valued roll bonuses](../closed/093-dice-valued-roll-bonuses.md): the `add_dice` and `subtract_dice` modifier changes, the die on attack rolls and saves, its event note and player-dice prompt, the policy reading of a die and the new save-bonus score, Bless and Bane in the effects file, and the docs.
+Build the decision in [Dice-valued roll bonuses](093-dice-valued-roll-bonuses.md): the `add_dice` and `subtract_dice` modifier changes, the die on attack rolls and saves, its event note and player-dice prompt, the policy reading of a die and the new save-bonus score, Bless and Bane in the effects file, and the docs.
 
 ## Notes
 

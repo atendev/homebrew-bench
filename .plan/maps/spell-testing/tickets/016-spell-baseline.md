@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the committed spell baseline from [Spell value metric](../closed/001-spell-value-metric.md) ([ADR 0020](../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md)): SRD lift for every modeled spell at every row, under `data/baseline/`, with fingerprints and staleness.
+Build the committed spell baseline from [Spell value metric](001-spell-value-metric.md) ([ADR 0020](../../../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md)): SRD lift for every modeled spell at every row, under `data/baseline/`, with fingerprints and staleness.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Built. `bench baseline generate --spells` runs every modeled SRD spell through t
 - **Tests.** Calibration tests check that the table is current, covers every SRD spell and `plan_rows` row, and that Sleep regenerates to its committed rows. `cargo test` passes 641 tests.
 - **Left for ticket 017.** The lift report does not yet warn when the table is stale, since nothing reads the table until then.
 
-Council approved in round 1 (claude 8, gemini 10, gpt 9). Decisions are in [the decision report](../reports/016-decisions.md).
+Council approved in round 1 (claude 8, gemini 10, gpt 9). Decisions are in [the decision report](../../../reports/016-decisions.md).
 
 Timing: wall 45m, active 45m, user 0s, wait 3s, blocked 0s | implement 28m, audit 3m (1 round), implement-generate 9m, implement-tests 3m | tools 114 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $3.69 sonnet-5-5 + $0.01 haiku-5-5

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Batch value of debuffs](../closed/094-batch-value-of-debuffs.md): the policy scores a modifier whose bearer is an opponent, both as a rider under `on_hit` or `on_failure` and as a `target` modifier cast through `modifier_plan`, as ADR 0012's "Modifiers on an opponent" paragraph says.
+Build the decision in [Batch value of debuffs](094-batch-value-of-debuffs.md): the policy scores a modifier whose bearer is an opponent, both as a rider under `on_hit` or `on_failure` and as a `target` modifier cast through `modifier_plan`, as ADR 0012's "Modifiers on an opponent" paragraph says.
 
 ## Notes
 

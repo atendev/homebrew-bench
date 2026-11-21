@@ -14,7 +14,7 @@ On the baseline curve that ticket 074 regenerates for policy v3, do dragons stil
 
 ## Notes
 
-Ticket 052 found the gap (`docs/research/052-standard-party-at-high-levels.md`). Policy v3 adds the reaction half of the suspected policy gap ([Batch policy takes reactions](../closed/046-batch-policy-takes-reactions.md)). SRD dragons have no stat-block reactions, so for them v3 means Opportunity Attacks in both directions and the caster's Shield against their attacks. Both should make dragons read easier. Upcast scaling (ticket 059) makes the 14 dragons that cast "level N version" spells hit harder, which pushes the other way.
+Ticket 052 found the gap (`docs/research/052-standard-party-at-high-levels.md`). Policy v3 adds the reaction half of the suspected policy gap ([Batch policy takes reactions](046-batch-policy-takes-reactions.md)). SRD dragons have no stat-block reactions, so for them v3 means Opportunity Attacks in both directions and the caster's Shield against their attacks. Both should make dragons read easier. Upcast scaling (ticket 059) makes the 14 dragons that cast "level N version" spells hit harder, which pushes the other way.
 
 Method: compare effective CR to CR for the 43 dragon fixtures, the pit fiend and the lich on the old and new curves. Sample logs at the levels where they read High, and count how much party damage comes from breath weapons. Rerun a few cells with `policy.area_counts.large` at 2 and 3 as standing assumptions to see how much spreading out would move them. Write findings to `docs/research/064-dragons-on-the-v3-curve.md`.
 

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Batch value of a target teleport](../closed/097-batch-value-of-a-target-teleport.md): a `target` teleport scores `threat(target) × 0.25` as control under the conditions below, with the 0.25 shared with the push's short case.
+Build the decision in [Batch value of a target teleport](097-batch-value-of-a-target-teleport.md): a `target` teleport scores `threat(target) × 0.25` as control under the conditions below, with the 0.25 shared with the push's short case.
 
 ## Notes
 

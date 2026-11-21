@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build what [Should Haste's batch value count concentration risk and short fights](../closed/075-should-haste-value-count-concentration-risk-and-short-fights.md) decided. In `bench-core/src/tactics.rs`, a timed modifier's value counts the rounds the fight has left, the chance the caster keeps concentration through them, and Haste's lethargy as a lost bearer turn. `POLICY_VERSION` stays 3. Batch numbers change, so bump the workspace version one patch. Don't regenerate `data/baseline/curve.json`.
+Build what [Should Haste's batch value count concentration risk and short fights](075-should-haste-value-count-concentration-risk-and-short-fights.md) decided. In `bench-core/src/tactics.rs`, a timed modifier's value counts the rounds the fight has left, the chance the caster keeps concentration through them, and Haste's lethargy as a lost bearer turn. `POLICY_VERSION` stays 3. Batch numbers change, so bump the workspace version one patch. Don't regenerate `data/baseline/curve.json`.
 
 ## Notes
 
@@ -114,4 +114,4 @@ Against 075's prototype: level 17 matches exactly (99/1/114.28/2.94, 6 casts), l
 
 Note: the reason prints rounds and horizon to one decimal, so a horizon cut to 1.95 reads `2.0 of 2.0 rounds at keep 1.00`. That follows the spec's format.
 
-No new tickets or fog. With 076 closed, [Build ranged attacks in close combat](../closed/077-build-ranged-attacks-in-close-combat.md) is takeable.
+No new tickets or fog. With 076 closed, [Build ranged attacks in close combat](077-build-ranged-attacks-in-close-combat.md) is takeable.

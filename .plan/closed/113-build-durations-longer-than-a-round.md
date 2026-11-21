@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the decision in [Durations longer than a round](../closed/109-durations-longer-than-a-round.md): minutes, hours and days count against the round clock behind a recorded setting, so saved encounters refold as recorded.
+Build the decision in [Durations longer than a round](109-durations-longer-than-a-round.md): minutes, hours and days count against the round clock behind a recorded setting, so saved encounters refold as recorded.
 
 ## Notes
 

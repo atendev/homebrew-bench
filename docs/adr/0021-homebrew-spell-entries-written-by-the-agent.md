@@ -1,6 +1,6 @@
 # Homebrew spell entries are written by the agent into their own file and reviewed by the user
 
-A pasted homebrew spell has to become a spell entry before batch or live mode can cast it. Ticket 002 of the spell-testing map ([Homebrew spell intake rules](../../.plan/closed/002-homebrew-spell-intake-rules.md)) chose who writes the entry, where it lives, what intake flags or refuses, and how the user reviews it. It follows monster intake (batch mode steps 1 and 2) wherever spells allow.
+A pasted homebrew spell has to become a spell entry before batch or live mode can cast it. Ticket 002 of the spell-testing map ([Homebrew spell intake rules](../../.plan/maps/spell-testing/tickets/002-homebrew-spell-intake-rules.md)) chose who writes the entry, where it lives, what intake flags or refuses, and how the user reviews it. It follows monster intake (batch mode steps 1 and 2) wherever spells allow.
 
 ## Considered options
 

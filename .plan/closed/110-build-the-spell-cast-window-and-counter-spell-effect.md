@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the engine half of [Counterspell and the spell-cast trigger](../closed/101-counterspell-and-the-spell-cast-trigger.md): the `spell_cast` trigger, the `counter_spell` effect, the window, and the gate.
+Build the engine half of [Counterspell and the spell-cast trigger](101-counterspell-and-the-spell-cast-trigger.md): the `spell_cast` trigger, the `counter_spell` effect, the window, and the gate.
 
 ## Notes
 

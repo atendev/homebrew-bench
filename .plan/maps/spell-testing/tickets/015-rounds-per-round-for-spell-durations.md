@@ -15,7 +15,7 @@ claimed: false
 ## Notes
 
 - Grill with `grilling` and `domain-modeling`.
-- Background: the archived map's Rounds per round entry ([archived map](../archive/homebrew-bench-map.md)) and [Durations longer than a round](../closed/109-durations-longer-than-a-round.md), which left the `Rounds` branch alone.
+- Background: the archived map's Rounds per round entry ([archived map](../../../archive/homebrew-bench-map.md)) and [Durations longer than a round](../../../closed/109-durations-longer-than-a-round.md), which left the `Rounds` branch alone.
 - Decide before the spell baseline is committed. A change afterward moves Shield and Haste lift and forces a regenerate.
 - If the answer is a change, create its build ticket and make it block [Spell baseline](016-spell-baseline.md).
 
@@ -32,4 +32,4 @@ Yes. A `rounds: N` duration ends when the creature that applied it starts its Nt
 - **Docs.** A "Round duration" glossary term, a paragraph in ADR 0005 and an intake mapping in `spell-intake.md`. "Until the end of your next turn" on another creature has no unit. It is written `rounds: 1` and flagged as inferred.
 - **Surfaced.** The engine never runs `delayed` effects, so Acid Arrow and Vitriolic Sphere lift reads low. This and caster-anchored end-of-turn durations join Not yet specified.
 
-Decided in auto mode by a grilling subagent over three rounds and fourteen questions. It accepted every recommendation and added the downed-source and same-turn tick checks. The auditor's finding that a refold reads SRD data reopened the Sleep question, and the third round settled it. The build is [Build rounds per round](../tickets/020-build-rounds-per-round.md), which blocks [Spell baseline](../tickets/016-spell-baseline.md).
+Decided in auto mode by a grilling subagent over three rounds and fourteen questions. It accepted every recommendation and added the downed-source and same-turn tick checks. The auditor's finding that a refold reads SRD data reopened the Sleep question, and the third round settled it. The build is [Build rounds per round](../../../tickets/020-build-rounds-per-round.md), which blocks [Spell baseline](../../../tickets/016-spell-baseline.md).

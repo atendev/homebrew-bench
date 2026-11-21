@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build what [Align attack-roll condition sources with the 2024 conditions](../closed/067-align-attack-roll-condition-sources-with-2024-rules.md) decided: close the seven gaps between the attack disposition and PHB Appendix C, read "within 5 feet" as engaged and sight through one rule with no ranges (ADR 0017), treat a downed PC as Unconscious and Unconscious as Prone for attacks, add automatic critical hits against Paralyzed and Unconscious targets, and make damage to a Stable PC give death save failures.
+Build what [Align attack-roll condition sources with the 2024 conditions](067-align-attack-roll-condition-sources-with-2024-rules.md) decided: close the seven gaps between the attack disposition and PHB Appendix C, read "within 5 feet" as engaged and sight through one rule with no ranges (ADR 0017), treat a downed PC as Unconscious and Unconscious as Prone for attacks, add automatic critical hits against Paralyzed and Unconscious targets, and make damage to a Stable PC give death save failures.
 
 ## Notes
 
@@ -58,7 +58,7 @@ Versions and baseline:
 - Bump the workspace version, and with it `ENGINE_VERSION`, by one patch from what `master` holds when this lands. Batch numbers change. Don't regenerate `data/baseline/curve.json`. The engine stale reason is already accepted by `stale_beyond_the_engine` in `bench-core/tests/calibration.rs` and by the CLI test `batch_compares_against_the_embedded_curve_outside_the_repo`.
 - `a_fixture_regenerates_to_its_committed_row` in `bench-core/tests/calibration.rs` regenerates goblin-warrior and compares it with the committed curve row. If the row differs and the test is not ignored yet, add `#[ignore = "curve stale until ticket 056 regenerates it"]`. Don't edit the committed row. Ticket 056 removes the ignore.
 - Ticket 056 waits on this ticket so its one regeneration covers the change.
-- Ticket [063](../closed/063-build-batch-reactions-policy.md) exposes `opportunity_eligibility` to the policy (through `engine::opportunity_eligible`), and its step-out penalty and tests read that rule, which this ticket changes. Whichever lands second rebases. 063's penalty test that a Blinded reactor prices 0 still holds only for a reactor without Blindsight; if 063 lands first, check that test's reactor has none, and if this lands first, 063 builds that test on the new sight rule.
+- Ticket [063](063-build-batch-reactions-policy.md) exposes `opportunity_eligibility` to the policy (through `engine::opportunity_eligible`), and its step-out penalty and tests read that rule, which this ticket changes. Whichever lands second rebases. 063's penalty test that a Blinded reactor prices 0 still holds only for a reactor without Blindsight; if 063 lands first, check that test's reactor has none, and if this lands first, 063 builds that test on the new sight rule.
 - Tickets 059, 060, 062, 065, 066 and 069 also edit `engine.rs` and `CHANGELOG.md`, and several bump the version. None has to land first; whichever lands second rebases. Ticket 060 adds lighting dispositions to the same source list; keep both. Ticket 069 reuses the "counts as Unconscious" helper.
 
 Consult `tdd`, `codebase-design`, `domain-modeling` and `code-review`.

@@ -10,7 +10,7 @@ claimed: false
 
 ## Question
 
-Build the batch reaction policy decided in [Batch policy takes reactions](../closed/046-batch-policy-takes-reactions.md). Batch encounters open reaction windows, and the tactics policy decides each one. It takes a hit reaction (Shield, Parry) only when it turns the hit into a miss. It takes an Opportunity Attack when the attack is worth more than the reaction reserve. The step-out penalty prices the attacks the policy will really take. `POLICY_VERSION` moves from 2 to 3. The baseline is not regenerated here; ticket 056 does that once.
+Build the batch reaction policy decided in [Batch policy takes reactions](046-batch-policy-takes-reactions.md). Batch encounters open reaction windows, and the tactics policy decides each one. It takes a hit reaction (Shield, Parry) only when it turns the hit into a miss. It takes an Opportunity Attack when the attack is worth more than the reaction reserve. The step-out penalty prices the attacks the policy will really take. `POLICY_VERSION` moves from 2 to 3. The baseline is not regenerated here; ticket 056 does that once.
 
 ## Notes
 
