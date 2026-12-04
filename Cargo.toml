@@ -48,3 +48,8 @@ pr-run-mode = "plan"
 [profile.dist]
 inherits = "release"
 lto = "thin"
+
+# Builds are fast without the incremental cache, which otherwise grows
+# to tens of GB in target/.
+[profile.dev]
+incremental = false
