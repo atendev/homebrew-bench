@@ -882,4 +882,28 @@ mod tests {
         let unknown = run(&spec("no-such-spell", vec![], &party, &panel, 2), &|_, _, _| {});
         assert!(matches!(unknown, Err(BatchError::NotFound(_))));
     }
+
+    #[test]
+    fn a_run_places_its_measured_rows_flags_a_stale_spell_baseline_and_shows_homebrew_entries() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let table = spell_baseline::embedded().expect("a committed spell baseline").unwrap();
+        let burst = homebrew("burst", 3, "action", serde_json::json!({"agent_clauses": ["It also hums."]}));
+        let mut asked = spec("burst", vec![burst.clone()], &party, &panel, 4);
+        asked.assumptions = vec![StandingAssumption { path: "spells.burst.agent_clauses.0".into(), value: "ignored".into(), reason: "t".into() }];
+        asked.baseline = Some(&table);
+        let report = run(&asked, &|_, _, _| {}).unwrap();
+        assert_eq!(report.scope, spell_report::SCOPE);
+        assert_eq!(report.homebrew_spells.iter().map(|s| (s.id.as_str(), s.fingerprint.as_str())).collect::<Vec<_>>(), vec![("burst", burst.fingerprint().as_str())]);
+        assert!(report.findings.iter().any(|f| f.ability_id == "spells.burst.agent_clauses.0" && f.kind == "ignored"));
+        let stale = report.spell_baseline.as_ref().unwrap().stale.join("; ");
+        assert!(stale.contains("this run fights 4 per panel member"), "{stale}");
+        assert!(report.warnings.iter().any(|w| w.starts_with("Stale spell baseline:")), "{:?}", report.warnings);
+        assert!(report.rows.iter().any(|r| r.status == RowStatus::Measured));
+        assert!(report.rows.iter().all(|r| r.placement.is_some() == (r.status == RowStatus::Measured)));
+        asked.baseline = None;
+        let unplaced = run(&asked, &|_, _, _| {}).unwrap();
+        assert!(unplaced.spell_baseline.is_none() && unplaced.rows.iter().all(|r| r.placement.is_none()));
+        assert!(unplaced.warnings.iter().any(|w| w.contains("No spell baseline")), "{:?}", unplaced.warnings);
+    }
 }

@@ -18,7 +18,7 @@ use bench_core::{
     log, paths,
     schema::{schema_json, validate_value},
     spell::SpellEffect,
-    spell_baseline, spell_lift, spell_panel,
+    spell_baseline, spell_lift, spell_panel, spell_report,
     stat_block::StatBlock,
     store::{self, Index, IndexEntry, VersionCheck},
     Envelope, ENGINE_VERSION,
@@ -995,6 +995,11 @@ fn run_lift(args: BatchArgs) -> Result<String, CodedError> {
     let mut out = serde_json::to_value(&report).unwrap_or_default();
     let report_path = dir.join("lift.json");
     write_text(&report_path, &serde_json::to_string_pretty(&out).unwrap_or_default())?;
+    let text = spell_report::render_text(&report);
+    let text_path = dir.join("report.txt");
+    write_text(&text_path, &text)?;
+    out["text"] = text.into();
+    out["text_path"] = text_path.display().to_string().into();
     out["report_path"] = report_path.display().to_string().into();
     out["log_paths"] = log_paths.into();
     ok(out)

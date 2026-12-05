@@ -9,7 +9,7 @@ use crate::batch;
 use crate::effect::Lighting;
 use crate::spell::SpellEffect;
 use crate::spell_baseline::{SpellBaseline, SpellFingerprints};
-use crate::spell_lift::{Estimate, LiftSpec, Row, RowKind, RowStatus};
+use crate::spell_lift::{Estimate, LiftReport, LiftSpec, Row, RowKind, RowPlan, RowStatus};
 
 /// What a lift run measures, stated in every report.
 pub const SCOPE: &str = "Batch measures the spell as a party tool only. A monster that casts it is measured by monster testing, and live mode covers both sides in play.";
@@ -219,12 +219,152 @@ pub fn place(table: &SpellBaseline, spell: &SpellEffect, row: &Row) -> Option<Pl
     })
 }
 
+/// The lift report as plain text: what was run, then each row with its placement.
+pub fn render_text(report: &LiftReport) -> String {
+    let mut out = Vec::new();
+    header(report, &mut out);
+    for row in &report.rows {
+        row_text(report, row, &mut out);
+    }
+    if !report.samples.is_empty() {
+        out.push(String::new());
+        out.push("Samples, fights the spell turned from a loss into a win:".into());
+        for s in &report.samples {
+            out.push(format!("- party level {}, {} {}, fight {}: {}", s.party_level, s.member, s.shape.word(), s.index, s.file));
+            out.push(format!("  {}", s.replay));
+        }
+    }
+    out.push(String::new());
+    out.join("\n")
+}
+
+fn header(report: &LiftReport, out: &mut Vec<String>) {
+    let level = if report.spell_level == 0 { "cantrip".to_string() } else { format!("level {}", report.spell_level) };
+    let homebrew = if report.homebrew { ", homebrew" } else { "" };
+    out.push(format!("Spell lift: {} ({level}{homebrew})", report.spell_name));
+    out.push(format!("{} party, {} fights per panel member, {}-round cap, engine {}, spell panel {}.", report.party, report.fights_per_member, report.max_rounds, report.engine_version, report.panel_fingerprint));
+    out.push(String::new());
+    out.push(report.scope.to_string());
+    out.push("Lift is the change in win rate with the spell, in percentage points, paired fight for fight against the row's control. A fight at the round cap is not a win.".into());
+    out.push(format!("Interval: {}; two spells are level with each other when their 95% intervals on the mean win-rate lift overlap.", report.interval));
+    if let Some(used) = &report.spell_baseline {
+        let state = if used.stale.is_empty() { "current for this run" } else { "stale for this run, see the warnings" };
+        out.push(format!("Spell baseline: SRD rows at {} fights per panel member and a {}-round cap, {state}.", used.fights_per_member, used.max_rounds));
+    }
+    section("", report.warnings.iter().map(|w| format!("Warning: {w}")), out);
+    section("Homebrew entries:", report.homebrew_spells.iter().map(|s| format!("- {} ({}), level {}, fingerprint {}", s.name, s.id, s.level, s.fingerprint)), out);
+    section("Standing assumptions:", report.standing_assumptions.iter().map(|a| format!("- {} = {} ({})", a.path, a.value.as_str().map_or_else(|| a.value.to_string(), str::to_string), a.reason)), out);
+    section("Clause resolutions:", report.findings.iter().map(|f| format!("- {}: {}", f.name, f.note)), out);
+}
+
+/// A titled block of lines, left out when it has none.
+fn section(title: &str, lines: impl Iterator<Item = String>, out: &mut Vec<String>) {
+    let lines: Vec<String> = lines.collect();
+    if lines.is_empty() {
+        return;
+    }
+    out.push(String::new());
+    if !title.is_empty() {
+        out.push(title.to_string());
+    }
+    out.extend(lines);
+}
+
+fn points(lift: f64) -> String {
+    format!("{:+.1}", lift * 100.0 + 0.0)
+}
+
+fn estimate_text(e: Option<Estimate>) -> String {
+    e.map_or_else(|| "no fights".into(), |e| format!("{} ({} to {})", points(e.mean), points(e.low), points(e.high)))
+}
+
+fn row_title(plan: &RowPlan) -> String {
+    let kind = match plan.kind {
+        RowKind::Headline => "Headline",
+        RowKind::Upcast => "Upcast",
+        RowKind::Cantrip => "Cantrip",
+    };
+    let cast = plan.cast_level.map_or_else(|| "at will".into(), |l| format!("cast at level {l}"));
+    format!("{kind} row: party level {}, {cast}", plan.party_level)
+}
+
+fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
+    out.push(String::new());
+    out.push(row_title(&row.plan));
+    match row.status {
+        RowStatus::Measured => {
+            out.push(format!("  Win lift: {}", estimate_text(row.win_lift)));
+            out.push(format!("  Single-monster: {}", estimate_text(row.single_lift)));
+            out.push(format!("  Group: {}", estimate_text(row.group_lift)));
+            out.push(format!("  Casualty change: {}, below zero is fewer fights with a death", estimate_text(row.casualty_change)));
+        }
+        RowStatus::NeverCast => out.push("  Never cast: the policy cast the spell in no fight of this row, so it has no lift.".into()),
+        RowStatus::NotMeasured => out.push(format!("  Not measured: {}", row.reason.as_deref().unwrap_or("no reason recorded"))),
+    }
+    if let Some(rate) = row.control_win_rate {
+        let band = if row.control_in_band == Some(true) { "in" } else { "outside" };
+        out.push(format!("  Control win rate: {:.0}%, {band} the panel's 40 to 80% band", rate * 100.0));
+    }
+    if let Some(casts) = row.casts {
+        out.push(format!("  Casts: {casts}"));
+    }
+    if let (Some(damage), Some(healing)) = (row.damage_per_cast, row.healing_per_cast) {
+        out.push(format!("  Per cast, a diagnostic and ungraded: {damage:.1} damage, {healing:.1} healing"));
+    }
+    if let Some(p) = &row.placement {
+        placement_text(report, &row.plan, p, out);
+    }
+    out.extend(row.notes.iter().map(|n| format!("  Note: {n}")));
+}
+
+fn placement_text(report: &LiftReport, plan: &RowPlan, p: &Placement, out: &mut Vec<String>) {
+    let level = if report.spell_level == 0 { "SRD cantrips".to_string() } else { format!("level {} SRD spells", report.spell_level) };
+    let stale = if report.spell_baseline.as_ref().is_some_and(|b| !b.stale.is_empty()) { " (stale spell baseline)" } else { "" };
+    out.push(format!("  Among {level}{stale}: {} measured, {} never cast, {} not measured.", p.measured, p.never_cast, p.not_measured));
+    if let Some(percentile) = p.percentile {
+        out.push(format!("  Percentile by mean lift: {percentile}"));
+        out.push(format!("  Of the measured spells, {} read above it, {} level with it, {} below it.", p.above, p.level_with, p.below));
+    }
+    if p.thin {
+        out.push(format!("  Thin data: fewer than {THIN_PEERS} measured SRD spells, so no percentile."));
+    }
+    if let Some(range) = p.srd_range {
+        out.push(format!("  SRD range of mean lift: {} to {}", points(range.low), points(range.high)));
+    }
+    if let Some(side) = p.outside {
+        let others = if side == Relation::Above { "below" } else { "above" };
+        let own = if report.spell_level == 0 { "cantrip".to_string() } else { format!("level {}", report.spell_level) };
+        out.push(format!("  Outside the {own} SRD range: every measured SRD spell reads {others} it."));
+        match p.reads_like {
+            Some(r) => {
+                let basis = if r.party_level == plan.party_level { "the same party level and panel, against a different control" } else { "a different party level and panel" };
+                out.push(format!(
+                    "  Reads like level {}: that level's range of mean lift is {} to {} over {} SRD spells, in headline rows at party level {}. That is {basis}, so read it as a rough guide.",
+                    r.level, points(r.range.low), points(r.range.high), r.spells, r.party_level
+                ));
+            }
+            None if plan.kind != RowKind::Upcast => out.push(format!("  No other level with {THIN_PEERS} or more measured SRD spells holds it.")),
+            None => {}
+        }
+    }
+    if !p.neighbours.is_empty() {
+        out.push("  Nearest neighbours, each read against the tested spell:".into());
+    }
+    for n in &p.neighbours {
+        let relation = match n.relation {
+            Relation::Above => "above",
+            Relation::LevelWith => "level with",
+            Relation::Below => "below",
+        };
+        out.push(format!("  - {}: {relation}, win lift {}, single-monster {}, group {}", n.name, estimate_text(Some(n.win_lift)), estimate_text(n.single_lift), estimate_text(n.group_lift)));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::spell::SpellBook;
     use crate::spell_baseline::SpellRows;
-    use crate::spell_lift::RowPlan;
 
     fn est(mean: f64, half: f64) -> Estimate {
         Estimate { mean, low: mean - half, high: mean + half, fights: 600 }
@@ -344,5 +484,190 @@ mod tests {
         assert!(beyond.outside == Some(Relation::Above) && beyond.reads_like.is_none(), "no level holds it, and thin level 6 is not used");
         let upcast = place(&t, &tested(3), &row(RowKind::Upcast, 3, Some(est(0.5, 0.01)))).unwrap();
         assert!(upcast.outside.is_some() && upcast.reads_like.is_none(), "an upcast row is not the spell at its own level");
+    }
+
+    fn report(rows: Vec<Row>) -> LiftReport {
+        LiftReport {
+            spell: "ember-lance".into(),
+            spell_name: "Ember Lance".into(),
+            spell_level: 3,
+            homebrew: true,
+            fingerprint: Some("abc123".into()),
+            party: "standard".into(),
+            engine_version: "9.9.9".into(),
+            panel_fingerprint: "panel77".into(),
+            fights_per_member: 100,
+            max_rounds: 20,
+            interval: crate::spell_lift::INTERVAL_METHOD,
+            standing_assumptions: vec![crate::encounter::StandingAssumption { path: "spells.ember-lance.agent_clauses.0".into(), value: "ignored".into(), reason: "flavor".into() }],
+            scope: SCOPE,
+            homebrew_spells: vec![crate::batch::HomebrewSpellRow { id: "ember-lance".into(), name: "Ember Lance".into(), level: 3, fingerprint: "abc123".into() }],
+            findings: vec![crate::batch::Finding { ability_id: "spells.ember-lance.agent_clauses.0".into(), name: "Ember Lance".into(), kind: "ignored".into(), note: "Clause \"It glows.\" resolved by standing assumption: ignored.".into() }],
+            spell_baseline: Some(BaselineUse { stale: vec![], fights_per_member: 100, max_rounds: 20 }),
+            rows,
+            warnings: vec!["Stale spell panel: the party changed.".into()],
+            samples: vec![crate::spell_lift::Sample { party_level: 5, member: "ogre".into(), shape: crate::spell_panel::Shape::Single, index: 4, seed: 1, file: "logs/x.txt".into(), replay: "bench batch --test-spell ember-lance --row 5".into() }],
+            logs: vec![],
+        }
+    }
+
+    fn assert_has(text: &str, wanted: &[&str]) {
+        for w in wanted {
+            assert!(text.contains(w), "missing `{w}` in:\n{text}");
+        }
+    }
+
+    #[test]
+    fn the_text_report_states_scope_interval_warnings_homebrew_entries_and_clause_resolutions() {
+        let text = render_text(&report(vec![]));
+        assert_has(&text, &[
+            "Spell lift: Ember Lance (level 3, homebrew)",
+            "standard party, 100 fights per panel member, 20-round cap",
+            "engine 9.9.9",
+            "panel77",
+            "Batch measures the spell as a party tool only.",
+            "monster testing",
+            "live mode",
+            "two spells are level with each other when their 95% intervals on the mean win-rate lift overlap",
+            "Warning: Stale spell panel: the party changed.",
+            "Ember Lance (ember-lance), level 3, fingerprint abc123",
+            "spells.ember-lance.agent_clauses.0 = ignored (flavor)",
+            "Clause \"It glows.\" resolved by standing assumption: ignored.",
+            "party level 5, ogre single, fight 4: logs/x.txt",
+            "bench batch --test-spell ember-lance --row 5",
+        ]);
+    }
+
+    #[test]
+    fn a_measured_row_shows_its_columns_percentile_and_neighbours_and_leaves_per_cast_ungraded() {
+        let t = table(&[(3, &[Some(0.0), Some(0.1), Some(0.2), Some(0.3), Some(0.4), None])]);
+        let mut r = row(RowKind::Headline, 3, Some(est(0.205, 0.01)));
+        r.single_lift = Some(est(0.07, 0.02));
+        r.group_lift = Some(est(0.34, 0.02));
+        r.casualty_change = Some(est(-0.03, 0.01));
+        r.casts = Some(40);
+        r.damage_per_cast = Some(24.5);
+        r.healing_per_cast = Some(0.0);
+        r.notes = vec!["A row note.".into()];
+        r.placement = place(&t, &tested(3), &r);
+        let text = render_text(&report(vec![r]));
+        assert_has(&text, &[
+            "Headline row: party level 5, cast at level 3",
+            "Win lift: +20.5 (+19.5 to +21.5)",
+            "Single-monster: +7.0 (+5.0 to +9.0)",
+            "Group: +34.0 (+32.0 to +36.0)",
+            "Casualty change: -3.0 (-4.0 to -2.0), below zero is fewer fights with a death",
+            "Control win rate: 60%, in the panel's 40 to 80% band",
+            "Casts: 40",
+            "Per cast, a diagnostic and ungraded: 24.5 damage, 0.0 healing",
+            "Among level 3 SRD spells: 5 measured, 1 never cast, 0 not measured",
+            "Percentile by mean lift: 60",
+            "2 read above it, 1 level with it, 2 below it",
+            "SRD range of mean lift: +0.0 to +40.0",
+            "- Spell 3-4: above, win lift +40.0 (+39.0 to +41.0), single-monster +40.0 (+39.0 to +41.0), group +40.0 (+39.0 to +41.0)",
+            "- Spell 3-2: level with, win lift +20.0",
+            "- Spell 3-1: below, win lift +10.0",
+            "A row note.",
+        ]);
+        assert!(!text.contains("Reads like"), "{text}");
+        let lower = text.to_lowercase();
+        assert!(["pass", "fail", "verdict"].iter().all(|w| !lower.contains(w)), "{text}");
+    }
+
+    #[test]
+    fn rows_without_a_lift_say_why_and_thin_rows_get_no_percentile() {
+        let t = table(&[(7, &[Some(0.0), Some(0.1), None])]);
+        let mut thin = row(RowKind::Headline, 7, Some(est(0.5, 0.01)));
+        thin.placement = place(&t, &tested(7), &thin);
+        let never = row(RowKind::Upcast, 8, None);
+        let mut skipped = row(RowKind::Upcast, 9, None);
+        skipped.status = RowStatus::NotMeasured;
+        skipped.reason = Some("it takes a minute or more to cast".into());
+        skipped.control_win_rate = None;
+        skipped.control_in_band = None;
+        skipped.casts = None;
+        let mut r = report(vec![thin, never, skipped]);
+        r.spell_level = 7;
+        r.spell_baseline = Some(BaselineUse { stale: vec!["the spell effects file changed".into()], fights_per_member: 100, max_rounds: 20 });
+        let text = render_text(&r);
+        assert_has(&text, &[
+            "stale for this run",
+            "Among level 7 SRD spells (stale spell baseline): 2 measured, 1 never cast, 0 not measured",
+            "Thin data: fewer than 3 measured SRD spells, so no percentile",
+            "- Spell 7-1: below, win lift +10.0",
+            "Upcast row: party level 15, cast at level 8",
+            "Never cast: the policy cast the spell in no fight of this row, so it has no lift",
+            "Upcast row: party level 17, cast at level 9",
+            "Not measured: it takes a minute or more to cast",
+        ]);
+        assert!(!text.contains("Percentile by mean lift"), "{text}");
+    }
+
+    #[test]
+    fn a_spell_outside_its_level_reads_like_another_with_that_level_s_party_and_panel_named() {
+        let t = table(&[
+            (3, &[Some(0.1), Some(0.15), Some(0.2)]),
+            (5, &[Some(0.4), Some(0.5), Some(0.6)]),
+        ]);
+        let mut headline = row(RowKind::Headline, 3, Some(est(0.5, 0.01)));
+        headline.placement = place(&t, &tested(3), &headline);
+        let text = render_text(&report(vec![headline]));
+        assert_has(&text, &[
+            "Outside the level 3 SRD range: every measured SRD spell reads below it",
+            "Reads like level 5: that level's range of mean lift is +40.0 to +60.0 over 3 SRD spells, in headline rows at party level 9",
+            "a different party level and panel",
+        ]);
+        let mut beyond = row(RowKind::Headline, 3, Some(est(0.9, 0.01)));
+        beyond.placement = place(&t, &tested(3), &beyond);
+        let mut upcast = row(RowKind::Upcast, 3, Some(est(0.5, 0.01)));
+        upcast.placement = place(&t, &tested(3), &upcast);
+        let mut weak = row(RowKind::Headline, 3, Some(est(-0.5, 0.01)));
+        weak.placement = place(&t, &tested(3), &weak);
+        let beyond = render_text(&report(vec![beyond]));
+        assert_has(&beyond, &["every measured SRD spell reads below it", "No other level with 3 or more measured SRD spells holds it"]);
+        let upcast = render_text(&report(vec![upcast]));
+        assert_has(&upcast, &["every measured SRD spell reads below it"]);
+        assert!(!upcast.contains("other level"), "{upcast}");
+        assert_has(&render_text(&report(vec![weak])), &["every measured SRD spell reads above it"]);
+    }
+
+    #[test]
+    fn a_reads_like_line_at_the_row_s_own_party_level_does_not_claim_a_different_panel() {
+        let t = table(&[(0, &[Some(0.0), Some(0.05), Some(0.1)]), (1, &[Some(0.4), Some(0.5), Some(0.6)])]);
+        let mut cantrip = row(RowKind::Cantrip, 0, Some(est(0.5, 0.01)));
+        cantrip.placement = place(&t, &tested(0), &cantrip);
+        let mut r = report(vec![cantrip]);
+        r.spell_level = 0;
+        let text = render_text(&r);
+        assert_has(&text, &["Spell lift: Ember Lance (cantrip, homebrew)", "Among SRD cantrips", "Cantrip row: party level 1, at will", "Outside the cantrip SRD range", "Reads like level 1", "the same party level and panel, against a different control"]);
+        assert!(!text.contains("different party level"), "{text}");
+    }
+
+    #[test]
+    fn the_spell_baseline_is_current_only_for_a_run_with_its_fingerprints_and_settings() {
+        let t = table(&[(3, &[Some(0.0)])]);
+        let party = crate::batch::standard_party().unwrap();
+        let panel = crate::spell_panel::embedded().unwrap().unwrap();
+        let assume = |path: &str| crate::encounter::StandingAssumption { path: path.into(), value: "ignored".into(), reason: "t".into() };
+        let mut spec = LiftSpec {
+            spell_id: "tested".into(),
+            homebrew: vec![],
+            party_name: "standard".into(),
+            party: &party,
+            panel: &panel,
+            fights: t.fights_per_member,
+            max_rounds: t.max_rounds,
+            assumptions: vec![assume("spells.tested.upcast_clause"), assume("policy.healing_threshold")],
+            lighting: Lighting::Unspecified,
+            threads: 1,
+            invocation: None,
+            baseline: Some(&t),
+        };
+        assert!(baseline_use(&t, &t.fingerprints, &spec).stale.is_empty(), "a spell's own clauses and policy constants are not stale by themselves");
+        spec.max_rounds += 1;
+        spec.lighting = Lighting::Darkness;
+        spec.assumptions.push(assume("abilities.bite.agent_clauses.0"));
+        let stale = baseline_use(&t, &t.fingerprints, &spec).stale.join("; ");
+        assert_has(&stale, &["caps a fight at 21 rounds", "lighting is", "`abilities.bite.agent_clauses.0`"]);
     }
 }
