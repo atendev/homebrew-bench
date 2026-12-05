@@ -131,6 +131,7 @@ pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sy
                 lighting: Lighting::Unspecified,
                 threads: 1,
                 invocation: None,
+                baseline: None,
             };
             let report = spell_lift::run(&lift, &|_, _, _| {})?;
             let rows = report.rows.into_iter().map(|row| Row { members: vec![], ..row }).collect();
@@ -236,6 +237,7 @@ mod tests {
             lighting: Lighting::Unspecified,
             threads: 1,
             invocation: None,
+            baseline: None,
         };
         let direct = spell_lift::run(&lift, &|_, _, _| {}).unwrap();
         let row = table.row("sleep", 1, Some(1)).unwrap();

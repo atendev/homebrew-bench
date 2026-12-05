@@ -944,7 +944,9 @@ fn run_lift(args: BatchArgs) -> Result<String, CodedError> {
         Some(Err(e)) => return Err(batch_error(e)),
         None => return Err(CodedError::new(ErrorCode::NotFound, "this build embeds no spell panel; generate one with `bench baseline panel`")),
     };
+    let table = bench_core::spell_baseline::embedded().transpose().map_err(batch_error)?;
     let spec = spell_lift::LiftSpec {
+        baseline: table.as_ref(),
         spell_id: spell_id.clone(),
         homebrew,
         party_name,

@@ -13,7 +13,9 @@ use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome,
 use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, SpellCaster, Usage};
 use crate::encounter::StandingAssumption;
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
+use crate::spell_baseline::{self, SpellBaseline};
 use crate::spell_panel::{self, Member, PanelLevel, Shape, SpellPanel};
+use crate::spell_report;
 use crate::stat_block::{AbilityEntry, AbilityKind, StatBlock};
 
 /// Party levels a cantrip gets rows at.
@@ -241,6 +243,9 @@ pub struct Row {
     pub members: Vec<MemberLift>,
     #[serde(default)]
     pub notes: Vec<String>,
+    /// Place among same-level SRD spells; only a measured row of a run with a spell baseline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placement: Option<spell_report::Placement>,
 }
 
 /// A fight the spell turned from a loss into a win, with its log.
@@ -270,6 +275,16 @@ pub struct LiftReport {
     pub max_rounds: u32,
     pub interval: &'static str,
     pub standing_assumptions: Vec<StandingAssumption>,
+    /// What batch measures, and what covers the rest.
+    pub scope: &'static str,
+    /// The loaded homebrew entries, fingerprinted so versions of a file can be told apart.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub homebrew_spells: Vec<batch::HomebrewSpellRow>,
+    /// How each homebrew clause was resolved.
+    pub findings: Vec<batch::Finding>,
+    /// The spell baseline the rows are placed against, and why it may not hold for this run.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spell_baseline: Option<spell_report::BaselineUse>,
     pub rows: Vec<Row>,
     pub warnings: Vec<String>,
     pub samples: Vec<Sample>,
@@ -293,6 +308,8 @@ pub struct LiftSpec<'a> {
     pub threads: usize,
     /// The arguments the run was named by, so each sample's replay command reruns it.
     pub invocation: Option<batch::Invocation>,
+    /// SRD rows to place the spell against; `None` leaves the rows unplaced.
+    pub baseline: Option<&'a SpellBaseline>,
 }
 
 impl LiftSpec<'_> {
@@ -416,6 +433,7 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
         healing_per_cast: None,
         members,
         notes,
+        placement: None,
     };
     if casts == 0 {
         return base;
@@ -451,6 +469,7 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         healing_per_cast: None,
         members: vec![],
         notes: vec![],
+        placement: None,
     }
 }
 
@@ -561,6 +580,22 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
     if spec.fights < batch::DEFAULT_FIGHTS {
         warnings.push(format!("Thin data: {} fights per panel member, below the 100-fight reference.", spec.fights));
     }
+    let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
+    let used = spec.baseline.map(|table| {
+        let now = spell_baseline::fingerprints_for(spec.party, &constants, spec.panel, spec.fights);
+        spell_report::baseline_use(table, &now, spec)
+    });
+    match (&used, spec.baseline) {
+        (Some(used), Some(table)) => {
+            if !used.stale.is_empty() {
+                warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
+            }
+            for row in &mut rows {
+                row.placement = spell_report::place(table, &spell, row);
+            }
+        }
+        _ => warnings.push("No spell baseline was supplied; the rows are not placed against SRD spells.".into()),
+    }
     Ok(LiftReport {
         spell: spell.id.clone(),
         spell_name: spell.name.clone(),
@@ -574,7 +609,11 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
         max_rounds: spec.max_rounds,
         interval: INTERVAL_METHOD,
         standing_assumptions: spec.assumptions.clone(),
-        rows: rows.into_iter().flatten().collect(),
+        scope: spell_report::SCOPE,
+        homebrew_spells: batch::homebrew_spell_rows(&spec.homebrew),
+        findings: batch::spell_clause_findings(&spec.homebrew, &resolutions),
+        spell_baseline: used,
+        rows,
         warnings,
         samples,
         logs,
@@ -774,6 +813,7 @@ mod tests {
             lighting: Lighting::Unspecified,
             threads: 2,
             invocation: None,
+            baseline: None,
         }
     }
 

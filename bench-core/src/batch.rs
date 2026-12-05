@@ -383,6 +383,23 @@ fn spell_clause_path(rest: &str) -> Option<()> {
     (!id.is_empty()).then_some(())
 }
 
+/// One finding per resolved homebrew clause. Every clause must already have a resolution.
+pub(crate) fn spell_clause_findings(spells: &[SpellEffect], resolutions: &BTreeMap<String, String>) -> Vec<Finding> {
+    spell_clauses(spells)
+        .into_iter()
+        .map(|(path, clause)| {
+            let value = &resolutions[&path];
+            let name = spells.iter().find(|s| path.starts_with(&format!("{SPELL_PATH}{}.", s.id))).map_or(String::new(), |s| s.name.clone());
+            let kind = if value == "ignored" { "ignored" } else { "assumed" };
+            Finding { ability_id: path, name, kind: kind.into(), note: format!("Clause \"{clause}\" resolved by standing assumption: {value}.") }
+        })
+        .collect()
+}
+
+pub(crate) fn homebrew_spell_rows(spells: &[SpellEffect]) -> Vec<HomebrewSpellRow> {
+    spells.iter().map(|s| HomebrewSpellRow { id: s.id.clone(), name: s.name.clone(), level: s.level, fingerprint: s.fingerprint() }).collect()
+}
+
 /// Every clause of the loaded homebrew entries, as its assumption path and the clause text.
 pub(crate) fn spell_clauses(spells: &[SpellEffect]) -> Vec<(String, &str)> {
     let mut out = Vec::new();
@@ -520,12 +537,7 @@ pub fn run(spec: &BatchSpec) -> Result<BatchReport, BatchError> {
         logs.push((file, replayed.log.unwrap_or_default()));
     }
     let mut findings = findings(&spec.monster, &resolutions, spec.lighting);
-    for (path, clause) in spell_clauses(&spec.homebrew_spells) {
-        let value = &resolutions[&path];
-        let name = spec.homebrew_spells.iter().find(|s| path.starts_with(&format!("{SPELL_PATH}{}.", s.id))).map_or(String::new(), |s| s.name.clone());
-        let kind = if value == "ignored" { "ignored" } else { "assumed" };
-        findings.push(Finding { ability_id: path, name, kind: kind.into(), note: format!("Clause \"{clause}\" resolved by standing assumption: {value}.") });
-    }
+    findings.extend(spell_clause_findings(&spec.homebrew_spells, &resolutions));
     let mut warnings: Vec<String> = findings
         .iter()
         .filter(|f| f.kind == "skipped")
@@ -597,11 +609,7 @@ pub fn run(spec: &BatchSpec) -> Result<BatchReport, BatchError> {
         representative_level,
         standing_assumptions: spec.assumptions.clone(),
         findings,
-        homebrew_spells: spec
-            .homebrew_spells
-            .iter()
-            .map(|s| HomebrewSpellRow { id: s.id.clone(), name: s.name.clone(), level: s.level, fingerprint: s.fingerprint() })
-            .collect(),
+        homebrew_spells: homebrew_spell_rows(&spec.homebrew_spells),
         warnings,
         samples,
         comparison,
