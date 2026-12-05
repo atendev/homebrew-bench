@@ -29,7 +29,9 @@ Build the batch report for a tested spell from [Spell value metric](001-spell-va
 
 ## Handoff
 
-Branch `t3/spell-lift-report-auto-mode` (base `wayfinder/spell-testing-master`); SHA: the `wip:` commit holding this section.
+Branch `t3/spell-lift-report-auto-mode` (base `wayfinder/spell-testing-master`); SHA `9f22f76` (wip), plus this note's commit. Not pushed.
+
+Commit rule: no Co-Authored-By line (user's CLAUDE.md). `9f22f76` has one by mistake; it was not amended because rewriting history needs permission. It is unpushed.
 
 Done: `spell_report.rs` (placement types, `relation`, `place`, `SCOPE`, `BaselineUse`, `baseline_use`, 5 unit tests). Wired into `spell_lift::run` (placement, scope, homebrew_spells, findings, spell_baseline, warnings), `batch.rs` helpers, `main.rs` passes the embedded table. `cargo build` passes; tests not yet run.
 
