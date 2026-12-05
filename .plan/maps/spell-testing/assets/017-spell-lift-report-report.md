@@ -13,3 +13,7 @@ All by the main thread unless noted. Not yet audited.
 - "Reads like level K": headline and cantrip rows only (an upcast row is not the spell at its own level). Search away from the own level, nearest first, among levels 1 to 9 with three or more measured headline peers (party 2K-1) for one the spell is not outside. Compares across panels, which the text must say.
 - Stale: `SpellBaseline::stale_reasons` plus differing max rounds, lighting, and non-`spells.` non-`policy.` assumptions. Placement still shown, with a warning. No table: warning, no placement.
 - Homebrew: report carries `homebrew_spells` and clause `findings` through helpers shared with the monster batch.
+- Text report: `spell_report::render_text`, written to `report.txt` and returned as `text` and `text_path`; `lift.json` keeps the structured fields only. Lift shown in percentage points.
+- "Reads like" basis: a cantrip row at party level 1 matched to level 1 shares the party level and panel, so the text says that instead of "different".
+- Commit trailer: the user chose "Reword the copy". Moving the ref of `-2` onto re-created commits was denied by the auto mode classifier, so they were cherry-picked onto the new branch `-3`, which moves no existing ref.
+

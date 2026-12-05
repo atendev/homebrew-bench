@@ -172,6 +172,10 @@ _Avoid_: Spell score, spell result
 The committed spell lift of every modeled SRD spell at each party level and cast level, which a homebrew spell is placed against. It is reference data, like the baseline curve.
 _Avoid_: Spell curve, spell table
 
+**Placement**:
+A tested spell's standing in one lift row among the SRD spells of its level: its percentile by mean lift and its nearest spells by name, each read above, level with or below it. Two spells are level with each other when their lift intervals overlap. Placement ranks a spell and never passes or fails it.
+_Avoid_: Grade, rating, pass mark
+
 **Casualty**:
 A PC death during a batch encounter. A PC being downed but later saved is not a casualty for difficulty-band calibration.
 _Avoid_: Down, knockout

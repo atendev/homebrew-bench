@@ -29,19 +29,15 @@ Build the batch report for a tested spell from [Spell value metric](001-spell-va
 
 ## Handoff
 
-Branch `t3/spell-lift-report-auto-mode` (base `wayfinder/spell-testing-master`); SHA `9f22f76` (wip), plus this note's commit. Not pushed.
+Branch `t3/spell-lift-report-auto-mode-3` (base `wayfinder/spell-testing-master`), at this note's commit. Not pushed. It holds the earlier wip commits re-created without the Co-Authored-By trailer (user: "Reword the copy"). Never push `t3/spell-lift-report-auto-mode` or `-2`: both still carry the trailer. Check `git log wayfinder/spell-testing-master..HEAD` for trailers before pushing. The auto mode classifier denied `commit-tree` + `update-ref` on `-2`; the new branch with cherry-picks replaced it. Report that.
 
-Commit rule: no Co-Authored-By line (user's CLAUDE.md). `9f22f76` has one by mistake; it was not amended because rewriting history needs permission. It is unpushed.
-
-Done: `spell_report.rs` (placement types, `relation`, `place`, `SCOPE`, `BaselineUse`, `baseline_use`, 5 unit tests). Wired into `spell_lift::run` (placement, scope, homebrew_spells, findings, spell_baseline, warnings), `batch.rs` helpers, `main.rs` passes the embedded table. `cargo build` passes; tests not yet run.
+Done: placement, `spell_report::render_text`, CLI `report.txt` + `text`/`text_path`, run, staleness and CLI tests (653 passed, 1 ignored, at 0.1.47). Real fireball run read well. ADR 0020 bullet, CONTEXT.md "Placement", CHANGELOG, bump to 0.1.48. Release build done before the bump's data regen.
 
 Left, in order:
-1. `nice -n 19 cargo test`; check the `shape` unused warning at spell_lift.rs:329 is not new.
-2. TDD: `spell_report::render_text(&LiftReport)`: scope sentence, interval sentence, warnings, homebrew entries and fingerprints, assumptions, clause findings, per row lift/single/group/casualty/control, per-cast diagnostic labelled ungraded, never cast / not measured with reason, percentile or thin data, neighbours, "reads like" with its party level and cross-panel caveat, samples. No pass/fail words. CLI writes `report.txt`, adds `text` and `text_path` to stdout.
-3. Tests: run-level stale warning, homebrew fields, CLI (bench/tests/cli.rs).
-4. ADR 0020 "report, as built" bullet; CONTEXT.md term for placement/level with; CHANGELOG; bump 0.1.48; rebuild and regenerate curve, panel, rebuild, spells table (`--threads 4`); `bench baseline status --spells`; diff should be engine_version only.
-5. code-review skill, council audit (round 1 next), report, timing close, resolution, push, PR to master branch.
+1. `nice -n 19 cargo build --release`; `./target/release/bench baseline generate --threads 4`; rebuild; `... baseline panel --threads 4`; rebuild; `... baseline generate --spells --threads 4` (~10 min); rebuild; `baseline check --spells`. Data diffs should be engine_version and fingerprints only. The CHANGELOG already claims this; verify.
+2. `nice -n 19 cargo test`. The `shape` warning at spell_lift.rs:329 predates this ticket.
+3. code-review skill, council audit (round 1 next), report, timing close, resolution, push, PR to master branch.
 
-Council: no rounds yet (last round 0).
+Council: no rounds yet (last round 0). No open problems.
 
-Read first: assets/017-spell-lift-report-report.md (decisions), spell_report.rs, spell_lift.rs `run`, main.rs `run_lift`. Ticket 018 owns skill docs.
+Read first: assets/017-spell-lift-report-report.md, spell_report.rs. Ticket 018 owns skill docs.
