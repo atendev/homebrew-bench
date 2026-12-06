@@ -1,0 +1,85 @@
+# Spell batch
+
+Spell batch testing measures a homebrew spell's **spell lift** and places it among the SRD spells of its level. Lift is the change in the party's win rate and casualty rate when the caster role's spells of one level are replaced by the tested spell, against a **control party** that has none of that level. The fights are against the **spell panel**, a fixed set of monsters for each party level, and the SRD spells' lifts on it are the committed **spell baseline**.
+
+Start from a spell entry the user has confirmed through [spell-intake.md](spell-intake.md). A spell intake refused has no entry and no batch run. Work the three steps in order. Each ends on a check; finish it before you move on.
+
+## 1. Resolve clauses
+
+`bench batch` refuses to run while any clause of any loaded `--spell` entry has no standing assumption. A homebrew spell has no default. Each clause has a path:
+
+- `spells.<id>.agent_clauses.<n>`, where `<n>` is the clause's index in the entry, counted from 0.
+- `spells.<id>.upcast_clause`.
+
+Walk each one with the user and settle it one of these ways:
+
+- **Model it.** If the user's reading fits the effect vocabulary, rewrite it as `effects` or `scaling`, remove the clause, and repeat spell intake step 4 (validate and review). Removing an agent clause renumbers the ones after it.
+- **Ignore it.** Record the path with the value `ignored`.
+- **Assume an outcome.** Record the path with a short value naming the reading.
+
+The engine never reads an assumption's value. It stops the refusal and prints the value in the report. Only `effects` and `scaling` change the numbers, so an ignored clause and an assumed outcome fight the same way, in upcast rows too. A row note saying an upcast clause "is played as the standing assumption says" means the engine does not apply it. Tell the user which text the numbers leave out.
+
+Write the assumptions to a file:
+
+```json
+[
+  { "path": "spells.cinder-burst.agent_clauses.0", "value": "ignored", "reason": "User: the smoulder has no combat effect" }
+]
+```
+
+Pass it with `--assumptions <file>`. A one-off can use `--assume <path>=ignored --assume-reason "<why>"`. Change `policy.<constant>` paths only when the user asks. A path that names no clause of a loaded entry is refused.
+
+Done when every clause path is modeled away or has an assumption the user approved.
+
+## 2. Run
+
+```
+bench batch --test-spell <id> --spell <file> --assumptions <file>
+```
+
+Leave out `--assumptions` when the entry has no clauses. There is no monster argument. Load only the tested spell's file, since every loaded entry's clauses need resolving. `--seed` is refused, since the panel's seeds are fixed. So is any `--levels` value but the default `1-20`, since the entry decides the rows.
+
+| Spell | Rows |
+|---|---|
+| Level L with no `scaling` and no `upcast_clause` | The headline row: party level 2L-1, cast at level L. |
+| Level L with either | The headline row, and an upcast row for each cast level N above L, up to 9, at party level 2N-1. |
+| Cantrip | Cantrip rows at party levels 1, 5, 11 and 17. |
+
+Run with the defaults: the standard party, 100 fights per panel member, a 20-round cap and `unspecified` lighting, which are what the spell baseline used. Pass `--fights`, `--max-rounds`, `--lighting` or `--party` only when the user asks, and expect warnings that the run no longer matches the baseline. With `--party`, the party needs members at every row's party level, and the tested spell goes only onto a member whose stat block id contains `caster`; without one, nobody casts it. `--threads <n>` limits the cores used.
+
+The run writes `lift.json`, `report.txt` and a `logs/` folder to the reports folder under `<id>-lift`, replacing the last run of that id. Pass `--out <dir>` to keep both when the user compares two versions of a spell.
+
+House rules do not reach batch fights. Tell the user which active house rules the numbers leave out.
+
+If the run errors with `unmodeled_ability_refused`, return to step 1 for each path in `error.details.spell_clauses`.
+
+Done when the run returns `ok`.
+
+## 3. Report
+
+`data.text` is the report as `report.txt` holds it; `data.rows` holds the same numbers, with lifts as fractions where the text shows percentage points. Quote the numbers from there, then point to `text_path` and `report_path`.
+
+1. Lead with what the numbers leave out or cast doubt on: every entry in `warnings`, every clause resolution in `findings`, every row note, the intake flags in the entry's `notes`, and the active house rules from step 2.
+2. Give `scope` as written: batch measures the spell as a party tool only.
+3. Report every row, each on its own. A measured row has:
+   - Win lift with its interval, and the single-monster and group columns, which show what an area or multi-target spell gains from several enemies.
+   - Casualty change with its interval. Below zero means fewer fights with a party death.
+   - The control party's win rate, and whether it sits in the band the panel was picked for. Upcast and cantrip rows can fall outside it.
+   - Casts, and damage and healing per cast. The per-cast figures are an ungraded diagnostic, not lift, and miss damage or healing that lands in later rounds.
+   - Its placement, read as below.
+4. Show the `samples`, fights the spell turned from a loss into a win, each with its log file. A sample's `replay` string reprints that fight's log when run in the same working directory as the batch.
+
+### Reading a row
+
+- **Placement.** The count of same-level SRD spells measured, never cast and not measured in this row, then the percentile by mean lift, how many read above, level with and below, and the SRD range. Lift is signed and SRD spells can read below zero too, so give the sign with the placement beside it.
+- **Neighbours.** The nearest SRD spells by name. Each relation describes the SRD spell against the tested one: "Healing Word: above" means Healing Word reads above the homebrew.
+- **Level with.** The two 95% intervals overlap. Report the pair as level with each other, whichever mean is higher.
+- **Outside the range.** "Reads like level N" appears only on a headline or cantrip row where every measured SRD spell of the level reads on the same side of the tested spell. It is a rough guide: quote the report's line, with the party level and panel it compares against. The report may instead say that no higher or lower level holds the spell, or that the mean is past the range while the intervals still overlap.
+- **Thin data.** Fewer than three measured SRD spells in the row, so there is no percentile and no range. Say so and give the neighbours it does list. The `Thin data` warning about fight counts is a different thing: the run used fewer than 100 fights per panel member.
+- **Never cast.** The batch tactics policy cast the spell in no fight of the row, so the row has no lift. It is not a lift of zero, and the numbers do not say why. Offer to replay a fight to see what the caster did instead: `bench batch --test-spell <id> --spell <file> --assumptions <file> --row <party level> --member <fixture id>:single --fight 0`, with a fixture id and shape (`single` or `group`) from the row's `members`. Check the entry's intake flags for a `bonus_action` or `reaction` cast time.
+- **Not measured.** Batch could not run the row. Give the reason as written, such as a casting time of a minute or more. It is not a lift of zero.
+- **Stale spell baseline.** The run's inputs differ from the ones the SRD rows were measured with. The placement is still shown; give the warning's reasons and say it may not hold. A `Stale spell panel` warning says the same of the lift itself.
+
+Placement ranks the spell; it never passes or fails it. Report what the numbers show, with no grade such as "balanced" or "too strong" and no redesign advice unless the user asks. When they ask, keep advice tied to a number in the report.
+
+Done when every row is reported with its lift or its reason for having none, along with every warning, clause resolution and active house rule left out.
