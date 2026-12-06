@@ -47,3 +47,17 @@ Grilling ticket, auto mode. The main thread wrote the questions and recommendati
 
 ## Audit
 
+Council in auto mode, full: claude (haiku), gemini (gemini-4-neon), gpt (Copilot default). Four rounds. The handoff kept the round 1 and 2 problems but not those rounds' verdicts.
+
+| Round | claude | gemini | gpt | Outcome |
+| --- | --- | --- | --- | --- |
+| 1 | not recorded | not recorded | not recorded | claude: scaling ambiguity, fixed. gemini: policy hook, Ice Knife area, dead-source slot and serde, all fixed. |
+| 2 | not recorded | not recorded | not recorded | claude: SRD agent-clause premise, rebutted (engine.rs:7413); dropped in round 3. |
+| 3 | APPROVE 8 | APPROVE 8 | APPROVE 9 | Four fixes after approval: policy gated on the setting (claude, gemini); delayed area scored over the creatures it reaches (gemini, minor); an untriggered embedded entry refused at load when the setting is on (claude, minor); dead-bearer drop for timed delays only, `instant` resolves first (claude, minor). |
+| 4 | APPROVE 8 | APPROVE 9 | APPROVE 9 | Confirming round on the four fixes. Gate opened. |
+
+Verdict: APPROVE, round 4.
+
+Declined minor problems:
+
+- claude r4: 030 says an untriggered embedded entry is "refused at load" but not that load runs the entry check on embedded entries. Declined: "refused at load" fixes the outcome and the place, and the build ticket's implementer picks the mechanism. A wording change now would make the other two approvals stale.

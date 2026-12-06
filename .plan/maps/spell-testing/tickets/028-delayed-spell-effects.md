@@ -3,9 +3,9 @@ id: 028
 title: Delayed spell effects
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -44,16 +44,4 @@ Yes. With a recorded `settings.delayed_effects`, the engine resolves an entry's 
 
 Decided in auto mode by a grilling subagent over three rounds and 25 questions. It accepted every recommendation. It added the concentration unit test, the Vitriolic Sphere old-save refold test and the dead-source `rounds` test. Its concern about scaling under old saves was moot, because delayed effects do not run there.
 
-## Handoff
-
-Branch `t3/delayed-spell-effects-auto`, commit below (`wip:`). Grilling done: three rounds, 25 questions, all recommendations accepted; the Resolution above is the answer. Surfaced ticket 030 Build delayed spell effects written (number may clash with a sibling thread's new ticket; the master renumbers if so).
-
-Council (auto, full: claude haiku, gemini-4-neon, gpt copilot). Last audit round: 3. Round 3 verdicts: claude APPROVE 8, gemini APPROVE 8, gpt APPROVE 9.
-Fixed after round 3, needs a round 4 confirm from all three seats on the changed hunks (028 Policy and "Concentration, source, target" bullets; 030 Vocabulary, Lifecycle and Policy notes):
-1. Policy counts delayed effects only with `settings.delayed_effects` on (claude, gemini).
-2. Delayed `area` scored over the creatures it reaches (gemini, minor).
-3. A save with the setting on and an untriggered embedded entry is refused at load (claude, minor).
-4. The dead-bearer drop applies to timed delays only; `instant` resolves first (claude, minor).
-Earlier ledger: r1 claude scaling ambiguity fixed; r1 gemini policy hook, Ice Knife area, dead-source slot and serde fixed; r2 claude SRD-clause premise rebutted (engine.rs:7413).
-
-Left: round 4, then finish `.plan/maps/spell-testing/assets/028-delayed-spell-effects-report.md` (Audit section), set status closed and claimed false, delete this section, run the Timing close, commit, push, return DONE with the Decisions line.
+Timing: wall 13m, active 11m, user 0s, wait 1m, blocked 0s | grill 4m, implement 49s, audit 6m (4 rounds) | tools 99 (24 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 159k | cost $4.06 opus-5-5 + $0.03 haiku-5-5 + $0.18 sonnet-5-5
