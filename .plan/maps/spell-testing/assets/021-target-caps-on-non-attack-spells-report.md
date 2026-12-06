@@ -26,7 +26,7 @@ All by the grilling subagent. Every recommendation was accepted.
 | Q6 | Cap against Attack/Area counts | refuse when cap is below / require equality / no rule | refuse when below | A lower cap makes the Attack's count unreachable. A higher one is legal. The subagent withdrew its round-1 "must agree" rule. After audit round 1 the main thread narrowed it: an entry with an Area takes no spell-level cap, and the refusal checks only the spell-level cap, because batch area plans can pass more ids than an Area's count and rely on the engine truncating them (tactics.rs:1202-1210, engine.rs:792). |
 | Q7 | Upcast | reuse `extra_targets` / new scaling kind | reuse | The nine entries become real with no new kind. An open-effect `extra_targets` with no cap fails to parse. |
 | Q8 | SRD backfill | every counted spell / only the nine | every counted spell | Cure Wounds should read "takes 1 target id". Counts come from SRD text. |
-| Q9 | Magic Missile | cap 1 / split darts in engine / leave | cap 1 | Stops nine-dart damage. Split darts would be a new rule. |
+| Q9 | Magic Missile | cap 1 / split darts in engine / leave | cap 1 | Stops nine-dart damage. Split darts would be a new rule. After audit round 4 the main thread recorded it as the one cap not read from SRD text: the SRD allows a split, so a split cast is refused, and the agent applies the other darts with `bench override` as an ADR 0005 clause. |
 | Q10 | Homebrew | intake writes and flags, documentary scaling fails / grandfather | intake writes and flags | A clear refusal beats a silent field. |
 | Q11 | Fingerprints | regenerate and assert rows match / defer / re-stamp | regenerate and assert | Proves batch did not move. |
 | Q12 | Records and tickets | ADR 0023 plus three tickets / fold area shapes into batch targeting | ADR 0023 plus three tickets | Area shapes are a separate data and policy error. |
@@ -43,4 +43,16 @@ The subagent also raised three points for the build, now part of the resolution.
 
 ## Audit
 
-Filled in after the council.
+Council, five rounds. The last three rounds were full mode, with all three seats sitting. Final verdict: APPROVE in round 5 with claude (haiku) 8, gemini 8 and gpt 9.
+
+- Round 1: gpt APPROVE 8, claude DISAPPROVE 7, gemini DISAPPROVE 6. Fixed: refuse versus truncate on Attack and Area casts, the surfaced tickets now named in the Resolution, "should not move" stated as a prediction, the homebrew fingerprint wording, the parse check at every cast level, one open-effect `extra_targets` rule per entry, the `prose_area` evidence (tactics.rs:753, 1873-1876), CounterSpell in the capped list, the `ENGINE_VERSION` bump, and `target_count >= 1` with a zero-id refusal.
+- Round 2 (claude, gemini): both APPROVE 8. Fixed: monster and area numbers stated as a prediction, and TempHp added to the capped list.
+- Round 3 (all): gemini 9, gpt 9, claude DISAPPROVE 6. Fixed: a mixed Attack and buff entry. The live check and the engine both read the cap, and the Attack hits the first N ids, which the card states.
+- Round 4 (all): gpt 9, gemini 8, claude DISAPPROVE 7. Fixed: Magic Missile is recorded as the one cap not read from SRD text, with the split as an ADR 0005 agent clause. Fixed: a capped entry takes min 1 in `TargetCount::of`.
+- Round 5 (all): claude 8, gemini 8, gpt 9.
+
+Declined minor problems, left for the build ticket:
+
+- claude, round 4: in a mixed entry the Attack drops ids 2 and 3, which looks like the truncation Q3 rejects. Declined because Q3 rejects ids beyond the cap. Inside the cap, the first-N order is a stated rule the card shows, and no SRD entry mixes the two.
+- claude, round 5: the Resolution does not say outright that TempHp's caster fallback for zero ids cannot run on a capped entry. Declined because it follows from min 1 on capped entries. The build's ADR 0023 should say it.
+- gemini, round 5: a Magic Missile split by `bench override` must also take the moved darts' damage back off the cast target, not only add it to the others. Declined at the round cap because it is wording for the agent clause. The build writes that clause into `spell-intake.md` and the live-mode guide.
