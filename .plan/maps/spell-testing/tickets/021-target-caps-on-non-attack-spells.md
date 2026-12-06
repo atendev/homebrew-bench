@@ -49,3 +49,5 @@ Surfaced tickets, for the master to number and add:
 Why: one rule in the engine holds on every path. Writing the count once per spell matches the SRD wording and leaves monster effects alone. Batch keeps one target per plan for now, so the cap changes no numbers. Filling targets up to the cap is a policy decision for its own ticket.
 
 Decided in auto mode by the grilling subagent over three rounds, with every recommendation accepted. Decision report: [assets/021-target-caps-on-non-attack-spells-report.md](../assets/021-target-caps-on-non-attack-spells-report.md).
+
+Timing: wall 17m, active 13m, user 0s, wait 3m, blocked 0s | grill 4m, audit 7m (5 rounds), fix 2m, handoff 1m | tools 138 (20 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 158k | cost $5.73 opus-5-5 + $0.10 sonnet-5-5 + $0.04 haiku-5-5
