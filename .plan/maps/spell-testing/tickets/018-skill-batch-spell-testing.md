@@ -3,9 +3,9 @@ id: 018
 title: "Skill: batch spell testing"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [010, 017]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,24 +21,8 @@ Write the agent steps for testing a homebrew spell in batch ([ADR 0020](../../..
 
 ## Resolution
 
-<!-- Filled in at close. -->
+The `homebrew-bench` skill now tests a pasted homebrew spell in batch. A new `references/spell-batch.md` starts from an entry the user confirmed through spell intake and works three steps: settle every clause through the assumptions file, run `bench batch --test-spell <id> --spell <file>`, and report. The report step covers warnings and what the numbers leave out, scope, each row's lift and casualty change with intervals, placement, neighbours, "level with", "reads like level N", thin data, "never cast", "not measured", stale baseline and panel, and samples. Placement ranks and never passes or fails. `SKILL.md` routes a pasted spell to intake then spell batch, and `spell-intake.md` points on to it. Docs only, no engine change or version bump.
 
-## Handoff
+Council APPROVE at round 3 (claude 9, gemini 9, gpt 9). Decisions: [report](../assets/018-skill-batch-spell-testing-report.md).
 
-Branch `t3/spell-testing-batch-auto-mode`, work SHA 5816949 (this section is the commit after it).
-
-Done: new `references/spell-batch.md`; `SKILL.md` and `spell-intake.md` point to it; CHANGELOG line. Claims checked against real runs of the 0.1.48 binary. No engine change, no version bump.
-
-Left, in order:
-1. Triage round 1 minors (all claude seat):
-   - `--seed`/`--levels` refused: valid, `--levels 1-20` (the default) passes (`bench/src/main.rs` run_lift). Fix wording.
-   - "id contains caster": rebut, `party.rs` role_rank uses `contains`.
-   - New vocabulary terms unverified: rebut, `CONTEXT.md` lines 151-176.
-   - Cantrip levels and `data.*` layout: rebut, `plan_rows` uses CANTRIP_LEVELS; a real run's JSON had `data.rows`, `data.text`.
-2. Council round 2+ (new council).
-3. Decision report to `assets/018-skill-batch-spell-testing-report.md`; note code-review ran inline (no extra subagents), no grilling.
-4. Timing close, resolution, commit, push (no force), PR against `wayfinder/spell-testing-master` if the repo uses PRs, return DONE. Leave map.md alone.
-
-Council: round 1 used. claude APPROVE 8 (4 minors above), gpt APPROVE 9 (none), gemini no reply after 20 min, cancelled. No open blocking problem. Gemini has not judged the work.
-
-Read first: `.agents/skills/homebrew-bench/references/spell-batch.md`, this ticket. Commits carry no Co-Authored-By line.
+Timing: wall 11m, active 8m, user 0s, wait 2m, blocked 0s | implement 4m, audit 5m (3 rounds) | tools 100 (5 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 162k | cost $2.97 sonnet-5-5 + $0.01 haiku-5-5
