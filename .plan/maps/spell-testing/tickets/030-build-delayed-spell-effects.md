@@ -25,6 +25,7 @@ Build the delayed effects decided in [Delayed spell effects](028-delayed-spell-e
 - **Regenerate.** Regenerate `data/baseline/curve.json` (Vitriolic Sphere on standard casters 7 to 20, Acid Arrow on the black and silver dragon fixtures), `data/baseline/spell-panel.json` and `data/baseline/spell-lift.json`, at `--threads 4` or lower. If control win rates moved, re-pick the panel fixtures. State in the changelog which cells, fixtures and lift rows moved.
 - **Docs.** A "Delayed effect" term in `CONTEXT.md`. A paragraph in ADR 0005 on the trigger, the three clocks and the declined bearer-chosen order. In `spell-intake.md`, map "at the end of its next turn" to `until_end_of_next_turn`, map "on a hit" and "on a failed save" to the trigger, and flag an inferred trigger. In `live-mode.md`, note that a save from before the setting leaves Acid Arrow's, Vitriolic Sphere's and Ice Knife's delayed parts to the agent, read from the spell text.
 - **Version.** The next engine version, with a changelog entry.
+- **Policy version.** Both this ticket and [Build counter pricing](034-build-counter-pricing.md) bump `POLICY_VERSION` from 5 to 6 and regenerate the curve, the spell panel and the spell baseline. Whichever is built second takes version 7, or the two are built together. Decide at build time.
 
 ## Done when
 
