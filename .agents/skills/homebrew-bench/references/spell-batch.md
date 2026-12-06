@@ -37,7 +37,7 @@ Done when every clause path is modeled away or has an assumption the user approv
 bench batch --test-spell <id> --spell <file> --assumptions <file>
 ```
 
-Leave out `--assumptions` when the entry has no clauses. There is no monster argument. Load only the tested spell's file, since every loaded entry's clauses need resolving. `--seed` and `--levels` are refused: the panel's seeds are fixed, and the entry decides the rows.
+Leave out `--assumptions` when the entry has no clauses. There is no monster argument. Load only the tested spell's file, since every loaded entry's clauses need resolving. `--seed` is refused, since the panel's seeds are fixed. So is any `--levels` value but the default `1-20`, since the entry decides the rows.
 
 | Spell | Rows |
 |---|---|
