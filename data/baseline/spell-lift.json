@@ -10,7 +10,7 @@
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 5,
     "policy": "937c86436d2aa77e4e47a42268f990a0",
-    "engine_version": "0.1.47",
+    "engine_version": "0.1.48",
     "effects": "0f9f3d03e09dbdb4ede4f89e42e580465b6975bb005bebfe4be61d0a262570bc",
     "panel": "fb2f16e2cfa26cd37495362c8e21a57e27c43552036e89db38c37dd305184a9b",
     "fights": 100

@@ -597,6 +597,13 @@ fn batch_test_spell_writes_the_lift_rows_and_replays_a_sample() {
     let written: Value = serde_json::from_str(&std::fs::read_to_string(bench.cwd.join("lift").join("lift.json")).unwrap()).unwrap();
     assert_eq!(written["rows"], first["rows"]);
     assert_eq!(run()["rows"], first["rows"], "paired fixed seeds make a rerun identical");
+    assert!(first["scope"].as_str().unwrap().contains("party tool only"));
+    assert!(!first["spell_baseline"]["stale"].as_array().unwrap().is_empty(), "three fights is not the table's count");
+    assert!(rows.iter().all(|r| r["placement"].is_object() == (r["status"] == "measured")), "{first:#}");
+    let text = std::fs::read_to_string(bench.cwd.join("lift").join("report.txt")).unwrap();
+    assert_eq!(first["text"], text.as_str());
+    assert!(first["text_path"].as_str().unwrap().ends_with("report.txt"));
+    assert!(["Spell lift: Shatter (level 2)", "Stale spell baseline", "party tool only", "Headline row: party level 3"].iter().all(|w| text.contains(w)), "{text}");
     let sample = first["samples"].as_array().unwrap().first().expect("a three-fight run finds at least one swing");
     let command = sample["replay"].as_str().unwrap();
     let words: Vec<&str> = command.split(' ').skip(1).collect();
