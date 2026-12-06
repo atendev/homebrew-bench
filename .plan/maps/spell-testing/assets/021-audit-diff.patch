@@ -1,0 +1,76 @@
+diff --git a/.plan/maps/spell-testing/assets/021-target-caps-on-non-attack-spells-report.md b/.plan/maps/spell-testing/assets/021-target-caps-on-non-attack-spells-report.md
+new file mode 100644
+index 0000000..f72f2f5
+--- /dev/null
++++ b/.plan/maps/spell-testing/assets/021-target-caps-on-non-attack-spells-report.md
+@@ -0,0 +1,46 @@
++# Decision report: Target caps on non-attack spells (021)
++
++Auto mode. The main thread wrote the questions and recommendations from code facts. A sonnet grilling subagent decided each one over three rounds. The council audited.
++
++## Facts the questions rest on
++
++- Only Attack and Area carry `target_count`. The engine truncates extra ids on them. Every other effect resolves against every id passed (`engine.rs` resolve_effect).
++- `extra_targets` (`add_targets`) only touches Attack and Area. Nine SRD entries carry it on another effect, so it is documentary: bane, bless, charm-person, command, hold-person, invisibility, charm-monster, hold-monster, chain-lightning.
++- Live `check_action_targets` uses `TargetCount::of`, so open effects read "1 or more". Live Bane accepts ten ids.
++- Batch tactics pass one id for every non-area plan (modifier, heal and single-target plans). Batch never exceeds a cap, and it under-targets Bless, Bane and Mass Healing Word.
++- Magic Missile is three Damage effects, each applied to every id, so three ids deal nine darts.
++- Fireball, lightning-bolt, shatter and burning-hands are plain saves with no Area, so batch reads them as single-target. Fireball's baseline headline lift is -0.22, and lightning-bolt's is -0.27.
++- `spell-lift.json` fingerprints the effects file. `curve.json` does not.
++
++## Decisions
++
++All by the grilling subagent. Every recommendation was accepted.
++
++| # | Question | Options | Choice | Reason |
++|---|---|---|---|---|
++| Q1 | Who enforces the cap | engine cast path / live layer only / agent | engine cast path | One rule covers live, batch and stat block casts. Batch never trips it today. |
++| Q2 | Where the cap is written | spell-level `target_count` / per-effect count / agent clause | spell-level | Matches the SRD's per-spell wording. Bless would otherwise repeat it. Leaves the vocabulary alone. |
++| Q3 | Excess ids | refuse / truncate | refuse for casts | Truncation hides mistakes. Monster Attack and Area truncation stays. |
++| Q4 | Absent cap | every id / 1 / required | every id | Keeps area-like saves and old homebrew working. |
++| Q5 | Batch targeting | separate ticket / in this build / never | separate ticket | Filling targets is a policy choice that moves baselines. |
++| Q6 | Cap against Attack/Area counts | refuse when cap is below / require equality / no rule | refuse when below | A lower cap makes the Attack's count unreachable. A higher one is legal. The subagent withdrew its round-1 "must agree" rule. |
++| Q7 | Upcast | reuse `extra_targets` / new scaling kind | reuse | The nine entries become real with no new kind. An open-effect `extra_targets` with no cap fails to parse. |
++| Q8 | SRD backfill | every counted spell / only the nine | every counted spell | Cure Wounds should read "takes 1 target id". Counts come from SRD text. |
++| Q9 | Magic Missile | cap 1 / split darts in engine / leave | cap 1 | Stops nine-dart damage. Split darts would be a new rule. |
++| Q10 | Homebrew | intake writes and flags, documentary scaling fails / grandfather | intake writes and flags | A clear refusal beats a silent field. |
++| Q11 | Fingerprints | regenerate and assert rows match / defer / re-stamp | regenerate and assert | Proves batch did not move. |
++| Q12 | Records and tickets | ADR 0023 plus three tickets / fold area shapes into batch targeting | ADR 0023 plus three tickets | Area shapes are a separate data and policy error. |
++| Q13 | Chain Lightning | cap 4 plus 1 per slot / exempt | cap 4 | A counted spell, not an area. The main thread had listed it as an area by mistake, and this round corrected it. |
++| Q14 | Fewer ids than the cap | 1 to N / exactly N | 1 to N | The SRD says "up to". |
++
++The subagent also raised three points for the build, now part of the resolution. A monster cast over its cap is an engine error in batch, not a silent skip. The cap counts ids passed, never the caster. The card and the refusal read the cap at the same cast level.
++
++## Surfaced tickets
++
++- **Build spell target caps** (build, blocked by none): the field, parse rules, engine refusal, upcast, SRD backfill from SRD text, card wording, skill docs, ADR 0023, and spell baseline regeneration with a row-equality assertion.
++- **Batch targets up to a spell's cap** (grilling, blocked by Build spell target caps): which allies or foes tactics pick for Bless, Bane, Mass Healing Word and the like, the policy bump, and the regeneration.
++- **SRD area spells without an area shape** (grilling, blocked by none): fireball, lightning-bolt, shatter and burning-hands are plain saves, so batch reads them as single-target, and their baseline lift is wrong.
++
++## Audit
++
++Filled in after the council.
+diff --git a/.plan/maps/spell-testing/tickets/021-target-caps-on-non-attack-spells.md b/.plan/maps/spell-testing/tickets/021-target-caps-on-non-attack-spells.md
+index 019f0e5..41f6c75 100644
+--- a/.plan/maps/spell-testing/tickets/021-target-caps-on-non-attack-spells.md
++++ b/.plan/maps/spell-testing/tickets/021-target-caps-on-non-attack-spells.md
+@@ -28,4 +28,18 @@ Decide:
+ 
+ ## Resolution
+ 
+-<Filled in at close: the decision and the reason for it.>
++The engine enforces a spell's target count. The count is written once per entry, and `extra_targets` makes it scale.
++
++- **Field.** A spell entry takes an optional spell-level `target_count: N`. It caps the effects that today take every id passed: SavingThrow, Damage, Condition, Heal, TimedModifier on a target, ForcedMove, a Teleport of a target. Attack and Area keep their own counts. An entry whose `target_count` is below some Attack or Area count fails to parse. A higher cap is legal, for example an attack on one target and a buff on up to three. The effect vocabulary does not change (ADR 0005).
++- **Absent cap.** An entry with no `target_count` takes every id passed, as today. This covers saves that hit each creature in an area but carry no Area shape. The cast card keeps "takes 1 or more target ids" for them.
++- **Who refuses.** The engine's cast path refuses a cast whose id count is above the cap at its cast level. The same check covers live `bench action`, batch swaps and any stat block action that casts, including a monster's. The refusal is an engine error with the cast card's sentence ("casts bless at level 1, which takes 1 to 3 target ids; 4 given"). Nothing resolves and no slot is spent. In batch it is an error, never a silent skip. Non-cast Attack and Area abilities keep truncating to their count, so monster numbers do not move.
++- **Fewer ids.** A capped cast takes 1 to N ids, because the SRD says "up to". Zero ids stays refused for a spell with a target effect. The card reads "takes 1 to N target ids", or "takes 1 target id" when N is 1. The cap counts the ids passed, never the caster. Self effects take no id, as now.
++- **Upcast.** `extra_targets` on an effect with no count of its own raises the spell-level cap by `count` per slot above the spell's level. On Attack or Area it still raises that effect's own count. The card and the refusal both read the cap through `engine::cast_effects` at the level `engine::cast_level` gives, so they cannot disagree. An entry with `extra_targets` on an open effect and no `target_count` fails to parse and names the missing field, for SRD and homebrew alike. Cantrips get no target scaling.
++- **SRD backfill.** Every SRD entry whose rules text names a creature count gets a cap, read from `data/srd/2024` text. This covers the nine entries with documentary `extra_targets` (bane, bless, charm-person, command, hold-person, invisibility, charm-monster, hold-monster, and chain-lightning at 4, its first target plus three leaps), and counted spells with open effects such as cure-wounds, healing-word, mass-healing-word, mass-cure-wounds, prayer-of-healing and haste. Magic Missile gets a cap of 1, because the engine applies every dart to every id, so three ids dealt nine darts. Splitting darts stays an agent clause. Fireball, lightning-bolt, shatter and burning-hands stay uncapped.
++- **Homebrew.** Intake writes `target_count` whenever the pasted text names a count, and flags it when inferred, which the flag list already allows. A homebrew file with no cap keeps working. A file with `extra_targets` on an open effect and no cap now fails, with a message naming the field. A homebrew replay fingerprint moves only when its file changes.
++- **Fingerprints.** The backfill edits `effects.json`, so the `effects` fingerprint in `spell-lift.json` moves. `curve.json` does not fingerprint the effects file. Batch lift numbers should not move, because tactics never pass more than one id to an open-effect spell and every cap is at least 1. The build regenerates the spell baseline and asserts that every measured row's numbers match the old file. The regeneration doubles as proof that batch did not move. Engine-version stamping follows earlier build tickets.
++- **Records.** A new ADR 0023 records spell-level target caps and amends ADR 0022's Targets bullet. The cast card, `spell-intake.md` and the live-mode guide stop saying the agent enforces "up to three".
++
++Why: one rule in the engine holds on every path. Writing the count once per spell matches the SRD wording and leaves monster effects alone. Batch keeps one target per plan for now, so the cap changes no numbers. Filling targets up to the cap is a policy decision for its own ticket.
++
++Decided in auto mode by the grilling subagent over three rounds, with every recommendation accepted. Decision report: [assets/021-target-caps-on-non-attack-spells-report.md](../assets/021-target-caps-on-non-attack-spells-report.md).
