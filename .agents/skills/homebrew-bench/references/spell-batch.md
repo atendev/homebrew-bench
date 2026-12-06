@@ -59,11 +59,11 @@ Done when the run returns `ok`.
 
 `data.text` is the report as `report.txt` holds it; `data.rows` holds the same numbers, with lifts as fractions where the text shows percentage points. Quote the numbers from there, then point to `text_path` and `report_path`.
 
-1. Lead with what the numbers leave out or cast doubt on: every entry in `warnings`, every clause resolution in `findings`, every row note, and the intake flags in the entry's `notes`.
+1. Lead with what the numbers leave out or cast doubt on: every entry in `warnings`, every clause resolution in `findings`, every row note, the intake flags in the entry's `notes`, and the active house rules from step 2.
 2. Give `scope` as written: batch measures the spell as a party tool only.
 3. Report every row, each on its own. A measured row has:
    - Win lift with its interval, and the single-monster and group columns, which show what an area or multi-target spell gains from several enemies.
-   - Casualty change. Below zero means fewer fights with a party death.
+   - Casualty change with its interval. Below zero means fewer fights with a party death.
    - The control party's win rate, and whether it sits in the band the panel was picked for. Upcast and cantrip rows can fall outside it.
    - Casts, and damage and healing per cast. The per-cast figures are an ungraded diagnostic, not lift, and miss damage or healing that lands in later rounds.
    - Its placement, read as below.
@@ -82,4 +82,4 @@ Done when the run returns `ok`.
 
 Placement ranks the spell; it never passes or fails it. Report what the numbers show, with no grade such as "balanced" or "too strong" and no redesign advice unless the user asks. When they ask, keep advice tied to a number in the report.
 
-Done when every row is reported with its lift or its reason for having none, along with every warning and clause resolution.
+Done when every row is reported with its lift or its reason for having none, along with every warning, clause resolution and active house rule left out.
