@@ -1,6 +1,6 @@
 # Spell intake
 
-Spell intake turns a pasted homebrew spell into a spell entry: one JSON file that `bench` reads from `--spell <file>`. The user reviews the entry before any fight casts it. Work the four steps in order. Each ends on a check; finish it before you move on.
+Spell intake turns a pasted homebrew spell into a spell entry: one JSON file that `bench` reads from `--spell <file>`. The user reviews the entry before any batch run or live fight casts it. Work the four steps in order. Each ends on a check; finish it before you move on.
 
 ## 1. Refuse or accept
 
@@ -74,4 +74,4 @@ Then show the user a review table:
 
 Ask the user to confirm an inferred level by name. The user confirms, corrects in chat, or edits the file. After each change, run `bench spell` again and show the table again.
 
-Done when the file validates, the user has confirmed the table and any inferred level, and every fixed number they chose to keep is an agent clause. Then return to the mode that will cast the spell: live mode passes the file to `bench start --spell`.
+Done when the file validates, the user has confirmed the table and any inferred level, and every fixed number they chose to keep is an agent clause. Then go on to what the user asked for: a batch test continues in [spell-batch.md](spell-batch.md), and live mode passes the file to `bench start --spell`.
