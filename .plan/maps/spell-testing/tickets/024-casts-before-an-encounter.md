@@ -3,9 +3,9 @@ id: 024
 title: Casts before an encounter
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -42,3 +42,5 @@ Yes, in batch. A `casting_time: long` spell under `bench batch --test-spell` is 
 - **Deferred.** The live ticket settles the monster declaration format and how PC targets are picked.
 
 Decided in auto mode by a grilling subagent over four rounds and twenty questions. It accepted every recommendation, and added the leak check on the baseline, the upcast static check and the best-case and concentration label wording. The council's first round fixed the buff horizon reading, the enemy-aimed effects in the static check, the `rounds: N` clock and self-only targeting. The build tickets are Batch pre-cast for long spells, Live pre-cast at start (blocked by it) and Skill: pre-cast spells (blocked by both).
+
+Timing: wall 9m, active 6m, user 0s, wait 2m, blocked 0s | grill 3m, audit 5m (3 rounds) | tools 72 (17 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 153k | cost $2.94 opus-5-5 + $0.02 haiku-5-5 + $0.12 sonnet-5-5
