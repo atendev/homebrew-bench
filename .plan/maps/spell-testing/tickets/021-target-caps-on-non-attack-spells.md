@@ -3,7 +3,7 @@ id: 021
 title: Target caps on non-attack spells
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -49,28 +49,3 @@ Surfaced tickets, for the master to number and add:
 Why: one rule in the engine holds on every path. Writing the count once per spell matches the SRD wording and leaves monster effects alone. Batch keeps one target per plan for now, so the cap changes no numbers. Filling targets up to the cap is a policy decision for its own ticket.
 
 Decided in auto mode by the grilling subagent over three rounds, with every recommendation accepted. Decision report: [assets/021-target-caps-on-non-attack-spells-report.md](../assets/021-target-caps-on-non-attack-spells-report.md).
-
-## Handoff
-
-Branch `t3/target-caps-non-attack-spells`. Context limit hit during audit round 1.
-
-Done: three grilling rounds with a sonnet subagent (Q1-Q14, all recommendations accepted). The Resolution above and the decision report `assets/021-target-caps-on-non-attack-spells-report.md` are written. Round 1 fixes are applied: the refusal checks only the spell-level cap, an Area entry takes no spell-level cap, the fingerprint claim is a prediction, the surfaced tickets are listed in the Resolution, and the homebrew fingerprint wording is fixed.
-
-Council round 1 (full mode):
-- gpt: APPROVE 8. One minor (homebrew replay fingerprint wording), fixed.
-- claude (haiku): DISAPPROVE 7. Blocking: cast Attack/Area refuse or truncate was ambiguous; fixed, see "Who refuses". Minor: surfaced tickets not named in the Resolution; fixed. Minor: "should not move" stated as fact; fixed.
-- gemini: DISAPPROVE 6. It judged the text before the round 1 fixes, so re-check each point against the fixed text:
-  1. blocking: the text contradicted itself on Attack/Area casts with no cap. Probably fixed by the "Who refuses" rewrite.
-  2. blocking: `extra_targets` on an Attack can raise its count above a static spell-level cap. Define the order (check the cap against Attack counts at each cast level, or scale both) and what happens when several open effects carry `extra_targets` (sum them, or allow only one).
-  3. blocking: "tactics never pass more than one id" is shown only for spell-lift swaps. A panel or curve caster's stat block action whose `desc` triggers `prose_area` could pass several ids. Check how prose_area handles a `cast` action (tactics.rs:1873 matches a lone SavingThrow only, so it likely cannot fire on a cast) and cite it.
-  4. blocking: the list of capped open effects leaves out CounterSpell (cast_card.rs:23-52).
-  5. minor: engine-version stamping is left to "earlier tickets", but engine_version sits in the curve and spell-lift fingerprints, so say plainly that it moves.
-  6. minor: require `target_count >= 1` at parse time, and say whether the engine (not only live) refuses zero ids.
-
-Left, in order:
-1. Triage gemini's round 1 reply.
-2. Run round 2: claude (dissenter) and gemini if it dissents, then a confirming round for gpt on the changed hunks. Brief: `assets/021-audit-brief.txt`. Regenerate `assets/021-audit-diff.patch` and add the ledger rows. The last round used is 1.
-3. On APPROVE, fill the report's Audit section and delete `021-audit-brief.txt` and `021-audit-diff.patch`.
-4. Commit, then run the Timing close, delete this section, commit, push, and return DONE with Questions answered (Q1-Q14 from the report table).
-
-Read first: this ticket and the report.
