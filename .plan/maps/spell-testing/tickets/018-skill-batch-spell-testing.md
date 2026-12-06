@@ -22,3 +22,23 @@ Write the agent steps for testing a homebrew spell in batch ([ADR 0020](../../..
 ## Resolution
 
 <!-- Filled in at close. -->
+
+## Handoff
+
+Branch `t3/spell-testing-batch-auto-mode`, work SHA 5816949 (this section is the commit after it).
+
+Done: new `references/spell-batch.md`; `SKILL.md` and `spell-intake.md` point to it; CHANGELOG line. Claims checked against real runs of the 0.1.48 binary. No engine change, no version bump.
+
+Left, in order:
+1. Triage round 1 minors (all claude seat):
+   - `--seed`/`--levels` refused: valid, `--levels 1-20` (the default) passes (`bench/src/main.rs` run_lift). Fix wording.
+   - "id contains caster": rebut, `party.rs` role_rank uses `contains`.
+   - New vocabulary terms unverified: rebut, `CONTEXT.md` lines 151-176.
+   - Cantrip levels and `data.*` layout: rebut, `plan_rows` uses CANTRIP_LEVELS; a real run's JSON had `data.rows`, `data.text`.
+2. Council round 2+ (new council).
+3. Decision report to `assets/018-skill-batch-spell-testing-report.md`; note code-review ran inline (no extra subagents), no grilling.
+4. Timing close, resolution, commit, push (no force), PR against `wayfinder/spell-testing-master` if the repo uses PRs, return DONE. Leave map.md alone.
+
+Council: round 1 used. claude APPROVE 8 (4 minors above), gpt APPROVE 9 (none), gemini no reply after 20 min, cancelled. No open blocking problem. Gemini has not judged the work.
+
+Read first: `.agents/skills/homebrew-bench/references/spell-batch.md`, this ticket. Commits carry no Co-Authored-By line.
