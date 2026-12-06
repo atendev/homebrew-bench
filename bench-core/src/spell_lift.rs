@@ -53,6 +53,10 @@ pub fn has_upcast_rule(spell: &SpellEffect) -> bool {
     !spell.scaling.is_empty() || spell.upcast_clause.is_some()
 }
 
+pub(crate) fn headline_party_level(spell_level: u8) -> u8 {
+    2 * spell_level - 1
+}
+
 /// The rows a spell gets, in party level order.
 pub fn plan_rows(spell: &SpellEffect) -> Vec<RowPlan> {
     if spell.level == 0 {
@@ -62,7 +66,7 @@ pub fn plan_rows(spell: &SpellEffect) -> Vec<RowPlan> {
     (spell.level..=top.min(9))
         .map(|n| RowPlan {
             kind: if n == spell.level { RowKind::Headline } else { RowKind::Upcast },
-            party_level: 2 * n - 1,
+            party_level: headline_party_level(n),
             cast_level: Some(n),
             control_spell_level: n,
         })
@@ -583,18 +587,17 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
     let used = spec.baseline.map(|table| {
         let now = spell_baseline::fingerprints_for(spec.party, &constants, spec.panel, spec.fights);
-        spell_report::baseline_use(table, &now, spec)
-    });
-    match (&used, spec.baseline) {
-        (Some(used), Some(table)) => {
-            if !used.stale.is_empty() {
-                warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
-            }
-            for row in &mut rows {
-                row.placement = spell_report::place(table, &spell, row);
-            }
+        let used = spell_report::baseline_use(table, &now, spec);
+        if used.is_stale() {
+            warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
         }
-        _ => warnings.push("No spell baseline was supplied; the rows are not placed against SRD spells.".into()),
+        for row in &mut rows {
+            row.placement = spell_report::place(table, &spell, row);
+        }
+        used
+    });
+    if used.is_none() {
+        warnings.push("No spell baseline was supplied; the rows are not placed against SRD spells.".into());
     }
     Ok(LiftReport {
         spell: spell.id.clone(),

@@ -9,7 +9,8 @@ use crate::batch;
 use crate::effect::Lighting;
 use crate::spell::SpellEffect;
 use crate::spell_baseline::{SpellBaseline, SpellFingerprints};
-use crate::spell_lift::{Estimate, LiftReport, LiftSpec, Row, RowKind, RowPlan, RowStatus};
+use crate::spell_lift::{headline_party_level, Estimate, LiftReport, LiftSpec, Row, RowKind, RowPlan, RowStatus};
+use crate::spell_panel::BAND;
 
 /// What a lift run measures, stated in every report.
 pub const SCOPE: &str = "Batch measures the spell as a party tool only. A monster that casts it is measured by monster testing, and live mode covers both sides in play.";
@@ -21,6 +22,12 @@ pub struct BaselineUse {
     pub stale: Vec<String>,
     pub fights_per_member: u32,
     pub max_rounds: u32,
+}
+
+impl BaselineUse {
+    pub fn is_stale(&self) -> bool {
+        !self.stale.is_empty()
+    }
 }
 
 /// The table's fingerprints against the run's, plus the run settings the fingerprints don't cover.
@@ -50,6 +57,24 @@ pub enum Relation {
     Above,
     LevelWith,
     Below,
+}
+
+impl Relation {
+    fn word(self) -> &'static str {
+        match self {
+            Relation::Above => "above",
+            Relation::LevelWith => "level with",
+            Relation::Below => "below",
+        }
+    }
+
+    fn opposite(self) -> Relation {
+        match self {
+            Relation::Above => Relation::Below,
+            Relation::LevelWith => Relation::LevelWith,
+            Relation::Below => Relation::Above,
+        }
+    }
 }
 
 /// How `other` reads against `spell`: level with it when their intervals overlap.
@@ -137,8 +162,15 @@ fn peers<'a>(table: &'a SpellBaseline, level: u8, own_id: &str, party_level: u8,
         .collect()
 }
 
-fn measured<'a>(peers: &[Peer<'a>]) -> Vec<(&'a str, &'a str, &'a Row, Estimate)> {
-    peers.iter().filter(|p| p.row.status == RowStatus::Measured).filter_map(|p| Some((p.id, p.name, p.row, p.row.win_lift?))).collect()
+struct Measured<'a> {
+    id: &'a str,
+    name: &'a str,
+    row: &'a Row,
+    lift: Estimate,
+}
+
+fn measured<'a>(peers: &[Peer<'a>]) -> Vec<Measured<'a>> {
+    peers.iter().filter(|p| p.row.status == RowStatus::Measured).filter_map(|p| Some(Measured { id: p.id, name: p.name, row: p.row, lift: p.row.win_lift? })).collect()
 }
 
 fn range_of(lifts: &[Estimate]) -> Option<Range> {
@@ -150,7 +182,6 @@ fn range_of(lifts: &[Estimate]) -> Option<Range> {
     Some(Range { low, high })
 }
 
-/// The side of `lifts` the spell falls outside, if every one of them reads on the other side.
 fn outside_of(lifts: &[Estimate], spell: &Estimate) -> Option<Relation> {
     if lifts.len() < THIN_PEERS {
         return None;
@@ -171,8 +202,8 @@ fn reads_like(table: &SpellBaseline, level: u8, own_id: &str, spell: &Estimate, 
         Relation::LevelWith => vec![],
     };
     levels.into_iter().find_map(|k| {
-        let party_level = 2 * k - 1;
-        let lifts: Vec<Estimate> = measured(&peers(table, k, own_id, party_level, Some(k))).into_iter().map(|p| p.3).collect();
+        let party_level = headline_party_level(k);
+        let lifts: Vec<Estimate> = measured(&peers(table, k, own_id, party_level, Some(k))).into_iter().map(|p| p.lift).collect();
         let range = range_of(&lifts)?;
         outside_of(&lifts, spell).is_none().then_some(ReadsLike { level: k, party_level, range, spells: lifts.len() as u32 })
     })
@@ -183,7 +214,7 @@ pub fn place(table: &SpellBaseline, spell: &SpellEffect, row: &Row) -> Option<Pl
     let lift = row.win_lift.filter(|_| row.status == RowStatus::Measured)?;
     let all = peers(table, spell.level, &spell.id, row.plan.party_level, row.plan.cast_level);
     let found = measured(&all);
-    let lifts: Vec<Estimate> = found.iter().map(|p| p.3).collect();
+    let lifts: Vec<Estimate> = found.iter().map(|p| p.lift).collect();
     let count = |r: Relation| lifts.iter().filter(|e| relation(e, &lift) == r).count() as u32;
     let thin = found.len() < THIN_PEERS;
     let percentile = (!thin).then(|| {
@@ -194,13 +225,13 @@ pub fn place(table: &SpellBaseline, spell: &SpellEffect, row: &Row) -> Option<Pl
     let outside = outside_of(&lifts, &lift);
     let reads = outside.filter(|_| row.plan.kind != RowKind::Upcast).and_then(|side| reads_like(table, spell.level, &spell.id, &lift, side));
     let mut ordered = found;
-    ordered.sort_by(|a, b| (a.3.mean - lift.mean).abs().total_cmp(&(b.3.mean - lift.mean).abs()).then_with(|| a.1.cmp(b.1)));
-    let (over, under): (Vec<_>, Vec<_>) = ordered.into_iter().partition(|p| p.3.mean >= lift.mean);
+    ordered.sort_by(|a, b| (a.lift.mean - lift.mean).abs().total_cmp(&(b.lift.mean - lift.mean).abs()).then_with(|| a.name.cmp(b.name)));
+    let (over, under): (Vec<_>, Vec<_>) = ordered.into_iter().partition(|p| p.lift.mean >= lift.mean);
     let mut near: Vec<_> = over.into_iter().take(NEIGHBOURS_PER_SIDE).chain(under.into_iter().take(NEIGHBOURS_PER_SIDE)).collect();
-    near.sort_by(|a, b| b.3.mean.total_cmp(&a.3.mean).then_with(|| a.1.cmp(b.1)));
+    near.sort_by(|a, b| b.lift.mean.total_cmp(&a.lift.mean).then_with(|| a.name.cmp(b.name)));
     let neighbours = near
         .into_iter()
-        .map(|(id, name, r, e)| Neighbour { id: id.into(), name: name.into(), relation: relation(&e, &lift), win_lift: e, single_lift: r.single_lift, group_lift: r.group_lift })
+        .map(|p| Neighbour { id: p.id.into(), name: p.name.into(), relation: relation(&p.lift, &lift), win_lift: p.lift, single_lift: p.row.single_lift, group_lift: p.row.group_lift })
         .collect();
     let status = |s: RowStatus| all.iter().filter(|p| p.row.status == s).count() as u32;
     Some(Placement {
@@ -238,8 +269,12 @@ pub fn render_text(report: &LiftReport) -> String {
     out.join("\n")
 }
 
+fn level_label(spell_level: u8) -> String {
+    if spell_level == 0 { "cantrip".to_string() } else { format!("level {spell_level}") }
+}
+
 fn header(report: &LiftReport, out: &mut Vec<String>) {
-    let level = if report.spell_level == 0 { "cantrip".to_string() } else { format!("level {}", report.spell_level) };
+    let level = level_label(report.spell_level);
     let homebrew = if report.homebrew { ", homebrew" } else { "" };
     out.push(format!("Spell lift: {} ({level}{homebrew})", report.spell_name));
     out.push(format!("{} party, {} fights per panel member, {}-round cap, engine {}, spell panel {}.", report.party, report.fights_per_member, report.max_rounds, report.engine_version, report.panel_fingerprint));
@@ -248,7 +283,7 @@ fn header(report: &LiftReport, out: &mut Vec<String>) {
     out.push("Lift is the change in win rate with the spell, in percentage points, paired fight for fight against the row's control. A fight at the round cap is not a win.".into());
     out.push(format!("Interval: {}; two spells are level with each other when their 95% intervals on the mean win-rate lift overlap.", report.interval));
     if let Some(used) = &report.spell_baseline {
-        let state = if used.stale.is_empty() { "current for this run" } else { "stale for this run, see the warnings" };
+        let state = if used.is_stale() { "stale for this run, see the warnings" } else { "current for this run" };
         out.push(format!("Spell baseline: SRD rows at {} fights per panel member and a {}-round cap, {state}.", used.fights_per_member, used.max_rounds));
     }
     section("", report.warnings.iter().map(|w| format!("Warning: {w}")), out);
@@ -257,7 +292,6 @@ fn header(report: &LiftReport, out: &mut Vec<String>) {
     section("Clause resolutions:", report.findings.iter().map(|f| format!("- {}: {}", f.name, f.note)), out);
 }
 
-/// A titled block of lines, left out when it has none.
 fn section(title: &str, lines: impl Iterator<Item = String>, out: &mut Vec<String>) {
     let lines: Vec<String> = lines.collect();
     if lines.is_empty() {
@@ -303,7 +337,7 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
     }
     if let Some(rate) = row.control_win_rate {
         let band = if row.control_in_band == Some(true) { "in" } else { "outside" };
-        out.push(format!("  Control win rate: {:.0}%, {band} the panel's 40 to 80% band", rate * 100.0));
+        out.push(format!("  Control win rate: {:.0}%, {band} the panel's {:.0} to {:.0}% band", rate * 100.0, BAND.0 * 100.0, BAND.1 * 100.0));
     }
     if let Some(casts) = row.casts {
         out.push(format!("  Casts: {casts}"));
@@ -312,14 +346,15 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
         out.push(format!("  Per cast, a diagnostic and ungraded: {damage:.1} damage, {healing:.1} healing"));
     }
     if let Some(p) = &row.placement {
-        placement_text(report, &row.plan, p, out);
+        placement_text(report, row, p, out);
     }
     out.extend(row.notes.iter().map(|n| format!("  Note: {n}")));
 }
 
-fn placement_text(report: &LiftReport, plan: &RowPlan, p: &Placement, out: &mut Vec<String>) {
+fn placement_text(report: &LiftReport, row: &Row, p: &Placement, out: &mut Vec<String>) {
+    let plan = &row.plan;
     let level = if report.spell_level == 0 { "SRD cantrips".to_string() } else { format!("level {} SRD spells", report.spell_level) };
-    let stale = if report.spell_baseline.as_ref().is_some_and(|b| !b.stale.is_empty()) { " (stale spell baseline)" } else { "" };
+    let stale = if report.spell_baseline.as_ref().is_some_and(BaselineUse::is_stale) { " (stale spell baseline)" } else { "" };
     out.push(format!("  Among {level}{stale}: {} measured, {} never cast, {} not measured.", p.measured, p.never_cast, p.not_measured));
     if let Some(percentile) = p.percentile {
         out.push(format!("  Percentile by mean lift: {percentile}"));
@@ -330,11 +365,12 @@ fn placement_text(report: &LiftReport, plan: &RowPlan, p: &Placement, out: &mut 
     }
     if let Some(range) = p.srd_range {
         out.push(format!("  SRD range of mean lift: {} to {}", points(range.low), points(range.high)));
+        if p.outside.is_none() && row.win_lift.is_some_and(|l| l.mean < range.low || l.mean > range.high) {
+            out.push("  Its mean is past that range, but its interval overlaps an SRD spell's, so it does not read outside it.".into());
+        }
     }
     if let Some(side) = p.outside {
-        let others = if side == Relation::Above { "below" } else { "above" };
-        let own = if report.spell_level == 0 { "cantrip".to_string() } else { format!("level {}", report.spell_level) };
-        out.push(format!("  Outside the {own} SRD range: every measured SRD spell reads {others} it."));
+        out.push(format!("  Outside the {} SRD range: every measured SRD spell reads {} it.", level_label(report.spell_level), side.opposite().word()));
         match p.reads_like {
             Some(r) => {
                 let basis = if r.party_level == plan.party_level { "the same party level and panel, against a different control" } else { "a different party level and panel" };
@@ -343,7 +379,10 @@ fn placement_text(report: &LiftReport, plan: &RowPlan, p: &Placement, out: &mut 
                     r.level, points(r.range.low), points(r.range.high), r.spells, r.party_level
                 ));
             }
-            None if plan.kind != RowKind::Upcast => out.push(format!("  No other level with {THIN_PEERS} or more measured SRD spells holds it.")),
+            None if plan.kind != RowKind::Upcast => {
+                let direction = if side == Relation::Above { "higher" } else { "lower" };
+                out.push(format!("  No {direction} level with {THIN_PEERS} or more measured SRD spells holds it."));
+            }
             None => {}
         }
     }
@@ -351,12 +390,7 @@ fn placement_text(report: &LiftReport, plan: &RowPlan, p: &Placement, out: &mut 
         out.push("  Nearest neighbours, each read against the tested spell:".into());
     }
     for n in &p.neighbours {
-        let relation = match n.relation {
-            Relation::Above => "above",
-            Relation::LevelWith => "level with",
-            Relation::Below => "below",
-        };
-        out.push(format!("  - {}: {relation}, win lift {}, single-monster {}, group {}", n.name, estimate_text(Some(n.win_lift)), estimate_text(n.single_lift), estimate_text(n.group_lift)));
+        out.push(format!("  - {}: {}, win lift {}, single-monster {}, group {}", n.name, n.relation.word(), estimate_text(Some(n.win_lift)), estimate_text(n.single_lift), estimate_text(n.group_lift)));
     }
 }
 
@@ -624,11 +658,25 @@ mod tests {
         let mut weak = row(RowKind::Headline, 3, Some(est(-0.5, 0.01)));
         weak.placement = place(&t, &tested(3), &weak);
         let beyond = render_text(&report(vec![beyond]));
-        assert_has(&beyond, &["every measured SRD spell reads below it", "No other level with 3 or more measured SRD spells holds it"]);
+        assert_has(&beyond, &["every measured SRD spell reads below it", "No higher level with 3 or more measured SRD spells holds it"]);
         let upcast = render_text(&report(vec![upcast]));
         assert_has(&upcast, &["every measured SRD spell reads below it"]);
-        assert!(!upcast.contains("other level"), "{upcast}");
-        assert_has(&render_text(&report(vec![weak])), &["every measured SRD spell reads above it"]);
+        assert!(!upcast.contains("level with 3 or more"), "{upcast}");
+        assert_has(&render_text(&report(vec![weak])), &["every measured SRD spell reads above it", "No lower level with 3 or more measured SRD spells holds it"]);
+    }
+
+    #[test]
+    fn a_mean_past_the_srd_range_with_an_overlapping_interval_says_why_it_is_not_outside() {
+        let t = table(&[(3, &[Some(0.1), Some(0.15), Some(0.2)])]);
+        let text = |mean: f64| {
+            let mut r = row(RowKind::Headline, 3, Some(est(mean, 0.01)));
+            r.placement = place(&t, &tested(3), &r);
+            render_text(&report(vec![r]))
+        };
+        let overlap = "Its mean is past that range, but its interval overlaps an SRD spell's, so it does not read outside it.";
+        assert_has(&text(0.215), &[overlap]);
+        assert_has(&text(0.085), &[overlap]);
+        assert!(!text(0.15).contains(overlap) && !text(0.5).contains(overlap));
     }
 
     #[test]

@@ -149,7 +149,7 @@ The lowest whole party level at which a monster reads as a Low fight against the
 _Avoid_: True CR, recommended CR
 
 **Thin data**:
-A baseline cell with too few fixtures even after pooling the neighboring CRs, or a spell baseline row with fewer than three modeled SRD spells. It is named in reports rather than silently smoothed.
+A baseline cell with too few fixtures even after pooling the neighboring CRs, or a spell lift row with fewer than three measured SRD spells of the level. It is named in reports rather than silently smoothed.
 _Avoid_: Missing data, interpolated data
 
 **Spell lift**:
