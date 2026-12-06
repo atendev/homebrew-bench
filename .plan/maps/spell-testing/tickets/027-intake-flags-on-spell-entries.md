@@ -3,9 +3,9 @@ id: 027
 title: Intake flags on spell entries
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -51,3 +51,5 @@ Decided in auto mode: the main thread wrote the questions and a sonnet grilling 
 3. *Skill: intake flags field* (docs): `spell-intake.md` writes `intake_flags` instead of `notes` and moves flags out of old `notes`; `spell-batch.md` reads the flags from the report. Blocked by slices 1 and 2.
 
 The ordering is the compatibility rule. `deny_unknown_fields` stays, so an engine without slice 1 refuses a file that has `intake_flags`. The skill must not write the key until slice 1 ships, which is why slice 3 is blocked by it.
+
+Timing: wall 7m, active 6m, user 0s, wait 1m, blocked 0s | grill 2m, audit 4m (3 rounds) | tools 72 (15 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 142k | cost $2.66 opus-5-5 + $0.01 haiku-5-5 + $0.14 sonnet-5-5
