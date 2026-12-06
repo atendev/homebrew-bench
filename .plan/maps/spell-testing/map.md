@@ -49,6 +49,8 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 
 - [Spell lift report](tickets/017-spell-lift-report.md): `bench batch --test-spell` places each measured row among same-level SRD spells (percentile, named neighbours, "level with", thin under three measured, "reads like level N" only outside the level's range) in JSON and `report.txt`, and flags a stale spell baseline (ADR 0020, engine 0.1.48)
 
+- [Skill: batch spell testing](tickets/018-skill-batch-spell-testing.md): a new `spell-batch.md` reference takes a confirmed spell entry through clause assumptions, `bench batch --test-spell` and a report that never grades the spell; `SKILL.md` and `spell-intake.md` route a pasted spell to it (docs only)
+
 ## Not yet specified
 
 - Target caps on non-attack spells: Bless, Bane and similar spells take every target passed, so `extra_targets` on them is documentary. Decide whether a spell's target count is enforced by the engine or by the agent ([archived map](../../archive/homebrew-bench-map.md), Target caps on non-attack effects).
@@ -71,7 +73,7 @@ None of these blocks the destination. Each already has a defined reading, and no
 
 ## Frontier
 
-- [Skill: batch spell testing](tickets/018-skill-batch-spell-testing.md)
+None. Every ticket on this map is closed.
 
 ## Build tickets
 
@@ -90,6 +92,6 @@ Blocking in brackets.
 - [Rounds per round for spell durations](tickets/015-rounds-per-round-for-spell-durations.md) (closed)
 - [Spell baseline](tickets/016-spell-baseline.md) (closed)
 - [Spell lift report](tickets/017-spell-lift-report.md) (closed)
-- [Skill: batch spell testing](tickets/018-skill-batch-spell-testing.md) [017]
+- [Skill: batch spell testing](tickets/018-skill-batch-spell-testing.md) (closed)
 - [Disintegrate damage on a successful save](tickets/019-disintegrate-damage-on-a-successful-save.md) (closed)
 - [Build rounds per round](tickets/020-build-rounds-per-round.md) (closed)
