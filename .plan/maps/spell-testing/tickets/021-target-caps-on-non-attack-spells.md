@@ -59,7 +59,13 @@ Done: three grilling rounds with a sonnet subagent (Q1-Q14, all recommendations 
 Council round 1 (full mode):
 - gpt: APPROVE 8. One minor (homebrew replay fingerprint wording), fixed.
 - claude (haiku): DISAPPROVE 7. Blocking: cast Attack/Area refuse or truncate was ambiguous; fixed, see "Who refuses". Minor: surfaced tickets not named in the Resolution; fixed. Minor: "should not move" stated as fact; fixed.
-- gemini: still running at handoff. Read its reply with t3_thread_read on thread `thread:delegated-task:command%3Amcp%3Af7a66560-983a-4a31-9e9b-b712c49f82a4%3Adelegate-task%3A9ff82021-8443-4281-9f0d-4f72943324bc`, and triage it against the fixed text.
+- gemini: DISAPPROVE 6. It judged the text before the round 1 fixes, so re-check each point against the fixed text:
+  1. blocking: the text contradicted itself on Attack/Area casts with no cap. Probably fixed by the "Who refuses" rewrite.
+  2. blocking: `extra_targets` on an Attack can raise its count above a static spell-level cap. Define the order (check the cap against Attack counts at each cast level, or scale both) and what happens when several open effects carry `extra_targets` (sum them, or allow only one).
+  3. blocking: "tactics never pass more than one id" is shown only for spell-lift swaps. A panel or curve caster's stat block action whose `desc` triggers `prose_area` could pass several ids. Check how prose_area handles a `cast` action (tactics.rs:1873 matches a lone SavingThrow only, so it likely cannot fire on a cast) and cite it.
+  4. blocking: the list of capped open effects leaves out CounterSpell (cast_card.rs:23-52).
+  5. minor: engine-version stamping is left to "earlier tickets", but engine_version sits in the curve and spell-lift fingerprints, so say plainly that it moves.
+  6. minor: require `target_count >= 1` at parse time, and say whether the engine (not only live) refuses zero ids.
 
 Left, in order:
 1. Triage gemini's round 1 reply.
