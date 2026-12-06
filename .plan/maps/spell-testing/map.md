@@ -53,17 +53,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 
 ## Not yet specified
 
-- Target caps on non-attack spells: Bless, Bane and similar spells take every target passed, so `extra_targets` on them is documentary. Decide whether a spell's target count is enforced by the engine or by the agent ([archived map](../../archive/homebrew-bench-map.md), Target caps on non-attack effects).
-- Counter pricing: a limited counter costs nothing at the default `resource_cost` of 0, so the Mage reads easier at levels 2 to 4. Decide how a counter is priced against Shield and against the spell it stops ([archived map](../../archive/homebrew-bench-map.md), Counter pricing).
-- Flat save bonuses on concentration and repeat saves: those saves add a die but no flat timed save modifier. Decide whether spell saves read flat bonuses, and how old saves are gated ([archived map](../../archive/homebrew-bench-map.md), Flat save bonuses on concentration and repeat saves).
-- Casts before an encounter: a spell with `casting_time: long` reads "not measured" in batch ([Homebrew spell intake rules](tickets/002-homebrew-spell-intake-rules.md)). Live mode refuses a `long` spell at start (ADR 0022). Decide whether batch can cast one before initiative, and how that reads against the buff horizon.
-- Declared homebrew upcasts: a stat block cast may declare `slot_level` above a homebrew entry's level with `upcast: false`, and it runs scaled because only `--slot` checks the flag ([Cast card](tickets/009-cast-card.md)). Decide whether `bench start` refuses it.
-- SRD agent clauses on cast: live mode logs a homebrew entry's agent clauses on cast but not an SRD spell's, which the agent reads from `effects.json`. Decide whether to emit SRD clauses too, given that it changes every replay fingerprint ([Live spell casting prompts](tickets/003-live-spell-casting-prompts.md)).
-- Intake flags on spell entries: entries have no `intake_flags` field, so intake writes flags into `notes` as text ([Skill: homebrew spell intake and live casting](tickets/010-skill-homebrew-spell-intake-and-live-casting.md)). Decide whether entries gain the field so reports can list the flags.
-- Delayed spell effects are not run: the engine never resolves an entry's `delayed` effects, so Acid Arrow and Vitriolic Sphere lift reads low ([Rounds per round for spell durations](tickets/015-rounds-per-round-for-spell-durations.md)). A fix uses the source-anchored `rounds` count for their `delay`.
-- Caster-anchored end-of-turn durations: "until the end of your next turn" on another creature has no unit, so intake writes `rounds: 1` and flags it as one turn short ([Rounds per round for spell durations](tickets/015-rounds-per-round-for-spell-durations.md)). Decide whether the vocabulary gains the unit.
-
-None of these blocks the destination. Each already has a defined reading, and none changes the committed spell baseline. Counter pricing and SRD agent clauses on cast are the next to ticket if the spell baseline review shows they matter.
+Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 ## Out of scope
 
@@ -73,7 +63,17 @@ None of these blocks the destination. Each already has a defined reading, and no
 
 ## Frontier
 
-None. Every ticket on this map is closed.
+Grilling tickets, all unblocked. None blocks the destination.
+
+- [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md)
+- [Counter pricing](tickets/022-counter-pricing.md)
+- [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md)
+- [Casts before an encounter](tickets/024-casts-before-an-encounter.md)
+- [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md)
+- [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md)
+- [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md)
+- [Delayed spell effects](tickets/028-delayed-spell-effects.md)
+- [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md)
 
 ## Build tickets
 
