@@ -3,9 +3,9 @@ id: 022
 title: Counter pricing
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -41,19 +41,4 @@ A limited counter is priced by the chance it lands. The value it denies is weigh
 
 Surfaced: "Build counter pricing" (unblocked), then "Countered casts in the lift diagnostic" (a `countered` count in the per-cast diagnostic and `spell-lift.json`, no policy bump), then "Counters value buffs" (a buff cast valued as the caster's planner values it, a policy bump). Each one waits on the one before it, so `spell-lift.json` is regenerated one ticket at a time.
 
-## Handoff
-
-Branch `t3/counter-pricing-auto-mode`, wip commit below. Auto mode; grilling subagent (sonnet) is gone, so start a new one carrying Q1-Q14 from the report.
-
-Done: grilling rounds 1-2 (Q1-Q14, all in `assets/022-counter-pricing-report.md`), resolution drafted above, council round 1. Last audit round: 1.
-
-Council round 1: claude APPROVE 8 (minor: `--assume` unverified, rebutted by bench/src/main.rs:352 and batch.rs:338-342); gpt APPROVE 9, none; gemini DISAPPROVE 6:
-1. blocking: pool cost on top of the reserve counts Shield twice. With or without the counter, this round spends one pool use, so a Shield-only shared pool costs exactly one Shield = the reserve.
-2. blocking: `rounds_left` (tactics.rs:612) includes the current round and falls back to BUFF_HORIZON 2.0, never 0 or unknown, so the R guards are wrong.
-3. minor: "no other ability shares its slot level in a lift row" reads as contradicting the actions-sharing known limit (the limit is monster-only; the lift swap removes every level-L ability).
-
-Left, in order:
-1. Round-3 grilling on Q8. Options: (a) drop the pool term; the reserve prices the Shield and Q2's landing chance is the fix; record the later-counter opportunity (a use spent on a weak cast denies a later strong one) and the (1-q) case (this round's Shield might not fire, so holding spends less than one use) as known limits; Q13's follow-up catches a Mage still reading easy. (b) Corrected term: (1-q) × S × clamp(L·q − (u−1), 0, 1), with L = later rounds and q ≈ reserve / largest hit. This term is about 0 for the Mage. (c) Price later counters from the enemy's best ready leveled cast. Recommend (a).
-2. Rewrite the Test, Pool cost, Known limits and Surfaced lines; fix gemini 3's wording.
-3. Council round 2: gemini first, then a confirming round with claude and gpt.
-4. Finish the report's Audit section (AUDIT_PLACEHOLDER), timing close, record, commit, push.
+Timing: wall 13m, active 10m, user 0s, wait 2m, blocked 0s | grill 4m, audit 7m (3 rounds), fix 49s | tools 81 (8 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 151k | cost $4.09 opus-5-5 + $0.19 sonnet-5-5 + $0.01 haiku-5-5

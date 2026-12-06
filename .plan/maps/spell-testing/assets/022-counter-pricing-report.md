@@ -19,7 +19,7 @@ Ticket: [Counter pricing](../tickets/022-counter-pricing.md). Grilling ticket, r
 | Q1 | What a limited counter costs | (a) raise global `resource_cost`; (b) authored per-entry price; (c) derived pool cost for later Shields lost from a shared pool, plus today's reserve; (d) leave, known limit | (c), as recommended; superseded by Q15 and Q17 | grilling subagent | (a) moves every limited ability on the curve; (b) is an arbitrary number; (d) keeps the bug. Final price: landing chance plus today's reserve and weight cost |
 | Q2 | Weight the denied value by the chance the counter lands | yes / no | yes, as recommended | grilling subagent | reaction and use are spent either way; uses `save_success` |
 | Q3 | Should a counter value buffs | (a) same build; (b) keep zero, known limit; (c) separate later ticket | (c), against the recommendation of (a) | grilling subagent | keeps the pricing regeneration diff clean; becomes "Counters value buffs" |
-| Q4 | Who sets `resource_cost` | unchanged user standing assumption, default 0 | as recommended | grilling subagent | the pool cost is derived and has no setting; no stat block carries a price |
+| Q4 | Who sets `resource_cost` | unchanged user standing assumption, default 0 | as recommended | grilling subagent | no stat block carries a price (the round-1 note on a derived pool cost lapsed with Q15) |
 | Q5 | How the price reads in the curve and in lift | curve via Mage, Archmage, Lich cells only; lift with no new term | as recommended | grilling subagent | wording revised by Q18: a tested counter on the party caster is priced like a monster's |
 | Q6 | Regeneration | POLICY_VERSION 5 to 6, regenerate curve, panel, spell baseline in the build | as recommended | grilling subagent | |
 | Q7 | A "countered" count in the lift per-cast diagnostic | (a) same build; (b) separate ticket; (c) no | (b), as recommended | grilling subagent | changes report and table schema, not the policy |
@@ -27,7 +27,7 @@ Ticket: [Counter pricing](../tickets/022-counter-pricing.md). Grilling ticket, r
 | Q9 | What counts as the pool | per_day group, own usage count, or one slot level; actions sharing a slot level not priced | as recommended; retired by Q16 | grilling subagent | nothing left to attach it to once the pool term was dropped |
 | Q10 | Should Shield pay for counters it denies later | yes / no | no, as recommended | grilling subagent | a hit is certain, a later cast may not come; folded into one known limit by Q16 |
 | Q11 | Full test and reason line | `p × V > reserve + pool + weight cost`, every term logged | as recommended; amended in round 3 to `p × V > reserve + weight cost` | grilling subagent | the subagent made the amendment to match Q15 |
-| Q12 | Where it is recorded | ADR 0019 "as built" bullet and CONTEXT.md (Reaction reserve, new term Pool cost) in the build | as recommended | grilling subagent | this ticket edits neither |
+| Q12 | Where it is recorded | ADR 0019 "as built" bullet and CONTEXT.md (Reaction reserve) in the build; the round-1 "Pool cost" glossary term lapsed with Q15 | as recommended | grilling subagent | this ticket edits neither |
 | Q13 | Acceptance for the Mage | report v5 and pre-counter numbers at levels 2 to 4, no numeric gate, follow-up ticket instead of tuning | as recommended | grilling subagent | |
 | Q14 | Ticket order | pricing build, then diagnostic, then buffs | as recommended, with the subagent's ordering of the two blocked tickets | grilling subagent | the diagnostic needs no policy bump so it goes first; buffs bump the policy again |
 | Q15 | The pool term, after council round 1 | (a) drop it, record the later-counter opportunity and the (1−q) run-dry case as known limits; (b) corrected term (1−q) × S × clamp(L·q − (u−1), 0, 1); (c) price later counters from the enemy's best ready leveled cast | (a), as recommended | grilling subagent (round 3) | the reserve already prices this round's Shield, so a pool term counts it twice; (b) is about 0 for the Mage's 3/day pool; (c) is speculative |
@@ -44,4 +44,16 @@ Ticket: [Counter pricing](../tickets/022-counter-pricing.md). Grilling ticket, r
 
 ## Audit
 
-AUDIT_PLACEHOLDER
+Council audit (council-audit, auto mode, full: all three seats sat). Verdict: APPROVE in round 3 of 5. Final scores: claude 8, gemini 8, gpt 8.
+
+- **Round 1** (full draft, pool term included). claude APPROVE 8, one minor: `--assume` unverified. Rebutted by bench/src/main.rs:352 and bench/src/batch.rs:338-342; the seat dropped it in round 3. gpt APPROVE 9, none. gemini DISAPPROVE 6, two blocking problems and one minor:
+  1. Blocking: the pool cost on top of the reserve counted Shield twice. Fixed by Q15 (pool term dropped).
+  2. Blocking: `rounds_left` counts the current round and falls back to 2.0, so the R guards could never trigger. Fixed by Q16 (no R term left).
+  3. Minor: the lift slot-level sentence read as contradicting a known limit. Fixed by Q18.
+- **Round 2** (gemini only, the dissenter). APPROVE 8, two minor problems: the Q4 and Q12 notes still named the pool cost. Both fixed in the report's notes. claude and gpt saw these fixes in round 3. gemini's approval was "minor problems only" and the fixes only applied its own two notes, so it was not dispatched again.
+- **Round 3** (confirming round, claude and gpt). claude APPROVE 8, gpt APPROVE 8. Three minor problems, all declined:
+  1. claude: the resolution never says outright that the slot is not a cost. Declined because the Test bullet prices the slot or use through the weight cost and the reaction through the reserve, and the opening line names both.
+  2. claude: the "later Shield valued at this round's worth" limit was dropped without a row. Declined because that limit described the pool term's S. With no pool term, no later Shield is valued, so the limit has nothing to describe.
+  3. gpt: "about zero" for the run-dry cost has no calculation. Declined. The arithmetic belongs here and does not change the rule. The Q15 (b) term is (1−q) × S × clamp(L·q − (u−1), 0, 1). With the Mage's u = 3 and L ≤ 2 later rounds, L·q − 2 ≤ 0, so the term is 0. With L = 3, the term peaks at 0.083 × S, at q = 5/6. That is under a tenth of one Shield.
+
+Gate: wayfinder-runner (the repo's AGENTS.md defines no ticket loop). The commit gate's question was skipped and CI was skipped, both per the master's brief.
