@@ -1048,6 +1048,7 @@ fn run_batch(args: BatchArgs) -> Result<String, CodedError> {
             spells: args.spell.clone(),
         }),
         homebrew_spells,
+        pre_cast: None,
     };
     if let Some(index) = args.fight {
         let result = batch::replay_fight(&spec, index).map_err(batch_error)?;

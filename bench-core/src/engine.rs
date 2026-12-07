@@ -986,6 +986,56 @@ fn cast_spell(
     if spell.level > 0 && state.settings.spell_cast_windows && !state.reactions.reacting && spell_cast_countered(state, stream, i, spell_id, level, target_ids, events)? {
         return Ok(());
     }
+    commit_cast(state, stream, actor_id, &spell, level, effects, target_ids, events)
+}
+
+/// Casts `spell` before the fight's first turn: the slot and concentration are taken as for any
+/// cast, but no action is spent and no spell-cast window opens.
+pub(crate) fn pre_cast_spell(
+    state: &mut EncounterState,
+    caster_id: &str,
+    spell: &crate::spell::SpellEffect,
+    level: u8,
+    effects: Vec<Effect>,
+    target_ids: &[String],
+) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = vec![event("cast", format!("{caster_id} casts {}", spell.id), caster_id, caster_id)];
+    let mut stream = Stream::from_state(state.rng.clone());
+    commit_cast(state, &mut stream, caster_id, spell, level, effects, target_ids, &mut events)?;
+    state.rng = stream.state();
+    Ok(events)
+}
+
+/// The turn start the first in the initiative order gets when a pre-cast is already up, so a
+/// `rounds: N` effect of its own ends at its Nth turn start.
+pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = Vec::new();
+    let Some(first) = state.active_turn.clone() else { return Ok(events) };
+    if state.settings.round_durations {
+        let ended = tick_source_rounds(state, &first, &mut events);
+        if ended.iter().any(|m| !m.on_end.is_empty()) {
+            let mut stream = Stream::from_state(state.rng.clone());
+            fire_on_end(state, &mut stream, ended, &mut events)?;
+            state.rng = stream.state();
+        }
+    }
+    start_of_turn(state, &first);
+    Ok(events)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_cast(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    spell: &crate::spell::SpellEffect,
+    level: u8,
+    effects: Vec<Effect>,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let spell_id = spell.id.as_str();
+    let i = index_of(state, actor_id)?;
     spend_slot(&state.combatants[i], stat_block(state, &state.combatants[i])?, level)?;
     if level > 0
         && stat_block(state, &state.combatants[i])?

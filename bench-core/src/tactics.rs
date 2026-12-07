@@ -444,6 +444,26 @@ impl BearerValue {
     }
 }
 
+/// The caster's standing side by what the target-borne `modifiers` are worth on each over the
+/// buff horizon, best first; ties go to the caster, then to the lower id.
+pub(crate) fn rank_buff_bearers(state: &EncounterState, constants: &PolicyConstants, caster_id: &str, modifiers: &[&TimedModifier]) -> Vec<String> {
+    let ctx = Ctx::new(state, constants, None);
+    let Some(caster) = state.combatants.iter().find(|c| c.id == caster_id) else { return vec![] };
+    let mut allies: Vec<&Combatant> = ctx.allies(caster).filter(|c| c.id != caster.id && c.end_state == EndState::Active).collect();
+    allies.sort_by(|a, b| a.id.cmp(&b.id));
+    let outlook = BuffOutlook::new(caster);
+    let w = &constants.weights;
+    let mut scored: Vec<(f64, &str)> = std::iter::once(caster)
+        .chain(allies)
+        .map(|bearer| {
+            let v = ctx.bearer_value(&outlook, bearer, modifiers.iter().copied());
+            (w.expected_damage * v.damage + w.control * v.control + w.survival * v.survival, bearer.id.as_str())
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+    scored.into_iter().map(|(_, id)| id.to_string()).collect()
+}
+
 #[derive(Debug, Clone, PartialEq)]
 struct OpportunityPick {
     attack_id: String,

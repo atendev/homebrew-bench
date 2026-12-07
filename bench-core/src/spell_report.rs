@@ -353,6 +353,7 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
     if let Some(p) = &row.placement {
         placement_text(report, row, p, out);
     }
+    out.extend(row.pre_cast.iter().map(|label| format!("  Pre-cast: {label}")));
     out.extend(row.notes.iter().map(|n| format!("  Note: {n}")));
 }
 
@@ -429,6 +430,7 @@ mod tests {
             members: vec![],
             notes: vec![],
             placement: None,
+            pre_cast: None,
         }
     }
 
