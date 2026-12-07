@@ -533,6 +533,48 @@ fn batch_refuses_homebrew_spell_clauses_until_each_is_assumed_and_fingerprints_t
 }
 
 #[test]
+fn batch_reports_list_intake_flags_and_log_headers_count_them() {
+    let bench = Bench::new();
+    spark_ogre(&bench);
+    let args = [
+        "batch", "spark-ogre.json", "--levels", "2", "--fights", "3", "--seed", "9", "--spell", "spark-darts.json",
+        "--assume", "spells.spark-darts.agent_clauses.0=ignored", "--assume", "spells.spark-darts.agent_clauses.1=ignored",
+        "--assume", "spells.spark-darts.upcast_clause=ignored", "--out", "r",
+    ];
+    let header = |out: &Value| {
+        let file = bench.cwd.join("r").join(out["samples"][0]["file"].as_str().unwrap());
+        let log = std::fs::read_to_string(file).unwrap();
+        log.lines().find(|l| l.starts_with("Homebrew spell:")).unwrap().to_string()
+    };
+
+    let plain = bench.ok(&args);
+    assert!(plain["homebrew_spells"][0].get("intake_flags").is_none(), "{plain:#}");
+    let fingerprint = plain["homebrew_spells"][0]["fingerprint"].as_str().unwrap();
+    assert!(header(&plain).ends_with(&format!("fingerprint {fingerprint})")), "{}", header(&plain));
+    assert!(!std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap().contains("Intake flag"));
+
+    let path = bench.cwd.join("spark-darts.json");
+    let mut entry: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    entry["intake_flags"] = serde_json::json!([
+        {"path": "level", "note": "inferred <from> the dice"},
+        {"path": "scaling", "note": "no upcast amount"},
+    ]);
+    std::fs::write(&path, entry.to_string()).unwrap();
+    let out = bench.ok(&args);
+    assert_eq!(out["homebrew_spells"][0]["intake_flags"], entry["intake_flags"]);
+    assert!(header(&out).ends_with(", 2 intake flags)"), "{}", header(&out));
+    let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
+    let row = html.lines().find(|l| l.contains("Homebrew spell <code>spark-darts</code>")).unwrap();
+    for flag in ["Intake flag <code>level</code>: inferred &lt;from&gt; the dice", "Intake flag <code>scaling</code>: no upcast amount"] {
+        assert!(row.contains(flag), "{row}");
+    }
+    let replay = out["samples"][0]["replay"].as_str().unwrap();
+    let words = shell_words(replay);
+    let argv: Vec<&str> = words[1..].iter().map(String::as_str).collect();
+    assert!(bench.ok(&argv)["log"].as_str().unwrap().contains(", 2 intake flags)"));
+}
+
+#[test]
 fn sample_replay_commands_rerun_homebrew_spell_files() {
     let bench = Bench::new();
     spark_ogre(&bench);

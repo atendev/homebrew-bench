@@ -19,7 +19,7 @@ use crate::live::{self, Entrant, StartSpec};
 use crate::reaction::ReactionDecider;
 use crate::rng::derive_fight_seed;
 use crate::spell::SpellEffect;
-use crate::stat_block::{AbilityEntry, AbilityKind, DefaultResolution, StatBlock};
+use crate::stat_block::{AbilityEntry, AbilityKind, DefaultResolution, IntakeFlag, StatBlock};
 use crate::tactics::{self, PolicyConstants, Section};
 
 /// Assumption paths for a homebrew spell's clauses start with this: `spells.<id>.agent_clauses.<n>`
@@ -269,6 +269,9 @@ pub struct HomebrewSpellRow {
     pub name: String,
     pub level: u8,
     pub fingerprint: String,
+    /// What intake flagged on the entry, listed as written. A flag never grades the spell.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub intake_flags: Vec<IntakeFlag>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -399,7 +402,7 @@ pub(crate) fn spell_clause_findings(spells: &[SpellEffect], resolutions: &BTreeM
 }
 
 pub(crate) fn homebrew_spell_rows(spells: &[SpellEffect]) -> Vec<HomebrewSpellRow> {
-    spells.iter().map(|s| HomebrewSpellRow { id: s.id.clone(), name: s.name.clone(), level: s.level, fingerprint: s.fingerprint() }).collect()
+    spells.iter().map(|s| HomebrewSpellRow { id: s.id.clone(), name: s.name.clone(), level: s.level, fingerprint: s.fingerprint(), intake_flags: s.intake_flags.clone() }).collect()
 }
 
 /// Every clause of the loaded homebrew entries, as its assumption path and the clause text.
@@ -1103,7 +1106,7 @@ impl Log {
         self.line(format!("Engine: {}", crate::ENGINE_VERSION));
         self.line(format!("Policy: {} v{} ({})", tactics::POLICY_ID, tactics::POLICY_VERSION, tactics::fingerprint(constants)));
         for spell in &spec.homebrew_spells {
-            self.line(format!("Homebrew spell: {} ({}, level {}, fingerprint {})", spell.name, spell.id, spell.level, spell.fingerprint()));
+            self.line(format!("Homebrew spell: {} ({}, level {}, {})", spell.name, spell.id, spell.level, spell.log_stamp()));
         }
         self.line("STANDING ASSUMPTIONS".into());
         self.line("  standard batch rules: one monster against the party, both sides start near, round cap counts as a stalemate".into());
@@ -1540,8 +1543,10 @@ pub fn render_html(s: &Summary) -> String {
         h.push_str(&format!("        <tr><th scope=\"row\">{k}</th><td>{}</td></tr>\n", if matches!(k, "Tactics" | "Randomness" | "Lighting") { v } else { esc(&v) }));
     }
     for spell in &s.homebrew_spells {
+        let items: String = spell.intake_flags.iter().map(|f| format!("<li>Intake flag <code>{}</code>: {}</li>", esc(&f.path), esc(&f.note))).collect();
+        let flags = if items.is_empty() { items } else { format!("<ul>{items}</ul>") };
         h.push_str(&format!(
-            "        <tr><th scope=\"row\">Homebrew spell <code>{}</code></th><td>{}, level {}; entry fingerprint <code>{}</code></td></tr>\n",
+            "        <tr><th scope=\"row\">Homebrew spell <code>{}</code></th><td>{}, level {}; entry fingerprint <code>{}</code>{flags}</td></tr>\n",
             esc(&spell.id), esc(&spell.name), spell.level, esc(&spell.fingerprint)
         ));
     }

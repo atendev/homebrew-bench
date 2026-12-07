@@ -194,6 +194,16 @@ impl SpellEffect {
         crate::encounter::tamper_hash(&serde_json::to_value(self).unwrap_or_default())
     }
 
+    /// The fingerprint as a log header prints it, with a count of the intake flags when there are any.
+    pub fn log_stamp(&self) -> String {
+        let fingerprint = self.fingerprint();
+        match self.intake_flags.len() {
+            0 => format!("fingerprint {fingerprint}"),
+            1 => format!("fingerprint {fingerprint}, 1 intake flag"),
+            n => format!("fingerprint {fingerprint}, {n} intake flags"),
+        }
+    }
+
     /// Whether the spell makes an attack roll or forces a save, so the caster needs a save DC and attack bonus.
     pub fn rolls_against_targets(&self) -> bool {
         self.effects.iter().chain(self.delayed.iter().map(|d| &d.effect)).any(Effect::rolls_against_target)
