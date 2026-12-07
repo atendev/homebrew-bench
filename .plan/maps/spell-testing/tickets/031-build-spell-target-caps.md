@@ -32,21 +32,25 @@ Build the spell-level target caps decided in [Target caps on non-attack spells](
 
 ## Handoff
 
-Branch `t3/spell-target-caps-031-b` (from 3973971). Audit rounds used: 0.
+Branch `t3/spell-target-caps-031-c`, work commit `7da3e06`. Old `-b` branch is superseded.
 
-Done: field, parse rules, refusal, card count and mixed-attack note; 50 SRD caps checked against SRD text; Magic Missile clause; tests in spell.rs, cast_card.rs, engine.rs (all 22 cap tests pass). Left party stat blocks' dart clause and scripts/scaffold-spells.py alone.
+Done: all build items. `cargo test --no-fail-fast`: 667 pass. Baselines regenerated; only fingerprints moved. Curve and party blocks also regenerated (tests require a current curve; party blocks copy the new Magic Missile clause). Added a pre-check so a multiattack's over-cap cast refuses before earlier swings resolve.
+
+Audit round 1 used: gpt APPROVE 9 (none), gemini APPROVE 8, claude (haiku) DISAPPROVE 6. No code changed since, so gpt and gemini approvals stand.
+
+Claude ledger, for round 2 (that seat only):
+1. blocking, rebutted: baselines, Cargo.lock are in 7da3e06 (`git show --stat 7da3e06`); only the audit diff file left them out.
+2. minor, declined: "give that target back the moved darts' damage" does say to undo it; rewording moves fingerprints (35 min regen).
+3. minor, declined: fly has no effects, so no `extra_targets` rule can scale a cap; a cap of 1 would refuse a legal upcast.
+4. rebutted: `data/srd/2024` Prayer of Healing says "Up to five creatures".
+5. declined: `act()` with no ids now hits the cap refusal, tested in `a_cast_outside_its_target_cap_is_refused_and_spends_nothing`.
+6. rebutted: party blocks are in 7da3e06.
+Gemini minors, declined: (1) `cast_level` never gives a cantrip a level above 0; (2) rebutted: spell-intake.md section 3 already flags inferred target count.
 
 Left, in order:
-1. `cargo test --no-fail-fast` had these failures before the test-fixture fix. Still to fix:
-   - cast_card `caster_numbers_come_from_the_stat_block_and_spent_slots` (magic-missile now "takes 1 target id").
-   - engine `hold_monster_at_level_6_resolves_against_every_target` (check its id count against the cap) and `a_top_level_target_modifier_with_no_target_is_refused` (probably the cap refusal now fires first).
-   - party `committed_blocks_match_generator_output`: likely the Magic Missile clause is copied into party blocks. Decide: regenerate blocks (moves party/panel fingerprints) or put the split text so blocks don't change.
-   - spell_baseline unit tests, calibration (panel, baseline) and cli `baseline_check_with_spells...`: stale fingerprints; fixed by step 3.
-2. Add tests: batch `execute` returns Err for an over-cap plan (batch.rs ~2254 has helpers); CLI live `bench action` over cap, slot unspent.
-3. ENGINE_VERSION 0.1.49 (Cargo.toml), regenerate panel if stale, spell baseline `--threads 4`, assert measured rows unchanged against `git show 3973971:data/baseline/spell-lift.json`.
-4. ADR 0023 (amends 0022 Targets; TempHp caster fallback can't run when capped), spell-intake.md, live guide, CONTEXT.md, CHANGELOG.
-5. Council audit, report, timing close, push. Open a PR only if the repo uses them, base `wayfinder/spell-testing-master`.
+1. Council round 2: claude seat only.
+2. Report at `../assets/031-build-spell-target-caps-report.md` (include the decisions above; no unslop).
+3. Timing close, Resolution, delete this section, `status: closed`, commit, push. PR only if the repo uses them, base `wayfinder/spell-testing-master`. Map.md untouched.
+4. Surface to master if useful: "Batch targets up to a spell's cap" already comes from ticket 021.
 
-Shell guard held a bulk JSON edit once; it needed AskUserQuestion.
-
-Read first: this ticket, `git diff 82caf54 --stat`.
+Commit messages: no co-author line (user rule).
