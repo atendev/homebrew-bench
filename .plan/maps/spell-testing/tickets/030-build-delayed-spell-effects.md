@@ -44,3 +44,18 @@ Build the delayed effects decided in [Delayed spell effects](028-delayed-spell-e
 ## Resolution
 
 <Filled in at close.>
+
+## Handoff
+
+Branch `t3/delayed-spell-effects-auto-mode`, work commit 0449bcf. No audit round yet (next is 1). Take `POLICY_VERSION` 6 (034 unclaimed; 031 runs in parallel).
+
+Done: `DelayTrigger`, `DelayedEffect.trigger`/`effect_index`, `ScalingRule.delayed_index`, entry checks in `SpellEffect::parse` (also refuses trigger/effect mismatch, `rounds: 0`: report both), `engine::cast_delayed`, three SRD entries. `spell::` tests pass; rest untested.
+
+Left, in order:
+1. `settings.delayed_effects` like `round_durations` (encounter.rs:215, live.rs:238/388, batch.rs:806, main.rs:647). Refuse a save with it on whose homebrew `delayed` lacks `trigger`.
+2. Queue in `EncounterState`. In `cast_spell` (engine.rs ~956) record per-target outcomes of `effects[effect_index]` with a serde-skip field (Attack branch after reaction recheck; `resolve_save` on failure); `always` = the attacked/saved targets. Fire `until_end_of_next_turn` in `finish_turn` before repeat saves (skip a turn under way); `rounds` in `start_next_turn` beside `tick_source_rounds`/`expire_long_durations`; drop in `end_held`; log `delayed_effect`; `pc_dice: ask` and public view.
+3. Instant area: `resolve_effect` Area takes caller target ids; decide who is within the area of the target (range bands, tactics.rs `area_plan` ~1174, `area_of` ~1863).
+4. Policy: tactics.rs `effect_value` ~1281 Cast arm, `cast_value` ~1745, version test ~2909.
+5. Cast card, `bench schema spell`, CONTEXT.md, ADR 0005, spell-intake.md, live-mode.md, version, CHANGELOG.
+6. Regenerate curve, panel, spell-lift (`--threads 4`).
+7. Remaining Done-when tests, audit, report, timing close.
