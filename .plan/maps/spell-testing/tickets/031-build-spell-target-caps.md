@@ -32,17 +32,21 @@ Build the spell-level target caps decided in [Target caps on non-attack spells](
 
 ## Handoff
 
-Branch `t3/spell-target-caps-auto-mode`, wip 1863faf. Audit rounds used: 0.
+Branch `t3/spell-target-caps-031-b` (from 3973971). Audit rounds used: 0.
 
-Done (`cargo build` passes; tests not compiled or written): `target_count` field and parse rules (spell.rs), `Effect::has_own_target_count`, `cast_effects` returns `ResolvedCast {effects, target_cap}`, refusal in `resolve_action` (before usage is spent; batch mutates state directly) and `cast_spell` (nested paths), `TargetCount::of(&ResolvedCast)`, 28 SRD caps.
+Done: field, parse rules, refusal, card count and mixed-attack note; 50 SRD caps checked against SRD text; Magic Missile clause; tests in spell.rs, cast_card.rs, engine.rs (all 22 cap tests pass). Left party stat blocks' dart clause and scripts/scaffold-spells.py alone.
 
 Left, in order:
-1. Fix test callers of `cast_effects`/`of`; add tests (parse rules, refusal both bounds, no slot or usage spent, upcast, multiattack cast, card, live).
-2. Card note reads "The card takes ..."; make it "takes 1 to 3 target ids; the attack hits the first 1".
-3. Caps for counted SRD entries with empty effects (aid 3, mass-suggestion 12, heroes-feast 12, single-creature ones 1), read from data/srd/2024 (some `desc` are null). Leave uncapped: area/"any number" text, self spells, Attack-only entries, and any whose upcast adds targets that an empty entry can't scale (e.g. fly). fireball, lightning-bolt, shatter, burning-hands stay uncapped. Verify the 28 against SRD text (haste, regenerate, counterspell...).
-4. Magic Missile agent clause (also remove moved darts' damage from the cast target).
-5. ENGINE_VERSION 0.1.49 (Cargo.toml), regenerate spell baseline `--threads 4`, assert rows unchanged; check other embedded data version tests (curve, panel).
-6. ADR 0023 (amend 0022 Targets; TempHp caster fallback can't run when capped), cast card/spell-intake.md/live guide wording, CONTEXT.md, CHANGELOG.
-7. Council audit, report, timing close, push.
+1. `cargo test --no-fail-fast` had these failures before the test-fixture fix. Still to fix:
+   - cast_card `caster_numbers_come_from_the_stat_block_and_spent_slots` (magic-missile now "takes 1 target id").
+   - engine `hold_monster_at_level_6_resolves_against_every_target` (check its id count against the cap) and `a_top_level_target_modifier_with_no_target_is_refused` (probably the cap refusal now fires first).
+   - party `committed_blocks_match_generator_output`: likely the Magic Missile clause is copied into party blocks. Decide: regenerate blocks (moves party/panel fingerprints) or put the split text so blocks don't change.
+   - spell_baseline unit tests, calibration (panel, baseline) and cli `baseline_check_with_spells...`: stale fingerprints; fixed by step 3.
+2. Add tests: batch `execute` returns Err for an over-cap plan (batch.rs ~2254 has helpers); CLI live `bench action` over cap, slot unspent.
+3. ENGINE_VERSION 0.1.49 (Cargo.toml), regenerate panel if stale, spell baseline `--threads 4`, assert measured rows unchanged against `git show 3973971:data/baseline/spell-lift.json`.
+4. ADR 0023 (amends 0022 Targets; TempHp caster fallback can't run when capped), spell-intake.md, live guide, CONTEXT.md, CHANGELOG.
+5. Council audit, report, timing close, push. Open a PR only if the repo uses them, base `wayfinder/spell-testing-master`.
 
-Read first: this ticket, `git show 1863faf`.
+Shell guard held a bulk JSON edit once; it needed AskUserQuestion.
+
+Read first: this ticket, `git diff 82caf54 --stat`.

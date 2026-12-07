@@ -484,6 +484,85 @@ mod tests {
         assert!(SpellEffect::parse(entry).unwrap_err().contains("agent_clause"));
     }
 
+    fn capped_entry(level: u8, target_count: Option<u32>, effects: serde_json::Value, scaling: serde_json::Value) -> serde_json::Value {
+        let mut entry = serde_json::json!({
+            "id": "grasping-light", "name": "Grasping Light", "source": "homebrew", "pasted_source": "Grasping Light, as pasted",
+            "level": level, "casting_time": "action", "concentration": false, "effects": effects, "scaling": scaling,
+        });
+        if let Some(n) = target_count {
+            entry["target_count"] = n.into();
+        }
+        entry
+    }
+
+    fn open_save() -> serde_json::Value {
+        serde_json::json!({"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": []}})
+    }
+
+    fn attack(target_count: u32) -> serde_json::Value {
+        serde_json::json!({"attack": {"modifier": 0, "target_count": target_count, "damage": []}})
+    }
+
+    fn more_targets(effect_index: usize) -> serde_json::Value {
+        serde_json::json!({"effect_index": effect_index, "per_slot": {"extra_targets": {"count": 1}}})
+    }
+
+    fn parse_error(entry: serde_json::Value) -> String {
+        SpellEffect::parse(entry).unwrap_err()
+    }
+
+    #[test]
+    fn a_target_count_of_zero_fails_to_parse() {
+        let err = parse_error(capped_entry(1, Some(0), serde_json::json!([open_save()]), serde_json::json!([])));
+        assert!(err.contains("target_count 0"), "{err}");
+    }
+
+    #[test]
+    fn an_area_effect_takes_no_spell_level_cap() {
+        let area = serde_json::json!({"area": {"area": {"cone": {"size": 15}}, "origin": "self_", "effect": open_save()}});
+        let err = parse_error(capped_entry(1, Some(3), serde_json::json!([area]), serde_json::json!([])));
+        assert!(err.contains("area effect"), "{err}");
+    }
+
+    #[test]
+    fn a_cap_below_an_attacks_count_at_any_cast_level_fails_to_parse() {
+        let err = parse_error(capped_entry(1, Some(1), serde_json::json!([attack(2)]), serde_json::json!([])));
+        assert!(err.contains("at level 1"), "{err}");
+        let err = parse_error(capped_entry(1, Some(2), serde_json::json!([attack(1)]), serde_json::json!([more_targets(0)])));
+        assert!(err.contains("at level 3"), "{err}");
+        let both = serde_json::json!([attack(1), open_save()]);
+        assert!(SpellEffect::parse(capped_entry(1, Some(1), both, serde_json::json!([more_targets(0), more_targets(1)]))).is_ok());
+    }
+
+    #[test]
+    fn extra_targets_on_an_open_effect_needs_a_cap_and_only_once() {
+        let err = parse_error(capped_entry(1, None, serde_json::json!([open_save()]), serde_json::json!([more_targets(0)])));
+        assert!(err.contains("needs target_count"), "{err}");
+        let err = parse_error(capped_entry(1, Some(2), serde_json::json!([open_save(), open_save()]), serde_json::json!([more_targets(0), more_targets(1)])));
+        assert!(err.contains("at most one"), "{err}");
+        assert!(SpellEffect::parse(capped_entry(1, None, serde_json::json!([attack(1)]), serde_json::json!([more_targets(0)]))).is_ok());
+    }
+
+    #[test]
+    fn extra_targets_raises_the_cap_per_slot_only_on_an_open_effect() {
+        let cap = |entry: serde_json::Value, level: u8| crate::engine::cast_effects(&SpellEffect::parse(entry).unwrap(), level, None).unwrap().target_cap;
+        let open = capped_entry(1, Some(3), serde_json::json!([open_save()]), serde_json::json!([more_targets(0)]));
+        assert_eq!((cap(open.clone(), 1), cap(open.clone(), 2), cap(open, 9)), (Some(3), Some(4), Some(11)));
+        let own = capped_entry(1, Some(9), serde_json::json!([attack(1)]), serde_json::json!([more_targets(0)]));
+        assert_eq!(cap(own, 5), Some(9));
+    }
+
+    #[test]
+    fn srd_caps_follow_the_rules_text() {
+        let book = catalog().unwrap();
+        for (id, cap) in [("bless", Some(3)), ("bane", Some(3)), ("hold-person", Some(1)), ("chain-lightning", Some(4)), ("magic-missile", Some(1)),
+            ("mass-healing-word", Some(6)), ("prayer-of-healing", Some(5)), ("aid", Some(3)), ("heroes-feast", Some(12)), ("revivify", Some(1)),
+            ("fireball", None), ("lightning-bolt", None), ("shatter", None), ("burning-hands", None), ("beacon-of-hope", None), ("fly", None)]
+        {
+            assert_eq!(book[id].target_count, cap, "{id}");
+        }
+    }
+
     #[test]
     fn agent_clauses_survive_a_round_trip() {
         let mut entry = homebrew_entry();

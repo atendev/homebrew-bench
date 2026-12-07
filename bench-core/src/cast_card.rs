@@ -192,7 +192,7 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
     let mut notes = Vec::new();
     if let Some(cap) = resolved.target_cap {
         if let Some(n) = effects.iter().filter_map(|e| match e { Effect::Attack(a) => Some(a.target_count.max(1)), _ => None }).filter(|n| *n < cap).min() {
-            notes.push(format!("The card {targets}; the attack hits the first {n}."));
+            notes.push(format!("`bench action` {targets}; the attack hits the first {n}."));
         }
     }
     if caster.is_none() && rolls != "none" {
@@ -446,9 +446,35 @@ mod tests {
         assert!(err.contains("--slot is for PCs only"), "{err}");
     }
 
+    fn targets_line(card: &CastCard) -> &str {
+        card.text.lines().find(|l| l.starts_with("Targets: ")).unwrap()
+    }
+
+    #[test]
+    fn a_capped_spell_takes_one_to_its_cap_at_the_cast_level() {
+        let srd = crate::spell::SpellBook::srd().unwrap();
+        let read = |id: &str, slot: Option<u8>| targets_line(&card(srd.get(id).unwrap(), None, slot).unwrap()).to_string();
+        assert_eq!(read("bless", None), "Targets: `bench action` takes 1 to 3 target ids.");
+        assert_eq!(read("bless", Some(2)), "Targets: `bench action` takes 1 to 4 target ids.");
+        assert_eq!(read("cure-wounds", None), "Targets: `bench action` takes 1 target id.");
+        assert_eq!(read("aid", None), "Targets: `bench action` takes 1 to 3 target ids.");
+    }
+
+    #[test]
+    fn a_capped_mixed_entry_says_how_many_the_attack_hits() {
+        let spell = SpellEffect::parse(serde_json::json!({
+            "id": "thorn-lash", "name": "Thorn Lash", "source": "homebrew", "pasted_source": "Thorn Lash, as pasted",
+            "level": 1, "casting_time": "action", "concentration": false, "target_count": 3,
+            "effects": [{"attack": {"modifier": 0, "target_count": 1, "damage": []}}, {"saving_throw": {"ability": "str", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": []}}],
+        }))
+        .unwrap();
+        let card = card(&spell, None, None).unwrap();
+        assert!(card.text.contains("takes 1 to 3 target ids; the attack hits the first 1."), "{}", card.text);
+    }
+
     #[test]
     fn target_counts_read_the_effects() {
-        let fx = |v: serde_json::Value| -> Vec<Effect> { serde_json::from_value(v).unwrap() };
+        let fx = |v: serde_json::Value| engine::ResolvedCast { effects: serde_json::from_value(v).unwrap(), target_cap: None };
         let single = fx(serde_json::json!([{"attack": {"modifier": 0, "target_count": 1, "damage": []}}]));
         assert_eq!(TargetCount::of(&single).to_string(), "takes 1 target id");
         let triple = fx(serde_json::json!([{"attack": {"modifier": 0, "target_count": 3, "damage": []}}]));

@@ -7831,6 +7831,49 @@ mod tests {
         assert!(state.active_modifiers.iter().all(|m| matches!(&m.change, ModifierChange::AddDice(d) if d == "1d4")));
     }
 
+    fn bless_state(slot: u8, usage: Option<crate::effect::Usage>) -> EncounterState {
+        let mut blocks = vec![sure_caster("mage", "bless")];
+        blocks[0].actions[0].effects = vec![Effect::Cast(cast("bless", Some(slot)))];
+        blocks[0].actions[0].usage = usage;
+        let mut combatants = vec![test_combatant("mage", "mage", 30, "ally")];
+        for id in ["a", "b", "c", "d", "e"] {
+            blocks.push(test_stat_block(id, id, 40, 12));
+            combatants.push(test_combatant(id, id, 40, "ally"));
+        }
+        test_encounter(blocks, combatants)
+    }
+
+    #[test]
+    fn a_cast_outside_its_target_cap_is_refused_and_spends_nothing() {
+        let mut state = bless_state(1, Some(crate::effect::Usage::PerDay { uses: 1, group: None }));
+        let before = serde_json::to_value(&state).unwrap();
+        let over = act(&mut state, "mage", "bless", &["a", "b", "c", "d"]).unwrap_err();
+        assert!(over.to_string().contains("casts bless at level 1, which takes 1 to 3 target ids; 4 given"), "{over}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        let none = act(&mut state, "mage", "bless", &[]).unwrap_err();
+        assert!(none.to_string().contains("takes 1 to 3 target ids; 0 given"), "{none}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        act(&mut state, "mage", "bless", &["a", "b", "c"]).unwrap();
+    }
+
+    #[test]
+    fn an_upcast_cap_is_refused_one_past_it() {
+        let mut state = bless_state(2, None);
+        let over = act(&mut state, "mage", "bless", &["a", "b", "c", "d", "e"]).unwrap_err();
+        assert!(over.to_string().contains("at level 2, which takes 1 to 4 target ids; 5 given"), "{over}");
+    }
+
+    #[test]
+    fn a_multiattack_that_casts_is_held_to_the_cap() {
+        let mut state = bless_state(1, None);
+        let step = crate::effect::MultiattackStep::Action { action_id: "bless".into(), count: 1, cast: None };
+        let multi = Effect::Multiattack(crate::effect::Multiattack { steps: vec![step] });
+        state.stat_blocks[0].stat_block.actions.push(ability("rite", vec![multi], None));
+        let over = act(&mut state, "mage", "rite", &["a", "b", "c", "d"]).unwrap_err();
+        assert!(over.to_string().contains("takes 1 to 3 target ids; 4 given"), "{over}");
+        assert!(dice_bearers(&state, "bless").is_empty());
+    }
+
     #[test]
     fn a_die_on_anything_but_attacks_or_saves_is_refused_at_load() {
         let entry = |target: serde_json::Value, change: serde_json::Value| {
