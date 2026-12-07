@@ -3,6 +3,10 @@
 //! The engine deliberately accepts structured requests rather than ability
 //! prose.  This keeps the rules path shared by live and batch callers.
 
+mod delayed;
+
+use crate::encounter::Rolled;
+use crate::spell::DelayTrigger;
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -612,6 +616,7 @@ fn resolve_effect(
                         }
                     }
                 }
+                note_roll(state, actor_id, target_id, DelayTrigger::Hit, hit);
                 if hit {
                     let mut damage = 0;
                     for die in attack.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
@@ -844,6 +849,7 @@ fn resolve_save(
 ) -> Result<(), EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
+    note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if !success {
         for effect in &save.on_failure {
             resolve_effect(state, stream, actor_id, effect.clone(), &[target_id.to_string()], events)?;
@@ -1019,10 +1025,25 @@ fn cast_spell(
             actor_id,
         ));
     }
+    let delayed = if state.settings.delayed_effects {
+        cast_delayed(&spell, level, Some(stat_block(state, &state.combatants[i])?))?
+    } else {
+        Vec::new()
+    };
+    let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
+    let mut rolled = Vec::new();
     for effect in effects {
+        let mark = state.rolled.len();
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
+        rolled.push(state.rolled.split_off(mark));
     }
-    Ok(())
+    delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
+}
+
+fn note_roll(state: &mut EncounterState, actor_id: &str, target_id: &str, kind: DelayTrigger, met: bool) {
+    if state.settings.delayed_effects {
+        state.rolled.push(Rolled { actor: actor_id.into(), target: target_id.into(), kind, met });
+    }
 }
 
 /// Hold a leveled cast by `caster` for each enemy's spell-cast window, in initiative order
@@ -1912,6 +1933,8 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     if let Ok(i) = index_of(state, &current) {
         state.combatants[i].action_economy.disengaged = false;
     }
+    delayed::end_of_turn(state, &current, &mut events)?;
+    state.rolled.clear();
     let mut ended = end_of_turn(state, &current, &mut events);
     ended.extend(decrement_durations(state, &mut events));
     if ended.iter().any(|m| !m.on_end.is_empty()) {
@@ -1939,6 +1962,7 @@ fn end_of_turn(state: &mut EncounterState, bearer: &str, events: &mut Vec<Engine
 }
 
 fn start_of_turn(state: &mut EncounterState, bearer: &str) {
+    delayed::start_of_turn(state, bearer);
     let next = |d: &mut Duration| {
         if matches!(d, Duration::UntilEndOfNextTurn) {
             *d = Duration::UntilEndOfTurn;
@@ -2014,7 +2038,8 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     if stopped {
         passed.extend(state.initiative_order.get(next_index).cloned());
     }
-    if next_index <= current_index && (current_index != next_index || wrapped) {
+    let new_round = next_index <= current_index && (current_index != next_index || wrapped);
+    if new_round {
         state.round += 1;
         let ended = expire_long_durations(state, &mut events);
         if ended.iter().any(|m| !m.on_end.is_empty()) {
@@ -2034,8 +2059,16 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             state.rng = stream.state();
         }
     }
+    let fired = delayed::pass_slots(state, &passed, new_round, &mut events)?;
     state.active_turn = state.initiative_order.get(next_index).cloned();
     if let Some(next) = state.active_turn.clone() {
+        let felled = fired && index_of(state, &next).is_ok_and(|i| state.combatants[i].end_state != EndState::Active);
+        if felled && state.combatants.iter().any(|c| c.end_state == EndState::Active) {
+            events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
+            delayed::skipped_turn(state, &next, &mut events)?;
+            events.extend(start_next_turn(state)?);
+            return Ok(events);
+        }
         if let Ok(i) = index_of(state, &next) {
             state.combatants[i].action_economy = ActionEconomy::default();
             start_of_turn(state, &next);
@@ -3056,6 +3089,7 @@ fn end_held(state: &mut EncounterState, stream: &mut Stream, source_id: &str, ev
     for c in &mut state.combatants {
         c.conditions.retain(|x| !held(&x.duration, &x.source));
     }
+    state.pending_delayed.retain(|p| !(p.concentration && p.source == source_id));
     let ended = take_modifiers(state, |m| held(&m.remaining, &m.source));
     fire_on_end(state, stream, ended, events)
 }
@@ -3064,6 +3098,7 @@ fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
     let held = |d: &Duration, source: &Option<String>| matches!(d, Duration::Concentration) && source.as_deref() == Some(source_id);
     state.combatants.iter().any(|c| c.conditions.iter().any(|x| held(&x.duration, &x.source)))
         || state.active_modifiers.iter().any(|m| held(&m.remaining, &m.source))
+        || state.pending_delayed.iter().any(|p| p.concentration && p.source == source_id)
 }
 
 /// End everything each listed combatant holds before it leaves the encounter:
@@ -3271,6 +3306,7 @@ mod tests {
             active_effects: vec![],
             active_modifiers: vec![],
             standing_assumptions: vec![],
+            pending_delayed: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -3283,6 +3319,7 @@ mod tests {
             tamper_hash: String::new(),
             player_dice: Default::default(),
             reactions: Default::default(),
+            rolled: vec![],
         };
         state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
         state.active_turn = state.initiative_order.first().cloned();

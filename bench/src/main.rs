@@ -645,6 +645,7 @@ fn run(command: Commands) -> Result<String, CodedError> {
                 teleport_near: true,
                 long_durations: true,
                 round_durations: true,
+                delayed_effects: true,
                 homebrew_spells,
             };
             let (state, outcome) = live::start(spec).map_err(|e| coded(e, false))?;

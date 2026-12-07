@@ -804,6 +804,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         teleport_near: true,
         long_durations: true,
         round_durations: true,
+        delayed_effects: true,
         homebrew_spells: spec.homebrew_spells.clone(),
     })
     .map_err(|e| BatchError::Invalid(e.to_string()))?;
@@ -2147,6 +2148,7 @@ mod tests {
             teleport_near: true,
             long_durations: true,
             round_durations: true,
+            delayed_effects: true,
             homebrew_spells: vec![],
         })
         .unwrap();
@@ -2231,6 +2233,7 @@ mod tests {
             teleport_near: true,
             long_durations: true,
             round_durations: true,
+            delayed_effects: true,
             homebrew_spells: vec![],
         };
         let (mut state, _) = live::start(start).unwrap();
@@ -2313,6 +2316,7 @@ mod tests {
             teleport_near: false,
             long_durations: false,
             round_durations: false,
+            delayed_effects: false,
             homebrew_spells: vec![],
         })
         .unwrap();

@@ -236,6 +236,7 @@ pub struct StartSpec {
     pub long_durations: bool,
     /// `rounds` durations end on their source's turn count (ADR 0005).
     pub round_durations: bool,
+    pub delayed_effects: bool,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
 }
@@ -380,18 +381,20 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         active_effects: vec![],
         active_modifiers: vec![],
         standing_assumptions: vec![],
+        pending_delayed: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
         command_history: vec![],
         pending: None,
         rng: RngState::new(spec.seed),
         initiative_rolls: HashMap::new(),
-        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations },
+        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, delayed_effects: spec.delayed_effects },
         ended: None,
         initial_snapshot: None,
         log: vec![],
         tamper_hash: String::new(),
         player_dice: PlayerDice::default(),
         reactions: Default::default(),
+        rolled: vec![],
     };
     let mut applied = Applied::none();
     let pc_dice = match spec.pc_dice {
@@ -685,6 +688,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),
         Command::End { reason } => {
             state.ended = Some(EncounterEnd { round: state.round, reason: reason.clone() });
+            state.pending_delayed.clear();
             Ok(Applied::line(
                 "end",
                 None,
@@ -1207,6 +1211,7 @@ fn remove_combatant(state: &mut EncounterState, id: &str, reason: &str) -> Resul
         return Err(LiveError::NotFound(format!("combatant {id} not found")));
     }
     let mut applied = Applied::line("remove", Some(id), LogLine::same(format!("REMOVE {id} (reason: {reason})")));
+    state.pending_delayed.retain(|p| p.bearer != id);
     if state.active_turn.as_deref() == Some(id) && state.initiative_order.len() > 1 {
         let turn = run_engine(state, Held { engine_fills_rest: true, ..Held::new(StepRequest::end_turn()) })?;
         applied.items.extend(turn.items);
@@ -1223,6 +1228,7 @@ fn remove_combatant(state: &mut EncounterState, id: &str, reason: &str) -> Resul
 fn forget_combatant(state: &mut EncounterState, id: &str) {
     state.initiative_order.retain(|c| c != id);
     state.initiative_rolls.remove(id);
+    state.pending_delayed.retain(|p| p.bearer != id);
     for c in &mut state.combatants {
         c.engagement.retain(|e| e != id);
         c.ranges.remove(id);
@@ -1396,6 +1402,7 @@ mod tests {
             teleport_near: true,
             long_durations: true,
             round_durations: true,
+            delayed_effects: true,
             homebrew_spells: vec![],
         }
     }

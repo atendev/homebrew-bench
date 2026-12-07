@@ -2196,6 +2196,7 @@ mod tests {
             active_effects: vec![],
             active_modifiers: vec![],
             standing_assumptions: vec![],
+            pending_delayed: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -2208,6 +2209,7 @@ mod tests {
             tamper_hash: String::new(),
             player_dice: Default::default(),
             reactions: Default::default(),
+            rolled: vec![],
         }
     }
 

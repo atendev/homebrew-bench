@@ -252,6 +252,34 @@ pub struct EncounterSettings {
     /// refold as recorded.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub round_durations: bool,
+    /// A cast's `delayed` effects resolve on their own clock (ADR 0005). `bench start` and batch
+    /// encounters set it; encounters saved before it existed leave it off and queue nothing.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub delayed_effects: bool,
+}
+
+/// A delayed effect of a cast, waiting on its clock.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct PendingDelayed {
+    pub spell_id: String,
+    pub source: String,
+    pub bearer: String,
+    pub level: u8,
+    /// `until_end_of_next_turn` (`until_end_of_turn` once that turn starts) or `rounds` left.
+    pub clock: Duration,
+    /// The effect as scaled and bound at the cast.
+    pub effect: crate::effect::Effect,
+    pub concentration: bool,
+    pub started_round: u32,
+}
+
+/// One attack roll or save, read by delayed-effect triggers while a cast resolves.
+#[derive(Debug, Clone)]
+pub struct Rolled {
+    pub actor: String,
+    pub target: String,
+    pub kind: crate::spell::DelayTrigger,
+    pub met: bool,
 }
 
 /// Record of an encounter ended early through `bench end`.
@@ -304,6 +332,8 @@ pub struct EncounterState {
     pub active_modifiers: Vec<ActiveModifier>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub standing_assumptions: Vec<StandingAssumption>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pending_delayed: Vec<PendingDelayed>,
     /// Homebrew spell entries copied in at creation, so replay and the tamper check don't read the file.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::spell::checked_homebrew")]
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
@@ -334,6 +364,10 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub reactions: crate::reaction::Reactions,
+    /// Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub rolled: Vec<Rolled>,
 }
 
 /// Faces the user entered for PC rolls, consumed in draw order while one
@@ -612,6 +646,7 @@ mod tests {
             active_effects: vec![],
             active_modifiers: vec![],
             standing_assumptions: vec![],
+            pending_delayed: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -624,6 +659,7 @@ mod tests {
             tamper_hash: String::new(),
             player_dice: Default::default(),
             reactions: Default::default(),
+            rolled: vec![],
         };
         state.update_tamper_hash();
         let first = state.tamper_hash.clone();
