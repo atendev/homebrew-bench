@@ -3,7 +3,7 @@ id: 031
 title: Build spell target caps
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -28,29 +28,8 @@ Build the spell-level target caps decided in [Target caps on non-attack spells](
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as the Notes describe, in `7da3e06` (engine 0.1.49). A spell entry's optional `target_count` is enforced by the engine on every cast path, SRD entries that name a count carry it, and [ADR 0023](../../../../docs/adr/0023-spell-level-target-caps.md) records the design. Two things go beyond the Notes: a multiattack's over-cap cast is refused before its earlier swings resolve, and the curve and standard party blocks were regenerated with the spell baseline. The baselines moved only their fingerprints.
 
-## Handoff
+Council APPROVE at round 2. 667 tests pass. Decision report: [../assets/031-build-spell-target-caps-report.md](../assets/031-build-spell-target-caps-report.md).
 
-Branch `t3/spell-target-caps-031-c`, work commit `7da3e06`. Old `-b` branch is superseded.
-
-Done: all build items. `cargo test --no-fail-fast`: 667 pass. Baselines regenerated; only fingerprints moved. Curve and party blocks also regenerated (tests require a current curve; party blocks copy the new Magic Missile clause). Added a pre-check so a multiattack's over-cap cast refuses before earlier swings resolve.
-
-Audit round 1 used: gpt APPROVE 9 (none), gemini APPROVE 8, claude (haiku) DISAPPROVE 6. No code changed since, so gpt and gemini approvals stand.
-
-Claude ledger, for round 2 (that seat only):
-1. blocking, rebutted: baselines, Cargo.lock are in 7da3e06 (`git show --stat 7da3e06`); only the audit diff file left them out.
-2. minor, declined: "give that target back the moved darts' damage" does say to undo it; rewording moves fingerprints (35 min regen).
-3. minor, declined: fly has no effects, so no `extra_targets` rule can scale a cap; a cap of 1 would refuse a legal upcast.
-4. rebutted: `data/srd/2024` Prayer of Healing says "Up to five creatures".
-5. declined: `act()` with no ids now hits the cap refusal, tested in `a_cast_outside_its_target_cap_is_refused_and_spends_nothing`.
-6. rebutted: party blocks are in 7da3e06.
-Gemini minors, declined: (1) `cast_level` never gives a cantrip a level above 0; (2) rebutted: spell-intake.md section 3 already flags inferred target count.
-
-Left, in order:
-1. Council round 2: claude seat only.
-2. Report at `../assets/031-build-spell-target-caps-report.md` (include the decisions above; no unslop).
-3. Timing close, Resolution, delete this section, `status: closed`, commit, push. PR only if the repo uses them, base `wayfinder/spell-testing-master`. Map.md untouched.
-4. Surface to master if useful: "Batch targets up to a spell's cap" already comes from ticket 021.
-
-Commit messages: no co-author line (user rule).
+Timing: wall 1h22m, active 1h14m, user 6m, wait 0s, blocked 0s | setup 33s, implement 1h05m, audit 13m (2 rounds), gate 2m | tools 145 (3 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 156k | cost $4.84 sonnet-5-5 + $0.02 haiku-5-5
