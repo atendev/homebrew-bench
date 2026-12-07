@@ -3,9 +3,9 @@ id: 034
 title: Build counter pricing
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -26,25 +26,10 @@ Build the counter pricing decided in [Counter pricing](022-counter-pricing.md): 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided (policy v6, engine 0.1.50): batch counters a held cast when `p × V > reserve + weight cost`, where p is the chance the caster fails the Constitution save at the DC the engine rolls. The reason line shows every term. A spell-cast reaction with no `counter_spell` effect has p = 0 and is no longer taken. Delayed spell effects was not merged, so this build took version 6.
 
-## Handoff
+The curve, spell panel and spell lift table are regenerated. Mage wins of 100 at party levels 2 to 4 read 7, 71, 90 (v5: 8, 73, 93; before counters: 8, 66, 84), Archmage and Lich stay at 0, and the only other win change is Lich level 19 (53 to 52). The panel swaps group members at party levels 13 and 15. The Mage still reads easier than before counters at levels 3 and 4, so a follow-up ticket is surfaced and no constant was tuned.
 
-Branch `t3/counter-pricing-auto-mode-2`, work commit `db06260` (`wip:`), not pushed.
+Decision report: [../assets/034-build-counter-pricing-report.md](../assets/034-build-counter-pricing-report.md).
 
-**Done.** `decide_counter` and new `counter_chance` in `bench-core/src/tactics.rs`, tests written first. `POLICY_VERSION` 6, engine 0.1.50. ADR 0019 bullet, CONTEXT.md Reaction reserve, `batch-mode.md`, CHANGELOG. Curve, spell panel and spell lift table regenerated and committed. `nice -n 19 cargo test`: 669 passed, 0 failed.
-
-**Left, in order.**
-1. Council audit (`council-audit`), round 1. No round dispatched yet. Diff against `wayfinder/spell-testing-master`, leave out `data/baseline/*.json`.
-2. Decision report at `../assets/034-build-counter-pricing-report.md`.
-3. Timing close, Resolution here, `status: closed`, push, PR against `wayfinder/spell-testing-master`, link it.
-
-**Choices for the report and the audit.**
-- p reads the DC on the bound `counter_spell` effect, so a counter with its own DC is priced at that DC.
-- A spell-cast reaction with no `counter_spell` effect has p = 0 and is no longer taken.
-
-**Numbers (wins of 100), pre-counter 0.1.29 / v5 now / v6.** Mage L2 8/8/7, L3 66/73/71, L4 84/93/90. Archmage L2 to L4: 0,5,2 / 0 / 0. Lich L2 to L4: all 0. Whole curve changes: those three Mage cells and Lich L19 53 to 52. The ticket's "78" was v5 at engine 0.1.30; round durations later made it 73. Panel: L13 group Vrock out, Mage in; L15 group Mage out, Young Copper Dragon in; L9 single Archmage count 57 to 59.
-
-**Surface a follow-up ticket** (grilling): the Mage still reads easier than before counters at L3 and L4. Its text names the unpriced later-counter opportunity as the likeliest cause, notes other engine changes since 0.1.29 confound the comparison, and says no constants were tuned.
-
-**Read first.** This ticket; `git show db06260 -- bench-core docs CONTEXT.md`.
+Timing: wall 48m, active 47m, user 0s, wait 45s, blocked 0s | setup 38s, implement 41m, audit 5m (1 round) | tools 104 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.75 sonnet-5-5 + $0.01 haiku-5-5
