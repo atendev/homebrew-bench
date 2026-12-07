@@ -25,17 +25,15 @@ Build the repeat saves decided in [Repeat save DC and modifier repeat saves](038
 
 ## Handoff
 
-Branch `t3/repeat-saves-auto-mode`, base 1f66503. Exploration only, no code yet. No audit round run. Read first: ticket 038's Build notes, then these sites (`bench-core/src/`).
+Branch `t3/build-repeat-saves-auto-mode`, code at 8afcc06. Code and tests done; `cargo test` passes. No audit round run (next is round 1). Second thread; phase was `implement`.
+
+Done: `until_save.dc`, `ConditionInstance.source_ability`, `settings.repeat_saves` (set by `bench start` and batch), DC binding in `resolve_save`, grouped repeat saves, load check (`Effect::check_repeat_dc`, stat blocks and spell `effects`/`delayed`), engine and load tests.
 
 Left, in order:
 
-1. Tests first, `engine.rs`: helpers `fx` 4216, `saver_with` 7073, `save_by` 7080, `clause_encounter` 7481 (for a `dc: 0` cast); repeat save tests near 7764-7920.
-2. `effect.rs`: `dc` on `UntilSave` (288); walker beside `holds_triggering_attack` (695), `under_save` true only for direct `on_failure` elements.
-3. Call it from `stat_block.rs` `refuse_roll_modifier` (464, covers traits) and `spell.rs` `checked_effects` (213) plus `delayed` (`effect` and `delay`).
-4. `ConditionInstance.source_ability` (`encounter.rs:43`). `replace_all` on `ends_on_damage: false, started_round: 0 }` hits only condition literals; fix others by compiler. `UntilSave` literals: `engine.rs` 7184, 7789, 7914.
-5. `settings.repeat_saves` (`encounter.rs:269`); set beside `flat_save_bonuses` in `batch.rs`, `live.rs` (238, 390, 1400, tests 3010), `bench/src/main.rs:648`.
-6. `engine.rs`: copy `source_ability` at 656 only when on; record `save.dc` at 849; `process_repeat_saves` (2370): shared one-roll helper, grouped path when on (conditions, then modifiers by `bearer()`), roll all, remove by index, `fire_on_end`, save `state.rng`. Message `(no DC recorded, DC 10)`.
-7. Docs: `CONTEXT.md`, ADR 0005, spell-intake reference, CHANGELOG (saves with a bare `until_save` stat block stop loading), version 0.1.56.
-8. Regenerate curve, panel, spell lift (`--threads 4`); expect only `engine_version` to move.
+1. `live.rs` tests: add `repeat_saves` asserts to `an_old_state_leaves_long_durations_off_and_a_new_one_records_it` (~3000-3018); add a replay test with the setting off (state with an `until_save` condition set by override, replay matches), model `replay_matches_and_finds_divergence` (~1583).
+2. Docs: "Repeat save" term in `CONTEXT.md`, ADR 0005, spell-intake reference, CHANGELOG (a saved encounter or homebrew file with a bare `until_save` stops loading), version 0.1.56.
+3. Regenerate curve, panel, spell lift (`--threads 4`); expect only `engine_version` to move; name any cell that does.
+4. Council audit, report, resolution (Surfaced: repeat save timing; concentration-plus-save duration; convert SRD entries to `until_save`, per ticket 038 decision 8).
 
 Public view: leave DC visible (ADR 0006 hides no DCs).
