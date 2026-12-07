@@ -3896,6 +3896,35 @@ mod tests {
     }
 
     #[test]
+    fn the_policy_concentration_save_chance_matches_the_engine_with_a_flat_bonus_on() {
+        let constants = PolicyConstants::default();
+        let mut state = spitting_fight();
+        state.active_modifiers.push(active("striker", serde_json::json!({"saving_throws": {"ability": null}}), serde_json::json!({"add": 3})));
+        combatant(&mut state, "striker").concentration = Some("web".into());
+        let policy = {
+            let ctx = ctx(&state, &constants);
+            ctx.save_success(ctx.combatant("striker").unwrap(), crate::stat_block::Ability::Con, 10)
+        };
+        let mut seeds = std::collections::BTreeMap::new();
+        for seed in 0..1000 {
+            seeds.entry(crate::rng::Stream::from_seed(seed).roll_die(20)).or_insert(seed);
+        }
+        assert_eq!(seeds.len(), 20);
+        let engine_chance = |flat: bool| {
+            let passed = seeds.values().filter(|seed| {
+                let mut fight = state.clone();
+                fight.settings.flat_save_bonuses = flat;
+                let mut events = vec![];
+                engine::apply_damage(&mut fight, &mut crate::rng::Stream::from_seed(**seed), "striker", 5, Some("brute"), false, false, &mut events).unwrap();
+                events.iter().any(|e| e.kind == "concentration_save" && e.message.contains("passes"))
+            });
+            passed.count() as f64 / 20.0
+        };
+        assert!((engine_chance(true) - policy).abs() < 1e-9, "{} against {policy}", engine_chance(true));
+        assert!((engine_chance(false) - (policy - 0.15)).abs() < 1e-9, "{} against {policy}", engine_chance(false));
+    }
+
+    #[test]
     fn save_and_hit_chances_read_a_die_as_its_mean() {
         let constants = PolicyConstants::default();
         let chances = |change: Option<serde_json::Value>| {

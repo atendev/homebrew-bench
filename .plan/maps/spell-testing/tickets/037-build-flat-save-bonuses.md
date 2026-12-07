@@ -3,9 +3,9 @@ id: 037
 title: Build flat save bonuses
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -27,4 +27,8 @@ Build the flat save bonuses decided in [Flat save bonuses on concentration and r
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, in engine 0.1.54. `settings.flat_save_bonuses` is set by `bench start` and batch and off for older saves. With it on, concentration and repeat saves add the same flat timed bonuses a spell save adds, a death save adds a flat bonus to all saves, and a flat `add` and a die on attack rolls or saving throws both apply. The policy stays v6. The regenerated curve, spell panel and spell lift differ only in `engine_version`, so no cell moved. `cargo test`: 687 pass. Council approved in round 1.
+
+Decision report: [../assets/037-build-flat-save-bonuses-report.md](../assets/037-build-flat-save-bonuses-report.md).
+
+Timing: wall 49m, active 49m, user 0s, wait 0s, blocked 0s | implement 43m, audit 5m (1 round) | tools 89 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 151k | cost $2.18 sonnet-5-5 + $0.01 haiku-5-5

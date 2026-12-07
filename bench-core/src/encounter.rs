@@ -95,6 +95,14 @@ impl ActiveModifier {
         self.bearer.is_none()
     }
 
+    /// One is a flat `add` and the other a die, both on the same attack rolls or saving throws.
+    fn stacks_beside(&self, other: &Self) -> bool {
+        use crate::effect::{ModifierChange, ModifierTarget};
+        let flat_and_die = |a: &ModifierChange, b: &ModifierChange| matches!(a, ModifierChange::Add(_)) && b.die().is_some();
+        matches!(self.target, ModifierTarget::AttackRolls | ModifierTarget::SavingThrows { .. })
+            && (flat_and_die(&self.change, &other.change) || flat_and_die(&other.change, &self.change))
+    }
+
     /// Twice the change's magnitude, so a die's mean compares in whole numbers: 1d4 (mean 2.5)
     /// is 5, beating a +2 (4) and losing to a +3 (6).
     fn potency(&self, walk: u32) -> i64 {
@@ -252,6 +260,13 @@ pub struct EncounterSettings {
     /// refold as recorded.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub round_durations: bool,
+    /// Concentration, repeat and death saves read flat timed save bonuses (ADR 0005), and a
+    /// flat `add` and a die from one `source_ability` on attack rolls or saving throws both
+    /// apply. `bench start` and batch encounters set it; encounters saved before it existed
+    /// leave it off and keep dice-only reads on those saves, so their histories refold as
+    /// recorded.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub flat_save_bonuses: bool,
 }
 
 /// Record of an encounter ended early through `bench end`.
@@ -411,6 +426,8 @@ impl EncounterState {
     /// either direction: the largest `add` magnitude, so -3 beats -1 and +3 beats +1, and
     /// for a `set` on Speed the farthest from the bearer's walk speed, so a 0 beats a 10 on a
     /// 30-foot walker and a 60 beats a 40. Modifiers with no `source_ability` always apply.
+    /// With `settings.flat_save_bonuses`, a flat `add` and a die on attack rolls or saving
+    /// throws don't compete, so a "+1d4+1" written as two modifiers keeps both.
     pub fn modifiers_on<'a>(&'a self, bearer: &'a str) -> impl Iterator<Item = &'a ActiveModifier> + 'a {
         let walk = self
             .combatants
@@ -424,6 +441,7 @@ impl EncounterState {
             let Some(ability) = m.source_ability.as_deref() else { return true };
             let winner = on()
                 .filter(|(_, o)| o.source_ability.as_deref() == Some(ability) && o.target == m.target)
+                .filter(|(_, o)| !(self.settings.flat_save_bonuses && m.stacks_beside(o)))
                 .max_by_key(|(j, o)| (o.potency(walk), *j))
                 .map(|(j, _)| j);
             winner == Some(*i)
