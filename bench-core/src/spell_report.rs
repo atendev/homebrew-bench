@@ -287,7 +287,11 @@ fn header(report: &LiftReport, out: &mut Vec<String>) {
         out.push(format!("Spell baseline: SRD rows at {} fights per panel member and a {}-round cap, {state}.", used.fights_per_member, used.max_rounds));
     }
     section("", report.warnings.iter().map(|w| format!("Warning: {w}")), out);
-    section("Homebrew entries:", report.homebrew_spells.iter().map(|s| format!("- {} ({}), level {}, fingerprint {}", s.name, s.id, s.level, s.fingerprint)), out);
+    let entries = report.homebrew_spells.iter().flat_map(|s| {
+        std::iter::once(format!("- {} ({}), level {}, fingerprint {}", s.name, s.id, s.level, s.fingerprint))
+            .chain(s.intake_flags.iter().map(|f| format!("  Flag: {}: {}", f.path, f.note)))
+    });
+    section("Homebrew entries:", entries, out);
     section("Standing assumptions:", report.standing_assumptions.iter().map(|a| format!("- {} = {} ({})", a.path, a.value.as_str().map_or_else(|| a.value.to_string(), str::to_string), a.reason)), out);
     section("Clause resolutions:", report.findings.iter().map(|f| format!("- {}: {}", f.name, f.note)), out);
 }
@@ -537,7 +541,7 @@ mod tests {
             interval: crate::spell_lift::INTERVAL_METHOD,
             standing_assumptions: vec![crate::encounter::StandingAssumption { path: "spells.ember-lance.agent_clauses.0".into(), value: "ignored".into(), reason: "flavor".into() }],
             scope: SCOPE,
-            homebrew_spells: vec![crate::batch::HomebrewSpellRow { id: "ember-lance".into(), name: "Ember Lance".into(), level: 3, fingerprint: "abc123".into() }],
+            homebrew_spells: vec![crate::batch::HomebrewSpellRow { id: "ember-lance".into(), name: "Ember Lance".into(), level: 3, fingerprint: "abc123".into(), intake_flags: vec![] }],
             findings: vec![crate::batch::Finding { ability_id: "spells.ember-lance.agent_clauses.0".into(), name: "Ember Lance".into(), kind: "ignored".into(), note: "Clause \"It glows.\" resolved by standing assumption: ignored.".into() }],
             spell_baseline: Some(BaselineUse { stale: vec![], fights_per_member: 100, max_rounds: 20 }),
             rows,
@@ -571,6 +575,18 @@ mod tests {
             "Clause \"It glows.\" resolved by standing assumption: ignored.",
             "party level 5, ogre single, fight 4: logs/x.txt",
             "bench batch --test-spell ember-lance --row 5",
+        ]);
+    }
+
+    #[test]
+    fn the_text_report_lists_each_intake_flag_under_its_homebrew_entry() {
+        let mut r = report(vec![]);
+        r.homebrew_spells[0].intake_flags = [("level", "inferred from the dice"), ("scaling", "no upcast given")]
+            .map(|(path, note)| crate::stat_block::IntakeFlag { path: path.into(), note: note.into() })
+            .into();
+        r.homebrew_spells.push(crate::batch::HomebrewSpellRow { id: "plain".into(), name: "Plain".into(), level: 1, fingerprint: "def456".into(), intake_flags: vec![] });
+        assert_has(&render_text(&r), &[
+            "fingerprint abc123\n  Flag: level: inferred from the dice\n  Flag: scaling: no upcast given\n- Plain (plain), level 1, fingerprint def456\n",
         ]);
     }
 

@@ -414,12 +414,12 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
             "homebrew_spell",
             None,
             LogLine::hidden(format!(
-                "SPELL {} ({}, homebrew level {}, casting time {}, fingerprint {})",
+                "SPELL {} ({}, homebrew level {}, casting time {}, {})",
                 spell.id,
                 spell.name,
                 spell.level,
                 spell.casting_time.as_str(),
-                spell.fingerprint()
+                spell.log_stamp()
             )),
         );
     }
@@ -3193,6 +3193,22 @@ mod tests {
         assert!(resolved_homebrew(&monster), "{:?}", lines(&monster));
         let saved: EncounterState = serde_json::from_str(&serde_json::to_string(&state).unwrap()).unwrap();
         assert!(replay(&saved).matches);
+    }
+
+    #[test]
+    fn the_spell_line_counts_intake_flags_and_says_nothing_without_them() {
+        let spell_line = |flags: usize| {
+            let mut bolt = ember_bolt("action");
+            bolt.intake_flags = vec![crate::stat_block::IntakeFlag { path: "level".into(), note: "inferred".into() }; flags];
+            let fingerprint = bolt.fingerprint();
+            let (state, _) = start(homebrew_spec(vec![bolt], CASTER_ENTRANT, "actions", cast_entry("flare", "ember-bolt", Some(1), false))).unwrap();
+            let line = state.log[0].lines.iter().find(|l| l.text.starts_with("SPELL ember-bolt")).expect("spell line");
+            assert!(line.public_text().is_none());
+            line.text.split_once(&format!("fingerprint {fingerprint}")).expect("fingerprint").1.to_string()
+        };
+        assert_eq!(spell_line(0), ")");
+        assert_eq!(spell_line(1), ", 1 intake flag)");
+        assert_eq!(spell_line(2), ", 2 intake flags)");
     }
 
     fn clause_duel() -> EncounterState {
