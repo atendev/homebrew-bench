@@ -192,6 +192,10 @@ _Avoid_: Spell definition, spell data
 A read-only view of one spell entry that `bench spell` prints before a live cast: the entry resolved at a cast level, the caster's save DC, attack bonus and slots, every agent clause verbatim, and how many target ids the cast takes.
 _Avoid_: Spell preview, spell sheet
 
+**Target cap**:
+A spell entry's optional `target_count`, the most target ids one cast takes. An upcast may raise it. The engine refuses a cast outside 1 to the cap (ADR 0023).
+_Avoid_: Max targets, target limit
+
 **Intake flag**:
 A note the agent writes while converting homebrew, on a value it had to infer, a wording with no standard rules reading, or a number off its norm. Intake flags never block. The user sees every one at review.
 _Avoid_: Warning, lint

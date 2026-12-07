@@ -6,12 +6,12 @@
   "interval": "the mean lift plus and minus 1.96 standard errors of the per-fight paired differences, over every panel fight in the row",
   "fingerprints": {
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
-    "party": "16bc06c84f4d64c900eee5af22bb492e8308976de7d36f286337c232bb3c7845",
+    "party": "6c1defe842771d5fce35c7767c467df7fa58f129d569e285f0032a9c16dbaeaa",
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 5,
     "policy": "937c86436d2aa77e4e47a42268f990a0",
-    "engine_version": "0.1.48",
-    "effects": "0f9f3d03e09dbdb4ede4f89e42e580465b6975bb005bebfe4be61d0a262570bc",
+    "engine_version": "0.1.49",
+    "effects": "37abdf4494a600207e3163513f79039ff93f90fac2e4176b8416b4408ca3f9a7",
     "panel": "fb2f16e2cfa26cd37495362c8e21a57e27c43552036e89db38c37dd305184a9b",
     "fights": 100
   },

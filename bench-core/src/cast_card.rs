@@ -435,7 +435,7 @@ mod tests {
         assert_eq!(numbers.slots.iter().map(|s| (s.level, s.left, s.of)).collect::<Vec<_>>(), vec![(1, 3, 4), (2, 3, 3), (3, 2, 2)]);
         assert_eq!(numbers.actions, vec!["magic-missile"]);
         assert!(card.text.contains("Caster standard-caster-05: save DC 15, attack +7. Slots left: level 1 3/4"), "{}", card.text);
-        assert!(card.text.contains("`bench action standard-caster-05 magic-missile` takes 1 or more target ids"), "{}", card.text);
+        assert!(card.text.contains("`bench action standard-caster-05 magic-missile` takes 1 target id"), "{}", card.text);
     }
 
     #[test]
