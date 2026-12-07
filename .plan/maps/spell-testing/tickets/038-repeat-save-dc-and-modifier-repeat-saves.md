@@ -3,9 +3,9 @@ id: 038
 title: Repeat save DC and modifier repeat saves
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -47,20 +47,4 @@ Resolved in auto mode: the main thread wrote the questions and a grilling subage
 - Tests: the same seed with the setting off reproduces DC 10, condition-only, per-instance saves; with it on, a condition under a `dc: 0` spell save rolls against the caster's spell save DC; an `until_save` modifier ends on a success and fires `on_end`; two instances from one save roll once; two spells from one caster with the same ability and DC (different `source_ability`) roll separately; a bare `until_save` is refused at load with the setting on and off; `dc: 0` and a bare `until_save` inside an `on_end` are refused; a refold of a state saved with the setting off keeps its hash; an overridden instance with no `dc` logs the DC 10 note.
 - Docs: add a "Repeat save" term to `CONTEXT.md`, record the change in ADR 0005, describe `until_save.dc` in the schema doc comment and the spell-intake reference, add a CHANGELOG entry and bump the engine version.
 
-## Handoff
-
-Branch `t3/repeat-save-dc-auto-mode`. Resolution drafted above (grilling done, 11 decisions by grilling subagent). Draft report: `../assets/038-repeat-save-dc-and-modifier-repeat-saves-report.md` (fill AUDIT_PLACEHOLDER). Last audit round: 1. Next round: 2 of 5.
-
-Seat verdicts round 1: gpt APPROVE 9 (no problems). claude DISAPPROVE 6. gemini DISAPPROVE 7.
-
-Ledger:
-1. claude, blocking: grouping by `source` lumps two spells from one caster. Status: rebut. The key already has `source_ability` (decision 5), which names the spell. Send rebuttal to claude seat.
-2. claude, minor: test for two spells one caster. Fixed (test added to build notes).
-3. gemini, blocking: setting `ConditionInstance.source_ability` must happen only with `repeat_saves` on, or refolds of old saves change hashes. Fix: say so in decision 5 and build notes.
-4. gemini, blocking: no evidence `ConditionEffect` has `source_ability`. Fix: cite `effect.rs` `ConditionEffect.source_ability` (~line 277) and name the `Effect::Condition` arm, `engine.rs:656`, where it is copied.
-5. gemini, minor: refuse `until_save.dc <= 0` at load. Fix.
-6. gemini, minor: group order and removal unspecified. Fix: groups in order of first member (conditions in list order, then modifiers in `active_modifiers` order); roll all, then remove members by identity, then fire `on_end`.
-7. gemini, minor: load check must walk `on_end`, unlike `holds_triggering_attack`. Fix.
-8. gemini, minor: decision 1 rationale; `bind_effect` knows `ctx.save_dc` for spells. Reword: monster action saves have no cast context; the save is where every DC is concrete.
-
-Read first: this ticket, the draft report. Then dispatch round 2 to claude and gemini with their rows and changed hunks; gpt confirms after fixes.
+Timing: wall 13m, active 9m, user 0s, wait 3m, blocked 0s | setup 1m, grill 1m, implement 32s, audit 7m (2 rounds), fix 39s | tools 101 (9 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 158k | cost $4.36 opus-5-5 + $0.02 haiku-5-5 + $0.13 sonnet-5-5
