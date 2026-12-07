@@ -7,7 +7,7 @@ use crate::effect::{Duration, Effect};
 use crate::encounter::{Combatant, EncounterState};
 use crate::engine;
 use crate::spell::{CastingTime, SpellEffect};
-use crate::stat_block::{AbilityEntry, StatBlock};
+use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 
 /// How many target ids a cast takes on `bench action`; `max` is `None` when any number past `min` is taken.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -158,6 +158,9 @@ pub struct CastCard {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub caster: Option<CasterNumbers>,
     pub notes: Vec<String>,
+    /// The homebrew entry's intake flags, as stored.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub intake_flags: Vec<IntakeFlag>,
     /// The card as text, for the agent to show the user.
     pub text: String,
 }
@@ -220,6 +223,7 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
         upcast: cast_level > spell.level,
         caster,
         notes,
+        intake_flags: spell.intake_flags.clone(),
         text: String::new(),
     };
     card.text = render(&card);
@@ -321,6 +325,7 @@ fn render(card: &CastCard) -> String {
         lines.push(format!("Upcast clause ({when}): {clause}"));
     }
     lines.extend(card.notes.iter().map(|n| format!("Note: {n}")));
+    lines.extend(card.intake_flags.iter().map(|f| format!("Flag: {}: {}", f.path, f.note)));
     lines.join("\n")
 }
 
@@ -371,6 +376,26 @@ mod tests {
         assert!(card.text.contains("Unattended flammable objects in the line ignite."), "{}", card.text);
         assert!(card.text.contains("At level 4 or higher the line is 10 feet wide."), "{}", card.text);
         assert!(card.text.contains("takes 1 or more target ids"), "{}", card.text);
+    }
+
+    #[test]
+    fn each_intake_flag_prints_after_the_engine_notes() {
+        let mut spell = cinder_wave();
+        assert!(!card(&spell, None, None).unwrap().text.contains("Flag:"));
+        spell.intake_flags = [("level", "inferred from the dice"), ("effects.0.saving_throw.ability", "inferred Dexterity")]
+            .map(|(path, note)| crate::stat_block::IntakeFlag { path: path.into(), note: note.into() })
+            .into();
+        let card = card(&spell, None, None).unwrap();
+        assert!(!card.notes.is_empty());
+        let lines: Vec<&str> = card.text.lines().collect();
+        assert_eq!(
+            lines[lines.len() - 2..],
+            ["Flag: level: inferred from the dice", "Flag: effects.0.saving_throw.ability: inferred Dexterity"],
+            "{}",
+            card.text
+        );
+        assert!(lines[lines.len() - 3].starts_with("Note: "), "{}", card.text);
+        assert_eq!(card.intake_flags.len(), 2);
     }
 
     #[test]

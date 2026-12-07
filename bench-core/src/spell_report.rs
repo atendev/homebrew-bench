@@ -340,7 +340,8 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
         out.push(format!("  Control win rate: {:.0}%, {band} the panel's {:.0} to {:.0}% band", rate * 100.0, BAND.0 * 100.0, BAND.1 * 100.0));
     }
     if let Some(casts) = row.casts {
-        out.push(format!("  Casts: {casts}"));
+        let countered = row.countered.map(|n| format!(", {n} countered")).unwrap_or_default();
+        out.push(format!("  Casts: {casts}{countered}"));
     }
     if let (Some(damage), Some(healing)) = (row.damage_per_cast, row.healing_per_cast) {
         out.push(format!("  Per cast, a diagnostic and ungraded: {damage:.1} damage, {healing:.1} healing"));
@@ -418,6 +419,7 @@ mod tests {
             group_lift: lift,
             casualty_change: lift,
             casts: Some(1),
+            countered: Some(0),
             damage_per_cast: None,
             healing_per_cast: None,
             members: vec![],
@@ -580,6 +582,7 @@ mod tests {
         r.group_lift = Some(est(0.34, 0.02));
         r.casualty_change = Some(est(-0.03, 0.01));
         r.casts = Some(40);
+        r.countered = Some(3);
         r.damage_per_cast = Some(24.5);
         r.healing_per_cast = Some(0.0);
         r.notes = vec!["A row note.".into()];
@@ -592,7 +595,7 @@ mod tests {
             "Group: +34.0 (+32.0 to +36.0)",
             "Casualty change: -3.0 (-4.0 to -2.0), below zero is fewer fights with a death",
             "Control win rate: 60%, in the panel's 40 to 80% band",
-            "Casts: 40",
+            "Casts: 40, 3 countered",
             "Per cast, a diagnostic and ungraded: 24.5 damage, 0.0 healing",
             "Among level 3 SRD spells: 5 measured, 1 never cast, 0 not measured",
             "Percentile by mean lift: 60",

@@ -143,6 +143,8 @@ pub struct FightResult {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CastTally {
     pub casts: u32,
+    /// The casts a counter cancelled. They are part of `casts` and deliver nothing.
+    pub countered: u32,
     /// Damage the casts dealt, counted from the events the casts raised in their own plan.
     pub damage: i32,
     /// Hit points the casts restored, as rolled.
@@ -1116,9 +1118,17 @@ impl Log {
     }
 
     /// Count each party cast, and credit it with the damage and healing its caster's events show before the next cast.
+    /// A countered cast is marked and credited with nothing.
     fn tally_casts(&mut self, state: &EncounterState, events: &[EngineEvent]) {
         let mut current: Option<(&str, &str)> = None;
         for e in events {
+            if e.kind == "spell_countered" {
+                if let Some((_, spell)) = current.filter(|(caster, _)| e.target_id.as_deref() == Some(*caster)) {
+                    self.casts.entry(spell.to_string()).or_default().countered += 1;
+                    current = None;
+                }
+                continue;
+            }
             let Some(actor) = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE)) else { continue };
             if e.kind == "cast" {
                 current = e.message.rsplit_once(" casts ").map(|(_, spell)| (actor, spell));
@@ -1671,6 +1681,22 @@ mod tests {
         }
         s.monster_copies = 0;
         assert!(matches!(run_fights(&s), Err(BatchError::Invalid(_))));
+    }
+
+    #[test]
+    fn a_countered_party_cast_counts_as_a_cast_and_as_countered() {
+        let s = spec(fixture("mage"), vec![5], 20);
+        let (mut counted, mut logged) = (0, 0);
+        for i in 0..s.fights {
+            let result = replay_fight(&s, fight_index(5, i, s.fights)).unwrap();
+            logged += result.log.as_deref().unwrap().lines().filter(|l| l.contains(" is countered by mage ")).count();
+            for tally in result.party_casts.values() {
+                assert!(tally.countered <= tally.casts, "{:?}", result.party_casts);
+                counted += tally.countered as usize;
+            }
+        }
+        assert!(logged > 0, "the Mage countered no party cast, so the test proves nothing");
+        assert_eq!(counted, logged);
     }
 
     #[test]
