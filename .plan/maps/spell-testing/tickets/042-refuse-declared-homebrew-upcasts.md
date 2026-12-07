@@ -3,9 +3,9 @@ id: 042
 title: Refuse declared homebrew upcasts
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -25,4 +25,10 @@ Build the refusal decided in [Declared homebrew upcasts](025-declared-homebrew-u
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, at engine 0.1.50. A stat block cast with `upcast: false` and a `slot_level` above a homebrew entry's `level` is refused in `stat_block::check_cast_levels`, so `bench start`, `bench add`, `bench batch` and `bench schema validate --spell` all refuse it before any fight. The condition is `SpellEffect::is_undeclared_upcast`, shared with the `--slot` check. SRD casts keep their old rule.
+
+The curve, spell panel and spell lift baselines were regenerated despite the Notes, because two CLI tests require their engine version to match; only that line changed. A saved encounter that took such a block through `bench add` no longer refolds, which the CHANGELOG states.
+
+Decision report: [../assets/042-refuse-declared-homebrew-upcasts-report.md](../assets/042-refuse-declared-homebrew-upcasts-report.md).
+
+Timing: wall 50m, active 49m, user 0s, wait 47s, blocked 0s | implement 47m, audit 1m (1 round) | tools 72 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $1.86 sonnet-5-5 + $0.01 haiku-5-5

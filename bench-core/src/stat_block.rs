@@ -440,6 +440,12 @@ pub fn check_cast_levels(entry: &AbilityEntry, book: &crate::spell::SpellBook) -
                 entry.id, cast.spell_id, spell.level
             ));
         }
+        if spell.is_undeclared_upcast(&cast, slot) {
+            return Err(format!(
+                "{}: a homebrew cast's slot level is above the spell's level with upcast false ({} is level {}, cast with a level {slot} slot); set slot_level to {} or null, or set upcast true on the cast",
+                entry.id, cast.spell_id, spell.level, spell.level
+            ));
+        }
     }
     Ok(())
 }

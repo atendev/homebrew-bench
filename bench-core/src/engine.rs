@@ -389,7 +389,7 @@ fn with_slot(
 
 /// A homebrew spell takes a slot above its own level only on a cast marked `upcast` (ADR 0022).
 pub fn check_homebrew_upcast(action_id: &str, spell: &crate::spell::SpellEffect, cast: &crate::effect::Cast, level: u8) -> Result<(), EngineError> {
-    if spell.is_homebrew() && level > spell.level && !cast.upcast {
+    if spell.is_undeclared_upcast(cast, level) {
         return Err(EngineError::Invalid(format!(
             "{action_id}'s cast of homebrew spell {} has upcast false, so a level {level} slot does nothing more than a level {} slot; pass --slot {} or set upcast true on the cast",
             spell.id, spell.level, spell.level
