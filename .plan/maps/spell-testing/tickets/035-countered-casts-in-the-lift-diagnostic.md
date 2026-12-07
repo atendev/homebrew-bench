@@ -21,7 +21,7 @@ Add a `countered` count to the per-cast diagnostic and `spell-lift.json`, as dec
 
 ## Resolution
 
-Each spell lift row now carries `countered`, the casts of the tested spell that a counter cancelled, in `lift.json`, `report.txt` and `data/baseline/spell-lift.json`. Shipped as engine 0.1.52 with policy v6 unchanged.
+Each spell lift row now carries `countered`, the casts of the tested spell that a counter cancelled, in `lift.json`, `report.txt` and `data/baseline/spell-lift.json`. Shipped as engine 0.1.53 with policy v6 unchanged.
 
 - A countered cast stays in `casts` and in the per-cast divisor, and is credited with no damage or healing, so no existing number moves.
 - The field follows `casts`: absent on `not_measured` rows, 0 on `never_cast` rows.
