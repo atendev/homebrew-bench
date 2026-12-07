@@ -145,6 +145,7 @@ pub struct FightRecord {
     /// At least one party member died.
     pub casualty: bool,
     pub casts: u32,
+    pub countered: u32,
     pub damage: i32,
     pub healing: i32,
 }
@@ -157,6 +158,7 @@ fn record(result: &FightResult, spell_id: &str) -> FightRecord {
         win: result.outcome == Outcome::PartyWin,
         casualty: result.pc_deaths > 0,
         casts: tally.casts,
+        countered: tally.countered,
         damage: tally.damage,
         healing: tally.healing,
     }
@@ -237,6 +239,9 @@ pub struct Row {
     pub casualty_change: Option<Estimate>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub casts: Option<u32>,
+    /// Diagnostic: how many of the casts a counter cancelled. The per-cast figures still divide by every cast.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub countered: Option<u32>,
     /// Diagnostic: damage dealt by the casts, per cast.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub damage_per_cast: Option<f64>,
@@ -433,6 +438,7 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
         group_lift: None,
         casualty_change: None,
         casts: Some(casts),
+        countered: Some(pairs.iter().flat_map(|p| &p.spell).map(|f| f.countered).sum()),
         damage_per_cast: None,
         healing_per_cast: None,
         members,
@@ -469,6 +475,7 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         group_lift: None,
         casualty_change: None,
         casts: None,
+        countered: None,
         damage_per_cast: None,
         healing_per_cast: None,
         members: vec![],
@@ -754,7 +761,19 @@ mod tests {
     }
 
     fn fight(win: bool, casualty: bool, casts: u32) -> FightRecord {
-        FightRecord { index: 0, seed: 0, win, casualty, casts, damage: 10 * casts as i32, healing: 0 }
+        FightRecord { index: 0, seed: 0, win, casualty, casts, countered: 0, damage: 10 * casts as i32, healing: 0 }
+    }
+
+    #[test]
+    fn a_row_pools_the_countered_casts_of_its_spell_fights_and_keeps_them_in_the_per_cast_divisor() {
+        let countered = FightRecord { countered: 1, damage: 10, ..fight(true, false, 2) };
+        let paired = pair(Shape::Single, vec![fight(true, false, 0); 4], vec![countered; 4]);
+        let row = measured_row(PLAN, &[&paired], vec![]);
+        assert_eq!((row.casts, row.countered), (Some(8), Some(4)));
+        assert_eq!(row.damage_per_cast, Some(5.0));
+        let never = pair(Shape::Single, vec![fight(true, false, 0); 4], vec![fight(true, false, 0); 4]);
+        assert_eq!(measured_row(PLAN, &[&never], vec![]).countered, Some(0));
+        assert_eq!(unmeasured_row(PLAN, "long".into()).countered, None);
     }
 
     fn pair(shape: Shape, control: Vec<FightRecord>, spell: Vec<FightRecord>) -> Paired {
