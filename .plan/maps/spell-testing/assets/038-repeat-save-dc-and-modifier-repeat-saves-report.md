@@ -21,7 +21,29 @@ Grilling ticket, resolved in auto mode as a child of wayfinder-master. The main 
 
 ## Audit
 
-AUDIT_PLACEHOLDER
+Council APPROVE in round 3 of 5: claude 8, gemini 9, gpt 9. The work was split across two threads: round 1 ran in the first thread, which handed off, and rounds 2 and 3 ran after the pickup.
+
+| Round | claude | gemini | gpt |
+| --- | --- | --- | --- |
+| 1 | DISAPPROVE 6 | DISAPPROVE 7 | APPROVE 9 |
+| 2 | APPROVE 8 | APPROVE 9 | not dispatched |
+| 3 (confirming) | APPROVE 8 | APPROVE 9 | APPROVE 9 |
+
+Ledger, with who made each call:
+
+| # | Seat | Severity | Problem | Outcome (made by main thread) |
+| --- | --- | --- | --- | --- |
+| 1 | claude | blocking | Grouping by `source` lumps two spells from one caster. | Rebutted: the key includes `source_ability`, which names the spell, and an instance without one never groups. Decision 5 now says both. The seat dropped it in round 2. |
+| 2 | claude | minor | No test for two spells from one caster. | Fixed: test added to the build notes. |
+| 3 | gemini | blocking | Copying `source_ability` into `ConditionInstance` unconditionally changes the hashes of refolded old saves. | Fixed: the copy happens only with `repeat_saves` on; refold-hash test added. |
+| 4 | gemini | blocking | No evidence that `ConditionEffect` has `source_ability`. | Fixed: decision 5 cites `effect.rs:277` and the `Effect::Condition` arm at `engine.rs:651`. |
+| 5 | gemini | minor | A written `dc <= 0` should be refused. | Fixed in decision 3, with a test. |
+| 6 | gemini | minor | Group order and removal order were unspecified. | Fixed: groups run in order of first member; roll all, remove by identity, then fire `on_end`. |
+| 7 | gemini | minor | The load check must walk `on_end`, unlike `holds_triggering_attack`. | Fixed in decision 3, with a test. |
+| 8 | gemini | minor | Decision 1's rationale ignored that `bind_effect` knows `ctx.save_dc` for spells. | Fixed: monster action saves have no cast context, so the resolved save is the one place every DC is concrete. |
+| 9 | claude | minor | Whether a recast of the same spell groups with the earlier cast was not stated. | Fixed: it groups, as a stated simplification, since instances carry no cast id. |
+
+Declined minor problems: none.
 
 ## Surfaced tickets
 
