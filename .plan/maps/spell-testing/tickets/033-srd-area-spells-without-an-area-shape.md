@@ -3,9 +3,9 @@ id: 033
 title: SRD area spells without an area shape
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -31,17 +31,6 @@ Give the four entries Area effects with the shapes their SRD text names, so batc
 - **Records.** No ADR: it is a cheap-to-reverse data correction with no real trade-off. No CONTEXT.md change. The build adds one line to `.agents/skills/homebrew-bench/references/spell-intake.md`: a spell whose text puts each creature in a shaped area gets an Area effect, copying the shape of fireball or cone-of-cold from its cast card. Intake already tells the agent to copy a similar SRD spell's shape from its cast card (`spell-intake.md:22`), and copying fireball used to copy the error.
 - **Surfaced ticket.** Build SRD area shapes (task, AFK, blocked by none). Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`. It does not wait on Build spell target caps or [Batch targets up to a spell's cap](032-batch-targets-up-to-a-spells-cap.md). That build leaves these four uncapped, and its rule that an entry with an Area takes no spell-level cap agrees. Whichever regenerating build lands second rebases and regenerates the baselines on top of the other.
 
-Decided in auto mode: the main thread asked and a grilling subagent answered, accepting every recommendation over two rounds.
+Decided in auto mode: the main thread asked and a grilling subagent answered, accepting every recommendation over two rounds. Council audit: APPROVE in round 3 (claude 9, gemini 9, gpt 9). Decision report: [../assets/033-srd-area-spells-without-an-area-shape-report.md](../assets/033-srd-area-spells-without-an-area-shape-report.md).
 
-## Handoff
-
-- Branch `t3/srd-area-spells-auto-mode`; SHA in the `wip:` commit that adds this section.
-- Done: grilling (auto mode, sonnet subagent accepted Q1 to Q8 over two rounds); Resolution written above; decision report drafted at `../assets/033-srd-area-spells-without-an-area-shape-report.md` with an `AUDIT_PLACEHOLDER` under `## Audit`.
-- Council round 1 (last round used: 1): claude APPROVE 8, gemini APPROVE 8, gpt APPROVE 9. Ledger:
-  - claude 1, minor, cast card prints the shape: rebutted and cited (`cast_card.rs:300` lists each effect as JSON).
-  - gemini 1, minor, scope scan only used "each creature in": fixed, the second shape-noun scan is now named.
-  - gemini 2, minor, vitriolic-sphere citation and allies only on fireball: fixed, `engine.rs:1222` cited and medium/large allies noted.
-  - gemini 3, minor, fingerprint/cast card/intake claims unbacked: fixed with citations. Found while fixing: `curve.json` fingerprints have no `effects` key, so the `ENGINE_VERSION` bump is what marks the curve stale (now stated).
-  - gemini 4, minor, build skills missing: fixed, all four listed.
-- Left, in order: (1) the fixes made round 1 approvals stale, so run a confirming round 2 with all three seats on the changed Resolution hunks (`git diff HEAD~1 -- <ticket>` minus this section) plus each seat's own ledger rows; (2) on APPROVE, fill the report's Audit section (rounds, scores, rebutted and fixed items, nothing declined) and update its surfaced-ticket skills to the four; (3) Timing close, set `status: closed`, `claimed: false`, delete this section, commit, push, and open a PR against `wayfinder/spell-testing-master`.
-- Read first: this ticket, then the report.
+Timing: wall 14m, active 9m, user 0s, wait 53s, blocked 0s | grill 3m, audit 6m (3 rounds) | tools 96 (8 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 152k | cost $4.28 opus-5-5 + $0.12 sonnet-5-5 + $0.02 haiku-5-5
