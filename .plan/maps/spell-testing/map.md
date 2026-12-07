@@ -60,6 +60,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md): entries get an optional `intake_flags` list (homebrew only, never blocking) shown on the cast card, in reports and as a count in log headers, built in three slices with the skill last
 - [Delayed spell effects](tickets/028-delayed-spell-effects.md): behind `settings.delayed_effects`, each `delayed` effect runs on its own clock (instant, bearer's next turn end, or source's Nth turn) and lands only on targets that met its trigger (always, hit or failed save)
 - [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md): two source-anchored duration units end an effect at the end of its source's next turn (and its stored form at that turn's end), ungated, with a round-clock fallback and no SRD entry switched
+- [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md): fireball, lightning-bolt, shatter and burning-hands get Area effects in their SRD shapes with no `target_count`, guarded by an SRD-text scan test and a shape test; the build regenerates the curve, panel and spell baseline, with no policy or live change and no ADR
+
+- [Build spell target caps](tickets/031-build-spell-target-caps.md): spell entries take an optional `target_count` that the engine enforces on every cast path (ADR 0023, engine 0.1.49)
 
 ## Not yet specified
 
@@ -76,8 +79,7 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md)
-- [Build spell target caps](tickets/031-build-spell-target-caps.md)
-- [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md) (grilling)
+- [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md) (grilling)
 - [Build counter pricing](tickets/034-build-counter-pricing.md)
 - [Build flat save bonuses](tickets/037-build-flat-save-bonuses.md)
 - [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md) (grilling)
@@ -86,6 +88,8 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
 - [Intake flags field on spell entries](tickets/044-intake-flags-field-on-spell-entries.md)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
+- [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
+- [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md) (grilling)
 
 ## Build tickets
 
@@ -108,7 +112,7 @@ Blocking in brackets.
 - [Disintegrate damage on a successful save](tickets/019-disintegrate-damage-on-a-successful-save.md) (closed)
 - [Build rounds per round](tickets/020-build-rounds-per-round.md) (closed)
 - [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md)
-- [Build spell target caps](tickets/031-build-spell-target-caps.md)
+- [Build spell target caps](tickets/031-build-spell-target-caps.md) (closed)
 - [Build counter pricing](tickets/034-build-counter-pricing.md)
 - [Countered casts in the lift diagnostic](tickets/035-countered-casts-in-the-lift-diagnostic.md) (blocked by Build counter pricing)
 - [Counters value buffs](tickets/036-counters-value-buffs.md) (blocked by Countered casts in the lift diagnostic)
@@ -122,8 +126,9 @@ Blocking in brackets.
 - [Intake flags in batch reports and log headers](tickets/045-intake-flags-in-batch-reports-and-log-headers.md) (blocked by Intake flags field on spell entries)
 - [Skill: intake flags field](tickets/046-skill-intake-flags-field.md) (blocked by Intake flags field on spell entries and Intake flags in batch reports and log headers)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
+- [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 
 ### Grilling tickets
 
-- Closed: [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md)
-- Open: [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md) (blocked by Build spell target caps), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md)
+- Closed: [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md)
+- Open: [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md)
