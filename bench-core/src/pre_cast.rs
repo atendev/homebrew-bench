@@ -238,6 +238,25 @@ mod tests {
     }
 
     #[test]
+    fn equal_bearers_fill_from_the_caster_so_temp_hp_reaches_allies_only_under_a_cap() {
+        let temp_hp = json!([{"temp_hp": {"dice": "1d4", "modifier": 4}}]);
+        let holders = |state: &EncounterState| {
+            let mut ids: Vec<String> = state.combatants.iter().filter(|c| c.temp_hp > 0).map(|c| c.id.clone()).collect();
+            ids.sort();
+            ids
+        };
+        let (mut state, caster, _) = start(&entry(json!({"effects": temp_hp.clone()})), 1);
+        pre_cast(&mut state, &caster);
+        assert_eq!(holders(&state), [caster.clone()]);
+
+        let (mut state, caster, side) = start(&entry(json!({"target_count": 3, "effects": temp_hp})), 1);
+        pre_cast(&mut state, &caster);
+        let mut expected: Vec<String> = side.iter().filter(|id| **id != caster).take(2).cloned().chain([caster.clone()]).collect();
+        expected.sort();
+        assert_eq!(holders(&state), expected);
+    }
+
+    #[test]
     fn a_round_duration_ends_at_the_casters_nth_turn_start_wherever_it_sits_in_the_order() {
         let spell = entry(json!({"effects": [ac(2, json!({"rounds": 2}), "self")]}));
         let (mut first, mut later) = (false, false);

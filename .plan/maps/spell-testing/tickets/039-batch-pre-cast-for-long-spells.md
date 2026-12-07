@@ -3,7 +3,7 @@ id: 039
 title: Batch pre-cast for long spells
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -29,27 +29,10 @@ Build the batch pre-cast decided in [Casts before an encounter](024-casts-before
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, in engine 0.1.56 and ADR 0024. `bench batch --test-spell` and the SRD spell baseline run now cast a `casting_time: long` spell from the tested caster before initiative, spending a slot and no turn, and a measured row carries a `pre_cast` label. The logic is in `bench-core/src/pre_cast.rs`, and [Live pre-cast at start](040-live-pre-cast-at-start.md) can call `pre_cast::cast`. In the regenerated `spell-lift.json` only the reasons of the seven SRD `long` spells moved.
 
-## Handoff
+Two points narrow the Notes above. `roll_modifier` does not carry, because casting one does nothing in the engine. A harmful target modifier carries only beside a buff in the same entry, and `invisible` is the only condition that carries.
 
-Branch `t3/batch-pre-cast-long-spells-auto-mode`. SHA: the commit that adds this section (code in `97573ae`, docs and baseline in `22215c6`).
+Council APPROVE at round 3 of 5 (claude 9, gemini 10, gpt 9). Decision report: [../assets/039-batch-pre-cast-for-long-spells-report.md](../assets/039-batch-pre-cast-for-long-spells-report.md).
 
-**Done:** all build work. Workspace tests pass. Engine 0.1.56, ADR 0024, CHANGELOG, CONTEXT term, ADR 0020 and 0021 amended. Panel regenerated (version line only), `spell-lift.json` regenerated (only the 14 reason strings of the seven SRD `long` spells moved), `curve.json` version line bumped as earlier bumps did.
-
-**Left, in order:**
-
-1. `wft audit 1`, council audit on `git diff 1f66503 -- . ':!data' ':!.plan'`.
-2. Decision report at `../assets/039-batch-pre-cast-for-long-spells-report.md`: judgement calls are marked `*` in [../assets/039-design-notes.md](../assets/039-design-notes.md).
-3. Timing close, resolution (delete this section), commit, push, return DONE.
-
-**Read first:** `bench-core/src/pre_cast.rs` (small), the design notes.
-
-**For the report:**
-- `pre_cast::cast` takes a caster id; `PreCast` holds the caster's block id for batch (040 can reuse `cast`; `engine::open_first_turn` is `pub(crate)`).
-- A party with no caster at the level is a batch error, not a silent control run.
-- `bench/` replay of a pre-cast fight goes through `spell_lift::replay_fight`, so it pre-casts too.
-- A `sed` and a `python3` edit slipped past the "Edit only" repo note early on; the results are covered by tests.
-- Unused `shape` warning in `spell_lift.rs` predates this ticket (not checked against master).
-
-**Council:** not started. Rounds used: 0 of 5. No open problems.
+Timing: wall 1h01m, active 1h00m, user 0s, wait 0s, blocked 0s | setup 1m, implement 43m, audit 12m (3 rounds), record 2m, handoff 35s | tools 196 (6 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 167k | cost $4.65 sonnet-5-5 + $0.02 haiku-5-5
