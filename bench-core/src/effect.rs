@@ -671,6 +671,11 @@ impl Effect {
         }
     }
 
+    /// Whether the effect resolves against its own count of targets, whatever the spell's cap.
+    pub fn has_own_target_count(&self) -> bool {
+        matches!(self, Effect::Attack(_) | Effect::Area(_))
+    }
+
     /// Refuses a die change on a target the engine rolls no d20 for, here or nested in an
     /// `on_hit`, `on_failure`, area or `on_end`.
     pub fn check_dice(&self) -> Result<(), String> {

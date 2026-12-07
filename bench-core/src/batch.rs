@@ -2274,6 +2274,53 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_that_casts_past_the_target_cap_is_an_error() {
+        let mut monster = fixture("ogre");
+        monster.actions.push(serde_json::from_value(serde_json::json!({"id": "rite", "name": "rite", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "bless", "slot_level": null, "upcast": false}}]})).unwrap());
+        let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+        entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
+        let start = StartSpec {
+            id: "t".into(),
+            origin_directory: String::new(),
+            entrants,
+            seed: 1,
+            surprised: vec![],
+            individual_initiative: true,
+            pc_dice: PcDice::Engine,
+            lighting: Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            homebrew_spells: vec![],
+        };
+        let (mut state, _) = live::start(start).unwrap();
+        let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
+        state.active_turn = Some(ids[0].clone());
+        let plan = tactics::Plan {
+            actor_id: ids[0].clone(),
+            section: Section::Action,
+            action_id: "rite".into(),
+            targets: ids[1..5].to_vec(),
+            movement: vec![],
+            picks: vec![],
+            expected_damage: 0.0,
+            control: 0.0,
+            survival: 0.0,
+            score: 0.0,
+            reason: String::new(),
+            resource: None,
+            area: None,
+            disengage: None,
+        };
+        let (_, error) = execute(&mut state, &plan).unwrap_err();
+        assert!(error.to_string().contains("casts bless at level 1, which takes 1 to 3 target ids; 4 given"), "{error}");
+        assert!(!state.combatants[0].action_economy.action_used);
+    }
+
+    #[test]
     fn legendary_actions_spend_in_other_turns() {
         let mut monster = fixture("ogre");
         let mut tail = monster.actions[0].clone();

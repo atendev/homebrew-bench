@@ -859,3 +859,24 @@ fn spell_prints_a_cast_card_from_files_or_an_encounter() {
     assert_eq!(bench.err(&["spell", "fire-bolt", "--caster", "standard-caster-05", "-e", "card", "--spell", file]), "invalid_argument");
     assert_eq!(bench.err(&["spell", "cinder-wave", "--caster", "standard-caster-05", "-e", "card"]), "not_found");
 }
+
+#[test]
+fn a_live_cast_past_the_target_cap_is_refused_and_spends_no_slot() {
+    let bench = Bench::new();
+    bench.ok(&["start", "standard-caster-05", "standard-striker-03", "goblin-warrior", "--seed", "11"]);
+    for _ in 0..3 {
+        if bench.ok(&["state"])["digest"]["active_turn"] == "standard-caster-05" {
+            break;
+        }
+        bench.ok(&["end-turn"]);
+    }
+    let (code, json) = bench.run(&["action", "standard-caster-05", "magic-missile", "goblin-warrior", "standard-striker-03"]);
+    assert_ne!(code, 0, "{json:#}");
+    let refusal = json["error"]["message"].as_str().unwrap();
+    assert!(refusal.contains("takes 1 target id; 2 given"), "{refusal}");
+    let card = bench.ok(&["spell", "magic-missile", "--caster", "standard-caster-05"]);
+    assert!(card.to_string().contains("level 1 4/4"), "{card:#}");
+    bench.ok(&["action", "standard-caster-05", "magic-missile", "goblin-warrior"]);
+    let card = bench.ok(&["spell", "magic-missile", "--caster", "standard-caster-05"]);
+    assert!(card.to_string().contains("level 1 3/4"), "{card:#}");
+}

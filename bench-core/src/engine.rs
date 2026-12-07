@@ -302,6 +302,7 @@ fn resolve_action(
         Some(level) => with_slot(state, actor_index, &action, level)?,
         None => action.effects.clone(),
     };
+    check_action_caps(state, actor_index, &effects, &mut state.player_dice.picks.clone(), target_ids.len())?;
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
@@ -979,8 +980,9 @@ fn cast_spell(
         }
     };
     let level = cast_level(&spell, cast)?;
+    check_target_cap(actor_id, &spell, level, target_ids.len())?;
     let i = index_of(state, actor_id)?;
-    let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?;
+    let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?.effects;
     if spell.level > 0 && state.settings.spell_cast_windows && !state.reactions.reacting && spell_cast_countered(state, stream, i, spell_id, level, target_ids, events)? {
         return Ok(());
     }
@@ -1334,20 +1336,124 @@ pub fn unapplied_upcasts(block: &StatBlock, book: &SpellBook) -> Vec<(String, u8
 /// Effects of a cast with the caster's numbers bound in, and whether the spell needs concentration.
 pub fn bound_cast_effects(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<(Vec<Effect>, bool)> {
     let spell = book.get(&cast.spell_id)?;
-    let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?;
+    let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?.effects;
     Some((effects, spell.concentration))
+}
+
+/// What a cast at one level resolves: its effects, and the most target ids it takes when the
+/// entry has a `target_count`.
+pub struct ResolvedCast {
+    pub effects: Vec<Effect>,
+    pub target_cap: Option<u32>,
 }
 
 /// The effects a spell resolves at `level`, as a cast runs them: scaled per level above its own,
 /// then bound to the caster's save DC, attack bonus and cantrip dice when `block` has a
 /// `spellcasting` block.
-pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<Effect>, EngineError> {
+pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
     let cantrip = spell.level == 0;
     let effects = scaled_effects(spell, level)?;
-    Ok(match block.and_then(|b| cast_context(b, cantrip)) {
+    let effects = match block.and_then(|b| cast_context(b, cantrip)) {
         Some(ctx) => effects.into_iter().map(|e| bind_effect(e, &ctx, cantrip)).collect(),
         None => effects,
-    })
+    };
+    Ok(ResolvedCast { effects, target_cap: target_cap(spell, level) })
+}
+
+fn target_cap(spell: &crate::spell::SpellEffect, level: u8) -> Option<u32> {
+    let steps = u32::from(level.saturating_sub(spell.level));
+    let per_slot: u32 = spell
+        .scaling
+        .iter()
+        .filter(|r| spell.effects.get(r.effect_index).is_some_and(|e| !e.has_own_target_count()))
+        .filter_map(|r| match r.per_slot {
+            crate::spell::Scaling::ExtraTargets { count } => Some(count),
+            _ => None,
+        })
+        .sum();
+    spell.target_count.map(|cap| cap.saturating_add(per_slot.saturating_mul(steps)))
+}
+
+/// Holds every cast the action will run to its cap before anything resolves, following
+/// multiattack steps and picks in the order `resolve_multiattack_steps` takes them.
+fn check_action_caps(
+    state: &EncounterState,
+    actor_index: usize,
+    effects: &[Effect],
+    picks: &mut std::collections::VecDeque<Vec<usize>>,
+    given: usize,
+) -> Result<(), EngineError> {
+    for effect in effects {
+        match effect {
+            Effect::Cast(cast) => {
+                let book = book_of(state)?;
+                let Some(spell) = book.get(&cast.spell_id) else { continue };
+                check_target_cap(&state.combatants[actor_index].id, spell, cast_level(spell, cast)?, given)?;
+            }
+            Effect::Multiattack(multi) => check_step_caps(state, actor_index, &multi.steps, picks, given)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn check_step_caps(
+    state: &EncounterState,
+    actor_index: usize,
+    steps: &[crate::effect::MultiattackStep],
+    picks: &mut std::collections::VecDeque<Vec<usize>>,
+    given: usize,
+) -> Result<(), EngineError> {
+    use crate::effect::MultiattackStep;
+    let slot = |action_id: &str, cast: Option<&crate::effect::Cast>, picks: &mut std::collections::VecDeque<Vec<usize>>| -> Result<(), EngineError> {
+        if let Some(cast) = cast {
+            return check_action_caps(state, actor_index, &[Effect::Cast(cast.clone())], picks, given);
+        }
+        let block = stat_block(state, &state.combatants[actor_index])?;
+        let Some(action) = block.actions.iter().find(|a| a.id == action_id) else { return Ok(()) };
+        check_action_caps(state, actor_index, &action.effects, picks, given)
+    };
+    for step in steps {
+        match step {
+            MultiattackStep::Action { action_id, count, cast } => {
+                for _ in 0..*count {
+                    slot(action_id, cast.as_ref(), picks)?;
+                }
+            }
+            MultiattackStep::Choice { options, pick } => {
+                let pick = (*pick).min(options.len() as u32) as usize;
+                let chosen: Vec<usize> = match picks.pop_front() {
+                    Some(indexes) => indexes.into_iter().filter(|i| *i < options.len()).take(pick).collect(),
+                    None => (0..pick).collect(),
+                };
+                for opt in chosen.into_iter().map(|i| &options[i]) {
+                    for _ in 0..opt.count {
+                        slot(&opt.action_id, opt.cast.as_ref(), picks)?;
+                    }
+                }
+            }
+            MultiattackStep::Alternatives { sets } => {
+                let index = picks.pop_front().and_then(|v| v.first().copied()).unwrap_or(0);
+                if let Some(set) = sets.get(index) {
+                    check_step_caps(state, actor_index, set, picks, given)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A cast of a capped spell takes 1 to its cap of target ids (ADR 0023).
+fn check_target_cap(actor_id: &str, spell: &crate::spell::SpellEffect, level: u8, given: usize) -> Result<(), EngineError> {
+    if spell.target_count.is_none() {
+        return Ok(());
+    }
+    let cast = cast_effects(spell, level, None)?;
+    let count = crate::cast_card::TargetCount::of(&cast);
+    if !count.accepts(given) {
+        return Err(EngineError::Invalid(format!("{actor_id} casts {} at level {level}, which {count}; {given} given", spell.id)));
+    }
+    Ok(())
 }
 
 /// Whether the ability can be used right now: its usage allows it and any spell slot is left.
@@ -4454,18 +4560,18 @@ mod tests {
     fn hold_monster_at_level_6_resolves_against_every_target() {
         let mut blocks = vec![slotted_caster("hold-monster", Some(6))];
         let mut combatants = vec![test_combatant("mage", "mage", 30, "ally")];
-        for id in ["a", "b", "c"] {
+        for id in ["a", "b"] {
             blocks.push(test_stat_block(id, id, 20, 10));
             combatants.push(test_combatant(id, id, 20, "enemy"));
         }
         let mut state = test_encounter(blocks, combatants);
-        let events = act(&mut state, "mage", "hold-monster", &["a", "b", "c"]).unwrap();
+        let events = act(&mut state, "mage", "hold-monster", &["a", "b"]).unwrap();
         let saves: Vec<_> = events
             .iter()
             .filter(|e| e.kind == "save")
             .filter_map(|e| e.target_id.clone())
             .collect();
-        assert_eq!(saves, ["a", "b", "c"]);
+        assert_eq!(saves, ["a", "b"]);
     }
 
     #[test]
@@ -6090,7 +6196,9 @@ mod tests {
     #[test]
     fn a_top_level_target_modifier_with_no_target_is_refused() {
         let mut state = caster_and(true, "haste");
-        let err = act(&mut state, "mage", "haste", &[]).unwrap_err();
+        let modifier = fx(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": 2}, "duration": {"rounds": 1}, "source_ability": "haste"}}));
+        let mut stream = Stream::from_state(state.rng.clone());
+        let err = resolve_effect(&mut state, &mut stream, "mage", modifier, &[], &mut vec![]).unwrap_err();
         assert!(matches!(&err, EngineError::Illegal(m) if m == "haste needs a target for its modifier"), "{err:?}");
     }
 
@@ -7787,6 +7895,52 @@ mod tests {
         act(&mut state, "mage", "bless", &["a", "b", "c", "d"]).unwrap();
         assert_eq!(dice_bearers(&state, "bless"), ["a", "b", "c", "d"]);
         assert!(state.active_modifiers.iter().all(|m| matches!(&m.change, ModifierChange::AddDice(d) if d == "1d4")));
+    }
+
+    fn bless_state(slot: u8, usage: Option<crate::effect::Usage>) -> EncounterState {
+        let mut blocks = vec![sure_caster("mage", "bless")];
+        blocks[0].actions[0].effects = vec![Effect::Cast(cast("bless", Some(slot)))];
+        blocks[0].actions[0].usage = usage;
+        let mut combatants = vec![test_combatant("mage", "mage", 30, "ally")];
+        for id in ["a", "b", "c", "d", "e"] {
+            blocks.push(test_stat_block(id, id, 40, 12));
+            combatants.push(test_combatant(id, id, 40, "ally"));
+        }
+        test_encounter(blocks, combatants)
+    }
+
+    #[test]
+    fn a_cast_outside_its_target_cap_is_refused_and_spends_nothing() {
+        let mut state = bless_state(1, Some(crate::effect::Usage::PerDay { uses: 1, group: None }));
+        let before = serde_json::to_value(&state).unwrap();
+        let over = act(&mut state, "mage", "bless", &["a", "b", "c", "d"]).unwrap_err();
+        assert!(over.to_string().contains("casts bless at level 1, which takes 1 to 3 target ids; 4 given"), "{over}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        let none = act(&mut state, "mage", "bless", &[]).unwrap_err();
+        assert!(none.to_string().contains("takes 1 to 3 target ids; 0 given"), "{none}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        act(&mut state, "mage", "bless", &["a", "b", "c"]).unwrap();
+    }
+
+    #[test]
+    fn an_upcast_cap_is_refused_one_past_it() {
+        let mut state = bless_state(2, None);
+        let over = act(&mut state, "mage", "bless", &["a", "b", "c", "d", "e"]).unwrap_err();
+        assert!(over.to_string().contains("at level 2, which takes 1 to 4 target ids; 5 given"), "{over}");
+    }
+
+    #[test]
+    fn a_multiattack_that_casts_is_held_to_the_cap() {
+        let mut state = bless_state(1, None);
+        let step = |id: &str| crate::effect::MultiattackStep::Action { action_id: id.into(), count: 1, cast: None };
+        let multi = Effect::Multiattack(crate::effect::Multiattack { steps: vec![step("jab"), step("bless")] });
+        let jab = fx(serde_json::json!({"damage": {"dice": "1d4", "type": "force"}}));
+        state.stat_blocks[0].stat_block.actions.push(ability("jab", vec![jab], None));
+        state.stat_blocks[0].stat_block.actions.push(ability("rite", vec![multi], None));
+        let before = serde_json::to_value(&state).unwrap();
+        let over = act(&mut state, "mage", "rite", &["a", "b", "c", "d"]).unwrap_err();
+        assert!(over.to_string().contains("takes 1 to 3 target ids; 4 given"), "{over}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before, "the earlier jab must not resolve");
     }
 
     #[test]
