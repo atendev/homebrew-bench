@@ -53,3 +53,15 @@ Resolved in auto mode: the main thread wrote the questions and a grilling subage
   - A bearer with an `until_end_of_turn` Restrained and an `until_save` Dexterity effect rolls its save without the Restrained disadvantage.
   - A live PC's repeat-save die is asked in its own end-turn.
 - Docs: the CONTEXT.md "Repeat save" term states the timing, ADR 0005 records it, the live-mode and spell-intake references change as in decisions 3 and 9, plus a CHANGELOG entry and an engine version bump.
+
+## Handoff
+
+- Branch `t3/repeat-save-timing-auto-mode`, wip commit `ac6120b`. Context hit 152k after the audit gate.
+- Done: grilling (two rounds, sonnet subagent), Resolution written, decision report at `../assets/054-repeat-save-timing-report.md`. Council APPROVE in round 3 of 5: claude 8, gemini 9, gpt 9. No open problems, no declined minors.
+- Left, in order:
+  1. Run the Timing close: `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug spell-testing --ticket 054 --name 'Repeat save timing' --ticket-file .plan/maps/spell-testing/tickets/054-repeat-save-timing.md` (tag `wfm-spell-testing-054-1796621611`).
+  2. Set frontmatter `status: closed`, `claimed: false`. Delete this Handoff section.
+  3. Commit (no co-author line), push the branch without forcing. No PR, no CI.
+  4. Return DONE to the master with: Decision line "[Repeat save timing](tickets/054-repeat-save-timing.md): behind `settings.end_of_turn_repeat_saves`, every `until_save` instance rolls at the end of the bearer's own turn, after that turn's expiries and before landings; no per-instance timing; the build is its own slice". Surfaced: "Build repeat save timing | task | blocked by Build repeat saves". Also ask the master to add the order pointer (decision 5) to "Build delayed spell effects" and "Build source-anchored end-of-turn durations".
+- Map.md stays untouched (the master edits it).
+- Read first: this ticket's Resolution, then the report.
