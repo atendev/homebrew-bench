@@ -3,9 +3,9 @@ id: 037
 title: Build flat save bonuses
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -27,26 +27,8 @@ Build the flat save bonuses decided in [Flat save bonuses on concentration and r
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, in engine 0.1.54. `settings.flat_save_bonuses` is set by `bench start` and batch and off for older saves. With it on, concentration and repeat saves add the same flat timed bonuses a spell save adds, a death save adds a flat bonus to all saves, and a flat `add` and a die on attack rolls or saving throws both apply. The policy stays v6. The regenerated curve, spell panel and spell lift differ only in `engine_version`, so no cell moved. `cargo test`: 687 pass. Council approved in round 1.
 
-## Handoff
+Decision report: [../assets/037-build-flat-save-bonuses-report.md](../assets/037-build-flat-save-bonuses-report.md).
 
-Branch `t3/flat-save-bonuses-auto-mode`, work at the `feat: flat save bonuses` commit (base `1dc3784`).
-
-Done: setting, reads, death saves, stacking split, tests, docs (CONTEXT, ADR 0005, spell-intake, live-mode), CHANGELOG, engine 0.1.54. `cargo test`: 687 pass, 0 fail. Curve, panel and spell lift regenerated and diffed cell by cell: only `engine_version` moved. Policy stays v6.
-
-Build choices for the report:
-- New `lasting_save_modifier` (engine.rs) wraps `save_modifier` behind the gate for concentration and repeat saves.
-- A death save's event carries `total` when a flat bonus applies.
-- `apply_damage` became `pub(crate)` for the policy-versus-engine test.
-- Stacking: only add-versus-die pairs stop competing (`stacks_beside`), so Advantage still loses to either.
-
-Left, in order:
-1. Council audit round 1 (0 rounds used; all three seats had quota). Diff: `git diff 1dc3784 -- bench bench-core/src docs .agents CONTEXT.md Cargo.toml`.
-2. Decision report at `assets/037-build-flat-save-bonuses-report.md`.
-3. `wf-time.py close`, Resolution here, `status: closed`, `claimed: false`, delete this section. Leave map.md alone.
-4. Commit, push (no force, no PR), return DONE.
-
-For the master: sibling batch tickets may also take engine 0.1.54.
-
-Read first: this ticket, `assets/023-flat-save-bonuses-report.md`, the diff above.
+Timing: wall 49m, active 49m, user 0s, wait 0s, blocked 0s | implement 43m, audit 5m (1 round) | tools 89 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 151k | cost $2.18 sonnet-5-5 + $0.01 haiku-5-5
