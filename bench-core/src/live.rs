@@ -3025,6 +3025,17 @@ mod tests {
     }
 
     #[test]
+    fn a_bare_until_save_set_by_override_rolls_at_dc_10_and_says_so() {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con"}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save (no DC recorded, DC 10) [")), "{:?}", lines(&out));
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
     fn a_state_without_repeat_saves_replays_and_still_rolls_against_dc_10() {
         let mut off = spec(PcDice::Engine);
         off.repeat_saves = false;

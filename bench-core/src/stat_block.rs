@@ -549,7 +549,7 @@ mod tests {
             assert!(load("actions", refused.clone()).unwrap_err().contains("needs a \"dc\""), "{refused}");
         }
         for dc in [0, -1] {
-            for effect in [held(&until(dc.into())), save(held(&until(dc.into())))] {
+            for effect in [held(&until(dc.into())), save(held(&until(dc.into()))), slowed(&json!("permanent"), json!([held(&until(dc.into()))]))] {
                 let err = load("actions", effect).unwrap_err();
                 assert!(err.contains(&format!("an until_save dc must be 1 or more, not {dc}")), "{err}");
             }
