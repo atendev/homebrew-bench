@@ -238,6 +238,9 @@ pub struct StartSpec {
     pub round_durations: bool,
     /// Flat timed save bonuses reach concentration, repeat and death saves (ADR 0005).
     pub flat_save_bonuses: bool,
+    /// Repeat saves use the original DC, reach timed modifiers and roll once per ability
+    /// (ADR 0005).
+    pub repeat_saves: bool,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
 }
@@ -387,7 +390,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         pending: None,
         rng: RngState::new(spec.seed),
         initiative_rolls: HashMap::new(),
-        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses },
+        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves },
         ended: None,
         initial_snapshot: None,
         log: vec![],
@@ -1399,6 +1402,7 @@ mod tests {
             long_durations: true,
             round_durations: true,
             flat_save_bonuses: true,
+            repeat_saves: true,
             homebrew_spells: vec![],
         }
     }
@@ -2038,6 +2042,7 @@ mod tests {
 
         let mut stunned = concentrating();
         stunned.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance {
+            source_ability: None,
             condition: crate::stat_block::Condition::Blinded,
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
@@ -2097,6 +2102,7 @@ mod tests {
 
         let mut holding = concentrating();
         holding.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance {
+            source_ability: None,
             condition: crate::stat_block::Condition::Blinded,
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
@@ -3009,9 +3015,37 @@ mod tests {
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""round_durations":true"#));
         assert!(state.settings.flat_save_bonuses);
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""flat_save_bonuses":true"#));
+        assert!(state.settings.repeat_saves);
+        assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""repeat_saves":true"#));
         let (_, old) = old_state();
         assert!(!old.settings.flat_save_bonuses);
         assert!(!serde_json::to_string(&old.settings).unwrap().contains("flat_save_bonuses"));
+        assert!(!old.settings.repeat_saves);
+        assert!(!serde_json::to_string(&old.settings).unwrap().contains("repeat_saves"));
+    }
+
+    #[test]
+    fn a_bare_until_save_set_by_override_rolls_at_dc_10_and_says_so() {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con"}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save (no DC recorded, DC 10) [")), "{:?}", lines(&out));
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_state_without_repeat_saves_replays_and_still_rolls_against_dc_10() {
+        let mut off = spec(PcDice::Engine);
+        off.repeat_saves = false;
+        let (mut state, _) = start(off).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 10 [")), "{:?}", lines(&out));
+        assert!(replay(&state).matches);
     }
 
     #[test]

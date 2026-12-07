@@ -2580,7 +2580,7 @@ mod tests {
         let setups: [fn(&mut EncounterState); 5] = [
             |s| s.combatants[0].action_economy.disengaged = true,
             |s| snapshot(s, "archer").traits.push(AbilityEntry { effects: vec![Effect::NoProvoke], ..melee("flyby", 0, "1d1") }),
-            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0 }),
+            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None }),
             |s| snapshot(s, "brute").actions = vec![ranged("sling", 5, "1d4")],
             |s| {
                 snapshot(s, "brute").actions = vec![melee("claw", 5, "1d4")];
@@ -3177,6 +3177,7 @@ mod tests {
         let mut state = caster_with(vec![party_block("defender", 5), party_block("striker", 5)]);
         let striker = state.combatants.iter_mut().find(|c| c.id == "standard-striker-05").unwrap();
         striker.conditions.push(crate::encounter::ConditionInstance {
+            source_ability: None,
             condition: Condition::Incapacitated,
             duration: Duration::UntilEndOfNextTurn,
             source: Some("standard-caster-05".into()),
@@ -3402,7 +3403,7 @@ mod tests {
 
     fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
         let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0 });
+        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
     }
 
     fn expected_damage(state: &EncounterState, actor: &str, effect: &Effect, target: &str) -> f64 {
