@@ -3216,6 +3216,8 @@ fn resolve_nested_action(
 
 #[cfg(test)]
 mod tests {
+    mod delayed_effects;
+
     use super::*;
     use crate::effect::{Attack, Damage};
     use crate::encounter::{Side, StatBlockSnapshot};
@@ -4577,7 +4579,7 @@ mod tests {
         let clause_lines = |slot: Option<u8>| {
             let mut state = test_encounter(
                 vec![
-                    slotted_caster("acid-arrow", slot),
+                    slotted_caster("dominate-person", slot),
                     test_stat_block("ogre", "Ogre", 500, 10),
                 ],
                 vec![
@@ -4585,15 +4587,15 @@ mod tests {
                     test_combatant("ogre", "ogre", 500, "enemy"),
                 ],
             );
-            let events = act(&mut state, "mage", "acid-arrow", &["ogre"]).unwrap();
+            let events = act(&mut state, "mage", "dominate-person", &["ogre"]).unwrap();
             events
                 .into_iter()
                 .filter(|e| e.kind == "upcast_clause")
                 .map(|e| e.message)
                 .collect::<Vec<_>>()
         };
-        assert_eq!(clause_lines(Some(4)), ["mage casts acid-arrow at level 4; agent clause: The later damage increases by 1d4 for each spell slot level above 2."]);
-        assert!(clause_lines(Some(2)).is_empty());
+        assert_eq!(clause_lines(Some(6)), ["mage casts dominate-person at level 6; agent clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)."]);
+        assert!(clause_lines(Some(5)).is_empty());
         assert!(clause_lines(None).is_empty());
     }
 

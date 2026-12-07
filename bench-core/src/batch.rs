@@ -1874,13 +1874,13 @@ mod tests {
     fn an_upcast_with_an_unapplied_clause_warns() {
         let mut monster = fixture("ogre");
         monster.actions.push(AbilityEntry {
-            id: "acid-arrow".into(),
-            name: "Acid Arrow".into(),
+            id: "dominate-person".into(),
+            name: "Dominate Person".into(),
             desc: None,
             kind: AbilityKind::Modeled,
             effects: vec![crate::effect::Effect::Cast(crate::effect::Cast {
-                spell_id: "acid-arrow".into(),
-                slot_level: Some(4),
+                spell_id: "dominate-person".into(),
+                slot_level: Some(6),
                 upcast: true,
             })],
             agent_clauses: vec![],
@@ -1889,7 +1889,7 @@ mod tests {
             trigger: None,
         });
         let report = run(&spec(monster, vec![1], 1)).unwrap();
-        let expected = "Spell `acid-arrow` at level 4: The later damage increases by 1d4 for each spell slot level above 2 is not applied; results may understate this monster.";
+        let expected = "Spell `dominate-person` at level 6: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours) is not applied; results may understate this monster.";
         assert_eq!(
             report
                 .summary
