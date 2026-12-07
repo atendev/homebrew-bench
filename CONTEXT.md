@@ -120,6 +120,10 @@ _Avoid_: Default party, test party
 The rounds the batch tactics policy values a buff over: at most two, no more than the fight is expected to last, with each round weighted by the chance the caster still holds concentration by then. Haste's lethargy counts against it as a lost turn for the bearer, weighted by the chance concentration breaks inside the horizon.
 _Avoid_: Buff duration (the spell's own duration is longer)
 
+**Pre-cast**:
+A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). The buff horizon ranks its targets and never cuts its lift short.
+_Avoid_: Pre-buff, prep cast
+
 **Batch tactics policy**:
 The deterministic, versioned decision policy that chooses targets, movement, actions, resources, area targets, healing, consumables and reactions for both sides in batch mode. Its decisions and assumptions are logged, and its inputs are part of baseline fingerprints.
 _Avoid_: AI strategy, simulator behavior
