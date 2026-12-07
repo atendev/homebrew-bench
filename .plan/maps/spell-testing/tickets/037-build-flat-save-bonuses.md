@@ -28,3 +28,25 @@ Build the flat save bonuses decided in [Flat save bonuses on concentration and r
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/flat-save-bonuses-auto-mode`, work at the `feat: flat save bonuses` commit (base `1dc3784`).
+
+Done: setting, reads, death saves, stacking split, tests, docs (CONTEXT, ADR 0005, spell-intake, live-mode), CHANGELOG, engine 0.1.54. `cargo test`: 687 pass, 0 fail. Curve, panel and spell lift regenerated and diffed cell by cell: only `engine_version` moved. Policy stays v6.
+
+Build choices for the report:
+- New `lasting_save_modifier` (engine.rs) wraps `save_modifier` behind the gate for concentration and repeat saves.
+- A death save's event carries `total` when a flat bonus applies.
+- `apply_damage` became `pub(crate)` for the policy-versus-engine test.
+- Stacking: only add-versus-die pairs stop competing (`stacks_beside`), so Advantage still loses to either.
+
+Left, in order:
+1. Council audit round 1 (0 rounds used; all three seats had quota). Diff: `git diff 1dc3784 -- bench bench-core/src docs .agents CONTEXT.md Cargo.toml`.
+2. Decision report at `assets/037-build-flat-save-bonuses-report.md`.
+3. `wf-time.py close`, Resolution here, `status: closed`, `claimed: false`, delete this section. Leave map.md alone.
+4. Commit, push (no force, no PR), return DONE.
+
+For the master: sibling batch tickets may also take engine 0.1.54.
+
+Read first: this ticket, `assets/023-flat-save-bonuses-report.md`, the diff above.
