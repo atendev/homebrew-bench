@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "fb2f16e2cfa26cd37495362c8e21a57e27c43552036e89db38c37dd305184a9b",
+  "fingerprint": "eee890e9e8c6c4f78d3a78f90c9d8bfe17c89fef86352a4558c6aea64f8f312f",
   "base_seed": 20261111,
   "fights": 100,
   "max_rounds": 20,
@@ -13,9 +13,9 @@
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
     "party": "6c1defe842771d5fce35c7767c467df7fa58f129d569e285f0032a9c16dbaeaa",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 5,
-    "policy": "937c86436d2aa77e4e47a42268f990a0",
-    "engine_version": "0.1.49"
+    "policy_version": 6,
+    "policy": "40f3dac7db01af82e39a4e0a4721d2b1",
+    "engine_version": "0.1.50"
   },
   "effects": "37abdf4494a600207e3163513f79039ff93f90fac2e4176b8416b4408ca3f9a7",
   "excluded": [],
@@ -309,9 +309,9 @@
           "seed": 1035899713468670013,
           "spellcaster": true,
           "fights": 100,
-          "wins": 57,
-          "deaths": 43,
-          "win_rate": 0.57
+          "wins": 59,
+          "deaths": 41,
+          "win_rate": 0.59
         },
         {
           "id": "ice-devil",
@@ -498,14 +498,15 @@
           "win_rate": 0.56
         },
         {
-          "id": "vrock",
+          "id": "mage",
           "cr": 6.0,
           "copies": 4,
-          "seed": 6064993536568436392,
+          "seed": 15538576491003418259,
+          "spellcaster": true,
           "fights": 100,
-          "wins": 69,
-          "deaths": 31,
-          "win_rate": 0.69
+          "wins": 52,
+          "deaths": 48,
+          "win_rate": 0.52
         }
       ],
       "spellcasting_fixture": "adult-red-dragon"
@@ -549,17 +550,6 @@
       ],
       "group": [
         {
-          "id": "mage",
-          "cr": 6.0,
-          "copies": 4,
-          "seed": 15538576491003418259,
-          "spellcaster": true,
-          "fights": 100,
-          "wins": 61,
-          "deaths": 39,
-          "win_rate": 0.61
-        },
-        {
           "id": "stone-giant",
           "cr": 7.0,
           "copies": 4,
@@ -574,6 +564,16 @@
           "cr": 6.0,
           "copies": 4,
           "seed": 12694002481168861971,
+          "fights": 100,
+          "wins": 57,
+          "deaths": 43,
+          "win_rate": 0.57
+        },
+        {
+          "id": "young-copper-dragon",
+          "cr": 7.0,
+          "copies": 4,
+          "seed": 8575459460131121385,
           "fights": 100,
           "wins": 57,
           "deaths": 43,
