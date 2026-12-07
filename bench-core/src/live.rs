@@ -3015,9 +3015,26 @@ mod tests {
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""round_durations":true"#));
         assert!(state.settings.flat_save_bonuses);
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""flat_save_bonuses":true"#));
+        assert!(state.settings.repeat_saves);
+        assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""repeat_saves":true"#));
         let (_, old) = old_state();
         assert!(!old.settings.flat_save_bonuses);
         assert!(!serde_json::to_string(&old.settings).unwrap().contains("flat_save_bonuses"));
+        assert!(!old.settings.repeat_saves);
+        assert!(!serde_json::to_string(&old.settings).unwrap().contains("repeat_saves"));
+    }
+
+    #[test]
+    fn a_state_without_repeat_saves_replays_and_still_rolls_against_dc_10() {
+        let mut off = spec(PcDice::Engine);
+        off.repeat_saves = false;
+        let (mut state, _) = start(off).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 10 [")), "{:?}", lines(&out));
+        assert!(replay(&state).matches);
     }
 
     #[test]
