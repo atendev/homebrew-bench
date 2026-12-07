@@ -3,9 +3,9 @@ id: 042
 title: Refuse declared homebrew upcasts
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -25,21 +25,10 @@ Build the refusal decided in [Declared homebrew upcasts](025-declared-homebrew-u
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, at engine 0.1.50. A stat block cast with `upcast: false` and a `slot_level` above a homebrew entry's `level` is refused in `stat_block::check_cast_levels`, so `bench start`, `bench add`, `bench batch` and `bench schema validate --spell` all refuse it before any fight. The condition is `SpellEffect::is_undeclared_upcast`, shared with the `--slot` check. SRD casts keep their old rule.
 
-## Handoff
+The curve, spell panel and spell lift baselines were regenerated despite the Notes, because two CLI tests require their engine version to match; only that line changed. A saved encounter that took such a block through `bench add` no longer refolds, which the CHANGELOG states.
 
-Branch `t3/refuse-declared-homebrew-upcasts-auto`, wip commit `a467497`.
+Decision report: [../assets/042-refuse-declared-homebrew-upcasts-report.md](../assets/042-refuse-declared-homebrew-upcasts-report.md).
 
-**Done.** Implementation, tests, docs, engine 0.1.50, baselines regenerated (each changed only its `engine_version` line). `nice -n 19 cargo test`: 674 passed, 0 failed, 1 ignored. The 4 new refusal tests failed before the fix.
-
-**Audit: APPROVE, round 1.** claude (haiku) 8, gemini 10, gpt 10. No further rounds needed. One minor, claude only, declined: the CHANGELOG claim that an old save which took such a block through `bench add` no longer refolds has no test. Evidence: `fold` calls `apply` (`live.rs` around line 593), whose `Command::Add` arm runs `check_live_casts`; `replay` reports that error and `undo` returns it.
-
-**Left, in order.**
-1. Write `.plan/maps/spell-testing/assets/042-refuse-declared-homebrew-upcasts-report.md` (no unslop). Decisions, all by the implementer: predicate extracted as `SpellEffect::is_undeclared_upcast`, used by `--slot` and `check_cast_levels`; baselines regenerated despite the ticket's "no regeneration", because two CLI tests require the embedded engine version to match; the old-save refold break accepted and noted in CHANGELOG; the declined minor.
-2. Replace the Resolution text, set `status: closed`, `claimed: false`, delete this section. Leave `map.md` alone.
-3. Run the timing close (`wf-time.py close --slug spell-testing --ticket 042 --name 'Refuse declared homebrew upcasts' --ticket-file <this file>`), commit (no Co-Authored-By), push without force.
-4. Open a PR against `wayfinder/spell-testing-master` and link it. No CI.
-5. Return DONE. No surfaced tickets.
-
-**Read first.** This ticket only.
+Timing: wall 50m, active 49m, user 0s, wait 47s, blocked 0s | implement 47m, audit 1m (1 round) | tools 72 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $1.86 sonnet-5-5 + $0.01 haiku-5-5
