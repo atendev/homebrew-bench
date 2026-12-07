@@ -1148,36 +1148,60 @@ fn scaled_effects(
     if steps == 0 {
         return Ok(effects);
     }
-    let missing = |index: usize| {
-        EngineError::Invalid(format!("{} scaling names missing effect {index}", spell.id))
-    };
     for rule in &spell.scaling {
-        let effect = effects
-            .get_mut(rule.effect_index)
-            .ok_or_else(|| missing(rule.effect_index))?;
-        match &rule.per_slot {
-            Scaling::ExtraDice { dice, damage_type } => add_dice(effect, dice, *damage_type, steps)
-                .ok_or_else(|| {
-                    EngineError::Invalid(format!(
-                        "{} cannot add {dice} to effect {}",
-                        spell.id, rule.effect_index
-                    ))
-                })?,
-            Scaling::ExtraModifier { amount } => add_modifier(effect, amount * steps as i32),
-            Scaling::ExtraTargets { count } => add_targets(effect, count * steps),
-            Scaling::ExtraEffects { .. } => {}
-        }
+        let Some(index) = rule.effect_index else { continue };
+        let effect = effects.get_mut(index).ok_or_else(|| missing_effect(spell, index))?;
+        scale(spell, effect, &rule.per_slot, steps)?;
     }
     for rule in &spell.scaling {
-        if let Scaling::ExtraEffects { count } = rule.per_slot {
-            let copy = effects
-                .get(rule.effect_index)
-                .cloned()
-                .ok_or_else(|| missing(rule.effect_index))?;
+        if let (Scaling::ExtraEffects { count }, Some(index)) = (&rule.per_slot, rule.effect_index) {
+            let copy = effects.get(index).cloned().ok_or_else(|| missing_effect(spell, index))?;
             effects.extend(std::iter::repeat(copy).take((count * steps) as usize));
         }
     }
     Ok(effects)
+}
+
+fn missing_effect(spell: &crate::spell::SpellEffect, index: usize) -> EngineError {
+    EngineError::Invalid(format!("{} scaling names missing effect {index}", spell.id))
+}
+
+fn scale(
+    spell: &crate::spell::SpellEffect,
+    effect: &mut Effect,
+    per_slot: &crate::spell::Scaling,
+    steps: u32,
+) -> Result<(), EngineError> {
+    use crate::spell::Scaling;
+    match per_slot {
+        Scaling::ExtraDice { dice, damage_type } => add_dice(effect, dice, *damage_type, steps)
+            .ok_or_else(|| EngineError::Invalid(format!("{} cannot add {dice} to an effect", spell.id)))?,
+        Scaling::ExtraModifier { amount } => add_modifier(effect, amount * steps as i32),
+        Scaling::ExtraTargets { count } => add_targets(effect, count * steps),
+        Scaling::ExtraEffects { .. } => {}
+    }
+    Ok(())
+}
+
+/// The delayed effects of a cast at `level`, scaled by `delayed_index` rules and bound to the
+/// caster as [`cast_effects`] binds the immediate ones.
+pub fn cast_delayed(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<crate::spell::DelayedEffect>, EngineError> {
+    let cantrip = spell.level == 0;
+    let steps = u32::from(level.saturating_sub(spell.level));
+    let mut delayed = spell.delayed.clone();
+    if steps > 0 {
+        for rule in &spell.scaling {
+            let Some(index) = rule.delayed_index else { continue };
+            let entry = delayed.get_mut(index).ok_or_else(|| missing_effect(spell, index))?;
+            scale(spell, &mut entry.effect, &rule.per_slot, steps)?;
+        }
+    }
+    if let Some(ctx) = block.and_then(|b| cast_context(b, cantrip)) {
+        for entry in &mut delayed {
+            entry.effect = bind_effect(entry.effect.clone(), &ctx, cantrip);
+        }
+    }
+    Ok(delayed)
 }
 
 fn grow_dice(base: &str, extra: &str, times: u32) -> Option<String> {

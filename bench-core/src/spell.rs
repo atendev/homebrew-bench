@@ -8,10 +8,14 @@ use serde::{Deserialize, Serialize};
 use crate::effect::{Duration, Effect};
 use crate::stat_block::DamageType;
 
-/// Upcast or slot-level scaling rule attached to one effect.
+/// Upcast or slot-level scaling rule. It names exactly one of `effect_index`, an entry of
+/// `effects`, or `delayed_index`, an entry of `delayed`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ScalingRule {
-    pub effect_index: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect_index: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delayed_index: Option<usize>,
     pub per_slot: Scaling,
 }
 
@@ -34,11 +38,35 @@ pub enum Scaling {
     ExtraEffects { count: u32 },
 }
 
-/// A delayed effect triggered after some duration or condition.
+/// Which cast targets a delayed effect lands on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DelayTrigger {
+    /// Every target of the cast.
+    Always,
+    /// Each target the attack at `effect_index` hit.
+    Hit,
+    /// Each target that failed the save at `effect_index`.
+    FailedSave,
+}
+
+/// An effect that resolves after the cast, with `settings.delayed_effects` (ADR 0005).
+/// `delay` is `instant`, `until_end_of_next_turn` or `rounds: N`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DelayedEffect {
     pub delay: Duration,
     pub effect: Effect,
+    /// Required in an entry; optional to serde so saves from before it still load.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(required)]
+    pub trigger: Option<DelayTrigger>,
+    /// The entry of `effects` whose per-target outcome the trigger reads.
+    #[serde(default, skip_serializing_if = "is_first")]
+    pub effect_index: usize,
+}
+
+fn is_first(index: &usize) -> bool {
+    *index == 0
 }
 
 /// What one cast costs in time; `Long` is a minute or more.
@@ -107,11 +135,64 @@ pub struct SpellEffect {
 }
 
 impl SpellEffect {
-    /// Parses one entry and applies the checks serde can't: `pasted_source` goes with `homebrew` only.
+    /// Parses one entry and applies the checks serde can't: `pasted_source` goes with `homebrew` only,
+    /// each delayed effect has a trigger and an allowed delay, and each scaling rule names one effect.
     pub fn parse(value: serde_json::Value) -> Result<Self, String> {
         let spell: Self = serde_json::from_value(value).map_err(|e| e.to_string())?;
         spell.check_source()?;
+        spell.check_delayed()?;
+        spell.check_scaling()?;
         Ok(spell)
+    }
+
+    fn check_delayed(&self) -> Result<(), String> {
+        for (i, delayed) in self.delayed.iter().enumerate() {
+            let at = format!("spell {} delayed[{i}]", self.id);
+            let Some(trigger) = delayed.trigger else {
+                return Err(format!("{at} needs a trigger: always, hit or failed_save"));
+            };
+            match delayed.delay {
+                Duration::Instant => {}
+                Duration::UntilEndOfNextTurn | Duration::Rounds(1..) => {
+                    if matches!(delayed.effect, Effect::Area(_)) {
+                        return Err(format!("{at} is an area, and only an instant delayed effect may be an area"));
+                    }
+                }
+                _ => return Err(format!("{at} has delay {:?}; use instant, until_end_of_next_turn or rounds: N", delayed.delay)),
+            }
+            delayed.effect.check_dice().map_err(|e| format!("{at}: {e}"))?;
+            let named = self.effects.get(delayed.effect_index);
+            if named.is_none() && (delayed.effect_index > 0 || trigger != DelayTrigger::Always) {
+                return Err(format!("{at} has effect_index {}, which is out of range", delayed.effect_index));
+            }
+            let fits = match (trigger, named) {
+                (DelayTrigger::Always, _) => true,
+                (DelayTrigger::Hit, Some(effect)) => matches!(rolled(effect), Effect::Attack(_)),
+                (DelayTrigger::FailedSave, Some(effect)) => matches!(rolled(effect), Effect::SavingThrow(_)),
+                (_, None) => false,
+            };
+            if !fits {
+                return Err(format!("{at} has a trigger that effects[{}] can't meet: hit needs an attack and failed_save a saving_throw", delayed.effect_index));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_scaling(&self) -> Result<(), String> {
+        for (i, rule) in self.scaling.iter().enumerate() {
+            let (field, index, len) = match (rule.effect_index, rule.delayed_index) {
+                (Some(index), None) => ("effect_index", index, self.effects.len()),
+                (None, Some(index)) => ("delayed_index", index, self.delayed.len()),
+                _ => return Err(format!("spell {} scaling[{i}] must name exactly one of effect_index or delayed_index", self.id)),
+            };
+            if index >= len {
+                return Err(format!("spell {} scaling[{i}] has {field} {index}, which is out of range", self.id));
+            }
+            if rule.delayed_index.is_some() && matches!(rule.per_slot, Scaling::ExtraEffects { .. }) {
+                return Err(format!("spell {} scaling[{i}] can't add extra_effects to a delayed effect", self.id));
+            }
+        }
+        Ok(())
     }
 
     fn check_source(&self) -> Result<(), String> {
@@ -134,6 +215,14 @@ impl SpellEffect {
     /// Whether the spell makes an attack roll or forces a save, so the caster needs a save DC and attack bonus.
     pub fn rolls_against_targets(&self) -> bool {
         self.effects.iter().chain(self.delayed.iter().map(|d| &d.effect)).any(Effect::rolls_against_target)
+    }
+}
+
+/// The attack or save an effect rolls, looking inside an area.
+fn rolled(effect: &Effect) -> &Effect {
+    match effect {
+        Effect::Area(area) => rolled(&area.effect),
+        other => other,
     }
 }
 
@@ -334,11 +423,13 @@ mod tests {
         let mut faults = Vec::new();
         for spell in entries() {
             for rule in &spell.scaling {
-                let Some(effect) = spell.effects.get(rule.effect_index) else {
-                    faults.push(format!(
-                        "{}: effect_index {} is missing",
-                        spell.id, rule.effect_index
-                    ));
+                let named = match (rule.effect_index, rule.delayed_index) {
+                    (Some(i), _) => spell.effects.get(i),
+                    (None, Some(i)) => spell.delayed.get(i).map(|d| &d.effect),
+                    (None, None) => None,
+                };
+                let Some(effect) = named else {
+                    faults.push(format!("{}: {rule:?} names no effect", spell.id));
                     continue;
                 };
                 let inner = match effect {
@@ -367,8 +458,8 @@ mod tests {
                 };
                 if !fits {
                     faults.push(format!(
-                        "{}: {:?} does not fit effect {}",
-                        spell.id, rule.per_slot, rule.effect_index
+                        "{}: {rule:?} does not fit its effect",
+                        spell.id
                     ));
                 }
             }
@@ -394,6 +485,35 @@ mod tests {
                 failures.join("\n")
             );
         }
+    }
+
+    #[test]
+    fn the_entry_check_refuses_unmodelable_delayed_effects_and_scaling_rules() {
+        let damage = serde_json::json!({"damage": {"dice": "1d4", "type": "acid", "magical": true}});
+        let area = serde_json::json!({"area": {"area": {"sphere": {"radius": 5}}, "origin": "target_creature", "effect": damage}});
+        let entry = |delayed: serde_json::Value, scaling: serde_json::Value| {
+            let mut value = srd_entry();
+            value["effects"] = serde_json::json!([damage]);
+            value["delayed"] = delayed;
+            value["scaling"] = scaling;
+            SpellEffect::parse(value)
+        };
+        let one = |delay: serde_json::Value, effect: &serde_json::Value| serde_json::json!([{"delay": delay, "effect": effect, "trigger": "always"}]);
+        let none = serde_json::json!([]);
+        assert!(entry(one(serde_json::json!("until_end_of_next_turn"), &damage), none.clone()).is_ok());
+        let missing = entry(serde_json::json!([{"delay": "until_end_of_next_turn", "effect": damage}]), none.clone()).unwrap_err();
+        for word in ["trigger", "always", "hit", "failed_save"] {
+            assert!(missing.contains(word), "{missing}");
+        }
+        assert!(entry(one(serde_json::json!({"minutes": 1}), &damage), none.clone()).unwrap_err().contains("delay"));
+        assert!(entry(one(serde_json::json!({"rounds": 2}), &area), none.clone()).unwrap_err().contains("area"));
+        let rule = serde_json::json!({"extra_dice": {"dice": "1d4"}});
+        for scaling in [serde_json::json!([{"effect_index": 0, "delayed_index": 0, "per_slot": rule}]), serde_json::json!([{"per_slot": rule}])] {
+            assert!(entry(none.clone(), scaling).unwrap_err().contains("exactly one"));
+        }
+        assert!(entry(none.clone(), serde_json::json!([{"delayed_index": 0, "per_slot": rule}])).unwrap_err().contains("out of range"));
+        let far = serde_json::json!([{"delay": "instant", "effect": damage, "trigger": "always", "effect_index": 1}]);
+        assert!(entry(far, none).unwrap_err().contains("out of range"));
     }
 
     fn srd_entry() -> serde_json::Value {
