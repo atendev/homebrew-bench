@@ -55,7 +55,7 @@ pub struct BatchSpec {
     pub invocation: Option<Invocation>,
     /// Homebrew spell entries from `--spell`, copied into every fight (ADR 0021).
     pub homebrew_spells: Vec<SpellEffect>,
-    /// A long spell a party member casts before initiative in every fight (ADR 0022).
+    /// A long spell a party member casts before initiative in every fight (ADR 0024).
     pub pre_cast: Option<PreCast>,
 }
 

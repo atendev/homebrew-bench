@@ -1,4 +1,4 @@
-//! A long spell cast just before initiative, so its lasting effects start at round 1 (ADR 0022).
+//! A long spell cast just before initiative, so its lasting effects start at round 1 (ADR 0024).
 
 use crate::effect::{Duration, Effect, ModifierBearer, ModifierChange, ModifierTarget, TimedModifier};
 use crate::encounter::EncounterState;

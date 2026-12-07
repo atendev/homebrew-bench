@@ -256,7 +256,7 @@ pub struct Row {
     /// Place among same-level SRD spells; only a measured row of a run with a spell baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placement: Option<spell_report::Placement>,
-    /// Set on a measured row whose spell was cast before every fight (ADR 0022).
+    /// Set on a measured row whose spell was cast before every fight (ADR 0024).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_cast: Option<String>,
 }
