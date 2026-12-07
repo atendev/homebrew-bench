@@ -3,7 +3,7 @@ id: 053
 title: Build repeat saves
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [037]
 claimed: true
 ---
@@ -21,19 +21,6 @@ Build the repeat saves decided in [Repeat save DC and modifier repeat saves](038
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, engine 0.1.56. With `settings.repeat_saves`, a repeat save uses the DC of the save that landed the effect or a written `until_save.dc`, `until_save` modifiers roll and fire `on_end`, and instances sharing source, `source_ability`, ability and DC roll once. A bare `until_save` outside a save's `on_failure`, or a `dc` below 1, is refused at load with or without the setting. The baselines moved only their version stamp. `cargo test` passes 705 with 1 ignored. Council round 4 APPROVE (claude 9, gemini 9, gpt 9). See [the decision report](../assets/053-build-repeat-saves-report.md).
 
-## Handoff
-
-Branch `t3/build-repeat-saves-auto-mode`, code at 8afcc06. Code and tests done; `cargo test` passes. No audit round run (next is round 1). Second thread; phase was `implement`.
-
-Done: `until_save.dc`, `ConditionInstance.source_ability`, `settings.repeat_saves` (set by `bench start` and batch), DC binding in `resolve_save`, grouped repeat saves, load check (`Effect::check_repeat_dc`, stat blocks and spell `effects`/`delayed`), engine and load tests.
-
-Left, in order:
-
-1. `live.rs` tests: add `repeat_saves` asserts to `an_old_state_leaves_long_durations_off_and_a_new_one_records_it` (~3000-3018); add a replay test with the setting off (state with an `until_save` condition set by override, replay matches), model `replay_matches_and_finds_divergence` (~1583).
-2. Docs: "Repeat save" term in `CONTEXT.md`, ADR 0005, spell-intake reference, CHANGELOG (a saved encounter or homebrew file with a bare `until_save` stops loading), version 0.1.56.
-3. Regenerate curve, panel, spell lift (`--threads 4`); expect only `engine_version` to move; name any cell that does.
-4. Council audit, report, resolution (Surfaced: repeat save timing; concentration-plus-save duration; convert SRD entries to `until_save`, per ticket 038 decision 8).
-
-Public view: leave DC visible (ADR 0006 hides no DCs).
+Timing: wall 1h09m, active 1h04m, user 0s, wait 4m, blocked 0s | implement 59m, audit 4m (3 rounds), fix 2m, handoff 2m | tools 222 (9 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 158k | cost $4.85 sonnet-5-5 + $0.02 haiku-5-5
