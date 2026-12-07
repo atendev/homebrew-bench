@@ -39,6 +39,11 @@ The Mage still reads easier than before counters at levels 3 and 4, so a follow-
 2. claude: a cast that fails to bind gives p = 0 with no error and no test. Holding the reaction is the safe direction, and the reason line shows `× 0.00` in the log.
 3. gemini: the cheapest offered spell-cast reaction is picked before p is computed, so a cheaper reaction that counters nothing would hide a Counterspell. The selection order predates this ticket. The only fixtures with a spell-cast reaction are the Mage, Archmage and Lich, and each carries a counter. A homebrew monster could hit it, so it is surfaced as a ticket with the p = 0 choice.
 
+## Surfaced tickets
+
+- **Mage still reads easier than before counters** (grilling). At party levels 3 and 4 the Mage reads 71 and 90 of 100 at v6, against 66 and 84 before counters. The likeliest cause is the unpriced later-counter opportunity: a counter spent now cannot stop a stronger cast later. Other engine changes since 0.1.29 confound the comparison. No constants were tuned.
+- **Spell-cast reactions that counter nothing** (grilling). Batch never takes one (p = 0), and a cheaper one is picked ahead of a Counterspell and hides it. No shipped fixture has one, but a homebrew monster could.
+
 ## Gates
 
 Repo rules add no ticket loop, so the runner's rules applied. The commit question and the CI steps were skipped under the master's brief.
