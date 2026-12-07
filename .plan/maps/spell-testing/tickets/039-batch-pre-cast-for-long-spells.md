@@ -30,3 +30,21 @@ Build the batch pre-cast decided in [Casts before an encounter](024-casts-before
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/batch-pre-cast-long-spells`. SHA: the commit that adds this section.
+
+**Done:** exploration and design only. No code changed, no tests run. Thread renamed to the ticket name.
+
+**Read first:** [../assets/039-design-notes.md](../assets/039-design-notes.md). It holds the design, file lines and judgement calls, so the big files need no re-exploration.
+
+**Left, in order:**
+
+1. Mark `wft implement`. TDD `bench-core/src/pre_cast.rs` and the engine, tactics, batch and lift changes in the design notes.
+2. Report label in `Row` and `report.txt`.
+3. Bump the engine version, CHANGELOG, `CONTEXT.md` "Pre-cast" term, new ADR, amend ADR 0020 and 0021.
+4. Regenerate `data/baseline/spell-lift.json` (`--threads 4` or lower). Only the seven SRD `long` rows may change reason; stop if a measured row moves. Check how Build flat save bonuses (`git log --oneline | grep -i flat`) handled the other baselines on a version bump.
+5. Council audit, decision report at `../assets/039-batch-pre-cast-for-long-spells-report.md`, commit, push, Timing close, resolution.
+
+**Council:** not started. Rounds used: 0 of 5. No open problems.
