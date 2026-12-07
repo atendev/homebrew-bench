@@ -47,16 +47,17 @@ Build the delayed effects decided in [Delayed spell effects](028-delayed-spell-e
 
 ## Handoff
 
-Branch `t3/delayed-spell-effects-auto-4` (HEAD). No audit round yet (next is 1). `POLICY_VERSION` is 6.
+Branch `t3/delayed-spell-effects-auto-5` (HEAD). No audit round yet (next is 1). `POLICY_VERSION` is 6, engine 0.1.49.
 
-Done: all of the engine (queue in `engine/delayed.rs`), vocabulary, entry checks, data, setting, load refusal; 20 tests in `engine/tests/delayed_effects.rs`; policy v6 (`delayed_value` in tactics.rs, also added in `area_plan`) with a test; cast card lines with a test; upcast-clause tests moved to Dominate Person; caster party blocks regenerated (Vitriolic Sphere lost its clause, which was the unexplained failure). `bench schema spell` has no committed file.
+Done: engine, data, entry checks, setting, policy v6, cast card, tests; live visibility and `pc_dice: ask` test; CONTEXT.md, ADR 0005, spell-intake.md, live-mode.md; curve, panel and spell-lift regenerated and committed (1fefde5).
 
 Left, in order:
-1. Check live mode, with tests: `delayed_effect` visibility in the public view (as other monster-side events) and `pc_dice: ask` prompting for a PC source's delayed damage fired by end-turn.
-2. CONTEXT.md "Delayed effect", ADR 0005 paragraph, spell-intake.md, live-mode.md (see Notes), version 0.1.49 in Cargo.toml, CHANGELOG.
-3. Regenerate curve, panel, spell-lift (`--threads 4`); state what moved. Then full `nice -n 19 cargo test` (only spell_baseline, spell_lift, calibration and one CLI baseline test failed for stale tables).
-4. Audit, report, timing close.
+1. CHANGELOG entry. Curve against 1fefde5~1: 110 of 6,820 fixture cells moved (67 up, 43 down, max 52 wins of 100) on 38 fixtures (most: Balor, Ice Devil), party levels 7 to 15; one band change, CR 12 level 10 high to moderate. Still to summarize: which panel fixtures and spell-lift rows moved (`git show 1fefde5~1:data/baseline/<file>`).
+2. Full `nice -n 19 cargo test` (not run since regeneration).
+3. Audit, report, timing close.
 
-Report these choices: entry check also refuses trigger/effect mismatch and `rounds: 0`; area reach is engagement (ADR 0017) whatever the radius; a downed bearer's skipped slot counts as its turn; a creature felled by a firing on its slot is skipped; the policy's delayed area counts allies engaged with the target against it.
+Report these choices: entry check also refuses trigger/effect mismatch and `rounds: 0`; area reach is engagement (ADR 0017) whatever the radius; a downed bearer's skipped slot counts as its turn; a creature felled by a firing on its slot is skipped; the policy's delayed area counts allies engaged with the target against it; a spell whose effects take no target takes its target count from its delayed effects (`TargetCount::for_cast`).
 
-Read first: the ticket Notes, `engine/delayed.rs`. Never read engine.rs, tactics.rs, live.rs or batch.rs whole.
+Merge note: [Build counter pricing](034-build-counter-pricing.md) may also take `POLICY_VERSION` 6 and engine 0.1.49; the second to merge takes 7 and regenerates all three tables (about 55 minutes).
+
+Read first: this section. Never read engine.rs, tactics.rs, live.rs or batch.rs whole. Each regeneration runs past 10 minutes.
