@@ -63,6 +63,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md): fireball, lightning-bolt, shatter and burning-hands get Area effects in their SRD shapes with no `target_count`, guarded by an SRD-text scan test and a shape test; the build regenerates the curve, panel and spell baseline, with no policy or live change and no ADR
 
 - [Build spell target caps](tickets/031-build-spell-target-caps.md): spell entries take an optional `target_count` that the engine enforces on every cast path (ADR 0023, engine 0.1.49)
+- [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md): every batch plan, for every caster, fills a capped spell's targets up to its cap at the cast level, skipping targets that add no value; uncapped spells and homebrew attack mixes keep one id; the build takes the next policy version and regenerates the curve, panel and spell baseline
+- [Build counter pricing](tickets/034-build-counter-pricing.md): batch counters only when the chance it lands times the value denied beats reserve plus cost (policy v6, engine 0.1.50); the Mage reads 7, 71, 90 at party levels 2 to 4, still easier than before counters at 3 and 4
+- [Refuse declared homebrew upcasts](tickets/042-refuse-declared-homebrew-upcasts.md): a stat block cast above a homebrew entry's level with `upcast: false` is refused before any fight, sharing the `--slot` predicate (engine 0.1.51)
 
 ## Not yet specified
 
@@ -79,17 +82,18 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md)
-- [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md) (grilling)
-- [Build counter pricing](tickets/034-build-counter-pricing.md)
+- [Countered casts in the lift diagnostic](tickets/035-countered-casts-in-the-lift-diagnostic.md)
 - [Build flat save bonuses](tickets/037-build-flat-save-bonuses.md)
 - [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md) (grilling)
 - [Batch pre-cast for long spells](tickets/039-batch-pre-cast-for-long-spells.md)
-- [Refuse declared homebrew upcasts](tickets/042-refuse-declared-homebrew-upcasts.md)
 - [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
 - [Intake flags field on spell entries](tickets/044-intake-flags-field-on-spell-entries.md)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 - [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md) (grilling)
+- [Build batch target fill](tickets/050-build-batch-target-fill.md)
+- [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md) (grilling)
+- [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md) (grilling)
 
 ## Build tickets
 
@@ -113,22 +117,23 @@ Blocking in brackets.
 - [Build rounds per round](tickets/020-build-rounds-per-round.md) (closed)
 - [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md)
 - [Build spell target caps](tickets/031-build-spell-target-caps.md) (closed)
-- [Build counter pricing](tickets/034-build-counter-pricing.md)
-- [Countered casts in the lift diagnostic](tickets/035-countered-casts-in-the-lift-diagnostic.md) (blocked by Build counter pricing)
+- [Build counter pricing](tickets/034-build-counter-pricing.md) (closed)
+- [Countered casts in the lift diagnostic](tickets/035-countered-casts-in-the-lift-diagnostic.md)
 - [Counters value buffs](tickets/036-counters-value-buffs.md) (blocked by Countered casts in the lift diagnostic)
 - [Build flat save bonuses](tickets/037-build-flat-save-bonuses.md)
 - [Batch pre-cast for long spells](tickets/039-batch-pre-cast-for-long-spells.md)
 - [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md) (blocked by Batch pre-cast for long spells)
 - [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md) (blocked by Batch pre-cast for long spells and Live pre-cast at start)
-- [Refuse declared homebrew upcasts](tickets/042-refuse-declared-homebrew-upcasts.md)
+- [Refuse declared homebrew upcasts](tickets/042-refuse-declared-homebrew-upcasts.md) (closed)
 - [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
 - [Intake flags field on spell entries](tickets/044-intake-flags-field-on-spell-entries.md)
 - [Intake flags in batch reports and log headers](tickets/045-intake-flags-in-batch-reports-and-log-headers.md) (blocked by Intake flags field on spell entries)
 - [Skill: intake flags field](tickets/046-skill-intake-flags-field.md) (blocked by Intake flags field on spell entries and Intake flags in batch reports and log headers)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
+- [Build batch target fill](tickets/050-build-batch-target-fill.md)
 
 ### Grilling tickets
 
-- Closed: [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md)
-- Open: [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md)
+- Closed: [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md)
+- Open: [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md)

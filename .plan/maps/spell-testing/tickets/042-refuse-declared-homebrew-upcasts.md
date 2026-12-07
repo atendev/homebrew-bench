@@ -25,7 +25,7 @@ Build the refusal decided in [Declared homebrew upcasts](025-declared-homebrew-u
 
 ## Resolution
 
-Built as decided, at engine 0.1.50. A stat block cast with `upcast: false` and a `slot_level` above a homebrew entry's `level` is refused in `stat_block::check_cast_levels`, so `bench start`, `bench add`, `bench batch` and `bench schema validate --spell` all refuse it before any fight. The condition is `SpellEffect::is_undeclared_upcast`, shared with the `--slot` check. SRD casts keep their old rule.
+Built as decided; merged as engine 0.1.51. A stat block cast with `upcast: false` and a `slot_level` above a homebrew entry's `level` is refused in `stat_block::check_cast_levels`, so `bench start`, `bench add`, `bench batch` and `bench schema validate --spell` all refuse it before any fight. The condition is `SpellEffect::is_undeclared_upcast`, shared with the `--slot` check. SRD casts keep their old rule.
 
 The curve, spell panel and spell lift baselines were regenerated despite the Notes, because two CLI tests require their engine version to match; only that line changed. A saved encounter that took such a block through `bench add` no longer refolds, which the CHANGELOG states.
 
