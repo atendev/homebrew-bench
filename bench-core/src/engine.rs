@@ -2330,12 +2330,15 @@ fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut
     let mut stream = Stream::from_state(state.rng.clone());
     let roll = stream.roll_die(20);
     let roll = player_roll(state, combatant_id, 20, roll);
-    // Only dice reach a death save: flat no-ability save modifiers stay off it so saves from
-    // before dice refold unchanged (ticket 093).
-    let (die, die_note) = bonus_dice(state, &mut stream, combatant_id, |t| matches!(t, ModifierTarget::SavingThrows { ability: None }))?;
+    // A death save is tied to no ability, so only no-ability save modifiers reach it. Dice
+    // always do (ticket 093); flat bonuses only with `flat_save_bonuses`, so older saves
+    // refold unchanged.
+    let all_saves = |t: &ModifierTarget| matches!(t, ModifierTarget::SavingThrows { ability: None });
+    let (die, die_note) = bonus_dice(state, &mut stream, combatant_id, all_saves)?;
     state.rng = stream.state();
     let marked = state.player_dice.all_entered_since(combatant_id);
-    let total = roll as i32 + die;
+    let flat = if state.settings.flat_save_bonuses { added(state, combatant_id, all_saves) } else { 0 };
+    let total = roll as i32 + die + flat;
     let message = if roll == 20 {
         state.combatants[i].hp = 1;
         state.combatants[i].end_state = EndState::Active;
@@ -2351,7 +2354,7 @@ fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut
         state.combatants[i].death_saves.failures += 1;
         format!("{combatant_id} fails a death save{die_note}")
     };
-    let total = (!die_note.is_empty()).then_some(total);
+    let total = (!die_note.is_empty() || flat != 0).then_some(total);
     events.push(EngineEvent { roll: Some(roll), total, player_dice: marked, ..event("death_save", message, combatant_id, combatant_id) });
     if state.combatants[i].death_saves.successes >= 3 {
         state.combatants[i].end_state = EndState::Stable;
@@ -2377,10 +2380,7 @@ fn process_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
                 events.push(event("repeat_save", message, combatant_id, combatant_id));
                 continue;
             }
-            let block = stat_block(state, &state.combatants[i])?;
-            let modifier = block.saving_throws.get(&ability)
-                .copied()
-                .unwrap_or_else(|| block.ability_scores.modifier(ability));
+            let modifier = lasting_save_modifier(state, &state.combatants[i], ability)?;
             let (roll, note) = save_d20(state, &mut stream, combatant_id, ability)?;
             let (die, die_note) = save_dice(state, &mut stream, combatant_id, ability)?;
             let modifier = modifier + die;
@@ -2531,7 +2531,7 @@ fn respond(state: &mut EncounterState, values: Vec<u32>, accept: bool) -> Result
     Ok(vec![event("prompt_answered", format!("{} answered", prompt.id), &prompt.actor_id, &prompt.actor_id)])
 }
 
-fn apply_damage(
+pub(crate) fn apply_damage(
     state: &mut EncounterState,
     stream: &mut Stream,
     target_id: &str,
@@ -2600,10 +2600,7 @@ fn apply_damage(
     if remaining > 0 && !drops && is_concentrating(&state.combatants[i]) {
         // Constitution save DC = max(10, damage / 2) to maintain concentration
         let dc = (remaining / 2).max(10);
-        let block = stat_block(state, &state.combatants[i])?;
-        let modifier = block.saving_throws.get(&Ability::Con)
-            .copied()
-            .unwrap_or_else(|| block.ability_scores.modifier(Ability::Con));
+        let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
         let (roll, note) = save_d20(state, stream, target_id, Ability::Con)?;
         let (die, die_note) = save_dice(state, stream, target_id, Ability::Con)?;
         let modifier = modifier + die;
@@ -3026,6 +3023,16 @@ fn attack_modifier(state: &EncounterState, actor: &Combatant) -> Result<i32, Eng
 /// Compute save modifier from timed modifiers.
 pub(crate) fn save_modifier(state: &EncounterState, target: &Combatant, ability: Ability) -> i32 {
     added(state, &target.id, |t| reaches(t, Roll::Save(ability)))
+}
+
+/// The number added to a concentration or repeat save before its dice: the stat block's save
+/// total or ability modifier, plus the flat timed bonuses a spell save reads, which join only
+/// with `flat_save_bonuses`.
+fn lasting_save_modifier(state: &EncounterState, saver: &Combatant, ability: Ability) -> Result<i32, EngineError> {
+    let block = stat_block(state, saver)?;
+    let base = block.saving_throws.get(&ability).copied().unwrap_or_else(|| block.ability_scores.modifier(ability));
+    let flat = if state.settings.flat_save_bonuses { save_modifier(state, saver, ability) } else { 0 };
+    Ok(base + flat)
 }
 
 /// Compute AC modifier from timed modifiers.
@@ -7751,6 +7758,117 @@ mod tests {
             assert_eq!(kept.len(), 1);
             let dice_won = kept[0].change.die().is_some();
             assert_eq!(dice_won, winner == "dice", "{flat:?} against 1d4");
+        }
+    }
+
+    /// The total and the stream afterwards of a concentration, repeat, death and spell save,
+    /// each a Constitution save the `saver` makes on `seed` under `modifiers`.
+    fn four_saves(flat: bool, modifiers: &[ActiveModifier], seed: u64) -> [(i32, RngState); 4] {
+        let fresh = || {
+            let mut state = saver_with(&[]);
+            state.settings.flat_save_bonuses = flat;
+            state.rng = Stream::from_seed(seed).state();
+            state.active_modifiers = modifiers.to_vec();
+            state
+        };
+        let total = |events: &[EngineEvent], kind: &str| {
+            let event = events.iter().find(|e| e.kind == kind).unwrap();
+            event.total.unwrap_or_else(|| event.roll.unwrap() as i32)
+        };
+
+        let concentration = {
+            let mut state = fresh();
+            state.combatants[0].concentration = Some("web".into());
+            let mut stream = Stream::from_seed(seed);
+            let mut events = vec![];
+            apply_damage(&mut state, &mut stream, "saver", 5, Some("fighter"), false, false, &mut events).unwrap();
+            (total(&events, "concentration_save"), stream.state())
+        };
+        let repeat = {
+            let mut state = fresh();
+            state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con }, source: None, ends_on_damage: false, started_round: 1 });
+            let mut events = vec![];
+            process_repeat_saves(&mut state, "saver", &mut events).unwrap();
+            (total(&events, "repeat_save"), state.rng)
+        };
+        let death = {
+            let mut state = fresh();
+            state.stat_blocks[0].stat_block.dying = true;
+            state.combatants[0].hp = 0;
+            state.combatants[0].end_state = EndState::Unconscious;
+            let mut events = vec![];
+            roll_death_saves(&mut state, "saver", &mut events).unwrap();
+            (total(&events, "death_save"), state.rng)
+        };
+        let spell = {
+            let mut state = fresh();
+            let (event, _, after) = save_by(&mut state, save_on(Ability::Con), seed);
+            (event.total.unwrap(), after)
+        };
+        [concentration, repeat, death, spell]
+    }
+
+    fn flat_on(ability: Option<Ability>, n: i32) -> ActiveModifier {
+        dice("saver", "aura", ModifierTarget::SavingThrows { ability }, ModifierChange::Add(n))
+    }
+
+    #[test]
+    fn the_flat_save_setting_changes_only_concentration_repeat_and_death_saves() {
+        let cases = [
+            (vec![], [0, 0, 0, 0], [0, 0, 0, 0]),
+            (vec![flat_on(None, 2)], [0, 0, 0, 2], [2, 2, 2, 2]),
+            (vec![flat_on(Some(Ability::Con), 3)], [0, 0, 0, 3], [3, 3, 0, 3]),
+            (vec![flat_on(Some(Ability::Dex), 3)], [0, 0, 0, 0], [0, 0, 0, 0]),
+            (vec![flat_on(None, -2)], [0, 0, 0, -2], [-2, -2, -2, -2]),
+        ];
+        for seed in 0..10 {
+            let d20 = Stream::from_seed(seed).roll_die(20) as i32;
+            for (modifiers, off, on) in &cases {
+                let (without, with) = (four_saves(false, modifiers, seed), four_saves(true, modifiers, seed));
+                assert_eq!(without.clone().map(|(total, _)| total - d20), *off, "{modifiers:?} off");
+                assert_eq!(with.clone().map(|(total, _)| total - d20), *on, "{modifiers:?} on");
+                assert_eq!(without.map(|(_, after)| after), with.map(|(_, after)| after), "a flat bonus draws nothing");
+            }
+        }
+    }
+
+    #[test]
+    fn a_die_and_a_flat_from_one_spell_both_apply_only_with_the_setting_on() {
+        let modifiers = [bless_on("saver", all_saves()), dice("saver", "bless", all_saves(), ModifierChange::Add(1))];
+        for seed in 0..10 {
+            let mut probe = Stream::from_seed(seed);
+            let (d20, d4) = (probe.roll_die(20) as i32, probe.roll_die(4) as i32);
+            let off = four_saves(false, &modifiers, seed).map(|(total, _)| total - d20);
+            let on = four_saves(true, &modifiers, seed).map(|(total, _)| total - d20);
+            assert_eq!(off, [d4; 4], "the die outweighs the +1, which is dropped");
+            assert_eq!(on, [d4 + 1; 4]);
+        }
+    }
+
+    #[test]
+    fn the_flat_save_setting_splits_only_flat_against_die_on_attacks_and_saves() {
+        use ModifierChange::{Add, AddDice, Advantage, SubtractDice};
+        let d = |n: &str| AddDice(n.into());
+        let cases = [
+            (all_saves(), vec![d("1d4"), Add(1)], 1, 2),
+            (all_saves(), vec![d("1d4"), Add(1), d("1d4"), Add(1)], 1, 2),
+            (ModifierTarget::AttackRolls, vec![SubtractDice("1d4".into()), Add(-1)], 1, 2),
+            (all_saves(), vec![Add(1), Add(3)], 1, 1),
+            (all_saves(), vec![d("1d4"), d("1d6")], 1, 1),
+            (all_saves(), vec![Advantage, Add(1)], 1, 1),
+            (all_saves(), vec![Advantage, d("1d4")], 1, 1),
+            (all_saves(), vec![Advantage, d("1d4"), Add(1)], 1, 2),
+            (ModifierTarget::ArmorClass, vec![Add(1), Add(2)], 1, 1),
+        ];
+        for (target, changes, off, on) in cases {
+            for (flat, expected) in [(false, off), (true, on)] {
+                let mut state = duel(|_, _| {});
+                state.settings.flat_save_bonuses = flat;
+                state.active_modifiers = changes.iter().map(|c| dice("fighter", "boon", target.clone(), c.clone())).collect();
+                let kept: Vec<&ModifierChange> = state.modifiers_on("fighter").map(|m| &m.change).collect();
+                assert_eq!(kept.len(), expected, "{changes:?} on {target:?}, setting {flat}: {kept:?}");
+                assert!(!kept.iter().any(|c| matches!(c, Advantage)), "a bonus outweighs Advantage as before");
+            }
         }
     }
 
