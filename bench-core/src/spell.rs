@@ -98,7 +98,7 @@ pub struct SpellEffect {
     pub effects: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scaling: Vec<ScalingRule>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "checked_delayed")]
     pub delayed: Vec<DelayedEffect>,
     /// Sentences the engine does not model, which the agent resolves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -213,7 +213,17 @@ impl SpellEffect {
 fn checked_effects<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<Effect>, D::Error> {
     let effects = Vec::<Effect>::deserialize(deserializer)?;
     effects.iter().try_for_each(Effect::check_dice).map_err(serde::de::Error::custom)?;
+    effects.iter().try_for_each(Effect::check_repeat_dc).map_err(serde::de::Error::custom)?;
     Ok(effects)
+}
+
+fn checked_delayed<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<DelayedEffect>, D::Error> {
+    let delayed = Vec::<DelayedEffect>::deserialize(deserializer)?;
+    delayed
+        .iter()
+        .try_for_each(|d| d.delay.check_repeat_dc(false).and_then(|()| d.effect.check_repeat_dc()))
+        .map_err(serde::de::Error::custom)?;
+    Ok(delayed)
 }
 
 /// The embedded spell effects file, parsed once and keyed by spell id.

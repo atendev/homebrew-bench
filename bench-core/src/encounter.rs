@@ -51,6 +51,10 @@ pub struct ConditionInstance {
     /// when `settings.long_durations` is true.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
+    /// The ability or spell that applied the condition. With `settings.repeat_saves`,
+    /// instances that share it, the source, the save ability and the DC roll one repeat save.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_ability: Option<String>,
 }
 
 /// One active modifier from a timed effect.
@@ -267,6 +271,13 @@ pub struct EncounterSettings {
     /// recorded.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flat_save_bonuses: bool,
+    /// A repeat save rolls against the DC of the save that landed the effect, timed
+    /// modifiers with `until_save` get repeat saves too, and instances from one ability
+    /// share one roll (ADR 0005). `bench start` and batch encounters set it; encounters
+    /// saved before it existed leave it off and keep DC 10, condition-only, per-instance
+    /// saves, so their histories refold as recorded.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeat_saves: bool,
 }
 
 /// Record of an encounter ended early through `bench end`.

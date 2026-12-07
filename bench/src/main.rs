@@ -646,6 +646,7 @@ fn run(command: Commands) -> Result<String, CodedError> {
                 long_durations: true,
                 round_durations: true,
                 flat_save_bonuses: true,
+                repeat_saves: true,
                 homebrew_spells,
             };
             let (state, outcome) = live::start(spec).map_err(|e| coded(e, false))?;

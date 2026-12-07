@@ -465,7 +465,7 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
-    effect.check_dice().map_err(|e| E::custom(format!("{}: {e}", entry.id)))
+    effect.check_dice().and_then(|()| effect.check_repeat_dc()).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
 impl StatBlock {
@@ -511,6 +511,81 @@ pub fn bearer_warnings(value: &serde_json::Value) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_until_save_with_no_dc_outside_a_saves_on_failure_is_refused_at_load() {
+        use serde_json::json;
+        let load = |section: &str, effect: serde_json::Value| {
+            let mut block: serde_json::Value = serde_json::from_str(crate::embedded::fixture_json("adult-black-dragon").unwrap()).unwrap();
+            let entry = json!({"id": "snare", "name": "Snare", "effects": [effect]});
+            block.as_object_mut().unwrap().entry(section).or_insert(json!([])).as_array_mut().unwrap().push(entry);
+            serde_json::from_value::<StatBlock>(block).map(|_| ()).map_err(|e| e.to_string())
+        };
+        let until = |dc: serde_json::Value| json!({"until_save": {"ability": "wis", "dc": dc}});
+        let bare = json!({"until_save": {"ability": "wis"}});
+        let held = |duration: &serde_json::Value| json!({"condition": {"condition": "restrained", "duration": duration}});
+        let slowed = |duration: &serde_json::Value, on_end: serde_json::Value| {
+            json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": duration, "on_end": on_end}})
+        };
+        let save = |on_failure: serde_json::Value| {
+            json!({"saving_throw": {"ability": "wis", "dc": 15, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": [on_failure]}})
+        };
+        let area = |effect: serde_json::Value| json!({"area": {"area": {"sphere": {"radius": 5}}, "origin": "target_point", "effect": effect}});
+        let hit = |effect: serde_json::Value| json!({"attack": {"modifier": 5, "reach": 5, "target_count": 1,"damage": [], "on_hit": [effect]}});
+
+        for section in ["actions", "traits", "reactions"] {
+            let err = load(section, held(&bare)).unwrap_err();
+            assert!(err.starts_with("snare: an until_save duration here needs a \"dc\""), "{err}");
+            assert!(err.contains("on_failure"), "{err}");
+        }
+        for refused in [
+            slowed(&bare, json!([])),
+            hit(held(&bare)),
+            area(held(&bare)),
+            save(area(held(&bare))),
+            slowed(&json!("permanent"), json!([held(&bare)])),
+            save(slowed(&bare, json!([held(&bare)]))),
+        ] {
+            assert!(load("actions", refused.clone()).unwrap_err().contains("needs a \"dc\""), "{refused}");
+        }
+        for dc in [0, -1] {
+            for effect in [held(&until(dc.into())), save(held(&until(dc.into())))] {
+                let err = load("actions", effect).unwrap_err();
+                assert!(err.contains(&format!("an until_save dc must be 1 or more, not {dc}")), "{err}");
+            }
+        }
+        for accepted in [
+            held(&until(12.into())),
+            slowed(&json!("permanent"), json!([held(&until(12.into()))])),
+            save(held(&bare)),
+            save(slowed(&bare, json!([]))),
+            area(save(held(&bare))),
+            hit(save(held(&bare))),
+        ] {
+            load("actions", accepted.clone()).unwrap_or_else(|e| panic!("{accepted}: {e}"));
+        }
+    }
+
+    #[test]
+    fn a_spell_entrys_effects_and_delayed_list_get_the_same_check() {
+        use serde_json::json;
+        let parse = |field: &str, value: serde_json::Value| {
+            let mut entry = json!({"id": "snare", "name": "Snare", "level": 1,"casting_time": "action", "concentration": false, "effects": [], "source": "srd"});
+            entry[field] = value;
+            serde_json::from_value::<crate::spell::SpellEffect>(entry).map(|_| ()).map_err(|e| e.to_string())
+        };
+        let held = |duration: serde_json::Value| json!({"condition": {"condition": "restrained", "duration": duration}});
+        let bare = json!({"until_save": {"ability": "wis"}});
+        for (field, value) in [
+            ("effects", json!([held(bare.clone())])),
+            ("delayed", json!([{"delay": {"rounds": 1}, "effect": held(bare.clone())}])),
+            ("delayed", json!([{"delay": bare.clone(), "effect": held(json!("permanent"))}])),
+        ] {
+            let err = parse(field, value).unwrap_err();
+            assert!(err.contains("needs a \"dc\""), "{field}: {err}");
+        }
+        parse("delayed", json!([{"delay": {"rounds": 1}, "effect": held(json!({"until_save": {"ability": "wis", "dc": 13}}))}])).unwrap();
+    }
 
     #[test]
     fn a_multiattack_cast_below_its_spell_level_fails_at_load() {
