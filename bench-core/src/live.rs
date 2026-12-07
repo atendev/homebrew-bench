@@ -3276,6 +3276,69 @@ mod tests {
         assert!(err.contains("flare in bonus_actions"), "{err}");
     }
 
+    const UNDECLARED: &str = "a homebrew cast's slot level is above the spell's level with upcast false (spark-darts is level 1, cast with a level 2 slot); set slot_level to 1 or null, or set upcast true on the cast";
+
+    fn darts_error(entrant: usize, section: &str, entry: crate::stat_block::AbilityEntry) -> String {
+        start_error(homebrew_spec(vec![spark_darts()], entrant, section, entry))
+    }
+
+    #[test]
+    fn start_refuses_an_undeclared_homebrew_upcast_from_a_monster_and_a_pc_in_any_section() {
+        let cast = || cast_entry("darts", "spark-darts", Some(2), false);
+        for entrant in [GOBLIN_ENTRANT, CASTER_ENTRANT] {
+            for section in ["actions", "traits", "bonus_actions", "reactions", "legendary_actions"] {
+                let err = darts_error(entrant, section, cast());
+                assert!(err.contains(&format!("darts: {UNDECLARED}")), "{section}: {err}");
+            }
+        }
+    }
+
+    #[test]
+    fn start_refuses_an_undeclared_homebrew_upcast_inside_a_multiattack() {
+        let cast = serde_json::json!({"spell_id": "spark-darts", "slot_level": 2, "upcast": false});
+        let step = serde_json::json!({"action": {"action_id": "spellcasting", "count": 1, "cast": cast}});
+        let choice = serde_json::json!({"choice": {"pick": 1, "options": [{"action_id": "spellcasting", "count": 1, "cast": cast}]}});
+        for step in [step, choice] {
+            let entry = serde_json::from_value(serde_json::json!({"id": "multiattack", "name": "Multiattack", "effects": [{"multiattack": {"steps": [step]}}]})).unwrap();
+            let err = darts_error(GOBLIN_ENTRANT, "actions", entry);
+            assert!(err.contains(&format!("multiattack: {UNDECLARED}")), "{err}");
+        }
+    }
+
+    #[test]
+    fn start_refuses_an_undeclared_upcast_of_a_homebrew_spell_with_nothing_to_scale() {
+        let mut spec = homebrew_spec(vec![ember_bolt("action")], GOBLIN_ENTRANT, "actions", cast_entry("flare", "ember-bolt", Some(2), false));
+        give_spellcasting(&mut spec, GOBLIN_ENTRANT);
+        let err = start_error(spec);
+        assert!(err.contains("flare: a homebrew cast's slot level is above"), "{err}");
+    }
+
+    #[test]
+    fn a_homebrew_cantrip_cast_with_a_slot_gets_the_cantrip_refusal() {
+        let mut darts = spark_darts();
+        darts.level = 0;
+        let err = start_error(homebrew_spec(vec![darts], GOBLIN_ENTRANT, "actions", cast_entry("darts", "spark-darts", Some(2), false)));
+        assert!(err.contains("a cantrip's cast names a slot level"), "{err}");
+    }
+
+    #[test]
+    fn start_allows_a_declared_homebrew_upcast_and_an_undeclared_srd_one() {
+        assert!(start(homebrew_spec(vec![spark_darts()], GOBLIN_ENTRANT, "actions", cast_entry("darts", "spark-darts", Some(2), true))).is_ok());
+        assert!(start(homebrew_spec(vec![], CASTER_ENTRANT, "actions", cast_entry("bolt", "guiding-bolt", Some(2), false))).is_ok());
+    }
+
+    #[test]
+    fn bench_add_refuses_an_undeclared_homebrew_upcast() {
+        let mut state = duel();
+        let mut late = block("fixtures/goblin-warrior.json");
+        late.id = "goblin-hexer".into();
+        late.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Int, save_dc: 12, attack_bonus: 4 });
+        late.actions.push(cast_entry("flare", "ember-bolt", Some(2), false));
+        let add = Command::Add { stat_block: Box::new(late), side: "monsters".into(), band: None, engaged_with: None };
+        let err = execute(&mut state, add).unwrap_err().to_string();
+        assert!(err.contains("flare: a homebrew cast's slot level is above"), "{err}");
+    }
+
     #[test]
     fn an_old_sleep_save_refolds_to_the_recorded_hit_points_and_end_states() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/engine-0.1.45-sleep-state.json");
