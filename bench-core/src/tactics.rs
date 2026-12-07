@@ -3030,7 +3030,6 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(root.join(format!("{id}.json"))).unwrap()).unwrap()
     }
 
-    /// The level 5 caster, the given allies and an ogre with a heavy claw.
     #[test]
     fn both_cast_valuations_count_delayed_effects_only_with_the_setting_on() {
         let mut state = caster_with(vec![]);
@@ -3050,6 +3049,7 @@ mod tests {
         assert!(values[1].0 > values[0].0 && values[1].1 > values[0].1, "{values:?}");
     }
 
+    /// The level 5 caster, the given allies and an ogre with a heavy claw.
     fn caster_with(allies: Vec<StatBlock>) -> EncounterState {
         let caster = party_block("caster", 5);
         let mut ogre = block("ogre", 80, 12);

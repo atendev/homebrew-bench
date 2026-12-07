@@ -3283,6 +3283,50 @@ mod tests {
         assert!(err.contains("flare in bonus_actions"), "{err}");
     }
 
+    fn lingering_acid() -> crate::spell::SpellEffect {
+        crate::spell::SpellEffect::parse(serde_json::json!({
+            "id": "linger", "name": "Linger", "source": "homebrew", "pasted_source": "Linger.",
+            "level": 1, "casting_time": "action", "concentration": false, "effects": [],
+            "delayed": [{"delay": "until_end_of_next_turn", "trigger": "always", "effect": {"damage": {"dice": "2d4", "type": "acid"}}}],
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn a_pcs_delayed_damage_asks_for_player_dice_and_hides_monster_numbers_in_public() {
+        let mut spec = homebrew_spec(vec![lingering_acid()], CASTER_ENTRANT, "actions", cast_entry("ooze", "linger", Some(1), false));
+        spec.pc_dice = PcDice::Ask;
+        let (mut state, _) = start(spec).unwrap();
+        let roll_all = |state: &mut EncounterState, mut out: Outcome| {
+            while state.pending.is_some() {
+                out = execute(state, Command::Respond { values: vec![], decline: true, take: None }).unwrap();
+            }
+            out
+        };
+        let opening = execute(&mut state, Command::Override { path: format!("{GOBLIN}.hp"), value: Some(Value::from(500)), reason: "t".into(), rule: None, standing: false }).unwrap();
+        roll_all(&mut state, opening);
+        while state.active_turn.as_deref() != Some(CASTER) {
+            let out = execute(&mut state, Command::end_turn()).unwrap();
+            roll_all(&mut state, out);
+        }
+        execute(&mut state, cast_at(CASTER, "ooze", None)).unwrap();
+        while state.active_turn.as_deref() != Some(GOBLIN) {
+            let out = execute(&mut state, Command::end_turn()).unwrap();
+            roll_all(&mut state, out);
+        }
+        let asked = execute(&mut state, Command::end_turn()).unwrap();
+        let prompt = asked.pending.expect("the delayed damage asks the caster's player");
+        assert_eq!((prompt.actor_id.as_str(), prompt.sides, prompt.remaining), (CASTER, Some(4), 2));
+        let out = execute(&mut state, Command::Respond { values: vec![3, 4], decline: false, take: None }).unwrap();
+        let text = lines(&out);
+        assert!(text.iter().any(|l| l.contains("linger from standard-caster-05 takes effect on goblin-warrior")), "{text:?}");
+        assert!(text.iter().any(|l| l.contains("goblin-warrior takes 7") && l.contains("(player dice)")), "{text:?}");
+        let public = crate::log::render_public(&state.log);
+        assert!(public.contains("linger from standard-caster-05 takes effect on goblin-warrior"), "{public}");
+        assert!(!public.contains("goblin-warrior takes 7"), "{public}");
+        assert!(replay(&state).matches);
+    }
+
     #[test]
     fn an_old_sleep_save_refolds_to_the_recorded_hit_points_and_end_states() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/engine-0.1.45-sleep-state.json");

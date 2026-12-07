@@ -55,6 +55,16 @@ impl TargetCount {
         Self { min: u32::from(needs), max: (!open).then_some(cap) }
     }
 
+    /// The count for a cast: from its effects, or from its delayed effects when the effects
+    /// themselves take no target, since a delayed effect needs a creature to bear it.
+    pub fn for_cast(effects: &[Effect], delayed: &[DelayedEffect]) -> Self {
+        let count = Self::of(effects);
+        if count.max != Some(0) || delayed.is_empty() {
+            return count;
+        }
+        Self::of(&delayed.iter().map(|d| d.effect.clone()).collect::<Vec<_>>())
+    }
+
     pub fn accepts(&self, given: usize) -> bool {
         given >= self.min as usize && self.max.map_or(true, |max| given <= max as usize)
     }
@@ -91,7 +101,11 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
         }
         let Ok(level) = engine::cast_level(spell, &cast) else { continue };
         let Ok(effects) = engine::cast_effects(spell, level, Some(block)) else { continue };
-        let count = TargetCount::of(&effects);
+        let delayed = match state.settings.delayed_effects {
+            true => engine::cast_delayed(spell, level, Some(block)).unwrap_or_default(),
+            false => Vec::new(),
+        };
+        let count = TargetCount::for_cast(&effects, &delayed);
         if !count.accepts(given) {
             return Err(format!("{action_id} casts {} at level {level}, which {count}; {given} given", spell.id));
         }
@@ -187,7 +201,7 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
     }
     let effects = engine::cast_effects(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
     let delayed = engine::cast_delayed(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
-    let targets = TargetCount::of(&effects);
+    let targets = TargetCount::for_cast(&effects, &delayed);
     let rolls = rolls(&effects);
     let caster = caster.map(|c| numbers(c, &actions));
     let mut notes = Vec::new();
