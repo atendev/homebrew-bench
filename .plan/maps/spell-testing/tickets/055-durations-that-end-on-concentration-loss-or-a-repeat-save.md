@@ -3,9 +3,9 @@ id: 055
 title: Durations that end on concentration loss or a repeat save
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -53,9 +53,5 @@ Resolved in auto mode: the main thread wrote the questions and a grilling subage
   - With `repeat_saves` off, a tied condition rolls DC 10 and still ends on concentration loss.
 - Docs: describe `until_save.concentration` in the schema doc comment. Add a line to the "Repeat save" term in `CONTEXT.md` and record the change in ADR 0005. In the spell-intake reference, say that a concentration spell whose text ends the spell on a successful repeat save uses `until_save` with `concentration: true`, that the repeat save rolls whenever `until_save` rolls (`settings.end_of_turn_repeat_saves` sets the turn hook, so this line names no timing of its own), and that other repeat triggers (Fear's line of sight, Dominate's damage) stay agent clauses. Add a CHANGELOG entry and bump the engine version.
 
-## Handoff
 
-- Branch `t3/spell-durations-concentration-auto`, SHA in the `wip:` commit that adds this section.
-- Done: grilling (one round, all seven decisions), Resolution and build notes written, decision report written with its audit section. Council APPROVE in round 2 (last round 2): claude 8, gemini 9, gpt 9. No open problems. One minor declined (in the report).
-- Left, in order: (1) step 5 gate: commit only, no question (the master's brief says commit every time); (2) skip CI (steps 6 and 7); (3) step 8: run the Timing close with `--slug spell-testing --ticket 055 --name 'Durations that end on concentration loss or a repeat save' --ticket-file <this file>`, set this ticket's `status: closed`, delete this Handoff section, commit `plan: resolve durations that end on concentration loss or a repeat save`, push without force; (4) return DONE to the master with Decision line and Surfaced `Build concentration-tied repeat saves | task | blocked by Build repeat saves`.
-- Read first: this ticket's Resolution, then the report in `../assets/055-durations-end-on-concentration-or-repeat-save-report.md`. Do not edit map.md.
+Timing: wall 10m, active 6m, user 0s, wait 3m, blocked 0s | grill 2m, implement 33s, audit 6m (2 rounds) | tools 66 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $3.28 opus-5-5 + $0.01 haiku-5-5 + $0.11 sonnet-5-5
