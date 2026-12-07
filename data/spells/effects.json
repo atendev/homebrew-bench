@@ -95,6 +95,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 3,
     "effects": [],
     "id": "aid",
     "level": 2,
@@ -157,6 +158,7 @@
   "bane": {
     "casting_time": "action",
     "concentration": true,
+    "target_count": 3,
     "effects": [
       {
         "saving_throw": {
@@ -235,6 +237,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -261,6 +264,7 @@
   "bless": {
     "casting_time": "action",
     "concentration": true,
+    "target_count": 3,
     "effects": [
       {
         "timed_modifier": {
@@ -349,6 +353,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 4,
     "effects": [
       {
         "saving_throw": {
@@ -388,6 +393,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -433,6 +439,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -504,6 +511,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -589,6 +597,7 @@
   "counterspell": {
     "casting_time": "reaction",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "counter_spell": {
@@ -604,6 +613,7 @@
   "cure-wounds": {
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "heal": {
@@ -648,6 +658,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "death-ward",
     "level": 4,
@@ -660,6 +671,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -700,6 +712,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -736,6 +749,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -861,6 +875,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -966,6 +981,7 @@
     ],
     "casting_time": "long",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "foresight",
     "level": 9,
@@ -1003,6 +1019,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "condition": {
@@ -1025,6 +1042,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "greater-restoration",
     "level": 5,
@@ -1077,6 +1095,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "timed_modifier": {
@@ -1169,6 +1188,7 @@
   "heal": {
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "heal": {
@@ -1195,6 +1215,7 @@
   "healing-word": {
     "casting_time": "bonus_action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "heal": {
@@ -1224,6 +1245,7 @@
     ],
     "casting_time": "long",
     "concentration": false,
+    "target_count": 12,
     "effects": [],
     "id": "heroes-feast",
     "level": 6,
@@ -1236,6 +1258,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -1280,6 +1303,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -1511,6 +1535,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "condition": {
@@ -1543,6 +1568,7 @@
     ],
     "casting_time": "bonus_action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "lesser-restoration",
     "level": 2,
@@ -1586,10 +1612,12 @@
   },
   "magic-missile": {
     "agent_clauses": [
-      "Each dart hits a visible target of the caster's choice; the engine treats them as auto-hit damage instances."
+      "Each dart hits a visible target of the caster's choice; the engine treats them as auto-hit damage instances.",
+      "The cast takes one target id and every dart hits it. To split the darts, cast at one target, then use `bench override` with a reason to give that target back the moved darts' damage and to apply it to the other targets."
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "damage": {
@@ -1637,6 +1665,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 6,
     "effects": [
       {
         "heal": {
@@ -1679,6 +1708,7 @@
     ],
     "casting_time": "bonus_action",
     "concentration": false,
+    "target_count": 6,
     "effects": [
       {
         "heal": {
@@ -1708,6 +1738,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 12,
     "effects": [],
     "id": "mass-suggestion",
     "level": 6,
@@ -1764,6 +1795,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "mind-blank",
     "level": 8,
@@ -1776,6 +1808,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -1871,6 +1904,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [],
     "id": "polymorph",
     "level": 4,
@@ -1884,6 +1918,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "power-word-heal",
     "level": 9,
@@ -1896,6 +1931,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "power-word-kill",
     "level": 9,
@@ -1909,6 +1945,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "power-word-stun",
     "level": 8,
@@ -1922,6 +1959,7 @@
     ],
     "casting_time": "long",
     "concentration": false,
+    "target_count": 5,
     "effects": [
       {
         "heal": {
@@ -1992,6 +2030,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "protection-from-evil-and-good",
     "level": 1,
@@ -2004,6 +2043,7 @@
     ],
     "casting_time": "long",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "raise-dead",
     "level": 5,
@@ -2060,6 +2100,7 @@
     ],
     "casting_time": "long",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "heal": {
@@ -2080,6 +2121,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "remove-curse",
     "level": 3,
@@ -2092,6 +2134,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [],
     "id": "resistance",
     "level": 0,
@@ -2104,6 +2147,7 @@
     ],
     "casting_time": "long",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "resurrection",
     "level": 7,
@@ -2116,6 +2160,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "revivify",
     "level": 3,
@@ -2128,6 +2173,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {
@@ -2157,6 +2203,7 @@
     ],
     "casting_time": "bonus_action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "sanctuary",
     "level": 1,
@@ -2504,6 +2551,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "spare-the-dying",
     "level": 0,
@@ -2633,6 +2681,7 @@
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [],
     "id": "telekinesis",
     "level": 5,
@@ -2658,6 +2707,7 @@
     ],
     "casting_time": "long",
     "concentration": false,
+    "target_count": 1,
     "effects": [],
     "id": "true-resurrection",
     "level": 9,
@@ -2670,6 +2720,7 @@
     ],
     "casting_time": "action",
     "concentration": false,
+    "target_count": 1,
     "effects": [
       {
         "saving_throw": {

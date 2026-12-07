@@ -17,12 +17,15 @@ pub struct TargetCount {
 }
 
 impl TargetCount {
-    /// Read from the effects a cast resolves. An attack or an area with a `target_count` resolves
+    /// A capped spell takes 1 to its cap. Otherwise it is read from the effects: an attack or an area with a `target_count` resolves
     /// against the first that many ids, any other effect on targets against every id, temporary HP
     /// with no target lands on the caster, and an effect on the caster alone takes none.
-    pub fn of(effects: &[Effect]) -> Self {
+    pub fn of(cast: &engine::ResolvedCast) -> Self {
+        if let Some(max) = cast.target_cap {
+            return Self { min: 1, max: Some(max) };
+        }
         let (mut needs, mut open, mut cap) = (false, false, 0);
-        for effect in effects {
+        for effect in &cast.effects {
             match effect {
                 Effect::Attack(a) => {
                     needs = true;
@@ -89,8 +92,8 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
             cast.slot_level = slot;
         }
         let Ok(level) = engine::cast_level(spell, &cast) else { continue };
-        let Ok(effects) = engine::cast_effects(spell, level, Some(block)) else { continue };
-        let count = TargetCount::of(&effects);
+        let Ok(resolved) = engine::cast_effects(spell, level, Some(block)) else { continue };
+        let count = TargetCount::of(&resolved);
         if !count.accepts(given) {
             return Err(format!("{action_id} casts {} at level {level}, which {count}; {given} given", spell.id));
         }
@@ -181,11 +184,17 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
             return Err(refusals[0].clone());
         }
     }
-    let effects = engine::cast_effects(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
-    let targets = TargetCount::of(&effects);
+    let resolved = engine::cast_effects(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
+    let targets = TargetCount::of(&resolved);
+    let effects = resolved.effects;
     let rolls = rolls(&effects);
     let caster = caster.map(|c| numbers(c, &actions));
     let mut notes = Vec::new();
+    if let Some(cap) = resolved.target_cap {
+        if let Some(n) = effects.iter().filter_map(|e| match e { Effect::Attack(a) => Some(a.target_count.max(1)), _ => None }).filter(|n| *n < cap).min() {
+            notes.push(format!("`bench action` {targets}; the attack hits the first {n}."));
+        }
+    }
     if caster.is_none() && rolls != "none" {
         notes.push("The save DC and attack bonus come from the caster's spellcasting block; pass --caster to see them.".to_string());
     }
@@ -426,7 +435,7 @@ mod tests {
         assert_eq!(numbers.slots.iter().map(|s| (s.level, s.left, s.of)).collect::<Vec<_>>(), vec![(1, 3, 4), (2, 3, 3), (3, 2, 2)]);
         assert_eq!(numbers.actions, vec!["magic-missile"]);
         assert!(card.text.contains("Caster standard-caster-05: save DC 15, attack +7. Slots left: level 1 3/4"), "{}", card.text);
-        assert!(card.text.contains("`bench action standard-caster-05 magic-missile` takes 1 or more target ids"), "{}", card.text);
+        assert!(card.text.contains("`bench action standard-caster-05 magic-missile` takes 1 target id"), "{}", card.text);
     }
 
     #[test]
@@ -437,9 +446,35 @@ mod tests {
         assert!(err.contains("--slot is for PCs only"), "{err}");
     }
 
+    fn targets_line(card: &CastCard) -> &str {
+        card.text.lines().find(|l| l.starts_with("Targets: ")).unwrap()
+    }
+
+    #[test]
+    fn a_capped_spell_takes_one_to_its_cap_at_the_cast_level() {
+        let srd = crate::spell::SpellBook::srd().unwrap();
+        let read = |id: &str, slot: Option<u8>| targets_line(&card(srd.get(id).unwrap(), None, slot).unwrap()).to_string();
+        assert_eq!(read("bless", None), "Targets: `bench action` takes 1 to 3 target ids.");
+        assert_eq!(read("bless", Some(2)), "Targets: `bench action` takes 1 to 4 target ids.");
+        assert_eq!(read("cure-wounds", None), "Targets: `bench action` takes 1 target id.");
+        assert_eq!(read("aid", None), "Targets: `bench action` takes 1 to 3 target ids.");
+    }
+
+    #[test]
+    fn a_capped_mixed_entry_says_how_many_the_attack_hits() {
+        let spell = SpellEffect::parse(serde_json::json!({
+            "id": "thorn-lash", "name": "Thorn Lash", "source": "homebrew", "pasted_source": "Thorn Lash, as pasted",
+            "level": 1, "casting_time": "action", "concentration": false, "target_count": 3,
+            "effects": [{"attack": {"modifier": 0, "target_count": 1, "damage": []}}, {"saving_throw": {"ability": "str", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": []}}],
+        }))
+        .unwrap();
+        let card = card(&spell, None, None).unwrap();
+        assert!(card.text.contains("takes 1 to 3 target ids; the attack hits the first 1."), "{}", card.text);
+    }
+
     #[test]
     fn target_counts_read_the_effects() {
-        let fx = |v: serde_json::Value| -> Vec<Effect> { serde_json::from_value(v).unwrap() };
+        let fx = |v: serde_json::Value| engine::ResolvedCast { effects: serde_json::from_value(v).unwrap(), target_cap: None };
         let single = fx(serde_json::json!([{"attack": {"modifier": 0, "target_count": 1, "damage": []}}]));
         assert_eq!(TargetCount::of(&single).to_string(), "takes 1 target id");
         let triple = fx(serde_json::json!([{"attack": {"modifier": 0, "target_count": 3, "damage": []}}]));
