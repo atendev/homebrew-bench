@@ -236,6 +236,8 @@ pub struct StartSpec {
     pub long_durations: bool,
     /// `rounds` durations end on their source's turn count (ADR 0005).
     pub round_durations: bool,
+    /// Flat timed save bonuses reach concentration, repeat and death saves (ADR 0005).
+    pub flat_save_bonuses: bool,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
 }
@@ -385,7 +387,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         pending: None,
         rng: RngState::new(spec.seed),
         initiative_rolls: HashMap::new(),
-        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations },
+        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses },
         ended: None,
         initial_snapshot: None,
         log: vec![],
@@ -1396,6 +1398,7 @@ mod tests {
             teleport_near: true,
             long_durations: true,
             round_durations: true,
+            flat_save_bonuses: true,
             homebrew_spells: vec![],
         }
     }
@@ -3004,6 +3007,11 @@ mod tests {
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""long_durations":true"#));
         assert!(state.settings.round_durations);
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""round_durations":true"#));
+        assert!(state.settings.flat_save_bonuses);
+        assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""flat_save_bonuses":true"#));
+        let (_, old) = old_state();
+        assert!(!old.settings.flat_save_bonuses);
+        assert!(!serde_json::to_string(&old.settings).unwrap().contains("flat_save_bonuses"));
     }
 
     #[test]
