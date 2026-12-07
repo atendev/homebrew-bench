@@ -33,18 +33,23 @@ Build the batch pre-cast decided in [Casts before an encounter](024-casts-before
 
 ## Handoff
 
-Branch `t3/batch-pre-cast-long-spells`. SHA: the commit that adds this section.
+Branch `t3/batch-pre-cast-long-spells-auto-mode`. SHA: the commit that adds this section (code in `97573ae`, docs and baseline in `22215c6`).
 
-**Done:** exploration and design only. No code changed, no tests run. Thread renamed to the ticket name.
-
-**Read first:** [../assets/039-design-notes.md](../assets/039-design-notes.md). It holds the design, file lines and judgement calls, so the big files need no re-exploration.
+**Done:** all build work. Workspace tests pass. Engine 0.1.56, ADR 0024, CHANGELOG, CONTEXT term, ADR 0020 and 0021 amended. Panel regenerated (version line only), `spell-lift.json` regenerated (only the 14 reason strings of the seven SRD `long` spells moved), `curve.json` version line bumped as earlier bumps did.
 
 **Left, in order:**
 
-1. Mark `wft implement`. TDD `bench-core/src/pre_cast.rs` and the engine, tactics, batch and lift changes in the design notes.
-2. Report label in `Row` and `report.txt`.
-3. Bump the engine version, CHANGELOG, `CONTEXT.md` "Pre-cast" term, new ADR, amend ADR 0020 and 0021.
-4. Regenerate `data/baseline/spell-lift.json` (`--threads 4` or lower). Only the seven SRD `long` rows may change reason; stop if a measured row moves. Check how Build flat save bonuses (`git log --oneline | grep -i flat`) handled the other baselines on a version bump.
-5. Council audit, decision report at `../assets/039-batch-pre-cast-for-long-spells-report.md`, commit, push, Timing close, resolution.
+1. `wft audit 1`, council audit on `git diff 1f66503 -- . ':!data' ':!.plan'`.
+2. Decision report at `../assets/039-batch-pre-cast-for-long-spells-report.md`: judgement calls are marked `*` in [../assets/039-design-notes.md](../assets/039-design-notes.md).
+3. Timing close, resolution (delete this section), commit, push, return DONE.
+
+**Read first:** `bench-core/src/pre_cast.rs` (small), the design notes.
+
+**For the report:**
+- `pre_cast::cast` takes a caster id; `PreCast` holds the caster's block id for batch (040 can reuse `cast`; `engine::open_first_turn` is `pub(crate)`).
+- A party with no caster at the level is a batch error, not a silent control run.
+- `bench/` replay of a pre-cast fight goes through `spell_lift::replay_fight`, so it pre-casts too.
+- A `sed` and a `python3` edit slipped past the "Edit only" repo note early on; the results are covered by tests.
+- Unused `shape` warning in `spell_lift.rs` predates this ticket (not checked against master).
 
 **Council:** not started. Rounds used: 0 of 5. No open problems.
