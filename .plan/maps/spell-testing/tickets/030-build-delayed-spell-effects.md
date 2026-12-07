@@ -5,7 +5,7 @@ type: task
 mode: AFK
 status: open
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -44,3 +44,5 @@ Build the delayed effects decided in [Delayed spell effects](028-delayed-spell-e
 ## Resolution
 
 <Filled in at close.>
+
+Last child thread: thread:delegated-task:command%3Amcp%3Aa0385a94-fe8e-4bbf-a353-9c1c2d9e3975%3Adelegate-task%3Awfm-1796606735-030-h3 | branch t3/delayed-spell-effects-auto-5
