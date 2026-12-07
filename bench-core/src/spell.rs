@@ -168,6 +168,12 @@ impl SpellEffect {
         self.source == HOMEBREW_SOURCE
     }
 
+    /// Whether casting this spell with a level `level` slot is an upcast its `cast` does not declare:
+    /// a homebrew spell takes a slot above its own level only on a cast marked `upcast` (ADR 0022).
+    pub fn is_undeclared_upcast(&self, cast: &crate::effect::Cast, level: u8) -> bool {
+        self.is_homebrew() && level > self.level && !cast.upcast
+    }
+
     /// Hash of the entry as stored, so two versions of one homebrew file can be told apart.
     pub fn fingerprint(&self) -> String {
         crate::encounter::tamper_hash(&serde_json::to_value(self).unwrap_or_default())

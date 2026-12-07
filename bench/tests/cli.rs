@@ -776,6 +776,32 @@ fn schema_validate_reads_homebrew_spell_files() {
 }
 
 #[test]
+fn schema_validate_and_batch_refuse_an_undeclared_homebrew_upcast() {
+    let bench = Bench::new();
+    spark_ogre(&bench);
+    let path = bench.cwd.join("spark-ogre.json");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut block: Value = serde_json::from_str(&text).unwrap();
+    let darts = block["actions"].as_array_mut().unwrap().iter_mut().find(|a| a["id"] == "spark-darts").unwrap();
+    darts["effects"][0]["cast"]["slot_level"] = 2.into();
+    std::fs::write(&path, block.to_string()).unwrap();
+    let refusal = "spark-darts: a homebrew cast's slot level is above the spell's level with upcast false (spark-darts is level 1, cast with a level 2 slot)";
+
+    let (code, json) = bench.run(&["schema", "validate", "spark-ogre.json", "--spell", "spark-darts.json"]);
+    assert_ne!(code, 0);
+    assert_eq!(json["error"]["code"], "schema_validation_failed");
+    assert!(json["error"]["message"].as_str().unwrap().starts_with(&format!("spark-ogre.json: {refusal}")), "{json:#}");
+
+    let (code, json) = bench.run(&[
+        "batch", "spark-ogre.json", "--levels", "2", "--fights", "3", "--seed", "9", "--spell", "spark-darts.json",
+        "--assume", "spells.spark-darts.agent_clauses.0=ignored", "--assume", "spells.spark-darts.agent_clauses.1=ignored",
+        "--assume", "spells.spark-darts.upcast_clause=ignored", "--out", "r",
+    ]);
+    assert_ne!(code, 0);
+    assert!(json["error"]["message"].as_str().unwrap().contains(refusal), "{json:#}");
+}
+
+#[test]
 fn start_copies_spell_files_into_the_encounter_and_a_running_encounter_refuses_them() {
     let bench = Bench::new();
     let mut block: Value = serde_json::from_str(&std::fs::read_to_string(data("fixtures/goblin-warrior.json")).unwrap()).unwrap();
