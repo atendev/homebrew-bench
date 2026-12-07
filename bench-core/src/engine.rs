@@ -1377,6 +1377,13 @@ pub fn unapplied_upcasts(block: &StatBlock, book: &SpellBook) -> Vec<(String, u8
 }
 
 /// Effects of a cast with the caster's numbers bound in, and whether the spell needs concentration.
+/// The [`cast_delayed`] effects of a stat block's cast, empty when the spell has none or is unknown.
+pub fn bound_cast_delayed(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Vec<crate::spell::DelayedEffect> {
+    book.get(&cast.spell_id)
+        .and_then(|spell| cast_delayed(spell, cast_level(spell, cast).ok()?, Some(block)).ok())
+        .unwrap_or_default()
+}
+
 pub fn bound_cast_effects(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<(Vec<Effect>, bool)> {
     let spell = book.get(&cast.spell_id)?;
     let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?;
