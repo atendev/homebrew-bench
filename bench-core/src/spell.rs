@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use crate::effect::{Duration, Effect};
-use crate::stat_block::DamageType;
+use crate::stat_block::{DamageType, IntakeFlag};
 
 /// Upcast or slot-level scaling rule attached to one effect.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
@@ -106,12 +106,16 @@ pub struct SpellEffect {
     /// What a higher slot does that the engine does not apply, for the agent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub upcast_clause: Option<String>,
+    /// What intake inferred or found unclear. Homebrew only, and a flag never blocks (ADR 0021).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub intake_flags: Vec<IntakeFlag>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
 }
 
 impl SpellEffect {
-    /// Parses one entry and applies the checks serde can't: `pasted_source` goes with `homebrew` only.
+    /// Parses one entry and applies the checks serde can't: `pasted_source` and `intake_flags` go
+    /// with `homebrew` only, and no flag is blank.
     pub fn parse(value: serde_json::Value) -> Result<Self, String> {
         let spell: Self = serde_json::from_value(value).map_err(|e| e.to_string())?;
         spell.check_source()?;
@@ -124,7 +128,18 @@ impl SpellEffect {
             (true, None) => Err(format!("spell {} is homebrew and needs pasted_source", self.id)),
             (false, Some(_)) => Err(format!("spell {} has pasted_source but its source is not homebrew", self.id)),
             _ => Ok(()),
+        }?;
+        if !self.is_homebrew() && !self.intake_flags.is_empty() {
+            return Err(format!("spell {} has intake_flags but its source is not homebrew", self.id));
         }
+        for (i, flag) in self.intake_flags.iter().enumerate() {
+            for (field, value) in [("path", &flag.path), ("note", &flag.note)] {
+                if value.trim().is_empty() {
+                    return Err(format!("spell {} intake_flags.{i} has a blank {field}", self.id));
+                }
+            }
+        }
+        Ok(())
     }
 
     fn check_target_count(&self) -> Result<(), String> {
@@ -483,6 +498,47 @@ mod tests {
         assert!(SpellEffect::parse(stray).unwrap_err().contains("not homebrew"));
     }
 
+    fn flagged(mut entry: serde_json::Value, path: &str, note: &str) -> serde_json::Value {
+        entry["intake_flags"] = serde_json::json!([{"path": path, "note": note}]);
+        entry
+    }
+
+    #[test]
+    fn intake_flags_go_with_homebrew_only() {
+        let spell = SpellEffect::parse(flagged(homebrew_entry(), "scaling", "no cantrip growth")).expect("parses");
+        assert_eq!((spell.intake_flags[0].path.as_str(), spell.intake_flags[0].note.as_str()), ("scaling", "no cantrip growth"));
+        let err = SpellEffect::parse(flagged(srd_entry(), "level", "inferred")).unwrap_err();
+        assert!(err.contains("intake_flags") && err.contains("not homebrew"), "{err}");
+    }
+
+    #[test]
+    fn a_blank_intake_flag_path_or_note_fails_to_parse() {
+        for (path, note, blank) in [("", "inferred", "path"), ("  \n", "inferred", "path"), ("level", "", "note"), ("level", " \t", "note")] {
+            let err = SpellEffect::parse(flagged(homebrew_entry(), path, note)).unwrap_err();
+            assert!(err.contains(&format!("intake_flags.0 has a blank {blank}")), "{path:?} {note:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn a_saved_homebrew_list_checks_intake_flags() {
+        let mut spell = SpellEffect::parse(homebrew_entry()).unwrap();
+        spell.intake_flags.push(crate::stat_block::IntakeFlag { path: "level".into(), note: " ".into() });
+        let err = check_homebrew_list(std::slice::from_ref(&spell)).unwrap_err();
+        assert!(err.contains("blank note"), "{err}");
+    }
+
+    #[test]
+    fn an_empty_flag_list_is_not_stored_and_a_flag_changes_the_fingerprint() {
+        let plain = SpellEffect::parse(homebrew_entry()).unwrap();
+        let mut entry = homebrew_entry();
+        entry["intake_flags"] = serde_json::json!([]);
+        let empty = SpellEffect::parse(entry).unwrap();
+        assert!(serde_json::to_value(&empty).unwrap().get("intake_flags").is_none());
+        assert_eq!(empty.fingerprint(), plain.fingerprint());
+        let marked = SpellEffect::parse(flagged(homebrew_entry(), "level", "inferred")).unwrap();
+        assert_ne!(marked.fingerprint(), plain.fingerprint());
+    }
+
     #[test]
     fn an_undeclared_key_fails_to_parse() {
         let mut entry = srd_entry();
@@ -587,7 +643,7 @@ mod tests {
         let props = schema["properties"].as_object().expect("properties");
         for field in [
             "id", "name", "source", "pasted_source", "level", "casting_time", "concentration",
-            "target_count", "effects", "scaling", "delayed", "agent_clauses", "upcast_clause", "notes",
+            "target_count", "effects", "scaling", "delayed", "agent_clauses", "upcast_clause", "intake_flags", "notes",
         ] {
             assert!(props.contains_key(field), "schema lacks {field}");
         }
