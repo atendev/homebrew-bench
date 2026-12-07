@@ -23,3 +23,19 @@ All were made by the implementer. The ticket and [Counter pricing](../tickets/02
 - Regeneration commands, in order, each under `nice -n 19`: `bench baseline generate --threads 4`, `bench baseline panel --threads 4`, a release rebuild, `bench baseline generate --spells --threads 4`.
 - With `countered` and `engine_version` removed, the old and new `curve.json`, `spell-panel.json` and `spell-lift.json` are identical.
 - `spell-lift.json`: 355 rows, 287 with `countered`, 19 above zero, 927 countered of 70,910 casts. The highest share is Cone of Cold at party level 13 (187 of 410).
+- `cargo test` was run again in the pickup thread at `570f0c3`: 678 passed, 0 failed, 1 ignored.
+
+## Audit
+
+Council APPROVE at round 2 of 5, auto mode, all three seats: claude 9, gemini 9, gpt 10. No minor problems were declined.
+
+| Problem | Raised by | Outcome |
+|---|---|---|
+| No evidence of the regeneration thread count | gpt (blocking), gemini (minor), round 1 | Rebutted with the building session's logged command, all `--threads 4`, exit 0. Both dropped it in round 2 |
+| CHANGELOG 0.1.52 bullet glued to the 0.1.49 bullet | claude, gemini (minor), round 1 | Fixed. The missing newline was already on the base commit, between the 0.1.51 and 0.1.49 bullets |
+
+Round 1 scores: claude APPROVE 8, gemini APPROVE 8, gpt DISAPPROVE 7.
+
+## Gates
+
+The runner's commit gate was answered by the master's brief (commit, no question, the master merges). CI was skipped on the same instruction.
