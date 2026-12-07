@@ -90,6 +90,10 @@ pub struct SpellEffect {
     pub level: u8,
     pub casting_time: CastingTime,
     pub concentration: bool,
+    /// The most target ids a cast takes at the spell's own level; `extra_targets` on an effect
+    /// with no count of its own raises it. Absent, every id passed is taken (ADR 0023).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_count: Option<u32>,
     #[serde(deserialize_with = "checked_effects")]
     pub effects: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -111,6 +115,7 @@ impl SpellEffect {
     pub fn parse(value: serde_json::Value) -> Result<Self, String> {
         let spell: Self = serde_json::from_value(value).map_err(|e| e.to_string())?;
         spell.check_source()?;
+        spell.check_target_count()?;
         Ok(spell)
     }
 
@@ -120,6 +125,43 @@ impl SpellEffect {
             (false, Some(_)) => Err(format!("spell {} has pasted_source but its source is not homebrew", self.id)),
             _ => Ok(()),
         }
+    }
+
+    fn check_target_count(&self) -> Result<(), String> {
+        let open_rules = self
+            .scaling
+            .iter()
+            .filter(|r| matches!(r.per_slot, Scaling::ExtraTargets { .. }))
+            .filter(|r| self.effects.get(r.effect_index).is_some_and(|e| !e.has_own_target_count()))
+            .count();
+        if open_rules > 1 {
+            return Err(format!("spell {} has {open_rules} extra_targets rules on effects with no count of their own, and takes at most one", self.id));
+        }
+        let Some(cap) = self.target_count else {
+            return match open_rules {
+                0 => Ok(()),
+                _ => Err(format!("spell {} has extra_targets on an effect with no count of its own and needs target_count", self.id)),
+            };
+        };
+        if cap == 0 {
+            return Err(format!("spell {} has target_count 0, and it must be at least 1", self.id));
+        }
+        if self.effects.iter().any(|e| matches!(e, Effect::Area(_))) {
+            return Err(format!("spell {} has an area effect, whose own target_count governs, so it takes no spell-level target_count", self.id));
+        }
+        let top = if self.level == 0 { 0 } else { self.level.max(9) };
+        for level in self.level..=top {
+            let cast = crate::engine::cast_effects(self, level, None).map_err(|e| e.to_string())?;
+            let cap = cast.target_cap.unwrap_or(cap);
+            for effect in &cast.effects {
+                if let Effect::Attack(a) = effect {
+                    if a.target_count > cap {
+                        return Err(format!("spell {} has target_count {cap} at level {level}, below an attack's {}", self.id, a.target_count));
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn is_homebrew(&self) -> bool {
@@ -215,6 +257,7 @@ pub fn check_homebrew_list(spells: &[SpellEffect]) -> Result<(), String> {
     let srd = catalog()?;
     for (i, spell) in spells.iter().enumerate() {
         spell.check_source()?;
+        spell.check_target_count()?;
         if !spell.is_homebrew() {
             return Err(format!("spell {} has source {}, and a homebrew spell must be homebrew", spell.id, spell.source));
         }
@@ -459,7 +502,7 @@ mod tests {
         let props = schema["properties"].as_object().expect("properties");
         for field in [
             "id", "name", "source", "pasted_source", "level", "casting_time", "concentration",
-            "effects", "scaling", "delayed", "agent_clauses", "upcast_clause", "notes",
+            "target_count", "effects", "scaling", "delayed", "agent_clauses", "upcast_clause", "notes",
         ] {
             assert!(props.contains_key(field), "schema lacks {field}");
         }

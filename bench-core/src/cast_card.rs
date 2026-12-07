@@ -17,12 +17,15 @@ pub struct TargetCount {
 }
 
 impl TargetCount {
-    /// Read from the effects a cast resolves. An attack or an area with a `target_count` resolves
+    /// A capped spell takes 1 to its cap. Otherwise it is read from the effects: an attack or an area with a `target_count` resolves
     /// against the first that many ids, any other effect on targets against every id, temporary HP
     /// with no target lands on the caster, and an effect on the caster alone takes none.
-    pub fn of(effects: &[Effect]) -> Self {
+    pub fn of(cast: &engine::ResolvedCast) -> Self {
+        if let Some(max) = cast.target_cap {
+            return Self { min: 1, max: Some(max) };
+        }
         let (mut needs, mut open, mut cap) = (false, false, 0);
-        for effect in effects {
+        for effect in &cast.effects {
             match effect {
                 Effect::Attack(a) => {
                     needs = true;
@@ -89,8 +92,8 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
             cast.slot_level = slot;
         }
         let Ok(level) = engine::cast_level(spell, &cast) else { continue };
-        let Ok(effects) = engine::cast_effects(spell, level, Some(block)) else { continue };
-        let count = TargetCount::of(&effects);
+        let Ok(resolved) = engine::cast_effects(spell, level, Some(block)) else { continue };
+        let count = TargetCount::of(&resolved);
         if !count.accepts(given) {
             return Err(format!("{action_id} casts {} at level {level}, which {count}; {given} given", spell.id));
         }
@@ -181,11 +184,17 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
             return Err(refusals[0].clone());
         }
     }
-    let effects = engine::cast_effects(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
-    let targets = TargetCount::of(&effects);
+    let resolved = engine::cast_effects(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
+    let targets = TargetCount::of(&resolved);
+    let effects = resolved.effects;
     let rolls = rolls(&effects);
     let caster = caster.map(|c| numbers(c, &actions));
     let mut notes = Vec::new();
+    if let Some(cap) = resolved.target_cap {
+        if let Some(n) = effects.iter().filter_map(|e| match e { Effect::Attack(a) => Some(a.target_count.max(1)), _ => None }).filter(|n| *n < cap).min() {
+            notes.push(format!("The card {targets}; the attack hits the first {n}."));
+        }
+    }
     if caster.is_none() && rolls != "none" {
         notes.push("The save DC and attack bonus come from the caster's spellcasting block; pass --caster to see them.".to_string());
     }

@@ -302,6 +302,12 @@ fn resolve_action(
         Some(level) => with_slot(state, actor_index, &action, level)?,
         None => action.effects.clone(),
     };
+    for effect in &effects {
+        let Effect::Cast(cast) = effect else { continue };
+        let book = book_of(state)?;
+        let Some(spell) = book.get(&cast.spell_id) else { continue };
+        check_target_cap(actor_id, spell, cast_level(spell, cast)?, target_ids.len())?;
+    }
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
@@ -979,8 +985,9 @@ fn cast_spell(
         }
     };
     let level = cast_level(&spell, cast)?;
+    check_target_cap(actor_id, &spell, level, target_ids.len())?;
     let i = index_of(state, actor_id)?;
-    let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?;
+    let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?.effects;
     if spell.level > 0 && state.settings.spell_cast_windows && !state.reactions.reacting && spell_cast_countered(state, stream, i, spell_id, level, target_ids, events)? {
         return Ok(());
     }
@@ -1334,20 +1341,55 @@ pub fn unapplied_upcasts(block: &StatBlock, book: &SpellBook) -> Vec<(String, u8
 /// Effects of a cast with the caster's numbers bound in, and whether the spell needs concentration.
 pub fn bound_cast_effects(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<(Vec<Effect>, bool)> {
     let spell = book.get(&cast.spell_id)?;
-    let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?;
+    let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?.effects;
     Some((effects, spell.concentration))
+}
+
+/// What a cast at one level resolves: its effects, and the most target ids it takes when the
+/// entry has a `target_count`.
+pub struct ResolvedCast {
+    pub effects: Vec<Effect>,
+    pub target_cap: Option<u32>,
 }
 
 /// The effects a spell resolves at `level`, as a cast runs them: scaled per level above its own,
 /// then bound to the caster's save DC, attack bonus and cantrip dice when `block` has a
 /// `spellcasting` block.
-pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<Effect>, EngineError> {
+pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
     let cantrip = spell.level == 0;
     let effects = scaled_effects(spell, level)?;
-    Ok(match block.and_then(|b| cast_context(b, cantrip)) {
+    let effects = match block.and_then(|b| cast_context(b, cantrip)) {
         Some(ctx) => effects.into_iter().map(|e| bind_effect(e, &ctx, cantrip)).collect(),
         None => effects,
-    })
+    };
+    Ok(ResolvedCast { effects, target_cap: target_cap(spell, level) })
+}
+
+fn target_cap(spell: &crate::spell::SpellEffect, level: u8) -> Option<u32> {
+    let steps = u32::from(level.saturating_sub(spell.level));
+    let per_slot: u32 = spell
+        .scaling
+        .iter()
+        .filter(|r| spell.effects.get(r.effect_index).is_some_and(|e| !e.has_own_target_count()))
+        .filter_map(|r| match r.per_slot {
+            crate::spell::Scaling::ExtraTargets { count } => Some(count),
+            _ => None,
+        })
+        .sum();
+    spell.target_count.map(|cap| cap.saturating_add(per_slot.saturating_mul(steps)))
+}
+
+/// A cast of a capped spell takes 1 to its cap of target ids (ADR 0023).
+fn check_target_cap(actor_id: &str, spell: &crate::spell::SpellEffect, level: u8, given: usize) -> Result<(), EngineError> {
+    if spell.target_count.is_none() {
+        return Ok(());
+    }
+    let cast = cast_effects(spell, level, None)?;
+    let count = crate::cast_card::TargetCount::of(&cast);
+    if !count.accepts(given) {
+        return Err(EngineError::Invalid(format!("{actor_id} casts {} at level {level}, which {count}; {given} given", spell.id)));
+    }
+    Ok(())
 }
 
 /// Whether the ability can be used right now: its usage allows it and any spell slot is left.
