@@ -187,6 +187,7 @@ mod tests {
             long_durations: true,
             round_durations: true,
             flat_save_bonuses: true,
+            repeat_saves: true,
             homebrew_spells: vec![spell.clone()],
         })
         .unwrap();
