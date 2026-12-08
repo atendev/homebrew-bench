@@ -3,9 +3,9 @@ id: 057
 title: Build repeat save timing
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [053]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,4 +21,8 @@ Build the end-of-turn repeat saves decided in [Repeat save timing](054-repeat-sa
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided. With `settings.end_of_turn_repeat_saves`, an Active bearer rolls its `until_save` repeat saves in `finish_turn`, after that turn's expiries and before the one `on_end` batch. With the flag off, the roll stays at the start of the turn. `bench start`, the live start spec and batch encounters set the flag. Engine 0.1.58; the regenerated baselines changed only `engine_version`, so no cell moved. `cargo test --workspace`: 723 pass.
+
+Decision report: [../assets/057-build-repeat-save-timing-report.md](../assets/057-build-repeat-save-timing-report.md).
+
+Timing: wall 51m, active 50m, user 0s, wait 1m, blocked 0s | implement 45m, audit 3m (1 round), record 2m | tools 128 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 147k | cost $2.79 sonnet-5-5 + $0.01 haiku-5-5
