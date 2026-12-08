@@ -117,7 +117,7 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
     let self_only = !resolved.effects.is_empty()
         && resolved.effects.iter().all(|e| matches!(e, Effect::TimedModifier(m) if m.bearer == ModifierBearer::Actor));
     let targets = if self_only {
-        if targets.len() > 1 || targets.iter().any(|t| t != caster) {
+        if !targets.is_empty() {
             return Err(refuse("it affects only its caster, so name no target".into()));
         }
         vec![caster.clone()]
@@ -345,7 +345,7 @@ mod tests {
         expected.sort();
         assert_eq!(bearers(&state), expected);
         assert!(refusal(&skin, &[&format!("{caster}:ward:{ally}")]).contains("only its caster"));
-        assert!(refusal(&skin, &[&format!("{caster}:ward:{caster},{caster}")]).contains("only its caster"));
+        assert!(refusal(&skin, &[&format!("{caster}:ward:{caster}")]).contains("only its caster"));
     }
 
     #[test]
