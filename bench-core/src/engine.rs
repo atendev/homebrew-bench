@@ -131,6 +131,9 @@ pub struct InitiativeOptions {
     pub individual: bool,
     #[serde(default)]
     pub surprised: Vec<String>,
+    /// Long spells cast once the order is rolled, so they are up at round 1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pre_casts: Vec<crate::pre_cast::Declaration>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -241,7 +244,12 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         StepRequest::Disengage { actor_id, extra } => disengage(state, &actor_id, extra)?,
         StepRequest::EndTurn { legendary } => end_turn_events(state, &legendary)?,
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,
-        StepRequest::RollInitiative(options) => roll_initiative(state, options)?,
+        StepRequest::RollInitiative(options) => {
+            let pre_casts = options.pre_casts.clone();
+            let mut events = roll_initiative(state, options)?;
+            events.extend(crate::pre_cast::at_start(state, &pre_casts)?);
+            events
+        }
     };
     Ok(events)
 }
@@ -3378,7 +3386,7 @@ fn incapacitates(condition: Condition) -> bool {
 }
 fn index_of(state: &EncounterState, id: &str) -> Result<usize, EngineError> { state.combatants.iter().position(|c| c.id == id).ok_or_else(|| EngineError::NotFound(format!("combatant {id} not found"))) }
 fn stat_block<'a>(state: &'a EncounterState, c: &Combatant) -> Result<&'a StatBlock, EngineError> { state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).map(|s| &s.stat_block).ok_or_else(|| EngineError::NotFound(format!("stat block {} not found", c.stat_block_id))) }
-fn event(kind: &str, message: String, actor_id: &str, target_id: &str) -> EngineEvent { EngineEvent { kind: kind.into(), message, actor_id: Some(actor_id.into()), target_id: Some(target_id.into()), roll: None, total: None, damage: None, player_dice: false } }
+pub(crate) fn event(kind: &str, message: String, actor_id: &str, target_id: &str) -> EngineEvent { EngineEvent { kind: kind.into(), message, actor_id: Some(actor_id.into()), target_id: Some(target_id.into()), roll: None, total: None, damage: None, player_dice: false } }
 fn response(state: &EncounterState, events: Vec<EngineEvent>) -> StepResponse { StepResponse { events, digest: serde_json::to_value(state).unwrap_or(serde_json::Value::Null), pending: state.pending.clone() } }
 
 fn resolve_nested_action(
@@ -3910,7 +3918,7 @@ mod tests {
             vec![test_stat_block("fighter", "Fighter", 20, 16), test_stat_block("goblin", "Goblin", 7, 15)],
             vec![fighter, goblin_a, goblin_b],
         );
-        let opts = InitiativeOptions { individual: false, surprised: vec![] };
+        let opts = InitiativeOptions { individual: false, surprised: vec![], pre_casts: vec![] };
         let events = roll_initiative(&mut state, opts).unwrap();
         assert_eq!(events.len(), 3);
         // Grouped initiative means goblin_a and goblin_b share a roll value

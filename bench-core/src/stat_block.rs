@@ -388,8 +388,8 @@ pub fn check_live_casts(block: &StatBlock, book: &crate::spell::SpellBook) -> Re
             let time = spell.casting_time.as_str();
             let Some(home) = spell.casting_time.section() else {
                 return Err(format!(
-                    "{}: {} in {section} casts homebrew spell {}, whose casting time is long; live mode can't cast a spell of a minute or more",
-                    block.id, entry.id, spell.id
+                    "{}: {} in {section} casts homebrew spell {}, whose casting time is long; a spell of a minute or more can't be cast in a fight, so remove the action and pass --pre-cast <caster>:{} to `bench start`",
+                    block.id, entry.id, spell.id, spell.id
                 ));
             };
             if section != home {
