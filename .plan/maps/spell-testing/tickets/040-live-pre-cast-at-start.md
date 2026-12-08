@@ -26,16 +26,19 @@ Build the live pre-cast decided in [Casts before an encounter](024-casts-before-
 
 ## Handoff
 
-Branch `t3/live-pre-cast-start-auto-mode`, code in 8970a9d. Audit rounds used: 0 (no council yet, no open problems).
+Branch `t3/live-pre-cast-start-auto-mode-1`, code in f27e7cc (base 2e2b262). Audit rounds used: 1.
 
-**Done.** `bench start --pre-cast caster:spell[@slot][:t1,t2]`, repeatable. Logic in `bench-core/src/pre_cast.rs` (`Declaration`, `at_start`, `declared`), run inside the `RollInitiative` step so `--pc-dice ask` prompts and replay work. All 11 `pre_cast` lib tests pass; `bench` builds.
+**Done.** Build, ADR 0022/0024, CONTEXT, CHANGELOG, engine 0.1.58. Full `cargo test` passes (646 lib). Curve and spell table regenerate identical apart from the version. CLI tried, incl. ask dice, replay, undo, enemy-target refusal. Added (8): a PC with no spell slots can't pre-cast a leveled spell.
+
+**Round 1.** gpt APPROVE 9, no problems. gemini: no reply in 25+ min, cancelled. claude (haiku) DISAPPROVE 7:
+- C1 blocking, "no evidence effects are up at round 1". Rebut: test `a_declared_pre_cast_is_up_at_round_one_on_the_named_allies_and_replays` (`pre_cast.rs:303-315`) asserts bearers, concentration, round 1, slot, replay.
+- C2 minor, "batch parity asserted". Rebut: live and batch share `carried`, `engine::pre_cast_spell` and `open_first_turn` (`pre_cast.rs:91`, `batch.rs:837-846`).
+- C3 minor, "monster without slots casts free". Decline: `spend_slot` charges no slotless monster in a fight either.
 
 **Decisions (for the report).** (1) Monster declaration = the same flag as PCs, no stat block field: time to prepare is an encounter fact, and batch and stat block fingerprints stay put. (2) PC targets are named by the user, as for `bench action`; no policy ranking. Self-only entries take none. Targets must be on the caster's side, no repeats, within the cap. (3) Only `long` spells. (4) `@slot` above a homebrew level needs `scaling` or `upcast_clause`. (5) A second concentration pre-cast by one caster is refused. (6) Nothing-lasting pre-cast warns, not refused. (7) A stat block action casting a homebrew `long` spell is still refused; message points to `--pre-cast`.
 
 **Left, in order.**
-1. Full `nice -n 19 cargo test`.
-2. Amend ADR 0022 (lines 19 and 25), note live in ADR 0024, `CONTEXT.md` Pre-cast term, CHANGELOG, bump engine 0.1.57 to 0.1.58 (see how baselines carry `engine_version`). Skill docs belong to ticket 041.
-3. Try the CLI once.
-4. Council audit (rounds 1 to 5), report at `../assets/040-live-pre-cast-at-start-report.md`, resolution, timing close, commit, push, DONE.
+1. Council round 2 (new council): claude re-checks with the rebuttals; gemini sees the full diff `git diff 2e2b262 f27e7cc` (exclude data, Cargo.lock, .plan).
+2. Report at `../assets/040-live-pre-cast-at-start-report.md`, resolution, timing close, commit, push, DONE. Note in the report: no-cap non-area entries take any number of named allies live, one in batch. Skill docs are ticket 041.
 
-**Read first.** `pre_cast.rs` lines 1-170; `git show --stat 8970a9d`.
+**Read first.** `pre_cast.rs` lines 83-140; ADR 0022 "Cast before an encounter".
