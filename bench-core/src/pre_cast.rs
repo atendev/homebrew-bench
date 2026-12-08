@@ -1,9 +1,12 @@
 //! A long spell cast just before initiative, so its lasting effects start at round 1 (ADR 0024).
 
+use serde::{Deserialize, Serialize};
+
+use crate::cast_card::TargetCount;
 use crate::effect::{Duration, Effect, ModifierBearer, ModifierChange, ModifierTarget, TimedModifier};
 use crate::encounter::EncounterState;
-use crate::engine::{self, EngineError, EngineEvent};
-use crate::spell::SpellEffect;
+use crate::engine::{self, EngineError, EngineEvent, ResolvedCast};
+use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::Condition;
 use crate::tactics::{self, PolicyConstants};
 
@@ -36,6 +39,111 @@ pub fn cast(
     slot_level: Option<u8>,
     constants: &PolicyConstants,
 ) -> Result<Vec<EngineEvent>, EngineError> {
+    let (spell, level, resolved) = ready(state, caster_id, spell_id, slot_level)?;
+    let targets = targets(state, constants, caster_id, &resolved.effects, resolved.target_cap);
+    engine::pre_cast_spell(state, caster_id, &spell, level, resolved.effects, &targets)
+}
+
+/// One `bench start --pre-cast` declaration, written `<caster>:<spell>[@<slot>][:<target>,...]`.
+/// Either side declares one this way (ADR 0022).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct Declaration {
+    /// Combatant id of the caster.
+    pub caster: String,
+    pub spell_id: String,
+    /// `None` casts at the spell's own level.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot_level: Option<u8>,
+    /// Combatant ids on the caster's side; empty only for a spell that affects its caster alone.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub targets: Vec<String>,
+}
+
+impl std::str::FromStr for Declaration {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, String> {
+        let usage = || format!("`{s}` is not a pre-cast: write <caster>:<spell>[@<slot>][:<target>,<target>]");
+        let mut parts = s.split(':');
+        let (Some(caster), Some(spell), targets, None) = (parts.next(), parts.next(), parts.next(), parts.next()) else {
+            return Err(usage());
+        };
+        let (spell_id, slot_level) = match spell.split_once('@') {
+            Some((id, slot)) => (id, Some(slot.parse::<u8>().map_err(|_| usage())?)),
+            None => (spell, None),
+        };
+        let targets: Vec<String> = targets.map(|t| t.split(',').map(str::to_string).collect()).unwrap_or_default();
+        if caster.is_empty() || spell_id.is_empty() || targets.iter().any(String::is_empty) {
+            return Err(usage());
+        }
+        Ok(Self { caster: caster.into(), spell_id: spell_id.into(), slot_level, targets })
+    }
+}
+
+/// Casts each declaration in order once initiative is rolled, then gives the first in the order the
+/// turn start a pre-cast needs. Does nothing with no declarations.
+pub(crate) fn at_start(state: &mut EncounterState, declarations: &[Declaration]) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = Vec::new();
+    for d in declarations {
+        events.extend(declared(state, d)?);
+    }
+    if !declarations.is_empty() {
+        events.extend(engine::open_first_turn(state)?);
+    }
+    Ok(events)
+}
+
+fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEvent>, EngineError> {
+    let Declaration { caster, spell_id, slot_level, targets } = d;
+    let refuse = |why: String| EngineError::Invalid(format!("--pre-cast {caster}:{spell_id}: {why}"));
+    let (spell, level, resolved) = ready(state, caster, spell_id, *slot_level)?;
+    if spell.casting_time != CastingTime::Long {
+        return Err(refuse(format!("only a long spell is pre-cast, and its casting time is {}; cast it in the fight", spell.casting_time.as_str())));
+    }
+    if spell.is_homebrew() && level > spell.level && spell.scaling.is_empty() && spell.upcast_clause.is_none() {
+        return Err(refuse(format!("the entry has no upcast rule, so a level {level} slot does nothing more than a level {} slot", spell.level)));
+    }
+    let find = |id: &str| state.combatants.iter().find(|c| c.id == id);
+    let own = find(caster).ok_or_else(|| refuse("no such caster".into()))?;
+    let slotless = state.stat_blocks.iter().any(|s| s.id == own.stat_block_id && s.stat_block.class.is_some() && s.stat_block.spell_slots.is_none());
+    if level > 0 && slotless {
+        return Err(refuse(format!("{caster} has no spell slots to cast it with")));
+    }
+    if spell.concentration {
+        if let Some(held) = &own.concentration {
+            return Err(refuse(format!("{caster} already concentrates on {held}")));
+        }
+    }
+    let self_only = !resolved.effects.is_empty()
+        && resolved.effects.iter().all(|e| matches!(e, Effect::TimedModifier(m) if m.bearer == ModifierBearer::Actor));
+    let targets = if self_only {
+        if !targets.is_empty() {
+            return Err(refuse("it affects only its caster, so name no target".into()));
+        }
+        vec![caster.clone()]
+    } else {
+        let count = TargetCount::of(&resolved);
+        let count = TargetCount { min: u32::from(!resolved.effects.is_empty()), max: count.max.filter(|&max| max > 0) };
+        if !count.accepts(targets.len()) {
+            return Err(refuse(format!("at level {level} it {count} on {caster}'s side; {} given", targets.len())));
+        }
+        for (i, id) in targets.iter().enumerate() {
+            if !find(id).is_some_and(|c| c.side_id == own.side_id) {
+                return Err(refuse(format!("{id} is not on {caster}'s side")));
+            }
+            if targets[..i].contains(id) {
+                return Err(refuse(format!("{id} is named twice")));
+            }
+        }
+        if targets.is_empty() { vec![caster.clone()] } else { targets.clone() }
+    };
+    let mut events = vec![engine::event("pre_cast", format!("{caster} pre-casts {spell_id} before initiative"), caster, caster)];
+    events.extend(engine::pre_cast_spell(state, caster, &spell, level, resolved.effects, &targets)?);
+    Ok(events)
+}
+
+/// The spell, the slot level and the cast at it, with only the effects a pre-cast carries.
+fn ready(state: &EncounterState, caster_id: &str, spell_id: &str, slot_level: Option<u8>) -> Result<(SpellEffect, u8, ResolvedCast), EngineError> {
     let spell = state
         .spell_book()
         .map_err(|e| EngineError::Invalid(e.into()))?
@@ -49,10 +157,9 @@ pub fn cast(
         .find(|c| c.id == caster_id)
         .and_then(|c| state.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
         .ok_or_else(|| EngineError::NotFound(format!("combatant {caster_id} not found")))?;
-    let resolved = engine::cast_effects(&spell, level, Some(&block.stat_block))?;
-    let effects = carried(resolved.effects);
-    let targets = targets(state, constants, caster_id, &effects, resolved.target_cap);
-    engine::pre_cast_spell(state, caster_id, &spell, level, effects, &targets)
+    let mut resolved = engine::cast_effects(&spell, level, Some(&block.stat_block))?;
+    resolved.effects = carried(std::mem::take(&mut resolved.effects));
+    Ok((spell, level, resolved))
 }
 
 fn targets(state: &EncounterState, constants: &PolicyConstants, caster_id: &str, effects: &[Effect], cap: Option<u32>) -> Vec<String> {
@@ -161,7 +268,151 @@ mod tests {
         assert!(lasts(&upcast, 3));
     }
 
-    fn start(spell: &SpellEffect, seed: u64) -> (EncounterState, String, Vec<String>) {
+    fn declare(spell: &SpellEffect, pc_dice: PcDice, pre_casts: &[&str]) -> Result<(EncounterState, live::Outcome), live::LiveError> {
+        let mut spec = spec(spell, 7);
+        spec.pc_dice = pc_dice;
+        spec.pre_casts = pre_casts.iter().map(|d| d.parse().unwrap()).collect();
+        live::start(spec)
+    }
+
+    fn names(spell: &SpellEffect) -> (String, String, String) {
+        let (_, caster, side) = start(spell, 7);
+        let ally = side.iter().find(|id| **id != caster).unwrap().clone();
+        let ogre = "ogre".to_string();
+        (caster, ally, ogre)
+    }
+
+    fn refusal(spell: &SpellEffect, pre_casts: &[&str]) -> String {
+        match declare(spell, PcDice::Engine, pre_casts) {
+            Err(e) => e.to_string(),
+            Ok(_) => panic!("{pre_casts:?} was accepted"),
+        }
+    }
+
+    #[test]
+    fn a_declaration_is_parsed_or_refused() {
+        let full: Declaration = "cleric:ward@3:a,b".parse().unwrap();
+        assert_eq!(full, Declaration { caster: "cleric".into(), spell_id: "ward".into(), slot_level: Some(3), targets: vec!["a".into(), "b".into()] });
+        assert_eq!("mage:ward".parse::<Declaration>().unwrap(), Declaration { caster: "mage".into(), spell_id: "ward".into(), slot_level: None, targets: vec![] });
+        for bad in ["cleric", "cleric:", ":ward", "cleric:ward@x", "cleric:ward:", "cleric:ward:a,", "cleric:ward:a:b"] {
+            assert!(bad.parse::<Declaration>().unwrap_err().contains("<caster>:<spell>"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_declared_pre_cast_is_up_at_round_one_on_the_named_allies_and_replays() {
+        let ward = entry(json!({"concentration": true, "target_count": 2, "effects": [ac(2, json!({"hours": 8}), "target")], "agent_clauses": ["The party cannot be surprised."]}));
+        let (caster, ally, _) = names(&ward);
+        let (state, outcome) = declare(&ward, PcDice::Engine, &[&format!("{caster}:ward:{ally},{caster}")]).unwrap();
+        let mut expected = vec![ally.clone(), caster.clone()];
+        expected.sort();
+        assert_eq!(bearers(&state), expected);
+        let c = state.combatants.iter().find(|c| c.id == caster).unwrap();
+        assert_eq!((c.concentration.as_deref(), state.round), (Some("ward"), 1));
+        let slots = |s: &EncounterState| s.combatants.iter().find(|c| c.id == caster).unwrap().resources.clone();
+        assert_ne!(slots(&state), slots(&start(&ward, 7).0), "a slot is spent");
+        let log = serde_json::to_string(&state.log).unwrap();
+        assert!(log.contains("pre-casts ward before initiative") && log.contains("The party cannot be surprised."), "{log}");
+        assert!(outcome.warnings.is_empty(), "{:?}", outcome.warnings);
+        assert!(live::replay(&state).matches);
+    }
+
+    #[test]
+    fn a_declaration_the_fight_cannot_honour_is_refused() {
+        let ward = entry(json!({"concentration": true, "target_count": 1, "effects": [ac(2, json!({"hours": 8}), "target")]}));
+        let (caster, ally, ogre) = names(&ward);
+        let on = |tail: &str| format!("{caster}:ward{tail}");
+        assert!(refusal(&ward, &["nobody:ward"]).contains("nobody"));
+        assert!(refusal(&ward, &[&format!("{caster}:no-such-spell")]).contains("no-such-spell not found"));
+        assert!(refusal(&ward, &[&on("")]).contains("takes 1 target id"));
+        assert!(refusal(&ward, &[&on(&format!(":{ally},{caster}"))]).contains("takes 1 target id"));
+        assert!(refusal(&ward, &[&on(&format!(":{ogre}"))]).contains("is not on"));
+        assert!(refusal(&ward, &[&on(&format!("@3:{ally}"))]).contains("no upcast rule"));
+        assert!(refusal(&ward, &[&on(&format!("@1:{ally}"))]).contains("level"));
+        assert!(refusal(&ward, &[&on(&format!(":{ally}")), &on(&format!(":{caster}"))]).contains("already concentrates on ward"));
+        let open = entry(json!({"effects": [ac(2, json!({"hours": 8}), "target")]}));
+        assert!(refusal(&open, &[&on(&format!(":{ally},{ally}"))]).contains("named twice"));
+        let quick = entry(json!({"casting_time": "action", "effects": [ac(2, json!({"hours": 8}), "target")]}));
+        assert!(refusal(&quick, &[&on(&format!(":{ally}"))]).contains("only a long spell"));
+    }
+
+    #[test]
+    fn a_self_entry_needs_no_target_and_a_monster_declares_the_same_way() {
+        let skin = entry(json!({"effects": [ac(2, json!({"hours": 8}), "self")]}));
+        let (caster, ally, _) = names(&skin);
+        let (state, _) = declare(&skin, PcDice::Engine, &[&format!("{caster}:ward"), "ogre:ward"]).unwrap();
+        let mut expected = vec![caster.clone(), "ogre".to_string()];
+        expected.sort();
+        assert_eq!(bearers(&state), expected);
+        assert!(refusal(&skin, &[&format!("{caster}:ward:{ally}")]).contains("only its caster"));
+        assert!(refusal(&skin, &[&format!("{caster}:ward:{caster}")]).contains("only its caster"));
+    }
+
+    #[test]
+    fn an_entry_that_carries_no_effect_needs_no_target() {
+        let omen = entry(json!({"target_count": 1, "effects": [], "agent_clauses": ["The party cannot be surprised."]}));
+        let (caster, ally, ogre) = names(&omen);
+        for tail in ["", &format!(":{ally}")] {
+            let (state, _) = declare(&omen, PcDice::Engine, &[&format!("{caster}:ward{tail}")]).unwrap();
+            assert!(serde_json::to_string(&state.log).unwrap().contains("The party cannot be surprised."), "{tail}");
+            assert!(live::replay(&state).matches);
+        }
+        assert!(refusal(&omen, &[&format!("{caster}:ward:{ally},{caster}")]).contains("1 target id"));
+        assert!(refusal(&omen, &[&format!("{caster}:ward:{ogre}")]).contains("is not on"));
+    }
+
+    #[test]
+    fn a_pre_cast_that_leaves_nothing_warns() {
+        let heal = entry(json!({"effects": [{"heal": {"modifier": 10}}]}));
+        let (caster, ally, _) = names(&heal);
+        let (_, outcome) = declare(&heal, PcDice::Engine, &[&format!("{caster}:ward:{ally}")]).unwrap();
+        assert!(outcome.warnings.iter().any(|w| w.contains("nothing it does lasts")), "{:?}", outcome.warnings);
+    }
+
+    #[test]
+    fn pc_dice_ask_prompts_for_the_pre_casts_dice() {
+        let vigor = entry(json!({"effects": [{"temp_hp": {"dice": "3d4"}}]}));
+        let (caster, ally, _) = names(&vigor);
+        let cast = format!("{caster}:ward:{ally}");
+        let (mut state, _) = declare(&vigor, PcDice::Ask, &[&cast]).unwrap();
+        let mut asked = Vec::new();
+        for _ in 0..12 {
+            let Some(pending) = state.pending.clone() else { break };
+            let values = vec![1; pending.remaining as usize];
+            asked.push(pending.message);
+            live::execute(&mut state, live::Command::Respond { values, decline: false, take: None }).unwrap();
+        }
+        assert!(asked.iter().any(|p| p.contains("d4")), "{asked:?}");
+        assert_eq!(state.combatants.iter().find(|c| c.id == ally).unwrap().temp_hp, 3, "the entered faces are used");
+        assert!(live::replay(&state).matches);
+    }
+
+    #[test]
+    fn pc_dice_ask_still_refuses_a_bad_pre_cast_at_start() {
+        let vigor = entry(json!({"effects": [{"temp_hp": {"dice": "3d4"}}]}));
+        let (caster, ally, _) = names(&vigor);
+        let good = format!("{caster}:ward:{ally}");
+        for (bad, why) in [(format!("{caster}:ward:ogre"), "not on"), (format!("{caster}:nope"), "not found")] {
+            let Err(error) = declare(&vigor, PcDice::Ask, &[&good, &bad]) else { panic!("{bad} was accepted") };
+            assert!(error.to_string().contains(why), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_party_member_with_no_spell_slots_pre_casts_no_leveled_spell() {
+        let spell = entry(json!({"effects": [ac(2, json!({"hours": 8}), "self")]}));
+        let (state, _, side) = start(&spell, 7);
+        let slotless = side
+            .iter()
+            .find(|id| {
+                let c = state.combatants.iter().find(|c| &c.id == *id).unwrap();
+                state.stat_blocks.iter().any(|s| s.id == c.stat_block_id && s.stat_block.spell_slots.is_none())
+            })
+            .expect("the standard party has a member with no spell slots");
+        assert!(refusal(&spell, &[&format!("{slotless}:ward")]).contains("no spell slots"));
+    }
+
+    fn spec(spell: &SpellEffect, seed: u64) -> StartSpec {
         let party = crate::batch::standard_party().unwrap();
         let entrants = party[&5]
             .iter()
@@ -172,7 +423,7 @@ mod tests {
                 band: RangeBand::Near,
             }])
             .collect();
-        let (state, _) = live::start(StartSpec {
+        StartSpec {
             id: "pre-cast".into(),
             origin_directory: String::new(),
             entrants,
@@ -188,9 +439,15 @@ mod tests {
             round_durations: true,
             flat_save_bonuses: true,
             repeat_saves: true,
+            end_of_turn_repeat_saves: true,
             homebrew_spells: vec![spell.clone()],
-        })
-        .unwrap();
+            pre_casts: vec![],
+        }
+    }
+
+    fn start(spell: &SpellEffect, seed: u64) -> (EncounterState, String, Vec<String>) {
+        let party = crate::batch::standard_party().unwrap();
+        let (state, _) = live::start(spec(spell, seed)).unwrap();
         let caster_block = party[&5].iter().find(|b| crate::spell_panel::is_caster(b)).unwrap().id.clone();
         let caster = state.combatants.iter().find(|c| c.stat_block_id == caster_block).unwrap().id.clone();
         let mut side: Vec<String> = state.combatants.iter().filter(|c| c.side_id == PARTY_SIDE).map(|c| c.id.clone()).collect();

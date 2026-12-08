@@ -75,6 +75,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md): `until_save` gains a `concentration` flag, so an instance ends on a successful repeat save or when its source's concentration ends; no new settings flag
 - [Build repeat saves](tickets/053-build-repeat-saves.md): with `settings.repeat_saves`, repeat saves use the landing save's DC or a written one, `until_save` modifiers roll, and shared instances roll once; a bare `until_save` outside a save's `on_failure` no longer loads (engine 0.1.56)
 - [Batch pre-cast for long spells](tickets/039-batch-pre-cast-for-long-spells.md): batch pre-casts a tested `long` spell (ADR 0024); roll modifiers and every condition but `invisible` do not carry, a harmful target modifier carries only beside a buff, and only the seven SRD `long` reasons moved in the spell baseline (engine 0.1.57)
+- [Skill: intake flags field](tickets/046-skill-intake-flags-field.md): the skill writes spell flags to `intake_flags`, moves old `notes` flags there on rewrite, and reads them from the report
+- [Build repeat save timing](tickets/057-build-repeat-save-timing.md): with `settings.end_of_turn_repeat_saves`, an Active bearer rolls `until_save` repeat saves at the end of its own turn, after expiries and before the `on_end` batch; no baseline cell moved (engine 0.1.58)
+- [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md): `bench start --pre-cast` casts a `long` spell for either side after initiative; monsters use the same flag, the user names allied targets, a self-only entry takes none and an effectless one needs none (ADR 0022, engine 0.1.59)
 
 ## Not yet specified
 
@@ -92,16 +95,14 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md)
 - [Counters value buffs](tickets/036-counters-value-buffs.md)
-- [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md)
+- [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md)
 - [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
-- [Skill: intake flags field](tickets/046-skill-intake-flags-field.md)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 - [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md) (grilling)
 - [Build batch target fill](tickets/050-build-batch-target-fill.md)
 - [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md) (grilling)
 - [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md) (grilling)
-- [Build repeat save timing](tickets/057-build-repeat-save-timing.md)
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md)
 - [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md) (grilling)
 - [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md) (grilling)
@@ -133,19 +134,19 @@ Blocking in brackets.
 - [Counters value buffs](tickets/036-counters-value-buffs.md) (blocked by Countered casts in the lift diagnostic)
 - [Build flat save bonuses](tickets/037-build-flat-save-bonuses.md) (closed)
 - [Batch pre-cast for long spells](tickets/039-batch-pre-cast-for-long-spells.md) (closed)
-- [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md) (blocked by Batch pre-cast for long spells)
+- [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md) (closed)
 - [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md) (blocked by Batch pre-cast for long spells and Live pre-cast at start)
 - [Refuse declared homebrew upcasts](tickets/042-refuse-declared-homebrew-upcasts.md) (closed)
 - [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
 - [Intake flags field on spell entries](tickets/044-intake-flags-field-on-spell-entries.md) (closed)
 - [Intake flags in batch reports and log headers](tickets/045-intake-flags-in-batch-reports-and-log-headers.md) (closed)
-- [Skill: intake flags field](tickets/046-skill-intake-flags-field.md) (blocked by Intake flags field on spell entries and Intake flags in batch reports and log headers)
+- [Skill: intake flags field](tickets/046-skill-intake-flags-field.md) (closed)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 - [Build batch target fill](tickets/050-build-batch-target-fill.md)
 - [Build repeat saves](tickets/053-build-repeat-saves.md) (closed)
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md) (blocked by Build repeat saves)
-- [Build repeat save timing](tickets/057-build-repeat-save-timing.md) (blocked by Build repeat saves)
+- [Build repeat save timing](tickets/057-build-repeat-save-timing.md) (closed)
 
 ### Grilling tickets
 

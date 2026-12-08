@@ -24,7 +24,7 @@ Write the file to `./.bench/spells/<id>.json` unless the user names another path
 - `casting_time` is `action`, `bonus_action`, `reaction`, or `long` for 1 minute or more.
 - Leave the caster's numbers to the engine: set every saving throw's `dc` and every attack's `modifier` to 0, and the engine adds the caster's save DC and attack bonus from its stat block's `spellcasting` block. A fixed number in the text, such as "DC 15" or "+7 to hit", stays out of the entry. Flag it. If the user keeps it at review, add it as an agent clause, never as an engine value.
 - Write durations by what the text says. "1 round" and "until the start of your next turn" are `rounds: 1`, which ends when the caster starts its next turn. "Until the end of its next turn", said of the target, is `until_end_of_next_turn`. "Until the end of your next turn" on another creature has no unit: write `rounds: 1`, which runs one turn short, and flag it as inferred.
-- A condition or modifier that a repeat save ends takes `{"until_save": {"ability": "wis"}}`, with the spell's id as `source_ability` on every effect one save should end together. Put it directly in the saving throw's `on_failure` list and it takes the caster's save DC. Anywhere else the entry loads only with a written `dc`. The engine rolls it at the start of the target's turn, so for "at the end of each of its turns" flag the timing as inferred.
+- A condition or modifier that a repeat save ends takes `{"until_save": {"ability": "wis"}}`, with the spell's id as `source_ability` on every effect one save should end together. Put it directly in the saving throw's `on_failure` list and it takes the caster's save DC. Anywhere else the entry loads only with a written `dc`. The engine rolls it at the end of each of the target's turns. A text with another timing ("at the start of each of its turns", "each time it takes damage", "at the end of its next turn") keeps that repeat save as an agent clause, not `until_save`.
 - When the text names how many creatures the spell takes ("a creature", "up to three creatures"), write that number as the entry's `target_count`. The engine then refuses a cast with more ids, or none. Leave it out of an entry with an area effect, whose own `target_count` governs, and never set it below an attack's `target_count`.
 - Write a bonus with a die and a number ("+1d4+1 to saves") as two modifiers on the same target, one `add_dice: "1d4"` and one `add: 1`; both apply. A permanent bonus to all saves that should reach death saves but is written into a stat block's `saving_throws` totals does not reach them, so flag it.
 - Each sentence the effects cannot express goes in `agent_clauses`, verbatim. Never drop one.
@@ -60,9 +60,19 @@ Write an intake flag, a `path` into the entry and a `note`, for each of these. N
 - A `bonus_action` or `reaction` cast time, since the batch tactics policy may not cast the spell as written.
 - A fixed DC or attack bonus left out of the entry.
 
-A spell entry has no `intake_flags` field, and `bench` refuses an unknown key. Write the flags into `notes`, a single string, one `<path>: <note>` per line, such as `effects.0.saving_throw.ability: inferred Dexterity; the text says "dodge the flames"`.
+Write the flags into the entry's `intake_flags`, a list with one object per flag. Leave flags out of `notes`.
 
-Done when every inferred value and every item above has a flag in `notes`.
+```json
+"intake_flags": [
+  { "path": "effects.0.saving_throw.ability", "note": "inferred Dexterity; the text says \"dodge the flames\"" }
+]
+```
+
+Neither `path` nor `note` may be blank. Leave the key out when there are no flags. `path` may name a field the entry leaves out, such as `scaling` on a cantrip with no damage growth.
+
+An older entry may hold flags in `notes`, one `<path>: <note>` per line. Whenever you rewrite such a file at intake or review, move each of those lines into `intake_flags` and delete it from `notes`, so each flag lives in one place. Drop `notes` once it is empty. The move changes the entry's fingerprint.
+
+Done when every inferred value and every item above has a flag in `intake_flags`, and `notes` holds none.
 
 ## 4. Validate and review
 
@@ -72,7 +82,7 @@ Then show the user a review table:
 
 - Every field with its value and whether you read it or inferred it.
 - Every agent clause and the upcast clause, verbatim.
-- Every intake flag.
+- Every intake flag. The card prints each as a `Flag: <path>: <note>` line.
 - The card's target line, which says how many target ids `bench action` takes.
 
 Ask the user to confirm an inferred level by name. The user confirms, corrects in chat, or edits the file. After each change, run `bench spell` again and show the table again.

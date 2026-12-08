@@ -77,7 +77,7 @@ A `rounds: N` modifier or condition. With `settings.round_durations` on, it ends
 _Avoid_: Round count, duration tick
 
 **Repeat save**:
-The save a creature rolls at the start of its turn to end a condition or modifier that lasts until a save. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier.
+The save a creature rolls to end a condition or modifier that lasts until a save. With `settings.end_of_turn_repeat_saves` on, it rolls at the end of the creature's own turn, after what expires there; saves from before that setting roll it at the start of the turn. A creature that is down at that moment rolls nothing. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier.
 _Avoid_: Recurring save, escape roll
 
 **Bearer**:
@@ -121,7 +121,7 @@ The rounds the batch tactics policy values a buff over: at most two, no more tha
 _Avoid_: Buff duration (the spell's own duration is longer)
 
 **Pre-cast**:
-A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). The buff horizon ranks its targets and never cuts its lift short.
+A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
 _Avoid_: Pre-buff, prep cast
 
 **Batch tactics policy**:

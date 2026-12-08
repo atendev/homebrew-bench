@@ -278,6 +278,13 @@ pub struct EncounterSettings {
     /// saves, so their histories refold as recorded.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub repeat_saves: bool,
+    /// An `until_save` instance rolls its repeat save at the end of the bearer's own turn
+    /// instead of at its start (ADR 0005). It picks only the timing; `repeat_saves` picks
+    /// how the save rolls. `bench start` and batch encounters set it; encounters saved
+    /// before it existed leave it off and keep the start-of-turn roll, so their histories
+    /// refold as recorded.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub end_of_turn_repeat_saves: bool,
 }
 
 /// Record of an encounter ended early through `bench end`.
