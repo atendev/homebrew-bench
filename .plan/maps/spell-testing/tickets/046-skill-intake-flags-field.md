@@ -3,9 +3,9 @@ id: 046
 title: Skill: intake flags field
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [044, 045]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,27 +21,8 @@ Update the skill docs for the `intake_flags` field, as decided in [Intake flags 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+The skill docs now write spell intake flags to `intake_flags` instead of `notes`, leaving the key out when there are none. A rewrite at intake or review moves flags out of an old file's `notes`, so a flag lives in one place, and `spell-batch.md` reads them from the report. It also sends an entry with flags still in `notes` back through intake steps 3 and 4, since its report would otherwise list none.
 
-## Handoff
+Decision report: [../assets/046-skill-intake-flags-field-report.md](../assets/046-skill-intake-flags-field-report.md).
 
-Branch `t3/spell-testing-intake-flags-auto`, the `wip:` commit holding this section. Not pushed.
-
-**Done.** Both docs edited and council APPROVE at round 3 (last round used: 3), auto mode full: claude 9 (round 2), gemini 10, gpt 9. No open problems.
-
-**Left, in order.**
-1. Write `assets/046-skill-intake-flags-field-report.md` (skip unslop).
-2. Fill `## Resolution`, run the Timing close, delete this section.
-3. Commit, push without force, return DONE. No PR, no CI, leave `map.md` alone.
-
-**Report facts.**
-- Declined (1): gpt minor, doc doesn't say blankness is trimmed; "blank" covers it and `bench spell` refuses it.
-- Fixed: claude blocking plus gemini and gpt minor, say to leave the key out with no flags.
-- Rebutted, dropped by claude in round 2: homebrew-only unstated (intake writes only homebrew entries); `data.homebrew_spells[].intake_flags` unverified (command output showed it).
-- Implementer choices: `spell-batch.md` sends an entry with flags still in `notes` back through intake steps 3 and 4, else its report lists none. `code-review`'s Spec and Standards axes went into the council brief, not a second set of reviewers. `domain-modeling`: `CONTEXT.md` and ADR 0021 already fit.
-- Evidence: release build, `bench spell` and `bench batch --test-spell` printed the `Flag:` line; `lift.json` held the object.
-- Optional: `CHANGELOG.md` line 16 records an earlier skill-doc change; this ticket added none.
-
-**Surfaced tickets:** none.
-
-**Read first:** this section, then `git diff master -- .agents`.
+Timing: wall 7m, active 6m, user 0s, wait 56s, blocked 0s | grill 55s, implement 1m, audit 1m (3 rounds), fix 1m | tools 68 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $1.84 sonnet-5-5 + $0.01 haiku-5-5
