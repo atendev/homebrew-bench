@@ -2,7 +2,7 @@
 
 Spell batch testing measures a homebrew spell's **spell lift** and places it among the SRD spells of its level. Lift is the change in the party's win rate and casualty rate when the caster role's spells of one level are replaced by the tested spell, against a **control party** that has none of that level. The fights are against the **spell panel**, a fixed set of monsters for each party level, and the SRD spells' lifts on it are the committed **spell baseline**.
 
-Start from a spell entry the user has confirmed through [spell-intake.md](spell-intake.md). A spell intake refused has no entry and no batch run. Work the three steps in order. Each ends on a check; finish it before you move on.
+Start from a spell entry the user has confirmed through [spell-intake.md](spell-intake.md). A spell intake refused has no entry and no batch run. The report lists only the flags in `intake_flags`, so an entry with flags still in `notes` goes back through spell intake steps 3 and 4 first. Work the three steps in order. Each ends on a check; finish it before you move on.
 
 ## 1. Resolve clauses
 
@@ -59,7 +59,7 @@ Done when the run returns `ok`.
 
 `data.text` is the report as `report.txt` holds it; `data.rows` holds the same numbers, with lifts as fractions where the text shows percentage points. Quote the numbers from there, then point to `text_path` and `report_path`.
 
-1. Lead with what the numbers leave out or cast doubt on: every entry in `warnings`, every clause resolution in `findings`, every row note, the intake flags in the entry's `notes`, and the active house rules from step 2.
+1. Lead with what the numbers leave out or cast doubt on: every entry in `warnings`, every clause resolution in `findings`, every row note, every intake flag the report lists (the `Flag:` lines under "Homebrew entries", also in `data.homebrew_spells[].intake_flags`), and the active house rules from step 2.
 2. Give `scope` as written: batch measures the spell as a party tool only.
 3. Report every row, each on its own. A measured row has:
    - Win lift with its interval, and the single-monster and group columns, which show what an area or multi-target spell gains from several enemies.
@@ -76,7 +76,7 @@ Done when the run returns `ok`.
 - **Level with.** The two 95% intervals overlap. Report the pair as level with each other, whichever mean is higher.
 - **Outside the range.** "Reads like level N" appears only on a headline or cantrip row where every measured SRD spell of the level reads on the same side of the tested spell. It is a rough guide: quote the report's line, with the party level and panel it compares against. The report may instead say that no higher or lower level holds the spell, or that the mean is past the range while the intervals still overlap.
 - **Thin data.** Fewer than three measured SRD spells in the row, so there is no percentile and no range. Say so and give the neighbours it does list. The `Thin data` warning about fight counts is a different thing: the run used fewer than 100 fights per panel member.
-- **Never cast.** The batch tactics policy cast the spell in no fight of the row, so the row has no lift. It is not a lift of zero, and the numbers do not say why. Offer to replay a fight to see what the caster did instead: `bench batch --test-spell <id> --spell <file> --assumptions <file> --row <party level> --member <fixture id>:single --fight 0`, with a fixture id and shape (`single` or `group`) from the row's `members`. Check the entry's intake flags for a `bonus_action` or `reaction` cast time.
+- **Never cast.** The batch tactics policy cast the spell in no fight of the row, so the row has no lift. It is not a lift of zero, and the numbers do not say why. Offer to replay a fight to see what the caster did instead: `bench batch --test-spell <id> --spell <file> --assumptions <file> --row <party level> --member <fixture id>:single --fight 0`, with a fixture id and shape (`single` or `group`) from the row's `members`. Check the report's intake flags for a `bonus_action` or `reaction` cast time.
 - **Not measured.** Batch could not run the row. Give the reason as written, such as a casting time of a minute or more. It is not a lift of zero.
 - **Stale spell baseline.** The run's inputs differ from the ones the SRD rows were measured with. The placement is still shown; give the warning's reasons and say it may not hold. A `Stale spell panel` warning says the same of the lift itself.
 

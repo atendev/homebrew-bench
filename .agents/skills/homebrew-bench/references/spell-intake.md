@@ -60,9 +60,19 @@ Write an intake flag, a `path` into the entry and a `note`, for each of these. N
 - A `bonus_action` or `reaction` cast time, since the batch tactics policy may not cast the spell as written.
 - A fixed DC or attack bonus left out of the entry.
 
-A spell entry has no `intake_flags` field, and `bench` refuses an unknown key. Write the flags into `notes`, a single string, one `<path>: <note>` per line, such as `effects.0.saving_throw.ability: inferred Dexterity; the text says "dodge the flames"`.
+Write the flags into the entry's `intake_flags`, a list with one object per flag. Leave flags out of `notes`.
 
-Done when every inferred value and every item above has a flag in `notes`.
+```json
+"intake_flags": [
+  { "path": "effects.0.saving_throw.ability", "note": "inferred Dexterity; the text says \"dodge the flames\"" }
+]
+```
+
+Neither `path` nor `note` may be blank. Leave the key out when there are no flags. `path` may name a field the entry leaves out, such as `scaling` on a cantrip with no damage growth.
+
+An older entry may hold flags in `notes`, one `<path>: <note>` per line. Whenever you rewrite such a file at intake or review, move each of those lines into `intake_flags` and delete it from `notes`, so each flag lives in one place. Drop `notes` once it is empty. The move changes the entry's fingerprint.
+
+Done when every inferred value and every item above has a flag in `intake_flags`, and `notes` holds none.
 
 ## 4. Validate and review
 
@@ -72,7 +82,7 @@ Then show the user a review table:
 
 - Every field with its value and whether you read it or inferred it.
 - Every agent clause and the upcast clause, verbatim.
-- Every intake flag.
+- Every intake flag. The card prints each as a `Flag: <path>: <note>` line.
 - The card's target line, which says how many target ids `bench action` takes.
 
 Ask the user to confirm an inferred level by name. The user confirms, corrects in chat, or edits the file. After each change, run `bench spell` again and show the table again.
