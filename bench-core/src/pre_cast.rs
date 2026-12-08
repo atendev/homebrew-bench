@@ -188,6 +188,7 @@ mod tests {
             round_durations: true,
             flat_save_bonuses: true,
             repeat_saves: true,
+            end_of_turn_repeat_saves: true,
             homebrew_spells: vec![spell.clone()],
         })
         .unwrap();

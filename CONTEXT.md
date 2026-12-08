@@ -77,7 +77,7 @@ A `rounds: N` modifier or condition. With `settings.round_durations` on, it ends
 _Avoid_: Round count, duration tick
 
 **Repeat save**:
-The save a creature rolls at the start of its turn to end a condition or modifier that lasts until a save. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier.
+The save a creature rolls to end a condition or modifier that lasts until a save. With `settings.end_of_turn_repeat_saves` on, it rolls at the end of the creature's own turn, after what expires there; saves from before that setting roll it at the start of the turn. A creature that is down at that moment rolls nothing. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier.
 _Avoid_: Recurring save, escape roll
 
 **Bearer**:

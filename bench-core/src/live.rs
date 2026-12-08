@@ -241,6 +241,8 @@ pub struct StartSpec {
     /// Repeat saves use the original DC, reach timed modifiers and roll once per ability
     /// (ADR 0005).
     pub repeat_saves: bool,
+    /// Repeat saves roll at the end of the bearer's turn, not its start (ADR 0005).
+    pub end_of_turn_repeat_saves: bool,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
 }
@@ -390,7 +392,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         pending: None,
         rng: RngState::new(spec.seed),
         initiative_rolls: HashMap::new(),
-        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves },
+        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves, end_of_turn_repeat_saves: spec.end_of_turn_repeat_saves },
         ended: None,
         initial_snapshot: None,
         log: vec![],
@@ -1403,6 +1405,7 @@ mod tests {
             round_durations: true,
             flat_save_bonuses: true,
             repeat_saves: true,
+            end_of_turn_repeat_saves: true,
             homebrew_spells: vec![],
         }
     }
@@ -3022,6 +3025,9 @@ mod tests {
         assert!(!serde_json::to_string(&old.settings).unwrap().contains("flat_save_bonuses"));
         assert!(!old.settings.repeat_saves);
         assert!(!serde_json::to_string(&old.settings).unwrap().contains("repeat_saves"));
+        assert!(state.settings.end_of_turn_repeat_saves);
+        assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""end_of_turn_repeat_saves":true"#));
+        assert!(!old.settings.end_of_turn_repeat_saves);
     }
 
     #[test]
@@ -3030,6 +3036,7 @@ mod tests {
         turn_of(&mut state, "standard-striker-03");
         let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con"}}}]);
         execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        execute(&mut state, Command::end_turn()).unwrap();
         let out = execute(&mut state, Command::end_turn()).unwrap();
         assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save (no DC recorded, DC 10) [")), "{:?}", lines(&out));
         assert!(replay(&state).matches);
@@ -3043,8 +3050,43 @@ mod tests {
         turn_of(&mut state, "standard-striker-03");
         let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
         execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        execute(&mut state, Command::end_turn()).unwrap();
         let out = execute(&mut state, Command::end_turn()).unwrap();
         assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 10 [")), "{:?}", lines(&out));
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_state_without_end_of_turn_repeat_saves_rolls_at_the_turn_start_and_replays() {
+        let mut off = spec(PcDice::Engine);
+        off.end_of_turn_repeat_saves = false;
+        let (mut state, _) = start(off).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 40 [")), "{:?}", lines(&out));
+        assert!(!serde_json::to_string(&state.settings).unwrap().contains("end_of_turn_repeat_saves"));
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_pc_enters_its_repeat_save_die_in_its_own_end_turn() {
+        const STRIKER: &str = "standard-striker-03";
+        let (mut state, _) = start(spec(PcDice::Ask)).unwrap();
+        execute(&mut state, Command::Respond { values: vec![17], decline: false, take: None }).unwrap();
+        turn_of(&mut state, "goblin-warrior");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
+        execute(&mut state, Command::Override { path: format!("{STRIKER}.conditions"), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        execute(&mut state, Command::end_turn()).unwrap();
+        assert_eq!((state.active_turn.as_deref(), state.pending.is_none()), (Some(STRIKER), true));
+        execute(&mut state, Command::end_turn()).unwrap();
+        let prompt = state.pending.as_ref().expect("repeat save prompt");
+        assert_eq!((prompt.actor_id.as_str(), state.active_turn.as_deref()), (STRIKER, Some(STRIKER)));
+        let values = vec![11; prompt.remaining as usize];
+        let out = execute(&mut state, Command::Respond { values, decline: false, take: None }).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with(STRIKER) && l.contains(" repeat save DC 40")), "{:?}", lines(&out));
+        assert_eq!(state.active_turn.as_deref(), Some("goblin-warrior"));
         assert!(replay(&state).matches);
     }
 
