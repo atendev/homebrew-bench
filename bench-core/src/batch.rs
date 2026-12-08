@@ -816,6 +816,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         repeat_saves: true,
         end_of_turn_repeat_saves: true,
         homebrew_spells: spec.homebrew_spells.clone(),
+        pre_casts: vec![],
     })
     .map_err(|e| BatchError::Invalid(e.to_string()))?;
     state.reactions.decider = ReactionDecider::Policy(constants.clone());
@@ -2209,6 +2210,7 @@ mod tests {
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         })
         .unwrap();
         let labels = failure_labels(&state);
@@ -2296,6 +2298,7 @@ mod tests {
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         };
         let (mut state, _) = live::start(start).unwrap();
         state.reactions.decider = ReactionDecider::Policy(PolicyConstants::default());
@@ -2362,6 +2365,7 @@ mod tests {
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         };
         let (mut state, _) = live::start(start).unwrap();
         let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
@@ -2431,6 +2435,7 @@ mod tests {
             repeat_saves: false,
             end_of_turn_repeat_saves: false,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         })
         .unwrap();
         let ogre = state.combatants.iter().find(|c| c.side_id != PARTY_SIDE).unwrap().id.clone();

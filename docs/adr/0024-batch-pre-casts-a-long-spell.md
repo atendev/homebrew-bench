@@ -9,6 +9,7 @@ A spell with a casting time of a minute or more can't be cast during a fight, so
 - **Clock.** The fight's clock starts at round 1. The first creature in initiative order gets the turn start it would otherwise lack, so `rounds: N` ends at the caster's Nth turn start in either position. A concentration spell holds from round 1 under the normal break rules.
 - **Not measured.** A row whose entry leaves nothing on the caster's side at its cast level, and has no homebrew clause, is "not measured". All seven SRD `long` spells read this way.
 - **Report.** A measured pre-cast row is placed like any row and carries a label: it is cast before every fight, costs no turn and is a best case, so its lift is not comparable with an in-fight spell's.
+- **Live.** `bench start --pre-cast` casts a `long` spell the same way, with the same effects carried and the same clock. Either side may declare one and the user names the targets (ADR 0022).
 
 ## Considered options
 

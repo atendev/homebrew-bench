@@ -245,6 +245,8 @@ pub struct StartSpec {
     pub end_of_turn_repeat_saves: bool,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
+    /// Long spells cast before initiative, in order (ADR 0022).
+    pub pre_casts: Vec<crate::pre_cast::Declaration>,
 }
 
 /// Result of `bench replay`.
@@ -316,6 +318,16 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
             if !warnings.contains(&warning) {
                 warnings.push(warning);
             }
+        }
+    }
+    for d in &spec.pre_casts {
+        let Some(spell) = book.get(&d.spell_id) else { continue };
+        let level = d.slot_level.unwrap_or(spell.level);
+        if !crate::pre_cast::lasts(spell, level) {
+            warnings.push(format!(
+                "--pre-cast {}:{}: nothing it does lasts into the fight by itself, so it only spends the slot; resolve anything else by hand",
+                d.caster, d.spell_id
+            ));
         }
     }
     let mut snapshots: Vec<StatBlockSnapshot> = Vec::new();
@@ -446,6 +458,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         Held::new(StepRequest::RollInitiative(InitiativeOptions {
             individual: spec.individual_initiative,
             surprised: surprised.clone(),
+            pre_casts: spec.pre_casts.clone(),
         })),
     )?;
     applied.items.extend(initiative.items);
@@ -1407,6 +1420,7 @@ mod tests {
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         }
     }
 
