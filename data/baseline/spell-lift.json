@@ -10,7 +10,7 @@
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 6,
     "policy": "40f3dac7db01af82e39a4e0a4721d2b1",
-    "engine_version": "0.1.55",
+    "engine_version": "0.1.57",
     "effects": "37abdf4494a600207e3163513f79039ff93f90fac2e4176b8416b4408ca3f9a7",
     "panel": "eee890e9e8c6c4f78d3a78f90c9d8bfe17c89fef86352a4558c6aea64f8f312f",
     "fights": 100
@@ -3872,7 +3872,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         }
@@ -4924,7 +4924,7 @@
           "cast_level": 6,
           "control_spell_level": 6,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         }
@@ -7630,7 +7630,7 @@
           "cast_level": 2,
           "control_spell_level": 2,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         },
@@ -7640,7 +7640,7 @@
           "cast_level": 3,
           "control_spell_level": 3,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         },
@@ -7650,7 +7650,7 @@
           "cast_level": 4,
           "control_spell_level": 4,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         },
@@ -7660,7 +7660,7 @@
           "cast_level": 5,
           "control_spell_level": 5,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         },
@@ -7670,7 +7670,7 @@
           "cast_level": 6,
           "control_spell_level": 6,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         },
@@ -7680,7 +7680,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         },
@@ -7690,7 +7690,7 @@
           "cast_level": 8,
           "control_spell_level": 8,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         },
@@ -7700,7 +7700,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         }
@@ -7783,7 +7783,7 @@
           "cast_level": 5,
           "control_spell_level": 5,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         }
@@ -7963,7 +7963,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         }
@@ -8059,7 +8059,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         }
@@ -9867,7 +9867,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "not_measured",
-          "reason": "its casting time is a minute or more, so batch can't cast it during a fight",
+          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": []
         }

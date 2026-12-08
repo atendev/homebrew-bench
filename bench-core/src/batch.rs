@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::baseline::{self, Baseline, Comparison};
 use crate::effect::{Effect, Lighting};
+use crate::pre_cast::{self, PreCast};
 
 use crate::encounter::{EncounterState, EndState, PcDice, RangeBand, StandingAssumption, PARTY_SIDE};
 use crate::engine::{self, EngineEvent, StepRequest};
@@ -54,6 +55,8 @@ pub struct BatchSpec {
     pub invocation: Option<Invocation>,
     /// Homebrew spell entries from `--spell`, copied into every fight (ADR 0021).
     pub homebrew_spells: Vec<SpellEffect>,
+    /// A long spell a party member casts before initiative in every fight (ADR 0024).
+    pub pre_cast: Option<PreCast>,
 }
 
 /// The `bench batch` arguments that `BatchSpec` holds only in parsed form.
@@ -810,6 +813,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         long_durations: true,
         round_durations: true,
         flat_save_bonuses: true,
+        repeat_saves: true,
         homebrew_spells: spec.homebrew_spells.clone(),
     })
     .map_err(|e| BatchError::Invalid(e.to_string()))?;
@@ -819,8 +823,28 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
     state.player_dice.retarget_downed = true;
     let mut log = Log::new(with_log);
     log.header(spec, constants, level, index, seed);
-    log.line(format!("INITIATIVE {}", state.initiative_order.join(", ")));
     let mut monster_damage = 0;
+    if let Some(p) = &spec.pre_cast {
+        let invalid = |e: engine::EngineError| BatchError::Invalid(e.to_string());
+        let caster = state
+            .combatants
+            .iter()
+            .find(|c| c.side_id == PARTY_SIDE && c.stat_block_id == p.caster_block)
+            .map(|c| c.id.clone())
+            .ok_or_else(|| BatchError::Invalid(format!("the pre-cast of {} has no caster `{}` in the party", p.spell_id, p.caster_block)))?;
+        log.line(format!("PRE-CAST {caster}: {}", p.spell_id));
+        let events = pre_cast::cast(&mut state, &caster, &p.spell_id, p.slot_level, constants).map_err(invalid)?;
+        log.events(&state, &events, &mut monster_damage);
+        // Everyone is at full health, so a heal's rolled total restored nothing.
+        if let Some(tally) = log.casts.get_mut(&p.spell_id) {
+            tally.healing = 0;
+        }
+    }
+    log.line(format!("INITIATIVE {}", state.initiative_order.join(", ")));
+    if spec.pre_cast.is_some() {
+        let events = engine::open_first_turn(&mut state).map_err(|e| BatchError::Invalid(e.to_string()))?;
+        log.events(&state, &events, &mut monster_damage);
+    }
     let mut printed_round = 0;
     let outcome = loop {
         if let Some(outcome) = decided(&state) {
@@ -1665,6 +1689,7 @@ mod tests {
             baseline: None,
             invocation: None,
             homebrew_spells: vec![],
+            pre_cast: None,
         }
     }
 
@@ -2180,6 +2205,7 @@ mod tests {
             long_durations: true,
             round_durations: true,
             flat_save_bonuses: true,
+            repeat_saves: true,
             homebrew_spells: vec![],
         })
         .unwrap();
@@ -2265,6 +2291,7 @@ mod tests {
             long_durations: true,
             round_durations: true,
             flat_save_bonuses: true,
+            repeat_saves: true,
             homebrew_spells: vec![],
         };
         let (mut state, _) = live::start(start).unwrap();
@@ -2329,6 +2356,7 @@ mod tests {
             long_durations: true,
             round_durations: true,
             flat_save_bonuses: true,
+            repeat_saves: true,
             homebrew_spells: vec![],
         };
         let (mut state, _) = live::start(start).unwrap();
@@ -2396,6 +2424,7 @@ mod tests {
             long_durations: false,
             round_durations: false,
             flat_save_bonuses: false,
+            repeat_saves: false,
             homebrew_spells: vec![],
         })
         .unwrap();

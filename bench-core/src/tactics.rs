@@ -444,6 +444,26 @@ impl BearerValue {
     }
 }
 
+/// The caster's standing side by what the target-borne `modifiers` are worth on each over the
+/// buff horizon, best first; ties go to the caster, then to the lower id.
+pub(crate) fn rank_buff_bearers(state: &EncounterState, constants: &PolicyConstants, caster_id: &str, modifiers: &[&TimedModifier]) -> Vec<String> {
+    let ctx = Ctx::new(state, constants, None);
+    let Some(caster) = state.combatants.iter().find(|c| c.id == caster_id) else { return vec![] };
+    let mut allies: Vec<&Combatant> = ctx.allies(caster).filter(|c| c.id != caster.id && c.end_state == EndState::Active).collect();
+    allies.sort_by(|a, b| a.id.cmp(&b.id));
+    let outlook = BuffOutlook::new(caster);
+    let w = &constants.weights;
+    let mut scored: Vec<(f64, &str)> = std::iter::once(caster)
+        .chain(allies)
+        .map(|bearer| {
+            let v = ctx.bearer_value(&outlook, bearer, modifiers.iter().copied());
+            (w.expected_damage * v.damage + w.control * v.control + w.survival * v.survival, bearer.id.as_str())
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+    scored.into_iter().map(|(_, id)| id.to_string()).collect()
+}
+
 #[derive(Debug, Clone, PartialEq)]
 struct OpportunityPick {
     attack_id: String,
@@ -2580,7 +2600,7 @@ mod tests {
         let setups: [fn(&mut EncounterState); 5] = [
             |s| s.combatants[0].action_economy.disengaged = true,
             |s| snapshot(s, "archer").traits.push(AbilityEntry { effects: vec![Effect::NoProvoke], ..melee("flyby", 0, "1d1") }),
-            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0 }),
+            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None }),
             |s| snapshot(s, "brute").actions = vec![ranged("sling", 5, "1d4")],
             |s| {
                 snapshot(s, "brute").actions = vec![melee("claw", 5, "1d4")];
@@ -3177,6 +3197,7 @@ mod tests {
         let mut state = caster_with(vec![party_block("defender", 5), party_block("striker", 5)]);
         let striker = state.combatants.iter_mut().find(|c| c.id == "standard-striker-05").unwrap();
         striker.conditions.push(crate::encounter::ConditionInstance {
+            source_ability: None,
             condition: Condition::Incapacitated,
             duration: Duration::UntilEndOfNextTurn,
             source: Some("standard-caster-05".into()),
@@ -3402,7 +3423,7 @@ mod tests {
 
     fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
         let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0 });
+        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
     }
 
     fn expected_damage(state: &EncounterState, actor: &str, effect: &Effect, target: &str) -> f64 {

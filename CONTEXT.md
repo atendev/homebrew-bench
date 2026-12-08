@@ -76,6 +76,10 @@ _Avoid_: Buff, debuff, status
 A `rounds: N` modifier or condition. With `settings.round_durations` on, it ends when the creature that applied it starts its Nth turn after it landed, so Shield lasts until its caster's next turn starts, however many enemies act first. A downed source's slot still counts. With no source in the initiative order it ends on the round clock instead, N rounds after it landed. Saves from before the setting keep the per-turn decrement.
 _Avoid_: Round count, duration tick
 
+**Repeat save**:
+The save a creature rolls at the start of its turn to end a condition or modifier that lasts until a save. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier.
+_Avoid_: Recurring save, escape roll
+
 **Bearer**:
 The combatant a modifier is on, whose stats or rolls it changes. A modifier lands on the target of the ability that made it unless the ability marks it as the user's own, as Shield does. The **source** is the combatant whose ability made it; when the source's concentration ends, the modifier ends. Haste cast on an ally has the ally as bearer and the caster as source.
 _Avoid_: Owner, holder (a legendary action holder is a different thing), recipient
@@ -115,6 +119,10 @@ _Avoid_: Default party, test party
 **Buff horizon**:
 The rounds the batch tactics policy values a buff over: at most two, no more than the fight is expected to last, with each round weighted by the chance the caster still holds concentration by then. Haste's lethargy counts against it as a lost turn for the bearer, weighted by the chance concentration breaks inside the horizon.
 _Avoid_: Buff duration (the spell's own duration is longer)
+
+**Pre-cast**:
+A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). The buff horizon ranks its targets and never cuts its lift short.
+_Avoid_: Pre-buff, prep cast
 
 **Batch tactics policy**:
 The deterministic, versioned decision policy that chooses targets, movement, actions, resources, area targets, healing, consumables and reactions for both sides in batch mode. Its decisions and assumptions are logged, and its inputs are part of baseline fingerprints.

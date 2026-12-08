@@ -3,9 +3,9 @@ id: 039
 title: Batch pre-cast for long spells
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: false
+claimed: true
 ---
 
 ## Question
@@ -29,4 +29,10 @@ Build the batch pre-cast decided in [Casts before an encounter](024-casts-before
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, in engine 0.1.57 and ADR 0024. `bench batch --test-spell` and the SRD spell baseline run now cast a `casting_time: long` spell from the tested caster before initiative, spending a slot and no turn, and a measured row carries a `pre_cast` label. The logic is in `bench-core/src/pre_cast.rs`, and [Live pre-cast at start](040-live-pre-cast-at-start.md) can call `pre_cast::cast`. In the regenerated `spell-lift.json` only the reasons of the seven SRD `long` spells moved.
+
+Two points narrow the Notes above. `roll_modifier` does not carry, because casting one does nothing in the engine. A harmful target modifier carries only beside a buff in the same entry, and `invisible` is the only condition that carries.
+
+Council APPROVE at round 3 of 5 (claude 9, gemini 10, gpt 9). Decision report: [../assets/039-batch-pre-cast-for-long-spells-report.md](../assets/039-batch-pre-cast-for-long-spells-report.md).
+
+Timing: wall 1h01m, active 1h00m, user 0s, wait 0s, blocked 0s | setup 1m, implement 43m, audit 12m (3 rounds), record 2m, handoff 35s | tools 196 (6 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 167k | cost $4.65 sonnet-5-5 + $0.02 haiku-5-5
