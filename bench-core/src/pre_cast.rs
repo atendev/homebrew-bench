@@ -117,13 +117,13 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
     let self_only = !resolved.effects.is_empty()
         && resolved.effects.iter().all(|e| matches!(e, Effect::TimedModifier(m) if m.bearer == ModifierBearer::Actor));
     let targets = if self_only {
-        if targets.iter().any(|t| t != caster) {
+        if targets.len() > 1 || targets.iter().any(|t| t != caster) {
             return Err(refuse("it affects only its caster, so name no target".into()));
         }
         vec![caster.clone()]
     } else {
         let count = TargetCount::of(&resolved);
-        let count = TargetCount { min: 1, max: count.max.filter(|&max| max > 0) };
+        let count = TargetCount { min: u32::from(!resolved.effects.is_empty()), max: count.max.filter(|&max| max > 0) };
         if !count.accepts(targets.len()) {
             return Err(refuse(format!("at level {level} it {count} on {caster}'s side; {} given", targets.len())));
         }
@@ -135,7 +135,7 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
                 return Err(refuse(format!("{id} is named twice")));
             }
         }
-        targets.clone()
+        if targets.is_empty() { vec![caster.clone()] } else { targets.clone() }
     };
     let mut events = vec![engine::event("pre_cast", format!("{caster} pre-casts {spell_id} before initiative"), caster, caster)];
     events.extend(engine::pre_cast_spell(state, caster, &spell, level, resolved.effects, &targets)?);
@@ -345,6 +345,20 @@ mod tests {
         expected.sort();
         assert_eq!(bearers(&state), expected);
         assert!(refusal(&skin, &[&format!("{caster}:ward:{ally}")]).contains("only its caster"));
+        assert!(refusal(&skin, &[&format!("{caster}:ward:{caster},{caster}")]).contains("only its caster"));
+    }
+
+    #[test]
+    fn an_entry_that_carries_no_effect_needs_no_target() {
+        let omen = entry(json!({"target_count": 1, "effects": [], "agent_clauses": ["The party cannot be surprised."]}));
+        let (caster, ally, ogre) = names(&omen);
+        for tail in ["", &format!(":{ally}")] {
+            let (state, _) = declare(&omen, PcDice::Engine, &[&format!("{caster}:ward{tail}")]).unwrap();
+            assert!(serde_json::to_string(&state.log).unwrap().contains("The party cannot be surprised."), "{tail}");
+            assert!(live::replay(&state).matches);
+        }
+        assert!(refusal(&omen, &[&format!("{caster}:ward:{ally},{caster}")]).contains("1 target id"));
+        assert!(refusal(&omen, &[&format!("{caster}:ward:{ogre}")]).contains("is not on"));
     }
 
     #[test]

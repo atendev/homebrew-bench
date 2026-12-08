@@ -154,7 +154,7 @@ enum Commands {
         #[arg(long = "spell")]
         spell: Vec<String>,
         /// A long spell cast before initiative, as `caster:spell[@slot][:target,target]`; either
-        /// side. Name no target only for a spell that affects its caster alone. Repeatable.
+        /// side. Name no target for a spell that affects its caster alone or leaves no effect. Repeatable.
         #[arg(long = "pre-cast")]
         pre_cast: Vec<String>,
     },
