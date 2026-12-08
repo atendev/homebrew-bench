@@ -105,6 +105,10 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
     }
     let find = |id: &str| state.combatants.iter().find(|c| c.id == id);
     let own = find(caster).ok_or_else(|| refuse("no such caster".into()))?;
+    let slotless = state.stat_blocks.iter().any(|s| s.id == own.stat_block_id && s.stat_block.class.is_some() && s.stat_block.spell_slots.is_none());
+    if level > 0 && slotless {
+        return Err(refuse(format!("{caster} has no spell slots to cast it with")));
+    }
     if spell.concentration {
         if let Some(held) = &own.concentration {
             return Err(refuse(format!("{caster} already concentrates on {held}")));
@@ -367,6 +371,31 @@ mod tests {
         assert!(asked.iter().any(|p| p.contains("d4")), "{asked:?}");
         assert_eq!(state.combatants.iter().find(|c| c.id == ally).unwrap().temp_hp, 3, "the entered faces are used");
         assert!(live::replay(&state).matches);
+    }
+
+    #[test]
+    fn pc_dice_ask_still_refuses_a_bad_pre_cast_at_start() {
+        let vigor = entry(json!({"effects": [{"temp_hp": {"dice": "3d4"}}]}));
+        let (caster, ally, _) = names(&vigor);
+        let good = format!("{caster}:ward:{ally}");
+        for (bad, why) in [(format!("{caster}:ward:ogre"), "not on"), (format!("{caster}:nope"), "not found")] {
+            let Err(error) = declare(&vigor, PcDice::Ask, &[&good, &bad]) else { panic!("{bad} was accepted") };
+            assert!(error.to_string().contains(why), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_party_member_with_no_spell_slots_pre_casts_no_leveled_spell() {
+        let spell = entry(json!({"effects": [ac(2, json!({"hours": 8}), "self")]}));
+        let (state, _, side) = start(&spell, 7);
+        let slotless = side
+            .iter()
+            .find(|id| {
+                let c = state.combatants.iter().find(|c| &c.id == *id).unwrap();
+                state.stat_blocks.iter().any(|s| s.id == c.stat_block_id && s.stat_block.spell_slots.is_none())
+            })
+            .expect("the standard party has a member with no spell slots");
+        assert!(refusal(&spell, &[&format!("{slotless}:ward")]).contains("no spell slots"));
     }
 
     fn spec(spell: &SpellEffect, seed: u64) -> StartSpec {

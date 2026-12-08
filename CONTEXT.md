@@ -121,7 +121,7 @@ The rounds the batch tactics policy values a buff over: at most two, no more tha
 _Avoid_: Buff duration (the spell's own duration is longer)
 
 **Pre-cast**:
-A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). The buff horizon ranks its targets and never cuts its lift short.
+A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
 _Avoid_: Pre-buff, prep cast
 
 **Batch tactics policy**:
