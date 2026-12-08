@@ -22,3 +22,20 @@ Build the end-of-turn repeat saves decided in [Repeat save timing](054-repeat-sa
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/build-repeat-save-timing-auto-mode`, base `2e2b262`, code at `6db9b20` (`wip: engine 0.1.58 baselines`, on top of `f04bb7c`).
+
+**Done.** All of the 054 build notes: the flag, `finish_turn` hook, tests, CONTEXT.md, ADR 0005, both skill references, CHANGELOG, engine 0.1.58, three baselines regenerated (only `engine_version` changed, no cell moved). `cargo test --workspace`: 723 pass, 0 fail.
+
+**Choices to put in the report.** `process_repeat_saves` now returns the ended modifiers and callers fire them through a new `fire_ended`, which also replaced two identical blocks in `start_next_turn`. Two older live tests need a second end-turn because the test `spec()` sets the flag. One extra test: an `until_save` instance landed by an expiry's `on_end` waits for the next turn end.
+
+**Left, in order.**
+1. Council audit (0 rounds run; five available).
+2. Report at `../assets/057-build-repeat-save-timing-report.md`.
+3. Resolution, `status: closed`, `claimed: false`, delete this section, `wf-time.py close`, commit, push, return DONE with the Decision line and Surfaced list. Leave map.md to the master.
+
+**Read first.** The 054 ticket Resolution, then `git diff 2e2b262 -- bench-core/src docs CONTEXT.md .agents`.
+
+context-check last read OK 143k; handed off before the audit because it would not fit.
