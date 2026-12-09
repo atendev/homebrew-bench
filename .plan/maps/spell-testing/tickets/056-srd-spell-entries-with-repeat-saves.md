@@ -3,9 +3,9 @@ id: 056
 title: SRD spell entries with repeat saves
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: [053, 054, 055]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -52,14 +52,4 @@ Resolved in auto mode. The main thread wrote the questions, and a grilling subag
 - Forecast: lift for Hold Person, Slow and Sunburst drops, because their effects now end early. Curve cells move wherever the party casters cast Hold Person, Hold Monster or Sunburst. Polymorph's batch results do not change, but its fingerprint does.
 - Docs: none beyond the CHANGELOG. The spell-intake line on `until_save` with `concentration: true` belongs to "Build concentration-tied repeat saves".
 
-## Handoff
-
-- Branch `t3/srd-spell-repeat-saves-auto`; SHA in the `wip:` commit that adds this section.
-- Done: grilling closed after two rounds (sonnet subagent, all recommendations accepted with tightenings). The Resolution above is the full draft. The decision report draft is at `../assets/056-srd-spell-entries-with-repeat-saves-report.md`; its `## Audit` section is still empty. Status stays open and claimed.
-- Council round 1 (full mode, all three seats): claude APPROVE 8, gemini APPROVE 8, gpt DISAPPROVE 7. Ledger:
-  1. gpt, blocking: decision 5 said the legacy roll is at turn start, but `end_of_turn_repeat_saves` is independent of `repeat_saves`. Fixed: decision 5 now names both hooks and cites `engine.rs:2546`.
-  2. claude, minor: decision 5's legacy claims were unverified. Fixed with the same citation.
-  3. claude, minor: "about 1%" should be 0.65^10, about 1.3%. Fixed.
-  4. gemini, minor: bump ENGINE_VERSION before regenerating. Fixed in the build notes.
-- Left, in order: run council round 2. Give gpt its row 1 and the changed hunks. Confirming round for claude (rows 2 and 3) and gemini (row 4), whose approvals predate the fixes. Next round number is 2. Then fill the report's `## Audit` section, commit, push, run the Timing close, set `status: closed` and `claimed: false`, delete this section, commit and push. Return DONE with the Decisions line and Surfaced: "Build SRD repeat-save entries | task | Build concentration-tied repeat saves".
-- Read first: this ticket's Resolution, the report draft, and `git diff HEAD~1` for the fixed hunks.
+Timing: wall 11m, active 10m, user 0s, wait 47s, blocked 0s | grill 3m, implement 38s, audit 6m (3 rounds) | tools 120 (14 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 154k | cost $4.65 opus-5-5 + $0.02 haiku-5-5 + $0.09 sonnet-5-5
