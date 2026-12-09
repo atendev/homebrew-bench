@@ -249,6 +249,31 @@ fn a_state_holding_both_units_survives_a_serde_round_trip_and_plays_on_the_same(
 }
 
 #[test]
+fn a_source_expiry_at_the_bearers_own_turn_end_runs_before_the_repeat_saves() {
+    for unit in [THIS] {
+        let mut state = arena();
+        state.settings.end_of_turn_repeat_saves = true;
+        state.active_turn = Some("ogre".into());
+        state.active_modifiers.push(modifier(unit, Some("ogre"), "ogre", serde_json::json!([])));
+        let i = index_of(&state, "ogre").unwrap();
+        state.combatants[i].conditions.push(ConditionInstance {
+            condition: Condition::Restrained,
+            duration: Duration::UntilSave { ability: Ability::Str, dc: None },
+            source: None,
+            ends_on_damage: false,
+            started_round: 1,
+            source_ability: None,
+        });
+        let events = turn(&mut state);
+        let at = |kind: &str| events.iter().position(|e| e.kind == kind);
+        let (Some(expired), Some(saved)) = (at("modifier_expire"), at("repeat_save")) else {
+            panic!("{unit}: expected an expiry and a repeat save in {:?}", events.iter().map(|e| e.kind.as_str()).collect::<Vec<_>>());
+        };
+        assert!(expired < saved, "{unit}: the expiry comes first");
+    }
+}
+
+#[test]
 fn the_spell_schema_export_lists_both_units() {
     let schema = crate::schema::schema_json::<crate::spell::SpellEffect>().unwrap();
     assert!(schema.contains(NEXT) && schema.contains(THIS), "both units are in the schema");

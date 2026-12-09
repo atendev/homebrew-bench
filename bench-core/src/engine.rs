@@ -2162,7 +2162,7 @@ fn end_source_turn(state: &mut EncounterState, source: &str, passing: bool, even
         let (gone, kept) = std::mem::take(&mut combatant.conditions).into_iter().partition::<Vec<_>, _>(|c| ends(&c.duration, c.source.as_deref()));
         combatant.conditions = kept;
         for condition in gone {
-            events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), source, source));
+            events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), &combatant.id, &combatant.id));
         }
     }
     ended
@@ -2253,6 +2253,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
         stopped = true;
         break;
     }
+    let skipped = passed.len();
     if stopped {
         passed.extend(state.initiative_order.get(next_index).cloned());
     }
@@ -2264,7 +2265,6 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     }
     // The last slot is the creature about to act when the walk stopped; it only converts at its
     // turn start. The slots before it belong to creatures too hurt to act and pass whole.
-    let skipped = passed.len() - usize::from(stopped);
     let mut ended = Vec::new();
     for (slot, id) in passed.iter().enumerate() {
         if state.settings.round_durations {
