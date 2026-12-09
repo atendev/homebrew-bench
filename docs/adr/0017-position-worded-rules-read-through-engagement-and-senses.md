@@ -22,5 +22,5 @@ Several 2024 condition rules depend on where creatures stand or what they can se
 ## Consequences
 
 - A reach attacker 10 feet from a Prone target reads as within 5 feet. The agent overrides when it matters.
-- Future position-worded rules should start from these readings. No reaction trigger reads the "within N feet" reading yet.
+- Future position-worded rules should start from these readings. The spell-cast reaction trigger reads it through its optional `within_feet` key, caster to reactor (ADR 0019): 5 or less is engaged, longer is anywhere. No other reaction trigger reads it yet.
 - The batch tactics policy must read the same sources, or it scores attacks the engine rolls differently. Ticket 056 does that under policy v3.
