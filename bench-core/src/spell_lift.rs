@@ -931,6 +931,18 @@ mod tests {
     }
 
     #[test]
+    fn an_abilities_assumption_is_refused_by_the_run_and_the_replay_before_any_fight() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let mut s = spec("shatter", vec![], &party, &panel, 2);
+        s.assumptions.push(StandingAssumption { path: "abilities.bite".into(), value: "ignored".into(), reason: "test".into() });
+        let want = "spell lift fights the fixed spell panel; `abilities.<id>` assumptions apply only to a monster batch";
+        assert_eq!(run(&s, &|_, _, _| panic!("a job ran")).unwrap_err(), BatchError::Invalid(want.into()));
+        let member = &panel.level(5).unwrap().single[0];
+        assert_eq!(replay_fight(&s, 5, &member.id, Shape::Single, 0).unwrap_err(), BatchError::Invalid(want.into()));
+    }
+
+    #[test]
     fn a_whole_run_returns_one_row_per_plan_and_replays_its_sample() {
         let party = batch::standard_party().unwrap();
         let panel = spell_panel::embedded().expect("a committed panel").unwrap();

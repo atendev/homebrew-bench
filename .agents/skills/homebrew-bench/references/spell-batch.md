@@ -17,7 +17,7 @@ Walk each one with the user and settle it one of these ways:
 - **Ignore it.** Record the path with the value `ignored`.
 - **Assume an outcome.** Record the path with a short value naming the reading.
 
-The engine never reads an assumption's value. It stops the refusal and prints the value in the report. Only `effects` and `scaling` change the numbers, so an ignored clause and an assumed outcome fight the same way, in upcast rows too. A row note saying an upcast clause "is played as the standing assumption says" means the engine does not apply it. Tell the user which text the numbers leave out.
+The engine never reads an assumption's value, and `--test-spell` refuses any `abilities.<id>` assumption because the panel is fixed. It stops the refusal and prints the value in the report. Only `effects` and `scaling` change the numbers, so an ignored clause and an assumed outcome fight the same way, in upcast rows too. A row note saying an upcast clause "is played as the standing assumption says" means the engine does not apply it. Tell the user which text the numbers leave out.
 
 Write the assumptions to a file:
 

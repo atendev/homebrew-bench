@@ -35,6 +35,8 @@ Done when the file validates and you have shown the user the classification tabl
 
 The engine never reads an assumption's value. It only stops the refusal and puts the value in the report. The fights still run whatever `effects` the ability has, so an `unmodeled` ability is left out entirely, and a `partly_modeled` ability runs its effects and leaves out only its `agent_clauses`. Tell the user exactly which text the numbers leave out.
 
+An assumption resolves only what the engine can't play. `bench batch` refuses `abilities.<id>` for a `modeled` or `inert` ability, or a `partly_modeled` one with no `agent_clauses`, and for an id the monster lacks. To fight without a modeled ability, edit a copy of the stat block. `bench batch --test-spell` refuses every `abilities.` path, since spell lift fights the fixed panel.
+
 Write the list to an assumptions file, one object per assumption:
 
 ```json
