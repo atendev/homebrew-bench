@@ -33,15 +33,19 @@ Last child thread: thread:delegated-task:command%3Amcp%3A63737091-d8d5-4147-a69d
 
 ## Handoff
 
-Branch t3/shared-pool-counter-pricing-auto, merged with wayfinder/spell-testing-master (066 decided; merge clean). Council round 0 (no audit yet). Tag wfm-spell-testing-064-1796805033.
+Branch t3/shared-pool-counter-pricing-build (new branch from 3dbed93; the old -auto worktree is retired). Council round 0 (no audit yet). Tag wfm-spell-testing-064-1796825492; context hit 152k.
 
-Scope now: both terms (v9 use charge + 066 revive value), one policy v9 / engine 0.1.67. Read the 066 Resolution ("The rule", "Build") and assets/066-revive-value-ab.md, and assets/064-counter-ab-evidence.md.
+Done (all committed in the wip commit that carries this section): gated use charge; cast origin (`Reactions.origin`, `WindowTrigger::SpellCast.origin`, set in the action loop in engine.rs and restored); `cast_value` returns `(f64, bool)` with the 1x redo rule and the `revive 1 round` reason tag; unit tests in tactics.rs and engine.rs; ADR 0019 as-built bullet; batch-mode.md; CHANGELOG entry; A/B evidence appended to assets/064-counter-ab-evidence.md; regenerated curve, spell-panel and spell-lift (binary rebuilt, `baseline status` fresh).
 
-Done: gated use charge (`counter_spends_scarce_use`, `engine::per_day_group_left`, reason `reserve R + use U + cost C`), version bump, 5 unit tests, A/B scripts at the session scratchpad (`ab.sh <label> <fixture|path> <levels> <seed>` prints wins; no-counter fixture copies in scratchpad `ab/`; may be gone, rebuild by dropping reaction `protective-magic-counterspell` from data/fixtures/{mage,archmage}.json). Use `target/release/bench batch ... --seed 20261102 --fights 1000`, JSON `data.levels[].wins`.
+Results: gated counters-on equals variant A (Mage 53, 548, 816; Archmage L5-8 317, 447, 530, 823). Yardstick passes with the gated rule, no fallback: Mage -3, +3, -7; Archmage L5-9, 11, 12 +3, +17, -6, +21, +7, +18, +14. Lich cell L16 moved (3 to 4 wins); Lich A/B L15-17 = -2, +5, -57, in bound. The curve moves 3 fixtures (Mage 7 cells, Archmage 15, Lich 1).
 
 Left, in order:
-1. Cast origin: no ability id reaches the window. `resolve_effect` (engine.rs ~543, 23 call sites) has none. Plan: transient `casting_ability: Option<String>` on `state.reactions` (skip-serialized), set where `spend_usage` runs (~line 319) and in `resolve_nested_action`, restored after; `cast_spell` (~976) passes it to `spell_cast_countered` (~1116) and onto `WindowTrigger::SpellCast` (reaction.rs:24, serde default/skip-if-none; fix the construct/match sites listed by cargo). Usage is spent BEFORE effects (line 319), so ready = `ability_ready` as-is, no subtraction; pin with a test.
-2. `cast_value` (tactics.rs ~1849): downed heal = 1x revived_threat if origin ability ready for the caster, else 2x; no origin keeps 2x. Reason tag `revive 1 round` after spell name only when applied. Update tests' reason strings. Unit tests per 066 Build.
-3. Confirm gated counters-on equals variant A (Mage 53,548,816; Archmage L5-8 317,447,530,823), trace diffs.
-4. Yardstick: Mage 2-4, Archmage 5,6,7,8,9,11,12 (bound 30; miss<=20 rerun second seed; else fallback ungated use + revive; else STOP, surface grilling ticket). Lich diff; if a cell moves run Lich A/B.
-5. Regen baselines (nice -n 19, --threads 4), diff every cell; CHANGELOG; ADR 0019 as-built bullet; skill docs (batch-mode.md reason line); council audit (5 rounds); report; PR vs wayfinder/spell-testing-master, link_pull_request.
+1. Two failing tests in `cargo test --workspace -- --test-threads 4`:
+   a. `live::tests::a_state_saved_before_srd_clause_events_replays...` (bench-core/tests/data/pre-srd-clauses.json). Command 0 now diverges: the pending spell-cast window serializes `origin`, so the state hash changes. Check `game_hash` input; likely make `origin` `#[serde(skip)]` (or exclude it from the hash) so old saves replay. Then confirm the live prompt still works.
+   b. `batch::tests::a_countered_party_cast_counts_as_a_cast_and_as_countered` (batch.rs ~1727): Mage L5, 20 fights now counters no party cast under v9. Widen (more fights or another level) so a counter occurs; do not change policy.
+2. Rerun full tests (nice -n 19, --test-threads 4); rebuild release and confirm `baseline status` still fresh if serde change alters nothing. Scripts: scratchpad ab.sh (may be gone).
+3. Skill docs check; report at assets/064-build-shared-pool-counter-pricing-report.md (existing file is the old STOPPED report; rewrite it, no unslop), decisions: origin on window, 1x gate via ability_ready, nested actions keep outer origin, legendary casts keep 2x, no fallback needed.
+4. Council audit, 5 rounds max, from round 1.
+5. Commit, push (no force), PR against wayfinder/spell-testing-master, link_pull_request. Skip CI. Timing close (wf-time.py), record Resolution in ticket (delete this section), commit, push, return DONE.
+
+Files to read first: bench-core/src/tactics.rs (cast_value, decide_counter), engine.rs (origin in action loop), reaction.rs.

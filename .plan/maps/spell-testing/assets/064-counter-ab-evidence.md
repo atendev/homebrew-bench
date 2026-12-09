@@ -46,3 +46,34 @@ The Mage passes in both forms. The Archmage at levels 5 to 9 reads the same unde
 ## Why the charge cannot reach it
 
 Replays of Archmage level-6 fights (indexes 5000 to 5005, fallback build) show the counters it takes are Cure Wounds and Sleep with expected values of 18 to 41 (revive heals valued at 2 × the revived PC's threat) against reserve + use of 2 to 31. The charge flips weak counters, not these. The residual lift is the revive-value approximation 051 already names (its surfaced ticket, Counters on revives the party would redo), not an unpriced pool use.
+
+## Final build: gated use charge + one-round revive value (policy v9, engine 0.1.67)
+
+Same seed 20261102, 1000 fights, counters-off = fixture copy without `protective-magic-counterspell`. Counters-on wins at Mage L2-4 (53, 548, 816) and Archmage L5-8 (317, 447, 530, 823) equal variant A of the revive A/B exactly, so every revive in those fights read ready.
+
+| Fixture | Level | Counters on | Counters off | Diff |
+| --- | --- | --- | --- | --- |
+| Mage | 2 | 53 | 56 | -3 |
+| Mage | 3 | 548 | 545 | +3 |
+| Mage | 4 | 816 | 823 | -7 |
+| Archmage | 5 | 317 | 314 | +3 |
+| Archmage | 6 | 447 | 430 | +17 |
+| Archmage | 7 | 530 | 536 | -6 |
+| Archmage | 8 | 823 | 802 | +21 |
+| Archmage | 9 | 930 | 923 | +7 |
+| Archmage | 11 | 844 | 826 | +18 |
+| Archmage | 12 | 953 | 939 | +14 |
+
+Every cell is inside the 30-win bound, so the gated rule passes the yardstick and the ungated fallback is not needed.
+
+## Lich control and the regenerated curve
+
+The regenerated curve (100 fights per cell, base seed 20261102, `--threads 4`) moves only three of 341 fixtures: Mage (7 cells), Archmage (15) and Lich (1: level 16, wins 3 to 4 of 100). 17 of the 620 CR cells move. The Lich's cell moved, so the Lich A/B ran at levels 15 to 17 (fixture copy without `protective-magic-counterspell`, `--assume abilities.paralyzing-touch=ignored`, seed 20261102, 1000 fights):
+
+| Level | Counters on | Counters off | Diff |
+| --- | --- | --- | --- |
+| 15 | 3 | 5 | -2 |
+| 16 | 23 | 18 | +5 |
+| 17 | 289 | 346 | -57 |
+
+All inside the 30-win bound.
