@@ -153,6 +153,10 @@ enum Commands {
         /// Homebrew spell file the combatants may cast, copied into the encounter. Repeatable.
         #[arg(long = "spell")]
         spell: Vec<String>,
+        /// A long spell cast before initiative, as `caster:spell[@slot][:target,target]`; either
+        /// side. Name no target for a spell that affects its caster alone or leaves no effect. Repeatable.
+        #[arg(long = "pre-cast")]
+        pre_cast: Vec<String>,
     },
     /// Take an action, such as an attack, on the active combatant's turn.
     Action {
@@ -597,8 +601,13 @@ fn parse_entrant(spec: &str) -> Result<Entrant, CodedError> {
 
 fn run(command: Commands) -> Result<String, CodedError> {
     match command {
-        Commands::Start { combatants, surprised, seed, pc_dice, lighting, output, group_initiative, id, spell } => {
+        Commands::Start { combatants, surprised, seed, pc_dice, lighting, output, group_initiative, id, spell, pre_cast } => {
             let entrants = combatants.iter().map(|c| parse_entrant(c)).collect::<Result<Vec<_>, _>>()?;
+            let pre_casts = pre_cast
+                .iter()
+                .map(|d| d.parse())
+                .collect::<Result<Vec<bench_core::pre_cast::Declaration>, _>>()
+                .map_err(|e| CodedError::new(ErrorCode::InvalidArgument, e))?;
             let homebrew_spells =
                 bench_core::spell::load_homebrew(&spell).map_err(|e| CodedError::new(ErrorCode::InvalidArgument, e))?;
             let cwd = cwd()?;
@@ -645,8 +654,12 @@ fn run(command: Commands) -> Result<String, CodedError> {
                 teleport_near: true,
                 long_durations: true,
                 round_durations: true,
+                flat_save_bonuses: true,
+                repeat_saves: true,
+                end_of_turn_repeat_saves: true,
                 delayed_effects: true,
                 homebrew_spells,
+                pre_casts,
             };
             let (state, outcome) = live::start(spec).map_err(|e| coded(e, false))?;
             let (state_path, log_path) = store::files_for(&dir, &id);
@@ -1048,6 +1061,7 @@ fn run_batch(args: BatchArgs) -> Result<String, CodedError> {
             spells: args.spell.clone(),
         }),
         homebrew_spells,
+        pre_cast: None,
     };
     if let Some(index) = args.fight {
         let result = batch::replay_fight(&spec, index).map_err(batch_error)?;

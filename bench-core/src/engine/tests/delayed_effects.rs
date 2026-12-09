@@ -94,6 +94,25 @@ fn a_turn_under_way_when_the_effect_lands_does_not_count() {
 }
 
 #[test]
+fn a_turn_end_runs_expiries_then_repeat_saves_then_delayed_effects() {
+    let mut state = linger_arena(false, serde_json::json!("until_end_of_next_turn"));
+    state.settings.repeat_saves = true;
+    state.settings.end_of_turn_repeat_saves = true;
+    act(&mut state, "mage", "linger", &["ogre"]).unwrap();
+    turn(&mut state);
+    let ogre = index_of(&state, "ogre").unwrap();
+    for (condition, duration) in [
+        (Condition::Restrained, Duration::UntilEndOfTurn),
+        (Condition::Frightened, Duration::UntilSave { ability: Ability::Wis, dc: Some(30) }),
+    ] {
+        state.combatants[ogre].conditions.push(ConditionInstance { condition, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None });
+    }
+    let kinds: Vec<String> = turn(&mut state).into_iter().map(|e| e.kind).collect();
+    let at = |kind: &str| kinds.iter().position(|k| k == kind).unwrap_or_else(|| panic!("no {kind} in {kinds:?}"));
+    assert!(at("condition_expire") < at("repeat_save") && at("repeat_save") < at("delayed_effect"), "{kinds:?}");
+}
+
+#[test]
 fn two_casts_on_one_target_both_fire() {
     let mut state = linger_arena(false, serde_json::json!("until_end_of_next_turn"));
     act(&mut state, "mage", "linger", &["ogre"]).unwrap();

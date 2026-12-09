@@ -12,6 +12,7 @@ use crate::baseline;
 use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome, Party};
 use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, SpellCaster, Usage};
 use crate::encounter::StandingAssumption;
+use crate::pre_cast::{self, PreCast};
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
 use crate::spell_baseline::{self, SpellBaseline};
 use crate::spell_panel::{self, Member, PanelLevel, Shape, SpellPanel};
@@ -120,8 +121,8 @@ pub fn swap_party(control: &Party, spell: &SpellEffect, cast_level: Option<u8>) 
 
 /// Why a row can't be measured, when it can't.
 pub fn unmeasured_reason(spell: &SpellEffect, plan: &RowPlan, panel: &PanelLevel) -> Option<String> {
-    if spell.casting_time == CastingTime::Long {
-        return Some("its casting time is a minute or more, so batch can't cast it during a fight".into());
+    if spell.casting_time == CastingTime::Long && !pre_cast::lasts(spell, plan.cast_level.unwrap_or(spell.level)) {
+        return Some("nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative".into());
     }
     if plan.kind == RowKind::Upcast && !spell.is_homebrew() {
         if let Some(clause) = &spell.upcast_clause {
@@ -145,6 +146,7 @@ pub struct FightRecord {
     /// At least one party member died.
     pub casualty: bool,
     pub casts: u32,
+    pub countered: u32,
     pub damage: i32,
     pub healing: i32,
 }
@@ -157,6 +159,7 @@ fn record(result: &FightResult, spell_id: &str) -> FightRecord {
         win: result.outcome == Outcome::PartyWin,
         casualty: result.pc_deaths > 0,
         casts: tally.casts,
+        countered: tally.countered,
         damage: tally.damage,
         healing: tally.healing,
     }
@@ -237,6 +240,9 @@ pub struct Row {
     pub casualty_change: Option<Estimate>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub casts: Option<u32>,
+    /// Diagnostic: how many of the casts a counter cancelled. The per-cast figures still divide by every cast.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub countered: Option<u32>,
     /// Diagnostic: damage dealt by the casts, per cast.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub damage_per_cast: Option<f64>,
@@ -250,6 +256,16 @@ pub struct Row {
     /// Place among same-level SRD spells; only a measured row of a run with a spell baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placement: Option<spell_report::Placement>,
+    /// Set on a measured row whose spell was cast before every fight (ADR 0024).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_cast: Option<String>,
+}
+
+fn pre_cast_label(spell: &SpellEffect) -> Option<String> {
+    (spell.casting_time == CastingTime::Long).then(|| {
+        let held = if spell.concentration { "; holds concentration from round 1" } else { "" };
+        format!("cast before every fight, costs no turn and starts at round 1, so it is a best case{held}. Do not compare its lift with an in-fight spell's as equals.")
+    })
 }
 
 /// A fight the spell turned from a loss into a win, with its log.
@@ -341,7 +357,17 @@ impl LiftSpec<'_> {
         let (party, homebrew_spells) = if swapped { (swap_party(&control, spell, plan.cast_level), self.homebrew.clone()) } else { (control, vec![]) };
         let (_, mut assumptions) = baseline::ignoring_unresolved(&fixture);
         assumptions.extend(self.assumptions.iter().filter(|a| swapped || !a.path.starts_with(batch::SPELL_PATH)).cloned());
+        let pre_cast = if swapped && spell.casting_time == CastingTime::Long {
+            let caster = party[&plan.party_level]
+                .iter()
+                .find(|b| spell_panel::is_caster(b))
+                .ok_or_else(|| BatchError::Invalid(format!("party `{}` has no caster at level {} to pre-cast {}", self.party_name, plan.party_level, spell.id)))?;
+            Some(PreCast { caster_block: caster.id.clone(), spell_id: spell.id.clone(), slot_level: plan.cast_level.filter(|_| spell.level > 0) })
+        } else {
+            None
+        };
         Ok(BatchSpec {
+            pre_cast,
             monster: fixture,
             monster_copies: member.copies,
             party_name: self.party_name.clone(),
@@ -433,11 +459,13 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
         group_lift: None,
         casualty_change: None,
         casts: Some(casts),
+        countered: Some(pairs.iter().flat_map(|p| &p.spell).map(|f| f.countered).sum()),
         damage_per_cast: None,
         healing_per_cast: None,
         members,
         notes,
         placement: None,
+        pre_cast: None,
     };
     if casts == 0 {
         return base;
@@ -469,11 +497,13 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         group_lift: None,
         casualty_change: None,
         casts: None,
+        countered: None,
         damage_per_cast: None,
         healing_per_cast: None,
         members: vec![],
         notes: vec![],
         placement: None,
+        pre_cast: None,
     }
 }
 
@@ -556,7 +586,7 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
             continue;
         }
         let pairs: Vec<&Paired> = jobs.iter().zip(&done).filter(|(j, _)| j.row == i).map(|(_, d)| d).collect();
-        let row = measured_row(*plan, &pairs, row_notes(&spell, plan));
+        let row = Row { pre_cast: pre_cast_label(&spell), ..measured_row(*plan, &pairs, row_notes(&spell, plan)) };
         if row.status == RowStatus::Measured {
             let swing = pairs.iter().find_map(|p| p.control.iter().zip(&p.spell).find(|(c, s)| !c.win && s.win).map(|(_, s)| (p, s.index)));
             if let Some((p, index)) = swing {
@@ -740,7 +770,13 @@ mod tests {
     fn each_not_measured_reason_names_its_cause() {
         let headline = RowPlan { kind: RowKind::Headline, party_level: 3, cast_level: Some(2), control_spell_level: 2 };
         let ritual = homebrew("ritual", 2, "long", serde_json::json!({}));
-        assert!(unmeasured_reason(&ritual, &headline, &level(None)).unwrap().contains("minute or more"));
+        assert!(unmeasured_reason(&ritual, &headline, &level(None)).unwrap().starts_with("nothing it does lasts on its own side"));
+        let ward = homebrew("ward", 2, "long", serde_json::json!({"effects": [{"temp_hp": {"dice": "1d4", "modifier": 4}}]}));
+        assert!(unmeasured_reason(&ward, &headline, &level(None)).is_none(), "a long spell that lasts is pre-cast");
+        for id in ["raise-dead", "resurrection", "true-resurrection", "prayer-of-healing", "foresight", "heroes-feast", "regenerate"] {
+            let spell = srd(id);
+            assert!(spell.casting_time == CastingTime::Long && !pre_cast::lasts(&spell, spell.level), "{id}");
+        }
         let upcast = RowPlan { kind: RowKind::Upcast, party_level: 5, cast_level: Some(3), control_spell_level: 3 };
         let with_clause = srd("acid-arrow");
         assert!(with_clause.upcast_clause.is_some(), "the test needs an SRD spell with an upcast clause");
@@ -754,7 +790,19 @@ mod tests {
     }
 
     fn fight(win: bool, casualty: bool, casts: u32) -> FightRecord {
-        FightRecord { index: 0, seed: 0, win, casualty, casts, damage: 10 * casts as i32, healing: 0 }
+        FightRecord { index: 0, seed: 0, win, casualty, casts, countered: 0, damage: 10 * casts as i32, healing: 0 }
+    }
+
+    #[test]
+    fn a_row_pools_the_countered_casts_of_its_spell_fights_and_keeps_them_in_the_per_cast_divisor() {
+        let countered = FightRecord { countered: 1, damage: 10, ..fight(true, false, 2) };
+        let paired = pair(Shape::Single, vec![fight(true, false, 0); 4], vec![countered; 4]);
+        let row = measured_row(PLAN, &[&paired], vec![]);
+        assert_eq!((row.casts, row.countered), (Some(8), Some(4)));
+        assert_eq!(row.damage_per_cast, Some(5.0));
+        let never = pair(Shape::Single, vec![fight(true, false, 0); 4], vec![fight(true, false, 0); 4]);
+        assert_eq!(measured_row(PLAN, &[&never], vec![]).countered, Some(0));
+        assert_eq!(unmeasured_row(PLAN, "long".into()).countered, None);
     }
 
     fn pair(shape: Shape, control: Vec<FightRecord>, spell: Vec<FightRecord>) -> Paired {
@@ -821,6 +869,28 @@ mod tests {
     }
 
     #[test]
+    fn a_long_spell_is_cast_before_initiative_in_every_spell_fight_and_in_no_control_fight() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let member = &panel.level(5).unwrap().single[0];
+        let ward = homebrew("ward", 3, "long", serde_json::json!({
+            "concentration": true,
+            "effects": [{"temp_hp": {"dice": "1d4", "modifier": 4}}, {"heal": {"modifier": 10}}],
+        }));
+        let plan = plan_rows(&ward).into_iter().find(|p| p.party_level == 5).unwrap();
+        let spec = spec("ward", vec![ward.clone()], &party, &panel, 6);
+        let fights = member_fights(&spec, &plan, member, Shape::Single, true).unwrap();
+        assert!(fights.iter().all(|f| f.casts == 1 && f.healing == 0), "{fights:?}");
+        let control = member_fights(&spec, &plan, member, Shape::Single, false).unwrap();
+        assert!(control.iter().all(|f| f.casts == 0));
+        let log = replay_fight(&spec, 5, &member.id, Shape::Single, 4 * 6).unwrap().log.unwrap();
+        let at = |needle: &str| log.find(needle).unwrap_or_else(|| panic!("no `{needle}` in\n{log}"));
+        assert!(at("PRE-CAST ") < at("casts ward") && at("begins concentrating on ward") < at("INITIATIVE "));
+        assert!(pre_cast_label(&ward).unwrap().contains("holds concentration from round 1"));
+        assert_eq!(pre_cast_label(&srd("fireball")), None);
+    }
+
+    #[test]
     fn control_fights_repeat_across_spells_and_pair_with_their_spell_fights() {
         let party = batch::standard_party().unwrap();
         let panel = spell_panel::embedded().expect("a committed panel").unwrap();
@@ -856,7 +926,7 @@ mod tests {
         let report = run(&spec("ritual", vec![ritual], &party, &panel, 4), &|_, _, _| {}).unwrap();
         assert_eq!(report.rows.len(), 1);
         assert_eq!(report.rows[0].status, RowStatus::NotMeasured);
-        assert!(report.rows[0].reason.as_deref().unwrap().contains("minute or more"));
+        assert!(report.rows[0].reason.as_deref().unwrap().starts_with("nothing it does lasts"));
         let bolt = run(&spec("shatter", vec![], &party, &panel, 4), &|_, _, _| {}).unwrap();
         let headline = &bolt.rows[0];
         assert_eq!((headline.plan.party_level, headline.plan.kind), (3, RowKind::Headline));

@@ -533,6 +533,48 @@ fn batch_refuses_homebrew_spell_clauses_until_each_is_assumed_and_fingerprints_t
 }
 
 #[test]
+fn batch_reports_list_intake_flags_and_log_headers_count_them() {
+    let bench = Bench::new();
+    spark_ogre(&bench);
+    let args = [
+        "batch", "spark-ogre.json", "--levels", "2", "--fights", "3", "--seed", "9", "--spell", "spark-darts.json",
+        "--assume", "spells.spark-darts.agent_clauses.0=ignored", "--assume", "spells.spark-darts.agent_clauses.1=ignored",
+        "--assume", "spells.spark-darts.upcast_clause=ignored", "--out", "r",
+    ];
+    let header = |out: &Value| {
+        let file = bench.cwd.join("r").join(out["samples"][0]["file"].as_str().unwrap());
+        let log = std::fs::read_to_string(file).unwrap();
+        log.lines().find(|l| l.starts_with("Homebrew spell:")).unwrap().to_string()
+    };
+
+    let plain = bench.ok(&args);
+    assert!(plain["homebrew_spells"][0].get("intake_flags").is_none(), "{plain:#}");
+    let fingerprint = plain["homebrew_spells"][0]["fingerprint"].as_str().unwrap();
+    assert!(header(&plain).ends_with(&format!("fingerprint {fingerprint})")), "{}", header(&plain));
+    assert!(!std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap().contains("Intake flag"));
+
+    let path = bench.cwd.join("spark-darts.json");
+    let mut entry: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    entry["intake_flags"] = serde_json::json!([
+        {"path": "level", "note": "inferred <from> the dice"},
+        {"path": "scaling", "note": "no upcast amount"},
+    ]);
+    std::fs::write(&path, entry.to_string()).unwrap();
+    let out = bench.ok(&args);
+    assert_eq!(out["homebrew_spells"][0]["intake_flags"], entry["intake_flags"]);
+    assert!(header(&out).ends_with(", 2 intake flags)"), "{}", header(&out));
+    let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
+    let row = html.lines().find(|l| l.contains("Homebrew spell <code>spark-darts</code>")).unwrap();
+    for flag in ["Intake flag <code>level</code>: inferred &lt;from&gt; the dice", "Intake flag <code>scaling</code>: no upcast amount"] {
+        assert!(row.contains(flag), "{row}");
+    }
+    let replay = out["samples"][0]["replay"].as_str().unwrap();
+    let words = shell_words(replay);
+    let argv: Vec<&str> = words[1..].iter().map(String::as_str).collect();
+    assert!(bench.ok(&argv)["log"].as_str().unwrap().contains(", 2 intake flags)"));
+}
+
+#[test]
 fn sample_replay_commands_rerun_homebrew_spell_files() {
     let bench = Bench::new();
     spark_ogre(&bench);
@@ -776,6 +818,32 @@ fn schema_validate_reads_homebrew_spell_files() {
 }
 
 #[test]
+fn schema_validate_and_batch_refuse_an_undeclared_homebrew_upcast() {
+    let bench = Bench::new();
+    spark_ogre(&bench);
+    let path = bench.cwd.join("spark-ogre.json");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut block: Value = serde_json::from_str(&text).unwrap();
+    let darts = block["actions"].as_array_mut().unwrap().iter_mut().find(|a| a["id"] == "spark-darts").unwrap();
+    darts["effects"][0]["cast"]["slot_level"] = 2.into();
+    std::fs::write(&path, block.to_string()).unwrap();
+    let refusal = "spark-darts: a homebrew cast's slot level is above the spell's level with upcast false (spark-darts is level 1, cast with a level 2 slot)";
+
+    let (code, json) = bench.run(&["schema", "validate", "spark-ogre.json", "--spell", "spark-darts.json"]);
+    assert_ne!(code, 0);
+    assert_eq!(json["error"]["code"], "schema_validation_failed");
+    assert!(json["error"]["message"].as_str().unwrap().starts_with(&format!("spark-ogre.json: {refusal}")), "{json:#}");
+
+    let (code, json) = bench.run(&[
+        "batch", "spark-ogre.json", "--levels", "2", "--fights", "3", "--seed", "9", "--spell", "spark-darts.json",
+        "--assume", "spells.spark-darts.agent_clauses.0=ignored", "--assume", "spells.spark-darts.agent_clauses.1=ignored",
+        "--assume", "spells.spark-darts.upcast_clause=ignored", "--out", "r",
+    ]);
+    assert_ne!(code, 0);
+    assert!(json["error"]["message"].as_str().unwrap().contains(refusal), "{json:#}");
+}
+
+#[test]
 fn start_copies_spell_files_into_the_encounter_and_a_running_encounter_refuses_them() {
     let bench = Bench::new();
     let mut block: Value = serde_json::from_str(&std::fs::read_to_string(data("fixtures/goblin-warrior.json")).unwrap()).unwrap();
@@ -858,4 +926,25 @@ fn spell_prints_a_cast_card_from_files_or_an_encounter() {
     assert!(bolt["text"].as_str().unwrap().contains("`bench action standard-caster-05 fire-bolt` takes 1 target id"), "{bolt:#}");
     assert_eq!(bench.err(&["spell", "fire-bolt", "--caster", "standard-caster-05", "-e", "card", "--spell", file]), "invalid_argument");
     assert_eq!(bench.err(&["spell", "cinder-wave", "--caster", "standard-caster-05", "-e", "card"]), "not_found");
+}
+
+#[test]
+fn a_live_cast_past_the_target_cap_is_refused_and_spends_no_slot() {
+    let bench = Bench::new();
+    bench.ok(&["start", "standard-caster-05", "standard-striker-03", "goblin-warrior", "--seed", "11"]);
+    for _ in 0..3 {
+        if bench.ok(&["state"])["digest"]["active_turn"] == "standard-caster-05" {
+            break;
+        }
+        bench.ok(&["end-turn"]);
+    }
+    let (code, json) = bench.run(&["action", "standard-caster-05", "magic-missile", "goblin-warrior", "standard-striker-03"]);
+    assert_ne!(code, 0, "{json:#}");
+    let refusal = json["error"]["message"].as_str().unwrap();
+    assert!(refusal.contains("takes 1 target id; 2 given"), "{refusal}");
+    let card = bench.ok(&["spell", "magic-missile", "--caster", "standard-caster-05"]);
+    assert!(card.to_string().contains("level 1 4/4"), "{card:#}");
+    bench.ok(&["action", "standard-caster-05", "magic-missile", "goblin-warrior"]);
+    let card = bench.ok(&["spell", "magic-missile", "--caster", "standard-caster-05"]);
+    assert!(card.to_string().contains("level 1 3/4"), "{card:#}");
 }

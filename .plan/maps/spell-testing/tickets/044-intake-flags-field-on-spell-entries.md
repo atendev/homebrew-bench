@@ -3,7 +3,7 @@ id: 044
 title: Intake flags field on spell entries
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: false
 ---
@@ -25,4 +25,6 @@ Build the first slice decided in [Intake flags on spell entries](027-intake-flag
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided, engine 0.1.52. Spell entries take `intake_flags`; `check_source` refuses them on a non-homebrew entry and refuses a blank `path` or `note`; `bench spell` prints a `Flag:` line per flag after its notes and carries them in the card JSON. Entries without flags keep their fingerprints, and the baselines moved only their version stamp. `cargo test` passes 681 with 1 ignored. Council round 1 APPROVE (claude 8, gemini 10, gpt 9). See [the decision report](../assets/044-intake-flags-field-on-spell-entries-report.md).
+
+Timing: wall 55m, active 54m, user 0s, wait 45s, blocked 0s | implement 52m, audit 2m (1 round) | tools 67 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 151k | cost $1.48 sonnet-5-5 + $0.01 haiku-5-5

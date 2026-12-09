@@ -287,7 +287,11 @@ fn header(report: &LiftReport, out: &mut Vec<String>) {
         out.push(format!("Spell baseline: SRD rows at {} fights per panel member and a {}-round cap, {state}.", used.fights_per_member, used.max_rounds));
     }
     section("", report.warnings.iter().map(|w| format!("Warning: {w}")), out);
-    section("Homebrew entries:", report.homebrew_spells.iter().map(|s| format!("- {} ({}), level {}, fingerprint {}", s.name, s.id, s.level, s.fingerprint)), out);
+    let entries = report.homebrew_spells.iter().flat_map(|s| {
+        std::iter::once(format!("- {} ({}), level {}, fingerprint {}", s.name, s.id, s.level, s.fingerprint))
+            .chain(s.intake_flags.iter().map(|f| format!("  Flag: {}: {}", f.path, f.note)))
+    });
+    section("Homebrew entries:", entries, out);
     section("Standing assumptions:", report.standing_assumptions.iter().map(|a| format!("- {} = {} ({})", a.path, a.value.as_str().map_or_else(|| a.value.to_string(), str::to_string), a.reason)), out);
     section("Clause resolutions:", report.findings.iter().map(|f| format!("- {}: {}", f.name, f.note)), out);
 }
@@ -340,7 +344,8 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
         out.push(format!("  Control win rate: {:.0}%, {band} the panel's {:.0} to {:.0}% band", rate * 100.0, BAND.0 * 100.0, BAND.1 * 100.0));
     }
     if let Some(casts) = row.casts {
-        out.push(format!("  Casts: {casts}"));
+        let countered = row.countered.map(|n| format!(", {n} countered")).unwrap_or_default();
+        out.push(format!("  Casts: {casts}{countered}"));
     }
     if let (Some(damage), Some(healing)) = (row.damage_per_cast, row.healing_per_cast) {
         out.push(format!("  Per cast, a diagnostic and ungraded: {damage:.1} damage, {healing:.1} healing"));
@@ -348,6 +353,7 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
     if let Some(p) = &row.placement {
         placement_text(report, row, p, out);
     }
+    out.extend(row.pre_cast.iter().map(|label| format!("  Pre-cast: {label}")));
     out.extend(row.notes.iter().map(|n| format!("  Note: {n}")));
 }
 
@@ -418,11 +424,13 @@ mod tests {
             group_lift: lift,
             casualty_change: lift,
             casts: Some(1),
+            countered: Some(0),
             damage_per_cast: None,
             healing_per_cast: None,
             members: vec![],
             notes: vec![],
             placement: None,
+            pre_cast: None,
         }
     }
 
@@ -535,7 +543,7 @@ mod tests {
             interval: crate::spell_lift::INTERVAL_METHOD,
             standing_assumptions: vec![crate::encounter::StandingAssumption { path: "spells.ember-lance.agent_clauses.0".into(), value: "ignored".into(), reason: "flavor".into() }],
             scope: SCOPE,
-            homebrew_spells: vec![crate::batch::HomebrewSpellRow { id: "ember-lance".into(), name: "Ember Lance".into(), level: 3, fingerprint: "abc123".into() }],
+            homebrew_spells: vec![crate::batch::HomebrewSpellRow { id: "ember-lance".into(), name: "Ember Lance".into(), level: 3, fingerprint: "abc123".into(), intake_flags: vec![] }],
             findings: vec![crate::batch::Finding { ability_id: "spells.ember-lance.agent_clauses.0".into(), name: "Ember Lance".into(), kind: "ignored".into(), note: "Clause \"It glows.\" resolved by standing assumption: ignored.".into() }],
             spell_baseline: Some(BaselineUse { stale: vec![], fights_per_member: 100, max_rounds: 20 }),
             rows,
@@ -573,6 +581,18 @@ mod tests {
     }
 
     #[test]
+    fn the_text_report_lists_each_intake_flag_under_its_homebrew_entry() {
+        let mut r = report(vec![]);
+        r.homebrew_spells[0].intake_flags = [("level", "inferred from the dice"), ("scaling", "no upcast given")]
+            .map(|(path, note)| crate::stat_block::IntakeFlag { path: path.into(), note: note.into() })
+            .into();
+        r.homebrew_spells.push(crate::batch::HomebrewSpellRow { id: "plain".into(), name: "Plain".into(), level: 1, fingerprint: "def456".into(), intake_flags: vec![] });
+        assert_has(&render_text(&r), &[
+            "fingerprint abc123\n  Flag: level: inferred from the dice\n  Flag: scaling: no upcast given\n- Plain (plain), level 1, fingerprint def456\n",
+        ]);
+    }
+
+    #[test]
     fn a_measured_row_shows_its_columns_percentile_and_neighbours_and_leaves_per_cast_ungraded() {
         let t = table(&[(3, &[Some(0.0), Some(0.1), Some(0.2), Some(0.3), Some(0.4), None])]);
         let mut r = row(RowKind::Headline, 3, Some(est(0.205, 0.01)));
@@ -580,6 +600,7 @@ mod tests {
         r.group_lift = Some(est(0.34, 0.02));
         r.casualty_change = Some(est(-0.03, 0.01));
         r.casts = Some(40);
+        r.countered = Some(3);
         r.damage_per_cast = Some(24.5);
         r.healing_per_cast = Some(0.0);
         r.notes = vec!["A row note.".into()];
@@ -592,7 +613,7 @@ mod tests {
             "Group: +34.0 (+32.0 to +36.0)",
             "Casualty change: -3.0 (-4.0 to -2.0), below zero is fewer fights with a death",
             "Control win rate: 60%, in the panel's 40 to 80% band",
-            "Casts: 40",
+            "Casts: 40, 3 countered",
             "Per cast, a diagnostic and ungraded: 24.5 damage, 0.0 healing",
             "Among level 3 SRD spells: 5 measured, 1 never cast, 0 not measured",
             "Percentile by mean lift: 60",

@@ -69,7 +69,7 @@ A cast whose cast level is above the spell's own level. Scaling rules in the spe
 _Avoid_: Overcast, higher-level casting
 
 **Modifier**:
-A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When one spell puts its modifier on the same bearer more than once, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
+A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When one spell puts its modifier on the same bearer more than once, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. With `settings.flat_save_bonuses` on, a flat bonus and a die on attack rolls or saving throws are not compared with each other, so a "+1d4+1" written as two modifiers keeps both, and concentration, repeat and death saves read flat save bonuses as spell saves do; a death save takes only a bonus to all saves. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
 _Avoid_: Buff, debuff, status
 
 **Round duration**:
@@ -79,6 +79,10 @@ _Avoid_: Round count, duration tick
 **Delayed effect**:
 A part of a spell that happens after the cast, such as Acid Arrow's later acid or Ice Knife's explosion. It has a trigger (always, a hit, or a failed save), met per target, and a clock: at once, at the end of the target's next turn, or when the source starts its Nth turn. With `settings.delayed_effects` on, the engine queues one per target that met the trigger and fires it on its clock. A countered cast queues nothing, ending the source's concentration drops what that spell queued, and a dead target drops a timed one.
 _Avoid_: Lingering damage, damage over time (nothing repeats), rider
+
+**Repeat save**:
+The save a creature rolls to end a condition or modifier that lasts until a save. With `settings.end_of_turn_repeat_saves` on, it rolls at the end of the creature's own turn, after what expires there; saves from before that setting roll it at the start of the turn. A creature that is down at that moment rolls nothing. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier.
+_Avoid_: Recurring save, escape roll
 
 **Bearer**:
 The combatant a modifier is on, whose stats or rolls it changes. A modifier lands on the target of the ability that made it unless the ability marks it as the user's own, as Shield does. The **source** is the combatant whose ability made it; when the source's concentration ends, the modifier ends. Haste cast on an ally has the ally as bearer and the caster as source.
@@ -119,6 +123,10 @@ _Avoid_: Default party, test party
 **Buff horizon**:
 The rounds the batch tactics policy values a buff over: at most two, no more than the fight is expected to last, with each round weighted by the chance the caster still holds concentration by then. Haste's lethargy counts against it as a lost turn for the bearer, weighted by the chance concentration breaks inside the horizon.
 _Avoid_: Buff duration (the spell's own duration is longer)
+
+**Pre-cast**:
+A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
+_Avoid_: Pre-buff, prep cast
 
 **Batch tactics policy**:
 The deterministic, versioned decision policy that chooses targets, movement, actions, resources, area targets, healing, consumables and reactions for both sides in batch mode. Its decisions and assumptions are logged, and its inputs are part of baseline fingerprints.
@@ -196,6 +204,10 @@ _Avoid_: Spell definition, spell data
 A read-only view of one spell entry that `bench spell` prints before a live cast: the entry resolved at a cast level, the caster's save DC, attack bonus and slots, every agent clause verbatim, and how many target ids the cast takes.
 _Avoid_: Spell preview, spell sheet
 
+**Target cap**:
+A spell entry's optional `target_count`, the most target ids one cast takes. An upcast may raise it. The engine refuses a cast outside 1 to the cap (ADR 0023).
+_Avoid_: Max targets, target limit
+
 **Intake flag**:
 A note the agent writes while converting homebrew, on a value it had to infer, a wording with no standard rules reading, or a number off its norm. Intake flags never block. The user sees every one at review.
 _Avoid_: Warning, lint
@@ -221,7 +233,7 @@ A leveled spell cast that a Counterspell cancelled after the caster failed a Con
 _Avoid_: Fizzle, interrupted spell
 
 **Reaction reserve**:
-What a combatant gives up when it spends its reaction on an Opportunity Attack: the chance to turn a later hit into a miss with Shield or Parry before its next turn. The batch tactics policy makes an Opportunity Attack only when the attack is worth more than the reserve. A combatant with no reaction for hits has no reserve.
+What a combatant gives up when it spends its reaction on an Opportunity Attack or a counter: the chance to turn a later hit into a miss with Shield or Parry before its next turn. The batch tactics policy makes an Opportunity Attack only when the attack is worth more than the reserve. It counters only when the chance the counter lands, times what the held cast would deliver, is worth more than the reserve plus the counter's resource cost. A combatant with no reaction for hits has no reserve.
 _Avoid_: Held reaction, readied reaction (Ready is a different action)
 
 **Legendary window**:

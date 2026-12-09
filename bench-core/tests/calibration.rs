@@ -32,6 +32,7 @@ fn spec(id: &str, levels: Vec<u8>, fights: u32) -> BatchSpec {
         baseline: None,
         invocation: None,
         homebrew_spells: vec![],
+        pre_cast: None,
     }
 }
 

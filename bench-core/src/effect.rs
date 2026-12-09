@@ -285,7 +285,15 @@ pub enum Duration {
     Minutes(u32),
     Hours(u32),
     Days(u32),
-    UntilSave { ability: Ability },
+    /// Ends when the bearer succeeds on a repeat save at the start of its turn (ADR 0005).
+    /// With no `dc`, a condition or timed modifier that is a direct element of a saving
+    /// throw's `on_failure` takes that save's DC; anywhere else the entry is refused at
+    /// load. A written `dc` must be 1 or more. Read with `settings.repeat_saves`.
+    UntilSave {
+        ability: Ability,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        dc: Option<i32>,
+    },
     Concentration,
     Instant,
     Permanent,
@@ -298,6 +306,21 @@ pub enum Duration {
     UntilEndOfNextTurn,
     /// Ends when the bearer's current turn ends.
     UntilEndOfTurn,
+}
+
+impl Duration {
+    /// Refuses an `until_save` with a `dc` below 1, or with none where no save hands one down.
+    pub fn check_repeat_dc(&self, under_save: bool) -> Result<(), String> {
+        match self {
+            Duration::UntilSave { dc: Some(dc), .. } if *dc < 1 => Err(format!(
+                "an until_save dc must be 1 or more, not {dc}; leave it out under a saving throw's on_failure to take that save's DC"
+            )),
+            Duration::UntilSave { dc: None, .. } if !under_save => Err(
+                "an until_save duration here needs a \"dc\": add one, or put the effect directly in a saving throw's on_failure list".into(),
+            ),
+            _ => Ok(()),
+        }
+    }
 }
 
 /// Timed modifier applied to a combatant.
@@ -671,6 +694,11 @@ impl Effect {
         }
     }
 
+    /// Whether the effect resolves against its own count of targets, whatever the spell's cap.
+    pub fn has_own_target_count(&self) -> bool {
+        matches!(self, Effect::Attack(_) | Effect::Area(_))
+    }
+
     /// Refuses a die change on a target the engine rolls no d20 for, here or nested in an
     /// `on_hit`, `on_failure`, area or `on_end`.
     pub fn check_dice(&self) -> Result<(), String> {
@@ -682,6 +710,27 @@ impl Effect {
             Effect::Attack(a) => a.on_hit.iter().try_for_each(Effect::check_dice),
             Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(Effect::check_dice),
             Effect::Area(a) => a.effect.check_dice(),
+            _ => Ok(()),
+        }
+    }
+
+    /// Refuses an `until_save` with a `dc` below 1, or with none anywhere but a direct element
+    /// of a saving throw's `on_failure`, in this effect and every list nested in it.
+    pub fn check_repeat_dc(&self) -> Result<(), String> {
+        self.check_repeat_dc_under(false)
+    }
+
+    fn check_repeat_dc_under(&self, under_save: bool) -> Result<(), String> {
+        let all = |effects: &[Effect], under_save| effects.iter().try_for_each(|e| e.check_repeat_dc_under(under_save));
+        match self {
+            Effect::Condition(c) => c.duration.check_repeat_dc(under_save),
+            Effect::TimedModifier(m) => {
+                m.duration.check_repeat_dc(under_save)?;
+                all(&m.on_end, false)
+            }
+            Effect::Attack(a) => all(&a.on_hit, false),
+            Effect::SavingThrow(s) => all(&s.on_failure, true),
+            Effect::Area(a) => a.effect.check_repeat_dc(),
             _ => Ok(()),
         }
     }

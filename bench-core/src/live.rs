@@ -236,9 +236,18 @@ pub struct StartSpec {
     pub long_durations: bool,
     /// `rounds` durations end on their source's turn count (ADR 0005).
     pub round_durations: bool,
+    /// Flat timed save bonuses reach concentration, repeat and death saves (ADR 0005).
+    pub flat_save_bonuses: bool,
+    /// Repeat saves use the original DC, reach timed modifiers and roll once per ability
+    /// (ADR 0005).
+    pub repeat_saves: bool,
+    /// Repeat saves roll at the end of the bearer's turn, not its start (ADR 0005).
+    pub end_of_turn_repeat_saves: bool,
     pub delayed_effects: bool,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
+    /// Long spells cast before initiative, in order (ADR 0022).
+    pub pre_casts: Vec<crate::pre_cast::Declaration>,
 }
 
 /// Result of `bench replay`.
@@ -310,6 +319,16 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
             if !warnings.contains(&warning) {
                 warnings.push(warning);
             }
+        }
+    }
+    for d in &spec.pre_casts {
+        let Some(spell) = book.get(&d.spell_id) else { continue };
+        let level = d.slot_level.unwrap_or(spell.level);
+        if !crate::pre_cast::lasts(spell, level) {
+            warnings.push(format!(
+                "--pre-cast {}:{}: nothing it does lasts into the fight by itself, so it only spends the slot; resolve anything else by hand",
+                d.caster, d.spell_id
+            ));
         }
     }
     let mut snapshots: Vec<StatBlockSnapshot> = Vec::new();
@@ -387,7 +406,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         pending: None,
         rng: RngState::new(spec.seed),
         initiative_rolls: HashMap::new(),
-        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, delayed_effects: spec.delayed_effects },
+        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves, end_of_turn_repeat_saves: spec.end_of_turn_repeat_saves, delayed_effects: spec.delayed_effects },
         ended: None,
         initial_snapshot: None,
         log: vec![],
@@ -415,12 +434,12 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
             "homebrew_spell",
             None,
             LogLine::hidden(format!(
-                "SPELL {} ({}, homebrew level {}, casting time {}, fingerprint {})",
+                "SPELL {} ({}, homebrew level {}, casting time {}, {})",
                 spell.id,
                 spell.name,
                 spell.level,
                 spell.casting_time.as_str(),
-                spell.fingerprint()
+                spell.log_stamp()
             )),
         );
     }
@@ -442,6 +461,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         Held::new(StepRequest::RollInitiative(InitiativeOptions {
             individual: spec.individual_initiative,
             surprised: surprised.clone(),
+            pre_casts: spec.pre_casts.clone(),
         })),
     )?;
     applied.items.extend(initiative.items);
@@ -1402,8 +1422,12 @@ mod tests {
             teleport_near: true,
             long_durations: true,
             round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
             delayed_effects: true,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         }
     }
 
@@ -2042,6 +2066,7 @@ mod tests {
 
         let mut stunned = concentrating();
         stunned.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance {
+            source_ability: None,
             condition: crate::stat_block::Condition::Blinded,
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
@@ -2101,6 +2126,7 @@ mod tests {
 
         let mut holding = concentrating();
         holding.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance {
+            source_ability: None,
             condition: crate::stat_block::Condition::Blinded,
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
@@ -3011,6 +3037,78 @@ mod tests {
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""long_durations":true"#));
         assert!(state.settings.round_durations);
         assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""round_durations":true"#));
+        assert!(state.settings.flat_save_bonuses);
+        assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""flat_save_bonuses":true"#));
+        assert!(state.settings.repeat_saves);
+        assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""repeat_saves":true"#));
+        let (_, old) = old_state();
+        assert!(!old.settings.flat_save_bonuses);
+        assert!(!serde_json::to_string(&old.settings).unwrap().contains("flat_save_bonuses"));
+        assert!(!old.settings.repeat_saves);
+        assert!(!serde_json::to_string(&old.settings).unwrap().contains("repeat_saves"));
+        assert!(state.settings.end_of_turn_repeat_saves);
+        assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""end_of_turn_repeat_saves":true"#));
+        assert!(!old.settings.end_of_turn_repeat_saves);
+    }
+
+    #[test]
+    fn a_bare_until_save_set_by_override_rolls_at_dc_10_and_says_so() {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con"}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        execute(&mut state, Command::end_turn()).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save (no DC recorded, DC 10) [")), "{:?}", lines(&out));
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_state_without_repeat_saves_replays_and_still_rolls_against_dc_10() {
+        let mut off = spec(PcDice::Engine);
+        off.repeat_saves = false;
+        let (mut state, _) = start(off).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        execute(&mut state, Command::end_turn()).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 10 [")), "{:?}", lines(&out));
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_state_without_end_of_turn_repeat_saves_rolls_at_the_turn_start_and_replays() {
+        let mut off = spec(PcDice::Engine);
+        off.end_of_turn_repeat_saves = false;
+        let (mut state, _) = start(off).unwrap();
+        turn_of(&mut state, "standard-striker-03");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
+        execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::end_turn()).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 40 [")), "{:?}", lines(&out));
+        assert!(!serde_json::to_string(&state.settings).unwrap().contains("end_of_turn_repeat_saves"));
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_pc_enters_its_repeat_save_die_in_its_own_end_turn() {
+        const STRIKER: &str = "standard-striker-03";
+        let (mut state, _) = start(spec(PcDice::Ask)).unwrap();
+        execute(&mut state, Command::Respond { values: vec![17], decline: false, take: None }).unwrap();
+        turn_of(&mut state, "goblin-warrior");
+        let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
+        execute(&mut state, Command::Override { path: format!("{STRIKER}.conditions"), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
+        execute(&mut state, Command::end_turn()).unwrap();
+        assert_eq!((state.active_turn.as_deref(), state.pending.is_none()), (Some(STRIKER), true));
+        execute(&mut state, Command::end_turn()).unwrap();
+        let prompt = state.pending.as_ref().expect("repeat save prompt");
+        assert_eq!((prompt.actor_id.as_str(), state.active_turn.as_deref()), (STRIKER, Some(STRIKER)));
+        let values = vec![11; prompt.remaining as usize];
+        let out = execute(&mut state, Command::Respond { values, decline: false, take: None }).unwrap();
+        assert!(lines(&out).iter().any(|l| l.starts_with(STRIKER) && l.contains(" repeat save DC 40")), "{:?}", lines(&out));
+        assert_eq!(state.active_turn.as_deref(), Some("goblin-warrior"));
+        assert!(replay(&state).matches);
     }
 
     #[test]
@@ -3194,6 +3292,22 @@ mod tests {
         assert!(replay(&saved).matches);
     }
 
+    #[test]
+    fn the_spell_line_counts_intake_flags_and_says_nothing_without_them() {
+        let spell_line = |flags: usize| {
+            let mut bolt = ember_bolt("action");
+            bolt.intake_flags = vec![crate::stat_block::IntakeFlag { path: "level".into(), note: "inferred".into() }; flags];
+            let fingerprint = bolt.fingerprint();
+            let (state, _) = start(homebrew_spec(vec![bolt], CASTER_ENTRANT, "actions", cast_entry("flare", "ember-bolt", Some(1), false))).unwrap();
+            let line = state.log[0].lines.iter().find(|l| l.text.starts_with("SPELL ember-bolt")).expect("spell line");
+            assert!(line.public_text().is_none());
+            line.text.split_once(&format!("fingerprint {fingerprint}")).expect("fingerprint").1.to_string()
+        };
+        assert_eq!(spell_line(0), ")");
+        assert_eq!(spell_line(1), ", 1 intake flag)");
+        assert_eq!(spell_line(2), ", 2 intake flags)");
+    }
+
     fn clause_duel() -> EncounterState {
         let mut bolt = ember_bolt("action");
         bolt.agent_clauses = vec!["The target smolders.".into()];
@@ -3325,6 +3439,69 @@ mod tests {
         assert!(public.contains("linger from standard-caster-05 takes effect on goblin-warrior"), "{public}");
         assert!(!public.contains("goblin-warrior takes 7"), "{public}");
         assert!(replay(&state).matches);
+    }
+
+    const UNDECLARED: &str = "a homebrew cast's slot level is above the spell's level with upcast false (spark-darts is level 1, cast with a level 2 slot); set slot_level to 1 or null, or set upcast true on the cast";
+
+    fn darts_error(entrant: usize, section: &str, entry: crate::stat_block::AbilityEntry) -> String {
+        start_error(homebrew_spec(vec![spark_darts()], entrant, section, entry))
+    }
+
+    #[test]
+    fn start_refuses_an_undeclared_homebrew_upcast_from_a_monster_and_a_pc_in_any_section() {
+        let cast = || cast_entry("darts", "spark-darts", Some(2), false);
+        for entrant in [GOBLIN_ENTRANT, CASTER_ENTRANT] {
+            for section in ["actions", "traits", "bonus_actions", "reactions", "legendary_actions"] {
+                let err = darts_error(entrant, section, cast());
+                assert!(err.contains(&format!("darts: {UNDECLARED}")), "{section}: {err}");
+            }
+        }
+    }
+
+    #[test]
+    fn start_refuses_an_undeclared_homebrew_upcast_inside_a_multiattack() {
+        let cast = serde_json::json!({"spell_id": "spark-darts", "slot_level": 2, "upcast": false});
+        let step = serde_json::json!({"action": {"action_id": "spellcasting", "count": 1, "cast": cast}});
+        let choice = serde_json::json!({"choice": {"pick": 1, "options": [{"action_id": "spellcasting", "count": 1, "cast": cast}]}});
+        for step in [step, choice] {
+            let entry = serde_json::from_value(serde_json::json!({"id": "multiattack", "name": "Multiattack", "effects": [{"multiattack": {"steps": [step]}}]})).unwrap();
+            let err = darts_error(GOBLIN_ENTRANT, "actions", entry);
+            assert!(err.contains(&format!("multiattack: {UNDECLARED}")), "{err}");
+        }
+    }
+
+    #[test]
+    fn start_refuses_an_undeclared_upcast_of_a_homebrew_spell_with_nothing_to_scale() {
+        let mut spec = homebrew_spec(vec![ember_bolt("action")], GOBLIN_ENTRANT, "actions", cast_entry("flare", "ember-bolt", Some(2), false));
+        give_spellcasting(&mut spec, GOBLIN_ENTRANT);
+        let err = start_error(spec);
+        assert!(err.contains("flare: a homebrew cast's slot level is above"), "{err}");
+    }
+
+    #[test]
+    fn a_homebrew_cantrip_cast_with_a_slot_gets_the_cantrip_refusal() {
+        let mut darts = spark_darts();
+        darts.level = 0;
+        let err = start_error(homebrew_spec(vec![darts], GOBLIN_ENTRANT, "actions", cast_entry("darts", "spark-darts", Some(2), false)));
+        assert!(err.contains("a cantrip's cast names a slot level"), "{err}");
+    }
+
+    #[test]
+    fn start_allows_a_declared_homebrew_upcast_and_an_undeclared_srd_one() {
+        assert!(start(homebrew_spec(vec![spark_darts()], GOBLIN_ENTRANT, "actions", cast_entry("darts", "spark-darts", Some(2), true))).is_ok());
+        assert!(start(homebrew_spec(vec![], CASTER_ENTRANT, "actions", cast_entry("bolt", "guiding-bolt", Some(2), false))).is_ok());
+    }
+
+    #[test]
+    fn bench_add_refuses_an_undeclared_homebrew_upcast() {
+        let mut state = duel();
+        let mut late = block("fixtures/goblin-warrior.json");
+        late.id = "goblin-hexer".into();
+        late.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Int, save_dc: 12, attack_bonus: 4 });
+        late.actions.push(cast_entry("flare", "ember-bolt", Some(2), false));
+        let add = Command::Add { stat_block: Box::new(late), side: "monsters".into(), band: None, engaged_with: None };
+        let err = execute(&mut state, add).unwrap_err().to_string();
+        assert!(err.contains("flare: a homebrew cast's slot level is above"), "{err}");
     }
 
     #[test]

@@ -135,6 +135,9 @@ pub struct InitiativeOptions {
     pub individual: bool,
     #[serde(default)]
     pub surprised: Vec<String>,
+    /// Long spells cast once the order is rolled, so they are up at round 1.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pre_casts: Vec<crate::pre_cast::Declaration>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -245,7 +248,12 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         StepRequest::Disengage { actor_id, extra } => disengage(state, &actor_id, extra)?,
         StepRequest::EndTurn { legendary } => end_turn_events(state, &legendary)?,
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,
-        StepRequest::RollInitiative(options) => roll_initiative(state, options)?,
+        StepRequest::RollInitiative(options) => {
+            let pre_casts = options.pre_casts.clone();
+            let mut events = roll_initiative(state, options)?;
+            events.extend(crate::pre_cast::at_start(state, &pre_casts)?);
+            events
+        }
     };
     Ok(events)
 }
@@ -306,6 +314,7 @@ fn resolve_action(
         Some(level) => with_slot(state, actor_index, &action, level)?,
         None => action.effects.clone(),
     };
+    check_action_caps(state, actor_index, &effects, &mut state.player_dice.picks.clone(), target_ids.len())?;
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
@@ -392,7 +401,7 @@ fn with_slot(
 
 /// A homebrew spell takes a slot above its own level only on a cast marked `upcast` (ADR 0022).
 pub fn check_homebrew_upcast(action_id: &str, spell: &crate::spell::SpellEffect, cast: &crate::effect::Cast, level: u8) -> Result<(), EngineError> {
-    if spell.is_homebrew() && level > spell.level && !cast.upcast {
+    if spell.is_undeclared_upcast(cast, level) {
         return Err(EngineError::Invalid(format!(
             "{action_id}'s cast of homebrew spell {} has upcast false, so a level {level} slot does nothing more than a level {} slot; pass --slot {} or set upcast true on the cast",
             spell.id, spell.level, spell.level
@@ -663,8 +672,9 @@ fn resolve_effect(
                         source: Some(actor_id.into()),
                         ends_on_damage: condition.ends_on_damage,
                         started_round: state.round,
+                        source_ability: condition.source_ability.clone().filter(|_| state.settings.repeat_saves),
                     });
-                    events.push(event("condition", format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
+                    events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
                     if incapacitates(condition.condition) {
                         break_concentration(state, stream, target_id, events)?;
                     }
@@ -852,7 +862,11 @@ fn resolve_save(
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if !success {
         for effect in &save.on_failure {
-            resolve_effect(state, stream, actor_id, effect.clone(), &[target_id.to_string()], events)?;
+            let mut effect = effect.clone();
+            if state.settings.repeat_saves {
+                bind_repeat_dc(&mut effect, save.dc);
+            }
+            resolve_effect(state, stream, actor_id, effect, &[target_id.to_string()], events)?;
         }
         for damage in save.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
             let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
@@ -985,11 +999,62 @@ fn cast_spell(
         }
     };
     let level = cast_level(&spell, cast)?;
+    check_target_cap(actor_id, &spell, level, target_ids.len())?;
     let i = index_of(state, actor_id)?;
-    let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?;
+    let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?.effects;
     if spell.level > 0 && state.settings.spell_cast_windows && !state.reactions.reacting && spell_cast_countered(state, stream, i, spell_id, level, target_ids, events)? {
         return Ok(());
     }
+    commit_cast(state, stream, actor_id, &spell, level, effects, target_ids, events)
+}
+
+/// Casts `spell` before the fight's first turn: the slot and concentration are taken as for any
+/// cast, but no action is spent and no spell-cast window opens.
+pub(crate) fn pre_cast_spell(
+    state: &mut EncounterState,
+    caster_id: &str,
+    spell: &crate::spell::SpellEffect,
+    level: u8,
+    effects: Vec<Effect>,
+    target_ids: &[String],
+) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = vec![event("cast", format!("{caster_id} casts {}", spell.id), caster_id, caster_id)];
+    let mut stream = Stream::from_state(state.rng.clone());
+    commit_cast(state, &mut stream, caster_id, spell, level, effects, target_ids, &mut events)?;
+    state.rng = stream.state();
+    Ok(events)
+}
+
+/// The turn start the first in the initiative order gets when a pre-cast is already up, so a
+/// `rounds: N` effect of its own ends at its Nth turn start.
+pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = Vec::new();
+    let Some(first) = state.active_turn.clone() else { return Ok(events) };
+    if state.settings.round_durations {
+        let ended = tick_source_rounds(state, &first, &mut events);
+        if ended.iter().any(|m| !m.on_end.is_empty()) {
+            let mut stream = Stream::from_state(state.rng.clone());
+            fire_on_end(state, &mut stream, ended, &mut events)?;
+            state.rng = stream.state();
+        }
+    }
+    start_of_turn(state, &first);
+    Ok(events)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_cast(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    spell: &crate::spell::SpellEffect,
+    level: u8,
+    effects: Vec<Effect>,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let spell_id = spell.id.as_str();
+    let i = index_of(state, actor_id)?;
     spend_slot(&state.combatants[i], stat_block(state, &state.combatants[i])?, level)?;
     if level > 0
         && stat_block(state, &state.combatants[i])?
@@ -1376,7 +1441,6 @@ pub fn unapplied_upcasts(block: &StatBlock, book: &SpellBook) -> Vec<(String, u8
     found.into_iter().collect()
 }
 
-/// Effects of a cast with the caster's numbers bound in, and whether the spell needs concentration.
 /// The [`cast_delayed`] effects of a stat block's cast, empty when the spell has none or is unknown.
 pub fn bound_cast_delayed(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Vec<crate::spell::DelayedEffect> {
     book.get(&cast.spell_id)
@@ -1384,22 +1448,127 @@ pub fn bound_cast_delayed(block: &StatBlock, book: &SpellBook, cast: &crate::eff
         .unwrap_or_default()
 }
 
+/// Effects of a cast with the caster's numbers bound in, and whether the spell needs concentration.
 pub fn bound_cast_effects(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<(Vec<Effect>, bool)> {
     let spell = book.get(&cast.spell_id)?;
-    let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?;
+    let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?.effects;
     Some((effects, spell.concentration))
+}
+
+/// What a cast at one level resolves: its effects, and the most target ids it takes when the
+/// entry has a `target_count`.
+pub struct ResolvedCast {
+    pub effects: Vec<Effect>,
+    pub target_cap: Option<u32>,
 }
 
 /// The effects a spell resolves at `level`, as a cast runs them: scaled per level above its own,
 /// then bound to the caster's save DC, attack bonus and cantrip dice when `block` has a
 /// `spellcasting` block.
-pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<Effect>, EngineError> {
+pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
     let cantrip = spell.level == 0;
     let effects = scaled_effects(spell, level)?;
-    Ok(match block.and_then(|b| cast_context(b, cantrip)) {
+    let effects = match block.and_then(|b| cast_context(b, cantrip)) {
         Some(ctx) => effects.into_iter().map(|e| bind_effect(e, &ctx, cantrip)).collect(),
         None => effects,
-    })
+    };
+    Ok(ResolvedCast { effects, target_cap: target_cap(spell, level) })
+}
+
+fn target_cap(spell: &crate::spell::SpellEffect, level: u8) -> Option<u32> {
+    let steps = u32::from(level.saturating_sub(spell.level));
+    let per_slot: u32 = spell
+        .scaling
+        .iter()
+        .filter(|r| r.effect_index.and_then(|i| spell.effects.get(i)).is_some_and(|e| !e.has_own_target_count()))
+        .filter_map(|r| match r.per_slot {
+            crate::spell::Scaling::ExtraTargets { count } => Some(count),
+            _ => None,
+        })
+        .sum();
+    spell.target_count.map(|cap| cap.saturating_add(per_slot.saturating_mul(steps)))
+}
+
+/// Holds every cast the action will run to its cap before anything resolves, following
+/// multiattack steps and picks in the order `resolve_multiattack_steps` takes them.
+fn check_action_caps(
+    state: &EncounterState,
+    actor_index: usize,
+    effects: &[Effect],
+    picks: &mut std::collections::VecDeque<Vec<usize>>,
+    given: usize,
+) -> Result<(), EngineError> {
+    for effect in effects {
+        match effect {
+            Effect::Cast(cast) => {
+                let book = book_of(state)?;
+                let Some(spell) = book.get(&cast.spell_id) else { continue };
+                check_target_cap(&state.combatants[actor_index].id, spell, cast_level(spell, cast)?, given)?;
+            }
+            Effect::Multiattack(multi) => check_step_caps(state, actor_index, &multi.steps, picks, given)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn check_step_caps(
+    state: &EncounterState,
+    actor_index: usize,
+    steps: &[crate::effect::MultiattackStep],
+    picks: &mut std::collections::VecDeque<Vec<usize>>,
+    given: usize,
+) -> Result<(), EngineError> {
+    use crate::effect::MultiattackStep;
+    let slot = |action_id: &str, cast: Option<&crate::effect::Cast>, picks: &mut std::collections::VecDeque<Vec<usize>>| -> Result<(), EngineError> {
+        if let Some(cast) = cast {
+            return check_action_caps(state, actor_index, &[Effect::Cast(cast.clone())], picks, given);
+        }
+        let block = stat_block(state, &state.combatants[actor_index])?;
+        let Some(action) = block.actions.iter().find(|a| a.id == action_id) else { return Ok(()) };
+        check_action_caps(state, actor_index, &action.effects, picks, given)
+    };
+    for step in steps {
+        match step {
+            MultiattackStep::Action { action_id, count, cast } => {
+                for _ in 0..*count {
+                    slot(action_id, cast.as_ref(), picks)?;
+                }
+            }
+            MultiattackStep::Choice { options, pick } => {
+                let pick = (*pick).min(options.len() as u32) as usize;
+                let chosen: Vec<usize> = match picks.pop_front() {
+                    Some(indexes) => indexes.into_iter().filter(|i| *i < options.len()).take(pick).collect(),
+                    None => (0..pick).collect(),
+                };
+                for opt in chosen.into_iter().map(|i| &options[i]) {
+                    for _ in 0..opt.count {
+                        slot(&opt.action_id, opt.cast.as_ref(), picks)?;
+                    }
+                }
+            }
+            MultiattackStep::Alternatives { sets } => {
+                let index = picks.pop_front().and_then(|v| v.first().copied()).unwrap_or(0);
+                if let Some(set) = sets.get(index) {
+                    check_step_caps(state, actor_index, set, picks, given)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A cast of a capped spell takes 1 to its cap of target ids (ADR 0023).
+fn check_target_cap(actor_id: &str, spell: &crate::spell::SpellEffect, level: u8, given: usize) -> Result<(), EngineError> {
+    if spell.target_count.is_none() {
+        return Ok(());
+    }
+    let cast = cast_effects(spell, level, None)?;
+    let count = crate::cast_card::TargetCount::of(&cast);
+    if !count.accepts(given) {
+        return Err(EngineError::Invalid(format!("{actor_id} casts {} at level {level}, which {count}; {given} given", spell.id)));
+    }
+    Ok(())
 }
 
 /// Whether the ability can be used right now: its usage allows it and any spell slot is left.
@@ -1940,16 +2109,26 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     if let Ok(i) = index_of(state, &current) {
         state.combatants[i].action_economy.disengaged = false;
     }
-    delayed::end_of_turn(state, &current, &mut events)?;
-    state.rolled.clear();
     let mut ended = end_of_turn(state, &current, &mut events);
     ended.extend(decrement_durations(state, &mut events));
+    let active = index_of(state, &current).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
+    if state.settings.end_of_turn_repeat_saves && active {
+        ended.extend(process_repeat_saves(state, &current, &mut events)?);
+    }
+    fire_ended(state, ended, &mut events)?;
+    delayed::end_of_turn(state, &current, &mut events)?;
+    state.rolled.clear();
+    Ok(events)
+}
+
+/// [`fire_on_end`] on the encounter stream.
+fn fire_ended(state: &mut EncounterState, ended: Vec<ActiveModifier>, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     if ended.iter().any(|m| !m.on_end.is_empty()) {
         let mut stream = Stream::from_state(state.rng.clone());
-        fire_on_end(state, &mut stream, ended, &mut events)?;
+        fire_on_end(state, &mut stream, ended, events)?;
         state.rng = stream.state();
     }
-    Ok(events)
+    Ok(())
 }
 
 fn end_of_turn(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
@@ -2049,22 +2228,14 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     if new_round {
         state.round += 1;
         let ended = expire_long_durations(state, &mut events);
-        if ended.iter().any(|m| !m.on_end.is_empty()) {
-            let mut stream = Stream::from_state(state.rng.clone());
-            fire_on_end(state, &mut stream, ended, &mut events)?;
-            state.rng = stream.state();
-        }
+        fire_ended(state, ended, &mut events)?;
     }
     if state.settings.round_durations {
         let mut ended = Vec::new();
         for id in &passed {
             ended.extend(tick_source_rounds(state, id, &mut events));
         }
-        if ended.iter().any(|m| !m.on_end.is_empty()) {
-            let mut stream = Stream::from_state(state.rng.clone());
-            fire_on_end(state, &mut stream, ended, &mut events)?;
-            state.rng = stream.state();
-        }
+        fire_ended(state, ended, &mut events)?;
     }
     let fired = delayed::pass_slots(state, &passed, new_round, &mut events)?;
     state.active_turn = state.initiative_order.get(next_index).cloned();
@@ -2082,7 +2253,10 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             reset_cooldowns(state, &next);
             roll_recharge(state, &next, &mut events)?;
             roll_death_saves(state, &next, &mut events)?;
-            process_repeat_saves(state, &next, &mut events)?;
+            if !state.settings.end_of_turn_repeat_saves {
+                let ended = process_repeat_saves(state, &next, &mut events)?;
+                fire_ended(state, ended, &mut events)?;
+            }
         }
         events.push(event("start_turn", format!("{next} starts its turn"), &next, &next));
     }
@@ -2288,12 +2462,15 @@ fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut
     let mut stream = Stream::from_state(state.rng.clone());
     let roll = stream.roll_die(20);
     let roll = player_roll(state, combatant_id, 20, roll);
-    // Only dice reach a death save: flat no-ability save modifiers stay off it so saves from
-    // before dice refold unchanged (ticket 093).
-    let (die, die_note) = bonus_dice(state, &mut stream, combatant_id, |t| matches!(t, ModifierTarget::SavingThrows { ability: None }))?;
+    // A death save is tied to no ability, so only no-ability save modifiers reach it. Dice
+    // always do (ticket 093); flat bonuses only with `flat_save_bonuses`, so older saves
+    // refold unchanged.
+    let all_saves = |t: &ModifierTarget| matches!(t, ModifierTarget::SavingThrows { ability: None });
+    let (die, die_note) = bonus_dice(state, &mut stream, combatant_id, all_saves)?;
     state.rng = stream.state();
     let marked = state.player_dice.all_entered_since(combatant_id);
-    let total = roll as i32 + die;
+    let flat = if state.settings.flat_save_bonuses { added(state, combatant_id, all_saves) } else { 0 };
+    let total = roll as i32 + die + flat;
     let message = if roll == 20 {
         state.combatants[i].hp = 1;
         state.combatants[i].end_state = EndState::Active;
@@ -2309,7 +2486,7 @@ fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut
         state.combatants[i].death_saves.failures += 1;
         format!("{combatant_id} fails a death save{die_note}")
     };
-    let total = (!die_note.is_empty()).then_some(total);
+    let total = (!die_note.is_empty() || flat != 0).then_some(total);
     events.push(EngineEvent { roll: Some(roll), total, player_dice: marked, ..event("death_save", message, combatant_id, combatant_id) });
     if state.combatants[i].death_saves.successes >= 3 {
         state.combatants[i].end_state = EndState::Stable;
@@ -2322,7 +2499,52 @@ fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut
     Ok(())
 }
 
-fn process_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+/// Writes `dc` into a condition or timed modifier that ends on a save and names no DC of its own.
+fn bind_repeat_dc(effect: &mut Effect, dc: i32) {
+    let duration = match effect {
+        Effect::Condition(c) => &mut c.duration,
+        Effect::TimedModifier(m) => &mut m.duration,
+        _ => return,
+    };
+    if let Duration::UntilSave { dc: stored @ None, .. } = duration {
+        *stored = Some(dc);
+    }
+}
+
+/// One repeat save and its event; true on a success. A `dc` of `None` rolls at DC 10.
+fn roll_repeat_save(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    combatant_id: &str,
+    ability: Ability,
+    dc: Option<i32>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<bool, EngineError> {
+    let i = index_of(state, combatant_id)?;
+    if let Some(message) = automatic_save_failure(&state.combatants[i], ability) {
+        events.push(event("repeat_save", message, combatant_id, combatant_id));
+        return Ok(false);
+    }
+    let modifier = lasting_save_modifier(state, &state.combatants[i], ability)?;
+    let (roll, note) = save_d20(state, stream, combatant_id, ability)?;
+    let (die, die_note) = save_dice(state, stream, combatant_id, ability)?;
+    let total = roll as i32 + modifier + die;
+    let (dc, against) = match dc {
+        Some(dc) => (dc, format!("DC {dc}")),
+        None => (10, "(no DC recorded, DC 10)".to_string()),
+    };
+    let success = total >= dc;
+    let marked = state.player_dice.all_entered_since(combatant_id);
+    let message = format!("{combatant_id} {} repeat save {against}{note}{die_note}", if success { "passes" } else { "fails" });
+    events.push(EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("repeat_save", message, combatant_id, combatant_id) });
+    Ok(success)
+}
+
+/// The creature's repeat saves. Returns the modifiers they ended, whose `on_end` the caller fires.
+fn process_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: &mut Vec<EngineEvent>) -> Result<Vec<ActiveModifier>, EngineError> {
+    if state.settings.repeat_saves {
+        return grouped_repeat_saves(state, combatant_id, events);
+    }
     let i = index_of(state, combatant_id)?;
     let conditions_to_check: Vec<usize> = state.combatants[i].conditions.iter().enumerate()
         .filter(|(_, c)| matches!(c.duration, Duration::UntilSave { .. }))
@@ -2330,38 +2552,69 @@ fn process_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
         .collect();
     let mut stream = Stream::from_state(state.rng.clone());
     for idx in conditions_to_check.into_iter().rev() {
-        if let Duration::UntilSave { ability } = state.combatants[i].conditions[idx].duration {
-            if let Some(message) = automatic_save_failure(&state.combatants[i], ability) {
-                events.push(event("repeat_save", message, combatant_id, combatant_id));
-                continue;
-            }
-            let block = stat_block(state, &state.combatants[i])?;
-            let modifier = block.saving_throws.get(&ability)
-                .copied()
-                .unwrap_or_else(|| block.ability_scores.modifier(ability));
-            let (roll, note) = save_d20(state, &mut stream, combatant_id, ability)?;
-            let (die, die_note) = save_dice(state, &mut stream, combatant_id, ability)?;
-            let modifier = modifier + die;
-            let dc = 10;
-            let success = roll as i32 + modifier >= dc;
-            let marked = state.player_dice.all_entered_since(combatant_id);
-            events.push(EngineEvent {
-                kind: "repeat_save".into(),
-                message: format!("{combatant_id} {} repeat save DC {dc}{note}{die_note}", if success { "passes" } else { "fails" }),
-                actor_id: Some(combatant_id.into()),
-                target_id: Some(combatant_id.into()),
-                roll: Some(roll),
-                total: Some(roll as i32 + modifier),
-                damage: None,
-                player_dice: marked,
-            });
-            if success {
+        if let Duration::UntilSave { ability, .. } = state.combatants[i].conditions[idx].duration {
+            if roll_repeat_save(state, &mut stream, combatant_id, ability, Some(10), events)? {
                 state.combatants[i].conditions.remove(idx);
             }
         }
     }
     state.rng = stream.state();
-    Ok(())
+    Ok(Vec::new())
+}
+
+/// The save-ended instances on one creature that one repeat save decides.
+struct RepeatGroup {
+    ability: Ability,
+    dc: Option<i32>,
+    /// `source` and `source_ability`; `None` for an instance that names no ability and rolls alone.
+    shared: Option<(Option<String>, String)>,
+    conditions: Vec<usize>,
+    modifiers: Vec<usize>,
+}
+
+/// Repeat saves with `settings.repeat_saves` (ADR 0005): every group rolls, in order of its
+/// first member, before anything ends.
+fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: &mut Vec<EngineEvent>) -> Result<Vec<ActiveModifier>, EngineError> {
+    let i = index_of(state, combatant_id)?;
+    let conditions = state.combatants[i].conditions.iter().enumerate()
+        .map(|(idx, c)| (false, idx, &c.duration, &c.source, &c.source_ability));
+    let modifiers = state.active_modifiers.iter().enumerate()
+        .filter(|(_, m)| m.bearer() == Some(combatant_id))
+        .map(|(idx, m)| (true, idx, &m.remaining, &m.source, &m.source_ability));
+    let mut groups: Vec<RepeatGroup> = Vec::new();
+    for (is_modifier, idx, duration, source, source_ability) in conditions.chain(modifiers) {
+        let &Duration::UntilSave { ability, dc } = duration else { continue };
+        let shared = source_ability.clone().map(|name| (source.clone(), name));
+        let at = groups.iter().position(|g| shared.is_some() && g.shared == shared && g.ability == ability && g.dc == dc);
+        let at = at.unwrap_or_else(|| {
+            groups.push(RepeatGroup { ability, dc, shared, conditions: Vec::new(), modifiers: Vec::new() });
+            groups.len() - 1
+        });
+        let members = if is_modifier { &mut groups[at].modifiers } else { &mut groups[at].conditions };
+        members.push(idx);
+    }
+
+    let mut stream = Stream::from_state(state.rng.clone());
+    let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
+    for group in groups {
+        if roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)? {
+            conditions_over.extend(group.conditions);
+            modifiers_over.extend(group.modifiers);
+        }
+    }
+    let mut idx = 0;
+    state.combatants[i].conditions.retain(|_| {
+        let keep = !conditions_over.contains(&idx);
+        idx += 1;
+        keep
+    });
+    let (mut ended, mut kept) = (Vec::new(), Vec::new());
+    for (idx, modifier) in std::mem::take(&mut state.active_modifiers).into_iter().enumerate() {
+        if modifiers_over.contains(&idx) { ended.push(modifier) } else { kept.push(modifier) }
+    }
+    state.active_modifiers = kept;
+    state.rng = stream.state();
+    Ok(ended)
 }
 
 fn reset_cooldowns(state: &mut EncounterState, combatant_id: &str) {
@@ -2489,7 +2742,7 @@ fn respond(state: &mut EncounterState, values: Vec<u32>, accept: bool) -> Result
     Ok(vec![event("prompt_answered", format!("{} answered", prompt.id), &prompt.actor_id, &prompt.actor_id)])
 }
 
-fn apply_damage(
+pub(crate) fn apply_damage(
     state: &mut EncounterState,
     stream: &mut Stream,
     target_id: &str,
@@ -2558,10 +2811,7 @@ fn apply_damage(
     if remaining > 0 && !drops && is_concentrating(&state.combatants[i]) {
         // Constitution save DC = max(10, damage / 2) to maintain concentration
         let dc = (remaining / 2).max(10);
-        let block = stat_block(state, &state.combatants[i])?;
-        let modifier = block.saving_throws.get(&Ability::Con)
-            .copied()
-            .unwrap_or_else(|| block.ability_scores.modifier(Ability::Con));
+        let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
         let (roll, note) = save_d20(state, stream, target_id, Ability::Con)?;
         let (die, die_note) = save_dice(state, stream, target_id, Ability::Con)?;
         let modifier = modifier + die;
@@ -2986,6 +3236,16 @@ pub(crate) fn save_modifier(state: &EncounterState, target: &Combatant, ability:
     added(state, &target.id, |t| reaches(t, Roll::Save(ability)))
 }
 
+/// The number added to a concentration or repeat save before its dice: the stat block's save
+/// total or ability modifier, plus the flat timed bonuses a spell save reads, which join only
+/// with `flat_save_bonuses`.
+fn lasting_save_modifier(state: &EncounterState, saver: &Combatant, ability: Ability) -> Result<i32, EngineError> {
+    let block = stat_block(state, saver)?;
+    let base = block.saving_throws.get(&ability).copied().unwrap_or_else(|| block.ability_scores.modifier(ability));
+    let flat = if state.settings.flat_save_bonuses { save_modifier(state, saver, ability) } else { 0 };
+    Ok(base + flat)
+}
+
 /// Compute AC modifier from timed modifiers.
 fn ac_modifier(state: &EncounterState, target: &Combatant) -> i32 {
     added(state, &target.id, |t| *t == ModifierTarget::ArmorClass)
@@ -3197,7 +3457,7 @@ fn incapacitates(condition: Condition) -> bool {
 }
 fn index_of(state: &EncounterState, id: &str) -> Result<usize, EngineError> { state.combatants.iter().position(|c| c.id == id).ok_or_else(|| EngineError::NotFound(format!("combatant {id} not found"))) }
 fn stat_block<'a>(state: &'a EncounterState, c: &Combatant) -> Result<&'a StatBlock, EngineError> { state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).map(|s| &s.stat_block).ok_or_else(|| EngineError::NotFound(format!("stat block {} not found", c.stat_block_id))) }
-fn event(kind: &str, message: String, actor_id: &str, target_id: &str) -> EngineEvent { EngineEvent { kind: kind.into(), message, actor_id: Some(actor_id.into()), target_id: Some(target_id.into()), roll: None, total: None, damage: None, player_dice: false } }
+pub(crate) fn event(kind: &str, message: String, actor_id: &str, target_id: &str) -> EngineEvent { EngineEvent { kind: kind.into(), message, actor_id: Some(actor_id.into()), target_id: Some(target_id.into()), roll: None, total: None, damage: None, player_dice: false } }
 fn response(state: &EncounterState, events: Vec<EngineEvent>) -> StepResponse { StepResponse { events, digest: serde_json::to_value(state).unwrap_or(serde_json::Value::Null), pending: state.pending.clone() } }
 
 fn resolve_nested_action(
@@ -3602,6 +3862,7 @@ mod tests {
         let mut fighter = test_combatant("fighter", "fighter", 20, "ally");
         let goblin = test_combatant("goblin", "goblin", 7, "enemy");
         fighter.conditions.push(ConditionInstance {
+            source_ability: None,
             condition: Condition::Blinded,
             duration: Duration::Rounds(1),
             source: None,
@@ -3664,7 +3925,7 @@ mod tests {
     }
 
     fn with_condition(mut combatant: Combatant, condition: Condition) -> Combatant {
-        combatant.conditions.push(ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0 });
+        combatant.conditions.push(ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         combatant
     }
 
@@ -3732,7 +3993,7 @@ mod tests {
             vec![test_stat_block("fighter", "Fighter", 20, 16), test_stat_block("goblin", "Goblin", 7, 15)],
             vec![fighter, goblin_a, goblin_b],
         );
-        let opts = InitiativeOptions { individual: false, surprised: vec![] };
+        let opts = InitiativeOptions { individual: false, surprised: vec![], pre_casts: vec![] };
         let events = roll_initiative(&mut state, opts).unwrap();
         assert_eq!(events.len(), 3);
         // Grouped initiative means goblin_a and goblin_b share a roll value
@@ -4062,7 +4323,7 @@ mod tests {
     }
 
     fn condition_from(condition: Condition, source: &str) -> ConditionInstance {
-        ConditionInstance { condition, duration: Duration::Permanent, source: Some(source.into()), ends_on_damage: false, started_round: 0 }
+        ConditionInstance { condition, duration: Duration::Permanent, source: Some(source.into()), ends_on_damage: false, started_round: 0, source_ability: None }
     }
 
     #[test]
@@ -4524,18 +4785,18 @@ mod tests {
     fn hold_monster_at_level_6_resolves_against_every_target() {
         let mut blocks = vec![slotted_caster("hold-monster", Some(6))];
         let mut combatants = vec![test_combatant("mage", "mage", 30, "ally")];
-        for id in ["a", "b", "c"] {
+        for id in ["a", "b"] {
             blocks.push(test_stat_block(id, id, 20, 10));
             combatants.push(test_combatant(id, id, 20, "enemy"));
         }
         let mut state = test_encounter(blocks, combatants);
-        let events = act(&mut state, "mage", "hold-monster", &["a", "b", "c"]).unwrap();
+        let events = act(&mut state, "mage", "hold-monster", &["a", "b"]).unwrap();
         let saves: Vec<_> = events
             .iter()
             .filter(|e| e.kind == "save")
             .filter_map(|e| e.target_id.clone())
             .collect();
-        assert_eq!(saves, ["a", "b", "c"]);
+        assert_eq!(saves, ["a", "b"]);
     }
 
     #[test]
@@ -4875,8 +5136,8 @@ mod tests {
     fn damage_ends_conditions_marked_ends_on_damage() {
         let blocks = vec![test_stat_block("a", "A", 20, 10), test_stat_block("b", "B", 20, 10)];
         let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Unconscious, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: true, started_round: 0 });
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0 });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Unconscious, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: true, started_round: 0, source_ability: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         let mut stream = Stream::from_seed(1);
         let mut events = Vec::new();
         apply_damage(&mut state, &mut stream, "b", 3, Some("a"), false, false, &mut events).unwrap();
@@ -4890,8 +5151,8 @@ mod tests {
         let blocks = vec![test_stat_block("a", "A", 20, 10), test_stat_block("b", "B", 20, 10)];
         let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
         state.combatants[0].concentration = Some("hold-person".into());
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0 });
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0 });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0, source_ability: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0, source_ability: None });
         state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(2), remaining: Duration::Concentration, source: Some("a".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0 });
         let mut events = Vec::new();
         break_concentration(&mut state, &mut Stream::from_state(RngState::new(1)), "a", &mut events).unwrap();
@@ -5189,13 +5450,13 @@ mod tests {
         ally.combatants[1].side_id = "ally".into();
         refused(&mut ally, None, RangeBand::Far, &[oa("b", None)], "on a's side");
         let mut stunned = base.clone();
-        stunned.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0 });
+        stunned.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         refused(&mut stunned, None, RangeBand::Far, &[oa("b", None)], "cannot act");
         let mut slowed = base.clone();
         slowed.active_modifiers.push(ActiveModifier { target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some("b".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0 });
         refused(&mut slowed, None, RangeBand::Far, &[oa("b", None)], "cannot take reactions");
         let mut unseen = base.clone();
-        unseen.combatants[0].conditions.push(ConditionInstance { condition: Condition::Invisible, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0 });
+        unseen.combatants[0].conditions.push(ConditionInstance { condition: Condition::Invisible, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         refused(&mut unseen, None, RangeBand::Far, &[oa("b", None)], "who is invisible (assumption)");
         refused(&mut base.clone(), None, RangeBand::Far, &[oa("b", Some("bite"))], "action bite not found");
     }
@@ -5204,7 +5465,7 @@ mod tests {
     fn notices_name_only_eligible_reactors() {
         let mut state = provoking_encounter(0);
         state.combatants[1].action_economy.reaction_used = true;
-        state.combatants[2].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0 });
+        state.combatants[2].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
         assert!(events.iter().all(|e| e.kind != "opportunity_attack"), "{events:?}");
         let assumption = events.iter().find(|e| e.kind == "assumption").expect("sight assumption");
@@ -5342,7 +5603,7 @@ mod tests {
         assert!(err.contains("turn is ending"), "{err}");
 
         state.active_turn = Some("pc".into());
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, source: None, duration: Duration::Permanent, ends_on_damage: false, started_round: 0 });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, source: None, duration: Duration::Permanent, ends_on_damage: false, started_round: 0, source_ability: None });
         let err = refused(&mut state, vec![lu("dragon", "tail", &["pc"])]);
         assert!(err.contains("dragon cannot act"), "{err}");
     }
@@ -5490,7 +5751,7 @@ mod tests {
     #[test]
     fn darkness_names_one_reason_after_invisible_and_blinded() {
         let mut state = dark(false);
-        let cond = |condition| ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0 };
+        let cond = |condition| ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None };
         state.combatants[0].conditions.push(cond(Condition::Invisible));
         assert!(unseen_reason(&state, &state.combatants[1], &state.combatants[0]).unwrap().ends_with("who is invisible"));
         state.combatants[1].conditions.push(cond(Condition::Blinded));
@@ -5729,7 +5990,7 @@ mod tests {
             |s| {
                 s.combatants[1].resources.insert(format!("{CASTER}:slot:1"), 4);
             },
-            |s| s.combatants[1].conditions.push(ConditionInstance { condition: Condition::Incapacitated, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0 }),
+            |s| s.combatants[1].conditions.push(ConditionInstance { condition: Condition::Incapacitated, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None }),
             |s| s.active_modifiers.push(ActiveModifier { target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some(CASTER.into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0 }),
         ];
         for setup in setups {
@@ -6160,7 +6421,9 @@ mod tests {
     #[test]
     fn a_top_level_target_modifier_with_no_target_is_refused() {
         let mut state = caster_and(true, "haste");
-        let err = act(&mut state, "mage", "haste", &[]).unwrap_err();
+        let modifier = fx(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": 2}, "duration": {"rounds": 1}, "source_ability": "haste"}}));
+        let mut stream = Stream::from_state(state.rng.clone());
+        let err = resolve_effect(&mut state, &mut stream, "mage", modifier, &[], &mut vec![]).unwrap_err();
         assert!(matches!(&err, EngineError::Illegal(m) if m == "haste needs a target for its modifier"), "{err:?}");
     }
 
@@ -6269,7 +6532,7 @@ mod tests {
             assert_eq!(speed_of(&state, "other"), feet, "{:?}", state.active_modifiers);
         }
         state.active_modifiers = vec![speed("a", ModifierChange::Double)];
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0 });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         assert_eq!(speed_of(&state, "other"), 0);
     }
 
@@ -6498,7 +6761,7 @@ mod tests {
     }
 
     fn sourced(condition: Condition, source: Option<&str>) -> ConditionInstance {
-        ConditionInstance { condition, duration: Duration::Permanent, source: source.map(Into::into), ends_on_damage: false, started_round: 0 }
+        ConditionInstance { condition, duration: Duration::Permanent, source: source.map(Into::into), ends_on_damage: false, started_round: 0, source_ability: None }
     }
 
     #[test]
@@ -7136,10 +7399,11 @@ mod tests {
         let mut state = saver_with(&[Condition::Stunned]);
         state.combatants[0].conditions.push(ConditionInstance {
             condition: Condition::Restrained,
-            duration: Duration::UntilSave { ability: Ability::Str },
+            duration: Duration::UntilSave { ability: Ability::Str, dc: None },
             source: None,
             ends_on_damage: false,
             started_round: 0,
+            source_ability: None,
         });
         let before = state.rng.clone();
         let mut events = vec![];
@@ -7716,6 +7980,117 @@ mod tests {
         }
     }
 
+    /// The total and the stream afterwards of a concentration, repeat, death and spell save,
+    /// each a Constitution save the `saver` makes on `seed` under `modifiers`.
+    fn four_saves(flat: bool, modifiers: &[ActiveModifier], seed: u64) -> [(i32, RngState); 4] {
+        let fresh = || {
+            let mut state = saver_with(&[]);
+            state.settings.flat_save_bonuses = flat;
+            state.rng = Stream::from_seed(seed).state();
+            state.active_modifiers = modifiers.to_vec();
+            state
+        };
+        let total = |events: &[EngineEvent], kind: &str| {
+            let event = events.iter().find(|e| e.kind == kind).unwrap();
+            event.total.unwrap_or_else(|| event.roll.unwrap() as i32)
+        };
+
+        let concentration = {
+            let mut state = fresh();
+            state.combatants[0].concentration = Some("web".into());
+            let mut stream = Stream::from_seed(seed);
+            let mut events = vec![];
+            apply_damage(&mut state, &mut stream, "saver", 5, Some("fighter"), false, false, &mut events).unwrap();
+            (total(&events, "concentration_save"), stream.state())
+        };
+        let repeat = {
+            let mut state = fresh();
+            state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None }, source: None, ends_on_damage: false, started_round: 1, source_ability: None });
+            let mut events = vec![];
+            process_repeat_saves(&mut state, "saver", &mut events).unwrap();
+            (total(&events, "repeat_save"), state.rng)
+        };
+        let death = {
+            let mut state = fresh();
+            state.stat_blocks[0].stat_block.dying = true;
+            state.combatants[0].hp = 0;
+            state.combatants[0].end_state = EndState::Unconscious;
+            let mut events = vec![];
+            roll_death_saves(&mut state, "saver", &mut events).unwrap();
+            (total(&events, "death_save"), state.rng)
+        };
+        let spell = {
+            let mut state = fresh();
+            let (event, _, after) = save_by(&mut state, save_on(Ability::Con), seed);
+            (event.total.unwrap(), after)
+        };
+        [concentration, repeat, death, spell]
+    }
+
+    fn flat_on(ability: Option<Ability>, n: i32) -> ActiveModifier {
+        dice("saver", "aura", ModifierTarget::SavingThrows { ability }, ModifierChange::Add(n))
+    }
+
+    #[test]
+    fn the_flat_save_setting_changes_only_concentration_repeat_and_death_saves() {
+        let cases = [
+            (vec![], [0, 0, 0, 0], [0, 0, 0, 0]),
+            (vec![flat_on(None, 2)], [0, 0, 0, 2], [2, 2, 2, 2]),
+            (vec![flat_on(Some(Ability::Con), 3)], [0, 0, 0, 3], [3, 3, 0, 3]),
+            (vec![flat_on(Some(Ability::Dex), 3)], [0, 0, 0, 0], [0, 0, 0, 0]),
+            (vec![flat_on(None, -2)], [0, 0, 0, -2], [-2, -2, -2, -2]),
+        ];
+        for seed in 0..10 {
+            let d20 = Stream::from_seed(seed).roll_die(20) as i32;
+            for (modifiers, off, on) in &cases {
+                let (without, with) = (four_saves(false, modifiers, seed), four_saves(true, modifiers, seed));
+                assert_eq!(without.clone().map(|(total, _)| total - d20), *off, "{modifiers:?} off");
+                assert_eq!(with.clone().map(|(total, _)| total - d20), *on, "{modifiers:?} on");
+                assert_eq!(without.map(|(_, after)| after), with.map(|(_, after)| after), "a flat bonus draws nothing");
+            }
+        }
+    }
+
+    #[test]
+    fn a_die_and_a_flat_from_one_spell_both_apply_only_with_the_setting_on() {
+        let modifiers = [bless_on("saver", all_saves()), dice("saver", "bless", all_saves(), ModifierChange::Add(1))];
+        for seed in 0..10 {
+            let mut probe = Stream::from_seed(seed);
+            let (d20, d4) = (probe.roll_die(20) as i32, probe.roll_die(4) as i32);
+            let off = four_saves(false, &modifiers, seed).map(|(total, _)| total - d20);
+            let on = four_saves(true, &modifiers, seed).map(|(total, _)| total - d20);
+            assert_eq!(off, [d4; 4], "the die outweighs the +1, which is dropped");
+            assert_eq!(on, [d4 + 1; 4]);
+        }
+    }
+
+    #[test]
+    fn the_flat_save_setting_splits_only_flat_against_die_on_attacks_and_saves() {
+        use ModifierChange::{Add, AddDice, Advantage, SubtractDice};
+        let d = |n: &str| AddDice(n.into());
+        let cases = [
+            (all_saves(), vec![d("1d4"), Add(1)], 1, 2),
+            (all_saves(), vec![d("1d4"), Add(1), d("1d4"), Add(1)], 1, 2),
+            (ModifierTarget::AttackRolls, vec![SubtractDice("1d4".into()), Add(-1)], 1, 2),
+            (all_saves(), vec![Add(1), Add(3)], 1, 1),
+            (all_saves(), vec![d("1d4"), d("1d6")], 1, 1),
+            (all_saves(), vec![Advantage, Add(1)], 1, 1),
+            (all_saves(), vec![Advantage, d("1d4")], 1, 1),
+            (all_saves(), vec![Advantage, d("1d4"), Add(1)], 1, 2),
+            (ModifierTarget::ArmorClass, vec![Add(1), Add(2)], 1, 1),
+        ];
+        for (target, changes, off, on) in cases {
+            for (flat, expected) in [(false, off), (true, on)] {
+                let mut state = duel(|_, _| {});
+                state.settings.flat_save_bonuses = flat;
+                state.active_modifiers = changes.iter().map(|c| dice("fighter", "boon", target.clone(), c.clone())).collect();
+                let kept: Vec<&ModifierChange> = state.modifiers_on("fighter").map(|m| &m.change).collect();
+                assert_eq!(kept.len(), expected, "{changes:?} on {target:?}, setting {flat}: {kept:?}");
+                assert!(!kept.iter().any(|c| matches!(c, Advantage)), "a bonus outweighs Advantage as before");
+            }
+        }
+    }
+
     #[test]
     fn a_die_on_saves_reaches_every_save_the_saver_rolls() {
         let mut state = saver_with(&[]);
@@ -7755,11 +8130,209 @@ mod tests {
 
         let mut state = saver_with(&[]);
         state.active_modifiers.push(bless_on("saver", all_saves()));
-        state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str }, source: None, ends_on_damage: false, started_round: 0 });
+        state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str, dc: None }, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         let mut events = vec![];
         process_repeat_saves(&mut state, "saver", &mut events).unwrap();
         let save = &events[0];
         assert_eq!(save.total, Some(save.roll.unwrap() as i32 + face_after(&save.message, "(+1d4 bless:")), "{}", save.message);
+    }
+
+    fn repeater(on: bool) -> EncounterState {
+        let mut state = saver_with(&[]);
+        state.settings.repeat_saves = on;
+        state
+    }
+
+    fn held(condition: Condition, ability: Ability, dc: Option<i32>, source_ability: Option<&str>) -> ConditionInstance {
+        ConditionInstance { condition, duration: Duration::UntilSave { ability, dc }, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into) }
+    }
+
+    fn dragging(ability: Ability, dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effect>) -> ActiveModifier {
+        ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(-2), remaining: Duration::UntilSave { ability, dc }, source: Some("fighter".into()), bearer: Some("saver".into()), source_ability: source_ability.map(Into::into), ends_on_damage: false, on_end, started_round: 1 }
+    }
+
+    fn repeat(state: &mut EncounterState) -> Vec<EngineEvent> {
+        let mut events = vec![];
+        let ended = process_repeat_saves(state, "saver", &mut events).unwrap();
+        fire_ended(state, ended, &mut events).unwrap();
+        events
+    }
+
+    fn held_conditions(state: &EncounterState) -> Vec<Condition> {
+        state.combatants[0].conditions.iter().map(|c| c.condition).collect()
+    }
+
+    fn after_d20s(seed: u64, count: usize) -> RngState {
+        let mut probe = Stream::from_seed(seed);
+        for _ in 0..count {
+            probe.roll_die(20);
+        }
+        probe.state()
+    }
+
+    #[test]
+    fn without_repeat_saves_each_condition_rolls_alone_against_dc_10_and_modifiers_never_roll() {
+        for seed in 0..20 {
+            let mut state = repeater(false);
+            state.rng = Stream::from_seed(seed).state();
+            state.combatants[0].conditions = vec![held(Condition::Restrained, Ability::Wis, Some(40), Some("web")), held(Condition::Poisoned, Ability::Wis, Some(40), Some("web"))];
+            state.active_modifiers.push(dragging(Ability::Wis, Some(1), Some("web"), vec![]));
+            let mut probe = Stream::from_seed(seed);
+            let (poisoned, restrained) = (probe.roll_die(20), probe.roll_die(20));
+            let events = repeat(&mut state);
+            assert_eq!(events.iter().map(|e| e.roll).collect::<Vec<_>>(), [Some(poisoned), Some(restrained)]);
+            assert!(events.iter().all(|e| e.message.ends_with(" repeat save DC 10")), "{events:?}");
+            let left: Vec<Condition> = [(Condition::Restrained, restrained), (Condition::Poisoned, poisoned)].into_iter().filter(|(_, roll)| *roll < 10).map(|(c, _)| c).collect();
+            assert_eq!((held_conditions(&state), state.active_modifiers.len(), state.rng), (left, 1, probe.state()));
+        }
+    }
+
+    #[test]
+    fn a_repeat_save_rolls_against_the_stored_dc() {
+        let mut state = repeater(true);
+        state.combatants[0].conditions = vec![held(Condition::Restrained, Ability::Wis, Some(40), None), held(Condition::Poisoned, Ability::Con, Some(1), None)];
+        let events = repeat(&mut state);
+        assert_eq!(events[0].message, "saver fails repeat save DC 40");
+        assert_eq!(events[1].message, "saver passes repeat save DC 1");
+        assert_eq!(held_conditions(&state), [Condition::Restrained]);
+    }
+
+    #[test]
+    fn a_failed_save_writes_its_dc_into_its_direct_on_failure_effects_only_with_repeat_saves() {
+        let save = fx(serde_json::json!({"saving_throw": {"ability": "str", "dc": 17, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": [
+            {"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "wis"}}, "source_ability": "web"}},
+            {"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"until_save": {"ability": "con", "dc": 5}}, "source_ability": "web"}},
+            {"timed_modifier": {"target": "speed", "change": {"add": -10}, "duration": {"until_save": {"ability": "wis"}}}}
+        ]}}));
+        for (on, written, source_ability) in [(true, Some(17), Some("web")), (false, None, None)] {
+            let mut state = saver_with(&[Condition::Stunned]);
+            state.settings.repeat_saves = on;
+            let mut stream = Stream::from_seed(1);
+            let mut events = vec![];
+            resolve_effect(&mut state, &mut stream, "fighter", save.clone(), &["saver".to_string()], &mut events).unwrap();
+            let restrained = &state.combatants[0].conditions[1];
+            assert!(matches!(restrained.duration, Duration::UntilSave { dc, .. } if dc == written), "{restrained:?}");
+            assert_eq!(restrained.source_ability.as_deref(), source_ability);
+            let stored: Vec<Option<i32>> = state.active_modifiers.iter().map(|m| match m.remaining { Duration::UntilSave { dc, .. } => dc, _ => panic!("{m:?}") }).collect();
+            assert_eq!(stored, [Some(5), written]);
+        }
+    }
+
+    #[test]
+    fn a_dc_0_spell_save_stores_the_casters_spell_save_dc() {
+        let mut spell = clause_bolt();
+        spell.id = "binding-light".into();
+        spell.effects = serde_json::from_value(serde_json::json!([{"saving_throw": {
+            "ability": "str", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+            "on_failure": [{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "str"}}}}]
+        }}])).unwrap();
+        let mut state = answering(&clause_encounter(spell, 40), vec![ReactionAnswer::Pass]);
+        state.settings.repeat_saves = true;
+        let other = state.combatants.iter().position(|c| c.id == "other").unwrap();
+        state.combatants[other].conditions.push(sourced(Condition::Stunned, None));
+        let dc = stat_block(&state, &state.combatants[0]).unwrap().spellcasting.as_ref().unwrap().save_dc;
+        act(&mut state, "mage", "binding-light", &["other"]).unwrap();
+        let restrained = state.combatants[other].conditions.iter().find(|c| c.condition == Condition::Restrained).expect("restrained");
+        assert!(matches!(restrained.duration, Duration::UntilSave { dc: Some(stored), .. } if stored == dc), "{restrained:?}");
+    }
+
+    #[test]
+    fn an_until_save_modifier_ends_on_a_success_and_fires_its_on_end() {
+        let lethargy = || vec![fx(serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}}))];
+        let mut failing = repeater(true);
+        failing.active_modifiers.push(dragging(Ability::Wis, Some(40), Some("slow"), lethargy()));
+        repeat(&mut failing);
+        assert_eq!((failing.active_modifiers.len(), held_conditions(&failing)), (1, vec![]));
+
+        let mut passing = repeater(true);
+        passing.active_modifiers.push(dragging(Ability::Wis, Some(1), Some("slow"), lethargy()));
+        let events = repeat(&mut passing);
+        assert_eq!(kinds(&events), ["repeat_save", "modifier_end", "condition"]);
+        assert_eq!((passing.active_modifiers.len(), held_conditions(&passing)), (0, vec![Condition::Prone]));
+    }
+
+    #[test]
+    fn instances_from_one_ability_share_one_repeat_save() {
+        for (dc, left) in [(1, 0), (40, 3)] {
+            let mut state = repeater(true);
+            state.rng = Stream::from_seed(3).state();
+            state.combatants[0].conditions = vec![held(Condition::Restrained, Ability::Wis, Some(dc), Some("web")), held(Condition::Poisoned, Ability::Wis, Some(dc), Some("web"))];
+            state.active_modifiers.push(dragging(Ability::Wis, Some(dc), Some("web"), vec![]));
+            let events = repeat(&mut state);
+            assert_eq!(kinds(&events), ["repeat_save"]);
+            assert_eq!(state.combatants[0].conditions.len() + state.active_modifiers.len(), left);
+            assert_eq!(state.rng, after_d20s(3, 1));
+        }
+    }
+
+    #[test]
+    fn a_different_source_ability_source_save_ability_or_dc_rolls_apart() {
+        let base = || held(Condition::Restrained, Ability::Wis, Some(40), Some("web"));
+        let other_source = ConditionInstance { source: Some("saver".into()), ..base() };
+        for second in [
+            held(Condition::Poisoned, Ability::Wis, Some(40), Some("slow")),
+            held(Condition::Poisoned, Ability::Con, Some(40), Some("web")),
+            held(Condition::Poisoned, Ability::Wis, Some(39), Some("web")),
+            held(Condition::Poisoned, Ability::Wis, Some(40), None),
+            other_source,
+        ] {
+            let mut state = repeater(true);
+            state.combatants[0].conditions = vec![base(), second];
+            assert_eq!(kinds(&repeat(&mut state)), ["repeat_save", "repeat_save"]);
+        }
+        let mut unnamed = repeater(true);
+        unnamed.combatants[0].conditions = vec![held(Condition::Restrained, Ability::Wis, Some(40), None), held(Condition::Poisoned, Ability::Wis, Some(40), None)];
+        assert_eq!(kinds(&repeat(&mut unnamed)), ["repeat_save", "repeat_save"]);
+    }
+
+    #[test]
+    fn groups_roll_in_order_of_their_first_member_and_every_roll_comes_before_any_on_end() {
+        let mut state = repeater(true);
+        state.combatants[0].conditions = vec![
+            held(Condition::Restrained, Ability::Wis, Some(1), Some("a")),
+            held(Condition::Poisoned, Ability::Wis, Some(40), Some("b")),
+            held(Condition::Blinded, Ability::Wis, Some(1), Some("a")),
+        ];
+        let prone = vec![fx(serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}}))];
+        state.active_modifiers.push(dragging(Ability::Wis, Some(2), Some("c"), prone));
+        state.active_modifiers.push(dragging(Ability::Wis, Some(39), Some("d"), vec![]));
+        let events = repeat(&mut state);
+        assert_eq!(kinds(&events), ["repeat_save", "repeat_save", "repeat_save", "repeat_save", "modifier_end", "condition"]);
+        let dcs: Vec<&str> = events[..4].iter().map(|e| e.message.rsplit(' ').next().unwrap()).collect();
+        assert_eq!(dcs, ["1", "40", "2", "39"]);
+        assert_eq!(held_conditions(&state), [Condition::Poisoned, Condition::Prone]);
+        assert_eq!(state.active_modifiers.len(), 1);
+    }
+
+    #[test]
+    fn a_modifier_borne_by_another_creature_gets_no_repeat_save_here() {
+        let mut state = repeater(true);
+        let mut elsewhere = dragging(Ability::Wis, Some(1), Some("slow"), vec![]);
+        elsewhere.bearer = Some("fighter".into());
+        state.active_modifiers.push(elsewhere);
+        assert!(repeat(&mut state).is_empty());
+        assert_eq!(state.active_modifiers.len(), 1);
+    }
+
+    #[test]
+    fn an_instance_with_no_stored_dc_rolls_at_dc_10_and_says_so() {
+        let mut state = repeater(true);
+        state.combatants[0].conditions = vec![held(Condition::Restrained, Ability::Wis, None, None)];
+        let events = repeat(&mut state);
+        assert!(events[0].message.ends_with(" repeat save (no DC recorded, DC 10)"), "{}", events[0].message);
+        assert_eq!(held_conditions(&state).is_empty(), events[0].total.unwrap() >= 10);
+    }
+
+    #[test]
+    fn an_automatic_failure_covers_the_whole_group_without_a_die() {
+        let mut state = repeater(true);
+        state.combatants[0].conditions = vec![sourced(Condition::Stunned, None), held(Condition::Restrained, Ability::Str, Some(1), Some("web"))];
+        state.active_modifiers.push(dragging(Ability::Str, Some(1), Some("web"), vec![]));
+        let before = state.rng.clone();
+        let events = repeat(&mut state);
+        assert_eq!(kinds(&events), ["repeat_save"]);
+        assert_eq!(events[0].message, "saver fails the save automatically (stunned, Strength)");
+        assert_eq!((state.combatants[0].conditions.len(), state.active_modifiers.len(), state.rng), (2, 1, before));
     }
 
     fn downed_pc(modifier: Option<ActiveModifier>) -> (EngineEvent, RngState) {
@@ -7859,6 +8432,52 @@ mod tests {
         assert!(state.active_modifiers.iter().all(|m| matches!(&m.change, ModifierChange::AddDice(d) if d == "1d4")));
     }
 
+    fn bless_state(slot: u8, usage: Option<crate::effect::Usage>) -> EncounterState {
+        let mut blocks = vec![sure_caster("mage", "bless")];
+        blocks[0].actions[0].effects = vec![Effect::Cast(cast("bless", Some(slot)))];
+        blocks[0].actions[0].usage = usage;
+        let mut combatants = vec![test_combatant("mage", "mage", 30, "ally")];
+        for id in ["a", "b", "c", "d", "e"] {
+            blocks.push(test_stat_block(id, id, 40, 12));
+            combatants.push(test_combatant(id, id, 40, "ally"));
+        }
+        test_encounter(blocks, combatants)
+    }
+
+    #[test]
+    fn a_cast_outside_its_target_cap_is_refused_and_spends_nothing() {
+        let mut state = bless_state(1, Some(crate::effect::Usage::PerDay { uses: 1, group: None }));
+        let before = serde_json::to_value(&state).unwrap();
+        let over = act(&mut state, "mage", "bless", &["a", "b", "c", "d"]).unwrap_err();
+        assert!(over.to_string().contains("casts bless at level 1, which takes 1 to 3 target ids; 4 given"), "{over}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        let none = act(&mut state, "mage", "bless", &[]).unwrap_err();
+        assert!(none.to_string().contains("takes 1 to 3 target ids; 0 given"), "{none}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        act(&mut state, "mage", "bless", &["a", "b", "c"]).unwrap();
+    }
+
+    #[test]
+    fn an_upcast_cap_is_refused_one_past_it() {
+        let mut state = bless_state(2, None);
+        let over = act(&mut state, "mage", "bless", &["a", "b", "c", "d", "e"]).unwrap_err();
+        assert!(over.to_string().contains("at level 2, which takes 1 to 4 target ids; 5 given"), "{over}");
+    }
+
+    #[test]
+    fn a_multiattack_that_casts_is_held_to_the_cap() {
+        let mut state = bless_state(1, None);
+        let step = |id: &str| crate::effect::MultiattackStep::Action { action_id: id.into(), count: 1, cast: None };
+        let multi = Effect::Multiattack(crate::effect::Multiattack { steps: vec![step("jab"), step("bless")] });
+        let jab = fx(serde_json::json!({"damage": {"dice": "1d4", "type": "force"}}));
+        state.stat_blocks[0].stat_block.actions.push(ability("jab", vec![jab], None));
+        state.stat_blocks[0].stat_block.actions.push(ability("rite", vec![multi], None));
+        let before = serde_json::to_value(&state).unwrap();
+        let over = act(&mut state, "mage", "rite", &["a", "b", "c", "d"]).unwrap_err();
+        assert!(over.to_string().contains("takes 1 to 3 target ids; 4 given"), "{over}");
+        assert_eq!(serde_json::to_value(&state).unwrap(), before, "the earlier jab must not resolve");
+    }
+
     #[test]
     fn a_die_on_anything_but_attacks_or_saves_is_refused_at_load() {
         let entry = |target: serde_json::Value, change: serde_json::Value| {
@@ -7890,7 +8509,7 @@ mod tests {
     }
 
     fn long_condition(state: &mut EncounterState, duration: Duration) {
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration, source: None, ends_on_damage: false, started_round: state.round });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None });
     }
 
     fn long_modifier(state: &mut EncounterState, duration: Duration) {
@@ -7958,7 +8577,7 @@ mod tests {
     }
 
     fn rounds_condition(state: &mut EncounterState, rounds: u32, source: Option<&str>) {
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(rounds), source: source.map(Into::into), ends_on_damage: false, started_round: state.round });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(rounds), source: source.map(Into::into), ends_on_damage: false, started_round: state.round, source_ability: None });
     }
 
     #[test]
@@ -8081,11 +8700,151 @@ mod tests {
         act(&mut state, "fighter", "ward", &[]).unwrap();
         assert_eq!(state.combatants[1].conditions[0].started_round, 3);
         assert_eq!(state.active_modifiers[0].started_round, 3);
-        let zero = ConditionInstance { condition: Condition::Blinded, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0 };
+        let zero = ConditionInstance { condition: Condition::Blinded, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None };
         assert!(!serde_json::to_string(&zero).unwrap().contains("started_round"));
         let old: ConditionInstance = serde_json::from_str(r#"{"condition":"blinded","duration":{"minutes":1}}"#).unwrap();
         assert_eq!(old.started_round, 0);
         let settings = serde_json::to_string(&long_state(false).settings).unwrap();
         assert!(!settings.contains("long_durations"));
+    }
+
+    fn turn_ender() -> EncounterState {
+        let mut state = repeater(true);
+        state.settings.end_of_turn_repeat_saves = true;
+        state
+    }
+
+    fn timed(condition: Condition, duration: Duration) -> ConditionInstance {
+        ConditionInstance { duration, ..sourced(condition, Some("fighter")) }
+    }
+
+    fn lands(condition: &str) -> Vec<Effect> {
+        vec![fx(serde_json::json!({"condition": {"condition": condition, "duration": "permanent"}}))]
+    }
+
+    #[test]
+    fn with_end_of_turn_repeat_saves_the_save_rolls_at_the_bearers_turn_end_and_not_at_its_start() {
+        let mut state = turn_ender();
+        state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(40), None)];
+        assert_eq!(kinds(&finish_turn(&mut state).unwrap()), ["end_turn", "repeat_save"]);
+        assert_eq!(kinds(&start_next_turn(&mut state).unwrap()), ["start_turn"]);
+        assert_eq!(kinds(&finish_turn(&mut state).unwrap()), ["end_turn"]);
+        assert_eq!(kinds(&start_next_turn(&mut state).unwrap()), ["start_turn"]);
+        assert_eq!(state.active_turn.as_deref(), Some("saver"));
+    }
+
+    #[test]
+    fn without_end_of_turn_repeat_saves_the_save_rolls_at_the_bearers_turn_start() {
+        for grouped in [false, true] {
+            let mut state = repeater(grouped);
+            state.rng = Stream::from_seed(5).state();
+            state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(40), None)];
+            assert_eq!(kinds(&finish_turn(&mut state).unwrap()), ["end_turn"]);
+            start_next_turn(&mut state).unwrap();
+            finish_turn(&mut state).unwrap();
+            assert_eq!(state.rng, Stream::from_seed(5).state());
+            let events = start_next_turn(&mut state).unwrap();
+            assert_eq!(kinds(&events), ["repeat_save", "start_turn"]);
+            assert_eq!(events[0].roll, Some(Stream::from_seed(5).roll_die(20)));
+            assert_eq!(state.rng, after_d20s(5, 1));
+        }
+    }
+
+    #[test]
+    fn end_of_turn_repeat_saves_without_repeat_saves_roll_at_dc_10() {
+        let mut state = repeater(false);
+        state.settings.end_of_turn_repeat_saves = true;
+        state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(40), None)];
+        let events = finish_turn(&mut state).unwrap();
+        assert_eq!(kinds(&events), ["end_turn", "repeat_save"]);
+        assert!(events[1].message.ends_with(" repeat save DC 10"), "{}", events[1].message);
+    }
+
+    #[test]
+    fn a_turn_end_save_fires_its_on_end_in_one_batch_after_the_expired_modifiers() {
+        let mut state = turn_ender();
+        state.active_modifiers.push(dragging(Ability::Wis, Some(1), Some("slow"), lands("blinded")));
+        state.active_modifiers.push(ActiveModifier { remaining: Duration::UntilEndOfTurn, ..dragging(Ability::Wis, None, Some("haste"), lands("prone")) });
+        let events = finish_turn(&mut state).unwrap();
+        assert_eq!(kinds(&events), ["end_turn", "modifier_expire", "repeat_save", "modifier_end", "condition", "modifier_end", "condition"]);
+        assert_eq!(held_conditions(&state), [Condition::Prone, Condition::Blinded]);
+        assert!(state.active_modifiers.is_empty());
+    }
+
+    #[test]
+    fn a_save_ended_instance_that_lands_from_an_expiry_waits_for_the_next_turn_end() {
+        let mut state = turn_ender();
+        let held_again = vec![fx(serde_json::json!({"condition": {"condition": "prone", "duration": {"until_save": {"ability": "wis", "dc": 1}}}}))];
+        state.active_modifiers.push(ActiveModifier { remaining: Duration::UntilEndOfTurn, ..dragging(Ability::Wis, None, Some("haste"), held_again) });
+        let events = finish_turn(&mut state).unwrap();
+        assert!(!kinds(&events).contains(&"repeat_save"), "{events:?}");
+        assert_eq!(held_conditions(&state), [Condition::Prone]);
+    }
+
+    #[test]
+    fn a_bearer_that_is_down_when_its_turn_ends_makes_no_repeat_save() {
+        for down in [EndState::Unconscious, EndState::Stable, EndState::Dead] {
+            let mut state = turn_ender();
+            state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(1), None)];
+            state.combatants[0].end_state = down;
+            assert_eq!(kinds(&finish_turn(&mut state).unwrap()), ["end_turn"]);
+            assert_eq!(held_conditions(&state), [Condition::Poisoned]);
+        }
+    }
+
+    #[test]
+    fn a_bearer_dropped_and_healed_back_during_its_turn_saves_at_its_end() {
+        let mut state = legendary_encounter();
+        state.settings.end_of_turn_repeat_saves = true;
+        state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(1), None)];
+        let mut stream = Stream::from_state(state.rng.clone());
+        let mut events = vec![];
+        let hit = fx(serde_json::json!({"damage": {"dice": "1d1", "modifier": 199, "type": "fire"}}));
+        resolve_effect(&mut state, &mut stream, "dragon", hit, &["pc".to_string()], &mut events).unwrap();
+        assert_eq!(state.combatants[0].end_state, EndState::Unconscious, "{events:?}");
+        let heal = fx(serde_json::json!({"heal": {"modifier": 10, "spellcasting_modifier": false}}));
+        resolve_effect(&mut state, &mut stream, "knight", heal, &["pc".to_string()], &mut events).unwrap();
+        assert_eq!(state.combatants[0].end_state, EndState::Active, "{events:?}");
+        state.rng = stream.state();
+        assert!(kinds(&finish_turn(&mut state).unwrap()).contains(&"repeat_save"));
+    }
+
+    #[test]
+    fn expiring_and_counted_instances_draw_no_repeat_save_die() {
+        let mut state = turn_ender();
+        state.combatants[0].conditions = vec![timed(Condition::Poisoned, Duration::UntilEndOfTurn), timed(Condition::Prone, Duration::Rounds(2))];
+        let before = state.rng.clone();
+        let events = finish_turn(&mut state).unwrap();
+        assert!(!kinds(&events).contains(&"repeat_save"), "{events:?}");
+        assert_eq!(state.rng, before);
+    }
+
+    #[test]
+    fn a_turn_end_save_reads_the_bearer_after_its_end_of_turn_conditions_are_gone() {
+        for (duration, dice) in [(Duration::UntilEndOfTurn, 1), (Duration::Permanent, 2)] {
+            let mut state = turn_ender();
+            state.rng = Stream::from_seed(7).state();
+            state.combatants[0].conditions = vec![timed(Condition::Restrained, duration), held(Condition::Poisoned, Ability::Dex, Some(40), None)];
+            finish_turn(&mut state).unwrap();
+            assert_eq!(state.rng, after_d20s(7, dice));
+        }
+    }
+
+    #[test]
+    fn turn_end_saves_and_their_on_end_come_before_the_legendary_window_and_the_next_recharge() {
+        let events = (0..60)
+            .map(|seed| {
+                let mut state = legendary_encounter();
+                state.settings.repeat_saves = true;
+                state.settings.end_of_turn_repeat_saves = true;
+                state.rng = Stream::from_seed(seed).state();
+                state.active_modifiers.push(ActiveModifier { bearer: Some("pc".into()), source: Some("dragon".into()), ..dragging(Ability::Wis, Some(1), Some("slow"), lands("blinded")) });
+                end_turn_with(&mut state, vec![lu("dragon", "wing", &["pc"])]).unwrap()
+            })
+            .find(|events| events.iter().any(|e| e.kind == "recharge") && events.iter().any(|e| e.kind == "modifier_end"))
+            .expect("a seed where the save passes and the wing recharges");
+        let at = |kind: &str| events.iter().position(|e| e.kind == kind).unwrap_or_else(|| panic!("no {kind}: {events:?}"));
+        let order = [at("end_turn"), at("repeat_save"), at("modifier_end"), at("legendary"), at("recharge"), at("start_turn")];
+        assert!(order.windows(2).all(|w| w[0] < w[1]), "{order:?} {events:?}");
     }
 }

@@ -415,6 +415,7 @@ fn run_fixture(spec: &GenerateSpec, block: &StatBlock) -> Result<Done, BatchErro
         baseline: None,
         invocation: None,
         homebrew_spells: vec![],
+        pre_cast: None,
     };
     let results = batch::run_fights(&run)?;
     let cells = run

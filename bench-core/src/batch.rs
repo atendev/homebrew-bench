@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::baseline::{self, Baseline, Comparison};
 use crate::effect::{Effect, Lighting};
+use crate::pre_cast::{self, PreCast};
 
 use crate::encounter::{EncounterState, EndState, PcDice, RangeBand, StandingAssumption, PARTY_SIDE};
 use crate::engine::{self, EngineEvent, StepRequest};
@@ -19,7 +20,7 @@ use crate::live::{self, Entrant, StartSpec};
 use crate::reaction::ReactionDecider;
 use crate::rng::derive_fight_seed;
 use crate::spell::SpellEffect;
-use crate::stat_block::{AbilityEntry, AbilityKind, DefaultResolution, StatBlock};
+use crate::stat_block::{AbilityEntry, AbilityKind, DefaultResolution, IntakeFlag, StatBlock};
 use crate::tactics::{self, PolicyConstants, Section};
 
 /// Assumption paths for a homebrew spell's clauses start with this: `spells.<id>.agent_clauses.<n>`
@@ -54,6 +55,8 @@ pub struct BatchSpec {
     pub invocation: Option<Invocation>,
     /// Homebrew spell entries from `--spell`, copied into every fight (ADR 0021).
     pub homebrew_spells: Vec<SpellEffect>,
+    /// A long spell a party member casts before initiative in every fight (ADR 0024).
+    pub pre_cast: Option<PreCast>,
 }
 
 /// The `bench batch` arguments that `BatchSpec` holds only in parsed form.
@@ -143,6 +146,8 @@ pub struct FightResult {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CastTally {
     pub casts: u32,
+    /// The casts a counter cancelled. They are part of `casts` and deliver nothing.
+    pub countered: u32,
     /// Damage the casts dealt, counted from the events the casts raised in their own plan.
     pub damage: i32,
     /// Hit points the casts restored, as rolled.
@@ -267,6 +272,9 @@ pub struct HomebrewSpellRow {
     pub name: String,
     pub level: u8,
     pub fingerprint: String,
+    /// What intake flagged on the entry, listed as written. A flag never grades the spell.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub intake_flags: Vec<IntakeFlag>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -397,7 +405,7 @@ pub(crate) fn spell_clause_findings(spells: &[SpellEffect], resolutions: &BTreeM
 }
 
 pub(crate) fn homebrew_spell_rows(spells: &[SpellEffect]) -> Vec<HomebrewSpellRow> {
-    spells.iter().map(|s| HomebrewSpellRow { id: s.id.clone(), name: s.name.clone(), level: s.level, fingerprint: s.fingerprint() }).collect()
+    spells.iter().map(|s| HomebrewSpellRow { id: s.id.clone(), name: s.name.clone(), level: s.level, fingerprint: s.fingerprint(), intake_flags: s.intake_flags.clone() }).collect()
 }
 
 /// Every clause of the loaded homebrew entries, as its assumption path and the clause text.
@@ -804,8 +812,12 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         teleport_near: true,
         long_durations: true,
         round_durations: true,
+        flat_save_bonuses: true,
+        repeat_saves: true,
+        end_of_turn_repeat_saves: true,
         delayed_effects: true,
         homebrew_spells: spec.homebrew_spells.clone(),
+        pre_casts: vec![],
     })
     .map_err(|e| BatchError::Invalid(e.to_string()))?;
     state.reactions.decider = ReactionDecider::Policy(constants.clone());
@@ -814,8 +826,28 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
     state.player_dice.retarget_downed = true;
     let mut log = Log::new(with_log);
     log.header(spec, constants, level, index, seed);
-    log.line(format!("INITIATIVE {}", state.initiative_order.join(", ")));
     let mut monster_damage = 0;
+    if let Some(p) = &spec.pre_cast {
+        let invalid = |e: engine::EngineError| BatchError::Invalid(e.to_string());
+        let caster = state
+            .combatants
+            .iter()
+            .find(|c| c.side_id == PARTY_SIDE && c.stat_block_id == p.caster_block)
+            .map(|c| c.id.clone())
+            .ok_or_else(|| BatchError::Invalid(format!("the pre-cast of {} has no caster `{}` in the party", p.spell_id, p.caster_block)))?;
+        log.line(format!("PRE-CAST {caster}: {}", p.spell_id));
+        let events = pre_cast::cast(&mut state, &caster, &p.spell_id, p.slot_level, constants).map_err(invalid)?;
+        log.events(&state, &events, &mut monster_damage);
+        // Everyone is at full health, so a heal's rolled total restored nothing.
+        if let Some(tally) = log.casts.get_mut(&p.spell_id) {
+            tally.healing = 0;
+        }
+    }
+    log.line(format!("INITIATIVE {}", state.initiative_order.join(", ")));
+    if spec.pre_cast.is_some() {
+        let events = engine::open_first_turn(&mut state).map_err(|e| BatchError::Invalid(e.to_string()))?;
+        log.events(&state, &events, &mut monster_damage);
+    }
     let mut printed_round = 0;
     let outcome = loop {
         if let Some(outcome) = decided(&state) {
@@ -1102,7 +1134,7 @@ impl Log {
         self.line(format!("Engine: {}", crate::ENGINE_VERSION));
         self.line(format!("Policy: {} v{} ({})", tactics::POLICY_ID, tactics::POLICY_VERSION, tactics::fingerprint(constants)));
         for spell in &spec.homebrew_spells {
-            self.line(format!("Homebrew spell: {} ({}, level {}, fingerprint {})", spell.name, spell.id, spell.level, spell.fingerprint()));
+            self.line(format!("Homebrew spell: {} ({}, level {}, {})", spell.name, spell.id, spell.level, spell.log_stamp()));
         }
         self.line("STANDING ASSUMPTIONS".into());
         self.line("  standard batch rules: one monster against the party, both sides start near, round cap counts as a stalemate".into());
@@ -1117,9 +1149,17 @@ impl Log {
     }
 
     /// Count each party cast, and credit it with the damage and healing its caster's events show before the next cast.
+    /// A countered cast is marked and credited with nothing.
     fn tally_casts(&mut self, state: &EncounterState, events: &[EngineEvent]) {
         let mut current: Option<(&str, &str)> = None;
         for e in events {
+            if e.kind == "spell_countered" {
+                if let Some((_, spell)) = current.filter(|(caster, _)| e.target_id.as_deref() == Some(*caster)) {
+                    self.casts.entry(spell.to_string()).or_default().countered += 1;
+                    current = None;
+                }
+                continue;
+            }
             let Some(actor) = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE)) else { continue };
             if e.kind == "cast" {
                 current = e.message.rsplit_once(" casts ").map(|(_, spell)| (actor, spell));
@@ -1531,8 +1571,10 @@ pub fn render_html(s: &Summary) -> String {
         h.push_str(&format!("        <tr><th scope=\"row\">{k}</th><td>{}</td></tr>\n", if matches!(k, "Tactics" | "Randomness" | "Lighting") { v } else { esc(&v) }));
     }
     for spell in &s.homebrew_spells {
+        let items: String = spell.intake_flags.iter().map(|f| format!("<li>Intake flag <code>{}</code>: {}</li>", esc(&f.path), esc(&f.note))).collect();
+        let flags = if items.is_empty() { items } else { format!("<ul>{items}</ul>") };
         h.push_str(&format!(
-            "        <tr><th scope=\"row\">Homebrew spell <code>{}</code></th><td>{}, level {}; entry fingerprint <code>{}</code></td></tr>\n",
+            "        <tr><th scope=\"row\">Homebrew spell <code>{}</code></th><td>{}, level {}; entry fingerprint <code>{}</code>{flags}</td></tr>\n",
             esc(&spell.id), esc(&spell.name), spell.level, esc(&spell.fingerprint)
         ));
     }
@@ -1650,6 +1692,7 @@ mod tests {
             baseline: None,
             invocation: None,
             homebrew_spells: vec![],
+            pre_cast: None,
         }
     }
 
@@ -1672,6 +1715,22 @@ mod tests {
         }
         s.monster_copies = 0;
         assert!(matches!(run_fights(&s), Err(BatchError::Invalid(_))));
+    }
+
+    #[test]
+    fn a_countered_party_cast_counts_as_a_cast_and_as_countered() {
+        let s = spec(fixture("mage"), vec![5], 20);
+        let (mut counted, mut logged) = (0, 0);
+        for i in 0..s.fights {
+            let result = replay_fight(&s, fight_index(5, i, s.fights)).unwrap();
+            logged += result.log.as_deref().unwrap().lines().filter(|l| l.contains(" is countered by mage ")).count();
+            for tally in result.party_casts.values() {
+                assert!(tally.countered <= tally.casts, "{:?}", result.party_casts);
+                counted += tally.countered as usize;
+            }
+        }
+        assert!(logged > 0, "the Mage countered no party cast, so the test proves nothing");
+        assert_eq!(counted, logged);
     }
 
     #[test]
@@ -1706,7 +1765,7 @@ mod tests {
         let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
         assert_eq!(logs, again);
         let all = logs.join("\n");
-        assert!(all.contains("Policy: homebrew-bench.tactics v5 ("));
+        assert!(all.contains("Policy: homebrew-bench.tactics v6 ("));
         assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
         let html = run(&s).unwrap().html;
         assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));
@@ -2148,8 +2207,12 @@ mod tests {
             teleport_near: true,
             long_durations: true,
             round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
             delayed_effects: true,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         })
         .unwrap();
         let labels = failure_labels(&state);
@@ -2233,8 +2296,12 @@ mod tests {
             teleport_near: true,
             long_durations: true,
             round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
             delayed_effects: true,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         };
         let (mut state, _) = live::start(start).unwrap();
         state.reactions.decider = ReactionDecider::Policy(PolicyConstants::default());
@@ -2277,6 +2344,58 @@ mod tests {
     }
 
     #[test]
+    fn a_plan_that_casts_past_the_target_cap_is_an_error() {
+        let mut monster = fixture("ogre");
+        monster.actions.push(serde_json::from_value(serde_json::json!({"id": "rite", "name": "rite", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "bless", "slot_level": null, "upcast": false}}]})).unwrap());
+        let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+        entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
+        let start = StartSpec {
+            id: "t".into(),
+            origin_directory: String::new(),
+            entrants,
+            seed: 1,
+            surprised: vec![],
+            individual_initiative: true,
+            pc_dice: PcDice::Engine,
+            lighting: Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
+            delayed_effects: true,
+            homebrew_spells: vec![],
+            pre_casts: vec![],
+        };
+        let (mut state, _) = live::start(start).unwrap();
+        let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
+        state.active_turn = Some(ids[0].clone());
+        let plan = tactics::Plan {
+            actor_id: ids[0].clone(),
+            section: Section::Action,
+            action_id: "rite".into(),
+            targets: ids[1..5].to_vec(),
+            movement: vec![],
+            picks: vec![],
+            expected_damage: 0.0,
+            control: 0.0,
+            survival: 0.0,
+            score: 0.0,
+            reason: String::new(),
+            resource: None,
+            area: None,
+            disengage: None,
+        };
+        let (_, error) = execute(&mut state, &plan).unwrap_err();
+        assert!(error.to_string().contains("casts bless at level 1, which takes 1 to 3 target ids; 4 given"), "{error}");
+        assert!(!state.combatants[0].action_economy.action_used);
+    }
+
+    #[test]
     fn legendary_actions_spend_in_other_turns() {
         let mut monster = fixture("ogre");
         let mut tail = monster.actions[0].clone();
@@ -2316,8 +2435,12 @@ mod tests {
             teleport_near: false,
             long_durations: false,
             round_durations: false,
+            flat_save_bonuses: false,
+            repeat_saves: false,
+            end_of_turn_repeat_saves: false,
             delayed_effects: false,
             homebrew_spells: vec![],
+            pre_casts: vec![],
         })
         .unwrap();
         let ogre = state.combatants.iter().find(|c| c.side_id != PARTY_SIDE).unwrap().id.clone();

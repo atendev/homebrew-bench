@@ -51,6 +51,10 @@ pub struct ConditionInstance {
     /// when `settings.long_durations` is true.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
+    /// The ability or spell that applied the condition. With `settings.repeat_saves`,
+    /// instances that share it, the source, the save ability and the DC roll one repeat save.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_ability: Option<String>,
 }
 
 /// One active modifier from a timed effect.
@@ -93,6 +97,14 @@ impl ActiveModifier {
     /// True for a modifier saved before engine 0.1.6, which recorded no bearer.
     pub fn is_legacy(&self) -> bool {
         self.bearer.is_none()
+    }
+
+    /// One is a flat `add` and the other a die, both on the same attack rolls or saving throws.
+    fn stacks_beside(&self, other: &Self) -> bool {
+        use crate::effect::{ModifierChange, ModifierTarget};
+        let flat_and_die = |a: &ModifierChange, b: &ModifierChange| matches!(a, ModifierChange::Add(_)) && b.die().is_some();
+        matches!(self.target, ModifierTarget::AttackRolls | ModifierTarget::SavingThrows { .. })
+            && (flat_and_die(&self.change, &other.change) || flat_and_die(&other.change, &self.change))
     }
 
     /// Twice the change's magnitude, so a die's mean compares in whole numbers: 1d4 (mean 2.5)
@@ -252,6 +264,27 @@ pub struct EncounterSettings {
     /// refold as recorded.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub round_durations: bool,
+    /// Concentration, repeat and death saves read flat timed save bonuses (ADR 0005), and a
+    /// flat `add` and a die from one `source_ability` on attack rolls or saving throws both
+    /// apply. `bench start` and batch encounters set it; encounters saved before it existed
+    /// leave it off and keep dice-only reads on those saves, so their histories refold as
+    /// recorded.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub flat_save_bonuses: bool,
+    /// A repeat save rolls against the DC of the save that landed the effect, timed
+    /// modifiers with `until_save` get repeat saves too, and instances from one ability
+    /// share one roll (ADR 0005). `bench start` and batch encounters set it; encounters
+    /// saved before it existed leave it off and keep DC 10, condition-only, per-instance
+    /// saves, so their histories refold as recorded.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeat_saves: bool,
+    /// An `until_save` instance rolls its repeat save at the end of the bearer's own turn
+    /// instead of at its start (ADR 0005). It picks only the timing; `repeat_saves` picks
+    /// how the save rolls. `bench start` and batch encounters set it; encounters saved
+    /// before it existed leave it off and keep the start-of-turn roll, so their histories
+    /// refold as recorded.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub end_of_turn_repeat_saves: bool,
     /// A cast's `delayed` effects resolve on their own clock (ADR 0005). `bench start` and batch
     /// encounters set it; encounters saved before it existed leave it off and queue nothing.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -445,6 +478,8 @@ impl EncounterState {
     /// either direction: the largest `add` magnitude, so -3 beats -1 and +3 beats +1, and
     /// for a `set` on Speed the farthest from the bearer's walk speed, so a 0 beats a 10 on a
     /// 30-foot walker and a 60 beats a 40. Modifiers with no `source_ability` always apply.
+    /// With `settings.flat_save_bonuses`, a flat `add` and a die on attack rolls or saving
+    /// throws don't compete, so a "+1d4+1" written as two modifiers keeps both.
     pub fn modifiers_on<'a>(&'a self, bearer: &'a str) -> impl Iterator<Item = &'a ActiveModifier> + 'a {
         let walk = self
             .combatants
@@ -458,6 +493,7 @@ impl EncounterState {
             let Some(ability) = m.source_ability.as_deref() else { return true };
             let winner = on()
                 .filter(|(_, o)| o.source_ability.as_deref() == Some(ability) && o.target == m.target)
+                .filter(|(_, o)| !(self.settings.flat_save_bonuses && m.stacks_beside(o)))
                 .max_by_key(|(j, o)| (o.potency(walk), *j))
                 .map(|(j, _)| j);
             winner == Some(*i)

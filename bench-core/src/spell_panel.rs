@@ -268,6 +268,7 @@ fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: &Job, book:
         baseline: None,
         invocation: None,
         homebrew_spells: vec![],
+        pre_cast: None,
     };
     let results = batch::run_fights(&run)?;
     let cell = batch::cell(job.level, &results.iter().collect::<Vec<_>>());
@@ -525,6 +526,7 @@ mod tests {
                 baseline: None,
                 invocation: None,
                 homebrew_spells: vec![],
+                pre_cast: None,
             };
             batch::run_fights(&spec).unwrap().iter().map(|r| (r.index, r.seed)).collect::<Vec<_>>()
         };

@@ -49,7 +49,8 @@
     },
     {
       "agent_clauses": [
-        "Each dart hits a visible target of the caster's choice; the engine treats them as auto-hit damage instances."
+        "Each dart hits a visible target of the caster's choice; the engine treats them as auto-hit damage instances.",
+        "The cast takes one target id and every dart hits it. To split the darts, cast at one target, then use `bench override` with a reason to give that target back the moved darts' damage and to apply it to the other targets."
       ],
       "desc": "Level 1 spell. Cast Magic Missile.",
       "effects": [

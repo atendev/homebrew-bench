@@ -3,7 +3,7 @@ id: 034
 title: Build counter pricing
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: false
 ---
@@ -26,4 +26,10 @@ Build the counter pricing decided in [Counter pricing](022-counter-pricing.md): 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided (policy v6, engine 0.1.50): batch counters a held cast when `p × V > reserve + weight cost`, where p is the chance the caster fails the Constitution save at the DC the engine rolls. The reason line shows every term. A spell-cast reaction with no `counter_spell` effect has p = 0 and is no longer taken. Delayed spell effects was not merged, so this build took version 6.
+
+The curve, spell panel and spell lift table are regenerated. Mage wins of 100 at party levels 2 to 4 read 7, 71, 90 (v5: 8, 73, 93; before counters: 8, 66, 84), Archmage and Lich stay at 0, and the only other win change is Lich level 19 (53 to 52). The panel swaps group members at party levels 13 and 15. The Mage still reads easier than before counters at levels 3 and 4, so a follow-up ticket is surfaced and no constant was tuned.
+
+Decision report: [../assets/034-build-counter-pricing-report.md](../assets/034-build-counter-pricing-report.md).
+
+Timing: wall 48m, active 47m, user 0s, wait 45s, blocked 0s | setup 38s, implement 41m, audit 5m (1 round) | tools 104 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.75 sonnet-5-5 + $0.01 haiku-5-5

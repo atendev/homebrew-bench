@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "374f39fe25a9c93f916263046ca709d7c42886c27f333cd2efe090707eae14ad",
+  "fingerprint": "eee890e9e8c6c4f78d3a78f90c9d8bfe17c89fef86352a4558c6aea64f8f312f",
   "base_seed": 20261111,
   "fights": 100,
   "max_rounds": 20,
@@ -11,13 +11,13 @@
   "party": "standard",
   "inputs": {
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
-    "party": "1a66751d3b795f78af82cef3171520ccdd40852720cc9d366c3c214778221f07",
+    "party": "6c1defe842771d5fce35c7767c467df7fa58f129d569e285f0032a9c16dbaeaa",
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 6,
     "policy": "40f3dac7db01af82e39a4e0a4721d2b1",
-    "engine_version": "0.1.49"
+    "engine_version": "0.1.59"
   },
-  "effects": "06ba2629e31f659b488a3f4274d9aa01c9121c6311e3e4167b450bf29fd72955",
+  "effects": "37abdf4494a600207e3163513f79039ff93f90fac2e4176b8416b4408ca3f9a7",
   "excluded": [],
   "levels": [
     {
@@ -303,10 +303,11 @@
       "control_spell_level": 5,
       "single": [
         {
-          "id": "young-red-dragon",
-          "cr": 10.0,
+          "id": "archmage",
+          "cr": 12.0,
           "copies": 1,
-          "seed": 10054965420291393704,
+          "seed": 1035899713468670013,
+          "spellcaster": true,
           "fights": 100,
           "wins": 59,
           "deaths": 41,
@@ -318,9 +319,9 @@
           "copies": 1,
           "seed": 14734136416934454784,
           "fights": 100,
-          "wins": 57,
-          "deaths": 43,
-          "win_rate": 0.57
+          "wins": 53,
+          "deaths": 47,
+          "win_rate": 0.53
         },
         {
           "id": "adult-blue-dragon",
@@ -336,42 +337,52 @@
       ],
       "group": [
         {
-          "id": "troll",
-          "cr": 5.0,
-          "copies": 4,
-          "seed": 6083955660085804102,
-          "fights": 100,
-          "wins": 56,
-          "deaths": 44,
-          "win_rate": 0.56
-        },
-        {
           "id": "ghost",
           "cr": 4.0,
           "copies": 4,
           "seed": 1386904412770788664,
           "fights": 100,
-          "wins": 64,
-          "deaths": 36,
-          "win_rate": 0.64
+          "wins": 60,
+          "deaths": 40,
+          "win_rate": 0.6
         },
         {
-          "id": "gold-dragon-wyrmling",
-          "cr": 3.0,
+          "id": "hippopotamus",
+          "cr": 4.0,
           "copies": 4,
-          "seed": 18349380470679504343,
+          "seed": 4050423514664209375,
           "fights": 100,
-          "wins": 64,
-          "deaths": 36,
-          "win_rate": 0.64
+          "wins": 62,
+          "deaths": 38,
+          "win_rate": 0.62
+        },
+        {
+          "id": "incubus",
+          "cr": 4.0,
+          "copies": 4,
+          "seed": 17453251570828212463,
+          "fights": 100,
+          "wins": 58,
+          "deaths": 42,
+          "win_rate": 0.58
         }
       ],
-      "spellcasting_fixture": "adult-blue-dragon"
+      "spellcasting_fixture": "archmage"
     },
     {
       "party_level": 11,
       "control_spell_level": 6,
       "single": [
+        {
+          "id": "marilith",
+          "cr": 16.0,
+          "copies": 1,
+          "seed": 5775468412045909951,
+          "fights": 100,
+          "wins": 69,
+          "deaths": 31,
+          "win_rate": 0.69
+        },
         {
           "id": "iron-golem",
           "cr": 16.0,
@@ -381,16 +392,6 @@
           "wins": 71,
           "deaths": 30,
           "win_rate": 0.71
-        },
-        {
-          "id": "adult-white-dragon",
-          "cr": 13.0,
-          "copies": 1,
-          "seed": 6718503736074855506,
-          "fights": 100,
-          "wins": 46,
-          "deaths": 54,
-          "win_rate": 0.46
         },
         {
           "id": "adult-copper-dragon",
@@ -416,24 +417,24 @@
           "win_rate": 0.57
         },
         {
-          "id": "shambling-mound",
-          "cr": 5.0,
+          "id": "invisible-stalker",
+          "cr": 6.0,
           "copies": 4,
-          "seed": 12703913888432186266,
+          "seed": 11918734609008681399,
           "fights": 100,
-          "wins": 56,
-          "deaths": 44,
-          "win_rate": 0.56
+          "wins": 54,
+          "deaths": 46,
+          "win_rate": 0.54
         },
         {
-          "id": "triceratops",
-          "cr": 5.0,
+          "id": "pirate-captain",
+          "cr": 6.0,
           "copies": 4,
-          "seed": 15370897600994834573,
+          "seed": 9318168900312139555,
           "fights": 100,
-          "wins": 56,
-          "deaths": 44,
-          "win_rate": 0.56
+          "wins": 54,
+          "deaths": 46,
+          "win_rate": 0.54
         }
       ],
       "spellcasting_fixture": "adult-copper-dragon"
@@ -459,9 +460,9 @@
           "copies": 1,
           "seed": 8731332738711075629,
           "fights": 100,
-          "wins": 62,
-          "deaths": 38,
-          "win_rate": 0.62
+          "wins": 61,
+          "deaths": 39,
+          "win_rate": 0.61
         },
         {
           "id": "adult-silver-dragon",
@@ -487,16 +488,6 @@
           "win_rate": 0.58
         },
         {
-          "id": "vrock",
-          "cr": 6.0,
-          "copies": 4,
-          "seed": 6064993536568436392,
-          "fights": 100,
-          "wins": 63,
-          "deaths": 37,
-          "win_rate": 0.63
-        },
-        {
           "id": "aboleth",
           "cr": 10.0,
           "copies": 4,
@@ -505,6 +496,17 @@
           "wins": 56,
           "deaths": 44,
           "win_rate": 0.56
+        },
+        {
+          "id": "mage",
+          "cr": 6.0,
+          "copies": 4,
+          "seed": 15538576491003418259,
+          "spellcaster": true,
+          "fights": 100,
+          "wins": 52,
+          "deaths": 48,
+          "win_rate": 0.52
         }
       ],
       "spellcasting_fixture": "adult-red-dragon"
@@ -548,15 +550,14 @@
       ],
       "group": [
         {
-          "id": "mage",
-          "cr": 6.0,
+          "id": "stone-giant",
+          "cr": 7.0,
           "copies": 4,
-          "seed": 15538576491003418259,
-          "spellcaster": true,
+          "seed": 8669087673254423249,
           "fights": 100,
-          "wins": 60,
-          "deaths": 40,
-          "win_rate": 0.6
+          "wins": 58,
+          "deaths": 42,
+          "win_rate": 0.58
         },
         {
           "id": "chimera",
@@ -569,10 +570,10 @@
           "win_rate": 0.57
         },
         {
-          "id": "stone-giant",
+          "id": "young-copper-dragon",
           "cr": 7.0,
           "copies": 4,
-          "seed": 8669087673254423249,
+          "seed": 8575459460131121385,
           "fights": 100,
           "wins": 57,
           "deaths": 43,

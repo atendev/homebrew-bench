@@ -3,9 +3,9 @@ id: 031
 title: Build spell target caps
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -28,4 +28,8 @@ Build the spell-level target caps decided in [Target caps on non-attack spells](
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as the Notes describe, in `7da3e06` (engine 0.1.49). A spell entry's optional `target_count` is enforced by the engine on every cast path, SRD entries that name a count carry it, and [ADR 0023](../../../../docs/adr/0023-spell-level-target-caps.md) records the design. Two things go beyond the Notes: a multiattack's over-cap cast is refused before its earlier swings resolve, and the curve and standard party blocks were regenerated with the spell baseline. The baselines moved only their fingerprints.
+
+Council APPROVE at round 2. 667 tests pass. Decision report: [../assets/031-build-spell-target-caps-report.md](../assets/031-build-spell-target-caps-report.md).
+
+Timing: wall 1h22m, active 1h14m, user 6m, wait 0s, blocked 0s | setup 33s, implement 1h05m, audit 13m (2 rounds), gate 2m | tools 145 (3 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 156k | cost $4.84 sonnet-5-5 + $0.02 haiku-5-5
