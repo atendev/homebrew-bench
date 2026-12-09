@@ -3377,7 +3377,7 @@ mod tests {
             gained.extend(clauses.iter().map(|line| line.split(", agent clause: ").next().unwrap().to_string()));
         }
         let cast = |spell: &str| format!("standard-caster-07 {spell}");
-        assert_eq!(gained, [cast("magic-missile"), cast("magic-missile")], "hold-person gains no clause line now that its repeat-save clauses are an until_save");
+        assert_eq!(gained, [cast("magic-missile"), cast("magic-missile")], "hold-person's remaining clause line is emitted by the respond command, past these five");
     }
 
     #[test]
