@@ -722,7 +722,7 @@ impl<'a> Ctx<'a> {
             .state
             .active_modifiers
             .iter()
-            .any(|m| m.source.as_deref() == own && matches!(m.remaining, Duration::Concentration));
+            .any(|m| m.source.as_deref() == own && m.remaining.held_by_concentration());
         concentration
             && actor.concentration.is_some()
             && (holds_modifier || self.opponents(actor).any(|o| o.conditions.iter().any(|c| c.source.as_deref() == own)))
@@ -976,7 +976,7 @@ impl<'a> Ctx<'a> {
             if held || cap == 0.0 {
                 continue;
             }
-            let concentration = matches!(m.duration, Duration::Concentration);
+            let concentration = m.duration.held_by_concentration();
             let lethargic = !opposed
                 && concentration
                 && can_act(bearer)
@@ -3556,6 +3556,22 @@ mod tests {
     }
 
     #[test]
+    fn a_modifier_tied_to_concentration_by_a_repeat_save_is_valued_with_keep_and_lethargy_as_a_concentration_one() {
+        let state = haste_fight(25, 300);
+        let tied = |concentration: bool| -> Vec<TimedModifier> {
+            let mut modifiers = haste_modifiers();
+            modifiers.iter_mut().for_each(|m| m.duration = Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration });
+            modifiers
+        };
+        let plain = value_on(&state, "striker", &haste_modifiers());
+        let with_flag = value_on(&state, "striker", &tied(true));
+        assert!(plain.lethargy > 0.0 && (with_flag.lethargy - plain.lethargy).abs() < 1e-9, "{plain:?} {with_flag:?}");
+        assert!((with_flag.damage - plain.damage).abs() < 1e-9, "{plain:?} {with_flag:?}");
+        let without_flag = value_on(&state, "striker", &tied(false));
+        assert_eq!(without_flag.lethargy, 0.0, "{without_flag:?}");
+    }
+
+    #[test]
     fn a_see_invisible_modifier_scores_nothing() {
         let state = haste_fight(25, 300);
         let mut modifier = haste_modifiers().remove(0);
@@ -3592,6 +3608,42 @@ mod tests {
         assert_eq!(choose_action(&state, "standard-caster-05").targets, ["squire"]);
         state.combatants.iter_mut().find(|c| c.id == "standard-caster-05").unwrap().concentration = Some("haste".into());
         assert!(choose(&state, "standard-caster-05", Section::Action, &PolicyConstants::default()).is_none());
+    }
+
+    fn recast_after_holding(hold: impl FnOnce(&mut EncounterState)) -> bool {
+        let mut squire = block("squire", 30, 5);
+        squire.actions.clear();
+        let mut state = caster_with(vec![squire, party_block("striker", 5)]);
+        only_haste(&mut state);
+        state.combatants.iter_mut().find(|c| c.id == "standard-caster-05").unwrap().concentration = Some("haste".into());
+        hold(&mut state);
+        choose(&state, "standard-caster-05", Section::Action, &PolicyConstants::default()).is_some()
+    }
+
+    #[test]
+    fn a_modifier_tied_to_concentration_by_a_repeat_save_counts_as_held_and_an_untied_one_does_not() {
+        let held_as = |tied: bool| {
+            recast_after_holding(|state| {
+                state.active_modifiers = hasted_by("standard-caster-05", "standard-striker-05");
+                for m in &mut state.active_modifiers {
+                    m.remaining = Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: tied };
+                }
+            })
+        };
+        assert!(!held_as(true), "a tied modifier is held: recasting would end it");
+        assert!(held_as(false), "a bare until_save is not held by concentration");
+    }
+
+    #[test]
+    fn a_condition_the_caster_put_on_an_opponent_counts_as_held_whatever_its_duration() {
+        for duration in [Duration::Rounds(3), Duration::Concentration, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: true }, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: false }] {
+            let recast = recast_after_holding(|state| {
+                let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
+                ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None });
+            });
+            assert!(!recast, "{duration:?}");
+        }
+        assert!(recast_after_holding(|_| {}), "with nothing held the caster may cast");
     }
 
     #[test]

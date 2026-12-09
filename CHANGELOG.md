@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.64 and `until_save` takes an optional `concentration: true` (ADR 0005). A concentration spell whose text ends it early on a successful repeat save now ends on that save or on concentration loss, whichever comes first, and the repeat save rolls whenever `until_save` rolls. A spell entry that carries the flag without being a concentration spell fails to load. A stat block action may carry it. Baselines change only in `engine_version`.
 - The engine is 0.1.63 and a spell entry that holds a `roll_modifier` fails to load (ADR 0005). The error names the spell id and the path, such as `effects[1].on_hit` or `delayed[0]`, and says to use `timed_modifier` with `advantage` or `disadvantage`. The refusal covers every position, SRD and homebrew entries alike, with no settings flag. A `roll_modifier` inside a `timed_modifier`'s `on_end` in a stat block is refused too; no committed file held one. Only `engine_version` moved in the baselines.
 - The engine is 0.1.62 and SRD casts log their agent clauses as homebrew casts do (ADR 0022): one `agent_clause` event per clause, in live and batch, and none for a countered cast. No replay hash changes. The live-mode skill reads clauses from the log after a cast and from the cast card before a PC's cast, not from `data/spells/effects.json`.
 - The `homebrew-bench` skill covers pre-cast spells: `references/spell-batch.md` explains the `Pre-cast:` label and why its lift is a best case, and `references/live-mode.md` declares one with `bench start --pre-cast`.
