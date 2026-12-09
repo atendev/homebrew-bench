@@ -11,7 +11,7 @@ Party wins of 1000 at party levels 2, 3, 4.
 | As-is (counters on) | 83 | 665 | 908 |
 | Counterspell reaction removed from a fixture copy | 56 | 548 | 824 |
 
-Counters make the Mage easier by about 3, 12 and 8 points. One standard error is about 1.5 points.
+Counters make the Mage easier by about 3, 12 and 8 points. The standard error of each difference is about 1.1, 2.2 and 1.5 points, so the gaps are about 2.4, 5.3 and 5.6 standard errors.
 
 `--assume abilities.protective-magic-counterspell=ignored` did not remove the reaction. The run matched the unassumed run exactly, and its logs still show counters. The A/B above uses a fixture copy without the reaction.
 
@@ -38,4 +38,4 @@ Extra cost added to the counter's right-hand side. Party wins of 1000 at levels 
 | +15 | 56 | 548 | 824 |
 | reserve charged twice | 53 | 555 | 835 |
 
-At +10 and above the Mage stops countering at these levels and matches the no-counter read.
+At +10 and above the Mage stops countering at these levels and matches the no-counter read. "Reserve charged twice" is the ungated use cost: the reserve plus a use term equal to the reserve on every shared-pool counter. Against counters-off it reads -3, +7 and +11 wins of 1000, inside the 30-win yardstick. The gated rule (charge only when the pool is scarce) was not measured; the ticket's fallback covers it.

@@ -10,7 +10,8 @@ Gates: auto mode, so no user interview. The step 5 commit question was skipped o
 
 - Same-engine A/B (0.1.63, v8, seed 20261102, 1000 fights per level). Party wins with counters 83, 665, 908 at levels 2 to 4; without, 56, 548, 824.
 - 60 replayed level-3 fights. 73 counters (39 landed) displaced 42 Shields. 64 of the counters hit Cure Wounds. The pool ran dry in 50 of 60 fights with counters and 36 of 60 without.
-- Cost sweep: +5 did not help; +10 or +15 matched the no-counter read; charging the reserve twice gave 53, 555, 835.
+- Cost sweep: +5 did not help; +10 or +15 matched the no-counter read; charging the reserve twice (the ungated use cost) gave 53, 555, 835, within 30 wins of counters-off at every level. The gated rule itself was not measured.
+- Standard errors of the A/B differences: about 1.1, 2.2 and 1.5 points, so the gaps are about 2.4, 5.3 and 5.6 standard errors.
 - `--assume abilities.<id>=ignored` on a modeled reaction left it firing.
 
 ## Decisions
@@ -21,7 +22,7 @@ Gates: auto mode, so no user interview. The step 5 commit question was skipped o
 | 2 | What cause to price? | shared-pool use; later-counter opportunity; overstated denied value; both | The shared-pool use. The later-counter guess is refuted. Overstated revive value is recorded as not ruled out. | same |
 | 3 | Form of the term | reserve always; reserve gated on scarcity; authored price; higher `resource_cost` | Reserve gated on scarcity, only for pools shared with a reserve-priced reaction | same, with the subagent's two conditions |
 | 4 | Mirror term on Shield | no; yes | No, kept as a known limit | same |
-| 5 | Acceptance yardstick | 0.1.29 numbers; same-engine A/B; none | A/B with fixture copies, counters-on at most counters-off + 3 points, second seed on a 1 or 2 point miss, Lich as control | same, the subagent added the control and the rerun |
+| 5 | Acceptance yardstick | 0.1.29 numbers; same-engine A/B; none | A/B with fixture copies, counters-on at most 30 more party wins of 1000 than counters-off, second seed on a miss of 20 wins or fewer, fallback on a larger or repeated miss, the Archmage at levels where counters-off reads 50 to 950 wins, Lich as control | same, the subagent added the control and the rerun; the main thread restated the bound in wins after council round 1 |
 | 6 | Versioning | policy v9 + ADR 0019 amendment; new ADR | v9, engine bump, ADR 0019 amendment | same |
 | 7 | The `ignored` defect | own ticket; fold into build; drop | Own grilling ticket, not blocked | same |
 | 8 | Rounds-left estimate for the gate | `rounds_left(reactor)`; shorter of both sides' `rounds_left`; new estimate | Shorter of both sides, with a lone-caster test | same |
@@ -31,6 +32,7 @@ Gates: auto mode, so no user interview. The step 5 commit question was skipped o
 | 12 | Reason line | always show `use`; only when charged | Always, with `use 0.0` | same |
 | 13 | Build ticket shape | one ticket; split docs | One ticket, with the ADR 0019 known-limit updates in its acceptance list | same |
 | 14 | Glossary | no new term; add "Use cost" | No new CONTEXT.md term | same |
+| 15 | What if the gated rule misses the yardstick? | retune the gate; ungated charge; reopen the ticket | Fall back to charging `use` on every shared-pool counter, the one form measured to pass (53, 555, 835) | main thread, after the claude seat's round-1 objection that the gated rule had no measured result |
 
 ## Declined minor problems
 
