@@ -78,6 +78,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Skill: intake flags field](tickets/046-skill-intake-flags-field.md): the skill writes spell flags to `intake_flags`, moves old `notes` flags there on rewrite, and reads them from the report
 - [Build repeat save timing](tickets/057-build-repeat-save-timing.md): with `settings.end_of_turn_repeat_saves`, an Active bearer rolls `until_save` repeat saves at the end of its own turn, after expiries and before the `on_end` batch; no baseline cell moved (engine 0.1.58)
 - [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md): `bench start --pre-cast` casts a `long` spell for either side after initiative; monsters use the same flag, the user names allied targets, a self-only entry takes none and an effectless one needs none (ADR 0022, engine 0.1.59)
+- [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md): engine 0.1.60 and policy v7 resolve `delayed` effects on their own clock per triggered target; a `rounds: N` effect whose source left initiative fires at the cast round plus N; baselines regenerated
 
 ## Not yet specified
 
@@ -93,7 +94,6 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md)
 - [Counters value buffs](tickets/036-counters-value-buffs.md)
 - [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md)
 - [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
@@ -106,6 +106,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md)
 - [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md) (grilling)
 - [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md) (grilling)
+- [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md)
 
 ## Build tickets
 
@@ -127,7 +128,7 @@ Blocking in brackets.
 - [Skill: batch spell testing](tickets/018-skill-batch-spell-testing.md) (closed)
 - [Disintegrate damage on a successful save](tickets/019-disintegrate-damage-on-a-successful-save.md) (closed)
 - [Build rounds per round](tickets/020-build-rounds-per-round.md) (closed)
-- [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md)
+- [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md) (closed)
 - [Build spell target caps](tickets/031-build-spell-target-caps.md) (closed)
 - [Build counter pricing](tickets/034-build-counter-pricing.md) (closed)
 - [Countered casts in the lift diagnostic](tickets/035-countered-casts-in-the-lift-diagnostic.md) (closed)
@@ -147,6 +148,7 @@ Blocking in brackets.
 - [Build repeat saves](tickets/053-build-repeat-saves.md) (closed)
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md) (blocked by Build repeat saves)
 - [Build repeat save timing](tickets/057-build-repeat-save-timing.md) (closed)
+- [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md)
 
 ### Grilling tickets
 

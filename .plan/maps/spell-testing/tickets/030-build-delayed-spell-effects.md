@@ -48,6 +48,4 @@ Built in engine 0.1.60 with batch policy v7. With `settings.delayed_effects` on,
 
 Council: APPROVE at round 4 (claude 8, gemini 9, gpt 9), 760 tests pass. Choices made while building are in [the decision report](../assets/030-build-delayed-spell-effects-report.md).
 
-Last child thread: thread:delegated-task:command%3Amcp%3Aa0385a94-fe8e-4bbf-a353-9c1c2d9e3975%3Adelegate-task%3Awfm-1796606735-030-h3 | branch t3/delayed-spell-effects-auto-5
-
 Timing: wall 50h01m, active 2h08m, user 1m, wait 3m, blocked 0s | setup 1m, implement 1h47m, audit 11m (4 rounds), fix 9m, handoff 3m | tools 464 (14 subagent) | limits 0, compactions 0, handoffs 7 | ctx peak 162k | cost $12.23 sonnet-5-5 + $0.05 haiku-5-5
