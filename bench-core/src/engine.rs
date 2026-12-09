@@ -2130,7 +2130,7 @@ fn fire_ended(state: &mut EncounterState, ended: Vec<ActiveModifier>, events: &m
 }
 
 fn end_of_turn(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
-    let ended = take_modifiers(state, |m| matches!(m.remaining, Duration::UntilEndOfTurn) && m.bearer() == Some(bearer));
+    let mut ended = take_modifiers(state, |m| matches!(m.remaining, Duration::UntilEndOfTurn) && m.bearer() == Some(bearer));
     for _ in &ended {
         events.push(event("modifier_expire", format!("a timed modifier on {bearer} expired"), bearer, bearer));
     }
@@ -2140,6 +2140,29 @@ fn end_of_turn(state: &mut EncounterState, bearer: &str, events: &mut Vec<Engine
         combatant.conditions = kept;
         for condition in gone {
             events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), bearer, bearer));
+        }
+    }
+    ended.extend(end_source_turn(state, bearer, false, events));
+    ended
+}
+
+/// Ends what is anchored to `source`'s turn: an `until_end_of_source_turn` modifier or
+/// condition whose source is `source`. With `passing` (the slot of a downed source is
+/// skipped), an `until_end_of_source_next_turn` one ends as well, since the source's next turn
+/// is that slot.
+fn end_source_turn(state: &mut EncounterState, source: &str, passing: bool, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
+    let ends = |d: &Duration, s: Option<&str>| {
+        s == Some(source) && (matches!(d, Duration::UntilEndOfSourceTurn) || passing && matches!(d, Duration::UntilEndOfSourceNextTurn))
+    };
+    let ended = take_modifiers(state, |m| ends(&m.remaining, m.source.as_deref()));
+    for _ in &ended {
+        events.push(event("modifier_expire", "a timed modifier expired".into(), source, source));
+    }
+    for combatant in &mut state.combatants {
+        let (gone, kept) = std::mem::take(&mut combatant.conditions).into_iter().partition::<Vec<_>, _>(|c| ends(&c.duration, c.source.as_deref()));
+        combatant.conditions = kept;
+        for condition in gone {
+            events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), source, source));
         }
     }
     ended
@@ -2157,6 +2180,17 @@ fn start_of_turn(state: &mut EncounterState, bearer: &str) {
     }
     if let Ok(i) = index_of(state, bearer) {
         state.combatants[i].conditions.iter_mut().for_each(|c| next(&mut c.duration));
+    }
+    let source_next = |d: &mut Duration| {
+        if matches!(d, Duration::UntilEndOfSourceNextTurn) {
+            *d = Duration::UntilEndOfSourceTurn;
+        }
+    };
+    for m in state.active_modifiers.iter_mut().filter(|m| m.source.as_deref() == Some(bearer)) {
+        source_next(&mut m.remaining);
+    }
+    for c in state.combatants.iter_mut().flat_map(|c| c.conditions.iter_mut()).filter(|c| c.source.as_deref() == Some(bearer)) {
+        source_next(&mut c.duration);
     }
 }
 
@@ -2228,19 +2262,27 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
         let ended = expire_long_durations(state, &mut events);
         fire_ended(state, ended, &mut events)?;
     }
-    if state.settings.round_durations {
-        let mut ended = Vec::new();
-        for id in &passed {
+    // The last slot is the creature about to act when the walk stopped; it only converts at its
+    // turn start. The slots before it belong to creatures too hurt to act and pass whole.
+    let skipped = passed.len() - usize::from(stopped);
+    let mut ended = Vec::new();
+    for (slot, id) in passed.iter().enumerate() {
+        if state.settings.round_durations {
             ended.extend(tick_source_rounds(state, id, &mut events));
         }
-        fire_ended(state, ended, &mut events)?;
+        if slot < skipped {
+            ended.extend(end_source_turn(state, id, true, &mut events));
+        }
     }
+    fire_ended(state, ended, &mut events)?;
     let fired = delayed::pass_slots(state, &passed, new_round, &mut events)?;
     state.active_turn = state.initiative_order.get(next_index).cloned();
     if let Some(next) = state.active_turn.clone() {
         let felled = fired && index_of(state, &next).is_ok_and(|i| state.combatants[i].end_state != EndState::Active);
         if felled && state.combatants.iter().any(|c| c.end_state == EndState::Active) {
             events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
+            let ended = end_source_turn(state, &next, true, &mut events);
+            fire_ended(state, ended, &mut events)?;
             delayed::skipped_turn(state, &next, &mut events)?;
             events.extend(start_next_turn(state)?);
             return Ok(events);
@@ -2285,7 +2327,7 @@ fn decrement_durations(state: &mut EncounterState, events: &mut Vec<EngineEvent>
                 *n = n.saturating_sub(1);
                 *n > 0
             }
-            Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn => true,
+            Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => true,
         };
         if !keep {
             events.push(event("modifier_expire", "a timed modifier expired".into(), "engine", "engine"));
@@ -2316,7 +2358,7 @@ fn decrement_durations(state: &mut EncounterState, events: &mut Vec<EngineEvent>
                     *n = n.saturating_sub(1);
                     *n > 0
                 }
-                Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn => true,
+                Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => true,
             };
             if !keep {
                 expired.push(idx);
@@ -2344,16 +2386,17 @@ fn expire_long_durations(state: &mut EncounterState, events: &mut Vec<EngineEven
     let mut ended = Vec::new();
     let long = state.settings.long_durations;
     let by_round = state.settings.round_durations;
-    if !long && !by_round {
-        return ended;
-    }
     let round = state.round;
     let order = &state.initiative_order;
     // A `rounds` duration with a source in the initiative order counts that source's turns
-    // instead (see `tick_source_rounds`); without one it runs on the round clock.
+    // instead (see `tick_source_rounds`); without one it runs on the round clock. The two
+    // source-anchored turn durations do the same with no setting: a source in the order ends
+    // them at its turn end (see `end_source_turn`), and any other runs one round.
     let lapsed = |duration: &Duration, started: u32, source: Option<&str>| {
+        let sourceless = source.is_none_or(|s| !order.iter().any(|id| id == s));
         let length = match duration {
-            Duration::Rounds(n) if by_round => source.is_none_or(|s| !order.iter().any(|id| id == s)).then_some(*n),
+            Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => sourceless.then_some(1),
+            Duration::Rounds(n) if by_round => sourceless.then_some(*n),
             _ if long => round_length(duration),
             _ => None,
         };
