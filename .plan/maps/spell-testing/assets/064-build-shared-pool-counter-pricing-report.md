@@ -1,6 +1,6 @@
 # 064 decision report
 
-Status: built, yardstick passes with the gated rule (no fallback). Branch `t3/shared-pool-counter-pricing-build-1`, engine 0.1.67, policy v9. Numbers are in [064-counter-ab-evidence.md](064-counter-ab-evidence.md).
+Status: built, yardstick passes with the gated rule (no fallback). Branch `t3/shared-pool-counter-pricing-build-2`, engine 0.1.67, policy v9. Numbers are in [064-counter-ab-evidence.md](064-counter-ab-evidence.md).
 
 ## What was built
 
@@ -27,10 +27,10 @@ Baselines: the curve moves 3 of 341 fixtures (Mage 7 cells, Archmage 15, Lich 1)
 
 ## Lich control: met per 066
 
-051 called the Lich the control with an empty baseline diff. Ticket 066 superseded that line for this build. Its Resolution, "Build" paragraph, says: "The Lich control changes: the revive value reaches unlimited counters, so its baseline may move. The build reports the Lich's baseline diff; if any Lich cell moves, it runs the same A/B for the Lich at those levels against the same 30-win bound." One Lich cell moved (level 16, 3 to 4 wins of 100), so the Lich A/B ran at levels 15 to 17 and reads -2, +5, -57. The yardstick's bound is one-sided (counters-on at most 30 above counters-off), so all three are inside it. **Control met per 066 (Lich cell moved, A/B in bound).** The master ruled this reading.
+051 called the Lich the control with an empty baseline diff. Ticket 066 superseded that line for this build. Its Resolution, "Build" paragraph, says: "The Lich control changes: the revive value reaches unlimited counters, so its baseline may move. The build reports the Lich's baseline diff; if any Lich cell moves, it runs the same A/B for the Lich at those levels against the same 30-win bound." One Lich cell moved (level 16, 3 to 4 wins of 100), so the Lich A/B ran at levels 15 to 17 and reads -2, +5, -57. The yardstick's bound is one-sided (counters-on at most 30 above counters-off), so all three are inside it. **Control met per 066 (Lich cell moved, A/B in bound).** The wayfinder master ruled this reading in the pickup brief for this build; the ticket Resolution records it.
 
-Seed caveat. Isolated with `bench batch --seed 20261102` and `paralyzing-touch` ignored: with the use charge off the Lich reads the same (1, 7, 31 wins at levels 15 to 17); with the one-round revive rule off it reads 1, 8, 31. These standalone-seed runs are not the curve's per-fixture seeds, so they show the mechanism and not the curve cell's exact direction (this run moves 8 to 7, the curve 3 to 4). The use charge never touches the Lich; the revive rule is the only variant that moves it, so it is the likely cause of the curve cell. A rerun on the curve's own seeds was not done. Evidence: [064-counter-ab-evidence.md](064-counter-ab-evidence.md), "Lich cell attribution".
+Seed caveat. Isolated with `bench batch --seed 20261102` and `paralyzing-touch` ignored: with the use charge off the Lich reads the same (1, 7, 31 wins at levels 15 to 17); with the one-round revive rule off it reads 1, 8, 31. These standalone-seed runs are not the curve's per-fixture seeds, so they show the mechanism and not the curve cell's exact direction (this run moves 8 to 7, the curve 3 to 4). The use charge never touches the Lich; the revive rule is the only variant tested that moves it, so it is the likely cause of the curve cell. A rerun on the curve's own seeds was not done. Evidence: [064-counter-ab-evidence.md](064-counter-ab-evidence.md), "Lich cell attribution".
 
 ## Audit
 
-Filled in below after the council.
+Council, full three-seat auto mode, four rounds. Round 1: gemini 8 APPROVE, gpt 6 and claude 6 DISAPPROVE (the Lich control was not empty). Round 2: gemini 8 and gpt 9 APPROVE, claude 6 (control line needed a ruling). Round 3: gemini 9 APPROVE, claude 6 (report overclaimed the Lich cause; fixed with the seed caveat in c600962). Round 4, after the master's ruling that the control is met per 066: claude 8, gemini 8, gpt 8, all APPROVE. Round 4 minor problems were fixed, not declined: the evidence file's Lich cause wording (gemini, gpt), the "master ruled" attribution, "only variant tested" (claude), the stale branch name (claude, gemini). Minor problems declined across all rounds: none.
