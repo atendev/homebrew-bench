@@ -437,11 +437,40 @@ fn all_abilities(block: &StatBlock) -> impl Iterator<Item = &AbilityEntry> {
         .chain(&block.legendary_actions)
 }
 
+/// Whether an assumption has anything to resolve on this ability: the engine cannot play it
+/// (`unmodeled`) or it carries agent clauses.
+fn has_something_to_resolve(ability: &AbilityEntry) -> bool {
+    ability.kind == AbilityKind::Unmodeled || !ability.agent_clauses.is_empty()
+}
+
+/// Refuses an `abilities.<id>` assumption that names no ability of the monster or one with
+/// nothing to resolve. Spell clause paths are checked apart.
+pub fn check_ability_assumptions(monster: &StatBlock, resolutions: &BTreeMap<String, String>) -> Result<(), BatchError> {
+    for id in resolutions.keys().filter(|k| !k.starts_with(SPELL_PATH)) {
+        let Some(ability) = all_abilities(monster).find(|a| &a.id == id) else {
+            return Err(BatchError::Invalid(format!("`abilities.{id}` names no ability of {}", monster.name)));
+        };
+        if !has_something_to_resolve(ability) {
+            let kind = match ability.kind {
+                AbilityKind::Modeled => "modeled",
+                AbilityKind::PartlyModeled => "partly_modeled",
+                AbilityKind::Inert => "inert",
+                AbilityKind::Unmodeled => "unmodeled",
+            };
+            return Err(BatchError::Invalid(format!(
+                "`abilities.{id}` names {}'s {}, a `{kind}` ability with no agent clauses; an assumption only resolves what the engine can't play. To fight without it, edit a copy of the stat block.",
+                monster.name, ability.name
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Ids of abilities batch refuses: unmodeled or carrying agent clauses, with
 /// no imported default resolution and no standing assumption.
 pub fn unresolved(monster: &StatBlock, resolutions: &BTreeMap<String, String>) -> Vec<String> {
     all_abilities(monster)
-        .filter(|a| a.kind == AbilityKind::Unmodeled || !a.agent_clauses.is_empty())
+        .filter(|a| has_something_to_resolve(a))
         .filter(|a| a.default_resolution.is_none() && !resolutions.contains_key(&a.id))
         .map(|a| a.id.clone())
         .collect()
@@ -452,7 +481,12 @@ fn findings(monster: &StatBlock, resolutions: &BTreeMap<String, String>, lightin
     for a in all_abilities(monster) {
         let (kind, note) = if let Some(value) = resolutions.get(&a.id) {
             let kind = if value == "ignored" { "ignored" } else { "assumed" };
-            (kind, format!("Resolved by standing assumption: {value}."))
+            let note = if kind == "ignored" && !a.effects.is_empty() && !a.agent_clauses.is_empty() {
+                format!("Modeled effects run; agent judgment left out: {}", a.agent_clauses.join(" "))
+            } else {
+                format!("Resolved by standing assumption: {value}.")
+            };
+            (kind, note)
         } else if let Some(line) = lighting_line(a, lighting) {
             let kind = if a.default_resolution == Some(DefaultResolution::Skipped) { "skipped" } else { "lighting" };
             match a.agent_clauses.is_empty() {
@@ -708,6 +742,7 @@ fn prepare(spec: &BatchSpec) -> Result<(PolicyConstants, BTreeMap<String, String
     if let Some(path) = resolutions.keys().find(|k| k.starts_with(SPELL_PATH) && !spell_clauses(&spec.homebrew_spells).iter().any(|(p, _)| p == *k)) {
         return Err(BatchError::Invalid(format!("`{path}` names no clause of a loaded homebrew spell; pass the spell's file with `--spell`")));
     }
+    check_ability_assumptions(&spec.monster, &resolutions)?;
     let mut refused = unresolved(&spec.monster, &resolutions);
     refused.extend(unresolved_spell_clauses(&spec.homebrew_spells, &resolutions));
     if !refused.is_empty() {
@@ -1545,7 +1580,7 @@ pub fn render_html(s: &Summary) -> String {
                 "agent_clause" => "Agent clause",
                 "inert" => "Inert ability",
                 "lighting" => "Lighting trait",
-                "ignored" => "Ignored by assumption",
+                "ignored" => "Left out by assumption",
                 "assumed" => "Resolved by assumption",
                 _ => "Resolved wording",
             };
@@ -1927,6 +1962,85 @@ mod tests {
         s.assumptions.push(StandingAssumption { path: format!("abilities.{id}"), value: "ignored".into(), reason: "test".into() });
         let report = run(&s).unwrap();
         assert!(report.summary.findings.iter().any(|f| f.ability_id == id && f.kind == "ignored"));
+    }
+
+    fn assume(spec: &mut BatchSpec, id: &str, value: &str) {
+        spec.assumptions.push(StandingAssumption { path: format!("abilities.{id}"), value: value.into(), reason: "test".into() });
+    }
+
+    fn invalid(err: BatchError) -> String {
+        match err {
+            BatchError::Invalid(m) => m,
+            other => panic!("expected Invalid, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn an_assumption_on_an_ability_with_nothing_to_resolve_is_refused() {
+        for value in ["ignored", "once per fight"] {
+            let mut s = spec(fixture("ogre"), vec![1], 1);
+            assume(&mut s, "greatclub", value);
+            let message = invalid(run(&s).unwrap_err());
+            assert!(message.contains("`abilities.greatclub` names Ogre's Greatclub, a `modeled` ability with no agent clauses"), "{message}");
+            assert!(message.ends_with("To fight without it, edit a copy of the stat block."), "{message}");
+            assert!(invalid(replay_fight(&s, 0).unwrap_err()).contains("edit a copy"));
+        }
+        let mut s = spec(fixture("ogre"), vec![1], 1);
+        s.monster.actions[0].kind = AbilityKind::Inert;
+        assume(&mut s, "greatclub", "ignored");
+        assert!(invalid(run(&s).unwrap_err()).contains("a `inert` ability"));
+        s.assumptions.clear();
+        s.monster.actions[0].kind = AbilityKind::PartlyModeled;
+        assume(&mut s, "greatclub", "ignored");
+        assert!(invalid(run(&s).unwrap_err()).contains("a `partly_modeled` ability with no agent clauses"));
+    }
+
+    #[test]
+    fn an_assumption_naming_no_ability_is_refused_naming_the_monster() {
+        let mut s = spec(fixture("ogre"), vec![1], 1);
+        assume(&mut s, "no-such-ability", "ignored");
+        assert_eq!(invalid(run(&s).unwrap_err()), "`abilities.no-such-ability` names no ability of Ogre");
+    }
+
+    #[test]
+    fn an_assumption_with_something_to_resolve_is_accepted() {
+        let mut s = spec(fixture("mage"), vec![1], 1);
+        assume(&mut s, "spellcasting", "ignored");
+        assert!(run(&s).is_ok(), "an unmodeled ability with a default_resolution");
+        let mut s = spec(fixture("ogre"), vec![1], 1);
+        s.monster.actions[0].kind = AbilityKind::PartlyModeled;
+        s.monster.actions[0].agent_clauses = vec!["Something unusual happens.".into()];
+        s.monster.actions[0].default_resolution = None;
+        assume(&mut s, "greatclub", "ignored");
+        assert!(run(&s).is_ok(), "a partly modeled ability with clauses");
+    }
+
+    #[test]
+    fn ignored_on_a_partly_modeled_ability_says_only_the_clauses_are_left_out() {
+        let mut s = spec(fixture("ogre"), vec![1], 1);
+        s.monster.actions[0].kind = AbilityKind::PartlyModeled;
+        s.monster.actions[0].agent_clauses = vec!["Something unusual happens.".into()];
+        s.monster.actions[0].default_resolution = None;
+        assume(&mut s, "greatclub", "ignored");
+        let report = run(&s).unwrap();
+        let f = report.summary.findings.iter().find(|f| f.ability_id == "greatclub").unwrap();
+        assert_eq!(f.kind, "ignored");
+        assert_eq!(f.note, "Modeled effects run; agent judgment left out: Something unusual happens.");
+        let html = render_html(&report.summary);
+        assert!(html.contains("Left out by assumption:") && !html.contains("Ignored by assumption"));
+        let mut s = spec(fixture("mage"), vec![1], 1);
+        assume(&mut s, "spellcasting", "ignored");
+        let f = run(&s).unwrap().summary.findings.into_iter().find(|f| f.ability_id == "spellcasting").unwrap();
+        assert_eq!((f.kind.as_str(), f.note.as_str()), ("ignored", "Resolved by standing assumption: ignored."));
+    }
+
+    #[test]
+    fn the_cr_curve_assumptions_pass_the_ability_check_on_every_fixture() {
+        for monster in baseline::embedded_fixtures().unwrap() {
+            let (_, assumptions) = baseline::ignoring_unresolved(&monster);
+            let (_, resolutions) = resolve_assumptions(&assumptions).unwrap();
+            check_ability_assumptions(&monster, &resolutions).unwrap_or_else(|e| panic!("{}: {e}", monster.id));
+        }
     }
 
     #[test]
