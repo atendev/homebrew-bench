@@ -3,9 +3,9 @@ id: 067
 title: Build spell-cast reaction effect pricing
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -23,25 +23,16 @@ Build the decision from [Spell-cast reactions that counter nothing](052-spell-ca
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided in 052: batch scores each spell-cast reaction `S = p × max(V,0) + E` and takes the option with the best net `S − (reserve + use + cost)` (policy v10, engine 0.1.70).
 
-## Handoff
+- **Engine.** One legality predicate, `action_refusal` / `reaction_refusal`, which `resolve_action` and the policy both call. The policy drops a refused option unscored, so it has no rule of its own.
+- **Melee reaction on an unengaged caster.** The engine resolves it: `resolve_effect` has no reach or engagement check. The policy values it as resolved, adds no check, and ADR 0019 records the limit. Surfaced: Engagement on a reaction melee attack.
+- **E.** `reaction_effects_value` scores the reaction's other effects with the planner's `effect_value`, `delayed_value` and `cast_buff_value`, with no new constant, on the target the engine resolves. A heal on the caster counts against the reactor, a buff on the enemy caster scores 0, and a debuff scores positive.
+- **Worthless cast.** V ≤ 0 zeroes only the counter term, so a reaction with E > 0 is still priced.
+- **Baselines.** Regenerated with no win change in any cell; only `policy` 9→10 and `engine_version` 0.1.69→0.1.70 moved, and the Lich, Mage and Archmage control cells are unchanged.
+- **Records.** ADR 0019 as-built bullet, CHANGELOG, `batch-mode.md`.
 
-Branch `t3/spell-cast-reaction-effect-pricing-1` (pushed), build commit `e11df54` on base 142addc. Tag `wfm-spell-testing-067-1796825492`. Council rounds used: 0. Context at handoff: 127k (2nd thread).
+Branch `t3/spell-cast-reaction-effect-pricing-2`, PR https://github.com/atendev/homebrew-bench/pull/30 (CI not started). Decision report: [../assets/067-build-spell-cast-reaction-effect-pricing-report.md](../assets/067-build-spell-cast-reaction-effect-pricing-report.md).
+Council APPROVE in round 2 (claude 8, gemini 8, gpt 9).
 
-**Done and verified:**
-- Engine 0.1.70 (`action_refusal`, `reaction_refusal`) and policy v10 (`decide_counter` with `S = p × max(V,0) + E`, `reaction_effects_value`), as the first handoff described.
-- 9 new unit tests in `tactics.rs` (all of 052's Acceptance list: damage-only taken/held, cheaper rider no longer hides Counterspell, Counterspell + rider adds E, E>0 priced against a cast worth 0 while pure counter holds, equal-net keeps cheapest key, limited non-counter pays cost+use, cast reaction scores on caster, heal scores negative and is not taken, refused option never taken) and 1 engine test (melee reaction attack on an unengaged caster resolves; event kind `attack`).
-- Baselines regenerated with `nice -n 19 target/release/bench baseline generate --threads 4`, then `baseline panel`, then `generate --spells`, rebuilding between. Diff vs old: curve 0 cells moved, 0 wins changed; panel and lift only `policy`, `policy_version` 9→10, `engine_version` 0.1.69→0.1.70. Control cells (Lich, Mage, Archmage) unchanged. Old copies in the scratchpad `old/`.
-- ADR 0019 as-built bullet, CHANGELOG entry, `batch-mode.md` (v10, effects term, `+ effects` reason line) written. No "unmeasured" report warning exists to drop (grep hits are unrelated spell_lift code).
-- Full `nice -n 19 cargo test -- --test-threads 4`: all pass (766 lib, 39 + 10 + 10 + 10 + 5 integration).
-
-**Left, in order:**
-1. Council audit round 1 of 5 (`council-audit`, auto mode; read `~/.claude/skills/council-audit/SKILL.md`). Give seats file paths, not diffs: `git diff 142addc -- bench-core docs .agents CHANGELOG.md`, the 052 Resolution and its report. Judge against 052's Rule, Build and Acceptance.
-2. Decision report to `.plan/maps/spell-testing/assets/067-build-spell-cast-reaction-effect-pricing-report.md` (no unslop). Decisions: value an unengaged melee reaction attack as resolved (engine has no check, ADR limit, surfaced engine grilling ticket); the policy asks the engine's own refusal predicate; no new constant; ties by cheapest key then first offered; refused option dropped unscored.
-3. Commit with the report, push without force, PR against `wayfinder/spell-testing-master`, link it. Skip CI.
-4. Timing close, resolution into this ticket (delete this Handoff), commit, report DONE.
-
-**Surfaced:** Engagement on a reaction melee attack | grilling | blocked by Build spell-cast reaction effect pricing.
-
-**Read first:** this file, `git diff 142addc --stat`, 052 Resolution.
+Timing: wall 59m, active 56m, user 0s, wait 2m, blocked 0s | implement 45m, audit 10m (1 round), fix 1m, gate 35s | tools 162 (9 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 133k | cost $4.55 sonnet-5-5 + $0.02 haiku-5-5
