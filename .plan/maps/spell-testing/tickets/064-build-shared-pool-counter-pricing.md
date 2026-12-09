@@ -33,7 +33,7 @@ Last child thread: thread:delegated-task:command%3Amcp%3A63737091-d8d5-4147-a69d
 
 ## Handoff
 
-Branch t3/shared-pool-counter-pricing-build-1 (pushed? no, not yet). Tag wfm-spell-testing-064-1796825492; context hit 155k. Council rounds used: 3 (full three-seat auto mode).
+Branch t3/shared-pool-counter-pricing-build-1 (pushed to origin, no PR yet). Tag wfm-spell-testing-064-1796825492; context hit 155k. Council rounds used: 3 (full three-seat auto mode).
 
 Done: both failing tests fixed (`origin` is `#[serde(skip)]` on WindowTrigger::SpellCast; the countered-cast batch test fights Mage at level 2); full `cargo test --workspace` 819 pass; report rewritten at assets/064-build-shared-pool-counter-pricing-report.md; Lich cell isolated (use charge off: 1/7/31; revive rule off: 1/8/31; final 1/7/31, levels 15-17, seed 20261102, `--assume abilities.paralyzing-touch=ignored`); CHANGELOG, ADR 0019, batch-mode.md were already done.
 
