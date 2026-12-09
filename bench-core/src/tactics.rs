@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 8;
+pub const POLICY_VERSION: u32 = 9;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -288,7 +288,7 @@ pub fn decide_reaction(state: &EncounterState, window: &ReactionWindow, constant
     match &window.trigger {
         WindowTrigger::Hit { total, ac, critical, .. } => ctx.decide_hit(window, *total, *ac, *critical),
         WindowTrigger::Opportunity { mover_id } => ctx.decide_opportunity(window, mover_id),
-        WindowTrigger::SpellCast { caster_id, spell_id, level, target_ids } => ctx.decide_counter(window, caster_id, spell_id, *level, target_ids),
+        WindowTrigger::SpellCast { caster_id, spell_id, level, target_ids, origin } => ctx.decide_counter(window, caster_id, spell_id, *level, target_ids, origin.as_deref()),
     }
 }
 
@@ -1794,7 +1794,7 @@ impl<'a> Ctx<'a> {
     /// reaction reserve plus the counter's resource cost, and never a cast worth nothing. The
     /// costs are not weighted: the reaction and the use are spent whether or not it lands. The
     /// cheapest offered reaction is used.
-    fn decide_counter(&self, window: &ReactionWindow, caster_id: &str, spell_id: &str, level: u8, target_ids: &[String]) -> (ReactionAnswer, String) {
+    fn decide_counter(&self, window: &ReactionWindow, caster_id: &str, spell_id: &str, level: u8, target_ids: &[String], origin: Option<&str>) -> (ReactionAnswer, String) {
         let reactor_id = &window.reactor_id;
         let hold = |why: String| (ReactionAnswer::Pass, format!("{reactor_id}: holds its reaction against {caster_id}'s {spell_id} ({why})"));
         let (Some(reactor), Some(caster)) = (self.combatant(reactor_id), self.combatant(caster_id)) else {
@@ -1808,20 +1808,42 @@ impl<'a> Ctx<'a> {
             .filter_map(|(i, o)| block.reactions.iter().find(|r| r.id == o.id).map(|r| (i, r)))
             .min_by_key(|(i, r)| (u8::from(is_limited(block, &self.book, r)), slot_level(block, &self.book, r), *i));
         let Some((_, counter)) = cheapest else { return hold("no reaction offered".into()) };
-        let value = self.cast_value(caster, spell_id, level, target_ids);
+        let (value, redo) = self.cast_value(caster, spell_id, level, target_ids, origin);
         if value <= 0.0 {
             return hold("no damage, healing, control or buff to deny".into());
         }
+        let spell_id = &format!("{spell_id}{}", if redo { " revive 1 round" } else { "" });
+        let hold = |why: String| (ReactionAnswer::Pass, format!("{reactor_id}: holds its reaction against {caster_id}'s {spell_id} ({why})"));
         let reserve = self.reaction_reserve(reactor);
         let cost = if is_limited(block, &self.book, counter) { self.constants.weights.resource_cost } else { 0.0 };
+        let use_cost = if self.counter_spends_scarce_use(reactor, caster, block, counter) { reserve } else { 0.0 };
         let chance = self.counter_chance(block, counter, caster);
         let expected = chance * value;
         let terms = format!("expected {expected:.1} = {value:.1} × {chance:.2}");
-        if expected > reserve + cost {
-            let line = format!("{reactor_id}: {} on {caster_id}'s {spell_id} ({terms} > reserve {reserve:.1} + cost {cost:.1})", counter.name);
+        if expected > reserve + use_cost + cost {
+            let line = format!("{reactor_id}: {} on {caster_id}'s {spell_id} ({terms} > reserve {reserve:.1} + use {use_cost:.1} + cost {cost:.1})", counter.name);
             return (ReactionAnswer::Take(counter.id.clone()), line);
         }
-        hold(format!("{terms} <= reserve {reserve:.1} + cost {cost:.1}"))
+        hold(format!("{terms} <= reserve {reserve:.1} + use {use_cost:.1} + cost {cost:.1}"))
+    }
+
+    /// Policy v9 (ADR 0019): whether taking `counter` spends a use from a per-day pool it shares
+    /// with a reserve-priced reaction, such as Shield, while the pool would then hold fewer uses
+    /// than the fight has rounds left. The shorter of the reactor's and the caster's rounds left
+    /// counts, since the fight ends when either side falls. A counter-only pool, an unlimited
+    /// counter and a pool that stays full enough are not charged.
+    fn counter_spends_scarce_use(&self, reactor: &Combatant, caster: &Combatant, block: &StatBlock, counter: &AbilityEntry) -> bool {
+        let Some((group, left)) = engine::per_day_group_left(self.state, &reactor.id, counter) else { return false };
+        let shares_with_reserve = block.reactions.iter().filter(|r| r.id != counter.id).any(|r| {
+            matches!(r.usage.as_ref(), Some(Usage::PerDay { group: Some(g), .. }) if *g == group)
+                && matches!(r.trigger, Some(ReactionTrigger::HitByAttackRoll { .. }))
+                && ac_bonus(block, &self.book, r) > 0
+        });
+        if !shares_with_reserve {
+            return false;
+        }
+        let rounds = self.rounds_left(reactor).min(self.rounds_left(caster));
+        f64::from(left - 1) < rounds
     }
 
     /// The chance `counter` stops `caster`'s spell: the caster fails the Constitution save at
@@ -1845,12 +1867,18 @@ impl<'a> Ctx<'a> {
 
     /// The damage, healing, control and buffs a held cast would deliver, scored as the caster's
     /// own plans are: damage stops at a target's hit points, healing at its missing hit points,
-    /// and a heal on a downed target is worth what reviving it is.
-    fn cast_value(&self, caster: &Combatant, spell_id: &str, level: u8, target_ids: &[String]) -> f64 {
-        let Some(block) = self.block(caster) else { return 0.0 };
+    /// and a heal on a downed target is worth what reviving it is, except that a counter stops
+    /// no more than one round of it when the caster can redo the cast (policy v9, ADR 0019): the
+    /// ability that made the cast, `origin`, is still ready. The flag says that rule applied.
+    fn cast_value(&self, caster: &Combatant, spell_id: &str, level: u8, target_ids: &[String], origin: Option<&str>) -> (f64, bool) {
+        let Some(block) = self.block(caster) else { return (0.0, false) };
         let cast = crate::effect::Cast { spell_id: spell_id.to_string(), slot_level: Some(level), upcast: false };
-        let Some((effects, _)) = engine::bound_cast_effects(block, &self.book, &cast) else { return 0.0 };
+        let Some((effects, _)) = engine::bound_cast_effects(block, &self.book, &cast) else { return (0.0, false) };
         let w = &self.constants.weights;
+        let can_redo = origin
+            .and_then(|id| block.actions.iter().chain(&block.bonus_actions).chain(&block.reactions).find(|a| a.id == id))
+            .is_some_and(|ability| engine::ability_ready(self.state, &caster.id, ability));
+        let mut redone = false;
         let delivered: f64 = target_ids
             .iter()
             .filter_map(|id| self.combatant(id))
@@ -1862,6 +1890,10 @@ impl<'a> Ctx<'a> {
                 value.add(self.delayed_value(caster, block, &cast, target, 0, Footing::default()));
                 let downed = matches!(target.end_state, EndState::Unconscious | EndState::Stable);
                 let healing = match value.heal > 0.0 {
+                    true if downed && can_redo => {
+                        redone = true;
+                        self.revived_threat(target)
+                    }
                     true if downed => 2.0 * self.revived_threat(target),
                     true => value.heal.min(f64::from(target.max_hp - target.hp)),
                     false => 0.0,
@@ -1869,7 +1901,7 @@ impl<'a> Ctx<'a> {
                 w.expected_damage * value.damage.min(hit_points(target)) + w.control * value.control + w.survival * healing
             })
             .sum();
-        delivered + self.cast_buff_value(caster, block, &effects, target_ids)
+        (delivered + self.cast_buff_value(caster, block, &effects, target_ids), redone)
     }
 
     /// What a held cast's timed modifiers are worth as the caster's own planner values them (ADR
@@ -2947,7 +2979,7 @@ mod tests {
     fn counter_window(spell: &str, level: u8, target: &str) -> ReactionWindow {
         ReactionWindow {
             reactor_id: "brute".into(),
-            trigger: WindowTrigger::SpellCast { caster_id: "archer".into(), spell_id: spell.into(), level, target_ids: vec![target.into()] },
+            trigger: WindowTrigger::SpellCast { caster_id: "archer".into(), spell_id: spell.into(), level, target_ids: vec![target.into()], origin: None },
             options: vec![crate::reaction::ReactionOption { id: "counter".into(), name: "Counter".into() }],
         }
     }
@@ -2975,12 +3007,12 @@ mod tests {
         let mut constants = PolicyConstants::default();
         assert_eq!(
             decide_reaction(&state, &window, &constants),
-            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.2 = 8.0 × 0.65 > reserve 0.0 + cost 0.0)".into())
+            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.2 = 8.0 × 0.65 > reserve 0.0 + use 0.0 + cost 0.0)".into())
         );
         constants.weights.resource_cost = 6.0;
         assert_eq!(
             decide_reaction(&state, &window, &constants),
-            (ReactionAnswer::Pass, "brute: holds its reaction against archer's fireball (expected 5.2 = 8.0 × 0.65 <= reserve 0.0 + cost 6.0)".into())
+            (ReactionAnswer::Pass, "brute: holds its reaction against archer's fireball (expected 5.2 = 8.0 × 0.65 <= reserve 0.0 + use 0.0 + cost 6.0)".into())
         );
     }
 
@@ -2995,7 +3027,7 @@ mod tests {
         snapshot(&mut state, "brute").reactions[0].effects = vec![Effect::CounterSpell(crate::effect::CounterSpell { dc: 20 })];
         assert!(reason(&state).contains("= 8.0 × 0.70 >"), "{}", reason(&state));
         snapshot(&mut state, "brute").reactions[0].effects = vec![];
-        assert_eq!(reason(&state), "brute: holds its reaction against archer's fireball (expected 0.0 = 8.0 × 0.00 <= reserve 0.0 + cost 0.0)");
+        assert_eq!(reason(&state), "brute: holds its reaction against archer's fireball (expected 0.0 = 8.0 × 0.00 <= reserve 0.0 + use 0.0 + cost 0.0)");
     }
 
     fn combatant<'a>(state: &'a mut EncounterState, id: &str) -> &'a mut Combatant {
@@ -3008,7 +3040,7 @@ mod tests {
         combatant(&mut state, "brute").hp = 5;
         assert_eq!(
             decide_reaction(&state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()),
-            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.0 = 5.0 × 1.00 > reserve 0.0 + cost 0.0)".into())
+            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.0 = 5.0 × 1.00 > reserve 0.0 + use 0.0 + cost 0.0)".into())
         );
     }
 
@@ -3022,7 +3054,7 @@ mod tests {
         let (answer, reason) = decide_reaction(&state, &window, &constants);
         assert_eq!(answer, ReactionAnswer::Pass);
         assert!(reason.starts_with("brute: holds its reaction against archer's fireball (expected "), "{reason}");
-        assert!(reason.ends_with("<= reserve 0.0 + cost 100.0)"), "{reason}");
+        assert!(reason.ends_with("<= reserve 0.0 + use 0.0 + cost 100.0)"), "{reason}");
         constants.weights.resource_cost = 1.0;
         assert_eq!(decide_reaction(&state, &window, &constants).0, ReactionAnswer::Take("counter".into()));
     }
@@ -3038,12 +3070,98 @@ mod tests {
         combatant(&mut state, "brute").hp = 1;
         assert_eq!(
             decide_reaction(&state, &window, &constants),
-            (ReactionAnswer::Pass, format!("brute: holds its reaction against archer's fireball (expected 1.0 = 1.0 × 1.00 <= reserve {held:.1} + cost 0.0)"))
+            (ReactionAnswer::Pass, format!("brute: holds its reaction against archer's fireball (expected 1.0 = 1.0 × 1.00 <= reserve {held:.1} + use 0.0 + cost 0.0)"))
         );
         combatant(&mut state, "brute").hp = held.ceil() as i32 + 1;
         let (answer, reason) = decide_reaction(&state, &window, &constants);
         assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
-        assert!(reason.ends_with(&format!("> reserve {held:.1} + cost 0.0)")), "{reason}");
+        assert!(reason.ends_with(&format!("> reserve {held:.1} + use 0.0 + cost 0.0)")), "{reason}");
+    }
+
+    /// The counter and a Shield-like ward drawing on one per-day pool of `uses`.
+    fn shared_pool(uses: u32) -> EncounterState {
+        let mut state = countering();
+        let brute = snapshot(&mut state, "brute");
+        let pool = || Some(Usage::PerDay { uses, group: Some("pm".into()) });
+        brute.reactions[0].usage = pool();
+        let mut ward = ac_reaction("ward", 5, "any");
+        ward.usage = pool();
+        brute.reactions.push(ward);
+        state
+    }
+
+    fn use_term(state: &EncounterState) -> String {
+        let reason = decide_reaction(state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()).1;
+        let at = reason.find("+ use ").unwrap_or_else(|| panic!("{reason}")) + "+ use ".len();
+        reason[at..].split_whitespace().next().unwrap().to_string()
+    }
+
+    #[test]
+    fn a_counter_pays_the_reserve_again_when_it_leaves_the_shared_pool_short() {
+        let mut state = shared_pool(1);
+        let held = reserve(&state, "brute");
+        assert!(held > 1.0, "{held}");
+        assert_eq!(use_term(&state), format!("{held:.1}"));
+        let reason = decide_reaction(&state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()).1;
+        assert!(reason.contains(&format!("reserve {held:.1} + use {held:.1} + cost 0.0")), "{reason}");
+        // The counter leaves 2 uses and the fight has about 5.9 rounds left.
+        let mut state = shared_pool(3);
+        assert_eq!(use_term(&state), format!("{held:.1}"));
+        // Spent uses count: one left before the counter, none after.
+        state.combatants[1].resources.insert("brute:pm".into(), 2);
+        assert_eq!(use_term(&state), format!("{held:.1}"));
+    }
+
+    #[test]
+    fn a_counter_pays_no_use_cost_when_the_shared_pool_outlasts_the_fight() {
+        let state = shared_pool(30);
+        assert_eq!(use_term(&state), "0.0");
+        // Rounds left is the unrounded real number: a pool that holds exactly that many is enough.
+        let constants = PolicyConstants::default();
+        let rounds = {
+            let ctx = ctx(&state, &constants);
+            ctx.rounds_left(ctx.combatant("brute").unwrap()).min(ctx.rounds_left(ctx.combatant("archer").unwrap()))
+        };
+        assert!(rounds > 1.0 && rounds < 7.0, "{rounds}");
+        let uses = rounds.ceil() as u32 + 1;
+        assert_eq!(use_term(&shared_pool(uses)), "0.0", "{rounds}");
+        assert_ne!(use_term(&shared_pool(uses - 1)), "0.0", "{rounds}");
+    }
+
+    #[test]
+    fn an_unlimited_counter_and_a_counter_only_pool_pay_no_use_cost() {
+        let mut state = countering();
+        snapshot(&mut state, "brute").reactions.push(ac_reaction("ward", 5, "any"));
+        assert_eq!(use_term(&state), "0.0");
+        let mut state = countering();
+        snapshot(&mut state, "brute").reactions[0].usage = Some(Usage::PerDay { uses: 1, group: Some("pm".into()) });
+        assert_eq!(use_term(&state), "0.0");
+        let mut state = shared_pool(1);
+        snapshot(&mut state, "brute").reactions[1].usage = Some(Usage::PerDay { uses: 1, group: Some("other".into()) });
+        assert_eq!(use_term(&state), "0.0");
+        let mut state = shared_pool(1);
+        snapshot(&mut state, "brute").reactions[1] = {
+            let mut ward = ac_reaction("ward", 0, "any");
+            ward.usage = Some(Usage::PerDay { uses: 1, group: Some("pm".into()) });
+            ward
+        };
+        assert_eq!(use_term(&state), "0.0", "a pool shared with a reaction that has no reserve is a counter-only pool");
+    }
+
+    #[test]
+    fn a_lone_casters_rounds_left_come_from_the_opposing_side() {
+        let mut state = shared_pool(2);
+        snapshot(&mut state, "brute").actions.clear();
+        let constants = PolicyConstants::default();
+        {
+            let ctx = ctx(&state, &constants);
+            assert_eq!(ctx.rounds_left(ctx.combatant("brute").unwrap()), f64::from(BUFF_HORIZON));
+        }
+        // The brute deals nothing, so its own rounds left is the buff horizon of 2 and the pool's one
+        // use left after the counter is short of it. The archer drops the brute inside one round.
+        assert_ne!(use_term(&state), "0.0");
+        combatant(&mut state, "brute").hp = 1;
+        assert_eq!(use_term(&state), "0.0");
     }
 
     #[test]
@@ -3074,7 +3192,7 @@ mod tests {
         let constants = PolicyConstants::default();
         let ctx = ctx(state, &constants);
         let ids: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
-        ctx.cast_value(ctx.combatant("standard-caster-05").unwrap(), spell, level, &ids)
+        ctx.cast_value(ctx.combatant("standard-caster-05").unwrap(), spell, level, &ids, None).0
     }
 
     fn homebrew(state: &mut EncounterState, id: &str, effects: serde_json::Value) {
@@ -3141,7 +3259,7 @@ mod tests {
         let mut state = countering();
         combatant(&mut state, "archer").hp = 18;
         let reason = decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &PolicyConstants::default()).1;
-        assert_eq!(reason, "brute: Counter on archer's cure-wounds (expected 2.0 = 2.0 × 1.00 > reserve 0.0 + cost 0.0)");
+        assert_eq!(reason, "brute: Counter on archer's cure-wounds (expected 2.0 = 2.0 × 1.00 > reserve 0.0 + use 0.0 + cost 0.0)");
         combatant(&mut state, "archer").hp = 20;
         assert_eq!(decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &PolicyConstants::default()).0, ReactionAnswer::Pass);
         let archer = combatant(&mut state, "archer");
@@ -3157,6 +3275,78 @@ mod tests {
         assert!(reason.contains(&format!("expected {expected:.1} = {expected:.1} × 1.00 >")), "{reason}");
     }
 
+    fn counter_window_from(spell: &str, level: u8, target: &str, origin: Option<&str>) -> ReactionWindow {
+        let mut window = counter_window(spell, level, target);
+        let WindowTrigger::SpellCast { origin: slot, .. } = &mut window.trigger else { unreachable!() };
+        *slot = origin.map(str::to_string);
+        window
+    }
+
+    /// The archer holds a `mend` action that casts Cure Wounds, with a spell slot and the given
+    /// usage, and its ally downed; the brute holds the counter.
+    fn reviver(usage: Option<serde_json::Value>) -> EncounterState {
+        let mut state = countering();
+        let archer = snapshot(&mut state, "archer");
+        archer.spell_slots = Some(vec![2]);
+        let mut mend = serde_json::json!({"id": "mend", "name": "Mend", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "cure-wounds", "slot_level": 1, "upcast": false}}]});
+        if let Some(usage) = usage {
+            mend["usage"] = usage;
+        }
+        archer.actions.push(entry(mend));
+        let archer = combatant(&mut state, "archer");
+        archer.hp = 0;
+        archer.end_state = EndState::Unconscious;
+        state
+    }
+
+    fn revive_reason(state: &EncounterState, origin: Option<&str>) -> (f64, String) {
+        let constants = PolicyConstants::default();
+        let one_round = {
+            let ctx = ctx(state, &constants);
+            ctx.revived_threat(ctx.combatant("archer").unwrap())
+        };
+        assert!(one_round > 0.0);
+        let reason = decide_reaction(state, &counter_window_from("cure-wounds", 1, "archer", origin), &constants).1;
+        (one_round, reason)
+    }
+
+    #[test]
+    fn a_revive_the_caster_can_redo_is_worth_one_round_of_the_revived_ally() {
+        let state = reviver(None);
+        let (one_round, reason) = revive_reason(&state, Some("mend"));
+        assert!(reason.contains("on archer's cure-wounds revive 1 round (expected"), "{reason}");
+        assert!(reason.contains(&format!("expected {one_round:.1} = {one_round:.1} × 1.00")), "{reason}");
+        let (_, reason) = revive_reason(&reviver(Some(serde_json::json!({"per_day": {"uses": 3}}))), Some("mend"));
+        assert!(reason.contains("revive 1 round"), "a limited heal with a use left after this one: {reason}");
+    }
+
+    #[test]
+    fn a_revive_the_caster_cannot_redo_keeps_the_planners_two_rounds() {
+        let (one_round, reason) = revive_reason(&reviver(None), None);
+        assert!(!reason.contains("revive 1 round"), "{reason}");
+        assert!(reason.contains(&format!("expected {:.1} = {:.1} ×", 2.0 * one_round, 2.0 * one_round)), "{reason}");
+        let mut state = reviver(Some(serde_json::json!({"per_day": {"uses": 2}})));
+        combatant(&mut state, "archer").resources.insert("archer:mend".into(), 2);
+        let (one_round, reason) = revive_reason(&state, Some("mend"));
+        assert!(!reason.contains("revive 1 round"), "the second cast of a 2/day heal is the last: {reason}");
+        assert!(reason.contains(&format!("expected {:.1} = {:.1} ×", 2.0 * one_round, 2.0 * one_round)), "{reason}");
+        let mut state = reviver(None);
+        combatant(&mut state, "archer").resources.insert("archer:slot:1".into(), 2);
+        let (_, reason) = revive_reason(&state, Some("mend"));
+        assert!(!reason.contains("revive 1 round"), "a cast with no slot left to redo it: {reason}");
+    }
+
+    #[test]
+    fn a_heal_on_a_standing_ally_is_unchanged_and_carries_no_revive_tag() {
+        let mut state = reviver(None);
+        let archer = combatant(&mut state, "archer");
+        archer.hp = 18;
+        archer.end_state = EndState::Active;
+        let reason = decide_reaction(&state, &counter_window_from("cure-wounds", 1, "archer", Some("mend")), &PolicyConstants::default()).1;
+        assert_eq!(reason, "brute: Counter on archer's cure-wounds (expected 2.0 = 2.0 × 1.00 > reserve 0.0 + use 0.0 + cost 0.0)");
+    }
+
     #[test]
     fn the_horizon_names_every_duration_with_no_catch_all() {
         assert_eq!(horizon(&Duration::UntilEndOfSourceNextTurn), 1.min(BUFF_HORIZON));
@@ -3168,8 +3358,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_8() {
-        assert_eq!(POLICY_VERSION, 8);
+    fn the_fingerprint_carries_policy_version_9() {
+        assert_eq!(POLICY_VERSION, 9);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -3246,7 +3436,7 @@ mod tests {
             let caster = ctx.block(actor).unwrap();
             let ogre = ctx.combatant("ogre").unwrap();
             let own = ctx.effect_value(actor, caster, &Effect::Cast(cast.clone()), ogre, 0, Footing::default()).0.damage;
-            values.push((own, ctx.cast_value(actor, "acid-arrow", 2, &ids)));
+            values.push((own, ctx.cast_value(actor, "acid-arrow", 2, &ids, None).0));
         }
         assert!(values[1].0 > values[0].0 && values[1].1 > values[0].1, "{values:?}");
     }

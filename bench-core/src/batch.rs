@@ -1757,10 +1757,12 @@ mod tests {
 
     #[test]
     fn a_countered_party_cast_counts_as_a_cast_and_as_countered() {
-        let s = spec(fixture("mage"), vec![5], 20);
+        // Under policy v9 the Mage counters nothing from level 4 up (a counter pays the shared
+        // pool's reserve), so the test fights at level 2, where it does.
+        let s = spec(fixture("mage"), vec![2], 20);
         let (mut counted, mut logged) = (0, 0);
         for i in 0..s.fights {
-            let result = replay_fight(&s, fight_index(5, i, s.fights)).unwrap();
+            let result = replay_fight(&s, fight_index(2, i, s.fights)).unwrap();
             logged += result.log.as_deref().unwrap().lines().filter(|l| l.contains(" is countered by mage ")).count();
             for tally in result.party_casts.values() {
                 assert!(tally.countered <= tally.casts, "{:?}", result.party_casts);
@@ -1803,7 +1805,7 @@ mod tests {
         let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
         assert_eq!(logs, again);
         let all = logs.join("\n");
-        assert!(all.contains("Policy: homebrew-bench.tactics v8 ("));
+        assert!(all.contains("Policy: homebrew-bench.tactics v9 ("));
         assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
         let html = run(&s).unwrap().html;
         assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));

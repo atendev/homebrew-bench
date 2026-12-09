@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "deffb8bfa8cf9885a8279fc0049d560edda1fe751d73be5c4be3e5a683d04a3a",
+  "fingerprint": "c51710425f92510054bf3d47d549303ca30399f1289d42adb5b7155140f73d02",
   "base_seed": 20261111,
   "fights": 100,
   "max_rounds": 20,
@@ -13,9 +13,9 @@
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
     "party": "500decbe069e038072f7545216f728933657e04f762920eb03c46ba66c355d62",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 8,
-    "policy": "2199bf694b75f9c93edb854e8dc7477b",
-    "engine_version": "0.1.68"
+    "policy_version": 9,
+    "policy": "8464a8068f5053641e651be62a474546",
+    "engine_version": "0.1.69"
   },
   "effects": "e6c7a77383a5dc8c8cb346fe53050e3d9d3a473c73be684316b92c432fec82c5",
   "excluded": [],
@@ -114,15 +114,14 @@
           "win_rate": 0.58
         },
         {
-          "id": "mage",
-          "cr": 6.0,
+          "id": "cloaker",
+          "cr": 8.0,
           "copies": 1,
-          "seed": 9523141246794186784,
-          "spellcaster": true,
+          "seed": 13385688354585353446,
           "fights": 100,
-          "wins": 42,
-          "deaths": 62,
-          "win_rate": 0.42
+          "wins": 63,
+          "deaths": 38,
+          "win_rate": 0.63
         }
       ],
       "group": [
@@ -157,7 +156,7 @@
           "win_rate": 0.68
         }
       ],
-      "spellcasting_fixture": "mage"
+      "spellcasting_fixture": null
     },
     {
       "party_level": 5,
@@ -259,9 +258,9 @@
           "seed": 1035899713468670013,
           "spellcaster": true,
           "fights": 100,
-          "wins": 64,
-          "deaths": 38,
-          "win_rate": 0.64
+          "wins": 53,
+          "deaths": 49,
+          "win_rate": 0.53
         }
       ],
       "group": [
@@ -477,6 +476,17 @@
       ],
       "group": [
         {
+          "id": "mage",
+          "cr": 6.0,
+          "copies": 4,
+          "seed": 15538576491003418259,
+          "spellcaster": true,
+          "fights": 100,
+          "wins": 62,
+          "deaths": 38,
+          "win_rate": 0.62
+        },
+        {
           "id": "wyvern",
           "cr": 6.0,
           "copies": 4,
@@ -495,16 +505,6 @@
           "wins": 63,
           "deaths": 37,
           "win_rate": 0.63
-        },
-        {
-          "id": "aboleth",
-          "cr": 10.0,
-          "copies": 4,
-          "seed": 9911787026937257600,
-          "fights": 100,
-          "wins": 56,
-          "deaths": 44,
-          "win_rate": 0.56
         }
       ],
       "spellcasting_fixture": "adult-red-dragon"
