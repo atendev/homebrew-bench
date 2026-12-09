@@ -3562,6 +3562,38 @@ mod tests {
     }
 
     #[test]
+    fn a_state_holding_both_source_units_refolds_to_the_live_state_and_hashes() {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        for (unit, bearer) in [("until_end_of_source_next_turn", "goblin-warrior"), ("until_end_of_source_turn", "standard-striker-03")] {
+            state.active_modifiers.push(
+                serde_json::from_value(serde_json::json!({
+                    "target": {"armor_class": null}, "change": {"add": -2}, "remaining": unit,
+                    "source": "standard-striker-03", "bearer": bearer, "started_round": 1,
+                }))
+                .unwrap(),
+            );
+            let i = state.combatants.iter().position(|c| c.id == bearer).unwrap();
+            state.combatants[i].conditions.push(
+                serde_json::from_value(serde_json::json!({"condition": "blinded", "duration": unit, "source": "standard-striker-03", "started_round": 1}))
+                    .unwrap(),
+            );
+        }
+        state.initial_snapshot = Some(Box::new(state.bare()));
+        for _ in 0..4 {
+            execute(&mut state, Command::end_turn()).unwrap();
+        }
+        assert!(state.active_modifiers.is_empty(), "both units ended during play");
+        assert!(state.combatants.iter().all(|c| c.conditions.is_empty()));
+        let report = replay(&state);
+        assert!(report.matches, "{report:?}");
+        let initial = state.initial_snapshot.as_deref().unwrap();
+        assert_eq!(initial.active_modifiers.len(), 2, "the snapshot kept both units");
+        let folded = fold(initial, &state.command_history).map_err(|(_, e)| e).expect("the history refolds");
+        assert_eq!(folded.state.game_hash(), state.game_hash());
+        assert_eq!(folded.hashes.last(), state.command_history.last().map(|r| &r.state_hash));
+    }
+
+    #[test]
     fn saves_from_before_delayed_effects_refold_unchanged_but_for_the_upcast_clause() {
         for (file, dropped) in [("pre-delayed-acid-arrow.json", 1), ("pre-delayed-vitriolic-sphere.json", 0)] {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(file);

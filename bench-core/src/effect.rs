@@ -312,6 +312,15 @@ pub enum Duration {
     UntilEndOfNextTurn,
     /// Ends when the bearer's current turn ends.
     UntilEndOfTurn,
+    /// Lasts until the end of the effect's source's next turn; a source turn under way when it
+    /// is applied does not count. The engine turns it into `until_end_of_source_turn` when the
+    /// source's next turn starts. With no source, or one outside the initiative order, it ends
+    /// once one round has passed (ADR 0005).
+    UntilEndOfSourceNextTurn,
+    /// Ends when the effect's source's current turn ends ("until the end of your turn" said of
+    /// another creature). With no source, or one outside the initiative order, it ends once
+    /// one round has passed.
+    UntilEndOfSourceTurn,
 }
 
 impl Duration {

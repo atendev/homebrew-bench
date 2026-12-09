@@ -3,9 +3,9 @@ id: 047
 title: Build source-anchored end-of-turn durations
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -27,4 +27,15 @@ Build the two source-anchored durations decided in [Caster-anchored end-of-turn 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built `until_end_of_source_next_turn` and `until_end_of_source_turn` in engine 0.1.64, ungated, with `schema_version` still 1. The council approved in round 1 (claude 8, gemini 8, gpt 9). 716 core tests pass.
+
+- **Engine.** `end_source_turn` ends source-anchored units from the bearer's turn end, from the skipped slots of downed sources, and from the felled-`next` branch. The `passed` loop in `start_next_turn` now runs outside the `round_durations` guard, so a downed source's pass ends the unit with both settings false. The active creature in `passed` only converts. `expire_long_durations` lost its early return and runs both units on the round clock (`round >= started_round + 1`) when the source is None, not in the order, or leaves it after conversion.
+- **Tactics.** The horizon has explicit arms, 1 and 0, with no catch-all. The policy version is v8, not v5 as the ticket said.
+- **Cast card.** "at the end of the caster's next turn" and "at the end of the caster's turn". Only delayed clocks print.
+- **Unchanged on purpose.** `pre_cast::stays` keeps both units, like `until_end_of_next_turn`. `check_delayed` still refuses them as a delay. The three baselines had only their `engine_version` line edited, since no SRD entry uses the units.
+- **Tests.** 14 in `source_durations.rs` cover required tests 1-12 and the end-of-turn order (a source expiry runs before the bearer's repeat saves). A `live.rs` `fold` test covers the refold in required test 11.
+- **Docs.** A `CONTEXT.md` term and the bearer-or-source rule for self effects, an ADR 0005 paragraph, and mapping lines in `spell-intake.md` and `batch-mode.md`. Nothing is migrated and no SRD entry switches.
+
+Decision report: [../assets/047-build-source-anchored-end-of-turn-durations-report.md](../assets/047-build-source-anchored-end-of-turn-durations-report.md).
+
+Timing: wall 15m, active 14m, user 0s, wait 45s, blocked 0s | implement 9m, audit 4m (1 round) | tools 93 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 140k | cost $2.73 sonnet-5-5 + $0.01 haiku-5-5
