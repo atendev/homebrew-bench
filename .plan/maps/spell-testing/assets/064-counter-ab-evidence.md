@@ -49,7 +49,7 @@ Replays of Archmage level-6 fights (indexes 5000 to 5005, fallback build) show t
 
 ## Final build: gated use charge + one-round revive value (policy v9, engine 0.1.67)
 
-Same seed 20261102, 1000 fights, counters-off = fixture copy without `protective-magic-counterspell`. Counters-on wins at Mage L2-4 (53, 548, 816) and Archmage L5-8 (317, 447, 530, 823) equal variant A of the revive A/B exactly, so every revive in those fights read ready.
+Same seed 20261102, 1000 fights, counters-off = fixture copy without `protective-magic-counterspell`. Counters-on wins at Mage L2-4 (53, 548, 816) and Archmage L5-8 (317, 447, 530, 823) equal variant A of the revive A/B (ticket 066, [066-revive-value-ab.md](066-revive-value-ab.md)) exactly, so every revive in those fights read ready.
 
 | Fixture | Level | Counters on | Counters off | Diff |
 | --- | --- | --- | --- | --- |
