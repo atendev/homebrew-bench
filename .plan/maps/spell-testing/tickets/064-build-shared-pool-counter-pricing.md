@@ -21,6 +21,10 @@ Build the decision from [Mage still reads easier than before counters](051-mage-
 - This is a regen ticket: do not batch it with the other regen tickets (048, 050, 062, 063). [Build spell-cast reaction effect pricing](067-build-spell-cast-reaction-effect-pricing.md) waits for it because both edit `decide_counter` and the policy version.
 - Regenerate baselines with `nice -n 19` and `--threads 4` or lower, and diff every cell.
 
+## Stopped
+
+The A/B yardstick missed after the fallback. See [../assets/064-build-shared-pool-counter-pricing-report.md](../assets/064-build-shared-pool-counter-pricing-report.md) and [../assets/064-counter-ab-evidence.md](../assets/064-counter-ab-evidence.md). Not resolved; branch t3/shared-pool-counter-pricing-auto holds the gated build, tests green.
+
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
