@@ -3274,6 +3274,7 @@ mod tests {
         snapshot(&mut with_ward, "brute").reactions.push(ac_reaction("ward", 5, "any"));
         let held = reserve(&with_ward, "brute");
         constants.weights.resource_cost = 0.0;
+        assert!(held > 0.0, "the ward must set a reserve: {held}");
         let expected = if effects > held { ReactionAnswer::Take("shot".into()) } else { ReactionAnswer::Pass };
         assert_eq!(decide_reaction(&with_ward, &window, &constants).0, expected, "effects {effects:.1} vs reserve {held:.1}");
     }
@@ -3356,8 +3357,35 @@ mod tests {
         let held = reserve(&state, "brute");
         assert!(held > 1.0, "{held}");
         let cost = PolicyConstants::default().weights.resource_cost;
-        let (_, reason) = decide_reaction(&state, &window_of(&["shot"], "fireball", 3), &PolicyConstants::default());
-        assert!(reason.contains(&format!("<= reserve {held:.1} + use {held:.1} + cost {cost:.1})")) || reason.contains(&format!("> reserve {held:.1} + use {held:.1} + cost {cost:.1})")), "{reason}");
+        let effects = effects_of(&state, "brute", "shot");
+        let (answer, reason) = decide_reaction(&state, &window_of(&["shot"], "fireball", 3), &PolicyConstants::default());
+        let paid = held + held + cost;
+        let (cmp, expected) = if effects > paid { (">", ReactionAnswer::Take("shot".into())) } else { ("<=", ReactionAnswer::Pass) };
+        assert_eq!(answer, expected, "effects {effects:.1} vs reserve + use + cost {paid:.1}: {reason}");
+        assert!(reason.contains(&format!("{cmp} reserve {held:.1} + use {held:.1} + cost {cost:.1})")), "{reason}");
+        let mut cheap = PolicyConstants::default();
+        cheap.weights.resource_cost = 0.0;
+        let (_, free) = decide_reaction(&state, &window_of(&["shot"], "fireball", 3), &cheap);
+        assert!(free.contains(&format!("reserve {held:.1} + use {held:.1} + cost 0.0)")), "the cost term moves with the constant: {free}");
+    }
+
+    #[test]
+    fn a_reactions_timed_modifier_scores_for_the_reactor_and_never_helps_the_caster() {
+        let mut state = skirmish();
+        let modifier = |bearer: &str, add: i32| entry(serde_json::json!({"id": "mod", "name": "Mod", "kind": "modeled", "trigger": spell_trigger(),
+            "effects": [{"timed_modifier": {"bearer": bearer, "change": {"add": add}, "duration": {"rounds": 2},
+                "source_ability": "mod", "target": {"armor_class": null}}}]}));
+        let score = |state: &mut EncounterState, reaction: AbilityEntry| {
+            snapshot(state, "brute").reactions.retain(|r| r.id != "mod");
+            snapshot(state, "brute").reactions.push(reaction);
+            effects_of(state, "brute", "mod")
+        };
+        let own = score(&mut state, modifier("self", 3));
+        assert!(own > 0.0, "an AC bonus on the reactor is worth something: {own}");
+        let debuff = score(&mut state, modifier("target", -2));
+        assert!(debuff > 0.0, "an AC penalty on the casting enemy is worth something: {debuff}");
+        let buff = score(&mut state, modifier("target", 2));
+        assert_eq!(buff, 0.0, "an AC bonus on the casting enemy is worth nothing, never a gain: {buff}");
     }
 
     #[test]

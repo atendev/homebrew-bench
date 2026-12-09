@@ -1619,10 +1619,14 @@ fn action_refusal(state: &EncounterState, actor_index: usize, effects: &[Effect]
         return Err(EngineError::Illegal(format!("{} cannot act", actor.id)));
     }
     check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), given)?;
-    match effects.iter().find_map(|e| if let Effect::MoveThenAttack(m) = e { Some(m.move_feet) } else { None }) {
-        Some(feet) if !movement_affordable(state, actor_index, feet) => Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into())),
-        _ => Ok(()),
+    let (moves, feet) = effects.iter().fold((0, 0), |(n, sum), e| match e {
+        Effect::MoveThenAttack(m) => (n + 1, sum + m.move_feet),
+        _ => (n, sum),
+    });
+    if moves > 0 && !movement_affordable(state, actor_index, feet) {
+        return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
     }
+    Ok(())
 }
 
 /// Whether `reactor_id` can take the spell-cast reaction `ability` against `target_ids` (the
