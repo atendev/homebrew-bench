@@ -30,4 +30,7 @@ ADR 0019 (a "Distance, as built" bullet), ADR 0017 (the "No reaction trigger rea
 
 ## Verification and audit
 
-Filled in below at close.
+- `cargo test`: 814 tests pass (38 CLI, 741 bench-core unit, the rest integration). The engine-version bump made the curve, spell panel and spell lift read stale and failed two CLI tests; regenerating all three at 0.1.67 with `--threads 4` changed only the three `engine_version` lines. `bench baseline status` reads current, and `bench schema monster` shows `within_feet`.
+- Council audit, auto mode, full seats, round 1: APPROVE. claude 8, gemini 10, gpt 8.
+- Minor problems: (1) claude: the CHANGELOG said "the fixtures ... change only in their engine version", which the diff does not show. Fixed: it now says the policy version and fingerprints stay. (2) claude: no committed JSON schema artifact. Declined, one seat, rebutted: the schema is derived by `schemars` and `bench schema monster` prints the key; no schema file is committed. Declined: 1.
+- Merge note for the master: 064, 070 and this branch each bump the engine version, so Cargo.toml, Cargo.lock, CHANGELOG and the three baseline files conflict. Keep every CHANGELOG line, take the next free version, then regenerate the baselines once on the merged batch.
