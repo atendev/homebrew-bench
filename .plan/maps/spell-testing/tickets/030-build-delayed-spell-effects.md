@@ -50,20 +50,22 @@ Last child thread: thread:delegated-task:command%3Amcp%3Aa0385a94-fe8e-4bbf-a353
 
 ## Handoff
 
-Branch `t3/delayed-spell-effects-auto-6` (HEAD). `POLICY_VERSION` 7, engine 0.1.60. Audit round 1 done; next is round 2.
+Branch `t3/delayed-spell-effects-auto-6b` (HEAD). `POLICY_VERSION` 7, engine 0.1.60. Audit round 2 done; next is round 3.
 
-Done: build, both stale tests fixed, curve/panel/lift regenerated, CHANGELOG with moved numbers, 756 tests pass, baseline status ran. Large curve moves are explained (caster threat 30.0 passes healer 27.5, monsters retarget); not a bug.
+Done: build, baselines regenerated, CHANGELOG, all round 1 problems closed (old-save refold tests in live.rs with `tests/data/pre-delayed-*.json`, exact 0 HP assertion, area_plan test), trigger-less old save now tested through `store::load` and replay. 758 tests passed before that last test, which passes alone.
 
-Round 1: gpt APPROVE 10; claude DISAPPROVE 6; gemini no reply in 40 minutes, cancelled (no verdict).
+Round 2: gpt APPROVE 10; claude DISAPPROVE 6; gemini DISAPPROVE 7.
 
-Claude seat problems:
-1. blocking: nothing shows Done-when "old save refolds with same hit points and end states" (upcast Acid Arrow, only `upcast_clause` lines drift; Vitriolic Sphere, no drift). Add a refold test (setting off) or run one against a master-built save.
-2. minor: `engine/tests/delayed_effects.rs` 0 HP assertion (`failures > 0 || end_state != Stable`) is too loose.
-3. minor: ticket Done-when says v6; build is v7 (settled by the Policy version note).
-4. minor: delayed.rs reach uses `within_5_feet`; confirm it matches "engagement (ADR 0017)".
-5. minor: tactics.rs `area_plan` adds every top-level Cast's delayed value per target; untested.
+Open:
+1. blocking (gemini), unverified: `bench-core/src/engine/delayed.rs:163` `pass_slots` decrements `clock` on each source slot, but the absent-source fallback compares `round >= started_round + n`, so `rounds: N` (N >= 3) fires early when the source leaves initiative after k turns. Reproduce with a test, then fix.
 
-Left: fix, round 2, decision report `assets/030-build-delayed-spell-effects-report.md`, timing close, resolution, push, PR if the repo uses them (base `wayfinder/spell-testing-master`). Round 2 must write a fresh diff file for the seats.
+Closed this round:
+- claude "ADR 0005 not updated" is false: `git diff 87927bc -- docs/adr` shows the paragraph. Pass that evidence to the claude seat.
+- trigger-less save not loaded end to end (claude, gemini): fixed.
+
+A fight-changing fix means regenerating the three baselines once.
+
+Left: fix, rounds 3-5, decision report `assets/030-build-delayed-spell-effects-report.md`, timing close, resolution, push, PR if the repo uses them (base `wayfinder/spell-testing-master`). Write a fresh diff in the checkout (`git diff 87927bc HEAD -- . ':!data/baseline' ':!.plan' ':!bench-core/tests/data' ':!Cargo.lock'`) and delete it after. Wait on delegates with `t3_thread_wait`; gemini replied within 15 minutes this time.
 
 Report choices: entry check also refuses trigger/effect mismatch and `rounds: 0`; area reach is engagement whatever the radius; a downed bearer's skipped slot counts as its turn; a creature felled by a firing on its slot is skipped; policy's delayed area counts engaged allies against it; targetless spell takes target count from delayed effects (`TargetCount::for_cast`).
 

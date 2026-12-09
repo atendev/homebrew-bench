@@ -3545,4 +3545,21 @@ mod tests {
             assert_eq!(outcome(&folded), outcome(&state), "{file}");
         }
     }
+
+    #[test]
+    fn a_save_with_a_trigger_less_delayed_entry_loads_only_without_the_setting() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/pre-delayed-no-trigger.json");
+        let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.59 state loads");
+        assert!(state.homebrew_spells[0].delayed[0].trigger.is_none());
+        assert!(replay(&state).matches, "{:?}", replay(&state));
+
+        let mut on = state.clone();
+        on.settings.delayed_effects = true;
+        let edited = std::env::temp_dir().join(format!("bench-no-trigger-{}.json", std::process::id()));
+        std::fs::write(&edited, serde_json::to_string(&on).unwrap()).unwrap();
+        let refused = crate::store::load(&edited, crate::store::VersionCheck::Require);
+        std::fs::remove_file(&edited).unwrap();
+        let err = format!("{:?}", refused.expect_err("a trigger-less entry is refused with the setting on"));
+        assert!(err.contains("without a trigger"), "{err}");
+    }
 }
