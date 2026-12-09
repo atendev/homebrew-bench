@@ -3519,4 +3519,30 @@ mod tests {
         assert_eq!(outcome(&folded), outcome(&state), "Sleep's moved expiry event leaves hit points and end states as recorded");
         assert!(outcome(&state).iter().any(|(id, hp, end)| id == "goblin-warrior" && *hp < 0 && *end == EndState::Dead));
     }
+
+    #[test]
+    fn saves_from_before_delayed_effects_refold_unchanged_but_for_the_upcast_clause() {
+        for (file, dropped) in [("pre-delayed-acid-arrow.json", 1), ("pre-delayed-vitriolic-sphere.json", 0)] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(file);
+            let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.59 state loads");
+            assert!(!state.settings.delayed_effects);
+            assert!(replay(&state).matches, "{file}: {:?}", replay(&state));
+
+            let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
+            let mut missing = 0;
+            for (record, entry) in state.command_history.iter().zip(&state.log[1..]) {
+                let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
+                let applied = apply(&mut folded, &cmd).unwrap();
+                let now: Vec<&str> = applied.items.iter().map(|(_, line)| line.text.as_str()).collect();
+                let recorded: Vec<&str> = entry.lines.iter().map(|line| line.text.as_str()).collect();
+                let kept: Vec<&str> =
+                    recorded.iter().copied().filter(|line| !line.contains("at level 3; agent clause:")).collect();
+                missing += recorded.len() - kept.len();
+                assert_eq!(now, kept, "{file}");
+            }
+            assert_eq!(missing, dropped, "{file}");
+            let outcome = |s: &EncounterState| s.combatants.iter().map(|c| (c.id.clone(), c.hp, c.end_state)).collect::<Vec<_>>();
+            assert_eq!(outcome(&folded), outcome(&state), "{file}");
+        }
+    }
 }

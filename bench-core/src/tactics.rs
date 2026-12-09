@@ -3132,6 +3132,27 @@ mod tests {
         assert!(values[1].0 > values[0].0 && values[1].1 > values[0].1, "{values:?}");
     }
 
+    #[test]
+    fn an_area_cast_plan_counts_delayed_damage_only_with_the_setting_on() {
+        let caster = party_block("caster", 7);
+        let mut state = encounter(
+            vec![caster.clone(), block("ogre", 80, 12)],
+            vec![fighter(&caster.id, "party", 40), fighter("ogre", "monsters", 80)],
+        );
+        let constants = PolicyConstants::default();
+        let sphere = caster.actions.iter().find(|a| a.id == "vitriolic-sphere").unwrap();
+        let damage: Vec<f64> = [false, true]
+            .into_iter()
+            .map(|on| {
+                state.settings.delayed_effects = on;
+                let ctx = Ctx::new(&state, &constants, None);
+                let actor = ctx.combatant(&caster.id).unwrap();
+                ctx.plan_for(actor, ctx.block(actor).unwrap(), sphere, Section::Action).unwrap().expected_damage
+            })
+            .collect();
+        assert!(damage[1] > damage[0], "{damage:?}");
+    }
+
     /// The level 5 caster, the given allies and an ogre with a heavy claw.
     fn caster_with(allies: Vec<StatBlock>) -> EncounterState {
         let caster = party_block("caster", 5);

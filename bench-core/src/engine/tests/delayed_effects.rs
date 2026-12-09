@@ -216,7 +216,7 @@ fn a_bearer_at_0_hit_points_takes_it_as_damage() {
     let events = turn(&mut state);
     assert_eq!(fired(&events), 1);
     let ogre = &state.combatants[1];
-    assert!(ogre.death_saves.failures > 0 || ogre.end_state != EndState::Stable, "{events:?}");
+    assert_eq!((ogre.hp, ogre.death_saves.failures, ogre.end_state), (0, 1, EndState::Unconscious), "{events:?}");
 }
 
 #[test]
