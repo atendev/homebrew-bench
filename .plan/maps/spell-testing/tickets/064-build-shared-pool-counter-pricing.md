@@ -4,8 +4,8 @@ title: Build shared-pool counter pricing
 type: task
 mode: AFK
 status: open
-blocked_by: []
-claimed: true
+blocked_by: [066]
+claimed: false
 ---
 
 ## Question
@@ -24,3 +24,5 @@ Build the decision from [Mage still reads easier than before counters](051-mage-
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+Last child thread: thread:delegated-task:command%3Amcp%3A63737091-d8d5-4147-a69d-687ead28757a%3Adelegate-task%3Ab09c8237-2bbc-49f3-b646-49b06e833203 | branch t3/shared-pool-counter-pricing-auto
