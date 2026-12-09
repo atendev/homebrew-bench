@@ -233,7 +233,7 @@ A leveled spell cast that a Counterspell cancelled after the caster failed a Con
 _Avoid_: Fizzle, interrupted spell
 
 **Reaction reserve**:
-What a combatant gives up when it spends its reaction on an Opportunity Attack or a counter: the chance to turn a later hit into a miss with Shield or Parry before its next turn. The batch tactics policy makes an Opportunity Attack only when the attack is worth more than the reserve. It counters only when the chance the counter lands, times what the held cast would deliver, is worth more than the reserve plus the counter's resource cost. A combatant with no reaction for hits has no reserve.
+What a combatant gives up when it spends its reaction on an Opportunity Attack or a counter: the chance to turn a later hit into a miss with Shield or Parry before its next turn. The batch tactics policy makes an Opportunity Attack only when the attack is worth more than the reserve. It counters only when the chance the counter lands, times what the held cast would deliver (damage, healing, control and buffs), is worth more than the reserve plus the counter's resource cost. A combatant with no reaction for hits has no reserve.
 _Avoid_: Held reaction, readied reaction (Ready is a different action)
 
 **Legendary window**:

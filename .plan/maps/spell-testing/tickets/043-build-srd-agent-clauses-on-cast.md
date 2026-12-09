@@ -24,3 +24,4 @@ Build the SRD clause events decided in [SRD agent clauses on cast](026-srd-agent
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+

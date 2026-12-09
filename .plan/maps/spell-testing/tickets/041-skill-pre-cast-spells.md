@@ -1,6 +1,6 @@
 ---
 id: 041
-title: Skill: pre-cast spells
+title: "Skill: pre-cast spells"
 type: task
 mode: AFK
 status: open
