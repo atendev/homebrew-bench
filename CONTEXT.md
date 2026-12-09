@@ -117,7 +117,7 @@ An agent action that sets any part of the engine's state directly, such as healt
 _Avoid_: Patch, hack
 
 **Standing assumption**:
-An override the agent sets at intake in batch mode so the engine applies it in every run, labeled as an assumption in the report.
+An override the agent records at intake in batch mode for an unmodeled ability or an agent clause. It lifts the refusal and labels the report; the engine never reads its value.
 _Avoid_: Default
 
 **Standard party**:

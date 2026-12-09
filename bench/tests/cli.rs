@@ -662,6 +662,7 @@ fn batch_test_spell_argument_errors() {
     assert_eq!(bench.err(&["batch", "--test-spell", "shatter", "--levels", "3"]), "invalid_argument");
     assert_eq!(bench.err(&["batch", "--test-spell", "shatter", "--fight", "3", "--row", "3", "--member", "ogre"]), "invalid_argument");
     assert_eq!(bench.err(&["batch", "ogre", "--fight", "3"]), "invalid_argument");
+    assert_eq!(bench.err(&["batch", "--test-spell", "shatter", "--fights", "1", "--assume", "abilities.bite=ignored"]), "invalid_argument");
 }
 
 #[test]
@@ -947,4 +948,16 @@ fn a_live_cast_past_the_target_cap_is_refused_and_spends_no_slot() {
     bench.ok(&["action", "standard-caster-05", "magic-missile", "goblin-warrior"]);
     let card = bench.ok(&["spell", "magic-missile", "--caster", "standard-caster-05"]);
     assert!(card.to_string().contains("level 1 3/4"), "{card:#}");
+}
+
+#[test]
+fn batch_refuses_an_assumption_that_would_switch_off_a_modeled_ability() {
+    let bench = Bench::new();
+    let mage = data("fixtures/mage.json");
+    let args = ["batch", mage.as_str(), "--levels", "1", "--fights", "1", "--seed", "1", "--assume", "abilities.protective-magic-counterspell=ignored"];
+    let (code, json) = bench.run(&args);
+    assert_ne!(code, 0);
+    assert_eq!(json["error"]["code"], "invalid_argument");
+    let message = json["error"]["message"].as_str().unwrap();
+    assert!(message.contains("a `modeled` ability with no agent clauses") && message.contains("edit a copy of the stat block"), "{message}");
 }

@@ -386,7 +386,7 @@ impl LiftSpec<'_> {
 }
 
 /// One member's fights with the control party (`swapped` false) or with the spell on the caster.
-pub fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape, swapped: bool) -> Result<Vec<FightRecord>, BatchError> {
+fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape, swapped: bool) -> Result<Vec<FightRecord>, BatchError> {
     let spell = spec.spell()?;
     let run = spec.batch_spec(plan, member, shape, &spell, swapped)?;
     Ok(batch::run_fights(&run)?.iter().map(|r| record(r, &spell.id)).collect())
@@ -395,6 +395,7 @@ pub fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Sh
 /// Replays one spell fight of a row by its global index, with its full log.
 pub fn replay_fight(spec: &LiftSpec, party_level: u8, member_id: &str, shape: Shape, index: u64) -> Result<FightResult, BatchError> {
     let spell = spec.spell()?;
+    check_assumptions(spec)?;
     let plan = plan_rows(&spell).into_iter().find(|p| p.party_level == party_level).ok_or_else(|| BatchError::NotFound(format!("`{}` has no row at party level {party_level}", spell.id)))?;
     let level = spec.panel.level(party_level).ok_or_else(|| BatchError::NotFound(format!("the spell panel has no party level {party_level}")))?;
     let pool = if shape == Shape::Single { &level.single } else { &level.group };
@@ -533,6 +534,25 @@ fn row_notes(spell: &SpellEffect, plan: &RowPlan) -> Vec<String> {
     notes
 }
 
+/// The one assumption check every public lift entry point runs before it builds a batch spec.
+/// Spell lift fights the fixed panel, so it has no tested monster and refuses every `abilities.`
+/// path; spell clause paths must name a clause of a loaded homebrew spell, and each must be resolved.
+fn check_assumptions(spec: &LiftSpec) -> Result<(crate::tactics::PolicyConstants, std::collections::BTreeMap<String, String>), BatchError> {
+    let (constants, resolutions) = batch::resolve_assumptions(&spec.assumptions)?;
+    if resolutions.keys().any(|k| !k.starts_with(batch::SPELL_PATH)) {
+        return Err(BatchError::Invalid("spell lift fights the fixed spell panel; `abilities.<id>` assumptions apply only to a monster batch".into()));
+    }
+    let clause_paths: Vec<String> = batch::spell_clauses(&spec.homebrew).into_iter().map(|(path, _)| path).collect();
+    if let Some(path) = resolutions.keys().find(|k| !clause_paths.contains(k)) {
+        return Err(BatchError::Invalid(format!("`{path}` names no clause of a loaded homebrew spell; pass the spell's file with `--spell`")));
+    }
+    let refused = batch::unresolved_spell_clauses(&spec.homebrew, &resolutions);
+    if !refused.is_empty() {
+        return Err(BatchError::Unresolved(refused));
+    }
+    Ok((constants, resolutions))
+}
+
 /// Run every row of the tested spell against the panel. `progress` gets `(done, total, label)` as
 /// each panel member finishes.
 pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<LiftReport, BatchError> {
@@ -540,15 +560,7 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
         return Err(BatchError::Invalid("fights and max rounds must be at least 1".into()));
     }
     let spell = spec.spell()?;
-    let (constants, resolutions) = batch::resolve_assumptions(&spec.assumptions)?;
-    let clause_paths: Vec<String> = batch::spell_clauses(&spec.homebrew).into_iter().map(|(path, _)| path).collect();
-    if let Some(path) = resolutions.keys().find(|k| k.starts_with(batch::SPELL_PATH) && !clause_paths.contains(k)) {
-        return Err(BatchError::Invalid(format!("`{path}` names no clause of a loaded homebrew spell; pass the spell's file with `--spell`")));
-    }
-    let refused = batch::unresolved_spell_clauses(&spec.homebrew, &resolutions);
-    if !refused.is_empty() {
-        return Err(BatchError::Unresolved(refused));
-    }
+    let (constants, resolutions) = check_assumptions(spec)?;
     let plans = plan_rows(&spell);
     let mut rows: Vec<Option<Row>> = vec![None; plans.len()];
     let mut jobs = Vec::new();
@@ -916,6 +928,18 @@ mod tests {
         let fights = member_fights(&spec("shatter", vec![], &party, &panel, 8), &plan, &level.group[0], Shape::Group, true).unwrap();
         assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "{fights:?}");
         assert!(fights.iter().all(|f| f.healing == 0));
+    }
+
+    #[test]
+    fn an_abilities_assumption_is_refused_by_the_run_and_the_replay_before_any_fight() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let mut s = spec("shatter", vec![], &party, &panel, 2);
+        s.assumptions.push(StandingAssumption { path: "abilities.bite".into(), value: "ignored".into(), reason: "test".into() });
+        let want = "spell lift fights the fixed spell panel; `abilities.<id>` assumptions apply only to a monster batch";
+        assert_eq!(run(&s, &|_, _, _| panic!("a job ran")).unwrap_err(), BatchError::Invalid(want.into()));
+        let member = &panel.level(5).unwrap().single[0];
+        assert_eq!(replay_fight(&s, 5, &member.id, Shape::Single, 0).unwrap_err(), BatchError::Invalid(want.into()));
     }
 
     #[test]
