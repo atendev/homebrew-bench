@@ -50,19 +50,22 @@ Last child thread: thread:delegated-task:command%3Amcp%3Aa0385a94-fe8e-4bbf-a353
 
 ## Handoff
 
-Branch `t3/delayed-spell-effects-auto-5` (HEAD). No audit round yet (next is 1). `POLICY_VERSION` 7, engine 0.1.60.
+Branch `t3/delayed-spell-effects-auto-6` (HEAD). `POLICY_VERSION` 7, engine 0.1.60. Audit round 1 done; next is round 2.
 
-Done: master (87927bc) merged and builds; turn-end order fixed (expiries, repeat saves, `on_end`, then delayed effects) with a test; ADR 0005 updated. Earlier work: engine, data, entry checks, setting, policy, cast card, tests, docs.
+Done: build, both stale tests fixed, curve/panel/lift regenerated, CHANGELOG with moved numbers, 756 tests pass, baseline status ran. Large curve moves are explained (caster threat 30.0 passes healer 27.5, monsters retarget); not a bug.
 
-Left, in order:
-1. Triage two tests that may be real merge effects, not stale tables: `batch::tests::batch_fights_decide_reaction_windows_and_log_why` (batch.rs:1768) and `spell_lift::tests::each_not_measured_reason_names_its_cause` (spell_lift.rs:782).
-2. Check `live-mode.md` and `CONTEXT.md` state no old turn-end order.
-3. Regenerate curve, spell panel, spell lift (files are master's now) at `--threads 4`, in the background.
-4. `nice -n 19 cargo test --no-fail-fast`. Before regeneration: 743 pass, 13 fail (the other 11 are curve, panel and spell baseline checks).
-5. CHANGELOG 0.1.60: cells, fixtures, lift rows moved against `git show wayfinder/spell-testing-master:data/baseline/<file>`. Re-pick panel fixtures if control win rates moved.
-6. Audit, report, timing close, push.
+Round 1: gpt APPROVE 10; claude DISAPPROVE 6; gemini no reply in 40 minutes, cancelled (no verdict).
 
-Report these choices: entry check also refuses trigger/effect mismatch and `rounds: 0`; area reach is engagement (ADR 0017) whatever the radius; a downed bearer's skipped slot counts as its turn; a creature felled by a firing on its slot is skipped; the policy's delayed area counts allies engaged with the target against it; a spell whose effects take no target takes its target count from its delayed effects (`TargetCount::for_cast`).
+Claude seat problems:
+1. blocking: nothing shows Done-when "old save refolds with same hit points and end states" (upcast Acid Arrow, only `upcast_clause` lines drift; Vitriolic Sphere, no drift). Add a refold test (setting off) or run one against a master-built save.
+2. minor: `engine/tests/delayed_effects.rs` 0 HP assertion (`failures > 0 || end_state != Stable`) is too loose.
+3. minor: ticket Done-when says v6; build is v7 (settled by the Policy version note).
+4. minor: delayed.rs reach uses `within_5_feet`; confirm it matches "engagement (ADR 0017)".
+5. minor: tactics.rs `area_plan` adds every top-level Cast's delayed value per target; untested.
+
+Left: fix, round 2, decision report `assets/030-build-delayed-spell-effects-report.md`, timing close, resolution, push, PR if the repo uses them (base `wayfinder/spell-testing-master`). Round 2 must write a fresh diff file for the seats.
+
+Report choices: entry check also refuses trigger/effect mismatch and `rounds: 0`; area reach is engagement whatever the radius; a downed bearer's skipped slot counts as its turn; a creature felled by a firing on its slot is skipped; policy's delayed area counts engaged allies against it; targetless spell takes target count from delayed effects (`TargetCount::for_cast`).
 
 Send each status report with `t3_thread_send` to thread `acd6b6ca-82ef-4054-a4fb-a9e7dec19a5b` too.
 
