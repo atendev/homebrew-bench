@@ -3,9 +3,9 @@ id: 066
 title: Counters on revives the party would redo
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -42,3 +42,5 @@ The use charge without the revive change (v9 alone) and the revive change withou
 - Known limits, recorded in ADR 0019: another ally's redo is not counted; the caster may drop before its redo turn; the revived ally's death saves in between are not priced.
 
 **Build.** [Build shared-pool counter pricing](064-build-shared-pool-counter-pricing.md) builds next, on its branch `t3/shared-pool-counter-pricing-auto` (f3af316), with its Question widened to both terms. Both ship as policy v9 and engine 0.1.67, since v9 never merged. It adds the cast origin on the window, the one-round revive value and the redo gate to `cast_value`, the reason-line tag, and unit tests: a slot-cast revive on a downed target scores 1×; an unlimited non-slot heal scores 1×; a 2/day non-slot heal scores 1× on its first cast and 2× on its second; a heal on a standing target is unchanged; the tag appears only when the rule applied. Acceptance is the 051 yardstick as written, run in full: fixture copies without the counter reaction, seed 20261102, 1000 fights, counters-on at most 30 party wins of 1000 above counters-off for the Mage at levels 2, 3, 4 and the Archmage at every level where counters-off reads 50 to 950 wins (5, 6, 7, 8, 9, 11, 12). For the Archmage the yardstick keeps its bound and levels; the build measures all of them with the gated rule, including L9, 11 and 12, which no variant here ran. Before the yardstick, the build checks the gated rule against variant A: at Mage L2 to L4 and Archmage L5 to L8, same seed and fights, counters-on wins are expected to equal A's (53, 548, 816; 317, 447, 530, 823) whenever every revive in those fights reads ready, as slot casts do. Any cell that differs is traced to a cast whose origin reads not ready and reported before acceptance. A miss of 20 or fewer reruns on a second seed. A larger or repeated miss falls back to the ungated use charge plus the revive value, a form no run here measured; if that also misses, the build stops and surfaces a grilling ticket and tunes no constant. The Lich control changes: the revive value reaches unlimited counters, so its baseline may move. The build reports the Lich's baseline diff; if any Lich cell moves, it runs the same A/B for the Lich at those levels against the same 30-win bound. Then it regenerates the baselines with `nice -n 19` and `--threads 4` or lower, diffs every cell, and writes the CHANGELOG, the ADR 0019 as-built bullet covering both terms and its known limits, and the skill docs. [Build spell-cast reaction effect pricing](067-build-spell-cast-reaction-effect-pricing.md) follows 064 and still takes policy v10. No other build ticket follows from this one, and no glossary term is added.
+
+Timing: wall 38m, active 38m, user 0s, wait 0s, blocked 0s | grill 19m, audit 18m (3 rounds) | tools 129 (72 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 147k | cost $2.80 opus-5-5 + $0.04 haiku-5-5 + $1.12 sonnet-5-5
