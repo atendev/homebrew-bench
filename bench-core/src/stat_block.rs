@@ -454,6 +454,9 @@ fn check_trigger<E: serde::de::Error>(entry: &AbilityEntry, reaction: bool) -> R
     if entry.trigger.is_some() && !reaction {
         return Err(E::custom(format!("{}: a trigger belongs on a reaction", entry.id)));
     }
+    if matches!(entry.trigger, Some(ReactionTrigger::SpellCast { within_feet: Some(0), .. })) {
+        return Err(E::custom(format!("{}: within_feet must be a positive number of feet; leave the key out when the text names no distance", entry.id)));
+    }
     let hit_trigger = matches!(entry.trigger, Some(ReactionTrigger::HitByAttackRoll { .. }));
     if !hit_trigger && entry.effects.iter().any(Effect::holds_triggering_attack) {
         return Err(E::custom(format!("{}: a triggering_attack duration needs a hit trigger", entry.id)));
@@ -822,10 +825,31 @@ mod tests {
             })
         };
         let block = kobold_with(|v| v["reactions"] = serde_json::json!([counter()])).unwrap();
-        assert_eq!(block.reactions[0].trigger, Some(ReactionTrigger::SpellCast { caster: crate::effect::SpellCaster::Enemy }));
+        assert_eq!(block.reactions[0].trigger, Some(ReactionTrigger::enemy_spell_cast()));
         assert_eq!(serde_json::to_value(&block.reactions[0]).unwrap()["trigger"], counter()["trigger"]);
         let err = kobold_with(|v| v["actions"] = serde_json::json!([counter()])).expect_err("refused");
         assert!(err.contains("a trigger belongs on a reaction"), "{err}");
+    }
+
+    #[test]
+    fn a_spell_cast_trigger_reads_within_feet_and_refuses_zero() {
+        let counter = |within: serde_json::Value| {
+            serde_json::json!({
+                "id": "ward", "name": "Ward", "kind": "modeled",
+                "trigger": {"spell_cast": {"caster": "enemy", "within_feet": within}},
+                "effects": [{"counter_spell": {"dc": 0}}]
+            })
+        };
+        for feet in [5u32, 60] {
+            let block = kobold_with(|v| v["reactions"] = serde_json::json!([counter(feet.into())])).unwrap();
+            assert_eq!(block.reactions[0].trigger, Some(ReactionTrigger::SpellCast { caster: crate::effect::SpellCaster::Enemy, within_feet: Some(feet) }));
+            assert_eq!(serde_json::to_value(&block.reactions[0]).unwrap()["trigger"], counter(feet.into())["trigger"]);
+        }
+        for bad in [serde_json::json!(0), serde_json::json!(-5), serde_json::json!(2.5)] {
+            assert!(kobold_with(|v| v["reactions"] = serde_json::json!([counter(bad)])).is_err());
+        }
+        let err = kobold_with(|v| v["reactions"] = serde_json::json!([counter(0.into())])).expect_err("refused");
+        assert!(err.contains("within_feet must be a positive number of feet"), "{err}");
     }
 
     #[test]

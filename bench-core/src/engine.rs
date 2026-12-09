@@ -1164,8 +1164,15 @@ fn spell_cast_countered(
     Ok(false)
 }
 
+/// Whether a cast by `caster` meets a spell-cast trigger's `within_feet` for `reactor` (ADR 0017,
+/// ADR 0019). Absent or longer than 5 feet reads as anywhere; 5 or less needs the two engaged.
+fn spell_cast_in_range(caster: &Combatant, reactor: &Combatant, within_feet: Option<u32>) -> bool {
+    within_feet.map_or(true, |n| n > 5 || within_5_feet(caster, reactor))
+}
+
 /// The windows a leveled cast opens: one per enemy of the caster that can react and has a
-/// ready reaction with a spell-cast trigger, in initiative order. Sight is not read.
+/// ready reaction with a spell-cast trigger whose `within_feet` the caster meets, in initiative
+/// order. The distance is read once, when the cast is held. Sight is not read.
 fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, level: u8, target_ids: &[String]) -> Vec<ReactionWindow> {
     let caster = &state.combatants[caster];
     let rank = |id: &str| state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX);
@@ -1178,7 +1185,10 @@ fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, lev
                 .ok()?
                 .reactions
                 .iter()
-                .filter(|a| matches!(a.trigger, Some(ReactionTrigger::SpellCast { caster: SpellCaster::Enemy })))
+                .filter(|a| match a.trigger {
+                    Some(ReactionTrigger::SpellCast { caster: SpellCaster::Enemy, within_feet }) => spell_cast_in_range(caster, r, within_feet),
+                    _ => false,
+                })
                 .filter(|a| ability_ready(state, &r.id, a))
                 .map(|a| ReactionOption { id: a.id.clone(), name: a.name.clone() })
                 .collect();
@@ -7653,7 +7663,7 @@ mod tests {
         block.spellcasting.as_mut().unwrap().save_dc = save_dc;
         let mut entry = ability("counterspell", vec![Effect::Cast(cast("counterspell", Some(3)))], None);
         entry.name = "Counterspell".into();
-        entry.trigger = Some(ReactionTrigger::SpellCast { caster: SpellCaster::Enemy });
+        entry.trigger = Some(ReactionTrigger::enemy_spell_cast());
         block.reactions.push(entry);
         block
     }
@@ -7680,6 +7690,50 @@ mod tests {
         assert_eq!(window.options, vec![ReactionOption { id: "counterspell".into(), name: "Counterspell".into() }]);
         assert_eq!(window.trigger, WindowTrigger::SpellCast { caster_id: "mage".into(), spell_id: "fireball".into(), level: 3, target_ids: vec!["other".into()] });
         assert!(!state.combatants[0].resources.contains_key("mage:slot:3"));
+    }
+
+    fn warlock_reaction_distances(distances: &[Option<u32>], engaged: bool) -> EncounterState {
+        let mut state = counter_encounter(40, true);
+        let warlock = &mut state.stat_blocks[1].stat_block;
+        let template = warlock.reactions.pop().unwrap();
+        for (i, within_feet) in distances.iter().enumerate() {
+            let mut entry = template.clone();
+            entry.id = format!("option-{i}");
+            entry.name = format!("Option {i}");
+            entry.trigger = Some(ReactionTrigger::SpellCast { caster: SpellCaster::Enemy, within_feet: *within_feet });
+            warlock.reactions.push(entry);
+        }
+        if engaged {
+            state.combatants[1].engagement.push("mage".into());
+        }
+        answering(&state, vec![])
+    }
+
+    fn window_options(mut state: EncounterState) -> Option<Vec<String>> {
+        act(&mut state, "mage", "fireball", &["other"]).unwrap();
+        state.reactions.waiting.as_ref().map(|w| w.options.iter().map(|o| o.id.clone()).collect())
+    }
+
+    #[test]
+    fn a_five_foot_spell_cast_option_opens_a_window_only_when_engaged() {
+        assert_eq!(window_options(warlock_reaction_distances(&[Some(5)], true)), Some(vec!["option-0".into()]));
+        assert_eq!(window_options(warlock_reaction_distances(&[Some(5)], false)), None);
+        let mut state = warlock_reaction_distances(&[Some(5)], false);
+        state.combatants[0].engagement.push("warlock".into());
+        assert_eq!(window_options(state), Some(vec!["option-0".into()]), "either side's engagement list counts");
+    }
+
+    #[test]
+    fn a_mixed_cast_window_lists_only_the_options_in_range() {
+        assert_eq!(window_options(warlock_reaction_distances(&[Some(60), Some(5)], false)), Some(vec!["option-0".into()]));
+        assert_eq!(window_options(warlock_reaction_distances(&[Some(60), Some(5)], true)), Some(vec!["option-0".into(), "option-1".into()]));
+    }
+
+    #[test]
+    fn a_sixty_foot_or_absent_distance_still_opens_a_window_unengaged() {
+        assert_eq!(window_options(warlock_reaction_distances(&[Some(60)], false)), Some(vec!["option-0".into()]));
+        assert_eq!(window_options(warlock_reaction_distances(&[None], false)), Some(vec!["option-0".into()]));
+        assert_eq!(window_options(warlock_reaction_distances(&[Some(6)], false)), Some(vec!["option-0".into()]));
     }
 
     #[test]
@@ -7949,7 +8003,7 @@ mod tests {
     fn the_spell_cast_trigger_belongs_on_a_reaction_and_counter_spell_binds_the_cast_dc() {
         let on_action = r#"{"id":"x","name":"X","kind":"modeled","trigger":{"spell_cast":{"caster":"enemy"}}}"#;
         let entry: crate::stat_block::AbilityEntry = serde_json::from_str(on_action).unwrap();
-        assert_eq!(entry.trigger, Some(ReactionTrigger::SpellCast { caster: SpellCaster::Enemy }));
+        assert_eq!(entry.trigger, Some(ReactionTrigger::enemy_spell_cast()));
         let (effects, _) = bound_cast_effects(&counterer("warlock", 19), &SpellBook::srd().unwrap(), &cast("counterspell", Some(3))).unwrap();
         assert!(matches!(&effects[0], Effect::CounterSpell(c) if c.dc == 19));
     }

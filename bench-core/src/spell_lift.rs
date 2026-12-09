@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::baseline;
 use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome, Party};
-use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, SpellCaster, Usage};
+use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, Usage};
 use crate::encounter::StandingAssumption;
 use crate::pre_cast::{self, PreCast};
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
@@ -93,7 +93,7 @@ pub fn with_spell(block: &StatBlock, spell: &SpellEffect, cast_level: Option<u8>
         usage: (spell.level == 0).then_some(Usage::AtWill),
         trigger: (spell.casting_time == CastingTime::Reaction).then(|| {
             if counters {
-                ReactionTrigger::SpellCast { caster: SpellCaster::Enemy }
+                ReactionTrigger::enemy_spell_cast()
             } else {
                 ReactionTrigger::HitByAttackRoll { attack: crate::effect::AttackFilter::Any }
             }

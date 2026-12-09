@@ -33,7 +33,7 @@ Write the file to `./.bench/spells/<id>.json` unless the user names another path
 - Each sentence the effects cannot express goes in `agent_clauses`, verbatim. Never drop one.
 - An upcast with a per-level amount goes in `scaling`, one rule per effect it changes (`extra_dice`, `extra_modifier`, `extra_targets`, `extra_effects`). "One additional creature per slot level" is `extra_targets`; on an effect with no `target_count` of its own it raises the spell's `target_count`, which the entry must then have. Put upcast text that `scaling` cannot express in `upcast_clause`, verbatim.
 - The engine grows a cantrip's damage dice on its own at caster levels 5, 11 and 17 (two, three and four times the dice). A cantrip that grows some other way keeps its growth sentence as an agent clause.
-- A reaction spell's trigger belongs on the stat block that casts it (see `live-mode.md`). When the trigger is outside the engine's two, being hit by an attack roll and an enemy casting a leveled spell, put the trigger sentence in `agent_clauses`.
+- A reaction spell's trigger belongs on the stat block that casts it (see `live-mode.md`). When the trigger is outside the engine's two, being hit by an attack roll and an enemy casting a leveled spell, put the trigger sentence in `agent_clauses`. On a spell-cast trigger, copy a "within N feet" of the reactor into `within_feet` (see `batch-mode.md`).
 
 Done when every field the text supports is filled and every sentence of `pasted_source` is either in the effects or in `agent_clauses` or `upcast_clause`.
 

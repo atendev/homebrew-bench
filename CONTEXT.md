@@ -229,7 +229,7 @@ A pending prompt that offers one combatant a chance to use a reaction, such as S
 _Avoid_: Interrupt
 
 **Reaction trigger**:
-The event named on a reaction that lets the engine open a reaction window for it. Three triggers open windows: a creature leaving the reactor's reach, which offers the Opportunity Attack every creature has; being hit by an attack roll, which offers reactions such as Shield and Parry; and an enemy casting a leveled spell, which offers Counterspell and holds the cast (ADR 0019). A reaction with any other trigger is agent judgment.
+The event named on a reaction that lets the engine open a reaction window for it. Three triggers open windows: a creature leaving the reactor's reach, which offers the Opportunity Attack every creature has; being hit by an attack roll, which offers reactions such as Shield and Parry; and an enemy casting a leveled spell, which offers Counterspell and holds the cast (ADR 0019). The spell-cast trigger may carry `within_feet`, the caster-to-reactor distance copied from the reaction's text: 5 or less needs the two engaged, longer reads as anywhere, and no key reaches the whole encounter. A reaction with any other trigger is agent judgment.
 _Avoid_: Reaction condition, hook
 
 **Countered cast**:
