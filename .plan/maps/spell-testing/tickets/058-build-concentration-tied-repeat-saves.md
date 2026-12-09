@@ -3,7 +3,7 @@ id: 058
 title: Build concentration-tied repeat saves
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [053]
 claimed: true
 ---
@@ -21,24 +21,6 @@ Build the `concentration` flag on `until_save` decided in [Durations that end on
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided in the source ticket. `until_save` gains `concentration: bool` (default false, skipped when false). `Duration::held_by_concentration()` is the one predicate at every site that asks whether concentration holds an instance; tactics' opponent-condition test is unchanged. A spell entry with `concentration: false` that holds the flag anywhere in its effects (nested lists, `on_end`, `delayed`) is refused at load, and stat block actions may use it. 15 tests cover each build note. Engine 0.1.64. All three baselines moved only in `engine_version`: no cell moved, as forecast. Full `cargo test`: 788 pass. Council round 1 APPROVE (claude 9, gemini 8, gpt 9; 2 minor problems declined). Decision report: [../assets/058-build-concentration-tied-repeat-saves-report.md](../assets/058-build-concentration-tied-repeat-saves-report.md).
 
-## Handoff
-
-Branch `t3/concentration-repeat-saves-auto-1` (based on `t3/concentration-repeat-saves-auto` a464377, itself on `wayfinder/spell-testing-master`). Tag `wfm-spell-testing-058-1796805033`. Audit rounds used: 0. Next audit is round 1. No co-author line in commits (global rule). Limit reset: 2026-12-09T09:20:00Z.
-
-**Done (wip commits):**
-- Code and tests from the first handoff: `Duration::UntilSave.concentration`, `held_by_concentration()`, load refusal in spell.rs, 15 tests (`engine/tests/concentration_repeat_saves.rs` and others).
-- Engine bumped to 0.1.64 (`Cargo.toml`, `Cargo.lock`). CHANGELOG entry added above the 0.1.63 line.
-- Docs done: CONTEXT.md "Repeat save", ADR 0005 bullet, spell-intake.md bullet.
-- Baselines: `curve.json` and `spell-panel.json` regenerated with `--threads 4`; only `engine_version` moved (2 one-line diffs). Panel needed no rebuild.
-
-**Left, in order:**
-1. `nice -n 19 cargo build --release`, then `nice -n 19 ./target/release/bench baseline generate --spells --threads 4` (about 10 min, run in background and wait). `git diff data/baseline/spell-lift.json`: expect only `engine_version`; name any cell that moves.
-2. `nice -n 19 cargo test 2>&1 | tail -15` in full.
-3. Council audit rounds 1 to 5 (`council-audit` skill; judge round 1 against the ticket Done-when and the 055 Resolution build notes). Then write the report to `.plan/maps/spell-testing/assets/058-build-concentration-tied-repeat-saves-report.md` (no unslop).
-4. Timing close, record the resolution in this ticket (delete this section), commit, push, open a PR against `wayfinder/spell-testing-master` with gh, link it, return DONE with the Decisions line and Surfaced list.
-
-**Open audit problems:** none yet.
-
-**Read first:** `bench-core/src/effect.rs` (`Duration`, line 290 to 325), `bench-core/src/engine/tests/concentration_repeat_saves.rs`, the 055 ticket Resolution.
+Timing: wall 1h16m, active 52m, user 0s, wait 0s, blocked 0s | setup 33s, implement 48m, audit 2m (1 round) | tools 130 (3 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 154k | cost $3.05 sonnet-5-5 + $0.01 haiku-5-5
