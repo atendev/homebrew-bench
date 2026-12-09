@@ -683,14 +683,24 @@ impl Effect {
         }
     }
 
-    /// Whether this effect is a roll modifier or holds one in an `on_hit`, `on_failure` or area.
+    /// Whether this effect is a roll modifier or holds one in an `on_hit`, `on_failure`, area or `on_end`.
     pub fn holds_roll_modifier(&self) -> bool {
+        self.roll_modifier_path().is_some()
+    }
+
+    /// Where a roll modifier sits: empty for this effect itself, else the path inside it, such as
+    /// `.on_hit[0]` or `.effect`.
+    pub fn roll_modifier_path(&self) -> Option<String> {
+        let in_list = |field: &str, list: &[Effect]| {
+            list.iter().enumerate().find_map(|(i, e)| e.roll_modifier_path().map(|rest| format!(".{field}[{i}]{rest}")))
+        };
         match self {
-            Effect::RollModifier(_) => true,
-            Effect::Attack(a) => a.on_hit.iter().any(Effect::holds_roll_modifier),
-            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::holds_roll_modifier),
-            Effect::Area(a) => a.effect.holds_roll_modifier(),
-            _ => false,
+            Effect::RollModifier(_) => Some(String::new()),
+            Effect::Attack(a) => in_list("on_hit", &a.on_hit),
+            Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
+            Effect::Area(a) => a.effect.roll_modifier_path().map(|rest| format!(".effect{rest}")),
+            Effect::TimedModifier(m) => in_list("on_end", &m.on_end),
+            _ => None,
         }
     }
 
