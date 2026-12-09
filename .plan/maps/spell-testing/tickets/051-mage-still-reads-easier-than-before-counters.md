@@ -40,3 +40,11 @@ Yes, counter pricing changes. A counter that spends a scarce use from a pool sha
 **Records.** Policy v9 and an engine bump. Regenerated baselines. ADR 0019 gets an "as built" bullet that replaces the "no pool term" limit, records 022's refuted premise, and lists the known limits: no mirror term, the revive-value approximation, and the `ignored` defect. No new ADR and no new CONTEXT.md term.
 
 **Surfaced.** Build shared-pool counter pricing. Ignored assumption on a modeled ability does nothing. Counters on revives the party would redo.
+
+## Handoff
+
+Branch `t3/mage-readability-counters-auto`, SHA in the wip commit below. Grilling is done (two rounds, 14 decisions, all accepted). The Resolution is drafted above. Evidence: `../assets/051-counter-ab-evidence.md`. Draft decision report: `../assets/051-mage-still-reads-easier-than-before-counters-report.md` (fill COUNCIL_LINE and DECLINED_LINES).
+
+Council round 1 used (round 2 is next). gpt APPROVE 8, minor: sweep did not test the exact gated rule. claude DISAPPROVE 6: (1) blocking: reads 555 vs 548 as missing the +3 yardstick. Rebut: those are wins of 1000, so 0.7 and 1.1 points, but restate the yardstick as "at most 30 more party wins of 1000" to remove the ambiguity. (2) blocking: the gated rule has no measured result. Fix: add a fallback to the rule: if the gated charge misses the yardstick, the build charges the reserve unconditionally (measured 53, 555, 835, which passes). (3) minor: "5 to 8 standard errors" is loose. Fix: about 5 SE of the difference at levels 3 and 4, about 2.4 at level 2; also fix the evidence file's "one standard error is about 1.5 points". (4) minor: single seed, L2 not monotone. Decline: L2 moves are 0.4 points, and the L3/L4 harm is 5 SE. gemini: cancelled before replying, so rerun it.
+
+Left: apply the fixes above, run council round 2 with all three seats, fill the report, run the Timing close, commit, push, open a PR against `wayfinder/spell-testing-master`, return DONE with the three surfaced tickets from the Resolution.
