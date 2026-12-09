@@ -24,3 +24,5 @@ Build the SRD clause events decided in [SRD agent clauses on cast](026-srd-agent
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+Last child thread: thread:delegated-task:command%3Amcp%3Aab711181-9dce-49e4-8172-2ca3c75cf330%3Adelegate-task%3A585cebff-790c-48d2-97d9-7735febf1e1a | branch t3/srd-agent-clauses-cast-auto @381827b

@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 7;
+pub const POLICY_VERSION: u32 = 8;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -453,13 +453,9 @@ pub(crate) fn rank_buff_bearers(state: &EncounterState, constants: &PolicyConsta
     let mut allies: Vec<&Combatant> = ctx.allies(caster).filter(|c| c.id != caster.id && c.end_state == EndState::Active).collect();
     allies.sort_by(|a, b| a.id.cmp(&b.id));
     let outlook = BuffOutlook::new(caster);
-    let w = &constants.weights;
     let mut scored: Vec<(f64, &str)> = std::iter::once(caster)
         .chain(allies)
-        .map(|bearer| {
-            let v = ctx.bearer_value(&outlook, bearer, modifiers.iter().copied());
-            (w.expected_damage * v.damage + w.control * v.control + w.survival * v.survival, bearer.id.as_str())
-        })
+        .map(|bearer| (ctx.buff_score(&ctx.bearer_value(&outlook, bearer, modifiers.iter().copied())), bearer.id.as_str()))
         .collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0));
     scored.into_iter().map(|(_, id)| id.to_string()).collect()
@@ -917,12 +913,11 @@ impl<'a> Ctx<'a> {
         let mut candidates: Vec<(&Combatant, BearerValue)> = std::iter::once(actor).chain(allies).map(|c| (c, on(c))).collect();
         candidates.extend(opponents.into_iter().map(|c| (c, on(c))).filter(|(_, v)| v.damage + v.control > 0.0));
         let own = self.bearer_value(&outlook, actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
-        let w = &self.constants.weights;
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
         let mut best: Option<(f64, &Combatant, BearerValue)> = None;
         for (bearer, mut value) in candidates {
             value.add(&own);
-            let score = w.expected_damage * value.damage + w.control * value.control + w.survival * value.survival - w.resource_cost * cost;
+            let score = self.buff_score(&value) - self.constants.weights.resource_cost * cost;
             if best.as_ref().map_or(true, |(b, _, _)| score > b + 1e-9) {
                 best = Some((score, bearer, value));
             }
@@ -954,6 +949,12 @@ impl<'a> Ctx<'a> {
             area: None,
             disengage: None,
         })
+    }
+
+    /// A modifier value weighed as a plan's score is, before any resource cost.
+    fn buff_score(&self, value: &BearerValue) -> f64 {
+        let w = &self.constants.weights;
+        w.expected_damage * value.damage + w.control * value.control + w.survival * value.survival
     }
 
     /// What `actor`'s `modifiers` are worth on `bearer` over the buff horizon (ADR 0012), cut to
@@ -1809,7 +1810,7 @@ impl<'a> Ctx<'a> {
         let Some((_, counter)) = cheapest else { return hold("no reaction offered".into()) };
         let value = self.cast_value(caster, spell_id, level, target_ids);
         if value <= 0.0 {
-            return hold("no damage, healing or control to deny".into());
+            return hold("no damage, healing, control or buff to deny".into());
         }
         let reserve = self.reaction_reserve(reactor);
         let cost = if is_limited(block, &self.book, counter) { self.constants.weights.resource_cost } else { 0.0 };
@@ -1842,15 +1843,15 @@ impl<'a> Ctx<'a> {
         1.0 - stays
     }
 
-    /// The damage, healing and control a held cast would deliver to its targets, scored as the
-    /// caster's own plans are: damage stops at a target's hit points, healing at its missing
-    /// hit points, and a heal on a downed target is worth what reviving it is.
+    /// The damage, healing, control and buffs a held cast would deliver, scored as the caster's
+    /// own plans are: damage stops at a target's hit points, healing at its missing hit points,
+    /// and a heal on a downed target is worth what reviving it is.
     fn cast_value(&self, caster: &Combatant, spell_id: &str, level: u8, target_ids: &[String]) -> f64 {
         let Some(block) = self.block(caster) else { return 0.0 };
         let cast = crate::effect::Cast { spell_id: spell_id.to_string(), slot_level: Some(level), upcast: false };
         let Some((effects, _)) = engine::bound_cast_effects(block, &self.book, &cast) else { return 0.0 };
         let w = &self.constants.weights;
-        target_ids
+        let delivered: f64 = target_ids
             .iter()
             .filter_map(|id| self.combatant(id))
             .map(|target| {
@@ -1867,7 +1868,34 @@ impl<'a> Ctx<'a> {
                 };
                 w.expected_damage * value.damage.min(hit_points(target)) + w.control * value.control + w.survival * healing
             })
-            .sum()
+            .sum();
+        delivered + self.cast_buff_value(caster, block, &effects, target_ids)
+    }
+
+    /// What a held cast's timed modifiers are worth as the caster's own planner values them (ADR
+    /// 0019). A cast of nothing but modifiers counts the target-borne ones on each standing target
+    /// and the caster-borne ones once; any other counts only the caster-borne ones. A cast the
+    /// planner scores as a heal or an area counts none.
+    fn cast_buff_value(&self, caster: &Combatant, block: &StatBlock, effects: &[Effect], target_ids: &[String]) -> f64 {
+        if self.heals(block, effects) || area_of(block, &self.book, effects).is_some() {
+            return 0.0;
+        }
+        let (modifiers, only_modifiers) = top_modifiers(block, &self.book, effects, 0);
+        let outlook = BuffOutlook::new(caster);
+        let borne_by = |bearer: ModifierBearer| modifiers.iter().filter(move |m| m.bearer == bearer);
+        let mut value = self.bearer_value(&outlook, caster, borne_by(ModifierBearer::Actor));
+        if only_modifiers {
+            let targets = target_ids
+                .iter()
+                .enumerate()
+                .filter(|(i, id)| !target_ids[..*i].contains(id))
+                .filter_map(|(_, id)| self.combatant(id))
+                .filter(|target| target.end_state == EndState::Active);
+            for target in targets {
+                value.add(&self.bearer_value(&outlook, target, borne_by(ModifierBearer::Target)));
+            }
+        }
+        self.buff_score(&value)
     }
 }
 
@@ -3022,9 +3050,90 @@ mod tests {
     fn a_cast_worth_nothing_is_never_countered() {
         let state = countering();
         assert_eq!(
-            decide_reaction(&state, &counter_window("haste", 3, "archer"), &PolicyConstants::default()),
-            (ReactionAnswer::Pass, "brute: holds its reaction against archer's haste (no damage, healing or control to deny)".into())
+            decide_reaction(&state, &counter_window("misty-step", 2, "archer"), &PolicyConstants::default()),
+            (ReactionAnswer::Pass, "brute: holds its reaction against archer's misty-step (no damage, healing, control or buff to deny)".into())
         );
+    }
+
+    #[test]
+    fn a_limited_counter_denies_a_buff() {
+        let state = countering();
+        let (answer, reason) = decide_reaction(&state, &counter_window("haste", 3, "archer"), &PolicyConstants::default());
+        assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
+    }
+
+    fn haste_party() -> EncounterState {
+        let mut squire = block("squire", 30, 5);
+        squire.actions.clear();
+        let mut state = caster_with(vec![squire]);
+        only_haste(&mut state);
+        state
+    }
+
+    fn denied(state: &EncounterState, spell: &str, level: u8, targets: &[&str]) -> f64 {
+        let constants = PolicyConstants::default();
+        let ctx = ctx(state, &constants);
+        let ids: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+        ctx.cast_value(ctx.combatant("standard-caster-05").unwrap(), spell, level, &ids)
+    }
+
+    fn homebrew(state: &mut EncounterState, id: &str, effects: serde_json::Value) {
+        state.homebrew_spells.push(serde_json::from_value(serde_json::json!({"id": id, "name": id, "level": 2, "casting_time": "action",
+            "concentration": false, "source": "homebrew", "pasted_source": "x", "effects": effects})).unwrap());
+    }
+
+    fn ac_bonus(bearer: &str, source: &str) -> serde_json::Value {
+        serde_json::json!({"timed_modifier": {"bearer": bearer, "change": {"add": 2}, "duration": {"rounds": 10},
+            "source_ability": source, "target": {"armor_class": null}}})
+    }
+
+    #[test]
+    fn a_counter_values_a_buff_as_the_casters_plan_scores_it() {
+        let state = haste_party();
+        let plan = choose_action(&state, "standard-caster-05");
+        assert_eq!(plan.targets, ["squire"]);
+        let value = denied(&state, "haste", 3, &["squire"]);
+        assert!(value > 0.0 && (value - plan.score).abs() < 1e-9, "{value} {}", plan.score);
+    }
+
+    #[test]
+    fn a_buff_already_on_its_target_is_nothing_to_deny() {
+        let mut state = haste_party();
+        state.active_modifiers = hasted_by("someone", "squire");
+        assert_eq!(denied(&state, "haste", 3, &["squire"]), 0.0);
+    }
+
+    #[test]
+    fn a_buff_on_several_targets_is_worth_each_of_them_once() {
+        let mut state = haste_party();
+        homebrew(&mut state, "group-ward", serde_json::json!([ac_bonus("target", "group-ward")]));
+        let (caster, squire) = (denied(&state, "group-ward", 2, &["standard-caster-05"]), denied(&state, "group-ward", 2, &["squire"]));
+        let both = denied(&state, "group-ward", 2, &["standard-caster-05", "squire", "squire"]);
+        assert!(caster + squire > 0.0 && (both - caster - squire).abs() < 1e-9, "{both} {caster} {squire}");
+    }
+
+    #[test]
+    fn a_self_buff_counts_once_whether_or_not_the_cast_names_a_target() {
+        let mut state = haste_party();
+        homebrew(&mut state, "iron-skin", serde_json::json!([ac_bonus("self", "iron-skin")]));
+        let bare = denied(&state, "iron-skin", 2, &[]);
+        assert!(bare > 0.0);
+        assert_eq!(denied(&state, "iron-skin", 2, &["standard-caster-05"]), bare);
+    }
+
+    #[test]
+    fn a_cast_that_also_attacks_counts_only_the_casters_own_modifiers() {
+        let mut state = haste_party();
+        let bolt = serde_json::json!({"attack": {"attack_type": "ranged", "modifier": 5, "range": [60, 60], "target_count": 1,
+            "damage": [{"dice": "2d6", "modifier": 0, "type": "fire"}], "on_hit": []}});
+        homebrew(&mut state, "bolt", serde_json::json!([bolt]));
+        homebrew(&mut state, "warded-bolt", serde_json::json!([bolt, ac_bonus("self", "warded-bolt")]));
+        homebrew(&mut state, "marking-bolt", serde_json::json!([bolt, ac_bonus("target", "marking-bolt")]));
+        homebrew(&mut state, "ward", serde_json::json!([ac_bonus("self", "ward")]));
+        let damage = denied(&state, "bolt", 2, &["ogre"]);
+        let own = denied(&state, "ward", 2, &[]);
+        assert!((denied(&state, "warded-bolt", 2, &["ogre"]) - damage - own).abs() < 1e-9);
+        assert_eq!(denied(&state, "marking-bolt", 2, &["ogre"]), damage);
     }
 
     #[test]
@@ -3049,8 +3158,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_7() {
-        assert_eq!(POLICY_VERSION, 7);
+    fn the_fingerprint_carries_policy_version_8() {
+        assert_eq!(POLICY_VERSION, 8);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
