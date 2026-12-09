@@ -4,7 +4,7 @@ title: Build spell-cast reaction effect pricing
 type: task
 mode: AFK
 status: open
-blocked_by: [064]
+blocked_by: []
 claimed: false
 ---
 
