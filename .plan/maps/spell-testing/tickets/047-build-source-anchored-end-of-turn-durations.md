@@ -28,3 +28,25 @@ Build the two source-anchored durations decided in [Caster-anchored end-of-turn 
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/source-anchored-turn-durations`, tag `wfm-spell-testing-047-1796805033`. Audit round count so far: 0 (council not yet run). Context hit 138k at the end of build.
+
+**Done (committed, `cargo test --workspace` green, 714 core tests):**
+- `Duration::UntilEndOfSourceNextTurn` / `UntilEndOfSourceTurn` in `bench-core/src/effect.rs`.
+- `engine.rs`: `end_source_turn` (new, called from `end_of_turn` and the `start_next_turn` passed loop, which now runs outside the `round_durations` guard; last `passed` slot is the active creature and only converts, via `start_of_turn`); felled-`next` branch also calls it; both `decrement_durations` arms explicit; `expire_long_durations` lost its early return and runs the source units on the round clock when the source is None or not in the order.
+- `tactics.rs` `horizon` has no catch-all (policy stays v8) plus a test; `cast_card.rs` clock wording ("at the end of the caster's next turn" / "...caster's turn").
+- Tests in `bench-core/src/engine/tests/source_durations.rs` (13 tests covering required 1-12).
+- Version 0.1.64 (Cargo.toml, Cargo.lock, three baseline `engine_version` lines only), CHANGELOG, CONTEXT.md term, ADR 0005 paragraph, spell-intake.md and batch-mode.md lines.
+
+**Left, in order:**
+1. Required test 11's "refold" is covered only by a serde round trip plus replay of the same turns; add a `live.rs` `fold` test if cheap, else declare it.
+2. Optional: a test that a source expiry at the bearer's own turn end runs before repeat saves (Notes, End-of-turn order).
+3. Run `council-audit` (up to 5 rounds) on ticket Question, Done when, map Notes, diff `git diff wayfinder/spell-testing-master...HEAD`.
+4. Write the decision report to `.plan/maps/spell-testing/assets/047-build-source-anchored-end-of-turn-durations-report.md` (no unslop), commit.
+5. Fill `## Resolution`, run the Timing close, delete this section, commit, push without force, open PR against `wayfinder/spell-testing-master`, `link_pull_request`, return DONE.
+
+**Decisions to report:** cast-card wording uses "at the end of..." since only delayed clocks print; `pre_cast::stays` left as is (both new units stay, like `until_end_of_next_turn`); `check_delayed` still refuses the new units as a delay; baselines had only their version lines edited, not regenerated (no SRD entry uses the units).
+
+Read first: `engine.rs` `end_source_turn`, `start_next_turn`, `expire_long_durations`; the test file.
