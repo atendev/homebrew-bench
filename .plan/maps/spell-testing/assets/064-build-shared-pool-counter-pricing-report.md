@@ -25,9 +25,9 @@ Same seed 20261102, 1000 fights, counters-on minus counters-off party wins: Mage
 
 Baselines: the curve moves 3 of 341 fixtures (Mage 7 cells, Archmage 15, Lich 1), the spell panel 3 of 9 levels, the spell lift table 85 rows in 45 spells.
 
-## Known limit
+## Known limit: the Lich control
 
-051 calls the Lich the control with an empty baseline diff. One Lich cell moved (level 16, 3 to 4 wins of 100). The Lich's counter is unlimited and pays no use cost, so the use charge cannot move it; the one-round revive rule is the likely cause. The mechanism was not isolated. The Lich A/B at levels 15 to 17 reads -2, +5, -57, and the yardstick's bound is one-sided (counters-on at most 30 wins above counters-off), so all three are inside it.
+051 calls the Lich the control with an empty baseline diff. One Lich cell moved (level 16, 3 to 4 wins of 100). Isolated this session: with the use charge off the Lich reads the same (1, 7, 31 wins at levels 15 to 17); with the one-round revive rule off it reads 1, 8, 31. So the use charge never touches the Lich, and the one-fight move comes from the 066 revive rule, which 064 builds but did not decide. The control line was written before 066, so it cannot hold with the 066 rule in. The Lich A/B at levels 15 to 17 reads -2, +5, -57 and the yardstick's bound is one-sided (counters-on at most 30 above counters-off), so all three are inside it. Evidence: [064-counter-ab-evidence.md](064-counter-ab-evidence.md), "Lich cell attribution".
 
 ## Audit
 

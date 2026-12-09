@@ -7713,7 +7713,7 @@ mod tests {
     }
 
     #[test]
-    fn a_cast_outside_an_action_carries_no_origin_and_the_origin_is_restored_after() {
+    fn the_origin_is_cleared_again_once_the_action_finishes() {
         let mut state = answering(&counter_encounter(40, true), vec![]);
         assert_eq!(state.reactions.origin, None);
         act(&mut state, "mage", "fireball", &["other"]).unwrap();

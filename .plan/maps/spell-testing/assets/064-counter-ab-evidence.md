@@ -10,7 +10,7 @@ Engine 0.1.67, seed 20261102, 1000 fights per level, standard party. Counters-of
 | Mage | 3 | 554 | 545 | +9 |
 | Mage | 4 | 830 | 823 | +7 |
 
-Mage passes. Archmage counters-off sweep, levels 1-20: 0 0 1 1 314 430 536 802 923 951 826 939 976 995 1000 x5. Levels inside 50..950: 5, 6, 7, 8, 9, 11, 12.
+Mage passes. Archmage counters-off sweep, levels 1-20: 0 0 1 1 314 430 536 802 923 951 826 939 976 995 1000 x6. Levels inside 50..950: 5, 6, 7, 8, 9, 11, 12.
 
 | Fixture | Level | Counters on | Counters off | Diff |
 | --- | --- | --- | --- | --- |
@@ -77,3 +77,13 @@ The regenerated curve (100 fights per cell, base seed 20261102, `--threads 4`) m
 | 17 | 289 | 346 | -57 |
 
 All inside the 30-win bound.
+
+### Lich cell attribution (policy v9, debug build, seed 20261102, `--assume abilities.paralyzing-touch=ignored`, 100 fights, levels 15, 16, 17)
+
+| Variant | Wins L15 | L16 | L17 |
+| --- | --- | --- | --- |
+| Final build | 1 | 7 | 31 |
+| One-round revive rule off (2 × kept) | 1 | 8 | 31 |
+| Use charge off | 1 | 7 | 31 |
+
+The use charge moves no Lich cell (the Lich's counter is unlimited and pays none). The one-round revive rule moves one fight at level 16. That rule comes from the 066 decision, not from this ticket's use charge, so the control line in 051 ("regenerated Lich diff must be empty") cannot hold once 066's rule is built. The regenerated curve's Lich cell (level 16, 3 to 4 wins of 100) is that same one-fight change.
