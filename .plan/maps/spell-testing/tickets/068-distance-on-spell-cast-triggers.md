@@ -3,9 +3,9 @@ id: 068
 title: Distance on spell-cast triggers
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -31,3 +31,5 @@ Yes. The `spell_cast` trigger gains an optional `within_feet`, read through ADR 
 - **Known limits.** The batch planner does not value standing engaged with an enemy caster so that a 5-foot reaction can fire. Such a reaction fires only where engagement already puts the reactor, so it reads a little weaker than it plays. The hit trigger gets no distance key; "a creature within 5 feet hits you" stays approximated by `attack: melee`. Target-relative shapes stay unmodeled and are refused at intake.
 - **The 052 limit.** When the build lands, the overstatement recorded by [Spell-cast reactions that counter nothing](052-spell-cast-reactions-that-counter-nothing.md) is lifted for caster-to-reactor distance. ADR 0019 gains a bullet that amends its "within 60 feet" line, says the filter is caster-to-reactor only, and says target-relative shapes are refused at intake. ADR 0017's line "No reaction trigger reads the 'within N feet' reading yet" is updated.
 - **Delivery.** One AFK build ticket, Build distance on spell-cast triggers, blocked by nothing. It is independent of 067's pricing. Scope: the key on `ReactionTrigger::SpellCast`, the loader refusal of 0, the JSON schema, the filter in `spell_cast_windows`, and the ADR 0019, ADR 0017, ADR 0005 and CONTEXT.md updates. It also covers the homebrew intake docs (the copy rule above) and the live-mode docs line, and an engine version bump. Tests: engaged and not-engaged windows with a 5-foot option, the mixed Counterspell-plus-5-foot case, a 60-foot option that still opens unengaged, absent-key behavior unchanged, and the loader refusing `within_feet: 0`.
+
+Timing: wall 7m, active 5m, user 0s, wait 1m, blocked 0s | grill 2m, audit 4m (3 rounds) | tools 64 (8 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 132k | cost $2.51 opus-5-5 + $0.02 haiku-5-5 + $0.08 sonnet-5-5
