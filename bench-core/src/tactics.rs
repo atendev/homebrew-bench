@@ -2995,12 +2995,12 @@ mod tests {
         let mut constants = PolicyConstants::default();
         assert_eq!(
             decide_reaction(&state, &window, &constants),
-            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.2 = 8.0 × 0.65 > reserve 0.0 + cost 0.0)".into())
+            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.2 = 8.0 × 0.65 > reserve 0.0 + use 0.0 + cost 0.0)".into())
         );
         constants.weights.resource_cost = 6.0;
         assert_eq!(
             decide_reaction(&state, &window, &constants),
-            (ReactionAnswer::Pass, "brute: holds its reaction against archer's fireball (expected 5.2 = 8.0 × 0.65 <= reserve 0.0 + cost 6.0)".into())
+            (ReactionAnswer::Pass, "brute: holds its reaction against archer's fireball (expected 5.2 = 8.0 × 0.65 <= reserve 0.0 + use 0.0 + cost 6.0)".into())
         );
     }
 
@@ -3015,7 +3015,7 @@ mod tests {
         snapshot(&mut state, "brute").reactions[0].effects = vec![Effect::CounterSpell(crate::effect::CounterSpell { dc: 20 })];
         assert!(reason(&state).contains("= 8.0 × 0.70 >"), "{}", reason(&state));
         snapshot(&mut state, "brute").reactions[0].effects = vec![];
-        assert_eq!(reason(&state), "brute: holds its reaction against archer's fireball (expected 0.0 = 8.0 × 0.00 <= reserve 0.0 + cost 0.0)");
+        assert_eq!(reason(&state), "brute: holds its reaction against archer's fireball (expected 0.0 = 8.0 × 0.00 <= reserve 0.0 + use 0.0 + cost 0.0)");
     }
 
     fn combatant<'a>(state: &'a mut EncounterState, id: &str) -> &'a mut Combatant {
@@ -3028,7 +3028,7 @@ mod tests {
         combatant(&mut state, "brute").hp = 5;
         assert_eq!(
             decide_reaction(&state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()),
-            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.0 = 5.0 × 1.00 > reserve 0.0 + cost 0.0)".into())
+            (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.0 = 5.0 × 1.00 > reserve 0.0 + use 0.0 + cost 0.0)".into())
         );
     }
 
@@ -3042,7 +3042,7 @@ mod tests {
         let (answer, reason) = decide_reaction(&state, &window, &constants);
         assert_eq!(answer, ReactionAnswer::Pass);
         assert!(reason.starts_with("brute: holds its reaction against archer's fireball (expected "), "{reason}");
-        assert!(reason.ends_with("<= reserve 0.0 + cost 100.0)"), "{reason}");
+        assert!(reason.ends_with("<= reserve 0.0 + use 0.0 + cost 100.0)"), "{reason}");
         constants.weights.resource_cost = 1.0;
         assert_eq!(decide_reaction(&state, &window, &constants).0, ReactionAnswer::Take("counter".into()));
     }
@@ -3058,12 +3058,98 @@ mod tests {
         combatant(&mut state, "brute").hp = 1;
         assert_eq!(
             decide_reaction(&state, &window, &constants),
-            (ReactionAnswer::Pass, format!("brute: holds its reaction against archer's fireball (expected 1.0 = 1.0 × 1.00 <= reserve {held:.1} + cost 0.0)"))
+            (ReactionAnswer::Pass, format!("brute: holds its reaction against archer's fireball (expected 1.0 = 1.0 × 1.00 <= reserve {held:.1} + use 0.0 + cost 0.0)"))
         );
         combatant(&mut state, "brute").hp = held.ceil() as i32 + 1;
         let (answer, reason) = decide_reaction(&state, &window, &constants);
         assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
-        assert!(reason.ends_with(&format!("> reserve {held:.1} + cost 0.0)")), "{reason}");
+        assert!(reason.ends_with(&format!("> reserve {held:.1} + use 0.0 + cost 0.0)")), "{reason}");
+    }
+
+    /// The counter and a Shield-like ward drawing on one per-day pool of `uses`.
+    fn shared_pool(uses: u32) -> EncounterState {
+        let mut state = countering();
+        let brute = snapshot(&mut state, "brute");
+        let pool = || Some(Usage::PerDay { uses, group: Some("pm".into()) });
+        brute.reactions[0].usage = pool();
+        let mut ward = ac_reaction("ward", 5, "any");
+        ward.usage = pool();
+        brute.reactions.push(ward);
+        state
+    }
+
+    fn use_term(state: &EncounterState) -> String {
+        let reason = decide_reaction(state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()).1;
+        let at = reason.find("+ use ").unwrap_or_else(|| panic!("{reason}")) + "+ use ".len();
+        reason[at..].split_whitespace().next().unwrap().to_string()
+    }
+
+    #[test]
+    fn a_counter_pays_the_reserve_again_when_it_leaves_the_shared_pool_short() {
+        let mut state = shared_pool(1);
+        let held = reserve(&state, "brute");
+        assert!(held > 1.0, "{held}");
+        assert_eq!(use_term(&state), format!("{held:.1}"));
+        let reason = decide_reaction(&state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()).1;
+        assert!(reason.contains(&format!("reserve {held:.1} + use {held:.1} + cost 0.0")), "{reason}");
+        // The counter leaves 2 uses and the fight has about 5.9 rounds left.
+        let mut state = shared_pool(3);
+        assert_eq!(use_term(&state), format!("{held:.1}"));
+        // Spent uses count: one left before the counter, none after.
+        state.combatants[1].resources.insert("brute:pm".into(), 2);
+        assert_eq!(use_term(&state), format!("{held:.1}"));
+    }
+
+    #[test]
+    fn a_counter_pays_no_use_cost_when_the_shared_pool_outlasts_the_fight() {
+        let state = shared_pool(30);
+        assert_eq!(use_term(&state), "0.0");
+        // Rounds left is the unrounded real number: a pool that holds exactly that many is enough.
+        let constants = PolicyConstants::default();
+        let rounds = {
+            let ctx = ctx(&state, &constants);
+            ctx.rounds_left(ctx.combatant("brute").unwrap()).min(ctx.rounds_left(ctx.combatant("archer").unwrap()))
+        };
+        assert!(rounds > 1.0 && rounds < 7.0, "{rounds}");
+        let uses = rounds.ceil() as u32 + 1;
+        assert_eq!(use_term(&shared_pool(uses)), "0.0", "{rounds}");
+        assert_ne!(use_term(&shared_pool(uses - 1)), "0.0", "{rounds}");
+    }
+
+    #[test]
+    fn an_unlimited_counter_and_a_counter_only_pool_pay_no_use_cost() {
+        let mut state = countering();
+        snapshot(&mut state, "brute").reactions.push(ac_reaction("ward", 5, "any"));
+        assert_eq!(use_term(&state), "0.0");
+        let mut state = countering();
+        snapshot(&mut state, "brute").reactions[0].usage = Some(Usage::PerDay { uses: 1, group: Some("pm".into()) });
+        assert_eq!(use_term(&state), "0.0");
+        let mut state = shared_pool(1);
+        snapshot(&mut state, "brute").reactions[1].usage = Some(Usage::PerDay { uses: 1, group: Some("other".into()) });
+        assert_eq!(use_term(&state), "0.0");
+        let mut state = shared_pool(1);
+        snapshot(&mut state, "brute").reactions[1] = {
+            let mut ward = ac_reaction("ward", 0, "any");
+            ward.usage = Some(Usage::PerDay { uses: 1, group: Some("pm".into()) });
+            ward
+        };
+        assert_eq!(use_term(&state), "0.0", "a pool shared with a reaction that has no reserve is a counter-only pool");
+    }
+
+    #[test]
+    fn a_lone_casters_rounds_left_come_from_the_opposing_side() {
+        let mut state = shared_pool(2);
+        snapshot(&mut state, "brute").actions.clear();
+        let constants = PolicyConstants::default();
+        {
+            let ctx = ctx(&state, &constants);
+            assert_eq!(ctx.rounds_left(ctx.combatant("brute").unwrap()), f64::from(BUFF_HORIZON));
+        }
+        // The brute deals nothing, so its own rounds left is the buff horizon of 2 and the pool's one
+        // use left after the counter is short of it. The archer drops the brute inside one round.
+        assert_ne!(use_term(&state), "0.0");
+        combatant(&mut state, "brute").hp = 1;
+        assert_eq!(use_term(&state), "0.0");
     }
 
     #[test]
@@ -3161,7 +3247,7 @@ mod tests {
         let mut state = countering();
         combatant(&mut state, "archer").hp = 18;
         let reason = decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &PolicyConstants::default()).1;
-        assert_eq!(reason, "brute: Counter on archer's cure-wounds (expected 2.0 = 2.0 × 1.00 > reserve 0.0 + cost 0.0)");
+        assert_eq!(reason, "brute: Counter on archer's cure-wounds (expected 2.0 = 2.0 × 1.00 > reserve 0.0 + use 0.0 + cost 0.0)");
         combatant(&mut state, "archer").hp = 20;
         assert_eq!(decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &PolicyConstants::default()).0, ReactionAnswer::Pass);
         let archer = combatant(&mut state, "archer");
