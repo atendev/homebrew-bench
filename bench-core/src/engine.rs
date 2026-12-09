@@ -1590,6 +1590,15 @@ pub fn ability_ready(state: &EncounterState, actor_id: &str, ability: &crate::st
         })
 }
 
+/// The uses left in the per-day pool `ability` draws from, and that pool's group, when the
+/// ability is a grouped `per_day` usage. `None` for any other usage.
+pub(crate) fn per_day_group_left(state: &EncounterState, actor_id: &str, ability: &crate::stat_block::AbilityEntry) -> Option<(String, i32)> {
+    let Some(usage @ Usage::PerDay { uses, group: Some(group) }) = &ability.usage else { return None };
+    let i = index_of(state, actor_id).ok()?;
+    let spent = state.combatants[i].resources.get(&usage_key(actor_id, &ability.id, usage)).copied().unwrap_or(0);
+    Some((group.clone(), *uses as i32 - spent))
+}
+
 /// Spellcasting numbers a caster's stat block lends to the spells it casts.
 struct CastContext {
     save_dc: i32,

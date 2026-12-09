@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 8;
+pub const POLICY_VERSION: u32 = 9;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -1814,14 +1814,34 @@ impl<'a> Ctx<'a> {
         }
         let reserve = self.reaction_reserve(reactor);
         let cost = if is_limited(block, &self.book, counter) { self.constants.weights.resource_cost } else { 0.0 };
+        let use_cost = if self.counter_spends_scarce_use(reactor, caster, block, counter) { reserve } else { 0.0 };
         let chance = self.counter_chance(block, counter, caster);
         let expected = chance * value;
         let terms = format!("expected {expected:.1} = {value:.1} × {chance:.2}");
-        if expected > reserve + cost {
-            let line = format!("{reactor_id}: {} on {caster_id}'s {spell_id} ({terms} > reserve {reserve:.1} + cost {cost:.1})", counter.name);
+        if expected > reserve + use_cost + cost {
+            let line = format!("{reactor_id}: {} on {caster_id}'s {spell_id} ({terms} > reserve {reserve:.1} + use {use_cost:.1} + cost {cost:.1})", counter.name);
             return (ReactionAnswer::Take(counter.id.clone()), line);
         }
-        hold(format!("{terms} <= reserve {reserve:.1} + cost {cost:.1}"))
+        hold(format!("{terms} <= reserve {reserve:.1} + use {use_cost:.1} + cost {cost:.1}"))
+    }
+
+    /// Policy v9 (ADR 0019): whether taking `counter` spends a use from a per-day pool it shares
+    /// with a reserve-priced reaction, such as Shield, while the pool would then hold fewer uses
+    /// than the fight has rounds left. The shorter of the reactor's and the caster's rounds left
+    /// counts, since the fight ends when either side falls. A counter-only pool, an unlimited
+    /// counter and a pool that stays full enough are not charged.
+    fn counter_spends_scarce_use(&self, reactor: &Combatant, caster: &Combatant, block: &StatBlock, counter: &AbilityEntry) -> bool {
+        let Some((group, left)) = engine::per_day_group_left(self.state, &reactor.id, counter) else { return false };
+        let shares_with_reserve = block.reactions.iter().filter(|r| r.id != counter.id).any(|r| {
+            matches!(r.usage.as_ref(), Some(Usage::PerDay { group: Some(g), .. }) if *g == group)
+                && matches!(r.trigger, Some(ReactionTrigger::HitByAttackRoll { .. }))
+                && ac_bonus(block, &self.book, r) > 0
+        });
+        if !shares_with_reserve {
+            return false;
+        }
+        let rounds = self.rounds_left(reactor).min(self.rounds_left(caster));
+        f64::from(left - 1) < rounds
     }
 
     /// The chance `counter` stops `caster`'s spell: the caster fails the Constitution save at
@@ -3168,8 +3188,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_8() {
-        assert_eq!(POLICY_VERSION, 8);
+    fn the_fingerprint_carries_policy_version_9() {
+        assert_eq!(POLICY_VERSION, 9);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
