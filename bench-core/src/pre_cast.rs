@@ -440,6 +440,7 @@ mod tests {
             flat_save_bonuses: true,
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
+            delayed_effects: true,
             homebrew_spells: vec![spell.clone()],
             pre_casts: vec![],
         }

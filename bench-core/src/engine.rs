@@ -3,6 +3,10 @@
 //! The engine deliberately accepts structured requests rather than ability
 //! prose.  This keeps the rules path shared by live and batch callers.
 
+mod delayed;
+
+use crate::encounter::Rolled;
+use crate::spell::DelayTrigger;
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -621,6 +625,7 @@ fn resolve_effect(
                         }
                     }
                 }
+                note_roll(state, actor_id, target_id, DelayTrigger::Hit, hit);
                 if hit {
                     let mut damage = 0;
                     for die in attack.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
@@ -854,6 +859,7 @@ fn resolve_save(
 ) -> Result<(), EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
+    note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if !success {
         for effect in &save.on_failure {
             let mut effect = effect.clone();
@@ -1084,10 +1090,25 @@ fn commit_cast(
             actor_id,
         ));
     }
+    let delayed = if state.settings.delayed_effects {
+        cast_delayed(&spell, level, Some(stat_block(state, &state.combatants[i])?))?
+    } else {
+        Vec::new()
+    };
+    let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
+    let mut rolled = Vec::new();
     for effect in effects {
+        let mark = state.rolled.len();
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
+        rolled.push(state.rolled.split_off(mark));
     }
-    Ok(())
+    delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
+}
+
+fn note_roll(state: &mut EncounterState, actor_id: &str, target_id: &str, kind: DelayTrigger, met: bool) {
+    if state.settings.delayed_effects {
+        state.rolled.push(Rolled { actor: actor_id.into(), target: target_id.into(), kind, met });
+    }
 }
 
 /// Hold a leveled cast by `caster` for each enemy's spell-cast window, in initiative order
@@ -1213,36 +1234,60 @@ fn scaled_effects(
     if steps == 0 {
         return Ok(effects);
     }
-    let missing = |index: usize| {
-        EngineError::Invalid(format!("{} scaling names missing effect {index}", spell.id))
-    };
     for rule in &spell.scaling {
-        let effect = effects
-            .get_mut(rule.effect_index)
-            .ok_or_else(|| missing(rule.effect_index))?;
-        match &rule.per_slot {
-            Scaling::ExtraDice { dice, damage_type } => add_dice(effect, dice, *damage_type, steps)
-                .ok_or_else(|| {
-                    EngineError::Invalid(format!(
-                        "{} cannot add {dice} to effect {}",
-                        spell.id, rule.effect_index
-                    ))
-                })?,
-            Scaling::ExtraModifier { amount } => add_modifier(effect, amount * steps as i32),
-            Scaling::ExtraTargets { count } => add_targets(effect, count * steps),
-            Scaling::ExtraEffects { .. } => {}
-        }
+        let Some(index) = rule.effect_index else { continue };
+        let effect = effects.get_mut(index).ok_or_else(|| missing_effect(spell, index))?;
+        scale(spell, effect, &rule.per_slot, steps)?;
     }
     for rule in &spell.scaling {
-        if let Scaling::ExtraEffects { count } = rule.per_slot {
-            let copy = effects
-                .get(rule.effect_index)
-                .cloned()
-                .ok_or_else(|| missing(rule.effect_index))?;
+        if let (Scaling::ExtraEffects { count }, Some(index)) = (&rule.per_slot, rule.effect_index) {
+            let copy = effects.get(index).cloned().ok_or_else(|| missing_effect(spell, index))?;
             effects.extend(std::iter::repeat(copy).take((count * steps) as usize));
         }
     }
     Ok(effects)
+}
+
+fn missing_effect(spell: &crate::spell::SpellEffect, index: usize) -> EngineError {
+    EngineError::Invalid(format!("{} scaling names missing effect {index}", spell.id))
+}
+
+fn scale(
+    spell: &crate::spell::SpellEffect,
+    effect: &mut Effect,
+    per_slot: &crate::spell::Scaling,
+    steps: u32,
+) -> Result<(), EngineError> {
+    use crate::spell::Scaling;
+    match per_slot {
+        Scaling::ExtraDice { dice, damage_type } => add_dice(effect, dice, *damage_type, steps)
+            .ok_or_else(|| EngineError::Invalid(format!("{} cannot add {dice} to an effect", spell.id)))?,
+        Scaling::ExtraModifier { amount } => add_modifier(effect, amount * steps as i32),
+        Scaling::ExtraTargets { count } => add_targets(effect, count * steps),
+        Scaling::ExtraEffects { .. } => {}
+    }
+    Ok(())
+}
+
+/// The delayed effects of a cast at `level`, scaled by `delayed_index` rules and bound to the
+/// caster as [`cast_effects`] binds the immediate ones.
+pub fn cast_delayed(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<crate::spell::DelayedEffect>, EngineError> {
+    let cantrip = spell.level == 0;
+    let steps = u32::from(level.saturating_sub(spell.level));
+    let mut delayed = spell.delayed.clone();
+    if steps > 0 {
+        for rule in &spell.scaling {
+            let Some(index) = rule.delayed_index else { continue };
+            let entry = delayed.get_mut(index).ok_or_else(|| missing_effect(spell, index))?;
+            scale(spell, &mut entry.effect, &rule.per_slot, steps)?;
+        }
+    }
+    if let Some(ctx) = block.and_then(|b| cast_context(b, cantrip)) {
+        for entry in &mut delayed {
+            entry.effect = bind_effect(entry.effect.clone(), &ctx, cantrip);
+        }
+    }
+    Ok(delayed)
 }
 
 fn grow_dice(base: &str, extra: &str, times: u32) -> Option<String> {
@@ -1396,6 +1441,13 @@ pub fn unapplied_upcasts(block: &StatBlock, book: &SpellBook) -> Vec<(String, u8
     found.into_iter().collect()
 }
 
+/// The [`cast_delayed`] effects of a stat block's cast, empty when the spell has none or is unknown.
+pub fn bound_cast_delayed(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Vec<crate::spell::DelayedEffect> {
+    book.get(&cast.spell_id)
+        .and_then(|spell| cast_delayed(spell, cast_level(spell, cast).ok()?, Some(block)).ok())
+        .unwrap_or_default()
+}
+
 /// Effects of a cast with the caster's numbers bound in, and whether the spell needs concentration.
 pub fn bound_cast_effects(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<(Vec<Effect>, bool)> {
     let spell = book.get(&cast.spell_id)?;
@@ -1428,7 +1480,7 @@ fn target_cap(spell: &crate::spell::SpellEffect, level: u8) -> Option<u32> {
     let per_slot: u32 = spell
         .scaling
         .iter()
-        .filter(|r| spell.effects.get(r.effect_index).is_some_and(|e| !e.has_own_target_count()))
+        .filter(|r| r.effect_index.and_then(|i| spell.effects.get(i)).is_some_and(|e| !e.has_own_target_count()))
         .filter_map(|r| match r.per_slot {
             crate::spell::Scaling::ExtraTargets { count } => Some(count),
             _ => None,
@@ -2064,6 +2116,8 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
         ended.extend(process_repeat_saves(state, &current, &mut events)?);
     }
     fire_ended(state, ended, &mut events)?;
+    delayed::end_of_turn(state, &current, &mut events)?;
+    state.rolled.clear();
     Ok(events)
 }
 
@@ -2094,6 +2148,7 @@ fn end_of_turn(state: &mut EncounterState, bearer: &str, events: &mut Vec<Engine
 }
 
 fn start_of_turn(state: &mut EncounterState, bearer: &str) {
+    delayed::start_of_turn(state, bearer);
     let next = |d: &mut Duration| {
         if matches!(d, Duration::UntilEndOfNextTurn) {
             *d = Duration::UntilEndOfTurn;
@@ -2169,7 +2224,8 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     if stopped {
         passed.extend(state.initiative_order.get(next_index).cloned());
     }
-    if next_index <= current_index && (current_index != next_index || wrapped) {
+    let new_round = next_index <= current_index && (current_index != next_index || wrapped);
+    if new_round {
         state.round += 1;
         let ended = expire_long_durations(state, &mut events);
         fire_ended(state, ended, &mut events)?;
@@ -2181,8 +2237,16 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
         }
         fire_ended(state, ended, &mut events)?;
     }
+    let fired = delayed::pass_slots(state, &passed, new_round, &mut events)?;
     state.active_turn = state.initiative_order.get(next_index).cloned();
     if let Some(next) = state.active_turn.clone() {
+        let felled = fired && index_of(state, &next).is_ok_and(|i| state.combatants[i].end_state != EndState::Active);
+        if felled && state.combatants.iter().any(|c| c.end_state == EndState::Active) {
+            events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
+            delayed::skipped_turn(state, &next, &mut events)?;
+            events.extend(start_next_turn(state)?);
+            return Ok(events);
+        }
         if let Ok(i) = index_of(state, &next) {
             state.combatants[i].action_economy = ActionEconomy::default();
             start_of_turn(state, &next);
@@ -3292,6 +3356,7 @@ fn end_held(state: &mut EncounterState, stream: &mut Stream, source_id: &str, ev
     for c in &mut state.combatants {
         c.conditions.retain(|x| !held(&x.duration, &x.source));
     }
+    state.pending_delayed.retain(|p| !(p.concentration && p.source == source_id));
     let ended = take_modifiers(state, |m| held(&m.remaining, &m.source));
     fire_on_end(state, stream, ended, events)
 }
@@ -3300,6 +3365,7 @@ fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
     let held = |d: &Duration, source: &Option<String>| matches!(d, Duration::Concentration) && source.as_deref() == Some(source_id);
     state.combatants.iter().any(|c| c.conditions.iter().any(|x| held(&x.duration, &x.source)))
         || state.active_modifiers.iter().any(|m| held(&m.remaining, &m.source))
+        || state.pending_delayed.iter().any(|p| p.concentration && p.source == source_id)
 }
 
 /// End everything each listed combatant holds before it leaves the encounter:
@@ -3417,6 +3483,8 @@ fn resolve_nested_action(
 
 #[cfg(test)]
 mod tests {
+    mod delayed_effects;
+
     use super::*;
     use crate::effect::{Attack, Damage};
     use crate::encounter::{Side, StatBlockSnapshot};
@@ -3507,6 +3575,7 @@ mod tests {
             active_effects: vec![],
             active_modifiers: vec![],
             standing_assumptions: vec![],
+            pending_delayed: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -3519,6 +3588,7 @@ mod tests {
             tamper_hash: String::new(),
             player_dice: Default::default(),
             reactions: Default::default(),
+            rolled: vec![],
         };
         state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
         state.active_turn = state.initiative_order.first().cloned();
@@ -4777,7 +4847,7 @@ mod tests {
         let clause_lines = |slot: Option<u8>| {
             let mut state = test_encounter(
                 vec![
-                    slotted_caster("acid-arrow", slot),
+                    slotted_caster("dominate-person", slot),
                     test_stat_block("ogre", "Ogre", 500, 10),
                 ],
                 vec![
@@ -4785,15 +4855,15 @@ mod tests {
                     test_combatant("ogre", "ogre", 500, "enemy"),
                 ],
             );
-            let events = act(&mut state, "mage", "acid-arrow", &["ogre"]).unwrap();
+            let events = act(&mut state, "mage", "dominate-person", &["ogre"]).unwrap();
             events
                 .into_iter()
                 .filter(|e| e.kind == "upcast_clause")
                 .map(|e| e.message)
                 .collect::<Vec<_>>()
         };
-        assert_eq!(clause_lines(Some(4)), ["mage casts acid-arrow at level 4; agent clause: The later damage increases by 1d4 for each spell slot level above 2."]);
-        assert!(clause_lines(Some(2)).is_empty());
+        assert_eq!(clause_lines(Some(6)), ["mage casts dominate-person at level 6; agent clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)."]);
+        assert!(clause_lines(Some(5)).is_empty());
         assert!(clause_lines(None).is_empty());
     }
 

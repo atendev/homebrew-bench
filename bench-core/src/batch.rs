@@ -815,6 +815,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         flat_save_bonuses: true,
         repeat_saves: true,
         end_of_turn_repeat_saves: true,
+        delayed_effects: true,
         homebrew_spells: spec.homebrew_spells.clone(),
         pre_casts: vec![],
     })
@@ -1764,7 +1765,7 @@ mod tests {
         let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
         assert_eq!(logs, again);
         let all = logs.join("\n");
-        assert!(all.contains("Policy: homebrew-bench.tactics v6 ("));
+        assert!(all.contains("Policy: homebrew-bench.tactics v7 ("));
         assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
         let html = run(&s).unwrap().html;
         assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));
@@ -1932,13 +1933,13 @@ mod tests {
     fn an_upcast_with_an_unapplied_clause_warns() {
         let mut monster = fixture("ogre");
         monster.actions.push(AbilityEntry {
-            id: "acid-arrow".into(),
-            name: "Acid Arrow".into(),
+            id: "dominate-person".into(),
+            name: "Dominate Person".into(),
             desc: None,
             kind: AbilityKind::Modeled,
             effects: vec![crate::effect::Effect::Cast(crate::effect::Cast {
-                spell_id: "acid-arrow".into(),
-                slot_level: Some(4),
+                spell_id: "dominate-person".into(),
+                slot_level: Some(6),
                 upcast: true,
             })],
             agent_clauses: vec![],
@@ -1947,7 +1948,7 @@ mod tests {
             trigger: None,
         });
         let report = run(&spec(monster, vec![1], 1)).unwrap();
-        let expected = "Spell `acid-arrow` at level 4: The later damage increases by 1d4 for each spell slot level above 2 is not applied; results may understate this monster.";
+        let expected = "Spell `dominate-person` at level 6: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours) is not applied; results may understate this monster.";
         assert_eq!(
             report
                 .summary
@@ -2209,6 +2210,7 @@ mod tests {
             flat_save_bonuses: true,
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
+            delayed_effects: true,
             homebrew_spells: vec![],
             pre_casts: vec![],
         })
@@ -2297,6 +2299,7 @@ mod tests {
             flat_save_bonuses: true,
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
+            delayed_effects: true,
             homebrew_spells: vec![],
             pre_casts: vec![],
         };
@@ -2364,6 +2367,7 @@ mod tests {
             flat_save_bonuses: true,
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
+            delayed_effects: true,
             homebrew_spells: vec![],
             pre_casts: vec![],
         };
@@ -2434,6 +2438,7 @@ mod tests {
             flat_save_bonuses: false,
             repeat_saves: false,
             end_of_turn_repeat_saves: false,
+            delayed_effects: false,
             homebrew_spells: vec![],
             pre_casts: vec![],
         })

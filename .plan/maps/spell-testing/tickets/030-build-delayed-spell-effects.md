@@ -3,9 +3,9 @@ id: 030
 title: Build delayed spell effects
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -30,20 +30,24 @@ Build the delayed effects decided in [Delayed spell effects](028-delayed-spell-e
 
 ## Done when
 
-- [ ] Acid Arrow on a hit deals its later damage at the end of the target's next turn, and on a miss queues nothing. A homebrew `until_end_of_next_turn` delayed effect that lands during its bearer's own turn (a reaction cast) skips that turn.
-- [ ] Vitriolic Sphere's later damage lands only on creatures that failed the save.
-- [ ] Ice Knife's explosion centres on the cast target, includes the target in the save, does not use the caster as the origin, fires on a hit or a miss and when the piercing damage killed the target, and deals nothing on a success.
-- [ ] Upcast Acid Arrow scales both its initial and its later damage, and upcast Ice Knife scales its cold damage.
-- [ ] A countered cast queues nothing. Two casts on one target both fire. A dead bearer drops the effect. A bearer at 0 HP takes it as damage.
-- [ ] A homebrew concentration spell's delayed effect is dropped when concentration ends first.
-- [ ] A homebrew `rounds: 2` delayed damage whose source dies before it fires still fires on the dead source's slot, credited to the source. One whose source has been removed from the initiative order fires on the round clock.
-- [ ] A `delayed` entry without `trigger`, a disallowed delay unit, a timed delayed `area`, and a scaling rule naming both indexes are each refused by the entry check. A save from before the setting whose embedded homebrew entry has `delayed` with no `trigger` still loads and refolds.
-- [ ] An old save without the setting refolds with the same hit points and end states, for an upcast Acid Arrow (only `upcast_clause` lines drift) and a Vitriolic Sphere cast (no drift).
-- [ ] Policy v6 values the delayed effects in both the own-cast and the Counterspell valuation. The curve, panel and spell baseline are regenerated, and the changelog states what moved.
-- [ ] Glossary, ADR 0005, `spell-intake.md`, `live-mode.md` and the cast card are updated, and `bench schema spell` is regenerated.
+- [x] Acid Arrow on a hit deals its later damage at the end of the target's next turn, and on a miss queues nothing. A homebrew `until_end_of_next_turn` delayed effect that lands during its bearer's own turn (a reaction cast) skips that turn.
+- [x] Vitriolic Sphere's later damage lands only on creatures that failed the save.
+- [x] Ice Knife's explosion centres on the cast target, includes the target in the save, does not use the caster as the origin, fires on a hit or a miss and when the piercing damage killed the target, and deals nothing on a success.
+- [x] Upcast Acid Arrow scales both its initial and its later damage, and upcast Ice Knife scales its cold damage.
+- [x] A countered cast queues nothing. Two casts on one target both fire. A dead bearer drops the effect. A bearer at 0 HP takes it as damage.
+- [x] A homebrew concentration spell's delayed effect is dropped when concentration ends first.
+- [x] A homebrew `rounds: 2` delayed damage whose source dies before it fires still fires on the dead source's slot, credited to the source. One whose source has been removed from the initiative order fires on the round clock.
+- [x] A `delayed` entry without `trigger`, a disallowed delay unit, a timed delayed `area`, and a scaling rule naming both indexes are each refused by the entry check. A save from before the setting whose embedded homebrew entry has `delayed` with no `trigger` still loads and refolds.
+- [x] An old save without the setting refolds with the same hit points and end states, for an upcast Acid Arrow (only `upcast_clause` lines drift) and a Vitriolic Sphere cast (no drift).
+- [x] Policy v6 values the delayed effects in both the own-cast and the Counterspell valuation. The curve, panel and spell baseline are regenerated, and the changelog states what moved.
+- [x] Glossary, ADR 0005, `spell-intake.md`, `live-mode.md` and the cast card are updated, and `bench schema spell` is regenerated.
 
 ## Resolution
 
-<Filled in at close.>
+Built in engine 0.1.60 with batch policy v7. With `settings.delayed_effects` on, `bench-core/src/engine/delayed.rs` queues each `delayed` effect for the targets that met its trigger and fires it at once, at the end of the bearer's next turn, or on the source's Nth turn. A `rounds: N` effect whose source has left initiative fires at the cast round plus N. The curve, spell panel and spell lift table are regenerated, and the changelog states what moved.
+
+Council: APPROVE at round 4 (claude 8, gemini 9, gpt 9), 760 tests pass. Choices made while building are in [the decision report](../assets/030-build-delayed-spell-effects-report.md).
 
 Last child thread: thread:delegated-task:command%3Amcp%3Aa0385a94-fe8e-4bbf-a353-9c1c2d9e3975%3Adelegate-task%3Awfm-1796606735-030-h3 | branch t3/delayed-spell-effects-auto-5
+
+Timing: wall 50h01m, active 2h08m, user 1m, wait 3m, blocked 0s | setup 1m, implement 1h47m, audit 11m (4 rounds), fix 9m, handoff 3m | tools 464 (14 subagent) | limits 0, compactions 0, handoffs 7 | ctx peak 162k | cost $12.23 sonnet-5-5 + $0.05 haiku-5-5

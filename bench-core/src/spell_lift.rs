@@ -778,7 +778,7 @@ mod tests {
             assert!(spell.casting_time == CastingTime::Long && !pre_cast::lasts(&spell, spell.level), "{id}");
         }
         let upcast = RowPlan { kind: RowKind::Upcast, party_level: 5, cast_level: Some(3), control_spell_level: 3 };
-        let with_clause = srd("acid-arrow");
+        let with_clause = srd("aid");
         assert!(with_clause.upcast_clause.is_some(), "the test needs an SRD spell with an upcast clause");
         assert!(unmeasured_reason(&with_clause, &upcast, &level(None)).unwrap().contains("upcast clause"));
         assert!(unmeasured_reason(&with_clause, &headline, &level(None)).is_none(), "the headline cast needs no clause");

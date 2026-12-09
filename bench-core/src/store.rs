@@ -158,6 +158,14 @@ pub fn load(path: &Path, version: VersionCheck) -> Result<EncounterState, CodedE
             ),
         ));
     }
+    if state.settings.delayed_effects {
+        if let Some(spell) = state.homebrew_spells.iter().find(|s| s.delayed.iter().any(|d| d.trigger.is_none())) {
+            return Err(CodedError::new(
+                ErrorCode::StateTampered,
+                format!("{}: spell {} has a delayed effect without a trigger: always, hit or failed_save", path.display(), spell.id),
+            ));
+        }
+    }
     check(&state, path)?;
     Ok(state)
 }
