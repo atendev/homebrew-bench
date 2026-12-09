@@ -149,6 +149,7 @@ impl SpellEffect {
         let spell: Self = serde_json::from_value(value).map_err(|e| e.to_string())?;
         spell.check_source()?;
         spell.check_roll_modifiers()?;
+        spell.check_concentration_saves()?;
         spell.check_target_count()?;
         spell.check_delayed()?;
         spell.check_scaling()?;
@@ -167,6 +168,27 @@ impl SpellEffect {
         match found {
             Some(path) => Err(format!(
                 "spell {} {path} holds a roll_modifier, which is a trait effect; a spell's Advantage or Disadvantage is a timed_modifier with change advantage or disadvantage",
+                self.id
+            )),
+            None => Ok(()),
+        }
+    }
+
+    /// Refuses an `until_save` with `concentration: true` in an entry whose own `concentration`
+    /// is false: a spell that never takes concentration can never lose it (ADR 0005).
+    fn check_concentration_saves(&self) -> Result<(), String> {
+        if self.concentration {
+            return Ok(());
+        }
+        let found = self
+            .effects
+            .iter()
+            .enumerate()
+            .find_map(|(i, e)| e.concentration_save_path().map(|rest| format!("effects[{i}]{rest}")))
+            .or_else(|| self.delayed.iter().enumerate().find_map(|(i, d)| d.effect.concentration_save_path().map(|rest| format!("delayed[{i}]{rest}"))));
+        match found {
+            Some(path) => Err(format!(
+                "spell {} {path} has an until_save with concentration: true, but the spell's concentration is false; set the entry's concentration to true, or drop the flag",
                 self.id
             )),
             None => Ok(()),
@@ -407,6 +429,7 @@ pub fn check_homebrew_list(spells: &[SpellEffect]) -> Result<(), String> {
     for (i, spell) in spells.iter().enumerate() {
         spell.check_source()?;
         spell.check_roll_modifiers()?;
+        spell.check_concentration_saves()?;
         spell.check_target_count()?;
         if !spell.is_homebrew() {
             return Err(format!("spell {} has source {}, and a homebrew spell must be homebrew", spell.id, spell.source));
@@ -662,6 +685,52 @@ mod tests {
     fn a_timed_modifier_with_advantage_still_loads_in_a_spell() {
         let advantage = serde_json::json!([{"timed_modifier": {"target": "attack_rolls", "change": "advantage", "duration": {"rounds": 1}}}]);
         assert!(with_effects(homebrew_entry(), advantage).is_ok());
+    }
+
+    #[test]
+    fn a_concentration_tied_repeat_save_needs_a_concentration_spell() {
+        let tied = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+        let held = |duration: serde_json::Value| serde_json::json!({"condition": {"condition": "paralyzed", "duration": duration}});
+        let save = |on_failure: serde_json::Value| serde_json::json!({"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": [on_failure]}});
+        let timed = |on_end: serde_json::Value| serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": 1}, "duration": "permanent", "on_end": on_end}});
+        let cases = [
+            ("effects[0].on_failure[0]", serde_json::json!([save(held(tied.clone()))])),
+            ("effects[0].on_failure[0]", serde_json::json!([save(serde_json::json!({"timed_modifier": {"target": "speed", "change": {"add": -10}, "duration": tied.clone()}}))])),
+            ("effects[0].effect.on_failure[0]", serde_json::json!([{"area": {"area": {"sphere": {"radius": 10}}, "origin": "target_point", "effect": save(held(tied.clone()))}}])),
+            ("effects[0].on_failure[0].on_end[0]", serde_json::json!([save(timed(serde_json::json!([held(serde_json::json!({"until_save": {"ability": "wis", "dc": 15, "concentration": true}}))])))])),
+        ];
+        for entry in [srd_entry(), homebrew_entry()] {
+            for (path, effects) in &cases {
+                let mut off = entry.clone();
+                off["concentration"] = false.into();
+                let err = with_effects(off.clone(), effects.clone()).unwrap_err();
+                assert!(err.contains(entry["id"].as_str().unwrap()) && err.contains("concentration"), "{path}: {err}");
+                assert!(err.contains("effects[0]") && err.contains("until_save"), "{path}: {err}");
+                let mut on = entry.clone();
+                on["concentration"] = true.into();
+                with_effects(on, effects.clone()).unwrap_or_else(|e| panic!("{path}: {e}"));
+            }
+            let mut delayed = entry.clone();
+            delayed["concentration"] = false.into();
+            delayed["delayed"] = serde_json::json!([{"delay": "instant", "effect": held(serde_json::json!({"until_save": {"ability": "wis", "dc": 15, "concentration": true}})), "trigger": "always"}]);
+            let err = SpellEffect::parse(delayed.clone()).unwrap_err();
+            assert!(err.contains("delayed[0]") && err.contains("until_save"), "{err}");
+            delayed["concentration"] = true.into();
+            SpellEffect::parse(delayed).unwrap();
+        }
+        let mut off = homebrew_entry();
+        off["concentration"] = false.into();
+        let untied = serde_json::json!([save(held(serde_json::json!({"until_save": {"ability": "wis", "concentration": false}})))]);
+        with_effects(off, untied).unwrap();
+    }
+
+    #[test]
+    fn a_spell_list_with_a_tied_save_in_a_non_concentration_entry_is_refused() {
+        let mut entry = homebrew_entry();
+        entry["concentration"] = false.into();
+        entry["effects"] = serde_json::json!([{"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": [{"condition": {"condition": "paralyzed", "duration": {"until_save": {"ability": "wis", "concentration": true}}}}]}}]);
+        let err = serde_json::from_value::<SpellEffect>(entry).map(|s| check_homebrew_list(&[s])).unwrap().unwrap_err();
+        assert!(err.contains("until_save") && err.contains("concentration"), "{err}");
     }
 
     fn homebrew_entry() -> serde_json::Value {

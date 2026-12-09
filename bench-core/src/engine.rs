@@ -2581,7 +2581,7 @@ fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
         .map(|(idx, m)| (true, idx, &m.remaining, &m.source, &m.source_ability));
     let mut groups: Vec<RepeatGroup> = Vec::new();
     for (is_modifier, idx, duration, source, source_ability) in conditions.chain(modifiers) {
-        let &Duration::UntilSave { ability, dc } = duration else { continue };
+        let &Duration::UntilSave { ability, dc, .. } = duration else { continue };
         let shared = source_ability.clone().map(|name| (source.clone(), name));
         let at = groups.iter().position(|g| shared.is_some() && g.shared == shared && g.ability == ability && g.dc == dc);
         let at = at.unwrap_or_else(|| {
@@ -3350,7 +3350,7 @@ fn break_concentration(
 }
 
 fn end_held(state: &mut EncounterState, stream: &mut Stream, source_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
-    let held = |d: &Duration, source: &Option<String>| matches!(d, Duration::Concentration) && source.as_deref() == Some(source_id);
+    let held = |d: &Duration, source: &Option<String>| d.held_by_concentration() && source.as_deref() == Some(source_id);
     for c in &mut state.combatants {
         c.conditions.retain(|x| !held(&x.duration, &x.source));
     }
@@ -3360,7 +3360,7 @@ fn end_held(state: &mut EncounterState, stream: &mut Stream, source_id: &str, ev
 }
 
 fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
-    let held = |d: &Duration, source: &Option<String>| matches!(d, Duration::Concentration) && source.as_deref() == Some(source_id);
+    let held = |d: &Duration, source: &Option<String>| d.held_by_concentration() && source.as_deref() == Some(source_id);
     state.combatants.iter().any(|c| c.conditions.iter().any(|x| held(&x.duration, &x.source)))
         || state.active_modifiers.iter().any(|m| held(&m.remaining, &m.source))
         || state.pending_delayed.iter().any(|p| p.concentration && p.source == source_id)
@@ -3481,6 +3481,7 @@ fn resolve_nested_action(
 
 #[cfg(test)]
 mod tests {
+    mod concentration_repeat_saves;
     mod delayed_effects;
 
     use super::*;
@@ -7398,7 +7399,7 @@ mod tests {
         let mut state = saver_with(&[Condition::Stunned]);
         state.combatants[0].conditions.push(ConditionInstance {
             condition: Condition::Restrained,
-            duration: Duration::UntilSave { ability: Ability::Str, dc: None },
+            duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false },
             source: None,
             ends_on_damage: false,
             started_round: 0,
@@ -8037,7 +8038,7 @@ mod tests {
         };
         let repeat = {
             let mut state = fresh();
-            state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None }, source: None, ends_on_damage: false, started_round: 1, source_ability: None });
+            state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 1, source_ability: None });
             let mut events = vec![];
             process_repeat_saves(&mut state, "saver", &mut events).unwrap();
             (total(&events, "repeat_save"), state.rng)
@@ -8162,7 +8163,7 @@ mod tests {
 
         let mut state = saver_with(&[]);
         state.active_modifiers.push(bless_on("saver", all_saves()));
-        state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str, dc: None }, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
+        state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
         let mut events = vec![];
         process_repeat_saves(&mut state, "saver", &mut events).unwrap();
         let save = &events[0];
@@ -8176,11 +8177,11 @@ mod tests {
     }
 
     fn held(condition: Condition, ability: Ability, dc: Option<i32>, source_ability: Option<&str>) -> ConditionInstance {
-        ConditionInstance { condition, duration: Duration::UntilSave { ability, dc }, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into) }
+        ConditionInstance { condition, duration: Duration::UntilSave { ability, dc, concentration: false }, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into) }
     }
 
     fn dragging(ability: Ability, dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effect>) -> ActiveModifier {
-        ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(-2), remaining: Duration::UntilSave { ability, dc }, source: Some("fighter".into()), bearer: Some("saver".into()), source_ability: source_ability.map(Into::into), ends_on_damage: false, on_end, started_round: 1 }
+        ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(-2), remaining: Duration::UntilSave { ability, dc, concentration: false }, source: Some("fighter".into()), bearer: Some("saver".into()), source_ability: source_ability.map(Into::into), ends_on_damage: false, on_end, started_round: 1 }
     }
 
     fn repeat(state: &mut EncounterState) -> Vec<EngineEvent> {

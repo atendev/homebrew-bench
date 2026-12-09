@@ -567,6 +567,18 @@ mod tests {
     }
 
     #[test]
+    fn a_stat_block_action_may_hold_a_concentration_tied_until_save() {
+        use serde_json::json;
+        let mut block: serde_json::Value = serde_json::from_str(crate::embedded::fixture_json("adult-black-dragon").unwrap()).unwrap();
+        let tied = json!({"until_save": {"ability": "wis", "concentration": true}});
+        let entry = json!({"id": "snare", "name": "Snare", "effects": [{"saving_throw": {"ability": "wis", "dc": 15, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": [{"condition": {"condition": "paralyzed", "duration": tied}}]}}]});
+        block.as_object_mut().unwrap().entry("actions").or_insert(json!([])).as_array_mut().unwrap().push(entry);
+        let loaded: StatBlock = serde_json::from_value(block).unwrap();
+        let text = serde_json::to_string(&loaded).unwrap();
+        assert!(text.contains(r#""until_save":{"ability":"wis","concentration":true}"#), "{text}");
+    }
+
+    #[test]
     fn a_spell_entrys_effects_and_delayed_list_get_the_same_check() {
         use serde_json::json;
         let parse = |field: &str, value: serde_json::Value| {

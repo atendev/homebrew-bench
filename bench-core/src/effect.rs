@@ -288,11 +288,17 @@ pub enum Duration {
     /// Ends when the bearer succeeds on a repeat save at the start of its turn (ADR 0005).
     /// With no `dc`, a condition or timed modifier that is a direct element of a saving
     /// throw's `on_failure` takes that save's DC; anywhere else the entry is refused at
-    /// load. A written `dc` must be 1 or more. Read with `settings.repeat_saves`.
+    /// load. A written `dc` must be 1 or more. Read with `settings.repeat_saves`. With
+    /// `concentration`, the instance also ends when its source's concentration ends, so one
+    /// effect can end on a successful save or on concentration loss, whichever comes first
+    /// (Hold Person). Only an entry with `concentration: true` may use it. The flag is not part
+    /// of the key that makes instances share one roll.
     UntilSave {
         ability: Ability,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         dc: Option<i32>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        concentration: bool,
     },
     Concentration,
     Instant,
@@ -309,6 +315,18 @@ pub enum Duration {
 }
 
 impl Duration {
+    /// True when the source's concentration holds the instance: `concentration`, or
+    /// `until_save` with `concentration: true`. Every site asking whether concentration holds
+    /// an instance calls this.
+    pub fn held_by_concentration(&self) -> bool {
+        matches!(self, Duration::Concentration | Duration::UntilSave { concentration: true, .. })
+    }
+
+    /// True for `until_save` with `concentration: true`, the form a non-concentration spell may not use.
+    fn held_by_repeat_save_and_concentration(&self) -> bool {
+        matches!(self, Duration::UntilSave { concentration: true, .. })
+    }
+
     /// Refuses an `until_save` with a `dc` below 1, or with none where no save hands one down.
     pub fn check_repeat_dc(&self, under_save: bool) -> Result<(), String> {
         match self {
@@ -700,6 +718,29 @@ impl Effect {
             Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
             Effect::Area(a) => a.effect.roll_modifier_path().map(|rest| format!(".effect{rest}")),
             Effect::TimedModifier(m) => in_list("on_end", &m.on_end),
+            _ => None,
+        }
+    }
+
+    /// Where an `until_save` with `concentration: true` sits, in this effect or any list nested in
+    /// it (`on_hit`, `on_failure`, an area's effect, `on_end`): empty for this effect itself, else
+    /// the path inside it, as `roll_modifier_path` writes it.
+    pub fn concentration_save_path(&self) -> Option<String> {
+        let in_list = |field: &str, list: &[Effect]| {
+            list.iter().enumerate().find_map(|(i, e)| e.concentration_save_path().map(|rest| format!(".{field}[{i}]{rest}")))
+        };
+        match self {
+            Effect::Condition(c) => c.duration.held_by_repeat_save_and_concentration().then(String::new),
+            Effect::TimedModifier(m) => {
+                if m.duration.held_by_repeat_save_and_concentration() {
+                    Some(String::new())
+                } else {
+                    in_list("on_end", &m.on_end)
+                }
+            }
+            Effect::Attack(a) => in_list("on_hit", &a.on_hit),
+            Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
+            Effect::Area(a) => a.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
             _ => None,
         }
     }

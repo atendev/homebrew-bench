@@ -103,7 +103,7 @@ fn a_turn_end_runs_expiries_then_repeat_saves_then_delayed_effects() {
     let ogre = index_of(&state, "ogre").unwrap();
     for (condition, duration) in [
         (Condition::Restrained, Duration::UntilEndOfTurn),
-        (Condition::Frightened, Duration::UntilSave { ability: Ability::Wis, dc: Some(30) }),
+        (Condition::Frightened, Duration::UntilSave { ability: Ability::Wis, dc: Some(30), concentration: false }),
     ] {
         state.combatants[ogre].conditions.push(ConditionInstance { condition, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None });
     }
