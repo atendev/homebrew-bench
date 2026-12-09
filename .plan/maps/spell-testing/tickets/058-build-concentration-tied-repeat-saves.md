@@ -25,21 +25,20 @@ Build the `concentration` flag on `until_save` decided in [Durations that end on
 
 ## Handoff
 
-Branch `t3/concentration-repeat-saves-auto`, based on `wayfinder/spell-testing-master` (d8e4688). Tag `wfm-spell-testing-058-1796805033`. Audit rounds used: 0. Next audit is round 1. Commit with no co-author line (global rule).
+Branch `t3/concentration-repeat-saves-auto-1` (based on `t3/concentration-repeat-saves-auto` a464377, itself on `wayfinder/spell-testing-master`). Tag `wfm-spell-testing-058-1796805033`. Audit rounds used: 0. Next audit is round 1. No co-author line in commits (global rule). Limit reset: 2026-12-09T09:20:00Z.
 
-**Done (wip commit):**
-- `Duration::UntilSave` gained `concentration: bool` (serde default, skipped when false) in `bench-core/src/effect.rs`, plus `Duration::held_by_concentration()` and `Effect::concentration_save_path()`.
-- `held_by_concentration()` replaces the bare `Duration::Concentration` match in `end_held`, `holds_by_concentration` (engine.rs), tactics `breaks_own_concentration` modifier test and the lethargic/keep check. The opponent-condition test is unchanged. The other matches in engine.rs and tactics.rs are in tests or already cover `UntilSave`.
-- Load refusal `SpellEffect::check_concentration_saves` in spell.rs, called from `parse` and `check_homebrew_list`. A stat block loads the flag with no refusal.
-- Tests, all passing: `engine/tests/concentration_repeat_saves.rs` (9), 2 in spell.rs, 1 in stat_block.rs, 3 in tactics.rs.
+**Done (wip commits):**
+- Code and tests from the first handoff: `Duration::UntilSave.concentration`, `held_by_concentration()`, load refusal in spell.rs, 15 tests (`engine/tests/concentration_repeat_saves.rs` and others).
+- Engine bumped to 0.1.64 (`Cargo.toml`, `Cargo.lock`). CHANGELOG entry added above the 0.1.63 line.
+- Docs done: CONTEXT.md "Repeat save", ADR 0005 bullet, spell-intake.md bullet.
+- Baselines: `curve.json` and `spell-panel.json` regenerated with `--threads 4`; only `engine_version` moved (2 one-line diffs). Panel needed no rebuild.
 
 **Left, in order:**
-1. Bump the engine to 0.1.64 (`Cargo.toml`, `Cargo.lock`). Regenerate `data/baseline/curve.json`, `spell-panel.json` and `spell-lift.json` with `nice -n 19 cargo run ... bench baseline generate --threads 4` (and `--spells`). Diff every cell. Expect only `engine_version` to move. Name any cell that moves.
-2. Docs: add a line to the "Repeat save" term in `CONTEXT.md`. Record the change in ADR 0005 (`docs/adr/`). Edit `.agents/skills/homebrew-bench/references/spell-intake.md` as the build notes of ticket 055 say. Add a CHANGELOG entry above the 0.1.63 line (keep both lines on a conflict).
-3. Run `nice -n 19 cargo test` in full (4 test threads cap is in `.cargo/config.toml`).
-4. Council audit rounds 1 to 5 (`council-audit` skill), then write the report to `.plan/maps/spell-testing/assets/058-build-concentration-tied-repeat-saves-report.md`.
-5. Run the Timing close, record the resolution in this ticket (delete this section), commit, push, open a PR against `wayfinder/spell-testing-master`, link it, return DONE.
+1. `nice -n 19 cargo build --release`, then `nice -n 19 ./target/release/bench baseline generate --spells --threads 4` (about 10 min, run in background and wait). `git diff data/baseline/spell-lift.json`: expect only `engine_version`; name any cell that moves.
+2. `nice -n 19 cargo test 2>&1 | tail -15` in full.
+3. Council audit rounds 1 to 5 (`council-audit` skill; judge round 1 against the ticket Done-when and the 055 Resolution build notes). Then write the report to `.plan/maps/spell-testing/assets/058-build-concentration-tied-repeat-saves-report.md` (no unslop).
+4. Timing close, record the resolution in this ticket (delete this section), commit, push, open a PR against `wayfinder/spell-testing-master` with gh, link it, return DONE with the Decisions line and Surfaced list.
 
 **Open audit problems:** none yet.
 
-**Read first:** `bench-core/src/effect.rs` (`Duration`), the new test file, and the 055 ticket's build notes.
+**Read first:** `bench-core/src/effect.rs` (`Duration`, line 290 to 325), `bench-core/src/engine/tests/concentration_repeat_saves.rs`, the 055 ticket Resolution.
