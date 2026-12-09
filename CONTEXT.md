@@ -97,7 +97,7 @@ The one bonus action a combatant may take on its turn, only through an ability t
 _Avoid_: Swift action, minor action
 
 **Roll modifier**:
-Advantage or Disadvantage that a trait gives its own creature on one kind of roll while a stated circumstance holds, such as Sunlight Sensitivity in sunlight. It is always on while the circumstance holds, with no duration. Lighting is the only circumstance the engine reads.
+Advantage or Disadvantage that a trait gives its own creature on one kind of roll while a stated circumstance holds, such as Sunlight Sensitivity in sunlight. It is always on while the circumstance holds, with no duration. Lighting is the only circumstance the engine reads. A spell never carries one; a spell's Advantage or Disadvantage is a Modifier.
 _Avoid_: Modifier (that is timed), passive buff
 
 **Lighting**:

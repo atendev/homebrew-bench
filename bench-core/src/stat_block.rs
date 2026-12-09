@@ -741,6 +741,20 @@ mod tests {
     }
 
     #[test]
+    fn a_roll_modifier_in_a_timed_modifiers_on_end_is_refused_at_load() {
+        let timed = serde_json::json!([{"timed_modifier": {"target": "armor_class", "change": {"add": 1}, "duration": {"rounds": 1}, "on_end": [sunlight()]}}]);
+        let refused = [
+            kobold_with(|v| v["actions"][0]["effects"] = timed.clone()),
+            kobold_with(|v| v["traits"][1]["effects"] = timed.clone()),
+            kobold_with(|v| v["bonus_actions"] = serde_json::json!([{"id": "glare", "name": "Glare", "effects": timed.clone()}])),
+        ];
+        for result in refused {
+            let err = result.expect_err("refused");
+            assert!(err.contains("a roll modifier is a trait effect"), "{err}");
+        }
+    }
+
+    #[test]
     fn a_roll_modifier_keyed_to_unspecified_is_refused_at_load() {
         for key in ["unspecified", "normal"] {
             let err = kobold_with(|v| {

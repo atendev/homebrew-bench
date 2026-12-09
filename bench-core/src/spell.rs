@@ -148,10 +148,29 @@ impl SpellEffect {
     pub fn parse(value: serde_json::Value) -> Result<Self, String> {
         let spell: Self = serde_json::from_value(value).map_err(|e| e.to_string())?;
         spell.check_source()?;
+        spell.check_roll_modifiers()?;
         spell.check_target_count()?;
         spell.check_delayed()?;
         spell.check_scaling()?;
         Ok(spell)
+    }
+
+    /// Refuses a roll modifier anywhere in the entry: it is a trait effect, and a spell's
+    /// Advantage or Disadvantage is a `timed_modifier` (ADR 0005).
+    fn check_roll_modifiers(&self) -> Result<(), String> {
+        let found = self
+            .effects
+            .iter()
+            .enumerate()
+            .find_map(|(i, e)| e.roll_modifier_path().map(|rest| format!("effects[{i}]{rest}")))
+            .or_else(|| self.delayed.iter().enumerate().find_map(|(i, d)| d.effect.roll_modifier_path().map(|rest| format!("delayed[{i}]{rest}"))));
+        match found {
+            Some(path) => Err(format!(
+                "spell {} {path} holds a roll_modifier, which is a trait effect; a spell's Advantage or Disadvantage is a timed_modifier with change advantage or disadvantage",
+                self.id
+            )),
+            None => Ok(()),
+        }
     }
 
     fn check_delayed(&self) -> Result<(), String> {
@@ -387,6 +406,7 @@ pub fn check_homebrew_list(spells: &[SpellEffect]) -> Result<(), String> {
     let srd = catalog()?;
     for (i, spell) in spells.iter().enumerate() {
         spell.check_source()?;
+        spell.check_roll_modifiers()?;
         spell.check_target_count()?;
         if !spell.is_homebrew() {
             return Err(format!("spell {} has source {}, and a homebrew spell must be homebrew", spell.id, spell.source));
@@ -602,6 +622,46 @@ mod tests {
 
     fn srd_entry() -> serde_json::Value {
         effects_file()["shield"].clone()
+    }
+
+    fn sunlight() -> serde_json::Value {
+        serde_json::json!({"roll_modifier": {"lighting": "sunlight", "disposition": "disadvantage", "target": "attack_rolls"}})
+    }
+
+    fn with_effects(entry: serde_json::Value, effects: serde_json::Value) -> Result<SpellEffect, String> {
+        let mut entry = entry;
+        entry["effects"] = effects;
+        SpellEffect::parse(entry)
+    }
+
+    #[test]
+    fn a_roll_modifier_in_a_spell_is_refused_in_every_position() {
+        let damage = serde_json::json!({"damage": {"dice": "1d4", "type": "acid", "magical": true}});
+        let timed = |on_end: serde_json::Value| serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": 1}, "duration": {"rounds": 1}, "on_end": on_end}});
+        let cases = [
+            ("effects[1]", serde_json::json!([damage, sunlight()])),
+            ("effects[1].on_hit[0]", serde_json::json!([damage, {"attack": {"damage": [], "modifier": 0, "range": [120, 120], "target_count": 1, "on_hit": [sunlight()]}}])),
+            ("effects[0].on_failure[0]", serde_json::json!([{"saving_throw": {"ability": "dex", "damage": [], "dc": 0, "half_on_success": false, "no_damage_on_success": false, "on_failure": [sunlight()]}}])),
+            ("effects[0].effect", serde_json::json!([{"area": {"area": {"sphere": {"radius": 10}}, "origin": "target_point", "effect": sunlight()}}])),
+            ("effects[0].on_end[0]", serde_json::json!([timed(serde_json::json!([sunlight()]))])),
+        ];
+        for entry in [srd_entry(), homebrew_entry()] {
+            for (path, effects) in &cases {
+                let err = with_effects(entry.clone(), effects.clone()).unwrap_err();
+                assert!(err.contains(&entry["id"].as_str().unwrap().to_string()) && err.contains(path), "{path}: {err}");
+                assert!(err.contains("timed_modifier") && err.contains("advantage") && err.contains("disadvantage"), "{path}: {err}");
+            }
+            let mut delayed = entry.clone();
+            delayed["delayed"] = serde_json::json!([{"delay": "instant", "effect": sunlight(), "trigger": "always"}]);
+            let err = SpellEffect::parse(delayed).unwrap_err();
+            assert!(err.contains("delayed[0]") && err.contains("timed_modifier"), "{err}");
+        }
+    }
+
+    #[test]
+    fn a_timed_modifier_with_advantage_still_loads_in_a_spell() {
+        let advantage = serde_json::json!([{"timed_modifier": {"target": "attack_rolls", "change": "advantage", "duration": {"rounds": 1}}}]);
+        assert!(with_effects(homebrew_entry(), advantage).is_ok());
     }
 
     fn homebrew_entry() -> serde_json::Value {
