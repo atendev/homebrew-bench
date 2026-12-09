@@ -3368,7 +3368,7 @@ mod tests {
 
         let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
         let mut gained = Vec::new();
-        for (record, entry) in state.command_history.iter().zip(&state.log[1..]).take(4) {
+        for (record, entry) in state.command_history.iter().zip(&state.log[1..]).take(5) {
             let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
             let applied = apply(&mut folded, &cmd).unwrap();
             let (clauses, rest): (Vec<&str>, Vec<&str>) =
@@ -3377,7 +3377,7 @@ mod tests {
             gained.extend(clauses.iter().map(|line| line.split(", agent clause: ").next().unwrap().to_string()));
         }
         let cast = |spell: &str| format!("standard-caster-07 {spell}");
-        assert_eq!(gained, [cast("magic-missile"), cast("magic-missile")]);
+        assert_eq!(gained, [cast("magic-missile"), cast("magic-missile")], "hold-person gains no clause line now that its repeat-save clauses are an until_save");
     }
 
     #[test]
