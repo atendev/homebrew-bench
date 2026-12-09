@@ -76,6 +76,10 @@ _Avoid_: Buff, debuff, status
 A `rounds: N` modifier or condition. With `settings.round_durations` on, it ends when the creature that applied it starts its Nth turn after it landed, so Shield lasts until its caster's next turn starts, however many enemies act first. A downed source's slot still counts. With no source in the initiative order it ends on the round clock instead, N rounds after it landed. Saves from before the setting keep the per-turn decrement.
 _Avoid_: Round count, duration tick
 
+**Delayed effect**:
+A part of a spell that happens after the cast, such as Acid Arrow's later acid or Ice Knife's explosion. It has a trigger (always, a hit, or a failed save), met per target, and a clock: at once, at the end of the target's next turn, or when the source starts its Nth turn. With `settings.delayed_effects` on, the engine queues one per target that met the trigger and fires it on its clock. A countered cast queues nothing, ending the source's concentration drops what that spell queued, and a dead target drops a timed one.
+_Avoid_: Lingering damage, damage over time (nothing repeats), rider
+
 **Repeat save**:
 The save a creature rolls to end a condition or modifier that lasts until a save. With `settings.end_of_turn_repeat_saves` on, it rolls at the end of the creature's own turn, after what expires there; saves from before that setting roll it at the start of the turn. A creature that is down at that moment rolls nothing. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier.
 _Avoid_: Recurring save, escape roll

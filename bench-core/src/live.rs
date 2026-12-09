@@ -243,6 +243,7 @@ pub struct StartSpec {
     pub repeat_saves: bool,
     /// Repeat saves roll at the end of the bearer's turn, not its start (ADR 0005).
     pub end_of_turn_repeat_saves: bool,
+    pub delayed_effects: bool,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
     /// Long spells cast before initiative, in order (ADR 0022).
@@ -399,18 +400,20 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         active_effects: vec![],
         active_modifiers: vec![],
         standing_assumptions: vec![],
+        pending_delayed: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
         command_history: vec![],
         pending: None,
         rng: RngState::new(spec.seed),
         initiative_rolls: HashMap::new(),
-        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves, end_of_turn_repeat_saves: spec.end_of_turn_repeat_saves },
+        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves, end_of_turn_repeat_saves: spec.end_of_turn_repeat_saves, delayed_effects: spec.delayed_effects },
         ended: None,
         initial_snapshot: None,
         log: vec![],
         tamper_hash: String::new(),
         player_dice: PlayerDice::default(),
         reactions: Default::default(),
+        rolled: vec![],
     };
     let mut applied = Applied::none();
     let pc_dice = match spec.pc_dice {
@@ -705,6 +708,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),
         Command::End { reason } => {
             state.ended = Some(EncounterEnd { round: state.round, reason: reason.clone() });
+            state.pending_delayed.clear();
             Ok(Applied::line(
                 "end",
                 None,
@@ -1227,6 +1231,7 @@ fn remove_combatant(state: &mut EncounterState, id: &str, reason: &str) -> Resul
         return Err(LiveError::NotFound(format!("combatant {id} not found")));
     }
     let mut applied = Applied::line("remove", Some(id), LogLine::same(format!("REMOVE {id} (reason: {reason})")));
+    state.pending_delayed.retain(|p| p.bearer != id);
     if state.active_turn.as_deref() == Some(id) && state.initiative_order.len() > 1 {
         let turn = run_engine(state, Held { engine_fills_rest: true, ..Held::new(StepRequest::end_turn()) })?;
         applied.items.extend(turn.items);
@@ -1243,6 +1248,7 @@ fn remove_combatant(state: &mut EncounterState, id: &str, reason: &str) -> Resul
 fn forget_combatant(state: &mut EncounterState, id: &str) {
     state.initiative_order.retain(|c| c != id);
     state.initiative_rolls.remove(id);
+    state.pending_delayed.retain(|p| p.bearer != id);
     for c in &mut state.combatants {
         c.engagement.retain(|e| e != id);
         c.ranges.remove(id);
@@ -1419,6 +1425,7 @@ mod tests {
             flat_save_bonuses: true,
             repeat_saves: true,
             end_of_turn_repeat_saves: true,
+            delayed_effects: true,
             homebrew_spells: vec![],
             pre_casts: vec![],
         }
@@ -3390,6 +3397,50 @@ mod tests {
         assert!(err.contains("flare in bonus_actions"), "{err}");
     }
 
+    fn lingering_acid() -> crate::spell::SpellEffect {
+        crate::spell::SpellEffect::parse(serde_json::json!({
+            "id": "linger", "name": "Linger", "source": "homebrew", "pasted_source": "Linger.",
+            "level": 1, "casting_time": "action", "concentration": false, "effects": [],
+            "delayed": [{"delay": "until_end_of_next_turn", "trigger": "always", "effect": {"damage": {"dice": "2d4", "type": "acid"}}}],
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn a_pcs_delayed_damage_asks_for_player_dice_and_hides_monster_numbers_in_public() {
+        let mut spec = homebrew_spec(vec![lingering_acid()], CASTER_ENTRANT, "actions", cast_entry("ooze", "linger", Some(1), false));
+        spec.pc_dice = PcDice::Ask;
+        let (mut state, _) = start(spec).unwrap();
+        let roll_all = |state: &mut EncounterState, mut out: Outcome| {
+            while state.pending.is_some() {
+                out = execute(state, Command::Respond { values: vec![], decline: true, take: None }).unwrap();
+            }
+            out
+        };
+        let opening = execute(&mut state, Command::Override { path: format!("{GOBLIN}.hp"), value: Some(Value::from(500)), reason: "t".into(), rule: None, standing: false }).unwrap();
+        roll_all(&mut state, opening);
+        while state.active_turn.as_deref() != Some(CASTER) {
+            let out = execute(&mut state, Command::end_turn()).unwrap();
+            roll_all(&mut state, out);
+        }
+        execute(&mut state, cast_at(CASTER, "ooze", None)).unwrap();
+        while state.active_turn.as_deref() != Some(GOBLIN) {
+            let out = execute(&mut state, Command::end_turn()).unwrap();
+            roll_all(&mut state, out);
+        }
+        let asked = execute(&mut state, Command::end_turn()).unwrap();
+        let prompt = asked.pending.expect("the delayed damage asks the caster's player");
+        assert_eq!((prompt.actor_id.as_str(), prompt.sides, prompt.remaining), (CASTER, Some(4), 2));
+        let out = execute(&mut state, Command::Respond { values: vec![3, 4], decline: false, take: None }).unwrap();
+        let text = lines(&out);
+        assert!(text.iter().any(|l| l.contains("linger from standard-caster-05 takes effect on goblin-warrior")), "{text:?}");
+        assert!(text.iter().any(|l| l.contains("goblin-warrior takes 7") && l.contains("(player dice)")), "{text:?}");
+        let public = crate::log::render_public(&state.log);
+        assert!(public.contains("linger from standard-caster-05 takes effect on goblin-warrior"), "{public}");
+        assert!(!public.contains("goblin-warrior takes 7"), "{public}");
+        assert!(replay(&state).matches);
+    }
+
     const UNDECLARED: &str = "a homebrew cast's slot level is above the spell's level with upcast false (spark-darts is level 1, cast with a level 2 slot); set slot_level to 1 or null, or set upcast true on the cast";
 
     fn darts_error(entrant: usize, section: &str, entry: crate::stat_block::AbilityEntry) -> String {
@@ -3467,5 +3518,48 @@ mod tests {
         let outcome = |s: &EncounterState| s.combatants.iter().map(|c| (c.id.clone(), c.hp, c.end_state)).collect::<Vec<_>>();
         assert_eq!(outcome(&folded), outcome(&state), "Sleep's moved expiry event leaves hit points and end states as recorded");
         assert!(outcome(&state).iter().any(|(id, hp, end)| id == "goblin-warrior" && *hp < 0 && *end == EndState::Dead));
+    }
+
+    #[test]
+    fn saves_from_before_delayed_effects_refold_unchanged_but_for_the_upcast_clause() {
+        for (file, dropped) in [("pre-delayed-acid-arrow.json", 1), ("pre-delayed-vitriolic-sphere.json", 0)] {
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(file);
+            let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.59 state loads");
+            assert!(!state.settings.delayed_effects);
+            assert!(replay(&state).matches, "{file}: {:?}", replay(&state));
+
+            let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
+            let mut missing = 0;
+            for (record, entry) in state.command_history.iter().zip(&state.log[1..]) {
+                let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
+                let applied = apply(&mut folded, &cmd).unwrap();
+                let now: Vec<&str> = applied.items.iter().map(|(_, line)| line.text.as_str()).collect();
+                let recorded: Vec<&str> = entry.lines.iter().map(|line| line.text.as_str()).collect();
+                let kept: Vec<&str> =
+                    recorded.iter().copied().filter(|line| !line.contains("at level 3; agent clause:")).collect();
+                missing += recorded.len() - kept.len();
+                assert_eq!(now, kept, "{file}");
+            }
+            assert_eq!(missing, dropped, "{file}");
+            let outcome = |s: &EncounterState| s.combatants.iter().map(|c| (c.id.clone(), c.hp, c.end_state)).collect::<Vec<_>>();
+            assert_eq!(outcome(&folded), outcome(&state), "{file}");
+        }
+    }
+
+    #[test]
+    fn a_save_with_a_trigger_less_delayed_entry_loads_only_without_the_setting() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/pre-delayed-no-trigger.json");
+        let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.59 state loads");
+        assert!(state.homebrew_spells[0].delayed[0].trigger.is_none());
+        assert!(replay(&state).matches, "{:?}", replay(&state));
+
+        let mut on = state.clone();
+        on.settings.delayed_effects = true;
+        let edited = std::env::temp_dir().join(format!("bench-no-trigger-{}.json", std::process::id()));
+        std::fs::write(&edited, serde_json::to_string(&on).unwrap()).unwrap();
+        let refused = crate::store::load(&edited, crate::store::VersionCheck::Require);
+        std::fs::remove_file(&edited).unwrap();
+        let err = format!("{:?}", refused.expect_err("a trigger-less entry is refused with the setting on"));
+        assert!(err.contains("without a trigger"), "{err}");
     }
 }

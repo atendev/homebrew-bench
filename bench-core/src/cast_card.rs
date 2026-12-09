@@ -3,6 +3,7 @@
 
 use serde::Serialize;
 
+use crate::spell::{DelayTrigger, DelayedEffect};
 use crate::effect::{Duration, Effect};
 use crate::encounter::{Combatant, EncounterState};
 use crate::engine;
@@ -57,6 +58,16 @@ impl TargetCount {
         Self { min: u32::from(needs), max: (!open).then_some(cap) }
     }
 
+    /// The count for a cast: from its effects, or from its delayed effects when the effects
+    /// themselves take no target, since a delayed effect needs a creature to bear it.
+    pub fn for_cast(cast: &engine::ResolvedCast, delayed: &[DelayedEffect]) -> Self {
+        let count = Self::of(cast);
+        if count.max != Some(0) || delayed.is_empty() {
+            return count;
+        }
+        Self::of(&engine::ResolvedCast { effects: delayed.iter().map(|d| d.effect.clone()).collect(), target_cap: None })
+    }
+
     pub fn accepts(&self, given: usize) -> bool {
         given >= self.min as usize && self.max.map_or(true, |max| given <= max as usize)
     }
@@ -93,7 +104,11 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
         }
         let Ok(level) = engine::cast_level(spell, &cast) else { continue };
         let Ok(resolved) = engine::cast_effects(spell, level, Some(block)) else { continue };
-        let count = TargetCount::of(&resolved);
+        let delayed = match state.settings.delayed_effects {
+            true => engine::cast_delayed(spell, level, Some(block)).unwrap_or_default(),
+            false => Vec::new(),
+        };
+        let count = TargetCount::for_cast(&resolved, &delayed);
         if !count.accepts(given) {
             return Err(format!("{action_id} casts {} at level {level}, which {count}; {given} given", spell.id));
         }
@@ -149,6 +164,9 @@ pub struct CastCard {
     pub rolls: &'static str,
     /// Effects at the cast level, with the caster's numbers bound in when a caster is given.
     pub effects: Vec<Effect>,
+    /// Later effects at the cast level, each with its trigger and clock.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub delayed: Vec<DelayedEffect>,
     pub targets: TargetCount,
     pub agent_clauses: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -188,7 +206,8 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
         }
     }
     let resolved = engine::cast_effects(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
-    let targets = TargetCount::of(&resolved);
+    let delayed = engine::cast_delayed(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
+    let targets = TargetCount::for_cast(&resolved, &delayed);
     let effects = resolved.effects;
     let rolls = rolls(&effects);
     let caster = caster.map(|c| numbers(c, &actions));
@@ -217,6 +236,7 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
         concentration: spell.concentration,
         rolls,
         effects,
+        delayed,
         targets,
         agent_clauses: spell.agent_clauses.clone(),
         upcast_clause: spell.upcast_clause.clone(),
@@ -289,6 +309,37 @@ fn has_damage(effects: &[Effect]) -> bool {
     })
 }
 
+fn delayed_line(entry: &DelayedEffect) -> String {
+    let word = |value: serde_json::Result<serde_json::Value>| value.ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+    let dice = |d: &crate::effect::Damage| {
+        let modifier = if d.modifier == 0 { String::new() } else { format!("{:+}", d.modifier) };
+        format!("{}{modifier} {}", d.dice, word(serde_json::to_value(d.damage_type)))
+    };
+    let inner = |effect: &Effect| match effect {
+        Effect::Damage(d) => dice(d),
+        Effect::SavingThrow(save) => {
+            let damage: Vec<String> = save.damage.iter().map(dice).collect();
+            format!("{} on a failed {} save", damage.join(" and "), word(serde_json::to_value(save.ability)))
+        }
+        other => serde_json::to_string(other).unwrap_or_default(),
+    };
+    let what = match &entry.effect {
+        Effect::Area(area) => format!("{} for the target and each creature within 5 feet of it", inner(&area.effect)),
+        other => inner(other),
+    };
+    let clock = match entry.delay {
+        Duration::Instant => "right after the cast".to_string(),
+        Duration::Rounds(n) => format!("when the caster starts their turn number {n} after the cast"),
+        _ => "at the end of the target's next turn".to_string(),
+    };
+    let trigger = match entry.trigger {
+        Some(DelayTrigger::Hit) => "on a hit",
+        Some(DelayTrigger::FailedSave) => "on a failed save",
+        _ => "whatever the roll",
+    };
+    format!("- then {what} {clock}, {trigger}")
+}
+
 fn render(card: &CastCard) -> String {
     let mut lines = vec![format!("{} ({}, {}), level {} cast at level {}", card.name, card.spell_id, card.source, card.level, card.cast_level)];
     lines.push(format!(
@@ -311,6 +362,7 @@ fn render(card: &CastCard) -> String {
     }
     lines.push(format!("Effects at level {}:", card.cast_level));
     lines.extend(card.effects.iter().map(|e| format!("- {}", serde_json::to_string(e).unwrap_or_default())));
+    lines.extend(card.delayed.iter().map(delayed_line));
     let command = match &card.caster {
         Some(c) if !c.actions.is_empty() => format!("`bench action {} {}`", c.id, c.actions.join("|")),
         _ => "`bench action`".to_string(),
@@ -509,5 +561,12 @@ mod tests {
         let count = TargetCount::of(&none);
         assert_eq!(count.to_string(), "takes no target ids");
         assert!(count.accepts(0) && !count.accepts(1));
+    }
+
+    #[test]
+    fn the_card_prints_each_delayed_effect_with_its_trigger_and_clock() {
+        let book = crate::spell::SpellBook::srd().unwrap();
+        let text = card(book.get("acid-arrow").unwrap(), None, None).unwrap().text;
+        assert!(text.contains("- then 2d4 acid at the end of the target's next turn, on a hit"), "{text}");
     }
 }

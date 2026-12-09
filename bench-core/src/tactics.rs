@@ -9,6 +9,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::spell::DelayTrigger;
 use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand};
 use crate::engine::{self, can_act, Within};
@@ -19,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 6;
+pub const POLICY_VERSION: u32 = 7;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -1212,6 +1213,11 @@ impl<'a> Ctx<'a> {
         } as usize;
         let per_target = |t: &Combatant| {
             let mut v = self.effect_value(actor, block, effect, t, 0, Footing::default()).0;
+            for e in &ability.effects {
+                if let Effect::Cast(c) = e {
+                    v.add(self.delayed_value(actor, block, c, t, 0, Footing::default()));
+                }
+            }
             v.damage = v.damage.min(hit_points(t));
             v
         };
@@ -1303,20 +1309,7 @@ impl<'a> Ctx<'a> {
         let Some(target_block) = self.block(target) else { return (Value::default(), vec![]) };
         let value = match effect {
             Effect::Attack(attack) => {
-                let ac = target_block.armor_class.first().map_or(10, |a| a.value);
-                let within = match footing.moves {
-                    Moves::Stays => Within::Held,
-                    Moves::In => Within::HeldAnd(&target.id),
-                    Moves::Out => Within::Nobody,
-                };
-                let disposition = engine::disposition_with(self.state, actor, target, attack, within);
-                let bonus = engine::mean_attack_bonus(self.state, actor);
-                let base = ((f64::from(21 - (ac - attack.modifier)) + bonus) / 20.0).clamp(0.05, 0.95);
-                let (p_hit, p_crit) = match disposition {
-                    RollDisposition::Advantage => (1.0 - (1.0 - base).powi(2), 1.0 - 0.95f64.powi(2)),
-                    RollDisposition::Disadvantage => (base * base, 0.0025),
-                    RollDisposition::Normal => (base, 0.05),
-                };
+                let (p_hit, p_crit) = self.hit_chance(actor, target, target_block, attack, footing);
                 let mut dmg = 0.0;
                 let mut crit_dice = 0.0;
                 for d in attack.damage.iter().filter(|d| damage_applies(target, &actor.id, d)) {
@@ -1366,10 +1359,13 @@ impl<'a> Ctx<'a> {
             Effect::MoveThenAttack(m) => self.action_value(actor, block, &m.attack_id, target, depth, footing),
             Effect::UseAction(u) => self.action_value(actor, block, &u.action_id, target, depth, footing),
             Effect::Cast(cast) => match engine::bound_cast_effects(block, &self.book, cast) {
-                Some((effects, _)) if depth < 4 => effects.iter().fold(Value::default(), |mut acc, e| {
-                    acc.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
-                    acc
-                }),
+                Some((effects, _)) if depth < 4 => {
+                    let mut v = self.delayed_value(actor, block, cast, target, depth + 1, footing);
+                    for e in &effects {
+                        v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
+                    }
+                    v
+                }
                 _ => Value::default(),
             },
             Effect::Area(area) => self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0,
@@ -1388,6 +1384,68 @@ impl<'a> Ctx<'a> {
             Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) => Value::default(),
         };
         (value, vec![])
+    }
+
+    /// The chances `attack` by `actor` hits `target` and crits it.
+    fn hit_chance(&self, actor: &Combatant, target: &Combatant, target_block: &StatBlock, attack: &crate::effect::Attack, footing: Footing) -> (f64, f64) {
+        let ac = target_block.armor_class.first().map_or(10, |a| a.value);
+        let within = match footing.moves {
+            Moves::Stays => Within::Held,
+            Moves::In => Within::HeldAnd(&target.id),
+            Moves::Out => Within::Nobody,
+        };
+        let disposition = engine::disposition_with(self.state, actor, target, attack, within);
+        let bonus = engine::mean_attack_bonus(self.state, actor);
+        let base = ((f64::from(21 - (ac - attack.modifier)) + bonus) / 20.0).clamp(0.05, 0.95);
+        match disposition {
+            RollDisposition::Advantage => (1.0 - (1.0 - base).powi(2), 1.0 - 0.95f64.powi(2)),
+            RollDisposition::Disadvantage => (base * base, 0.0025),
+            RollDisposition::Normal => (base, 0.05),
+        }
+    }
+
+    /// What a cast's delayed effects add against `target`: each one's value times the chance its
+    /// trigger is met. A delayed area counts everyone it would reach, the caster's own side against it.
+    fn delayed_value(&self, actor: &Combatant, block: &StatBlock, cast: &crate::effect::Cast, target: &Combatant, depth: u8, footing: Footing) -> Value {
+        let mut total = Value::default();
+        if !self.state.settings.delayed_effects || depth > 4 {
+            return total;
+        }
+        let delayed = engine::bound_cast_delayed(block, &self.book, cast);
+        if delayed.is_empty() {
+            return total;
+        }
+        let Some((effects, _)) = engine::bound_cast_effects(block, &self.book, cast) else { return total };
+        for entry in &delayed {
+            let source = effects.get(entry.effect_index).map(|e| match e {
+                Effect::Area(area) => &*area.effect,
+                other => other,
+            });
+            let chance = match (entry.trigger, source) {
+                (Some(DelayTrigger::Always), _) => 1.0,
+                (Some(DelayTrigger::Hit), Some(Effect::Attack(attack))) => {
+                    self.block(target).map_or(0.0, |b| self.hit_chance(actor, target, b, attack, footing).0)
+                }
+                (Some(DelayTrigger::FailedSave), Some(Effect::SavingThrow(save))) => 1.0 - self.save_success(target, save.ability, save.dc),
+                _ => 0.0,
+            };
+            let value = match &entry.effect {
+                Effect::Area(area) => {
+                    let mut sum = self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0;
+                    let near = self.state.combatants.iter().filter(|c| {
+                        c.id != target.id && c.end_state == EndState::Active && (c.engagement.contains(&target.id) || target.engagement.contains(&c.id))
+                    });
+                    for other in near {
+                        let sign = if other.side_id == actor.side_id { -1.0 } else { 1.0 };
+                        sum.add(self.effect_value(actor, block, &area.effect, other, depth + 1, footing).0.scaled(sign));
+                    }
+                    sum
+                }
+                other => self.effect_value(actor, block, other, target, depth + 1, footing).0,
+            };
+            total.add(value.scaled(chance));
+        }
+        total
     }
 
     /// The chance `saver` succeeds on a save of `ability` against `dc`, from every source the engine
@@ -1800,6 +1858,7 @@ impl<'a> Ctx<'a> {
                 for effect in &effects {
                     value.add(self.effect_value(caster, block, effect, target, 0, Footing::default()).0);
                 }
+                value.add(self.delayed_value(caster, block, &cast, target, 0, Footing::default()));
                 let downed = matches!(target.end_state, EndState::Unconscious | EndState::Stable);
                 let healing = match value.heal > 0.0 {
                     true if downed => 2.0 * self.revived_threat(target),
@@ -2241,6 +2300,7 @@ mod tests {
             active_effects: vec![],
             active_modifiers: vec![],
             standing_assumptions: vec![],
+            pending_delayed: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -2253,6 +2313,7 @@ mod tests {
             tamper_hash: String::new(),
             player_dice: Default::default(),
             reactions: Default::default(),
+            rolled: vec![],
         }
     }
 
@@ -2988,8 +3049,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_6() {
-        assert_eq!(POLICY_VERSION, 6);
+    fn the_fingerprint_carries_policy_version_7() {
+        assert_eq!(POLICY_VERSION, 7);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -3050,6 +3111,46 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("data/party/standard");
         let id = crate::party::block_id(archetype, level);
         serde_json::from_str(&std::fs::read_to_string(root.join(format!("{id}.json"))).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn both_cast_valuations_count_delayed_effects_only_with_the_setting_on() {
+        let mut state = caster_with(vec![]);
+        let constants = PolicyConstants::default();
+        let cast = crate::effect::Cast { spell_id: "acid-arrow".into(), slot_level: Some(2), upcast: false };
+        let ids = vec!["ogre".to_string()];
+        let mut values = Vec::new();
+        for on in [false, true] {
+            state.settings.delayed_effects = on;
+            let ctx = Ctx::new(&state, &constants, None);
+            let actor = ctx.combatant(&state.combatants[1].id).unwrap();
+            let caster = ctx.block(actor).unwrap();
+            let ogre = ctx.combatant("ogre").unwrap();
+            let own = ctx.effect_value(actor, caster, &Effect::Cast(cast.clone()), ogre, 0, Footing::default()).0.damage;
+            values.push((own, ctx.cast_value(actor, "acid-arrow", 2, &ids)));
+        }
+        assert!(values[1].0 > values[0].0 && values[1].1 > values[0].1, "{values:?}");
+    }
+
+    #[test]
+    fn an_area_cast_plan_counts_delayed_damage_only_with_the_setting_on() {
+        let caster = party_block("caster", 7);
+        let mut state = encounter(
+            vec![caster.clone(), block("ogre", 80, 12)],
+            vec![fighter(&caster.id, "party", 40), fighter("ogre", "monsters", 80)],
+        );
+        let constants = PolicyConstants::default();
+        let sphere = caster.actions.iter().find(|a| a.id == "vitriolic-sphere").unwrap();
+        let damage: Vec<f64> = [false, true]
+            .into_iter()
+            .map(|on| {
+                state.settings.delayed_effects = on;
+                let ctx = Ctx::new(&state, &constants, None);
+                let actor = ctx.combatant(&caster.id).unwrap();
+                ctx.plan_for(actor, ctx.block(actor).unwrap(), sphere, Section::Action).unwrap().expected_damage
+            })
+            .collect();
+        assert!(damage[1] > damage[0], "{damage:?}");
     }
 
     /// The level 5 caster, the given allies and an ogre with a heavy claw.

@@ -657,6 +657,7 @@ fn run(command: Commands) -> Result<String, CodedError> {
                 flat_save_bonuses: true,
                 repeat_saves: true,
                 end_of_turn_repeat_saves: true,
+                delayed_effects: true,
                 homebrew_spells,
                 pre_casts,
             };

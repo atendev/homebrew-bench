@@ -7,16 +7,15 @@
     "concentration": false,
     "delayed": [
       {
-        "delay": {
-          "rounds": 1
-        },
+        "delay": "until_end_of_next_turn",
         "effect": {
           "damage": {
             "dice": "2d4",
             "magical": true,
             "type": "acid"
           }
-        }
+        },
+        "trigger": "hit"
       }
     ],
     "effects": [
@@ -49,10 +48,17 @@
             "dice": "1d4"
           }
         }
+      },
+      {
+        "delayed_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d4"
+          }
+        }
       }
     ],
-    "source": "SRD 5.2.1",
-    "upcast_clause": "The later damage increases by 1d4 for each spell slot level above 2."
+    "source": "SRD 5.2.1"
   },
   "acid-splash": {
     "casting_time": "action",
@@ -1412,9 +1418,6 @@
     "source": "SRD 5.2.1"
   },
   "ice-knife": {
-    "agent_clauses": [
-      "On a hit or miss, the shard explodes in a 5-foot-radius Sphere around the target."
-    ],
     "casting_time": "action",
     "concentration": false,
     "delayed": [
@@ -1440,13 +1443,14 @@
                   }
                 ],
                 "dc": 0,
-                "half_on_success": true,
-                "no_damage_on_success": false
+                "half_on_success": false,
+                "no_damage_on_success": true
               }
             },
             "origin": "target_creature"
           }
-        }
+        },
+        "trigger": "always"
       }
     ],
     "effects": [
@@ -1472,7 +1476,16 @@
     "level": 1,
     "name": "Ice Knife",
     "source": "SRD 5.2.1",
-    "upcast_clause": "The Cold damage increases by 1d6 for each spell slot level above 1."
+    "scaling": [
+      {
+        "delayed_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d6"
+          }
+        }
+      }
+    ]
   },
   "ice-storm": {
     "agent_clauses": [
@@ -2744,23 +2757,19 @@
     "source": "SRD 5.2.1"
   },
   "vitriolic-sphere": {
-    "agent_clauses": [
-      "On a successful save, a creature takes half the initial damage only."
-    ],
     "casting_time": "action",
     "concentration": false,
     "delayed": [
       {
-        "delay": {
-          "rounds": 1
-        },
+        "delay": "until_end_of_next_turn",
         "effect": {
           "damage": {
             "dice": "5d4",
             "magical": true,
             "type": "acid"
           }
-        }
+        },
+        "trigger": "failed_save"
       }
     ],
     "effects": [

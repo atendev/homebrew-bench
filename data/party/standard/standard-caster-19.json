@@ -238,9 +238,6 @@
       "name": "Haste"
     },
     {
-      "agent_clauses": [
-        "On a successful save, a creature takes half the initial damage only."
-      ],
       "desc": "Level 4 spell. Cast Vitriolic Sphere.",
       "effects": [
         {
@@ -252,7 +249,7 @@
         }
       ],
       "id": "vitriolic-sphere",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Vitriolic Sphere"
     },
     {
