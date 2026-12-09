@@ -3,7 +3,7 @@ id: 061
 title: Build roll modifier refusal in spell entries
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -24,4 +24,12 @@ Build the decision from [Roll modifiers in spell entries do nothing when cast](0
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+A spell entry that holds a `roll_modifier` anywhere fails to load, with the spell id, the path (`effects[1].on_hit[0]`, `delayed[0]`) and advice to use a `timed_modifier` with `advantage` or `disadvantage` (engine 0.1.63).
+
+- `Effect::roll_modifier_path` walks `on_hit`, `on_failure`, area and `on_end`; `holds_roll_modifier` uses it, so a stat block's `timed_modifier` `on_end` is refused too.
+- The check runs in `SpellEffect::parse` and in `check_homebrew_list`, so SRD and homebrew entries, saved state and batch specs all refuse. No settings flag, no policy change.
+- Only `engine_version` moved in the curve, spell panel and spell lift baselines after regenerating them; no cell moved.
+- Records: ADR 0005 roll-modifier bullet, the glossary's Roll modifier entry, `spell-intake.md`, CHANGELOG.
+- Council round 1: claude 8, gemini 10, gpt 9. Decision report: [../assets/061-build-roll-modifier-refusal-in-spell-entries-report.md](../assets/061-build-roll-modifier-refusal-in-spell-entries-report.md).
+
+Timing: wall 42m, active 41m, user 0s, wait 37s, blocked 0s | implement 38m, audit 3m (1 round) | tools 59 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 138k | cost $1.68 sonnet-5-5 + $0.01 haiku-5-5
