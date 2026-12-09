@@ -748,6 +748,87 @@ mod tests {
         }
     }
 
+    fn until_saves(value: &serde_json::Value, found: &mut Vec<serde_json::Value>) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (key, inner) in map {
+                    if key == "until_save" {
+                        found.push(inner.clone());
+                    }
+                    until_saves(inner, found);
+                }
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|i| until_saves(i, found)),
+            _ => {}
+        }
+    }
+
+    #[test]
+    fn an_srd_end_of_turn_save_that_ends_the_spell_is_an_until_save_or_a_named_exception() {
+        let srd: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../data/srd/2024/5e-SRD-Spells.json")).expect("srd spells");
+        let effects = effects_file();
+        let effects = effects.as_object().expect("object");
+        // power-word-stun: its stun hangs on a 150 HP threshold the vocabulary cannot state, and it has no modeled effect.
+        let exceptions = ["power-word-stun"];
+        let mut seen = vec![];
+        for spell in &srd {
+            let id = spell["index"].as_str().unwrap();
+            let Some(entry) = effects.get(id) else { continue };
+            let text = spell["description"].as_str().unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+            let ends_on_success = ["ending the spell on itself on a success", "ending the effect on itself on a success", "ending the condition on itself on a success"]
+                .iter()
+                .any(|phrase| text.contains(phrase));
+            if !(text.contains("at the end of each of its turns") && ends_on_success) {
+                continue;
+            }
+            seen.push(id.to_string());
+            let mut found = vec![];
+            until_saves(entry, &mut found);
+            if exceptions.contains(&id) {
+                assert!(found.is_empty(), "{id} is on the exception list but holds an until_save; drop it from the list");
+            } else {
+                assert!(!found.is_empty(), "{id} has an end-of-turn save in its SRD text but no until_save");
+            }
+        }
+        for id in exceptions {
+            assert!(seen.iter().any(|s| s == id), "{id} no longer matches the scan; drop it from the exception list");
+        }
+        for id in ["hold-person", "hold-monster", "slow", "sunburst"] {
+            assert!(seen.iter().any(|s| s == id), "{id} was not caught by the scan");
+        }
+    }
+
+    #[test]
+    fn the_converted_srd_entries_tie_their_repeat_save_to_concentration_only_when_the_spell_does() {
+        let effects = effects_file();
+        for (id, ability, tied, count) in [("hold-person", "wis", true, 1), ("hold-monster", "wis", true, 1), ("slow", "wis", true, 4), ("sunburst", "con", false, 1)] {
+            let entry = &effects[id];
+            assert_eq!(entry["concentration"], tied, "{id}");
+            let mut found = vec![];
+            until_saves(entry, &mut found);
+            assert_eq!(found.len(), count, "{id}");
+            for save in &found {
+                assert_eq!(save["ability"], ability, "{id}");
+                assert!(save.get("dc").is_none(), "{id} takes its landing save's DC");
+                assert_eq!(save.get("concentration").and_then(|c| c.as_bool()).unwrap_or(false), tied, "{id}");
+            }
+            assert!(!entry.to_string().contains("\"minutes\""), "{id} keeps no minute cap");
+        }
+    }
+
+    #[test]
+    fn no_agent_clause_of_a_converted_srd_entry_or_polymorph_repeats_a_save() {
+        let effects = effects_file();
+        for id in ["hold-person", "hold-monster", "slow", "sunburst", "polymorph"] {
+            for clause in effects[id].get("agent_clauses").and_then(|c| c.as_array()).into_iter().flatten() {
+                let clause = clause.as_str().unwrap().to_lowercase();
+                assert!(!clause.contains("repeat"), "{id}: {clause}");
+            }
+        }
+        assert!(effects["hold-monster"].get("agent_clauses").is_none());
+        assert!(effects["sunburst"].get("agent_clauses").is_none());
+    }
+
     #[test]
     fn a_homebrew_entry_without_a_casting_time_fails_to_parse() {
         let mut entry = homebrew_entry();
