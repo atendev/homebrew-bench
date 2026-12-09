@@ -80,6 +80,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md): `bench start --pre-cast` casts a `long` spell for either side after initiative; monsters use the same flag, the user names allied targets, a self-only entry takes none and an effectless one needs none (ADR 0022, engine 0.1.59)
 - [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md): engine 0.1.60 and policy v7 resolve `delayed` effects on their own clock per triggered target; a `rounds: N` effect whose source left initiative fires at the cast round plus N; baselines regenerated
 - [Counters value buffs](tickets/036-counters-value-buffs.md): a counter values a held buff cast as the caster's own planner does (ADR 0012 horizon, rounds left, concentration chance), uses `plan_for`'s modifier rules and does not subtract resource cost; casts the planner scores zero stay uncountered; only the Lich cells moved (engine 0.1.61, policy v8)
+- [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md): `spell-batch.md` and `live-mode.md` document batch pre-cast (the `Pre-cast:` best-case label, what carries into round 1, when a row is "not measured") and live `--pre-cast` (docs only)
+- [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md): SRD casts log their agent clauses as homebrew casts do, with the `is_homebrew()` gate in `commit_cast` removed and no setting or version gate (engine 0.1.62)
+- [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md): the loader refuses a `roll_modifier` anywhere in a spell entry (every position, SRD and homebrew, no flag, no partial load) and points authors to `timed_modifier`; `holds_roll_modifier` also walks `on_end`, closing the same gap in stat blocks; no new ADR
 
 ## Not yet specified
 
@@ -95,8 +98,7 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md)
-- [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
+- [Build roll modifier refusal in spell entries](tickets/061-build-roll-modifier-refusal-in-spell-entries.md)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 - [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md) (grilling)
@@ -105,7 +107,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md) (grilling)
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md)
 - [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md) (grilling)
-- [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md) (grilling)
 - [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md)
 
 ## Build tickets
@@ -136,9 +137,9 @@ Blocking in brackets.
 - [Build flat save bonuses](tickets/037-build-flat-save-bonuses.md) (closed)
 - [Batch pre-cast for long spells](tickets/039-batch-pre-cast-for-long-spells.md) (closed)
 - [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md) (closed)
-- [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md) (blocked by Batch pre-cast for long spells and Live pre-cast at start)
+- [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md) (closed)
 - [Refuse declared homebrew upcasts](tickets/042-refuse-declared-homebrew-upcasts.md) (closed)
-- [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
+- [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md) (closed)
 - [Intake flags field on spell entries](tickets/044-intake-flags-field-on-spell-entries.md) (closed)
 - [Intake flags in batch reports and log headers](tickets/045-intake-flags-in-batch-reports-and-log-headers.md) (closed)
 - [Skill: intake flags field](tickets/046-skill-intake-flags-field.md) (closed)
@@ -149,8 +150,9 @@ Blocking in brackets.
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md) (blocked by Build repeat saves)
 - [Build repeat save timing](tickets/057-build-repeat-save-timing.md) (closed)
 - [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md)
+- [Build roll modifier refusal in spell entries](tickets/061-build-roll-modifier-refusal-in-spell-entries.md)
 
 ### Grilling tickets
 
-- Closed: [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md)
-- Open: [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md) (blocked by Build repeat saves, Repeat save timing and Durations that end on concentration loss or a repeat save)
+- Closed: [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md)
+- Open: [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md) (blocked by Build repeat saves, Repeat save timing and Durations that end on concentration loss or a repeat save)
