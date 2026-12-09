@@ -7957,6 +7957,25 @@ mod tests {
     }
 
     #[test]
+    fn a_melee_reaction_attack_on_a_caster_it_is_not_engaged_with_still_resolves() {
+        let mut state = counter_encounter(40, true);
+        let warlock = &mut state.stat_blocks[1].stat_block;
+        let smite: Effect = serde_json::from_value(serde_json::json!({"attack": {"modifier": 30, "reach": 5, "target_count": 1,
+            "damage": [{"dice": "1d6", "type": "bludgeoning"}]}}))
+        .unwrap();
+        let mut entry = ability("smite", vec![smite], None);
+        entry.name = "Smite".into();
+        entry.trigger = Some(ReactionTrigger::enemy_spell_cast());
+        warlock.reactions.push(entry);
+        assert!(state.combatants[1].engagement.is_empty());
+        assert!(reaction_refusal(&state, "warlock", &state.stat_blocks[1].stat_block.reactions[1], &["mage".to_string()]).is_ok());
+        let mut state = answering(&state, vec![ReactionAnswer::Take("smite".into())]);
+        let events = act(&mut state, "mage", "fireball", &["other"]).unwrap();
+        assert!(kinds(&events).contains(&"attack"), "{:?}", kinds(&events));
+        assert!(state.combatants[1].action_economy.reaction_used);
+    }
+
+    #[test]
     fn a_declined_window_lets_the_cast_resolve() {
         let mut state = answering(&counter_encounter(40, true), vec![ReactionAnswer::Pass]);
         let events = act(&mut state, "mage", "fireball", &["other"]).unwrap();
