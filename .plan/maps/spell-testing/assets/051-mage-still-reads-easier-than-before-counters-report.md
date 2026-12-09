@@ -4,7 +4,7 @@
 
 Counter pricing changes. Under policy v9, a counter that spends a scarce use from a per-day pool shared with Shield also pays a use cost equal to the reaction reserve. The rule and its reasons are in the [ticket's Resolution](../tickets/051-mage-still-reads-easier-than-before-counters.md). The evidence is in [051-counter-ab-evidence.md](051-counter-ab-evidence.md). No engine code changed. A temporary cost hook was used for the sweep and reverted.
 
-Gates: auto mode, so no user interview. The step 5 commit question was skipped on the master's instructions. Council: COUNCIL_LINE
+Gates: auto mode, so no user interview. The step 5 commit question was skipped on the master's instructions. Council (full, three seats): APPROVE in round 4, claude 8, gemini 9, gpt 9. Round 1 DISAPPROVE (claude 6, gpt 8, gemini cancelled): yardstick units read as a miss (rebutted, then restated in wins), gated rule unmeasured (fallback added), loose SE figures (fixed). Round 2 all APPROVE 8, but later fixes made those stale: fallback magnitude pinned to the reserve, a miss over 20 wins routed to the fallback, the reason-line example made arithmetically true, the Archmage range and unit tests stated, and rounds left stated as the unrounded ADR 0012 estimate. Round 3 claude DISAPPROVE 7: the fallback claimed a full pass though the Archmage is unmeasured (scoped to the Mage, and a stop-and-regrill rule added). Round 4 confirmed.
 
 ## Evidence gathered by the main thread
 
@@ -36,7 +36,8 @@ Gates: auto mode, so no user interview. The step 5 commit question was skipped o
 
 ## Declined minor problems
 
-DECLINED_LINES
+- Single seed, and level 2 is not monotone (claude, round 1). Declined: level 2 moves by about 3 wins of 1000, the level 3 and 4 harm is about 5 standard errors, and the yardstick already reruns near misses on a second seed.
+- The decision rests on Mage evidence alone; the Archmage is unmeasured (claude, round 4). Declined: the yardstick already makes the build run the Archmage A/B, and the fallback's stop rule covers a miss.
 
 ## Surfaced tickets
 
