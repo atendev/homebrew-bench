@@ -8342,6 +8342,129 @@ mod tests {
         }
     }
 
+    /// Casts an SRD spell at "other" until its save fails (or, with `landed` false, passes) under repeat saves at end of turn.
+    fn srd_cast_landing(spell: &str, level: u8, landed: impl Fn(&EncounterState) -> bool) -> EncounterState {
+        for seed in 0..200u64 {
+            let mut state = test_encounter(
+                vec![slotted_caster(spell, Some(level)), test_stat_block("other", "Other", 400, 12)],
+                vec![test_combatant("mage", "mage", 30, "enemy"), test_combatant("other", "other", 400, "ally")],
+            );
+            state.settings.repeat_saves = true;
+            state.settings.end_of_turn_repeat_saves = true;
+            state.rng = Stream::from_seed(seed).state();
+            act(&mut state, "mage", spell, &["other"]).unwrap();
+            if landed(&state) {
+                return state;
+            }
+        }
+        panic!("{spell} never landed in 200 seeds");
+    }
+
+    fn other_repeats(state: &mut EncounterState) -> Vec<EngineEvent> {
+        let mut events = vec![];
+        let ended = process_repeat_saves(state, "other", &mut events).unwrap();
+        fire_ended(state, ended, &mut events).unwrap();
+        events
+    }
+
+    fn other_holds(state: &EncounterState, condition: Condition) -> bool {
+        state.combatants[1].conditions.iter().any(|c| c.condition == condition)
+    }
+
+    /// Makes every stored repeat-save DC 1, so the next end-of-turn save passes.
+    fn make_saves_pass(state: &mut EncounterState) {
+        for c in &mut state.combatants[1].conditions {
+            if let Duration::UntilSave { dc, .. } = &mut c.duration {
+                *dc = Some(1);
+            }
+        }
+        for m in &mut state.active_modifiers {
+            if let Duration::UntilSave { dc, .. } = &mut m.remaining {
+                *dc = Some(1);
+            }
+        }
+    }
+
+    #[test]
+    fn hold_person_and_hold_monster_bind_the_casters_dc_and_end_on_a_save_or_when_concentration_ends() {
+        for (spell, level) in [("hold-person", 2), ("hold-monster", 5)] {
+            let landed = |s: &EncounterState| other_holds(s, Condition::Paralyzed);
+            let state = srd_cast_landing(spell, level, landed);
+            assert_eq!(state.combatants[0].concentration.as_deref(), Some(spell));
+            let paralyzed = state.combatants[1].conditions.iter().find(|c| c.condition == Condition::Paralyzed).unwrap();
+            assert!(matches!(paralyzed.duration, Duration::UntilSave { ability: Ability::Wis, dc: Some(15), concentration: true }), "{spell}: {paralyzed:?}");
+
+            let mut failing = state.clone();
+            for c in &mut failing.combatants[1].conditions {
+                if let Duration::UntilSave { dc, .. } = &mut c.duration {
+                    *dc = Some(40);
+                }
+            }
+            other_repeats(&mut failing);
+            assert!(other_holds(&failing, Condition::Paralyzed), "{spell} holds on a failed save");
+
+            let mut saving = state.clone();
+            make_saves_pass(&mut saving);
+            other_repeats(&mut saving);
+            assert!(!other_holds(&saving, Condition::Paralyzed), "{spell} ends on a successful save");
+
+            let mut broken = state.clone();
+            drop_concentration(&mut broken, "mage");
+            assert!(!other_holds(&broken, Condition::Paralyzed), "{spell} ends with concentration");
+        }
+    }
+
+    #[test]
+    fn a_slow_target_clears_all_four_modifiers_on_one_successful_save() {
+        let state = srd_cast_landing("slow", 3, |s| s.active_modifiers.len() == 4);
+        assert!(state.active_modifiers.iter().all(|m| m.bearer.as_deref() == Some("other") && m.source_ability.as_deref() == Some("slow")));
+        assert!(state.active_modifiers.iter().all(|m| matches!(m.remaining, Duration::UntilSave { ability: Ability::Wis, dc: Some(15), concentration: true })), "{:?}", state.active_modifiers);
+
+        let mut failing = state.clone();
+        for m in &mut failing.active_modifiers {
+            if let Duration::UntilSave { dc, .. } = &mut m.remaining {
+                *dc = Some(40);
+            }
+        }
+        let events = other_repeats(&mut failing);
+        assert_eq!((kinds(&events), failing.active_modifiers.len()), (vec!["repeat_save"], 4));
+
+        let mut saving = state.clone();
+        make_saves_pass(&mut saving);
+        let events = other_repeats(&mut saving);
+        assert_eq!(events.iter().filter(|e| e.kind == "repeat_save").count(), 1, "{:?}", kinds(&events));
+        assert!(saving.active_modifiers.is_empty());
+
+        let mut broken = state.clone();
+        drop_concentration(&mut broken, "mage");
+        assert!(broken.active_modifiers.is_empty());
+    }
+
+    #[test]
+    fn sunburst_blindness_ends_on_a_successful_constitution_save_and_is_not_tied_to_concentration() {
+        let state = srd_cast_landing("sunburst", 8, |s| other_holds(s, Condition::Blinded));
+        assert_eq!(state.combatants[0].concentration, None);
+        let blinded = state.combatants[1].conditions.iter().find(|c| c.condition == Condition::Blinded).unwrap();
+        assert!(matches!(blinded.duration, Duration::UntilSave { ability: Ability::Con, dc: Some(15), concentration: false }), "{blinded:?}");
+
+        let mut failing = state.clone();
+        for c in &mut failing.combatants[1].conditions {
+            if let Duration::UntilSave { dc, .. } = &mut c.duration {
+                *dc = Some(40);
+            }
+        }
+        other_repeats(&mut failing);
+        assert!(other_holds(&failing, Condition::Blinded));
+        failing.round += 20;
+        other_repeats(&mut failing);
+        assert!(other_holds(&failing, Condition::Blinded), "no round cap");
+
+        let mut saving = state.clone();
+        make_saves_pass(&mut saving);
+        other_repeats(&mut saving);
+        assert!(!other_holds(&saving, Condition::Blinded));
+    }
+
     #[test]
     fn a_different_source_ability_source_save_ability_or_dc_rolls_apart() {
         let base = || held(Condition::Restrained, Ability::Wis, Some(40), Some("web"));
