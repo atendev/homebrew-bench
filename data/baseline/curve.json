@@ -10,7 +10,7 @@
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 8,
     "policy": "2199bf694b75f9c93edb854e8dc7477b",
-    "engine_version": "0.1.65"
+    "engine_version": "0.1.66"
   },
   "excluded": [],
   "fixtures": [
@@ -51,8 +51,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 24,
-          "deaths": 76,
+          "wins": 18,
+          "deaths": 82,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 21.94
@@ -60,8 +60,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 99,
-          "deaths": 1,
+          "wins": 98,
+          "deaths": 2,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 19.23
@@ -249,8 +249,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 3,
-          "deaths": 97,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 47.7
@@ -267,8 +267,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 12,
-          "deaths": 88,
+          "wins": 11,
+          "deaths": 89,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 47.5
@@ -426,8 +426,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 45.68
@@ -435,8 +435,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 13,
-          "deaths": 87,
+          "wins": 2,
+          "deaths": 98,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 46.81
@@ -444,8 +444,8 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 15,
-          "deaths": 85,
+          "wins": 8,
+          "deaths": 92,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 46.63
@@ -453,8 +453,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 24,
-          "deaths": 76,
+          "wins": 22,
+          "deaths": 78,
           "stalemates": 0,
           "rounds_median": 9.0,
           "dpr_median": 47.28
@@ -462,8 +462,8 @@
         {
           "level": 8,
           "fights": 100,
-          "wins": 52,
-          "deaths": 48,
+          "wins": 51,
+          "deaths": 49,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 43.85
@@ -624,8 +624,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 6,
-          "deaths": 94,
+          "wins": 5,
+          "deaths": 95,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 56.08
@@ -1002,8 +1002,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 59.63
@@ -1020,8 +1020,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 12,
-          "deaths": 88,
+          "wins": 11,
+          "deaths": 89,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 59.5
@@ -2706,8 +2706,8 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 73.9
@@ -2716,16 +2716,16 @@
           "level": 7,
           "fights": 100,
           "wins": 0,
-          "deaths": 99,
-          "stalemates": 1,
+          "deaths": 100,
+          "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 73.38
         },
         {
           "level": 8,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 73.62
@@ -5703,35 +5703,35 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 48,
-          "deaths": 53,
+          "wins": 44,
+          "deaths": 57,
           "stalemates": 0,
-          "rounds_median": 6.0,
-          "dpr_median": 41.85
+          "rounds_median": 7.0,
+          "dpr_median": 42.78
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 56,
-          "deaths": 47,
+          "wins": 50,
+          "deaths": 53,
           "stalemates": 0,
-          "rounds_median": 6.0,
-          "dpr_median": 43.55
+          "rounds_median": 7.0,
+          "dpr_median": 44.8
         },
         {
           "level": 7,
           "fights": 100,
-          "wins": 62,
-          "deaths": 38,
+          "wins": 58,
+          "deaths": 42,
           "stalemates": 0,
-          "rounds_median": 6.0,
-          "dpr_median": 40.61
+          "rounds_median": 7.0,
+          "dpr_median": 43.75
         },
         {
           "level": 8,
           "fights": 100,
-          "wins": 88,
-          "deaths": 14,
+          "wins": 85,
+          "deaths": 17,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 41.0
@@ -7190,7 +7190,7 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 1,
+          "wins": 0,
           "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
@@ -7217,8 +7217,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 12,
-          "deaths": 88,
+          "wins": 3,
+          "deaths": 97,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 67.69
@@ -7226,8 +7226,8 @@
         {
           "level": 8,
           "fights": 100,
-          "wins": 12,
-          "deaths": 90,
+          "wins": 9,
+          "deaths": 93,
           "stalemates": 0,
           "rounds_median": 9.0,
           "dpr_median": 66.2
@@ -7235,8 +7235,8 @@
         {
           "level": 9,
           "fights": 100,
-          "wins": 35,
-          "deaths": 67,
+          "wins": 34,
+          "deaths": 68,
           "stalemates": 0,
           "rounds_median": 9.0,
           "dpr_median": 63.99
@@ -8494,7 +8494,7 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 3,
+          "wins": 2,
           "deaths": 100,
           "stalemates": 0,
           "rounds_median": 6.0,
@@ -8503,8 +8503,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 5,
-          "deaths": 96,
+          "wins": 3,
+          "deaths": 98,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 39.54
@@ -10189,11 +10189,11 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 13,
-          "deaths": 87,
+          "wins": 3,
+          "deaths": 97,
           "stalemates": 0,
-          "rounds_median": 6.0,
-          "dpr_median": 32.85
+          "rounds_median": 6.5,
+          "dpr_median": 32.87
         },
         {
           "level": 5,
@@ -10207,11 +10207,11 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 73,
-          "deaths": 31,
+          "wins": 70,
+          "deaths": 34,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 33.57
+          "dpr_median": 33.83
         },
         {
           "level": 7,
@@ -11309,7 +11309,7 @@
           "deaths": 53,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 15.75
+          "dpr_median": 16.06
         },
         {
           "level": 4,
@@ -12065,11 +12065,11 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 40,
-          "deaths": 60,
+          "wins": 35,
+          "deaths": 65,
           "stalemates": 0,
-          "rounds_median": 9.5,
-          "dpr_median": 16.91
+          "rounds_median": 10.0,
+          "dpr_median": 17.09
         },
         {
           "level": 5,
@@ -12246,8 +12246,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 12,
-          "deaths": 93,
+          "wins": 10,
+          "deaths": 94,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 33.88
@@ -12255,8 +12255,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 33,
-          "deaths": 71,
+          "wins": 32,
+          "deaths": 72,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 32.83
@@ -13006,8 +13006,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 2,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 42.58
@@ -13015,8 +13015,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 8,
-          "deaths": 94,
+          "wins": 3,
+          "deaths": 98,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 42.79
@@ -13024,11 +13024,11 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 34,
-          "deaths": 67,
+          "wins": 32,
+          "deaths": 69,
           "stalemates": 0,
           "rounds_median": 8.0,
-          "dpr_median": 41.0
+          "dpr_median": 41.07
         },
         {
           "level": 6,
@@ -15479,8 +15479,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 87,
-          "deaths": 15,
+          "wins": 86,
+          "deaths": 16,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 29.13
@@ -15821,8 +15821,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 34.55
@@ -15830,8 +15830,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 4,
-          "deaths": 96,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 5.5,
           "dpr_median": 34.17
@@ -15839,29 +15839,29 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 20,
-          "deaths": 80,
+          "wins": 11,
+          "deaths": 89,
           "stalemates": 0,
-          "rounds_median": 8.0,
+          "rounds_median": 9.0,
           "dpr_median": 37.42
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 29,
-          "deaths": 71,
+          "wins": 25,
+          "deaths": 75,
           "stalemates": 0,
-          "rounds_median": 9.0,
-          "dpr_median": 37.2
+          "rounds_median": 9.5,
+          "dpr_median": 37.28
         },
         {
           "level": 7,
           "fights": 100,
-          "wins": 57,
-          "deaths": 43,
+          "wins": 56,
+          "deaths": 44,
           "stalemates": 0,
           "rounds_median": 8.0,
-          "dpr_median": 35.25
+          "dpr_median": 35.52
         },
         {
           "level": 8,
@@ -16428,8 +16428,8 @@
         {
           "level": 8,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 107.08
@@ -16437,8 +16437,8 @@
         {
           "level": 9,
           "fights": 100,
-          "wins": 2,
-          "deaths": 98,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 101.75
@@ -16446,8 +16446,8 @@
         {
           "level": 10,
           "fights": 100,
-          "wins": 3,
-          "deaths": 97,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 107.74
@@ -16464,8 +16464,8 @@
         {
           "level": 12,
           "fights": 100,
-          "wins": 10,
-          "deaths": 90,
+          "wins": 9,
+          "deaths": 91,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 101.13
@@ -16755,17 +16755,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 13,
-          "deaths": 88,
+          "wins": 5,
+          "deaths": 95,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 20.46
+          "dpr_median": 20.92
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 29,
-          "deaths": 71,
+          "wins": 28,
+          "deaths": 72,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 21.31
@@ -17874,8 +17874,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 45.0
@@ -17883,8 +17883,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 2,
-          "deaths": 98,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 50.1
@@ -17892,17 +17892,17 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 19,
-          "deaths": 80,
-          "stalemates": 1,
+          "wins": 10,
+          "deaths": 90,
+          "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 50.13
+          "dpr_median": 50.29
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 27,
-          "deaths": 74,
+          "wins": 14,
+          "deaths": 87,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 52.95
@@ -17910,8 +17910,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 33,
-          "deaths": 68,
+          "wins": 31,
+          "deaths": 70,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 51.53
@@ -18441,8 +18441,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 8,
-          "deaths": 92,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 46.8
@@ -18450,26 +18450,26 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 9,
-          "deaths": 90,
-          "stalemates": 1,
+          "wins": 2,
+          "deaths": 98,
+          "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 45.58
         },
         {
           "level": 5,
           "fights": 100,
-          "wins": 33,
-          "deaths": 66,
-          "stalemates": 1,
+          "wins": 20,
+          "deaths": 80,
+          "stalemates": 0,
           "rounds_median": 8.0,
-          "dpr_median": 48.59
+          "dpr_median": 48.76
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 32,
-          "deaths": 69,
+          "wins": 27,
+          "deaths": 74,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 52.21
@@ -19198,17 +19198,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 5,
-          "deaths": 96,
-          "stalemates": 1,
+          "wins": 1,
+          "deaths": 99,
+          "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 38.5
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 11,
-          "deaths": 90,
+          "wins": 6,
+          "deaths": 94,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 40.55
@@ -19216,20 +19216,20 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 42,
-          "deaths": 60,
+          "wins": 39,
+          "deaths": 64,
           "stalemates": 0,
-          "rounds_median": 7.0,
-          "dpr_median": 42.83
+          "rounds_median": 8.0,
+          "dpr_median": 43.31
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 63,
-          "deaths": 44,
+          "wins": 62,
+          "deaths": 45,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 39.09
+          "dpr_median": 39.54
         },
         {
           "level": 7,
@@ -19945,17 +19945,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 17,
-          "deaths": 86,
+          "wins": 8,
+          "deaths": 94,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 34.89
+          "dpr_median": 35.31
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 30,
-          "deaths": 73,
+          "wins": 25,
+          "deaths": 78,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 34.74
@@ -21076,8 +21076,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 26,
-          "deaths": 74,
+          "wins": 19,
+          "deaths": 81,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 27.74
@@ -21085,11 +21085,11 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 38,
-          "deaths": 63,
+          "wins": 33,
+          "deaths": 69,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 28.75
+          "dpr_median": 29.22
         },
         {
           "level": 5,
@@ -22394,11 +22394,11 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 69,
-          "deaths": 34,
+          "wins": 66,
+          "deaths": 37,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 18.68
+          "dpr_median": 18.88
         },
         {
           "level": 4,
@@ -24830,17 +24830,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 58,
-          "deaths": 52,
+          "wins": 54,
+          "deaths": 56,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 22.37
+          "dpr_median": 22.4
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 87,
-          "deaths": 15,
+          "wins": 86,
+          "deaths": 16,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 19.4
@@ -26517,8 +26517,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 4,
-          "deaths": 96,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 29.54
@@ -26526,26 +26526,26 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 10,
-          "deaths": 90,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 30.82
+          "dpr_median": 30.85
         },
         {
           "level": 5,
           "fights": 100,
-          "wins": 50,
-          "deaths": 50,
+          "wins": 47,
+          "deaths": 53,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 28.8
+          "dpr_median": 29.0
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 79,
-          "deaths": 21,
+          "wins": 78,
+          "deaths": 22,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 29.37
@@ -30646,8 +30646,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 6,
-          "deaths": 94,
+          "wins": 2,
+          "deaths": 98,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 25.33
@@ -30655,11 +30655,11 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 30,
-          "deaths": 70,
+          "wins": 18,
+          "deaths": 82,
           "stalemates": 0,
-          "rounds_median": 7.0,
-          "dpr_median": 23.24
+          "rounds_median": 8.0,
+          "dpr_median": 23.56
         },
         {
           "level": 5,
@@ -31221,7 +31221,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 12.88
+          "dpr_median": 13.1
         },
         {
           "level": 5,
@@ -31968,8 +31968,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 3,
-          "deaths": 97,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 43.2
@@ -31977,29 +31977,29 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 22,
-          "deaths": 77,
-          "stalemates": 1,
+          "wins": 9,
+          "deaths": 91,
+          "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 48.83
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 20,
-          "deaths": 80,
-          "stalemates": 1,
+          "wins": 17,
+          "deaths": 84,
+          "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 49.0
         },
         {
           "level": 7,
           "fights": 100,
-          "wins": 33,
-          "deaths": 67,
+          "wins": 30,
+          "deaths": 70,
           "stalemates": 0,
           "rounds_median": 9.0,
-          "dpr_median": 47.24
+          "dpr_median": 47.52
         },
         {
           "level": 8,
@@ -32334,20 +32334,20 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 36,
-          "deaths": 63,
-          "stalemates": 1,
+          "wins": 12,
+          "deaths": 88,
+          "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 26.71
+          "dpr_median": 27.0
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 56,
-          "deaths": 44,
+          "wins": 37,
+          "deaths": 63,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 17.14
+          "dpr_median": 21.74
         },
         {
           "level": 5,
@@ -32356,7 +32356,7 @@
           "deaths": 33,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 23.38
+          "dpr_median": 23.61
         },
         {
           "level": 6,
@@ -32709,17 +32709,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 5,
-          "deaths": 94,
-          "stalemates": 1,
+          "wins": 0,
+          "deaths": 100,
+          "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 37.78
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 6,
-          "deaths": 94,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 44.75
@@ -32727,26 +32727,26 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 18,
-          "deaths": 79,
-          "stalemates": 3,
+          "wins": 6,
+          "deaths": 94,
+          "stalemates": 0,
           "rounds_median": 8.0,
-          "dpr_median": 47.94
+          "dpr_median": 48.36
         },
         {
           "level": 6,
           "fights": 100,
-          "wins": 21,
-          "deaths": 79,
-          "stalemates": 1,
+          "wins": 11,
+          "deaths": 90,
+          "stalemates": 0,
           "rounds_median": 9.0,
           "dpr_median": 48.36
         },
         {
           "level": 7,
           "fights": 100,
-          "wins": 21,
-          "deaths": 79,
+          "wins": 17,
+          "deaths": 83,
           "stalemates": 0,
           "rounds_median": 9.0,
           "dpr_median": 50.19
@@ -32754,11 +32754,11 @@
         {
           "level": 8,
           "fights": 100,
-          "wins": 47,
-          "deaths": 54,
+          "wins": 44,
+          "deaths": 57,
           "stalemates": 0,
           "rounds_median": 9.0,
-          "dpr_median": 44.11
+          "dpr_median": 44.61
         },
         {
           "level": 9,
@@ -35716,7 +35716,7 @@
           "deaths": 11,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 17.88
+          "dpr_median": 18.0
         },
         {
           "level": 5,
@@ -36267,8 +36267,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 14,
-          "deaths": 89,
+          "wins": 10,
+          "deaths": 93,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 36.25
@@ -36276,8 +36276,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 21,
-          "deaths": 80,
+          "wins": 19,
+          "deaths": 82,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 39.0
@@ -36651,8 +36651,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 71.25
@@ -36678,8 +36678,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 4,
-          "deaths": 96,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 80.08
@@ -36687,8 +36687,8 @@
         {
           "level": 8,
           "fights": 100,
-          "wins": 13,
-          "deaths": 87,
+          "wins": 10,
+          "deaths": 90,
           "stalemates": 0,
           "rounds_median": 6.5,
           "dpr_median": 80.29
@@ -37017,8 +37017,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 48,
-          "deaths": 59,
+          "wins": 46,
+          "deaths": 61,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 19.76
@@ -38726,8 +38726,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 2,
-          "deaths": 98,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 63.75
@@ -38735,8 +38735,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 2,
-          "deaths": 98,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 63.0
@@ -38753,8 +38753,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 13,
-          "deaths": 87,
+          "wins": 12,
+          "deaths": 88,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 66.14
@@ -38771,8 +38771,8 @@
         {
           "level": 9,
           "fights": 100,
-          "wins": 64,
-          "deaths": 36,
+          "wins": 62,
+          "deaths": 38,
           "stalemates": 0,
           "rounds_median": 6.5,
           "dpr_median": 61.17
@@ -40022,8 +40022,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 19,
-          "deaths": 81,
+          "wins": 15,
+          "deaths": 85,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 21.0
@@ -40031,8 +40031,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 37,
-          "deaths": 65,
+          "wins": 36,
+          "deaths": 66,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 20.69
@@ -40213,20 +40213,20 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 72,
-          "deaths": 29,
+          "wins": 67,
+          "deaths": 34,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 14.55
+          "dpr_median": 15.55
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 99,
-          "deaths": 1,
+          "wins": 98,
+          "deaths": 2,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 12.88
+          "dpr_median": 12.75
         },
         {
           "level": 5,
@@ -41919,8 +41919,8 @@
           "level": 5,
           "fights": 100,
           "wins": 0,
-          "deaths": 99,
-          "stalemates": 1,
+          "deaths": 100,
+          "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 84.13
         },
@@ -41999,8 +41999,8 @@
         {
           "level": 14,
           "fights": 100,
-          "wins": 22,
-          "deaths": 78,
+          "wins": 21,
+          "deaths": 79,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 90.75
@@ -43580,7 +43580,7 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 4,
+          "wins": 1,
           "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
@@ -43589,8 +43589,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 10,
-          "deaths": 99,
+          "wins": 1,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 57.7
@@ -43607,8 +43607,8 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 10,
-          "deaths": 91,
+          "wins": 7,
+          "deaths": 94,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 58.84
@@ -43616,8 +43616,8 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 11,
-          "deaths": 91,
+          "wins": 10,
+          "deaths": 93,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 60.51
@@ -43959,8 +43959,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 4,
-          "deaths": 97,
+          "wins": 1,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 57.08
@@ -43968,17 +43968,17 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 4,
-          "deaths": 96,
-          "stalemates": 1,
+          "wins": 1,
+          "deaths": 99,
+          "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 57.4
         },
         {
           "level": 5,
           "fights": 100,
-          "wins": 24,
-          "deaths": 77,
+          "wins": 19,
+          "deaths": 82,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 57.64
@@ -43986,29 +43986,29 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 36,
-          "deaths": 64,
+          "wins": 25,
+          "deaths": 75,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 55.07
+          "dpr_median": 56.42
         },
         {
           "level": 7,
           "fights": 100,
-          "wins": 36,
-          "deaths": 65,
+          "wins": 30,
+          "deaths": 70,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 58.47
+          "dpr_median": 58.63
         },
         {
           "level": 8,
           "fights": 100,
-          "wins": 60,
-          "deaths": 40,
+          "wins": 59,
+          "deaths": 41,
           "stalemates": 0,
-          "rounds_median": 6.5,
-          "dpr_median": 55.01
+          "rounds_median": 7.0,
+          "dpr_median": 54.69
         },
         {
           "level": 9,
@@ -44892,8 +44892,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 14,
-          "deaths": 86,
+          "wins": 7,
+          "deaths": 93,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 21.43
@@ -44901,11 +44901,11 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 24,
-          "deaths": 78,
+          "wins": 16,
+          "deaths": 85,
           "stalemates": 0,
-          "rounds_median": 8.0,
-          "dpr_median": 21.24
+          "rounds_median": 9.0,
+          "dpr_median": 21.31
         },
         {
           "level": 5,
@@ -45456,17 +45456,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 11,
-          "deaths": 90,
-          "stalemates": 2,
+          "wins": 0,
+          "deaths": 100,
+          "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 42.13
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 11,
-          "deaths": 90,
+          "wins": 2,
+          "deaths": 98,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 42.17
@@ -45474,8 +45474,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 31,
-          "deaths": 70,
+          "wins": 22,
+          "deaths": 79,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 41.37
@@ -45483,11 +45483,11 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 43,
-          "deaths": 58,
+          "wins": 40,
+          "deaths": 61,
           "stalemates": 0,
           "rounds_median": 9.0,
-          "dpr_median": 42.5
+          "dpr_median": 42.68
         },
         {
           "level": 7,
@@ -45645,8 +45645,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 30,
-          "deaths": 71,
+          "wins": 29,
+          "deaths": 72,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 17.74
@@ -45657,7 +45657,7 @@
           "wins": 54,
           "deaths": 46,
           "stalemates": 0,
-          "rounds_median": 7.0,
+          "rounds_median": 7.5,
           "dpr_median": 16.67
         },
         {
@@ -47710,11 +47710,11 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 46,
-          "deaths": 54,
+          "wins": 41,
+          "deaths": 59,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 16.75
+          "dpr_median": 17.0
         },
         {
           "level": 4,
@@ -47723,7 +47723,7 @@
           "deaths": 25,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 13.67
+          "dpr_median": 13.33
         },
         {
           "level": 5,
@@ -48761,8 +48761,8 @@
         {
           "level": 16,
           "fights": 100,
-          "wins": 15,
-          "deaths": 85,
+          "wins": 14,
+          "deaths": 86,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 116.83
@@ -49022,26 +49022,26 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 8,
-          "deaths": 91,
-          "stalemates": 1,
+          "wins": 1,
+          "deaths": 99,
+          "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 39.13
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 7,
-          "deaths": 93,
+          "wins": 3,
+          "deaths": 97,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 38.03
+          "dpr_median": 38.16
         },
         {
           "level": 5,
           "fights": 100,
-          "wins": 38,
-          "deaths": 63,
+          "wins": 37,
+          "deaths": 64,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 41.5
@@ -49769,8 +49769,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 5,
-          "deaths": 95,
+          "wins": 3,
+          "deaths": 97,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 34.92
@@ -49778,8 +49778,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 9,
-          "deaths": 91,
+          "wins": 7,
+          "deaths": 93,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 33.5
@@ -50714,8 +50714,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 14,
-          "deaths": 89,
+          "wins": 3,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 27.0
@@ -51107,8 +51107,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 6,
-          "deaths": 94,
+          "wins": 3,
+          "deaths": 97,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 57.54
@@ -51116,8 +51116,8 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 13,
-          "deaths": 89,
+          "wins": 12,
+          "deaths": 90,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 60.56
@@ -51275,11 +51275,11 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 70,
-          "deaths": 30,
+          "wins": 69,
+          "deaths": 31,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 15.58
+          "dpr_median": 15.78
         },
         {
           "level": 4,
@@ -53540,20 +53540,20 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 33,
-          "deaths": 67,
+          "wins": 16,
+          "deaths": 84,
           "stalemates": 0,
-          "rounds_median": 8.0,
-          "dpr_median": 22.47
+          "rounds_median": 9.0,
+          "dpr_median": 22.83
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 35,
-          "deaths": 65,
+          "wins": 26,
+          "deaths": 74,
           "stalemates": 0,
           "rounds_median": 9.0,
-          "dpr_median": 21.99
+          "dpr_median": 22.09
         },
         {
           "level": 5,
@@ -53729,20 +53729,20 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 41,
-          "deaths": 59,
+          "wins": 35,
+          "deaths": 65,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 21.08
+          "dpr_median": 21.25
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 72,
-          "deaths": 31,
+          "wins": 71,
+          "deaths": 32,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 19.3
+          "dpr_median": 19.71
         },
         {
           "level": 5,
@@ -53919,7 +53919,7 @@
           "deaths": 23,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 13.17
+          "dpr_median": 13.08
         },
         {
           "level": 4,
@@ -54291,20 +54291,20 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 9,
+          "wins": 8,
           "deaths": 94,
           "stalemates": 0,
-          "rounds_median": 5.0,
+          "rounds_median": 5.5,
           "dpr_median": 37.25
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 36,
-          "deaths": 65,
+          "wins": 28,
+          "deaths": 73,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 33.27
+          "dpr_median": 33.75
         },
         {
           "level": 5,
@@ -55423,8 +55423,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 5,
-          "deaths": 95,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 29.37
@@ -55432,8 +55432,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 7,
-          "deaths": 93,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 30.15
@@ -55441,8 +55441,8 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 74,
-          "deaths": 26,
+          "wins": 71,
+          "deaths": 29,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 29.08
@@ -55454,7 +55454,7 @@
           "deaths": 10,
           "stalemates": 0,
           "rounds_median": 7.5,
-          "dpr_median": 30.0
+          "dpr_median": 29.79
         },
         {
           "level": 7,
@@ -55984,17 +55984,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 21,
-          "deaths": 80,
+          "wins": 17,
+          "deaths": 83,
           "stalemates": 0,
-          "rounds_median": 7.0,
-          "dpr_median": 20.17
+          "rounds_median": 8.0,
+          "dpr_median": 20.25
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 40,
-          "deaths": 62,
+          "wins": 35,
+          "deaths": 67,
           "stalemates": 0,
           "rounds_median": 8.0,
           "dpr_median": 19.51
@@ -57485,20 +57485,20 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 64,
-          "deaths": 36,
+          "wins": 56,
+          "deaths": 45,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 10.25
+          "dpr_median": 12.23
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 84,
-          "deaths": 16,
+          "wins": 82,
+          "deaths": 18,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 13.75
+          "dpr_median": 14.08
         },
         {
           "level": 5,
@@ -57860,11 +57860,11 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 56,
-          "deaths": 45,
+          "wins": 55,
+          "deaths": 46,
           "stalemates": 0,
           "rounds_median": 8.0,
-          "dpr_median": 15.39
+          "dpr_median": 15.15
         },
         {
           "level": 4,
@@ -61624,20 +61624,20 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 38,
-          "deaths": 75,
+          "wins": 30,
+          "deaths": 80,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 24.65
+          "dpr_median": 24.93
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 54,
-          "deaths": 57,
+          "wins": 51,
+          "deaths": 62,
           "stalemates": 0,
-          "rounds_median": 6.0,
-          "dpr_median": 22.79
+          "rounds_median": 7.0,
+          "dpr_median": 23.38
         },
         {
           "level": 5,
@@ -61996,8 +61996,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 11,
-          "deaths": 92,
+          "wins": 5,
+          "deaths": 97,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 22.86
@@ -62005,8 +62005,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 26,
-          "deaths": 74,
+          "wins": 25,
+          "deaths": 75,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 23.02
@@ -62191,8 +62191,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 10,
-          "deaths": 90,
+          "wins": 6,
+          "deaths": 94,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 33.2
@@ -62200,10 +62200,10 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 54,
-          "deaths": 46,
+          "wins": 52,
+          "deaths": 48,
           "stalemates": 0,
-          "rounds_median": 7.0,
+          "rounds_median": 8.0,
           "dpr_median": 31.06
         },
         {
@@ -62368,11 +62368,11 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 27,
-          "deaths": 75,
+          "wins": 25,
+          "deaths": 77,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 18.33
+          "dpr_median": 18.71
         },
         {
           "level": 4,
@@ -62554,8 +62554,8 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 11,
-          "deaths": 89,
+          "wins": 6,
+          "deaths": 94,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 26.86
@@ -62563,17 +62563,17 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 21,
-          "deaths": 79,
+          "wins": 14,
+          "deaths": 86,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 26.77
+          "dpr_median": 26.79
         },
         {
           "level": 5,
           "fights": 100,
-          "wins": 87,
-          "deaths": 13,
+          "wins": 86,
+          "deaths": 14,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 23.46
@@ -62740,17 +62740,17 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 12,
-          "deaths": 88,
+          "wins": 5,
+          "deaths": 95,
           "stalemates": 0,
-          "rounds_median": 6.0,
+          "rounds_median": 7.0,
           "dpr_median": 24.15
         },
         {
           "level": 4,
           "fights": 100,
-          "wins": 24,
-          "deaths": 76,
+          "wins": 23,
+          "deaths": 77,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 24.2
@@ -62935,8 +62935,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 2,
-          "deaths": 98,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 63.5
@@ -62953,8 +62953,8 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 6,
-          "deaths": 94,
+          "wins": 5,
+          "deaths": 95,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 58.9
@@ -63121,8 +63121,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 3,
-          "deaths": 97,
+          "wins": 1,
+          "deaths": 99,
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 46.44
@@ -63139,8 +63139,8 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 48,
-          "deaths": 53,
+          "wins": 47,
+          "deaths": 54,
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 44.16
@@ -63493,8 +63493,8 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 52.71
@@ -63679,11 +63679,11 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 6,
-          "deaths": 95,
+          "wins": 4,
+          "deaths": 97,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 42.5
+          "dpr_median": 43.18
         },
         {
           "level": 5,
@@ -67578,10 +67578,10 @@
       ],
       "thin": false,
       "fights": 2000,
-      "wins": 1722,
-      "deaths": 300,
-      "win_rate": 0.861,
-      "death_rate": 0.15,
+      "wins": 1721,
+      "deaths": 301,
+      "win_rate": 0.8605,
+      "death_rate": 0.1505,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -67591,7 +67591,7 @@
       "dpr": {
         "p10": 6.0,
         "median": 10.75,
-        "p90": 15.58
+        "p90": 15.78
       }
     },
     {
@@ -68078,10 +68078,10 @@
       ],
       "thin": false,
       "fights": 2700,
-      "wins": 1571,
-      "deaths": 1171,
-      "win_rate": 0.5819,
-      "death_rate": 0.4337,
+      "wins": 1538,
+      "deaths": 1205,
+      "win_rate": 0.5696,
+      "death_rate": 0.4463,
       "band": "high",
       "rounds": {
         "p10": 5.0,
@@ -68103,20 +68103,20 @@
       ],
       "thin": false,
       "fights": 2700,
-      "wins": 2224,
-      "deaths": 497,
-      "win_rate": 0.8237,
-      "death_rate": 0.1841,
+      "wins": 2219,
+      "deaths": 502,
+      "win_rate": 0.8219,
+      "death_rate": 0.1859,
       "band": "high",
       "rounds": {
         "p10": 4.0,
         "median": 6.0,
-        "p90": 7.0
+        "p90": 7.5
       },
       "dpr": {
         "p10": 9.92,
-        "median": 13.8,
-        "p90": 19.3
+        "median": 14.0,
+        "p90": 19.4
       }
     },
     {
@@ -68578,10 +68578,10 @@
       ],
       "thin": false,
       "fights": 1100,
-      "wins": 286,
-      "deaths": 850,
-      "win_rate": 0.26,
-      "death_rate": 0.7727,
+      "wins": 256,
+      "deaths": 874,
+      "win_rate": 0.2327,
+      "death_rate": 0.7945,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -68589,7 +68589,7 @@
         "p90": 8.0
       },
       "dpr": {
-        "p10": 18.33,
+        "p10": 18.71,
         "median": 20.37,
         "p90": 36.25
       }
@@ -68603,18 +68603,18 @@
       ],
       "thin": false,
       "fights": 1100,
-      "wins": 476,
-      "deaths": 647,
-      "win_rate": 0.4327,
-      "death_rate": 0.5882,
+      "wins": 462,
+      "deaths": 663,
+      "win_rate": 0.42,
+      "death_rate": 0.6027,
       "band": "high",
       "rounds": {
         "p10": 5.0,
-        "median": 6.0,
+        "median": 7.0,
         "p90": 8.0
       },
       "dpr": {
-        "p10": 17.88,
+        "p10": 18.0,
         "median": 20.01,
         "p90": 39.0
       }
@@ -69078,10 +69078,10 @@
       ],
       "thin": false,
       "fights": 600,
-      "wins": 101,
-      "deaths": 507,
-      "win_rate": 0.1683,
-      "death_rate": 0.845,
+      "wins": 66,
+      "deaths": 540,
+      "win_rate": 0.11,
+      "death_rate": 0.9,
       "band": "high",
       "rounds": {
         "p10": 6.0,
@@ -69103,10 +69103,10 @@
       ],
       "thin": false,
       "fights": 600,
-      "wins": 189,
-      "deaths": 416,
-      "win_rate": 0.315,
-      "death_rate": 0.6933,
+      "wins": 181,
+      "deaths": 425,
+      "win_rate": 0.3017,
+      "death_rate": 0.7083,
       "band": "high",
       "rounds": {
         "p10": 7.0,
@@ -69116,7 +69116,7 @@
       "dpr": {
         "p10": 17.75,
         "median": 23.61,
-        "p90": 28.75
+        "p90": 29.22
       }
     },
     {
@@ -69578,19 +69578,19 @@
       ],
       "thin": false,
       "fights": 1000,
-      "wins": 192,
-      "deaths": 816,
-      "win_rate": 0.192,
-      "death_rate": 0.816,
+      "wins": 147,
+      "deaths": 860,
+      "win_rate": 0.147,
+      "death_rate": 0.86,
       "band": "high",
       "rounds": {
         "p10": 4.0,
-        "median": 5.5,
+        "median": 5.75,
         "p90": 6.0
       },
       "dpr": {
         "p10": 12.55,
-        "median": 30.88,
+        "median": 30.96,
         "p90": 39.15
       }
     },
@@ -69603,19 +69603,19 @@
       ],
       "thin": false,
       "fights": 1000,
-      "wins": 348,
-      "deaths": 658,
-      "win_rate": 0.348,
-      "death_rate": 0.658,
+      "wins": 288,
+      "deaths": 718,
+      "win_rate": 0.288,
+      "death_rate": 0.718,
       "band": "high",
       "rounds": {
         "p10": 4.0,
         "median": 6.5,
-        "p90": 7.0
+        "p90": 8.0
       },
       "dpr": {
         "p10": 11.57,
-        "median": 30.02,
+        "median": 30.15,
         "p90": 38.39
       }
     },
@@ -69628,10 +69628,10 @@
       ],
       "thin": false,
       "fights": 1000,
-      "wins": 784,
-      "deaths": 257,
-      "win_rate": 0.784,
-      "death_rate": 0.257,
+      "wins": 783,
+      "deaths": 258,
+      "win_rate": 0.783,
+      "death_rate": 0.258,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -69640,7 +69640,7 @@
       },
       "dpr": {
         "p10": 11.58,
-        "median": 26.88,
+        "median": 26.96,
         "p90": 35.4
       }
     },
@@ -69653,10 +69653,10 @@
       ],
       "thin": false,
       "fights": 1000,
-      "wins": 911,
-      "deaths": 117,
-      "win_rate": 0.911,
-      "death_rate": 0.117,
+      "wins": 910,
+      "deaths": 118,
+      "win_rate": 0.91,
+      "death_rate": 0.118,
       "band": "moderate",
       "rounds": {
         "p10": 2.0,
@@ -70078,10 +70078,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 64,
-      "deaths": 738,
-      "win_rate": 0.08,
-      "death_rate": 0.9225,
+      "wins": 37,
+      "deaths": 763,
+      "win_rate": 0.0463,
+      "death_rate": 0.9538,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -70103,14 +70103,14 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 150,
-      "deaths": 654,
-      "win_rate": 0.1875,
-      "death_rate": 0.8175,
+      "wins": 107,
+      "deaths": 695,
+      "win_rate": 0.1338,
+      "death_rate": 0.8688,
       "band": "high",
       "rounds": {
         "p10": 4.0,
-        "median": 6.5,
+        "median": 6.75,
         "p90": 12.0
       },
       "dpr": {
@@ -70128,10 +70128,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 444,
-      "deaths": 376,
-      "win_rate": 0.555,
-      "death_rate": 0.47,
+      "wins": 434,
+      "deaths": 387,
+      "win_rate": 0.5425,
+      "death_rate": 0.4838,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -70153,10 +70153,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 568,
-      "deaths": 248,
-      "win_rate": 0.71,
-      "death_rate": 0.31,
+      "wins": 563,
+      "deaths": 253,
+      "win_rate": 0.7038,
+      "death_rate": 0.3162,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -70165,7 +70165,7 @@
       },
       "dpr": {
         "p10": 8.25,
-        "median": 31.47,
+        "median": 31.6,
         "p90": 56.0
       }
     },
@@ -70603,10 +70603,10 @@
       ],
       "thin": false,
       "fights": 600,
-      "wins": 26,
-      "deaths": 574,
-      "win_rate": 0.0433,
-      "death_rate": 0.9567,
+      "wins": 19,
+      "deaths": 581,
+      "win_rate": 0.0317,
+      "death_rate": 0.9683,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -70628,10 +70628,10 @@
       ],
       "thin": false,
       "fights": 600,
-      "wins": 209,
-      "deaths": 411,
-      "win_rate": 0.3483,
-      "death_rate": 0.685,
+      "wins": 208,
+      "deaths": 412,
+      "win_rate": 0.3467,
+      "death_rate": 0.6867,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -70653,10 +70653,10 @@
       ],
       "thin": false,
       "fights": 600,
-      "wins": 301,
-      "deaths": 333,
-      "win_rate": 0.5017,
-      "death_rate": 0.555,
+      "wins": 300,
+      "deaths": 334,
+      "win_rate": 0.5,
+      "death_rate": 0.5567,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -70678,10 +70678,10 @@
       ],
       "thin": false,
       "fights": 600,
-      "wins": 375,
-      "deaths": 249,
-      "win_rate": 0.625,
-      "death_rate": 0.415,
+      "wins": 374,
+      "deaths": 250,
+      "win_rate": 0.6233,
+      "death_rate": 0.4167,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -71078,10 +71078,10 @@
       ],
       "thin": false,
       "fights": 700,
-      "wins": 38,
-      "deaths": 665,
-      "win_rate": 0.0543,
-      "death_rate": 0.95,
+      "wins": 10,
+      "deaths": 692,
+      "win_rate": 0.0143,
+      "death_rate": 0.9886,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -71103,18 +71103,18 @@
       ],
       "thin": false,
       "fights": 700,
-      "wins": 56,
-      "deaths": 648,
-      "win_rate": 0.08,
-      "death_rate": 0.9257,
+      "wins": 25,
+      "deaths": 677,
+      "win_rate": 0.0357,
+      "death_rate": 0.9671,
       "band": "high",
       "rounds": {
         "p10": 5.0,
         "median": 6.0,
-        "p90": 8.0
+        "p90": 9.0
       },
       "dpr": {
-        "p10": 21.24,
+        "p10": 21.31,
         "median": 39.54,
         "p90": 50.1
       }
@@ -71128,20 +71128,20 @@
       ],
       "thin": false,
       "fights": 700,
-      "wins": 254,
-      "deaths": 471,
-      "win_rate": 0.3629,
-      "death_rate": 0.6729,
+      "wins": 213,
+      "deaths": 514,
+      "win_rate": 0.3043,
+      "death_rate": 0.7343,
       "band": "high",
       "rounds": {
         "p10": 6.0,
         "median": 8.0,
-        "p90": 8.0
+        "p90": 9.0
       },
       "dpr": {
         "p10": 19.21,
         "median": 41.5,
-        "p90": 50.13
+        "p90": 50.29
       }
     },
     {
@@ -71153,15 +71153,15 @@
       ],
       "thin": false,
       "fights": 700,
-      "wins": 358,
-      "deaths": 358,
-      "win_rate": 0.5114,
-      "death_rate": 0.5114,
+      "wins": 335,
+      "deaths": 382,
+      "win_rate": 0.4786,
+      "death_rate": 0.5457,
       "band": "high",
       "rounds": {
         "p10": 6.0,
         "median": 8.0,
-        "p90": 9.0
+        "p90": 9.5
       },
       "dpr": {
         "p10": 20.63,
@@ -71178,10 +71178,10 @@
       ],
       "thin": false,
       "fights": 700,
-      "wins": 438,
-      "deaths": 272,
-      "win_rate": 0.6257,
-      "death_rate": 0.3886,
+      "wins": 432,
+      "deaths": 278,
+      "win_rate": 0.6171,
+      "death_rate": 0.3971,
       "band": "high",
       "rounds": {
         "p10": 6.0,
@@ -71584,10 +71584,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 178,
-      "deaths": 1526,
-      "win_rate": 0.1047,
-      "death_rate": 0.8976,
+      "wins": 134,
+      "deaths": 1569,
+      "win_rate": 0.0788,
+      "death_rate": 0.9229,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -71611,15 +71611,15 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 246,
-      "deaths": 1457,
-      "win_rate": 0.1447,
-      "death_rate": 0.8571,
+      "wins": 197,
+      "deaths": 1505,
+      "win_rate": 0.1159,
+      "death_rate": 0.8853,
       "band": "high",
       "rounds": {
         "p10": 4.0,
         "median": 5.5,
-        "p90": 8.0
+        "p90": 9.0
       },
       "dpr": {
         "p10": 12.04,
@@ -71638,10 +71638,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 647,
-      "deaths": 1079,
-      "win_rate": 0.3806,
-      "death_rate": 0.6347,
+      "wins": 576,
+      "deaths": 1153,
+      "win_rate": 0.3388,
+      "death_rate": 0.6782,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -71665,10 +71665,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 795,
-      "deaths": 927,
-      "win_rate": 0.4676,
-      "death_rate": 0.5453,
+      "wins": 749,
+      "deaths": 974,
+      "win_rate": 0.4406,
+      "death_rate": 0.5729,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -71677,7 +71677,7 @@
       },
       "dpr": {
         "p10": 12.38,
-        "median": 43.55,
+        "median": 44.8,
         "p90": 64.0
       }
     },
@@ -71692,10 +71692,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 935,
-      "deaths": 778,
-      "win_rate": 0.55,
-      "death_rate": 0.4576,
+      "wins": 918,
+      "deaths": 794,
+      "win_rate": 0.54,
+      "death_rate": 0.4671,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -71704,7 +71704,7 @@
       },
       "dpr": {
         "p10": 11.9,
-        "median": 43.57,
+        "median": 43.75,
         "p90": 66.14
       }
     },
@@ -71719,10 +71719,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1229,
-      "deaths": 489,
-      "win_rate": 0.7229,
-      "death_rate": 0.2876,
+      "wins": 1225,
+      "deaths": 493,
+      "win_rate": 0.7206,
+      "death_rate": 0.29,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -71746,10 +71746,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1430,
-      "deaths": 274,
-      "win_rate": 0.8412,
-      "death_rate": 0.1612,
+      "wins": 1428,
+      "deaths": 276,
+      "win_rate": 0.84,
+      "death_rate": 0.1624,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -72118,10 +72118,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 132,
-      "deaths": 669,
-      "win_rate": 0.165,
-      "death_rate": 0.8363,
+      "wins": 124,
+      "deaths": 677,
+      "win_rate": 0.155,
+      "death_rate": 0.8463,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -72143,10 +72143,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 181,
-      "deaths": 619,
-      "win_rate": 0.2263,
-      "death_rate": 0.7738,
+      "wins": 170,
+      "deaths": 630,
+      "win_rate": 0.2125,
+      "death_rate": 0.7875,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -72168,10 +72168,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 312,
-      "deaths": 489,
-      "win_rate": 0.39,
-      "death_rate": 0.6113,
+      "wins": 299,
+      "deaths": 502,
+      "win_rate": 0.3738,
+      "death_rate": 0.6275,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -72193,10 +72193,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 349,
-      "deaths": 453,
-      "win_rate": 0.4363,
-      "death_rate": 0.5663,
+      "wins": 337,
+      "deaths": 465,
+      "win_rate": 0.4213,
+      "death_rate": 0.5813,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -72205,7 +72205,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 57.2,
+        "median": 57.88,
         "p90": 90.0
       }
     },
@@ -72218,10 +72218,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 386,
-      "deaths": 417,
-      "win_rate": 0.4825,
-      "death_rate": 0.5213,
+      "wins": 379,
+      "deaths": 423,
+      "win_rate": 0.4738,
+      "death_rate": 0.5288,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -72230,7 +72230,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 57.71,
+        "median": 57.79,
         "p90": 92.57
       }
     },
@@ -72243,10 +72243,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 504,
-      "deaths": 306,
-      "win_rate": 0.63,
-      "death_rate": 0.3825,
+      "wins": 503,
+      "deaths": 307,
+      "win_rate": 0.6288,
+      "death_rate": 0.3838,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -72255,7 +72255,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 54.18,
+        "median": 54.02,
         "p90": 86.38
       }
     },
@@ -72268,10 +72268,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 606,
-      "deaths": 197,
-      "win_rate": 0.7575,
-      "death_rate": 0.2463,
+      "wins": 604,
+      "deaths": 199,
+      "win_rate": 0.755,
+      "death_rate": 0.2488,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -72618,10 +72618,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 5,
-      "deaths": 294,
-      "win_rate": 0.0167,
-      "death_rate": 0.98,
+      "wins": 0,
+      "deaths": 300,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -72643,10 +72643,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 6,
-      "deaths": 294,
-      "win_rate": 0.02,
-      "death_rate": 0.98,
+      "wins": 0,
+      "deaths": 300,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -72668,10 +72668,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 22,
-      "deaths": 275,
-      "win_rate": 0.0733,
-      "death_rate": 0.9167,
+      "wins": 7,
+      "deaths": 293,
+      "win_rate": 0.0233,
+      "death_rate": 0.9767,
       "band": "high",
       "rounds": {
         "p10": 5.0,
@@ -72680,7 +72680,7 @@
       },
       "dpr": {
         "p10": 47.7,
-        "median": 47.94,
+        "median": 48.36,
         "p90": 59.63
       }
     },
@@ -72693,10 +72693,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 32,
-      "deaths": 268,
-      "win_rate": 0.1067,
-      "death_rate": 0.8933,
+      "wins": 22,
+      "deaths": 279,
+      "win_rate": 0.0733,
+      "death_rate": 0.93,
       "band": "high",
       "rounds": {
         "p10": 6.0,
@@ -72718,10 +72718,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 45,
-      "deaths": 255,
-      "win_rate": 0.15,
-      "death_rate": 0.85,
+      "wins": 39,
+      "deaths": 261,
+      "win_rate": 0.13,
+      "death_rate": 0.87,
       "band": "high",
       "rounds": {
         "p10": 7.0,
@@ -72743,10 +72743,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 109,
-      "deaths": 192,
-      "win_rate": 0.3633,
-      "death_rate": 0.64,
+      "wins": 106,
+      "deaths": 195,
+      "win_rate": 0.3533,
+      "death_rate": 0.65,
       "band": "high",
       "rounds": {
         "p10": 7.0,
@@ -72754,7 +72754,7 @@
         "p90": 9.0
       },
       "dpr": {
-        "p10": 44.11,
+        "p10": 44.61,
         "median": 47.79,
         "p90": 60.69
       }
@@ -73118,9 +73118,9 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 9,
+      "wins": 6,
       "deaths": 396,
-      "win_rate": 0.0225,
+      "win_rate": 0.015,
       "death_rate": 0.99,
       "band": "high",
       "rounds": {
@@ -73143,10 +73143,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 33,
-      "deaths": 376,
-      "win_rate": 0.0825,
-      "death_rate": 0.94,
+      "wins": 24,
+      "deaths": 377,
+      "win_rate": 0.06,
+      "death_rate": 0.9425,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -73193,10 +73193,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 109,
-      "deaths": 294,
-      "win_rate": 0.2725,
-      "death_rate": 0.735,
+      "wins": 106,
+      "deaths": 297,
+      "win_rate": 0.265,
+      "death_rate": 0.7425,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -73218,10 +73218,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 111,
-      "deaths": 293,
-      "win_rate": 0.2775,
-      "death_rate": 0.7325,
+      "wins": 110,
+      "deaths": 295,
+      "win_rate": 0.275,
+      "death_rate": 0.7375,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -73643,10 +73643,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 2,
-      "deaths": 498,
-      "win_rate": 0.004,
-      "death_rate": 0.996,
+      "wins": 0,
+      "deaths": 500,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -73668,10 +73668,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 13,
-      "deaths": 487,
-      "win_rate": 0.026,
-      "death_rate": 0.974,
+      "wins": 2,
+      "deaths": 498,
+      "win_rate": 0.004,
+      "death_rate": 0.996,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -73693,10 +73693,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 21,
-      "deaths": 479,
-      "win_rate": 0.042,
-      "death_rate": 0.958,
+      "wins": 14,
+      "deaths": 486,
+      "win_rate": 0.028,
+      "death_rate": 0.972,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -73718,10 +73718,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 38,
-      "deaths": 462,
-      "win_rate": 0.076,
-      "death_rate": 0.924,
+      "wins": 33,
+      "deaths": 467,
+      "win_rate": 0.066,
+      "death_rate": 0.934,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -73743,10 +73743,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 95,
-      "deaths": 405,
-      "win_rate": 0.19,
-      "death_rate": 0.81,
+      "wins": 91,
+      "deaths": 409,
+      "win_rate": 0.182,
+      "death_rate": 0.818,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -74243,10 +74243,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 4,
-      "deaths": 396,
-      "win_rate": 0.01,
-      "death_rate": 0.99,
+      "wins": 3,
+      "deaths": 397,
+      "win_rate": 0.0075,
+      "death_rate": 0.9925,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -74268,10 +74268,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 5,
-      "deaths": 395,
-      "win_rate": 0.0125,
-      "death_rate": 0.9875,
+      "wins": 4,
+      "deaths": 396,
+      "win_rate": 0.01,
+      "death_rate": 0.99,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -74293,10 +74293,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 11,
-      "deaths": 389,
-      "win_rate": 0.0275,
-      "death_rate": 0.9725,
+      "wins": 9,
+      "deaths": 391,
+      "win_rate": 0.0225,
+      "death_rate": 0.9775,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -74343,10 +74343,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 116,
-      "deaths": 284,
-      "win_rate": 0.29,
-      "death_rate": 0.71,
+      "wins": 115,
+      "deaths": 285,
+      "win_rate": 0.2875,
+      "death_rate": 0.7125,
       "band": "high",
       "rounds": {
         "p10": 4.5,
@@ -74647,9 +74647,9 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 1,
+      "wins": 0,
       "deaths": 500,
-      "win_rate": 0.002,
+      "win_rate": 0.0,
       "death_rate": 1.0,
       "band": "high",
       "rounds": {
@@ -74725,10 +74725,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 12,
-      "deaths": 488,
-      "win_rate": 0.024,
-      "death_rate": 0.976,
+      "wins": 3,
+      "deaths": 497,
+      "win_rate": 0.006,
+      "death_rate": 0.994,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -74751,10 +74751,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 16,
-      "deaths": 486,
-      "win_rate": 0.032,
-      "death_rate": 0.972,
+      "wins": 12,
+      "deaths": 490,
+      "win_rate": 0.024,
+      "death_rate": 0.98,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -74777,10 +74777,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 40,
-      "deaths": 462,
-      "win_rate": 0.08,
-      "death_rate": 0.924,
+      "wins": 38,
+      "deaths": 464,
+      "win_rate": 0.076,
+      "death_rate": 0.928,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -74803,10 +74803,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 48,
-      "deaths": 454,
-      "win_rate": 0.096,
-      "death_rate": 0.908,
+      "wins": 46,
+      "deaths": 456,
+      "win_rate": 0.092,
+      "death_rate": 0.912,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -74855,10 +74855,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 197,
-      "deaths": 304,
-      "win_rate": 0.394,
-      "death_rate": 0.608,
+      "wins": 196,
+      "deaths": 305,
+      "win_rate": 0.392,
+      "death_rate": 0.61,
       "band": "high",
       "rounds": {
         "p10": 4.5,
@@ -75167,9 +75167,9 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 1,
+      "wins": 0,
       "deaths": 400,
-      "win_rate": 0.0025,
+      "win_rate": 0.0,
       "death_rate": 1.0,
       "band": "high",
       "rounds": {
@@ -75194,9 +75194,9 @@
       "thin": false,
       "fights": 400,
       "wins": 0,
-      "deaths": 399,
+      "deaths": 400,
       "win_rate": 0.0,
-      "death_rate": 0.9975,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -75245,10 +75245,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 12,
-      "deaths": 388,
-      "win_rate": 0.03,
-      "death_rate": 0.97,
+      "wins": 3,
+      "deaths": 397,
+      "win_rate": 0.0075,
+      "death_rate": 0.9925,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -75271,10 +75271,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 13,
-      "deaths": 389,
-      "win_rate": 0.0325,
-      "death_rate": 0.9725,
+      "wins": 10,
+      "deaths": 392,
+      "win_rate": 0.025,
+      "death_rate": 0.98,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -75297,10 +75297,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 35,
-      "deaths": 367,
-      "win_rate": 0.0875,
-      "death_rate": 0.9175,
+      "wins": 34,
+      "deaths": 368,
+      "win_rate": 0.085,
+      "death_rate": 0.92,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -75427,10 +75427,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 136,
-      "deaths": 264,
-      "win_rate": 0.34,
-      "death_rate": 0.66,
+      "wins": 135,
+      "deaths": 265,
+      "win_rate": 0.3375,
+      "death_rate": 0.6625,
       "band": "high",
       "rounds": {
         "p10": 5.0,
@@ -75709,9 +75709,9 @@
       "thin": false,
       "fights": 300,
       "wins": 0,
-      "deaths": 299,
+      "deaths": 300,
       "win_rate": 0.0,
-      "death_rate": 0.9967,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -75933,10 +75933,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 39,
-      "deaths": 261,
-      "win_rate": 0.13,
-      "death_rate": 0.87,
+      "wins": 38,
+      "deaths": 262,
+      "win_rate": 0.1267,
+      "death_rate": 0.8733,
       "band": "high",
       "rounds": {
         "p10": 5.0,
@@ -76483,10 +76483,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 84,
-      "deaths": 316,
-      "win_rate": 0.21,
-      "death_rate": 0.79,
+      "wins": 83,
+      "deaths": 317,
+      "win_rate": 0.2075,
+      "death_rate": 0.7925,
       "band": "high",
       "rounds": {
         "p10": 6.0,
@@ -76745,10 +76745,10 @@
       ],
       "thin": false,
       "fights": 900,
-      "wins": 1,
-      "deaths": 899,
-      "win_rate": 0.0011,
-      "death_rate": 0.9989,
+      "wins": 0,
+      "deaths": 900,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -76773,9 +76773,9 @@
       "thin": false,
       "fights": 900,
       "wins": 0,
-      "deaths": 899,
+      "deaths": 900,
       "win_rate": 0.0,
-      "death_rate": 0.9989,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -76799,10 +76799,10 @@
       ],
       "thin": false,
       "fights": 900,
-      "wins": 1,
-      "deaths": 899,
-      "win_rate": 0.0011,
-      "death_rate": 0.9989,
+      "wins": 0,
+      "deaths": 900,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -77015,10 +77015,10 @@
       ],
       "thin": false,
       "fights": 900,
-      "wins": 201,
-      "deaths": 699,
-      "win_rate": 0.2233,
-      "death_rate": 0.7767,
+      "wins": 200,
+      "deaths": 700,
+      "win_rate": 0.2222,
+      "death_rate": 0.7778,
       "band": "high",
       "rounds": {
         "p10": 5.0,
@@ -77273,10 +77273,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 1,
-      "deaths": 299,
-      "win_rate": 0.0033,
-      "death_rate": 0.9967,
+      "wins": 0,
+      "deaths": 300,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -77299,9 +77299,9 @@
       "thin": false,
       "fights": 300,
       "wins": 0,
-      "deaths": 299,
+      "deaths": 300,
       "win_rate": 0.0,
-      "death_rate": 0.9967,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -77323,10 +77323,10 @@
       ],
       "thin": false,
       "fights": 300,
-      "wins": 1,
-      "deaths": 299,
-      "win_rate": 0.0033,
-      "death_rate": 0.9967,
+      "wins": 0,
+      "deaths": 300,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -77779,10 +77779,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 1,
-      "deaths": 499,
-      "win_rate": 0.002,
-      "death_rate": 0.998,
+      "wins": 0,
+      "deaths": 500,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -77806,9 +77806,9 @@
       "thin": false,
       "fights": 500,
       "wins": 0,
-      "deaths": 499,
+      "deaths": 500,
       "win_rate": 0.0,
-      "death_rate": 0.998,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
@@ -77831,10 +77831,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 1,
-      "deaths": 499,
-      "win_rate": 0.002,
-      "death_rate": 0.998,
+      "wins": 0,
+      "deaths": 500,
+      "win_rate": 0.0,
+      "death_rate": 1.0,
       "band": "high",
       "rounds": {
         "p10": 2.0,
