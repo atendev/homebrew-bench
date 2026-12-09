@@ -24,3 +24,24 @@ Build the SRD clause events decided in [SRD agent clauses on cast](026-srd-agent
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/srd-agent-clauses-cast-auto`, the `wip:` commit just before this one.
+
+**Done:** gate removed in `commit_cast`; engine and live tests (red first); fixture `bench-core/tests/data/pre-srd-clauses.json` (saved by 0.1.60 before the edit); Shield and pre-delayed tests updated; `live-mode.md`, ADR 0022, CHANGELOG, version 0.1.61. All tests passed before the bump; after it only two CLI stale-baseline tests failed. Curve and spell panel regenerated: only `engine_version` changed.
+
+**Left, in order:**
+1. `nice -n 19 cargo build --release -p bench`, then `nice -n 19 ./target/release/bench baseline generate --spells --threads 4` (run in background; slow). Confirm only the version moved.
+2. `nice -n 19 cargo test` (whole workspace).
+3. Council round 2 (all three seats).
+4. Report at `.plan/maps/spell-testing/assets/043-build-srd-agent-clauses-on-cast-report.md`, Resolution, close, timing close, commit, push. Delete this section.
+
+**Council, last round 1:** claude APPROVE 8, gemini APPROVE 8, gpt DISAPPROVE 7.
+- Blocking (gpt; minor from claude, gemini): fixture untracked. Fixed, committed.
+- Minor (gemini): CLI tests and baseline diff unverified. Open until steps 1 and 2.
+- Minor (claude): pre-delayed refold test now filters `, agent clause: ` lines. Decline: those fixtures hold only SRD spells.
+
+**Noted:** `pre_cast::lasts` stays homebrew-only for clauses (ADR 0024).
+
+**Read first:** this ticket, `git show` of the wip commit.
