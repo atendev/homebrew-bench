@@ -1,0 +1,1636 @@
+{
+  "id": "pre-srd-clauses",
+  "engine_version": "0.1.60",
+  "origin_directory": "/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-784af631-2a6630839763dbba/ce8a75dc-d7de-4b4f-8840-6182671681a5/scratchpad/cwd",
+  "stat_blocks": [
+    {
+      "id": "standard-caster-07",
+      "stat_block": {
+        "id": "standard-caster-07",
+        "name": "Standard Caster (Level 7)",
+        "source": "homebrew-bench standard party",
+        "schema_version": "1",
+        "size": "medium",
+        "type": "humanoid",
+        "alignment": "unaligned",
+        "armor_class": [
+          {
+            "value": 12,
+            "source": "robes"
+          }
+        ],
+        "hit_points": {
+          "average": 44,
+          "dice": "7d6+14"
+        },
+        "speeds": {
+          "walk": {
+            "feet": 30
+          }
+        },
+        "ability_scores": {
+          "strength": 8,
+          "dexterity": 14,
+          "constitution": 14,
+          "intelligence": 18,
+          "wisdom": 12,
+          "charisma": 10
+        },
+        "saving_throws": {
+          "wis": 4,
+          "int": 7
+        },
+        "skills": {
+          "arcana": 7
+        },
+        "initiative": 2,
+        "proficiency_bonus": 3,
+        "senses": {
+          "passive_perception": 11
+        },
+        "languages": [
+          "Common"
+        ],
+        "actions": [
+          {
+            "id": "dagger",
+            "name": "Dagger",
+            "desc": "Melee weapon attack, +5 to hit.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "attack": {
+                  "modifier": 5,
+                  "reach": 5,
+                  "range": null,
+                  "target_count": 1,
+                  "damage": [
+                    {
+                      "dice": "1d4",
+                      "type": "piercing",
+                      "modifier": 2,
+                      "magical": false
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "fire-bolt",
+            "name": "Fire Bolt",
+            "desc": "Cantrip. Cast Fire Bolt.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "fire-bolt",
+                  "slot_level": null,
+                  "upcast": false
+                }
+              }
+            ],
+            "usage": "at_will"
+          },
+          {
+            "id": "magic-missile",
+            "name": "Magic Missile",
+            "desc": "Level 1 spell. Cast Magic Missile.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "magic-missile",
+                  "slot_level": 1,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "Each dart hits a visible target of the caster's choice; the engine treats them as auto-hit damage instances.",
+              "The cast takes one target id and every dart hits it. To split the darts, cast at one target, then use `bench override` with a reason to give that target back the moved darts' damage and to apply it to the other targets."
+            ]
+          },
+          {
+            "id": "burning-hands",
+            "name": "Burning Hands",
+            "desc": "Level 1 spell. Cast Burning Hands.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "burning-hands",
+                  "slot_level": 1,
+                  "upcast": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "sleep",
+            "name": "Sleep",
+            "desc": "Level 1 spell. Cast Sleep.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "sleep",
+                  "slot_level": 1,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "Creatures that do not sleep or are immune to Exhaustion automatically succeed on saves.",
+              "The spell ends on a target if it takes damage or a creature within 5 feet uses an action to shake it awake."
+            ]
+          },
+          {
+            "id": "scorching-ray",
+            "name": "Scorching Ray",
+            "desc": "Level 2 spell. Cast Scorching Ray.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "scorching-ray",
+                  "slot_level": 2,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "Distribute rays among targets as desired."
+            ]
+          },
+          {
+            "id": "shatter",
+            "name": "Shatter",
+            "desc": "Level 2 spell. Cast Shatter.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "shatter",
+                  "slot_level": 2,
+                  "upcast": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "hold-person",
+            "name": "Hold Person",
+            "desc": "Level 2 spell. Cast Hold Person.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "hold-person",
+                  "slot_level": 2,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "Only Humanoids can be targeted.",
+              "Target repeats the save at the end of each of its turns, ending the spell on a success."
+            ]
+          },
+          {
+            "id": "invisibility",
+            "name": "Invisibility",
+            "desc": "Level 2 spell. Cast Invisibility.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "invisibility",
+                  "slot_level": 2,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell."
+            ]
+          },
+          {
+            "id": "lightning-bolt",
+            "name": "Lightning Bolt",
+            "desc": "Level 3 spell. Cast Lightning Bolt.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "lightning-bolt",
+                  "slot_level": 3,
+                  "upcast": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "fireball",
+            "name": "Fireball",
+            "desc": "Level 3 spell. Cast Fireball.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "fireball",
+                  "slot_level": 3,
+                  "upcast": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "hypnotic-pattern",
+            "name": "Hypnotic Pattern",
+            "desc": "Level 3 spell. Cast Hypnotic Pattern.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "hypnotic-pattern",
+                  "slot_level": 3,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "Only creatures that can see the pattern are affected.",
+              "The spell ends on an affected creature if it takes damage or a creature uses an action to shake it awake."
+            ]
+          },
+          {
+            "id": "haste",
+            "name": "Haste",
+            "desc": "Level 3 spell. Cast Haste.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "haste",
+                  "slot_level": 3,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "The extra action can also Dash, Hide or Utilize."
+            ]
+          },
+          {
+            "id": "vitriolic-sphere",
+            "name": "Vitriolic Sphere",
+            "desc": "Level 4 spell. Cast Vitriolic Sphere.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "vitriolic-sphere",
+                  "slot_level": 4,
+                  "upcast": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "ice-storm",
+            "name": "Ice Storm",
+            "desc": "Level 4 spell. Cast Ice Storm.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "ice-storm",
+                  "slot_level": 4,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "Ground in the Cylinder becomes Difficult Terrain until the end of the caster's next turn."
+            ]
+          },
+          {
+            "id": "polymorph",
+            "name": "Polymorph",
+            "desc": "Level 4 spell. Cast Polymorph.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "polymorph",
+                  "slot_level": 4,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "Target transforms into a Beast of CR equal to or less than its own (or level) on a failed Wisdom save; game statistics are replaced by the Beast's.",
+              "Target repeats the save at the end of each of its turns, ending the spell on a success."
+            ]
+          },
+          {
+            "id": "greater-invisibility",
+            "name": "Greater Invisibility",
+            "desc": "Level 4 spell. Cast Greater Invisibility.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "greater-invisibility",
+                  "slot_level": 4,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "The spell does not end early when the target attacks or deals damage."
+            ]
+          }
+        ],
+        "reactions": [
+          {
+            "id": "shield",
+            "name": "Shield",
+            "desc": "Level 1 spell. Cast Shield.",
+            "kind": "partly_modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "shield",
+                  "slot_level": 1,
+                  "upcast": false
+                }
+              }
+            ],
+            "agent_clauses": [
+              "No damage from Magic Missile while the modifier lasts."
+            ],
+            "trigger": {
+              "hit_by_attack_roll": {
+                "attack": "any"
+              }
+            }
+          }
+        ],
+        "legendary_uses_per_round": 0,
+        "class": "Caster",
+        "level": 7,
+        "spell_slots": [
+          4,
+          3,
+          3,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "dying": true,
+        "death_saves": {
+          "successes": 0,
+          "failures": 0
+        },
+        "gear": [
+          "robes",
+          "dagger",
+          "arcane focus",
+          "spellbook"
+        ],
+        "spellcasting": {
+          "ability": "int",
+          "save_dc": 15,
+          "attack_bonus": 7
+        },
+        "notes": [
+          "Approximates a robed arcane caster (wizard). A calibration role, not class fidelity.",
+          "No magic items; gear exists only as numbers in this stat block."
+        ]
+      },
+      "hash": "5f21894cb04dfc0da2f6e1cc9cd35a27"
+    },
+    {
+      "id": "mage",
+      "stat_block": {
+        "id": "mage",
+        "name": "Mage",
+        "source": "srd-5.2.1",
+        "schema_version": "1",
+        "size": "medium",
+        "size_choice": [
+          "medium",
+          "small"
+        ],
+        "type": "humanoid",
+        "alignment": "neutral",
+        "armor_class": [
+          {
+            "value": 15
+          }
+        ],
+        "hit_points": {
+          "average": 81,
+          "dice": "18d8"
+        },
+        "speeds": {
+          "walk": {
+            "feet": 30
+          }
+        },
+        "ability_scores": {
+          "strength": 9,
+          "dexterity": 14,
+          "constitution": 11,
+          "intelligence": 17,
+          "wisdom": 12,
+          "charisma": 11
+        },
+        "saving_throws": {
+          "wis": 4,
+          "int": 6
+        },
+        "skills": {
+          "arcana": 6,
+          "history": 6,
+          "perception": 4
+        },
+        "initiative": 2,
+        "proficiency_bonus": 3,
+        "senses": {
+          "passive_perception": 14
+        },
+        "languages": [
+          "Common plus three other languages"
+        ],
+        "challenge_rating": 6.0,
+        "xp": 2300,
+        "actions": [
+          {
+            "id": "multiattack",
+            "name": "Multiattack",
+            "desc": "The mage makes three Arcane Burst attacks.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "multiattack": {
+                  "steps": [
+                    {
+                      "action": {
+                        "action_id": "arcane-burst",
+                        "count": 3
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "arcane-burst",
+            "name": "Arcane Burst",
+            "desc": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 120 ft. Hit: 16 (3d8 + 3) Force damage.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "attack": {
+                  "modifier": 6,
+                  "reach": 5,
+                  "range": [
+                    120,
+                    120
+                  ],
+                  "target_count": 1,
+                  "damage": [
+                    {
+                      "dice": "3d8",
+                      "type": "force",
+                      "modifier": 3,
+                      "magical": false
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "spellcasting",
+            "name": "Spellcasting",
+            "desc": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14):",
+            "kind": "unmodeled",
+            "default_resolution": "skipped"
+          }
+        ],
+        "bonus_actions": [
+          {
+            "id": "misty-step",
+            "name": "Misty Step",
+            "desc": "The mage casts Misty Step, using the same spellcasting ability as Spellcasting.",
+            "kind": "unmodeled",
+            "default_resolution": "skipped",
+            "usage": {
+              "per_day": {
+                "uses": 3
+              }
+            }
+          }
+        ],
+        "reactions": [
+          {
+            "id": "protective-magic-shield",
+            "name": "Protective Magic (Shield)",
+            "desc": "The mage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "shield",
+                  "slot_level": null,
+                  "upcast": false
+                }
+              }
+            ],
+            "usage": {
+              "per_day": {
+                "uses": 3,
+                "group": "protective-magic"
+              }
+            },
+            "trigger": {
+              "hit_by_attack_roll": {
+                "attack": "any"
+              }
+            }
+          },
+          {
+            "id": "protective-magic-counterspell",
+            "name": "Protective Magic (Counterspell)",
+            "desc": "The mage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.",
+            "kind": "modeled",
+            "effects": [
+              {
+                "cast": {
+                  "spell_id": "counterspell",
+                  "slot_level": null,
+                  "upcast": false
+                }
+              }
+            ],
+            "usage": {
+              "per_day": {
+                "uses": 3,
+                "group": "protective-magic"
+              }
+            },
+            "trigger": {
+              "spell_cast": {
+                "caster": "enemy"
+              }
+            }
+          }
+        ],
+        "legendary_uses_per_round": 0,
+        "dying": false,
+        "death_saves": {
+          "successes": 0,
+          "failures": 0
+        },
+        "spellcasting": {
+          "ability": "int",
+          "save_dc": 14,
+          "attack_bonus": 6
+        }
+      },
+      "hash": "d58942a7c837605e7bc3c50762cb34a6"
+    }
+  ],
+  "sides": [
+    {
+      "id": "party",
+      "name": "Party"
+    },
+    {
+      "id": "monsters",
+      "name": "Monsters"
+    }
+  ],
+  "combatants": [
+    {
+      "id": "standard-caster-07",
+      "stat_block_id": "standard-caster-07",
+      "name": "Standard Caster (Level 7)",
+      "side_id": "party",
+      "hp": 44,
+      "temp_hp": 0,
+      "max_hp": 44,
+      "conditions": [],
+      "concentration": "hold-person",
+      "resources": {
+        "standard-caster-07:slot:1": 1,
+        "standard-caster-07:slot:2": 1
+      },
+      "action_economy": {
+        "action_used": true,
+        "bonus_action_used": false,
+        "reaction_used": false,
+        "movement_used_feet": 0
+      },
+      "engagement": [],
+      "ranges": {
+        "mage": "near"
+      },
+      "end_state": "active",
+      "death_saves": {
+        "successes": 0,
+        "failures": 0
+      }
+    },
+    {
+      "id": "mage",
+      "stat_block_id": "mage",
+      "name": "Mage",
+      "side_id": "monsters",
+      "hp": 69,
+      "temp_hp": 0,
+      "max_hp": 81,
+      "conditions": [
+        {
+          "condition": "paralyzed",
+          "duration": "concentration",
+          "source": "standard-caster-07",
+          "started_round": 2,
+          "source_ability": "hold-person"
+        }
+      ],
+      "concentration": null,
+      "resources": {},
+      "action_economy": {
+        "action_used": false,
+        "bonus_action_used": false,
+        "reaction_used": false,
+        "movement_used_feet": 0
+      },
+      "engagement": [],
+      "ranges": {
+        "standard-caster-07": "near"
+      },
+      "end_state": "active",
+      "death_saves": {
+        "successes": 0,
+        "failures": 0
+      }
+    }
+  ],
+  "round": 2,
+  "initiative_order": [
+    "standard-caster-07",
+    "mage"
+  ],
+  "active_turn": "standard-caster-07",
+  "command_history": [
+    {
+      "name": "action",
+      "args": {
+        "action": "magic-missile",
+        "actor": "standard-caster-07",
+        "command": "action",
+        "targets": [
+          "mage"
+        ]
+      },
+      "state_hash": "9dd186c841d500fe6078365de5c8d566"
+    },
+    {
+      "name": "respond",
+      "args": {
+        "command": "respond",
+        "decline": true,
+        "values": []
+      },
+      "state_hash": "c41d9ed7c1b07bced1dc8dc65928fb18"
+    },
+    {
+      "name": "end-turn",
+      "args": {
+        "command": "end_turn"
+      },
+      "state_hash": "e36555b34385f4aad9aa4bd79c701f6c"
+    },
+    {
+      "name": "end-turn",
+      "args": {
+        "command": "end_turn"
+      },
+      "state_hash": "9a308255d05c53627a337f3c2b5286db"
+    },
+    {
+      "name": "action",
+      "args": {
+        "action": "hold-person",
+        "actor": "standard-caster-07",
+        "command": "action",
+        "targets": [
+          "mage"
+        ]
+      },
+      "state_hash": "75f14608b9d8377aaf6b6a9a8f3c8bcb"
+    },
+    {
+      "name": "respond",
+      "args": {
+        "command": "respond",
+        "decline": true,
+        "values": []
+      },
+      "state_hash": "dc6763b9daa8313a5be4536c3afaf2b3"
+    }
+  ],
+  "rng": {
+    "algorithm": "chacha8",
+    "initial_seed": 43,
+    "cursor": 6
+  },
+  "initiative_rolls": {
+    "standard-caster-07": 20,
+    "mage": 7
+  },
+  "settings": {
+    "pc_dice": "engine",
+    "reaction_windows": true,
+    "spell_cast_windows": true,
+    "teleport_near": true,
+    "long_durations": true,
+    "round_durations": true,
+    "flat_save_bonuses": true,
+    "repeat_saves": true,
+    "end_of_turn_repeat_saves": true,
+    "delayed_effects": true
+  },
+  "initial_snapshot": {
+    "id": "pre-srd-clauses",
+    "engine_version": "0.1.60",
+    "origin_directory": "/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-784af631-2a6630839763dbba/ce8a75dc-d7de-4b4f-8840-6182671681a5/scratchpad/cwd",
+    "stat_blocks": [
+      {
+        "id": "standard-caster-07",
+        "stat_block": {
+          "id": "standard-caster-07",
+          "name": "Standard Caster (Level 7)",
+          "source": "homebrew-bench standard party",
+          "schema_version": "1",
+          "size": "medium",
+          "type": "humanoid",
+          "alignment": "unaligned",
+          "armor_class": [
+            {
+              "value": 12,
+              "source": "robes"
+            }
+          ],
+          "hit_points": {
+            "average": 44,
+            "dice": "7d6+14"
+          },
+          "speeds": {
+            "walk": {
+              "feet": 30
+            }
+          },
+          "ability_scores": {
+            "strength": 8,
+            "dexterity": 14,
+            "constitution": 14,
+            "intelligence": 18,
+            "wisdom": 12,
+            "charisma": 10
+          },
+          "saving_throws": {
+            "int": 7,
+            "wis": 4
+          },
+          "skills": {
+            "arcana": 7
+          },
+          "initiative": 2,
+          "proficiency_bonus": 3,
+          "senses": {
+            "passive_perception": 11
+          },
+          "languages": [
+            "Common"
+          ],
+          "actions": [
+            {
+              "id": "dagger",
+              "name": "Dagger",
+              "desc": "Melee weapon attack, +5 to hit.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "attack": {
+                    "modifier": 5,
+                    "reach": 5,
+                    "range": null,
+                    "target_count": 1,
+                    "damage": [
+                      {
+                        "dice": "1d4",
+                        "type": "piercing",
+                        "modifier": 2,
+                        "magical": false
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "fire-bolt",
+              "name": "Fire Bolt",
+              "desc": "Cantrip. Cast Fire Bolt.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "fire-bolt",
+                    "slot_level": null,
+                    "upcast": false
+                  }
+                }
+              ],
+              "usage": "at_will"
+            },
+            {
+              "id": "magic-missile",
+              "name": "Magic Missile",
+              "desc": "Level 1 spell. Cast Magic Missile.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "magic-missile",
+                    "slot_level": 1,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "Each dart hits a visible target of the caster's choice; the engine treats them as auto-hit damage instances.",
+                "The cast takes one target id and every dart hits it. To split the darts, cast at one target, then use `bench override` with a reason to give that target back the moved darts' damage and to apply it to the other targets."
+              ]
+            },
+            {
+              "id": "burning-hands",
+              "name": "Burning Hands",
+              "desc": "Level 1 spell. Cast Burning Hands.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "burning-hands",
+                    "slot_level": 1,
+                    "upcast": false
+                  }
+                }
+              ]
+            },
+            {
+              "id": "sleep",
+              "name": "Sleep",
+              "desc": "Level 1 spell. Cast Sleep.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "sleep",
+                    "slot_level": 1,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "Creatures that do not sleep or are immune to Exhaustion automatically succeed on saves.",
+                "The spell ends on a target if it takes damage or a creature within 5 feet uses an action to shake it awake."
+              ]
+            },
+            {
+              "id": "scorching-ray",
+              "name": "Scorching Ray",
+              "desc": "Level 2 spell. Cast Scorching Ray.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "scorching-ray",
+                    "slot_level": 2,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "Distribute rays among targets as desired."
+              ]
+            },
+            {
+              "id": "shatter",
+              "name": "Shatter",
+              "desc": "Level 2 spell. Cast Shatter.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "shatter",
+                    "slot_level": 2,
+                    "upcast": false
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hold-person",
+              "name": "Hold Person",
+              "desc": "Level 2 spell. Cast Hold Person.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "hold-person",
+                    "slot_level": 2,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "Only Humanoids can be targeted.",
+                "Target repeats the save at the end of each of its turns, ending the spell on a success."
+              ]
+            },
+            {
+              "id": "invisibility",
+              "name": "Invisibility",
+              "desc": "Level 2 spell. Cast Invisibility.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "invisibility",
+                    "slot_level": 2,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell."
+              ]
+            },
+            {
+              "id": "lightning-bolt",
+              "name": "Lightning Bolt",
+              "desc": "Level 3 spell. Cast Lightning Bolt.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "lightning-bolt",
+                    "slot_level": 3,
+                    "upcast": false
+                  }
+                }
+              ]
+            },
+            {
+              "id": "fireball",
+              "name": "Fireball",
+              "desc": "Level 3 spell. Cast Fireball.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "fireball",
+                    "slot_level": 3,
+                    "upcast": false
+                  }
+                }
+              ]
+            },
+            {
+              "id": "hypnotic-pattern",
+              "name": "Hypnotic Pattern",
+              "desc": "Level 3 spell. Cast Hypnotic Pattern.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "hypnotic-pattern",
+                    "slot_level": 3,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "Only creatures that can see the pattern are affected.",
+                "The spell ends on an affected creature if it takes damage or a creature uses an action to shake it awake."
+              ]
+            },
+            {
+              "id": "haste",
+              "name": "Haste",
+              "desc": "Level 3 spell. Cast Haste.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "haste",
+                    "slot_level": 3,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "The extra action can also Dash, Hide or Utilize."
+              ]
+            },
+            {
+              "id": "vitriolic-sphere",
+              "name": "Vitriolic Sphere",
+              "desc": "Level 4 spell. Cast Vitriolic Sphere.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "vitriolic-sphere",
+                    "slot_level": 4,
+                    "upcast": false
+                  }
+                }
+              ]
+            },
+            {
+              "id": "ice-storm",
+              "name": "Ice Storm",
+              "desc": "Level 4 spell. Cast Ice Storm.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "ice-storm",
+                    "slot_level": 4,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "Ground in the Cylinder becomes Difficult Terrain until the end of the caster's next turn."
+              ]
+            },
+            {
+              "id": "polymorph",
+              "name": "Polymorph",
+              "desc": "Level 4 spell. Cast Polymorph.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "polymorph",
+                    "slot_level": 4,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "Target transforms into a Beast of CR equal to or less than its own (or level) on a failed Wisdom save; game statistics are replaced by the Beast's.",
+                "Target repeats the save at the end of each of its turns, ending the spell on a success."
+              ]
+            },
+            {
+              "id": "greater-invisibility",
+              "name": "Greater Invisibility",
+              "desc": "Level 4 spell. Cast Greater Invisibility.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "greater-invisibility",
+                    "slot_level": 4,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "The spell does not end early when the target attacks or deals damage."
+              ]
+            }
+          ],
+          "reactions": [
+            {
+              "id": "shield",
+              "name": "Shield",
+              "desc": "Level 1 spell. Cast Shield.",
+              "kind": "partly_modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "shield",
+                    "slot_level": 1,
+                    "upcast": false
+                  }
+                }
+              ],
+              "agent_clauses": [
+                "No damage from Magic Missile while the modifier lasts."
+              ],
+              "trigger": {
+                "hit_by_attack_roll": {
+                  "attack": "any"
+                }
+              }
+            }
+          ],
+          "legendary_uses_per_round": 0,
+          "class": "Caster",
+          "level": 7,
+          "spell_slots": [
+            4,
+            3,
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "dying": true,
+          "death_saves": {
+            "successes": 0,
+            "failures": 0
+          },
+          "gear": [
+            "robes",
+            "dagger",
+            "arcane focus",
+            "spellbook"
+          ],
+          "spellcasting": {
+            "ability": "int",
+            "save_dc": 15,
+            "attack_bonus": 7
+          },
+          "notes": [
+            "Approximates a robed arcane caster (wizard). A calibration role, not class fidelity.",
+            "No magic items; gear exists only as numbers in this stat block."
+          ]
+        },
+        "hash": "5f21894cb04dfc0da2f6e1cc9cd35a27"
+      },
+      {
+        "id": "mage",
+        "stat_block": {
+          "id": "mage",
+          "name": "Mage",
+          "source": "srd-5.2.1",
+          "schema_version": "1",
+          "size": "medium",
+          "size_choice": [
+            "medium",
+            "small"
+          ],
+          "type": "humanoid",
+          "alignment": "neutral",
+          "armor_class": [
+            {
+              "value": 15
+            }
+          ],
+          "hit_points": {
+            "average": 81,
+            "dice": "18d8"
+          },
+          "speeds": {
+            "walk": {
+              "feet": 30
+            }
+          },
+          "ability_scores": {
+            "strength": 9,
+            "dexterity": 14,
+            "constitution": 11,
+            "intelligence": 17,
+            "wisdom": 12,
+            "charisma": 11
+          },
+          "saving_throws": {
+            "int": 6,
+            "wis": 4
+          },
+          "skills": {
+            "arcana": 6,
+            "perception": 4,
+            "history": 6
+          },
+          "initiative": 2,
+          "proficiency_bonus": 3,
+          "senses": {
+            "passive_perception": 14
+          },
+          "languages": [
+            "Common plus three other languages"
+          ],
+          "challenge_rating": 6.0,
+          "xp": 2300,
+          "actions": [
+            {
+              "id": "multiattack",
+              "name": "Multiattack",
+              "desc": "The mage makes three Arcane Burst attacks.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "multiattack": {
+                    "steps": [
+                      {
+                        "action": {
+                          "action_id": "arcane-burst",
+                          "count": 3
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "arcane-burst",
+              "name": "Arcane Burst",
+              "desc": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 120 ft. Hit: 16 (3d8 + 3) Force damage.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "attack": {
+                    "modifier": 6,
+                    "reach": 5,
+                    "range": [
+                      120,
+                      120
+                    ],
+                    "target_count": 1,
+                    "damage": [
+                      {
+                        "dice": "3d8",
+                        "type": "force",
+                        "modifier": 3,
+                        "magical": false
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "spellcasting",
+              "name": "Spellcasting",
+              "desc": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14):",
+              "kind": "unmodeled",
+              "default_resolution": "skipped"
+            }
+          ],
+          "bonus_actions": [
+            {
+              "id": "misty-step",
+              "name": "Misty Step",
+              "desc": "The mage casts Misty Step, using the same spellcasting ability as Spellcasting.",
+              "kind": "unmodeled",
+              "default_resolution": "skipped",
+              "usage": {
+                "per_day": {
+                  "uses": 3
+                }
+              }
+            }
+          ],
+          "reactions": [
+            {
+              "id": "protective-magic-shield",
+              "name": "Protective Magic (Shield)",
+              "desc": "The mage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "shield",
+                    "slot_level": null,
+                    "upcast": false
+                  }
+                }
+              ],
+              "usage": {
+                "per_day": {
+                  "uses": 3,
+                  "group": "protective-magic"
+                }
+              },
+              "trigger": {
+                "hit_by_attack_roll": {
+                  "attack": "any"
+                }
+              }
+            },
+            {
+              "id": "protective-magic-counterspell",
+              "name": "Protective Magic (Counterspell)",
+              "desc": "The mage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.",
+              "kind": "modeled",
+              "effects": [
+                {
+                  "cast": {
+                    "spell_id": "counterspell",
+                    "slot_level": null,
+                    "upcast": false
+                  }
+                }
+              ],
+              "usage": {
+                "per_day": {
+                  "uses": 3,
+                  "group": "protective-magic"
+                }
+              },
+              "trigger": {
+                "spell_cast": {
+                  "caster": "enemy"
+                }
+              }
+            }
+          ],
+          "legendary_uses_per_round": 0,
+          "dying": false,
+          "death_saves": {
+            "successes": 0,
+            "failures": 0
+          },
+          "spellcasting": {
+            "ability": "int",
+            "save_dc": 14,
+            "attack_bonus": 6
+          }
+        },
+        "hash": "d58942a7c837605e7bc3c50762cb34a6"
+      }
+    ],
+    "sides": [
+      {
+        "id": "party",
+        "name": "Party"
+      },
+      {
+        "id": "monsters",
+        "name": "Monsters"
+      }
+    ],
+    "combatants": [
+      {
+        "id": "standard-caster-07",
+        "stat_block_id": "standard-caster-07",
+        "name": "Standard Caster (Level 7)",
+        "side_id": "party",
+        "hp": 44,
+        "temp_hp": 0,
+        "max_hp": 44,
+        "conditions": [],
+        "concentration": null,
+        "resources": {},
+        "action_economy": {
+          "action_used": false,
+          "bonus_action_used": false,
+          "reaction_used": false,
+          "movement_used_feet": 0
+        },
+        "engagement": [],
+        "ranges": {
+          "mage": "near"
+        },
+        "end_state": "active",
+        "death_saves": {
+          "successes": 0,
+          "failures": 0
+        }
+      },
+      {
+        "id": "mage",
+        "stat_block_id": "mage",
+        "name": "Mage",
+        "side_id": "monsters",
+        "hp": 81,
+        "temp_hp": 0,
+        "max_hp": 81,
+        "conditions": [],
+        "concentration": null,
+        "resources": {},
+        "action_economy": {
+          "action_used": false,
+          "bonus_action_used": false,
+          "reaction_used": false,
+          "movement_used_feet": 0
+        },
+        "engagement": [],
+        "ranges": {
+          "standard-caster-07": "near"
+        },
+        "end_state": "active",
+        "death_saves": {
+          "successes": 0,
+          "failures": 0
+        }
+      }
+    ],
+    "round": 1,
+    "initiative_order": [
+      "standard-caster-07",
+      "mage"
+    ],
+    "active_turn": "standard-caster-07",
+    "rng": {
+      "algorithm": "chacha8",
+      "initial_seed": 43,
+      "cursor": 2
+    },
+    "initiative_rolls": {
+      "standard-caster-07": 20,
+      "mage": 7
+    },
+    "settings": {
+      "pc_dice": "engine",
+      "reaction_windows": true,
+      "spell_cast_windows": true,
+      "teleport_near": true,
+      "long_durations": true,
+      "round_durations": true,
+      "flat_save_bonuses": true,
+      "repeat_saves": true,
+      "end_of_turn_repeat_saves": true,
+      "delayed_effects": true
+    },
+    "tamper_hash": ""
+  },
+  "log": [
+    {
+      "index": 0,
+      "command": "start",
+      "round": 0,
+      "lines": [
+        {
+          "text": "START encounter pre-srd-clauses (seed 43, pc dice engine, lighting unspecified, engine 0.1.60)",
+          "public": {
+            "kind": "replaced",
+            "text": "START encounter pre-srd-clauses (pc dice engine, lighting unspecified, engine 0.1.60)"
+          }
+        },
+        {
+          "text": "standard-caster-07 (Standard Caster (Level 7)) on party, near, 44/44 HP"
+        },
+        {
+          "text": "mage (Mage) on monsters, near"
+        },
+        {
+          "text": "standard-caster-07 rolled 20"
+        },
+        {
+          "text": "mage rolled 7"
+        }
+      ],
+      "state_hash": "83829d709f8141d689b3e236b0abec03"
+    },
+    {
+      "index": 1,
+      "command": "action",
+      "round": 1,
+      "turn": "standard-caster-07",
+      "lines": [
+        {
+          "text": "PROMPT mage: standard-caster-07 is casting magic-missile (level 1), take protective-magic-counterspell?",
+          "public": {
+            "kind": "hidden"
+          }
+        }
+      ],
+      "state_hash": "9dd186c841d500fe6078365de5c8d566"
+    },
+    {
+      "index": 2,
+      "command": "respond",
+      "round": 1,
+      "turn": "standard-caster-07",
+      "lines": [
+        {
+          "text": "PROMPT mage: standard-caster-07 is casting magic-missile (level 1), take protective-magic-counterspell? declined",
+          "public": {
+            "kind": "hidden"
+          }
+        },
+        {
+          "text": "standard-caster-07 casts magic-missile"
+        },
+        {
+          "text": "mage takes 5 damage",
+          "public": {
+            "kind": "replaced",
+            "text": "mage takes damage (wounded)"
+          }
+        },
+        {
+          "text": "mage takes 2 damage",
+          "public": {
+            "kind": "replaced",
+            "text": "mage takes damage (wounded)"
+          }
+        },
+        {
+          "text": "mage takes 5 damage",
+          "public": {
+            "kind": "replaced",
+            "text": "mage takes damage (wounded)"
+          }
+        }
+      ],
+      "state_hash": "c41d9ed7c1b07bced1dc8dc65928fb18"
+    },
+    {
+      "index": 3,
+      "command": "end-turn",
+      "round": 1,
+      "turn": "standard-caster-07",
+      "lines": [
+        {
+          "text": "standard-caster-07 ends its turn"
+        },
+        {
+          "text": "mage starts its turn"
+        }
+      ],
+      "state_hash": "e36555b34385f4aad9aa4bd79c701f6c"
+    },
+    {
+      "index": 4,
+      "command": "end-turn",
+      "round": 1,
+      "turn": "mage",
+      "lines": [
+        {
+          "text": "mage ends its turn"
+        },
+        {
+          "text": "standard-caster-07 starts its turn"
+        }
+      ],
+      "state_hash": "9a308255d05c53627a337f3c2b5286db"
+    },
+    {
+      "index": 5,
+      "command": "action",
+      "round": 2,
+      "turn": "standard-caster-07",
+      "lines": [
+        {
+          "text": "PROMPT mage: standard-caster-07 is casting hold-person (level 2), take protective-magic-counterspell?",
+          "public": {
+            "kind": "hidden"
+          }
+        }
+      ],
+      "state_hash": "75f14608b9d8377aaf6b6a9a8f3c8bcb"
+    },
+    {
+      "index": 6,
+      "command": "respond",
+      "round": 2,
+      "turn": "standard-caster-07",
+      "lines": [
+        {
+          "text": "PROMPT mage: standard-caster-07 is casting hold-person (level 2), take protective-magic-counterspell? declined",
+          "public": {
+            "kind": "hidden"
+          }
+        },
+        {
+          "text": "standard-caster-07 casts hold-person"
+        },
+        {
+          "text": "standard-caster-07 begins concentrating on hold-person"
+        },
+        {
+          "text": "mage fails the save [d20 5]"
+        },
+        {
+          "text": "mage is paralyzed"
+        }
+      ],
+      "state_hash": "dc6763b9daa8313a5be4536c3afaf2b3"
+    }
+  ],
+  "tamper_hash": "f2f0ef0463094292d87af1b8b13f14dc"
+}
