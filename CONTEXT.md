@@ -76,6 +76,10 @@ _Avoid_: Buff, debuff, status
 A `rounds: N` modifier or condition. With `settings.round_durations` on, it ends when the creature that applied it starts its Nth turn after it landed, so Shield lasts until its caster's next turn starts, however many enemies act first. A downed source's slot still counts. With no source in the initiative order it ends on the round clock instead, N rounds after it landed. Saves from before the setting keep the per-turn decrement.
 _Avoid_: Round count, duration tick
 
+**Source turn duration**:
+An `until_end_of_source_next_turn` or `until_end_of_source_turn` modifier or condition. The first ends when its source's next turn ends, and a source turn under way when it lands does not count; at that next turn's start it becomes the second, which ends when the turn ends. A downed source's skipped slot still counts, converting and ending it in one step. With no source in the initiative order, both end once one round has passed. They use no setting. The bearer units (`until_end_of_next_turn`, `until_end_of_turn`) and the source units match on self effects only while the creature takes its turns: for an effect on the creature itself they are the same until it is downed, and only the source units then keep counting its skipped slots.
+_Avoid_: Caster duration
+
 **Delayed effect**:
 A part of a spell that happens after the cast, such as Acid Arrow's later acid or Ice Knife's explosion. It has a trigger (always, a hit, or a failed save), met per target, and a clock: at once, at the end of the target's next turn, or when the source starts its Nth turn. With `settings.delayed_effects` on, the engine queues one per target that met the trigger and fires it on its clock. A countered cast queues nothing, ending the source's concentration drops what that spell queued, and a dead target drops a timed one.
 _Avoid_: Lingering damage, damage over time (nothing repeats), rider

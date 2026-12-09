@@ -2188,9 +2188,9 @@ fn section_word(section: Section) -> &'static str {
 fn horizon(duration: &Duration) -> u32 {
     match duration {
         Duration::Rounds(n) => (*n).min(BUFF_HORIZON),
-        Duration::UntilEndOfNextTurn => 1.min(BUFF_HORIZON),
-        Duration::Instant | Duration::TriggeringAttack | Duration::UntilEndOfTurn => 0,
-        _ => BUFF_HORIZON,
+        Duration::UntilEndOfNextTurn | Duration::UntilEndOfSourceNextTurn => 1.min(BUFF_HORIZON),
+        Duration::Instant | Duration::TriggeringAttack | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceTurn => 0,
+        Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_) | Duration::UntilSave { .. } | Duration::Concentration | Duration::Permanent => BUFF_HORIZON,
     }
 }
 
@@ -3155,6 +3155,16 @@ mod tests {
         assert!(expected > 0.0);
         let reason = decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &constants).1;
         assert!(reason.contains(&format!("expected {expected:.1} = {expected:.1} × 1.00 >")), "{reason}");
+    }
+
+    #[test]
+    fn the_horizon_names_every_duration_with_no_catch_all() {
+        assert_eq!(horizon(&Duration::UntilEndOfSourceNextTurn), 1.min(BUFF_HORIZON));
+        assert_eq!(horizon(&Duration::UntilEndOfSourceTurn), 0);
+        assert_eq!(horizon(&Duration::UntilEndOfNextTurn), 1.min(BUFF_HORIZON));
+        assert_eq!(horizon(&Duration::UntilEndOfTurn), 0);
+        assert_eq!(horizon(&Duration::Concentration), BUFF_HORIZON);
+        assert_eq!(horizon(&Duration::Rounds(9)), BUFF_HORIZON);
     }
 
     #[test]

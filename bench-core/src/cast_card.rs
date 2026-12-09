@@ -330,6 +330,8 @@ fn delayed_line(entry: &DelayedEffect) -> String {
     let clock = match entry.delay {
         Duration::Instant => "right after the cast".to_string(),
         Duration::Rounds(n) => format!("when the caster starts their turn number {n} after the cast"),
+        Duration::UntilEndOfSourceNextTurn => "at the end of the caster's next turn".to_string(),
+        Duration::UntilEndOfSourceTurn => "at the end of the caster's turn".to_string(),
         _ => "at the end of the target's next turn".to_string(),
     };
     let trigger = match entry.trigger {

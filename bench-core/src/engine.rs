@@ -3525,6 +3525,7 @@ fn resolve_nested_action(
 #[cfg(test)]
 mod tests {
     mod delayed_effects;
+    mod source_durations;
 
     use super::*;
     use crate::effect::{Attack, Damage};
