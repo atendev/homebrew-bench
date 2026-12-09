@@ -4,7 +4,7 @@ title: Build shared-pool counter pricing
 type: task
 mode: AFK
 status: open
-blocked_by: []
+blocked_by: [066]
 claimed: true
 ---
 
@@ -28,3 +28,5 @@ The A/B yardstick missed after the fallback. See [../assets/064-build-shared-poo
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+Last child thread: thread:delegated-task:command%3Amcp%3A63737091-d8d5-4147-a69d-687ead28757a%3Adelegate-task%3Ab09c8237-2bbc-49f3-b646-49b06e833203 | branch t3/shared-pool-counter-pricing-auto
