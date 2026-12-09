@@ -303,7 +303,9 @@ pub struct PendingDelayed {
     /// The effect as scaled and bound at the cast.
     pub effect: crate::effect::Effect,
     pub concentration: bool,
-    pub started_round: u32,
+    /// The round a `rounds` clock fires in if its source is not in the initiative order. Set at
+    /// the cast, so turns the source already counted do not shorten it.
+    pub fallback_round: u32,
 }
 
 /// One attack roll or save, read by delayed-effect triggers while a cast resolves.

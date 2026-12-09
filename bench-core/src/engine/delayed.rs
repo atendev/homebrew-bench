@@ -74,7 +74,10 @@ pub(super) fn queue(
                 clock: entry.delay.clone(),
                 effect: entry.effect.clone(),
                 concentration: spell.concentration,
-                started_round: state.round,
+                fallback_round: match entry.delay {
+                    Duration::Rounds(n) => state.round.saturating_add(n),
+                    _ => state.round,
+                },
             });
         }
     }
@@ -160,7 +163,7 @@ pub(super) fn pass_slots(state: &mut EncounterState, passed: &[String], new_roun
         let (round, order) = (state.round, state.initiative_order.clone());
         fired |= fire(
             state,
-            |p| matches!(p.clock, Duration::Rounds(n) if !order.contains(&p.source) && round >= p.started_round.saturating_add(n)),
+            |p| matches!(p.clock, Duration::Rounds(_)) && !order.contains(&p.source) && round >= p.fallback_round,
             events,
         )?;
     }

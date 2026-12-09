@@ -271,6 +271,23 @@ fn a_rounds_clock_without_its_source_in_the_order_uses_the_round_clock() {
 }
 
 #[test]
+fn a_source_that_leaves_the_order_after_counting_a_turn_keeps_the_round_count() {
+    let mut state = linger_arena(false, serde_json::json!({"rounds": 3}));
+    act(&mut state, "mage", "linger", &["ogre"]).unwrap();
+    while !(state.round == 2 && state.active_turn.as_deref() == Some("mage")) {
+        assert_eq!(fired(&turn(&mut state)), 0);
+    }
+    assert_eq!(fired(&turn(&mut state)), 0);
+    state.initiative_order.retain(|c| c != "mage");
+    let mut seen = Vec::new();
+    while state.round < 4 {
+        assert_eq!(fired(&seen), 0, "fired in round {}", state.round);
+        seen = turn(&mut state);
+    }
+    assert_eq!(fired(&seen), 1);
+}
+
+#[test]
 fn the_entry_check_refuses_bad_delayed_entries() {
     let base = || lingering(false, serde_json::json!("until_end_of_next_turn"));
     let refusal = |value: serde_json::Value| crate::spell::SpellEffect::parse(value).unwrap_err();
