@@ -1,11 +1,11 @@
 ---
 id: 041
-title: Skill: pre-cast spells
+title: "Skill: pre-cast spells"
 type: task
 mode: AFK
 status: open
 blocked_by: [039, 040]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -22,3 +22,5 @@ Update the skill docs for pre-cast spells, as decided in [Casts before an encoun
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+Last child thread: thread:delegated-task:command%3Amcp%3Aab711181-9dce-49e4-8172-2ca3c75cf330%3Adelegate-task%3A2c8b6416-418e-43dd-892e-a779441e5285 | branch t3/pre-cast-spells-auto-mode @5df566e
