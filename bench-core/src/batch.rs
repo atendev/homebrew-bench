@@ -366,6 +366,9 @@ pub fn resolve_assumptions(assumptions: &[StandingAssumption]) -> Result<(Policy
         }
         match a.path.strip_prefix("abilities.") {
             Some(id) if !id.is_empty() => {
+                if id.starts_with(SPELL_PATH) {
+                    return Err(BatchError::Invalid(format!("`{}` names no ability; spell clauses take the path `{id}` without the `abilities.` prefix", a.path)));
+                }
                 abilities.insert(id.to_string(), value);
             }
             _ => {
@@ -2000,6 +2003,9 @@ mod tests {
         let mut s = spec(fixture("ogre"), vec![1], 1);
         assume(&mut s, "no-such-ability", "ignored");
         assert_eq!(invalid(run(&s).unwrap_err()), "`abilities.no-such-ability` names no ability of Ogre");
+        let mut s = spec(fixture("ogre"), vec![1], 1);
+        assume(&mut s, "spells.x.agent_clauses.0", "ignored");
+        assert!(invalid(run(&s).unwrap_err()).contains("names no ability"));
     }
 
     #[test]

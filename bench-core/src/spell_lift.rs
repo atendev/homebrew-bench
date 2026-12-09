@@ -386,7 +386,7 @@ impl LiftSpec<'_> {
 }
 
 /// One member's fights with the control party (`swapped` false) or with the spell on the caster.
-pub fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape, swapped: bool) -> Result<Vec<FightRecord>, BatchError> {
+fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape, swapped: bool) -> Result<Vec<FightRecord>, BatchError> {
     let spell = spec.spell()?;
     let run = spec.batch_spec(plan, member, shape, &spell, swapped)?;
     Ok(batch::run_fights(&run)?.iter().map(|r| record(r, &spell.id)).collect())
