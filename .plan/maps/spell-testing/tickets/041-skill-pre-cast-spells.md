@@ -1,6 +1,6 @@
 ---
 id: 041
-title: Skill: pre-cast spells
+title: "Skill: pre-cast spells"
 type: task
 mode: AFK
 status: open
@@ -22,3 +22,4 @@ Update the skill docs for pre-cast spells, as decided in [Casts before an encoun
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+

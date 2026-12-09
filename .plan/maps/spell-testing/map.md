@@ -79,6 +79,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build repeat save timing](tickets/057-build-repeat-save-timing.md): with `settings.end_of_turn_repeat_saves`, an Active bearer rolls `until_save` repeat saves at the end of its own turn, after expiries and before the `on_end` batch; no baseline cell moved (engine 0.1.58)
 - [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md): `bench start --pre-cast` casts a `long` spell for either side after initiative; monsters use the same flag, the user names allied targets, a self-only entry takes none and an effectless one needs none (ADR 0022, engine 0.1.59)
 - [Build delayed spell effects](tickets/030-build-delayed-spell-effects.md): engine 0.1.60 and policy v7 resolve `delayed` effects on their own clock per triggered target; a `rounds: N` effect whose source left initiative fires at the cast round plus N; baselines regenerated
+- [Counters value buffs](tickets/036-counters-value-buffs.md): a counter values a held buff cast as the caster's own planner does (ADR 0012 horizon, rounds left, concentration chance), uses `plan_for`'s modifier rules and does not subtract resource cost; casts the planner scores zero stay uncountered; only the Lich cells moved (engine 0.1.61, policy v8)
 
 ## Not yet specified
 
@@ -94,7 +95,6 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Counters value buffs](tickets/036-counters-value-buffs.md)
 - [Skill: pre-cast spells](tickets/041-skill-pre-cast-spells.md)
 - [Build SRD agent clauses on cast](tickets/043-build-srd-agent-clauses-on-cast.md)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md)
@@ -132,7 +132,7 @@ Blocking in brackets.
 - [Build spell target caps](tickets/031-build-spell-target-caps.md) (closed)
 - [Build counter pricing](tickets/034-build-counter-pricing.md) (closed)
 - [Countered casts in the lift diagnostic](tickets/035-countered-casts-in-the-lift-diagnostic.md) (closed)
-- [Counters value buffs](tickets/036-counters-value-buffs.md) (blocked by Countered casts in the lift diagnostic)
+- [Counters value buffs](tickets/036-counters-value-buffs.md) (closed)
 - [Build flat save bonuses](tickets/037-build-flat-save-bonuses.md) (closed)
 - [Batch pre-cast for long spells](tickets/039-batch-pre-cast-for-long-spells.md) (closed)
 - [Live pre-cast at start](tickets/040-live-pre-cast-at-start.md) (closed)
