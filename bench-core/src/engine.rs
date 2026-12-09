@@ -1073,10 +1073,8 @@ fn commit_cast(
         state.combatants[i].concentration = Some(spell_id.into());
         events.push(event("concentration", format!("{} begins concentrating on {}", actor_id, spell_id), actor_id, actor_id));
     }
-    if spell.is_homebrew() {
-        for clause in &spell.agent_clauses {
-            events.push(event("agent_clause", format!("{actor_id} {spell_id}, agent clause: {clause}"), actor_id, actor_id));
-        }
+    for clause in &spell.agent_clauses {
+        events.push(event("agent_clause", format!("{actor_id} {spell_id}, agent clause: {clause}"), actor_id, actor_id));
     }
     if let Some(clause) = spell
         .upcast_clause
@@ -6268,7 +6266,8 @@ mod tests {
             let events = act(&mut state, "ogre", "greatclub", &["mage"]).unwrap();
             assert_eq!(reasons(&events), vec![format!("mage: Protective Magic (Shield) ({total} vs AC {ac}+5 turns the hit into a miss)")]);
             assert!(events.iter().any(|e| e.kind == "attack_rechecked" && e.message.contains("(miss) after Protective Magic")), "{events:?}");
-            assert!(!events.iter().any(|e| e.kind == "agent_clause"), "{events:?}");
+            let clauses: Vec<&str> = events.iter().filter(|e| e.kind == "agent_clause").map(|e| e.message.as_str()).collect();
+            assert_eq!(clauses, ["mage shield, agent clause: No damage from Magic Missile while the modifier lasts."], "{events:?}");
             assert_eq!(state.combatants[1].resources.get("mage:protective-magic"), Some(&1));
             assert!(state.combatants[1].action_economy.reaction_used);
             return;
@@ -7744,15 +7743,48 @@ mod tests {
     }
 
     #[test]
-    fn a_cast_at_the_entrys_own_level_has_no_upcast_clause_and_an_srd_cast_has_no_agent_clauses() {
+    fn a_cast_at_the_entrys_own_level_has_no_upcast_clause_and_an_unmodeled_cast_has_no_clauses() {
         let mut state = clause_encounter(clause_bolt(), -100);
         state.stat_blocks[0].stat_block.actions[0].effects = vec![Effect::Cast(cast("ember-bolt", Some(1)))];
         let mut state = answering(&state, vec![ReactionAnswer::Pass]);
         let events = act(&mut state, "mage", "ember-bolt", &["other"]).unwrap();
         assert_eq!(events.iter().filter(|e| e.kind == "agent_clause").count(), 2);
         assert!(!kinds(&events).contains(&"upcast_clause"));
-        let srd = ember_duel(vec![]);
-        assert!(!kinds(&srd).contains(&"agent_clause"));
+        let unmodeled = ember_duel(vec![]);
+        assert!(!kinds(&unmodeled).contains(&"agent_clause"));
+    }
+
+    fn srd_clause_cast(counter_dc: i32, answer: ReactionAnswer) -> Vec<EngineEvent> {
+        let mut state = counter_encounter(counter_dc, true);
+        let mut block = slotted_caster("dominate-person", Some(6));
+        block.id = "mage".into();
+        state.stat_blocks[0].stat_block = block;
+        let mut state = answering(&state, vec![answer]);
+        act(&mut state, "mage", "dominate-person", &["other"]).unwrap()
+    }
+
+    #[test]
+    fn an_srd_cast_logs_its_clauses_after_concentration_and_before_the_upcast_clause_and_effects() {
+        let events = srd_clause_cast(40, ReactionAnswer::Pass);
+        let clauses: Vec<&str> = events.iter().filter(|e| e.kind == "agent_clause").map(|e| e.message.as_str()).collect();
+        assert_eq!(clauses, [
+            "mage dominate-person, agent clause: Target has Advantage on the save if the caster or its allies are fighting it.",
+            "mage dominate-person, agent clause: The target repeats the save whenever it takes damage, ending the spell on a success.",
+            "mage dominate-person, agent clause: The caster has a telepathic link with the Charmed target.",
+        ]);
+        assert_eq!(
+            kinds(&events)[..7],
+            ["cast", "concentration", "agent_clause", "agent_clause", "agent_clause", "upcast_clause", "save"],
+            "{:?}",
+            kinds(&events)
+        );
+    }
+
+    #[test]
+    fn a_countered_srd_cast_emits_no_clauses() {
+        let events = srd_clause_cast(40, ReactionAnswer::Take("counterspell".into()));
+        assert!(kinds(&events).contains(&"spell_countered"), "{events:?}");
+        assert!(!kinds(&events).iter().any(|k| *k == "agent_clause" || *k == "upcast_clause"), "{events:?}");
     }
 
     #[test]

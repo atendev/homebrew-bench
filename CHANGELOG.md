@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.62 and SRD casts log their agent clauses as homebrew casts do (ADR 0022): one `agent_clause` event per clause, in live and batch, and none for a countered cast. No replay hash changes. The live-mode skill reads clauses from the log after a cast and from the cast card before a PC's cast, not from `data/spells/effects.json`.
 - The `homebrew-bench` skill covers pre-cast spells: `references/spell-batch.md` explains the `Pre-cast:` label and why its lift is a best case, and `references/live-mode.md` declares one with `bench start --pre-cast`.
 - The engine is 0.1.58 and repeat saves roll at the end of the bearer's own turn, as the SRD text says (ADR 0005). With `settings.end_of_turn_repeat_saves`, every `until_save` instance rolls there instead of at the turn's start, after that turn's expiries and before their `on_end`. A PC's die is asked in that PC's own `bench end-turn`. `bench start` and batch set the setting; encounters saved before it keep the start-of-turn roll.
 - The engine is 0.1.59 and live mode pre-casts a long spell (ADR 0022). `bench start --pre-cast <caster>:<spell>[@<slot>][:<target>,<target>]`, repeatable, casts a `casting_time: long` spell for either side once initiative is rolled, spending a slot and no turn, and its lasting effects are up at round 1. The user names the targets on the caster's side. Saved encounters without the flag replay and undo as before, and batch results are unchanged.

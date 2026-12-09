@@ -3338,6 +3338,47 @@ mod tests {
     }
 
     #[test]
+    fn the_public_view_hides_a_monsters_srd_clauses_and_shows_a_pcs() {
+        let entry = cast_entry("hex-missile", "magic-missile", None, false);
+        let (mut state, _) = start(homebrew_spec(vec![], GOBLIN_ENTRANT, "actions", entry)).unwrap();
+        hp(&mut state, GOBLIN, 500);
+        hp(&mut state, STRIKER, 500);
+        turn_of(&mut state, CASTER);
+        execute(&mut state, cast_at(CASTER, "magic-missile", None)).unwrap();
+        turn_of(&mut state, GOBLIN);
+        let hex = Command::Action { actor: GOBLIN.into(), action: "hex-missile".into(), targets: vec![STRIKER.into()], slot: None, extra: false };
+        execute(&mut state, hex).unwrap();
+        let private = crate::log::render(&state.log);
+        let public = crate::log::render_public(&state.log);
+        let clause = |actor: &str| format!("{actor} magic-missile, agent clause: Each dart hits a visible target");
+        assert!(private.contains(&clause(CASTER)) && private.contains(&clause(GOBLIN)), "{private}");
+        assert!(public.contains(&clause(CASTER)), "{public}");
+        assert!(!public.contains(&format!("{GOBLIN} magic-missile, agent clause")), "{public}");
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_state_saved_before_srd_clause_events_replays_and_only_gains_the_clause_lines() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/pre-srd-clauses.json");
+        let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.60 state loads");
+        assert!(replay(&state).matches, "{:?}", replay(&state));
+
+        let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
+        let mut gained = Vec::new();
+        for (record, entry) in state.command_history.iter().zip(&state.log[1..]) {
+            let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
+            let applied = apply(&mut folded, &cmd).unwrap();
+            let (clauses, rest): (Vec<&str>, Vec<&str>) =
+                applied.items.iter().map(|(_, line)| line.text.as_str()).partition(|line| line.contains(", agent clause: "));
+            assert_eq!(rest, entry.lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>());
+            gained.extend(clauses.iter().map(|line| line.split(", agent clause: ").next().unwrap().to_string()));
+        }
+        let cast = |spell: &str| format!("standard-caster-07 {spell}");
+        assert_eq!(gained, [cast("magic-missile"), cast("magic-missile"), cast("hold-person"), cast("hold-person")]);
+        assert_eq!(folded.game_hash(), state.game_hash());
+    }
+
+    #[test]
     fn a_pcs_homebrew_attack_spell_asks_for_dice_under_pc_dice_ask() {
         let mut spec = homebrew_spec(vec![ember_bolt("action")], CASTER_ENTRANT, "actions", cast_entry("flare", "ember-bolt", Some(1), false));
         spec.pc_dice = PcDice::Ask;
@@ -3533,7 +3574,7 @@ mod tests {
             for (record, entry) in state.command_history.iter().zip(&state.log[1..]) {
                 let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
                 let applied = apply(&mut folded, &cmd).unwrap();
-                let now: Vec<&str> = applied.items.iter().map(|(_, line)| line.text.as_str()).collect();
+                let now: Vec<&str> = applied.items.iter().map(|(_, line)| line.text.as_str()).filter(|line| !line.contains(", agent clause: ")).collect();
                 let recorded: Vec<&str> = entry.lines.iter().map(|line| line.text.as_str()).collect();
                 let kept: Vec<&str> =
                     recorded.iter().copied().filter(|line| !line.contains("at level 3; agent clause:")).collect();
