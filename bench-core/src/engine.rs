@@ -314,7 +314,7 @@ fn resolve_action(
         Some(level) => with_slot(state, actor_index, &action, level)?,
         None => action.effects.clone(),
     };
-    check_action_caps(state, actor_index, &effects, &mut state.player_dice.picks.clone(), target_ids.len())?;
+    action_refusal(state, actor_index, &effects, target_ids.len())?;
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
@@ -777,9 +777,8 @@ fn resolve_effect(
         }
         Effect::MoveThenAttack(movement) => {
             let i = index_of(state, actor_id)?;
-            let speed = walk_speed(state, &state.combatants[i]);
-            if movement.move_feet > speed.saturating_sub(state.combatants[i].action_economy.movement_used_feet) {
-                return Err(EngineError::Illegal("movement is unaffordable".into()));
+            if !movement_affordable(state, i, movement.move_feet) {
+                return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
             }
             state.combatants[i].action_economy.movement_used_feet += movement.move_feet;
             resolve_nested_action(state, stream, actor_id, &movement.attack_id, target_ids, events)?;
@@ -1602,6 +1601,39 @@ pub fn ability_ready(state: &EncounterState, actor_id: &str, ability: &crate::st
                 .is_ok(),
             _ => true,
         })
+}
+
+const MOVEMENT_UNAFFORDABLE: &str = "movement is unaffordable";
+
+fn movement_affordable(state: &EncounterState, actor_index: usize, feet: u32) -> bool {
+    feet <= walk_speed(state, &state.combatants[actor_index]).saturating_sub(state.combatants[actor_index].action_economy.movement_used_feet)
+}
+
+/// What stops `actor_index` taking an action of `effects` on `given` targets before any effect
+/// rolls: it cannot act, a cast's target cap rejects the count, or a move-then-attack costs more
+/// movement than it has left. `resolve_action` raises this refusal, and the batch policy (v10,
+/// ADR 0019) calls it too, so the policy never takes a reaction the engine would refuse.
+fn action_refusal(state: &EncounterState, actor_index: usize, effects: &[Effect], given: usize) -> Result<(), EngineError> {
+    let actor = &state.combatants[actor_index];
+    if !can_act(actor) {
+        return Err(EngineError::Illegal(format!("{} cannot act", actor.id)));
+    }
+    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), given)?;
+    match effects.iter().find_map(|e| if let Effect::MoveThenAttack(m) = e { Some(m.move_feet) } else { None }) {
+        Some(feet) if !movement_affordable(state, actor_index, feet) => Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into())),
+        _ => Ok(()),
+    }
+}
+
+/// Whether `reactor_id` can take the spell-cast reaction `ability` against `target_ids` (the
+/// caster): the ability is ready and `action_refusal` finds nothing against it. A reaction the
+/// engine refuses fails the whole command (`blame_reaction`), so the policy drops it unscored.
+pub(crate) fn reaction_refusal(state: &EncounterState, reactor_id: &str, ability: &crate::stat_block::AbilityEntry, target_ids: &[String]) -> Result<(), EngineError> {
+    let index = index_of(state, reactor_id)?;
+    if !ability_ready(state, reactor_id, ability) {
+        return Err(EngineError::Illegal(format!("{reactor_id}'s {} is not ready", ability.id)));
+    }
+    action_refusal(state, index, &ability.effects, target_ids.len())
 }
 
 /// The uses left in the per-day pool `ability` draws from, and that pool's group, when the
