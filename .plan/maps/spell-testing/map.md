@@ -97,6 +97,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build shared-pool counter pricing](tickets/064-build-shared-pool-counter-pricing.md): counter use charge (policy v9) plus 066's one-round revive value built; the 051 yardstick passes with the gated rule, no fallback; the Lich control is met per 066 (one Lich cell moved, 3 to 4 wins of 100, and the A/B at levels 15 to 17 is inside the 30-win bound). Engine 0.1.69.
 - [Build distance on spell-cast triggers](tickets/069-build-distance-on-spell-cast-triggers.md): `spell_cast` takes an optional `within_feet`; the loader refuses 0; `spell_cast_windows` drops out-of-range options before the ready check. Engine 0.1.67.
 - [Build refusal of ability assumptions that resolve nothing](tickets/070-build-refusal-of-ability-assumptions-that-resolve-nothing.md): batch, its replay and spell lift refuse an `abilities.<id>` assumption with nothing to resolve; the report label is "Left out by assumption". Engine 0.1.68.
+- [Build spell-cast reaction effect pricing](tickets/067-build-spell-cast-reaction-effect-pricing.md): batch scores each spell-cast reaction `S = p × max(V,0) + E` and takes the best net over reserve, use and cost (policy v10); one engine legality predicate is shared with the policy; an unengaged melee reaction attack is valued as resolved because the engine has no engagement check. Baselines moved only in version fields, 0 wins changed. Engine 0.1.70.
 
 ## Not yet specified
 
@@ -116,7 +117,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 - [Build batch target fill](tickets/050-build-batch-target-fill.md)
 - [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md)
-- [Build spell-cast reaction effect pricing](tickets/067-build-spell-cast-reaction-effect-pricing.md)
+- [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md)
 
 ## Build tickets
 
@@ -165,8 +166,10 @@ Blocking in brackets.
 - [Build distance on spell-cast triggers](tickets/069-build-distance-on-spell-cast-triggers.md) (closed)
 - [Build refusal of ability assumptions that resolve nothing](tickets/070-build-refusal-of-ability-assumptions-that-resolve-nothing.md) (closed)
 - [Build shared-pool counter pricing](tickets/064-build-shared-pool-counter-pricing.md) (closed)
-- [Build spell-cast reaction effect pricing](tickets/067-build-spell-cast-reaction-effect-pricing.md)
+- [Build spell-cast reaction effect pricing](tickets/067-build-spell-cast-reaction-effect-pricing.md) (closed)
 
 ### Grilling tickets
+
+- Open: [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md)
 
 - Closed: [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)
