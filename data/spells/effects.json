@@ -1259,9 +1259,6 @@
     "source": "SRD 5.2.1"
   },
   "hold-monster": {
-    "agent_clauses": [
-      "Target repeats the save at the end of each of its turns, ending the spell on a success."
-    ],
     "casting_time": "action",
     "concentration": true,
     "target_count": 1,
@@ -1278,7 +1275,10 @@
               "condition": {
                 "condition": "paralyzed",
                 "duration": {
-                  "concentration": null
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
                 },
                 "source_ability": "hold-monster"
               }
@@ -1304,8 +1304,7 @@
   },
   "hold-person": {
     "agent_clauses": [
-      "Only Humanoids can be targeted.",
-      "Target repeats the save at the end of each of its turns, ending the spell on a success."
+      "Only Humanoids can be targeted."
     ],
     "casting_time": "action",
     "concentration": true,
@@ -1323,7 +1322,10 @@
               "condition": {
                 "condition": "paralyzed",
                 "duration": {
-                  "concentration": null
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
                 },
                 "source_ability": "hold-person"
               }
@@ -1912,8 +1914,7 @@
   },
   "polymorph": {
     "agent_clauses": [
-      "Target transforms into a Beast of CR equal to or less than its own (or level) on a failed Wisdom save; game statistics are replaced by the Beast's.",
-      "Target repeats the save at the end of each of its turns, ending the spell on a success."
+      "Target transforms into a Beast of CR equal to or less than its own (or level) on a failed Wisdom save; game statistics are replaced by the Beast's."
     ],
     "casting_time": "action",
     "concentration": true,
@@ -2471,8 +2472,7 @@
   "slow": {
     "agent_clauses": [
       "Affected targets can take only an action or a Bonus Action on their turn, not both, and only one attack if they take the Attack action.",
-      "Somatic spells have a 25% chance of failure.",
-      "Each affected target repeats the Wisdom save at the end of each of its turns; on a success the spell ends for that target, so remove each of its Slow modifiers (bearer that target, source_ability slow) with `bench override active_modifiers.<index> --clear --reason \"<why>\"`, rechecking the indexes after each removal."
+      "Somatic spells have a 25% chance of failure."
     ],
     "casting_time": "action",
     "concentration": true,
@@ -2496,7 +2496,10 @@
                   "timed_modifier": {
                     "change": "halve",
                     "duration": {
-                      "concentration": null
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
                     },
                     "source_ability": "slow",
                     "target": {
@@ -2510,7 +2513,10 @@
                       "add": -2
                     },
                     "duration": {
-                      "concentration": null
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
                     },
                     "source_ability": "slow",
                     "target": {
@@ -2524,7 +2530,10 @@
                       "add": -2
                     },
                     "duration": {
-                      "concentration": null
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
                     },
                     "source_ability": "slow",
                     "target": {
@@ -2538,7 +2547,10 @@
                   "timed_modifier": {
                     "change": "none",
                     "duration": {
-                      "concentration": null
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
                     },
                     "source_ability": "slow",
                     "target": {
@@ -2640,9 +2652,6 @@
     "source": "SRD 5.2.1"
   },
   "sunburst": {
-    "agent_clauses": [
-      "A Blinded creature repeats the save at the end of each of its turns, ending the condition on a success."
-    ],
     "casting_time": "action",
     "concentration": false,
     "effects": [
@@ -2671,7 +2680,9 @@
                   "condition": {
                     "condition": "blinded",
                     "duration": {
-                      "minutes": 1
+                      "until_save": {
+                        "ability": "con"
+                      }
                     },
                     "source_ability": "sunburst"
                   }

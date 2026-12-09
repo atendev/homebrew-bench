@@ -135,8 +135,7 @@
     },
     {
       "agent_clauses": [
-        "Only Humanoids can be targeted.",
-        "Target repeats the save at the end of each of its turns, ending the spell on a success."
+        "Only Humanoids can be targeted."
       ],
       "desc": "Level 2 spell. Cast Hold Person.",
       "effects": [
@@ -272,8 +271,7 @@
     },
     {
       "agent_clauses": [
-        "Target transforms into a Beast of CR equal to or less than its own (or level) on a failed Wisdom save; game statistics are replaced by the Beast's.",
-        "Target repeats the save at the end of each of its turns, ending the spell on a success."
+        "Target transforms into a Beast of CR equal to or less than its own (or level) on a failed Wisdom save; game statistics are replaced by the Beast's."
       ],
       "desc": "Level 4 spell. Cast Polymorph.",
       "effects": [
@@ -342,9 +340,6 @@
       "name": "Cone of Cold"
     },
     {
-      "agent_clauses": [
-        "Target repeats the save at the end of each of its turns, ending the spell on a success."
-      ],
       "desc": "Level 5 spell. Cast Hold Monster.",
       "effects": [
         {
@@ -356,7 +351,7 @@
         }
       ],
       "id": "hold-monster",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Hold Monster"
     },
     {
@@ -544,9 +539,6 @@
       "name": "Befuddlement"
     },
     {
-      "agent_clauses": [
-        "A Blinded creature repeats the save at the end of each of its turns, ending the condition on a success."
-      ],
       "desc": "Level 8 spell. Cast Sunburst.",
       "effects": [
         {
@@ -558,7 +550,7 @@
         }
       ],
       "id": "sunburst",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Sunburst"
     },
     {

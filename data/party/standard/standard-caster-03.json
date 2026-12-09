@@ -135,8 +135,7 @@
     },
     {
       "agent_clauses": [
-        "Only Humanoids can be targeted.",
-        "Target repeats the save at the end of each of its turns, ending the spell on a success."
+        "Only Humanoids can be targeted."
       ],
       "desc": "Level 2 spell. Cast Hold Person.",
       "effects": [
