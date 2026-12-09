@@ -8,9 +8,9 @@
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
     "party": "500decbe069e038072f7545216f728933657e04f762920eb03c46ba66c355d62",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 9,
-    "policy": "8464a8068f5053641e651be62a474546",
-    "engine_version": "0.1.69"
+    "policy_version": 10,
+    "policy": "0f64d4917e2530a5ee65e5bea8565b87",
+    "engine_version": "0.1.70"
   },
   "excluded": [],
   "fixtures": [
