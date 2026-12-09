@@ -3,9 +3,9 @@ id: 041
 title: "Skill: pre-cast spells"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [039, 040]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,25 +21,11 @@ Update the skill docs for pre-cast spells, as decided in [Casts before an encoun
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+The skill docs now cover pre-cast. `references/spell-batch.md` explains that batch casts a `long` spell before initiative in every fight with it, what carries into round 1 (temp HP, heals, timed modifiers on the caster's side that last, `invisible`), the `Pre-cast:` label as a best case, the clause-only reading, and when a row is "not measured". `references/live-mode.md` documents `bench start --pre-cast <caster>:<spell>[@<slot>][:<target>,<target>]` with its target, slot, carry and warning rules. Docs only, no engine change or version bump.
 
-## Handoff
+- Every rule was checked against the shipped code (`pre_cast.rs` `carried`, `lasts`, `declared`; `spell_lift.rs` `unmeasured_reason`; the `stat_block.rs` and `live.rs` messages the docs quote).
+- A clause-only `long` entry is measured, but its lift shows only the slot and concentration cost.
 
-Branch `t3/pre-cast-spells-auto-mode`, work at 3bfdb7f.
+Decision report: [../assets/041-skill-pre-cast-spells-report.md](../assets/041-skill-pre-cast-spells-report.md).
 
-**Done:** pre-cast docs in `spell-batch.md` (section 2 and "Reading a row"), `live-mode.md` (Set up step 4), CHANGELOG line. `cargo test`: 760 passed, 0 failed, 1 ignored. Live and batch smoke runs matched.
-
-**Council round 1** (auto, full; last round used: 1):
-- claude (haiku) DISAPPROVE 5:
-  - blocking, live target-count bullet vs carried effects. Rebut: `ready()` sets `resolved.effects = carried(...)` (`bench-core/src/pre_cast.rs:161`), so `declared()` sees carried effects only.
-  - minor, clause-only bullet vs ADR 0024 "standing assumption". Rebut: `spell-batch.md:20`, the engine never reads the value.
-  - minor, "report lists nothing dropped" and "Casts one per fight" unshown. Evidence: `spell_report.rs:356` prints only the label; test at `spell_lift.rs:883` asserts `casts == 1`; smoke run read 12 casts for 6 members x 2 fights.
-- gpt DISAPPROVE 7: short-lived modifiers not excluded. Fixed in both docs.
-- gemini APPROVE 8 (now stale): caster counts among targets; heal-only reads not measured. Both fixed.
-
-**Left, in order:**
-1. Round 2: claude and gpt (changed hunks, own rows, include `pre_cast.rs` 145-163 as evidence), plus gemini to confirm. Seats read only files in the checkout; remove any evidence file after.
-2. Decision report `.plan/maps/spell-testing/assets/041-skill-pre-cast-spells-report.md`.
-3. Timing close, fill Resolution, close ticket, delete this section, commit (no co-author), push, open PR to `wayfinder/spell-testing-master` if the repo uses PRs. Leave `map.md` alone.
-
-**Read first:** the two reference docs' pre-cast hunks (`git diff d5bd5e1 3bfdb7f`), `pre_cast.rs` 97-163.
+Timing: wall 3h17m, active 10m, user 0s, wait 12s, blocked 0s | setup 1m, implement 1m, audit 5m (4 rounds), gate 2m | tools 116 (8 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 149k | cost $2.79 sonnet-5-5 + $0.02 haiku-5-5
