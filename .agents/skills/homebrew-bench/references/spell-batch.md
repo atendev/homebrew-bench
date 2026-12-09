@@ -45,6 +45,14 @@ Leave out `--assumptions` when the entry has no clauses. There is no monster arg
 | Level L with either | The headline row, and an upcast row for each cast level N above L, up to 9, at party level 2N-1. |
 | Cantrip | Cantrip rows at party levels 1, 5, 11 and 17. |
 
+A `casting_time: long` spell can't be cast in a fight, so batch **pre-casts** it, with no flag to pass. In every fight with the tested spell, its caster casts it just before initiative, spending one slot of the row's cast level and no turn. These carry into round 1:
+
+- Temp HP and heals. A heal does nothing to a party at full health, so a spell that leaves only a heal, with no clause, reads "not measured".
+- Timed modifiers on the caster's side. A modifier on a target that only harms it is dropped, unless the same entry also gives temp HP or a helpful modifier, which makes it that buff's drawback.
+- The `invisible` condition, and no other.
+
+A modifier or condition that is instant, ends with the turn or a triggering attack, or lasts zero rounds does not carry. Everything else is dropped. A self spell lands on the caster, an area spell on the caster's whole side, and any other on up to its `target_count` creatures on that side (1 with none), the caster among them, as the batch tactics policy picks. The report does not list what was dropped, so tell the user which of the entry's effects do not carry.
+
 Run with the defaults: the standard party, 100 fights per panel member, a 20-round cap and `unspecified` lighting, which are what the spell baseline used. Pass `--fights`, `--max-rounds`, `--lighting` or `--party` only when the user asks, and expect warnings that the run no longer matches the baseline. With `--party`, the party needs members at every row's party level, and the tested spell goes only onto a member whose stat block id contains `caster`; without one, nobody casts it. `--threads <n>` limits the cores used.
 
 The run writes `lift.json`, `report.txt` and a `logs/` folder to the reports folder under `<id>-lift`, replacing the last run of that id. Pass `--out <dir>` to keep both when the user compares two versions of a spell.
@@ -77,7 +85,9 @@ Done when the run returns `ok`.
 - **Outside the range.** "Reads like level N" appears only on a headline or cantrip row where every measured SRD spell of the level reads on the same side of the tested spell. It is a rough guide: quote the report's line, with the party level and panel it compares against. The report may instead say that no higher or lower level holds the spell, or that the mean is past the range while the intervals still overlap.
 - **Thin data.** Fewer than three measured SRD spells in the row, so there is no percentile and no range. Say so and give the neighbours it does list. The `Thin data` warning about fight counts is a different thing: the run used fewer than 100 fights per panel member.
 - **Never cast.** The batch tactics policy cast the spell in no fight of the row, so the row has no lift. It is not a lift of zero, and the numbers do not say why. Offer to replay a fight to see what the caster did instead: `bench batch --test-spell <id> --spell <file> --assumptions <file> --row <party level> --member <fixture id>:single --fight 0`, with a fixture id and shape (`single` or `group`) from the row's `members`. Check the report's intake flags for a `bonus_action` or `reaction` cast time.
-- **Not measured.** Batch could not run the row. Give the reason as written, such as a casting time of a minute or more. It is not a lift of zero.
+- **Pre-cast.** A measured row of a `long` spell has a `Pre-cast:` line (`pre_cast` in `data.rows`). Quote it beside the lift: the spell is cast before every fight, costs no turn and starts at round 1, so the number is a best case, and a concentration spell holds from round 1. Give the placement, and say that its lift does not compare as an equal with an in-fight spell's, the SRD spells in the row included. Casts counts the pre-casts, one per fight.
+- **Clause-only pre-cast.** A homebrew `long` entry with a clause in play at the row's level is measured even when none of its effects carry. The engine never applies the clause's text, so the lift shows only what the pre-cast costs: the slot and, for a concentration spell, the caster's concentration. Say that the numbers do not measure what the spell does.
+- **Not measured.** Batch could not run the row. Give the reason as written, such as a `long` spell with no clause in play whose effects leave nothing on its own side but a heal, or nothing at all. It is not a lift of zero.
 - **Stale spell baseline.** The run's inputs differ from the ones the SRD rows were measured with. The placement is still shown; give the warning's reasons and say it may not hold. A `Stale spell panel` warning says the same of the lift itself.
 
 Placement ranks the spell; it never passes or fails it. Report what the numbers show, with no grade such as "balanced" or "too strong" and no redesign advice unless the user asks. When they ask, keep advice tied to a number in the report.
