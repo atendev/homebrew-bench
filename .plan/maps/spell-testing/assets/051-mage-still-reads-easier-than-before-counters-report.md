@@ -32,7 +32,7 @@ Gates: auto mode, so no user interview. The step 5 commit question was skipped o
 | 12 | Reason line | always show `use`; only when charged | Always, with `use 0.0` | same |
 | 13 | Build ticket shape | one ticket; split docs | One ticket, with the ADR 0019 known-limit updates in its acceptance list | same |
 | 14 | Glossary | no new term; add "Use cost" | No new CONTEXT.md term | same |
-| 15 | What if the gated rule misses the yardstick? | retune the gate; ungated charge; reopen the ticket | Fall back to charging `use` on every shared-pool counter, the one form measured to pass (53, 555, 835) | main thread, after the claude seat's round-1 objection that the gated rule had no measured result |
+| 15 | What if the gated rule misses the yardstick? | retune the gate; ungated charge; reopen the ticket | Fall back to charging `use` on every shared-pool counter, the one form measured to pass at Mage levels 2 to 4 (53, 555, 835; the Archmage is unmeasured). If the fallback also misses, the build stops and surfaces a new grilling ticket | main thread, after the claude seat's round-1 objection that the gated rule had no measured result |
 
 ## Declined minor problems
 

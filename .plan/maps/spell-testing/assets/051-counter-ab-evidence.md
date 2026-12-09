@@ -38,4 +38,4 @@ Extra cost added to the counter's right-hand side. Party wins of 1000 at levels 
 | +15 | 56 | 548 | 824 |
 | reserve charged twice | 53 | 555 | 835 |
 
-At +10 and above the Mage stops countering at these levels and matches the no-counter read. "Reserve charged twice" is the ungated use cost: the reserve plus a use term equal to the reserve on every shared-pool counter. Against counters-off it reads -3, +7 and +11 wins of 1000, inside the 30-win yardstick. The gated rule (charge only when the pool is scarce) was not measured; the ticket's fallback covers it.
+At +10 and above the Mage stops countering at these levels and matches the no-counter read. "Reserve charged twice" is the ungated use cost: the reserve plus a use term equal to the reserve on every shared-pool counter. Against counters-off it reads -3, +7 and +11 wins of 1000, inside the 30-win bound for the Mage. The Archmage was not run. The gated rule (charge only when the pool is scarce) was not measured; the ticket's fallback covers it.
