@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::baseline;
 use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome, Party};
-use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, SpellCaster, Usage};
+use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, Usage};
 use crate::encounter::StandingAssumption;
 use crate::pre_cast::{self, PreCast};
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
