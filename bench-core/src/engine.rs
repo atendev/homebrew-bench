@@ -324,6 +324,7 @@ fn resolve_action(
         events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
     }
     let was_reacting = state.reactions.reacting;
+    let was_origin = state.reactions.origin.replace(action_id.to_string());
     state.reactions.reacting |= section == ActionSection::Reaction;
     for effect in effects {
         if matches!(effect, Effect::Disengage) {
@@ -333,6 +334,7 @@ fn resolve_action(
         let resolved = resolve_effect(state, &mut stream, actor_id, effect, target_ids, &mut events);
         if resolved.is_err() {
             state.reactions.reacting = was_reacting;
+            state.reactions.origin = was_origin.clone();
         }
         resolved?;
         if state.pending.is_some() {
@@ -340,6 +342,7 @@ fn resolve_action(
         }
     }
     state.reactions.reacting = was_reacting;
+    state.reactions.origin = was_origin;
     state.rng = stream.state();
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {
@@ -1123,7 +1126,8 @@ fn spell_cast_countered(
     events: &mut Vec<EngineEvent>,
 ) -> Result<bool, EngineError> {
     let caster_id = state.combatants[caster].id.clone();
-    for window in spell_cast_windows(state, caster, spell_id, level, target_ids) {
+    let origin = state.reactions.origin.clone();
+    for window in spell_cast_windows(state, caster, spell_id, level, target_ids, origin) {
         let reactor_id = window.reactor_id.clone();
         let id = match ask(state, window.clone(), events) {
             Some(ReactionAnswer::Take(id)) => id,
@@ -1166,7 +1170,7 @@ fn spell_cast_countered(
 
 /// The windows a leveled cast opens: one per enemy of the caster that can react and has a
 /// ready reaction with a spell-cast trigger, in initiative order. Sight is not read.
-fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, level: u8, target_ids: &[String]) -> Vec<ReactionWindow> {
+fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, level: u8, target_ids: &[String], origin: Option<String>) -> Vec<ReactionWindow> {
     let caster = &state.combatants[caster];
     let rank = |id: &str| state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX);
     let mut windows: Vec<ReactionWindow> = state
@@ -1184,7 +1188,7 @@ fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, lev
                 .collect();
             (!options.is_empty()).then(|| ReactionWindow {
                 reactor_id: r.id.clone(),
-                trigger: WindowTrigger::SpellCast { caster_id: caster.id.clone(), spell_id: spell_id.to_string(), level, target_ids: target_ids.to_vec() },
+                trigger: WindowTrigger::SpellCast { caster_id: caster.id.clone(), spell_id: spell_id.to_string(), level, target_ids: target_ids.to_vec(), origin: origin.clone() },
                 options,
             })
         })
@@ -7687,8 +7691,33 @@ mod tests {
         let window = state.reactions.waiting.clone().expect("window");
         assert_eq!(window.reactor_id, "warlock");
         assert_eq!(window.options, vec![ReactionOption { id: "counterspell".into(), name: "Counterspell".into() }]);
-        assert_eq!(window.trigger, WindowTrigger::SpellCast { caster_id: "mage".into(), spell_id: "fireball".into(), level: 3, target_ids: vec!["other".into()] });
+        assert_eq!(window.trigger, WindowTrigger::SpellCast { caster_id: "mage".into(), spell_id: "fireball".into(), level: 3, target_ids: vec!["other".into()], origin: Some("fireball".into()) });
         assert!(!state.combatants[0].resources.contains_key("mage:slot:3"));
+    }
+
+    #[test]
+    fn the_window_reads_the_casting_ability_after_its_use_is_spent_and_before_its_slot() {
+        let held = |uses: Option<u32>| {
+            let mut state = counter_encounter(40, true);
+            state.stat_blocks[0].stat_block.actions[0].usage = uses.map(|uses| Usage::PerDay { uses, group: None });
+            let mut state = answering(&state, vec![]);
+            act(&mut state, "mage", "fireball", &["other"]).unwrap();
+            let window = state.reactions.waiting.clone().expect("window");
+            let WindowTrigger::SpellCast { origin, .. } = window.trigger else { panic!("not a spell-cast window") };
+            let ability = stat_block(&state, &state.combatants[0]).unwrap().actions[0].clone();
+            (origin, ability_ready(&state, "mage", &ability))
+        };
+        assert_eq!(held(None), (Some("fireball".into()), true));
+        assert_eq!(held(Some(2)), (Some("fireball".into()), true), "one of two uses is spent, one is left to redo");
+        assert_eq!(held(Some(1)), (Some("fireball".into()), false), "the only use is spent when the window opens");
+    }
+
+    #[test]
+    fn a_cast_outside_an_action_carries_no_origin_and_the_origin_is_restored_after() {
+        let mut state = answering(&counter_encounter(40, true), vec![]);
+        assert_eq!(state.reactions.origin, None);
+        act(&mut state, "mage", "fireball", &["other"]).unwrap();
+        assert_eq!(state.reactions.origin, None);
     }
 
     #[test]
@@ -7708,7 +7737,7 @@ mod tests {
         let mut leveled = homebrew_caster(ember_bolt(), Some(1), false);
         act(&mut leveled, "mage", "ember-bolt", &["other"]).unwrap();
         let window = leveled.reactions.waiting.clone().expect("window");
-        assert_eq!(window.trigger, WindowTrigger::SpellCast { caster_id: "mage".into(), spell_id: "ember-bolt".into(), level: 1, target_ids: vec!["other".into()] });
+        assert_eq!(window.trigger, WindowTrigger::SpellCast { caster_id: "mage".into(), spell_id: "ember-bolt".into(), level: 1, target_ids: vec!["other".into()], origin: Some("ember-bolt".into()) });
 
         let mut cantrip_entry = ember_bolt();
         cantrip_entry.level = 0;

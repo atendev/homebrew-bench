@@ -27,6 +27,10 @@ pub enum WindowTrigger {
         level: u8,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         target_ids: Vec<String>,
+        /// The caster's ability whose `cast` effect is resolving, when one is known. A counter
+        /// reads whether the caster can redo it. Absent on a prompt saved before the policy read it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        origin: Option<String>,
     },
 }
 
@@ -116,6 +120,8 @@ pub struct Reactions {
     pub reacting: bool,
     /// The spell a spell-cast window is holding, named in the `spell_countered` event.
     pub casting: Option<String>,
+    /// The ability whose effects are resolving, carried to the spell-cast window it opens.
+    pub origin: Option<String>,
     /// A `counter_spell` effect cancelled the held cast.
     pub countered: bool,
 }
