@@ -22,3 +22,20 @@ Make a counter value a buff cast as the caster's own planner values it, as decid
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/counters-value-buffs-auto-mode`, implementation commit `e478fd0` (base `d5bd5e1`). Handed off at 145k context, before any audit.
+
+Done: `cast_value` adds `cast_buff_value` (bench-core/src/tactics.rs), shared `buff_score`, tests, policy v8, engine 0.1.61, ADR 0019 bullet, CHANGELOG, CONTEXT.md, baselines regenerated at 4 threads. `cargo test --no-fail-fast`: 766 pass, 0 fail.
+
+Baseline results: only CR 21 and 22 curve cells moved (Lich pool), by 1 or 2 wins. Spell panel and spell lift changed only in version and fingerprint fields, so no Mage or Archmage number moved.
+
+Left, in order:
+1. Council audit, round 1 (no rounds used yet). Have seats read `git diff d5bd5e1 e478fd0 -- bench-core docs CHANGELOG.md CONTEXT.md Cargo.toml` instead of pasting it.
+2. Decision report at `../assets/036-counters-value-buffs-report.md`.
+3. Timing close, resolution, delete this section, commit, push. No CI. PR only if the repo uses them.
+
+Choices to record in the report (implementer): follow `plan_for` branches (modifiers only: target-borne per standing target plus caster-borne once; attack or save: caster-borne only; heal or area: none); resource cost not subtracted; zero-scored casts (no effects, temp HP, roll modifiers, self-teleport) stay uncountered; the old test using Haste as a worthless cast now uses Misty Step.
+
+Files to read first: `git show e478fd0 -- bench-core/src/tactics.rs`, the ADR 0019 bullet.
