@@ -3,9 +3,9 @@ id: 036
 title: Counters value buffs
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [035]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,21 +21,13 @@ Make a counter value a buff cast as the caster's own planner values it, as decid
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+A counter now values a buff cast as the caster's own planner does. `cast_value` adds the held cast's timed modifiers (ADR 0012 horizon, rounds left, concentration keep chance, nothing for a modifier its bearer already has). Shipped as engine 0.1.61 with policy v8.
 
-## Handoff
+- A cast of only modifiers counts the target-borne ones on each standing target and the caster-borne ones once. A cast that also attacks or forces a save counts only the caster-borne ones, as its plan does. A heal or an area adds nothing. The resource cost is not subtracted from the denied value.
+- What the planner scores zero is still never countered: a spell with no effects, `temp_hp`, a roll modifier, a self-teleport. These are recorded as known limits in ADR 0019.
+- Baselines regenerated at 4 threads. Only the Lich fixture's curve cells moved (the CR 21 and 22 pools, by 0 to 2 wins of 100 per level). Mage and Archmage cells are identical, because the party never casts Haste against them. The spell panel and spell lift changed only in version and fingerprint fields.
+- 766 tests pass.
 
-Branch `t3/counters-value-buffs-auto-mode`, implementation commit `e478fd0` (base `d5bd5e1`). Handed off at 145k context, before any audit.
+Decision report: [../assets/036-counters-value-buffs-report.md](../assets/036-counters-value-buffs-report.md).
 
-Done: `cast_value` adds `cast_buff_value` (bench-core/src/tactics.rs), shared `buff_score`, tests, policy v8, engine 0.1.61, ADR 0019 bullet, CHANGELOG, CONTEXT.md, baselines regenerated at 4 threads. `cargo test --no-fail-fast`: 766 pass, 0 fail.
-
-Baseline results: only CR 21 and 22 curve cells moved (Lich pool), by 1 or 2 wins. Spell panel and spell lift changed only in version and fingerprint fields, so no Mage or Archmage number moved.
-
-Left, in order:
-1. Council audit, round 1 (no rounds used yet). Have seats read `git diff d5bd5e1 e478fd0 -- bench-core docs CHANGELOG.md CONTEXT.md Cargo.toml` instead of pasting it.
-2. Decision report at `../assets/036-counters-value-buffs-report.md`.
-3. Timing close, resolution, delete this section, commit, push. No CI. PR only if the repo uses them.
-
-Choices to record in the report (implementer): follow `plan_for` branches (modifiers only: target-borne per standing target plus caster-borne once; attack or save: caster-borne only; heal or area: none); resource cost not subtracted; zero-scored casts (no effects, temp HP, roll modifiers, self-teleport) stay uncountered; the old test using Haste as a worthless cast now uses Misty Step.
-
-Files to read first: `git show e478fd0 -- bench-core/src/tactics.rs`, the ADR 0019 bullet.
+Timing: wall 52m, active 52m, user 0s, wait 0s, blocked 0s | implement 47m, audit 3m (1 round) | tools 91 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 147k | cost $3.00 sonnet-5-5 + $0.01 haiku-5-5
