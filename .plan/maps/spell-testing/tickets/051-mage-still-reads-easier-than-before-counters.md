@@ -21,4 +21,22 @@ Should counter pricing change, given that the Mage still reads easier at party l
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Yes, counter pricing changes. A counter that spends a scarce use from a pool shared with a reserve-priced reaction now also pays a use cost equal to the reaction reserve. Evidence is in [../assets/051-counter-ab-evidence.md](../assets/051-counter-ab-evidence.md).
+
+**Why.** A same-engine A/B (engine 0.1.63, policy v8, seed 20261102, 1000 fights per level) settles the question that the 0.1.29 comparison could not. The Mage reads 83, 665, 908 party wins at levels 2 to 4 as-is, and 56, 548, 824 with its Counterspell reaction removed. Counters make it easier by about 12 points at level 3 and 8 at level 4, roughly 5 to 8 standard errors, so this is a policy error and not noise. In 60 replayed level-3 fights each counter displaced about 0.58 Shields from the shared 3/day pool, and the pool ran dry in 36 of 60 fights even with no counters. Fights at levels 2 to 4 run a median of 5 to 6 rounds. That refutes the premise behind [Counter pricing](022-counter-pricing.md)'s "no pool term" (3- or 4-round fights, extra loss "about zero"). The ticket's first guess, the later-counter opportunity, is also refuted: no fixture has a counter-only limited pool, and the counters displace Shields.
+
+**The rule (policy v9).** A reactor counters when `p × V > reserve + use + cost`.
+
+- `use` is the reaction reserve, the same value computed once for the decision. It is charged only when the counter is limited, its use comes from a per-day pool shared with a reserve-priced reaction such as Shield, and the pool's uses left after the counter are fewer than the rounds left. Otherwise `use` is 0.
+- Rounds left is the shorter of `rounds_left(reactor)` and `rounds_left` from an opposing combatant, the existing ADR 0012 function in both cases. The fight lasts only until one side falls. No new estimate.
+- A limited counter-only pool keeps the plain `resource_cost` and pays no use cost. An unlimited counter (the Lich) pays none.
+- The charge is the flat reserve, not a scaled amount. One use buys one later round of Shield, which the reserve already prices.
+- The reason line always shows the term: `(expected 15.0 = 27.3 × 0.55 > reserve 9.5 + use 9.5 + cost 0.0)`, with `use 0.0` when it is not charged.
+
+**Rejected.** Leaving pricing alone (the A/B shows real harm). Removing counters from batch (that would also drop the Lich and higher-level cases). A fixed authored price or a higher `weights.resource_cost` (both rejected in 022 as arbitrary or too wide). A scaled scarcity charge (no evidence for its shape). A mirror term on Shield for later counters (counters are worth less than Shields at every level measured, and no fixture needs it; kept as a known limit). Reworking cast value for revive heals here (a separate question; surfaced as its own ticket).
+
+**Acceptance yardstick.** It replaces the 0.1.29 comparison. Use a same-engine A/B with fixture copies that have and lack the Counterspell reaction, not `--assume ...=ignored`, at 1000 fights and seed 20261102. Run the Mage at levels 2 to 4, and the Archmage at the levels where its party wins fall between 5 and 95 percent. The build is done when counters-on party wins are at most counters-off plus 3 points at each level. If a level misses by 1 or 2 points, rerun it on a second seed before changing the pricing. The Lich is the control: its regenerated baseline diff must be empty.
+
+**Records.** Policy v9 and an engine bump. Regenerated baselines. ADR 0019 gets an "as built" bullet that replaces the "no pool term" limit, records 022's refuted premise, and lists the known limits: no mirror term, the revive-value approximation, and the `ignored` defect. No new ADR and no new CONTEXT.md term.
+
+**Surfaced.** Build shared-pool counter pricing. Ignored assumption on a modeled ability does nothing. Counters on revives the party would redo.
