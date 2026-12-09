@@ -13,8 +13,21 @@ pub enum ReactionTrigger {
     /// The creature is hit by an attack roll the filter matches (Shield, Parry).
     HitByAttackRoll { attack: AttackFilter },
     /// A leveled spell is about to be cast (Counterspell). The cast is held before its slot,
-    /// usage and effects resolve (ADR 0019).
-    SpellCast { caster: SpellCaster },
+    /// usage and effects resolve (ADR 0019). `within_feet` is the caster-to-reactor distance the
+    /// text names, read through ADR 0017: 5 or less needs the two engaged, longer reads as anywhere,
+    /// and absent reaches the whole encounter. The loader refuses 0.
+    SpellCast {
+        caster: SpellCaster,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        within_feet: Option<u32>,
+    },
+}
+
+impl ReactionTrigger {
+    /// A spell-cast trigger on enemy casts with no distance filter.
+    pub const fn enemy_spell_cast() -> Self {
+        ReactionTrigger::SpellCast { caster: SpellCaster::Enemy, within_feet: None }
+    }
 }
 
 /// Whose casts a spell-cast trigger answers.

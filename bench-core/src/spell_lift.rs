@@ -93,7 +93,7 @@ pub fn with_spell(block: &StatBlock, spell: &SpellEffect, cast_level: Option<u8>
         usage: (spell.level == 0).then_some(Usage::AtWill),
         trigger: (spell.casting_time == CastingTime::Reaction).then(|| {
             if counters {
-                ReactionTrigger::SpellCast { caster: SpellCaster::Enemy }
+                ReactionTrigger::enemy_spell_cast()
             } else {
                 ReactionTrigger::HitByAttackRoll { attack: crate::effect::AttackFilter::Any }
             }
