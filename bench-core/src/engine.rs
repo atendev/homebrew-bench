@@ -1173,9 +1173,26 @@ fn spell_cast_in_range(caster: &Combatant, reactor: &Combatant, within_feet: Opt
     within_feet.map_or(true, |n| n > 5 || within_5_feet(caster, reactor))
 }
 
+/// Whether a reaction makes a melee attack on a caster the reactor is not engaged with (ADR 0017,
+/// ADR 0019). A melee attack is an `attack` effect with no range, among the entry's top-level
+/// effects or those of a spell its `cast` binds. Any reach counts as engagement only, and a mixed
+/// option is refused whole. Thrown attacks and `move_then_attack` are never refused, and riders
+/// nested under `on_hit` are not read.
+fn reaction_melee_cannot_reach(state: &EncounterState, caster: &Combatant, reactor: &Combatant, block: &StatBlock, entry: &crate::stat_block::AbilityEntry) -> bool {
+    let melee = |e: &Effect| matches!(e, Effect::Attack(a) if a.range.is_none());
+    let makes_melee = || {
+        entry.effects.iter().any(|e| match e {
+            Effect::Cast(c) => book_of(state).ok().and_then(|book| bound_cast_effects(block, &book, c)).is_some_and(|(fx, _)| fx.iter().any(melee)),
+            e => melee(e),
+        })
+    };
+    !within_5_feet(caster, reactor) && makes_melee()
+}
+
 /// The windows a leveled cast opens: one per enemy of the caster that can react and has a
-/// ready reaction with a spell-cast trigger whose `within_feet` the caster meets, in initiative
-/// order. The distance is read once, when the cast is held. Sight is not read.
+/// ready reaction with a spell-cast trigger whose `within_feet` the caster meets and whose melee
+/// attack, if any, can reach the caster, in initiative order. Distance and engagement are read
+/// once, when the cast is held. Sight is not read.
 fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, level: u8, target_ids: &[String], origin: Option<String>) -> Vec<ReactionWindow> {
     let caster = &state.combatants[caster];
     let rank = |id: &str| state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX);
@@ -1184,14 +1201,15 @@ fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, lev
         .iter()
         .filter(|r| r.side_id != caster.side_id && can_react(state, r).is_ok())
         .filter_map(|r| {
-            let options: Vec<ReactionOption> = stat_block(state, r)
-                .ok()?
+            let block = stat_block(state, r).ok()?;
+            let options: Vec<ReactionOption> = block
                 .reactions
                 .iter()
                 .filter(|a| match a.trigger {
                     Some(ReactionTrigger::SpellCast { caster: SpellCaster::Enemy, within_feet }) => spell_cast_in_range(caster, r, within_feet),
                     _ => false,
                 })
+                .filter(|a| !reaction_melee_cannot_reach(state, caster, r, block, a))
                 .filter(|a| ability_ready(state, &r.id, a))
                 .map(|a| ReactionOption { id: a.id.clone(), name: a.name.clone() })
                 .collect();
@@ -7785,6 +7803,81 @@ mod tests {
         assert_eq!(window_options(warlock_reaction_distances(&[Some(6)], false)), Some(vec!["option-0".into()]));
     }
 
+    fn warlock_reaction_effects(effects: Vec<serde_json::Value>, engaged: bool) -> EncounterState {
+        let mut state = counter_encounter(40, true);
+        state.stat_blocks[1].stat_block.reactions[0].effects = effects.into_iter().map(fx).collect();
+        if engaged {
+            state.combatants[1].engagement.push("mage".into());
+        }
+        answering(&state, vec![])
+    }
+
+    fn melee_attack(reach: u32) -> serde_json::Value {
+        serde_json::json!({"attack": {"modifier": 5, "reach": reach, "target_count": 1, "damage": []}})
+    }
+
+    fn reaction_window(effects: Vec<serde_json::Value>, engaged: bool) -> Option<Vec<String>> {
+        window_options(warlock_reaction_effects(effects, engaged))
+    }
+
+    #[test]
+    fn a_melee_reaction_attack_is_listed_only_when_the_reactor_is_engaged_with_the_caster() {
+        assert_eq!(reaction_window(vec![melee_attack(5)], true), Some(vec!["counterspell".into()]));
+        assert_eq!(reaction_window(vec![melee_attack(5)], false), None);
+    }
+
+    #[test]
+    fn a_reach_ten_reaction_attack_on_an_unengaged_caster_is_dropped() {
+        assert_eq!(reaction_window(vec![melee_attack(10)], false), None);
+        assert_eq!(reaction_window(vec![melee_attack(10)], true), Some(vec!["counterspell".into()]));
+    }
+
+    #[test]
+    fn a_thrown_reaction_attack_is_kept_unengaged() {
+        let thrown = serde_json::json!({"attack": {"modifier": 5, "reach": 5, "range": [20, 60], "target_count": 1, "damage": []}});
+        assert_eq!(reaction_window(vec![thrown], false), Some(vec!["counterspell".into()]));
+    }
+
+    #[test]
+    fn a_ranged_reaction_attack_is_kept_unengaged() {
+        let ranged = serde_json::json!({"attack": {"modifier": 5, "range": [30, 90], "target_count": 1, "damage": []}});
+        assert_eq!(reaction_window(vec![ranged], false), Some(vec!["counterspell".into()]));
+    }
+
+    #[test]
+    fn a_move_then_attack_reaction_is_kept_unengaged() {
+        let state = warlock_reaction_effects(vec![serde_json::json!({"move_then_attack": {"move_feet": 30, "attack_id": "smite"}})], false);
+        assert_eq!(window_options(state), Some(vec!["counterspell".into()]));
+    }
+
+    #[test]
+    fn a_bound_melee_spell_attack_is_dropped_unengaged_and_listed_engaged() {
+        let grasp = serde_json::json!({"cast": {"spell_id": "shocking-grasp", "slot_level": null, "upcast": false}});
+        assert_eq!(reaction_window(vec![grasp.clone()], false), None);
+        assert_eq!(reaction_window(vec![grasp], true), Some(vec!["counterspell".into()]));
+    }
+
+    #[test]
+    fn a_mixed_counter_plus_melee_option_is_dropped_whole_unengaged() {
+        let counter = serde_json::json!({"cast": {"spell_id": "counterspell", "slot_level": 3, "upcast": false}});
+        assert_eq!(reaction_window(vec![counter.clone(), melee_attack(5)], false), None);
+        assert_eq!(reaction_window(vec![counter, melee_attack(5)], true), Some(vec!["counterspell".into()]));
+    }
+
+    #[test]
+    fn an_unengaged_melee_option_leaves_the_other_options_listed() {
+        let mut state = warlock_reaction_distances(&[None, None], false);
+        state.stat_blocks[1].stat_block.reactions[1].effects = vec![fx(melee_attack(5))];
+        assert_eq!(window_options(state), Some(vec!["option-0".into()]));
+    }
+
+    #[test]
+    fn a_reaction_with_no_melee_attack_is_unchanged_unengaged() {
+        assert_eq!(window_options(warlock_reaction_distances(&[None], false)), Some(vec!["option-0".into()]));
+        let save = serde_json::json!({"saving_throw": {"ability": "dex", "dc": 12, "half_on_success": false, "no_damage_on_success": false, "damage": []}});
+        assert_eq!(reaction_window(vec![save], false), Some(vec!["counterspell".into()]));
+    }
+
     #[test]
     fn the_window_reads_the_casting_ability_after_its_use_is_spent_and_before_its_slot() {
         let held = |uses: Option<u32>| {
@@ -7961,7 +8054,7 @@ mod tests {
     }
 
     #[test]
-    fn a_melee_reaction_attack_on_a_caster_it_is_not_engaged_with_still_resolves() {
+    fn a_melee_reaction_attack_resolves_when_engaged_and_is_not_offered_when_not() {
         let mut state = counter_encounter(40, true);
         let warlock = &mut state.stat_blocks[1].stat_block;
         let smite: Effect = serde_json::from_value(serde_json::json!({"attack": {"modifier": 30, "reach": 5, "target_count": 1,
@@ -7973,6 +8066,11 @@ mod tests {
         warlock.reactions.push(entry);
         assert!(state.combatants[1].engagement.is_empty());
         assert!(reaction_refusal(&state, "warlock", &state.stat_blocks[1].stat_block.reactions[1], &["mage".to_string()]).is_ok());
+        let mut unengaged = answering(&state, vec![ReactionAnswer::Take("smite".into())]);
+        act(&mut unengaged, "mage", "fireball", &["other"]).unwrap_err();
+        let listed = window_options(answering(&state, vec![])).unwrap();
+        assert_eq!(listed, vec!["counterspell".to_string()], "smite is not offered unengaged; the counter still is");
+        state.combatants[1].engagement.push("mage".into());
         let mut state = answering(&state, vec![ReactionAnswer::Take("smite".into())]);
         let events = act(&mut state, "mage", "fireball", &["other"]).unwrap();
         assert!(kinds(&events).contains(&"attack"), "{:?}", kinds(&events));
