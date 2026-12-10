@@ -3,9 +3,9 @@ id: 062
 title: Build target caps on spells with no effects
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -25,24 +25,13 @@ Build the decision from [Target caps on counted spells with no effects](049-targ
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided in [Target caps on counted spells with no effects](049-target-caps-on-counted-spells-with-no-effects.md). fly now takes 1 target id at level 3, 2 at level 4, up to 7 at level 9; teleport and etherealness stay uncapped.
 
-## Handoff
+- **Parse rule.** `SpellEffect::raises_cap` is the single definition of a cap-raising rule: an `extra_targets` rule on an effect with no count of its own, or an index-free `extra_targets` rule on an entry with empty `effects` and `delayed`. `check_scaling`, the one-rule limit, the `target_count` requirement and `engine::target_cap` all use it. Any other index-free rule fails with a message naming the allowed case.
+- **fly.** `target_count: 1` plus the index-free rule, no `upcast_clause`, agent clause "Each target gains a Fly Speed of 60 feet and can hover for the duration."
+- **Docs.** ADR 0023's Upcast bullet names why teleport and etherealness stay uncapped; `spell-intake.md`, the schema doc comments and the CHANGELOG carry the form.
+- **Versions.** Engine 0.1.71; policy unchanged (v10). Curve and panel baselines moved only `engine_version` (panel `effects` fingerprint too); spell-lift moved only fly's upcast rows (`not_measured` to `never_cast`) plus `engine_version` and fingerprints.
+- **Tests.** Every parse refusal; fly on the stat block, live, batch and cast card paths (1 id at level 3, 2 at level 4, 0 refused, over the cap refused). 847 tests pass.
+- **Audit.** Council APPROVE at round 3 (claude 9, gemini 9, gpt 9); one minor problem declined. Report: [062 decision report](../assets/062-build-target-caps-on-spells-with-no-effects-report.md).
 
-Branch `t3/spell-target-caps-auto-mode`, SHA 9e0c5f5 (build commit, engine 0.1.71). Audit round used: 0 (council not yet dispatched).
-
-Done:
-- `SpellEffect::raises_cap` (spell.rs) plus `check_scaling` and `check_target_count` accept an index-free `extra_targets` rule only on an entry with empty `effects` and `delayed`; `engine::target_cap` uses `raises_cap`. Other index-free rules fail with a message naming the case.
-- fly entry in `data/spells/effects.json`: `target_count: 1`, index-free scaling rule, no `upcast_clause`, "Each target gains..." clause. teleport and etherealness uncapped (tested).
-- ADR 0023 Upcast bullet amended, `spell-intake.md`, CHANGELOG, Cargo.toml 0.1.71.
-- Tests: spell.rs (parse refusals, fly cap 1/2/7, SRD caps), engine.rs stat block path, live.rs live path, batch.rs plan path, cast_card.rs card. Full `cargo test --workspace` passed (847).
-- Curve, panel and spell baselines regenerated with `--threads 4`: curve and panel moved only `engine_version` (panel `effects` fingerprint too); spell-lift moved only fly's upcast rows (`not_measured` to `never_cast`) plus engine_version and fingerprints.
-
-Left, in order:
-1. Run the council audit (round 1) on the ticket question, its Done-when notes, map Notes and the diff `git diff master...HEAD` (save to a file for the brief). Context-check at each round.
-2. Fix problems, up to five rounds total.
-3. Write the decision report to `.plan/maps/spell-testing/assets/062-build-target-caps-on-spells-with-no-effects-report.md` (no unslop), the Resolution in this ticket (remove this Handoff section), run the Timing close (`wf-time.py close --slug spell-testing --ticket 062 --name 'Build target caps on spells with no effects' --ticket-file <this file>`), commit.
-4. Push (no force), open a PR against `wayfinder/spell-testing-master`, link it, return DONE.
-
-Surfaced so far: none. Do not edit map.md.
-Read first: bench-core/src/spell.rs (raises_cap, check_scaling), engine.rs target_cap, the 049 report.
+Timing: wall 52m, active 51m, user 0s, wait 4s, blocked 0s | implement 43m, audit 7m (2 rounds) | tools 121 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 151k | cost $3.33 sonnet-5-5 + $0.02 haiku-5-5
