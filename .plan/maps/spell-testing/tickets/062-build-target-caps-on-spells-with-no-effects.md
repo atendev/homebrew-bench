@@ -26,3 +26,23 @@ Build the decision from [Target caps on counted spells with no effects](049-targ
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/spell-target-caps-auto-mode`, SHA 9e0c5f5 (build commit, engine 0.1.71). Audit round used: 0 (council not yet dispatched).
+
+Done:
+- `SpellEffect::raises_cap` (spell.rs) plus `check_scaling` and `check_target_count` accept an index-free `extra_targets` rule only on an entry with empty `effects` and `delayed`; `engine::target_cap` uses `raises_cap`. Other index-free rules fail with a message naming the case.
+- fly entry in `data/spells/effects.json`: `target_count: 1`, index-free scaling rule, no `upcast_clause`, "Each target gains..." clause. teleport and etherealness uncapped (tested).
+- ADR 0023 Upcast bullet amended, `spell-intake.md`, CHANGELOG, Cargo.toml 0.1.71.
+- Tests: spell.rs (parse refusals, fly cap 1/2/7, SRD caps), engine.rs stat block path, live.rs live path, batch.rs plan path, cast_card.rs card. Full `cargo test --workspace` passed (847).
+- Curve, panel and spell baselines regenerated with `--threads 4`: curve and panel moved only `engine_version` (panel `effects` fingerprint too); spell-lift moved only fly's upcast rows (`not_measured` to `never_cast`) plus engine_version and fingerprints.
+
+Left, in order:
+1. Run the council audit (round 1) on the ticket question, its Done-when notes, map Notes and the diff `git diff master...HEAD` (save to a file for the brief). Context-check at each round.
+2. Fix problems, up to five rounds total.
+3. Write the decision report to `.plan/maps/spell-testing/assets/062-build-target-caps-on-spells-with-no-effects-report.md` (no unslop), the Resolution in this ticket (remove this Handoff section), run the Timing close (`wf-time.py close --slug spell-testing --ticket 062 --name 'Build target caps on spells with no effects' --ticket-file <this file>`), commit.
+4. Push (no force), open a PR against `wayfinder/spell-testing-master`, link it, return DONE.
+
+Surfaced so far: none. Do not edit map.md.
+Read first: bench-core/src/spell.rs (raises_cap, check_scaling), engine.rs target_cap, the 049 report.
