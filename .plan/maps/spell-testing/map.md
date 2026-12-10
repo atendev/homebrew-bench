@@ -100,6 +100,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build spell-cast reaction effect pricing](tickets/067-build-spell-cast-reaction-effect-pricing.md): batch scores each spell-cast reaction `S = p × max(V,0) + E` and takes the best net over reserve, use and cost (policy v10); one engine legality predicate is shared with the policy; an unengaged melee reaction attack is valued as resolved because the engine has no engagement check. Baselines moved only in version fields, 0 wins changed. Engine 0.1.70.
 - [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md): `spell_cast_windows` no longer lists a spell-cast reaction whose melee attack (no range, at top level or in a bound cast) can't reach an unengaged caster. It reads engagement once, when the cast is held, as it does `within_feet`; reach counts only through engagement; a mixed option is dropped whole. Policy stays v10.
 - [Build engagement on a reaction melee attack](tickets/072-build-engagement-on-a-reaction-melee-attack.md): built as 071 decided. `spell_cast_windows` drops a spell-cast reaction option whose melee attack can't reach an unengaged caster (`reaction_melee_cannot_reach`). Engine 0.1.72, policy v10 unchanged; baselines moved only in `engine_version`, no win changed in any cell. ADRs 0017 and 0019, CONTEXT and live docs updated.
+- [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md): each source tick in `tick_source_rounds` also moves `started_round` on by one, so `started_round + remaining` stays the original end round and a `rounds: N` effect no longer ends early when its source leaves the order. A test reproduced the early end first. Engine 0.1.73, policy unchanged; baselines moved only in `engine_version`. ADR 0005 and CHANGELOG updated.
 - [Build target caps on spells with no effects](tickets/062-build-target-caps-on-spells-with-no-effects.md): `SpellEffect::raises_cap` is the one definition of a cap-raising rule, so an index-free `extra_targets` rule is allowed only on an entry with no effects and no delayed effects. fly has `target_count: 1` and takes 1 id at level 3 and 2 at level 4; teleport and etherealness stay uncapped. Only fly's upcast rows moved in the spell baseline. Engine 0.1.71.
 
 ## Not yet specified
@@ -118,7 +119,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 - [Build batch target fill](tickets/050-build-batch-target-fill.md)
-- [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md)
 
 ## Build tickets
 
@@ -160,7 +160,7 @@ Blocking in brackets.
 - [Build repeat saves](tickets/053-build-repeat-saves.md) (closed)
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md) (closed)
 - [Build repeat save timing](tickets/057-build-repeat-save-timing.md) (closed)
-- [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md)
+- [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md) (closed)
 - [Build roll modifier refusal in spell entries](tickets/061-build-roll-modifier-refusal-in-spell-entries.md) (closed)
 - [Build target caps on spells with no effects](tickets/062-build-target-caps-on-spells-with-no-effects.md) (closed)
 - [Build SRD repeat-save entries](tickets/063-build-srd-repeat-save-entries.md) (closed)
