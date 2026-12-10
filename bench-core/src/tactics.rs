@@ -2083,8 +2083,12 @@ fn is_consumable(block: &StatBlock, ability: &AbilityEntry) -> bool {
 }
 
 /// The most target ids a plan fills for `ability`: the largest cap of a capped spell it casts at its
-/// cast level, read through the engine as `bench action` reads it (ADR 0023). 1 when it casts none.
+/// cast level, read through the engine as `bench action` reads it (ADR 0023). 1 when it casts none,
+/// and 1 when it mixes an Attack with the cast (a homebrew shape that keeps one id).
 fn fill_cap(block: &StatBlock, book: &SpellBook, ability: &AbilityEntry) -> usize {
+    if ability.effects.iter().any(|e| matches!(e, Effect::Attack(_))) {
+        return 1;
+    }
     ability
         .effects
         .iter()
@@ -5102,12 +5106,24 @@ mod tests {
     }
 
     #[test]
+    fn an_ability_that_mixes_an_attack_with_a_capped_cast_keeps_one_id() {
+        let book = SpellBook::srd().unwrap();
+        let mut state = filler("bless", Some(1), &[("pc-00", 30)], 1);
+        let block = snapshot(&mut state, "cleric");
+        let cast = Effect::Cast(crate::effect::Cast { spell_id: "bless".into(), slot_level: Some(1), upcast: false });
+        let mut ability = AbilityEntry { effects: vec![cast.clone()], ..melee("mixed", 0, "1d1") };
+        assert_eq!(fill_cap(block, &book, &ability), 3);
+        ability.effects.push(melee("x", 0, "1d1").effects.remove(0));
+        assert_eq!(fill_cap(block, &book, &ability), 1);
+    }
+
+    #[test]
     fn every_capped_srd_spell_the_planners_can_plan_casts_at_each_level_without_a_refusal() {
         let book = SpellBook::srd().unwrap();
         let allies: Vec<(String, i32)> = (0..12).map(|n| (format!("pc-{n:02}"), 30)).collect();
         let allies: Vec<(&str, i32)> = allies.iter().map(|(id, hp)| (id.as_str(), *hp)).collect();
         let mut planned = 0;
-        for spell in book.srd_entries().into_iter().filter(|s| s.target_count.is_some() && !s.effects.is_empty() && s.casting_time != crate::spell::CastingTime::Long && s.casting_time != crate::spell::CastingTime::Reaction) {
+        for spell in book.srd_entries().into_iter().filter(|s| s.target_count.is_some() && !s.effects.is_empty() && s.casting_time != crate::spell::CastingTime::Long ) {
             let levels: Vec<u8> = if spell.level == 0 { vec![0] } else { (spell.level..=9).collect() };
             for level in levels {
                 let mut state = filler(&spell.id, (spell.level > 0).then_some(level), &allies, 12);
@@ -5126,8 +5142,7 @@ mod tests {
                     crate::engine::StepRequest::Action { actor_id: plan.actor_id.clone(), action_id: plan.action_id.clone(), target_ids: plan.targets.clone(), slot_level: None, extra: false },
                 );
                 if let Err(e) = result {
-                    let text = e.to_string();
-                    assert!(!text.contains("target id"), "{} at {level} was refused: {text} ({})", spell.id, plan.reason);
+                    panic!("{} at {level} was refused: {e} ({})", spell.id, plan.reason);
                 }
             }
         }
