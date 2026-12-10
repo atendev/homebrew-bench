@@ -152,6 +152,8 @@ pub struct CastTally {
     pub damage: i32,
     /// Hit points the casts restored, as rolled.
     pub healing: i32,
+    /// Target ids the casts took, summed: the planned cast's ids, or 1 for a cast a reaction made.
+    pub ids: u32,
 }
 
 /// One plan the engine refused, blamed on the ability that raised the error: the
@@ -950,7 +952,9 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
                     log.line(format!("  {}", plan.log_line()));
                     match execute(state, &plan) {
                         Ok(events) => {
+                            log.plan_ids = Some((plan.actor_id.clone(), plan.targets.len().max(1) as u32));
                             log.events(state, &events, damage);
+                            log.plan_ids = None;
                             ran = true;
                             break;
                         }
@@ -1120,11 +1124,13 @@ struct Log {
     lines: Option<Vec<String>>,
     failures: Vec<PlanFailure>,
     casts: BTreeMap<String, CastTally>,
+    /// The caster and id count of the plan whose events are being logged.
+    plan_ids: Option<(String, u32)>,
 }
 
 impl Log {
     fn new(enabled: bool) -> Self {
-        Self { lines: enabled.then(Vec::new), failures: Vec::new(), casts: BTreeMap::new() }
+        Self { lines: enabled.then(Vec::new), failures: Vec::new(), casts: BTreeMap::new(), plan_ids: None }
     }
 
     /// Record a refused plan against whichever ability raised the error. `lost` starts
@@ -1202,7 +1208,10 @@ impl Log {
             if e.kind == "cast" {
                 current = e.message.rsplit_once(" casts ").map(|(_, spell)| (actor, spell));
                 if let Some((_, spell)) = current {
-                    self.casts.entry(spell.to_string()).or_default().casts += 1;
+                    let ids = self.plan_ids.as_ref().filter(|(caster, _)| caster == actor).map_or(1, |(_, n)| *n);
+                    let tally = self.casts.entry(spell.to_string()).or_default();
+                    tally.casts += 1;
+                    tally.ids += ids;
                 }
                 continue;
             }
@@ -1805,7 +1814,7 @@ mod tests {
         let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
         assert_eq!(logs, again);
         let all = logs.join("\n");
-        assert!(all.contains("Policy: homebrew-bench.tactics v10 ("));
+        assert!(all.contains("Policy: homebrew-bench.tactics v11 ("));
         assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
         let html = run(&s).unwrap().html;
         assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));

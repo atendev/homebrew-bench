@@ -348,7 +348,8 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
         out.push(format!("  Casts: {casts}{countered}"));
     }
     if let (Some(damage), Some(healing)) = (row.damage_per_cast, row.healing_per_cast) {
-        out.push(format!("  Per cast, a diagnostic and ungraded: {damage:.1} damage, {healing:.1} healing"));
+        let ids = row.ids_per_cast.map(|n| format!(", {n:.2} target ids")).unwrap_or_default();
+        out.push(format!("  Per cast, a diagnostic and ungraded: {damage:.1} damage, {healing:.1} healing{ids}"));
     }
     if let Some(p) = &row.placement {
         placement_text(report, row, p, out);
@@ -427,6 +428,7 @@ mod tests {
             countered: Some(0),
             damage_per_cast: None,
             healing_per_cast: None,
+            ids_per_cast: None,
             members: vec![],
             notes: vec![],
             placement: None,

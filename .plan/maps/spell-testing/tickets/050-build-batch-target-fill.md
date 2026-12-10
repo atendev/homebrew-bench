@@ -3,7 +3,7 @@ id: 050
 title: Build batch target fill
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [034]
 claimed: true
 ---
@@ -22,4 +22,12 @@ Build the batch target fill decided in [Batch targets up to a spell's cap](032-b
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as ticket 032 decided: `plan_for`, `modifier_plan` and `heal_plan` fill a capped spell's targets up to its cap at the cast level, reading the cap through `fill_cap` over the engine's `TargetCount`. A target worth 0 is never padded in, and an ability that mixes an Attack with a Cast keeps one id. The plan reason names every target and the count against the cap, and the spell lift reports mean ids per cast.
+
+- **Versions.** Engine 0.1.75, `POLICY_VERSION` 11 (the next free number, as the ticket Notes say).
+- **Baselines.** Curve, spell panel and spell lift regenerated. Curve: 184 of 620 cells move (wins up in 149, down in 33, 2 deaths only, 21 change band, all easier). Panel: 11 of 18 slots change members. Spell baseline: 182 of 214 rows move.
+- **Audit.** Council auto mode, Claude seat only (Gemini and GPT out of quota): APPROVE at round 3, score 8. Round 1 and 2 problems (a loose refusal test, the Attack guard, a CHANGELOG count) are fixed; two minor round 3 problems are declined.
+- **Surfaced.** Hold Person's humanoid-only limit is not read by the planner, so it can pad an undead target.
+- Decision report: [../assets/050-build-batch-target-fill-report.md](../assets/050-build-batch-target-fill-report.md). PR: https://github.com/atendev/homebrew-bench/pull/35.
+
+Timing: wall 1h03m, active 1h02m, user 0s, wait 0s, blocked 0s | implement 54m, audit 4m (3 rounds), fix 1m, handoff 37s | tools 175 (6 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 156k | cost $5.24 sonnet-5-5 + $0.02 haiku-5-5
