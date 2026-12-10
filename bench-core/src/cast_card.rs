@@ -453,6 +453,14 @@ mod tests {
     }
 
     #[test]
+    fn fly_card_shows_its_cap_rising_with_the_slot() {
+        let fly = crate::spell::SpellBook::srd().unwrap().get("fly").unwrap().clone();
+        let at = |slot: u8| card(&fly, None, Some(slot)).unwrap().targets;
+        assert_eq!((at(3), at(4)), (TargetCount { min: 1, max: Some(1) }, TargetCount { min: 1, max: Some(2) }));
+        assert!(card(&fly, None, Some(4)).unwrap().text.contains("takes 1 to 2 target ids"));
+    }
+
+    #[test]
     fn an_upcast_scales_the_dice_as_the_engine_does() {
         let card = card(&cinder_wave(), None, Some(4)).unwrap();
         assert_eq!((card.cast_level, card.upcast), (4, true));
