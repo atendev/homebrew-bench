@@ -74,7 +74,27 @@ Ticket 050. Spec: ticket 032 and its [report](032-batch-targets-up-to-a-spells-c
 
 ## Audit
 
-Round and seat scores are in the final report to the master.
+Council audit, auto mode, Claude seat only (single mode, haiku). Gemini sat out because its weekly quota is used up, and GPT because Copilot has 18 credits left (at most 20). Verdict: **APPROVE at round 3, claude 8, gemini skipped, gpt skipped.**
+
+| Round | Score | Problems | Outcome |
+| --- | --- | --- | --- |
+| 1 | 6 DISAPPROVE | 1 blocking, 3 minor | All four acted on (below). |
+| 2 | 6 DISAPPROVE | 2 blocking (no post-fix test output; baseline effect of the new guard unproven), 1 minor | Evidence supplied: full test run after the fixes, a scan of all 426 fixture and party files showing no ability mixes an `attack` with a `cast`, and a cell-by-cell curve comparison. |
+| 3 | 8 APPROVE | 2 minor | Declined (below). |
+
+Round 1 problems:
+
+- **Fill test only failed on "target id" errors (blocking, fixed).** The SRD fill test now fails on any engine error and no longer skips Reaction spells. It still passes.
+- **CHANGELOG 149 + 33 is not 184 (minor, fixed).** Two cells keep their wins and change deaths only (CR 15 level 5, CR 18 level 8). The CHANGELOG now says so.
+- **`modifier_plan` ranks the first bearer before adding `own` (minor, rebutted).** `own` is the same for every candidate and `buff_score` is linear, so the ranking and ties are unchanged from master.
+- **ADR says an Attack mixed with an open effect keeps one id, but `fill_cap` had no guard (minor, fixed).** `fill_cap` returns 1 when an ability has an Attack effect, with a test. No fixture or party ability mixes the two, so no baseline moves.
+
+Declined at round 3 (minor, one seat):
+
+- The new test checks `fill_cap` only, not each planner's output for a mixed ability. Declined: all three planners read the cap through `fill_cap`, and no SRD or fixture ability reaches it.
+- The CHANGELOG sentence could read as additive (the 21 band changes sit inside the 184). Declined: wording is out of scope for the council.
+
+Final test run: `nice -n 19 cargo test --workspace`, 0 failures (796 bench-core unit tests).
 
 ## Surfaced
 
