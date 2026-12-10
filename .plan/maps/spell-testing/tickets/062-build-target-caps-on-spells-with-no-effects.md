@@ -3,9 +3,9 @@ id: 062
 title: Build target caps on spells with no effects
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -25,4 +25,13 @@ Build the decision from [Target caps on counted spells with no effects](049-targ
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided in [Target caps on counted spells with no effects](049-target-caps-on-counted-spells-with-no-effects.md). fly now takes 1 target id at level 3, 2 at level 4, up to 7 at level 9; teleport and etherealness stay uncapped.
+
+- **Parse rule.** `SpellEffect::raises_cap` is the single definition of a cap-raising rule: an `extra_targets` rule on an effect with no count of its own, or an index-free `extra_targets` rule on an entry with empty `effects` and `delayed`. `check_scaling`, the one-rule limit, the `target_count` requirement and `engine::target_cap` all use it. Any other index-free rule fails with a message naming the allowed case.
+- **fly.** `target_count: 1` plus the index-free rule, no `upcast_clause`, agent clause "Each target gains a Fly Speed of 60 feet and can hover for the duration."
+- **Docs.** ADR 0023's Upcast bullet names why teleport and etherealness stay uncapped; `spell-intake.md`, the schema doc comments and the CHANGELOG carry the form.
+- **Versions.** Engine 0.1.71; policy unchanged (v10). Curve and panel baselines moved only `engine_version` (panel `effects` fingerprint too); spell-lift moved only fly's upcast rows (`not_measured` to `never_cast`) plus `engine_version` and fingerprints.
+- **Tests.** Every parse refusal; fly on the stat block, live, batch and cast card paths (1 id at level 3, 2 at level 4, 0 refused, over the cap refused). 847 tests pass.
+- **Audit.** Council APPROVE at round 3 (claude 9, gemini 9, gpt 9); one minor problem declined. Report: [062 decision report](../assets/062-build-target-caps-on-spells-with-no-effects-report.md).
+
+Timing: wall 52m, active 51m, user 0s, wait 4s, blocked 0s | implement 43m, audit 7m (2 rounds) | tools 121 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 151k | cost $3.33 sonnet-5-5 + $0.02 haiku-5-5

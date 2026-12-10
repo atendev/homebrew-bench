@@ -1491,7 +1491,7 @@ fn target_cap(spell: &crate::spell::SpellEffect, level: u8) -> Option<u32> {
     let per_slot: u32 = spell
         .scaling
         .iter()
-        .filter(|r| r.effect_index.and_then(|i| spell.effects.get(i)).is_some_and(|e| !e.has_own_target_count()))
+        .filter(|r| spell.raises_cap(r))
         .filter_map(|r| match r.per_slot {
             crate::spell::Scaling::ExtraTargets { count } => Some(count),
             _ => None,
@@ -8789,6 +8789,34 @@ mod tests {
             combatants.push(test_combatant(id, id, 40, "ally"));
         }
         test_encounter(blocks, combatants)
+    }
+
+    fn fly_state(slot: u8) -> EncounterState {
+        let mut blocks = vec![sure_caster("mage", "fly")];
+        blocks[0].actions[0].effects = vec![Effect::Cast(cast("fly", Some(slot)))];
+        let mut combatants = vec![test_combatant("mage", "mage", 30, "ally")];
+        for id in ["a", "b", "c"] {
+            blocks.push(test_stat_block(id, id, 40, 12));
+            combatants.push(test_combatant(id, id, 40, "ally"));
+        }
+        test_encounter(blocks, combatants)
+    }
+
+    #[test]
+    fn a_stat_block_fly_takes_one_id_at_level_3_and_two_at_level_4() {
+        let mut state = fly_state(3);
+        let before = serde_json::to_value(&state).unwrap();
+        for ids in [&["a", "b"][..], &[][..]] {
+            let err = act(&mut state, "mage", "fly", ids).unwrap_err();
+            assert!(err.to_string().contains("casts fly at level 3, which takes 1 target id"), "{err}");
+        }
+        assert_eq!(serde_json::to_value(&state).unwrap(), before);
+        act(&mut state, "mage", "fly", &["a"]).unwrap();
+
+        let mut state = fly_state(4);
+        let err = act(&mut state, "mage", "fly", &["a", "b", "c"]).unwrap_err();
+        assert!(err.to_string().contains("casts fly at level 4, which takes 1 to 2 target ids; 3 given"), "{err}");
+        act(&mut state, "mage", "fly", &["a", "b"]).unwrap();
     }
 
     #[test]

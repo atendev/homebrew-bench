@@ -9,7 +9,8 @@ use crate::effect::{Duration, Effect};
 use crate::stat_block::{DamageType, IntakeFlag};
 
 /// Upcast or slot-level scaling rule. It names exactly one of `effect_index`, an entry of
-/// `effects`, or `delayed_index`, an entry of `delayed`.
+/// `effects`, or `delayed_index`, an entry of `delayed`. The one exception: an `extra_targets`
+/// rule on an entry with empty `effects` and `delayed` names neither and raises `target_count`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ScalingRule {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -119,7 +120,8 @@ pub struct SpellEffect {
     pub casting_time: CastingTime,
     pub concentration: bool,
     /// The most target ids a cast takes at the spell's own level; `extra_targets` on an effect
-    /// with no count of its own raises it. Absent, every id passed is taken (ADR 0023).
+    /// with no count of its own, or an index-free `extra_targets` rule on an entry with no effects
+    /// and no delayed effects, raises it. Absent, every id passed is taken (ADR 0023).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_count: Option<u32>,
     #[serde(deserialize_with = "checked_effects")]
@@ -233,7 +235,13 @@ impl SpellEffect {
             let (field, index, len) = match (rule.effect_index, rule.delayed_index) {
                 (Some(index), None) => ("effect_index", index, self.effects.len()),
                 (None, Some(index)) => ("delayed_index", index, self.delayed.len()),
-                _ => return Err(format!("spell {} scaling[{i}] must name exactly one of effect_index or delayed_index", self.id)),
+                (None, None) if self.raises_cap(rule) => continue,
+                _ => {
+                    return Err(format!(
+                        "spell {} scaling[{i}] must name exactly one of effect_index or delayed_index; only an extra_targets rule on an entry with no effects and no delayed effects may name neither",
+                        self.id
+                    ))
+                }
             };
             if index >= len {
                 return Err(format!("spell {} scaling[{i}] has {field} {index}, which is out of range", self.id));
@@ -268,16 +276,15 @@ impl SpellEffect {
         let open_rules = self
             .scaling
             .iter()
-            .filter(|r| matches!(r.per_slot, Scaling::ExtraTargets { .. }))
-            .filter(|r| r.effect_index.and_then(|i| self.effects.get(i)).is_some_and(|e| !e.has_own_target_count()))
+            .filter(|r| self.raises_cap(r))
             .count();
         if open_rules > 1 {
-            return Err(format!("spell {} has {open_rules} extra_targets rules on effects with no count of their own, and takes at most one", self.id));
+            return Err(format!("spell {} has {open_rules} extra_targets rules that raise the cap (on effects with no count of their own, or on an entry with no effects), and takes at most one", self.id));
         }
         let Some(cap) = self.target_count else {
             return match open_rules {
                 0 => Ok(()),
-                _ => Err(format!("spell {} has extra_targets on an effect with no count of its own and needs target_count", self.id)),
+                _ => Err(format!("spell {} has an extra_targets rule that raises the cap and needs target_count", self.id)),
             };
         };
         if cap == 0 {
@@ -303,6 +310,19 @@ impl SpellEffect {
 
     pub fn is_homebrew(&self) -> bool {
         self.source == HOMEBREW_SOURCE
+    }
+
+    /// Whether `rule` raises the spell-level cap: an `extra_targets` rule on an effect with no
+    /// count of its own, or an index-free one on an entry with no effects and no delayed effects.
+    pub fn raises_cap(&self, rule: &ScalingRule) -> bool {
+        if !matches!(rule.per_slot, Scaling::ExtraTargets { .. }) {
+            return false;
+        }
+        match (rule.effect_index, rule.delayed_index) {
+            (Some(i), None) => self.effects.get(i).is_some_and(|e| !e.has_own_target_count()),
+            (None, None) => self.effects.is_empty() && self.delayed.is_empty(),
+            _ => false,
+        }
     }
 
     /// Whether casting this spell with a level `level` slot is an upcast its `cast` does not declare:
@@ -553,6 +573,7 @@ mod tests {
                 let named = match (rule.effect_index, rule.delayed_index) {
                     (Some(i), _) => spell.effects.get(i),
                     (None, Some(i)) => spell.delayed.get(i).map(|d| &d.effect),
+                    (None, None) if spell.raises_cap(rule) => continue,
                     (None, None) => None,
                 };
                 let Some(effect) = named else {
@@ -964,12 +985,53 @@ mod tests {
         assert_eq!(cap(own, 5), Some(9));
     }
 
+    fn index_free_targets() -> serde_json::Value {
+        serde_json::json!({"per_slot": {"extra_targets": {"count": 1}}})
+    }
+
+    #[test]
+    fn an_effectless_entry_raises_its_cap_with_an_index_free_extra_targets_rule() {
+        let cap = |level: u8| {
+            let entry = capped_entry(3, Some(1), serde_json::json!([]), serde_json::json!([index_free_targets()]));
+            crate::engine::cast_effects(&SpellEffect::parse(entry).unwrap(), level, None).unwrap().target_cap
+        };
+        assert_eq!((cap(3), cap(4), cap(9)), (Some(1), Some(2), Some(7)));
+    }
+
+    #[test]
+    fn an_index_free_rule_is_refused_anywhere_but_an_effectless_entry_with_extra_targets() {
+        let rule = index_free_targets();
+        let err = parse_error(capped_entry(3, Some(1), serde_json::json!([open_save()]), serde_json::json!([rule.clone()])));
+        assert!(err.contains("exactly one") && err.contains("no effects and no delayed effects"), "{err}");
+        let mut delayed = capped_entry(3, Some(1), serde_json::json!([]), serde_json::json!([rule.clone()]));
+        delayed["delayed"] = serde_json::json!([{"delay": "instant", "effect": open_save(), "trigger": "always"}]);
+        let err = parse_error(delayed);
+        assert!(err.contains("exactly one"), "{err}");
+        for other in [serde_json::json!({"extra_dice": {"dice": "1d4"}}), serde_json::json!({"extra_modifier": {"amount": 1}}), serde_json::json!({"extra_effects": {"count": 1}})] {
+            let err = parse_error(capped_entry(3, Some(1), serde_json::json!([]), serde_json::json!([{"per_slot": other}])));
+            assert!(err.contains("extra_targets rule"), "{err}");
+        }
+        let err = parse_error(capped_entry(3, None, serde_json::json!([]), serde_json::json!([rule.clone()])));
+        assert!(err.contains("needs target_count"), "{err}");
+        let err = parse_error(capped_entry(3, Some(1), serde_json::json!([]), serde_json::json!([rule.clone(), rule.clone()])));
+        assert!(err.contains("at most one"), "{err}");
+    }
+
+    #[test]
+    fn fly_is_capped_at_one_and_gains_a_target_per_slot_and_teleport_stays_open() {
+        let book = catalog().unwrap();
+        let cap = |id: &str, level: u8| crate::engine::cast_effects(&book[id], level, None).unwrap().target_cap;
+        assert_eq!((cap("fly", 3), cap("fly", 4), cap("fly", 9)), (Some(1), Some(2), Some(7)));
+        assert!(book["fly"].upcast_clause.is_none());
+        assert_eq!((cap("teleport", 7), cap("etherealness", 7)), (None, None));
+    }
+
     #[test]
     fn srd_caps_follow_the_rules_text() {
         let book = catalog().unwrap();
         for (id, cap) in [("bless", Some(3)), ("bane", Some(3)), ("hold-person", Some(1)), ("chain-lightning", Some(4)), ("magic-missile", Some(1)),
             ("mass-healing-word", Some(6)), ("prayer-of-healing", Some(5)), ("aid", Some(3)), ("heroes-feast", Some(12)), ("revivify", Some(1)),
-            ("fireball", None), ("lightning-bolt", None), ("shatter", None), ("burning-hands", None), ("beacon-of-hope", None), ("fly", None)]
+            ("fireball", None), ("lightning-bolt", None), ("shatter", None), ("burning-hands", None), ("beacon-of-hope", None), ("fly", Some(1)), ("teleport", None), ("etherealness", None)]
         {
             assert_eq!(book[id].target_count, cap, "{id}");
         }

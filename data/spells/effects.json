@@ -969,16 +969,25 @@
   },
   "fly": {
     "agent_clauses": [
-      "Target gains a Fly Speed of 60 feet and can hover for the duration."
+      "Each target gains a Fly Speed of 60 feet and can hover for the duration."
     ],
     "casting_time": "action",
     "concentration": true,
+    "target_count": 1,
     "effects": [],
+    "scaling": [
+      {
+        "per_slot": {
+          "extra_targets": {
+            "count": 1
+          }
+        }
+      }
+    ],
     "id": "fly",
     "level": 3,
     "name": "Fly",
-    "source": "SRD 5.2.1",
-    "upcast_clause": "You can target one additional creature for each spell slot level above 3."
+    "source": "SRD 5.2.1"
   },
   "foresight": {
     "agent_clauses": [

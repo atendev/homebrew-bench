@@ -1505,6 +1505,33 @@ mod tests {
     }
 
     #[test]
+    fn fly_takes_one_id_at_level_3_two_at_level_4_and_refuses_the_rest() {
+        let mut spec = caster_spec();
+        let block = &mut spec.entrants[0].stat_block;
+        block.spell_slots.as_mut().unwrap()[3] = 1;
+        block.actions.push(serde_json::from_value(serde_json::json!({"id": "fly", "name": "Fly", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "fly", "slot_level": 3, "upcast": false}}]})).unwrap());
+        let (mut state, _) = start(spec).unwrap();
+        turn_of(&mut state, CASTER);
+        let fly = |slot: Option<u8>, ids: &[&str]| Command::Action {
+            actor: CASTER.into(),
+            action: "fly".into(),
+            targets: ids.iter().map(|i| i.to_string()).collect(),
+            slot,
+            extra: false,
+        };
+        let refused = |state: &mut EncounterState, slot: Option<u8>, ids: &[&str]| execute(state, fly(slot, ids)).unwrap_err().to_string();
+        let before = serde_json::to_value(&state).unwrap();
+        assert!(refused(&mut state, None, &[CASTER, "goblin-warrior"]).contains("casts fly at level 3, which takes 1 target id; 2 given"));
+        assert!(refused(&mut state, None, &[]).contains("takes 1 target id; 0 given"));
+        assert!(refused(&mut state, Some(4), &[CASTER, "goblin-warrior", "standard-striker-03"]).contains("casts fly at level 4, which takes 1 to 2 target ids; 3 given"));
+        assert_eq!(serde_json::to_value(&state).unwrap(), before, "a refused cast spends nothing");
+        execute(&mut state, fly(Some(4), &[CASTER, "standard-striker-03"])).unwrap();
+        let caster = state.combatants.iter().find(|c| c.id == CASTER).unwrap();
+        assert_eq!(caster.resources.get(&format!("{CASTER}:slot:4")), Some(&1));
+    }
+
+    #[test]
     fn slot_spends_the_named_slot_and_scales_the_spell() {
         let (mut state, _) = start(caster_spec()).unwrap();
         execute(

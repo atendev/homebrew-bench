@@ -2465,11 +2465,10 @@ mod tests {
         assert!(execute(&mut state, &retry).is_ok());
     }
 
-    #[test]
-    fn a_plan_that_casts_past_the_target_cap_is_an_error() {
+    fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState, Result<(), String>) {
         let mut monster = fixture("ogre");
         monster.actions.push(serde_json::from_value(serde_json::json!({"id": "rite", "name": "rite", "kind": "modeled",
-            "effects": [{"cast": {"spell_id": "bless", "slot_level": null, "upcast": false}}]})).unwrap());
+            "effects": [{"cast": {"spell_id": spell, "slot_level": slot, "upcast": false}}]})).unwrap());
         let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
         entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
         let start = StartSpec {
@@ -2500,7 +2499,7 @@ mod tests {
             actor_id: ids[0].clone(),
             section: Section::Action,
             action_id: "rite".into(),
-            targets: ids[1..5].to_vec(),
+            targets: ids[1..=given].to_vec(),
             movement: vec![],
             picks: vec![],
             expected_damage: 0.0,
@@ -2512,9 +2511,25 @@ mod tests {
             area: None,
             disengage: None,
         };
-        let (_, error) = execute(&mut state, &plan).unwrap_err();
-        assert!(error.to_string().contains("casts bless at level 1, which takes 1 to 3 target ids; 4 given"), "{error}");
+        let result = execute(&mut state, &plan).map(|_| ()).map_err(|(_, error)| error.to_string());
+        (state, result)
+    }
+
+    #[test]
+    fn a_plan_that_casts_past_the_target_cap_is_an_error() {
+        let (state, result) = plan_casting("bless", None, 4);
+        let error = result.unwrap_err();
+        assert!(error.contains("casts bless at level 1, which takes 1 to 3 target ids; 4 given"), "{error}");
         assert!(!state.combatants[0].action_economy.action_used);
+    }
+
+    #[test]
+    fn a_plan_that_casts_fly_is_held_to_one_id_at_level_3_and_two_at_level_4() {
+        let refused = |slot: u8, given: usize| plan_casting("fly", Some(slot), given).1.unwrap_err();
+        assert!(refused(3, 2).contains("casts fly at level 3, which takes 1 target id; 2 given"));
+        assert!(refused(3, 0).contains("casts fly at level 3, which takes 1 target id; 0 given"));
+        assert!(refused(4, 3).contains("casts fly at level 4, which takes 1 to 2 target ids; 3 given"));
+        assert!(plan_casting("fly", Some(3), 1).1.is_ok() && plan_casting("fly", Some(4), 2).1.is_ok());
     }
 
     #[test]
