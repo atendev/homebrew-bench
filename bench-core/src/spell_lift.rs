@@ -149,6 +149,8 @@ pub struct FightRecord {
     pub countered: u32,
     pub damage: i32,
     pub healing: i32,
+    /// Target ids the casts took, summed.
+    pub ids: u32,
 }
 
 fn record(result: &FightResult, spell_id: &str) -> FightRecord {
@@ -162,6 +164,7 @@ fn record(result: &FightResult, spell_id: &str) -> FightRecord {
         countered: tally.countered,
         damage: tally.damage,
         healing: tally.healing,
+        ids: tally.ids,
     }
 }
 
@@ -249,6 +252,9 @@ pub struct Row {
     /// Diagnostic: hit points restored by the casts, per cast.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub healing_per_cast: Option<f64>,
+    /// Diagnostic, for a capped spell: target ids per cast, which reads below the cap when no valid extra target was left.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ids_per_cast: Option<f64>,
     #[serde(default)]
     pub members: Vec<MemberLift>,
     #[serde(default)]
@@ -463,6 +469,7 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
         countered: Some(pairs.iter().flat_map(|p| &p.spell).map(|f| f.countered).sum()),
         damage_per_cast: None,
         healing_per_cast: None,
+        ids_per_cast: None,
         members,
         notes,
         placement: None,
@@ -482,6 +489,7 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
         casualty_change: estimate(&diffs(&|f| f.casualty, None)),
         damage_per_cast: Some(per_cast(sum(&|f| f.damage))),
         healing_per_cast: Some(per_cast(sum(&|f| f.healing))),
+        ids_per_cast: Some(per_cast(sum(&|f| f.ids as i32))),
         ..base
     }
 }
@@ -501,6 +509,7 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         countered: None,
         damage_per_cast: None,
         healing_per_cast: None,
+        ids_per_cast: None,
         members: vec![],
         notes: vec![],
         placement: None,
@@ -598,7 +607,8 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
             continue;
         }
         let pairs: Vec<&Paired> = jobs.iter().zip(&done).filter(|(j, _)| j.row == i).map(|(_, d)| d).collect();
-        let row = Row { pre_cast: pre_cast_label(&spell), ..measured_row(*plan, &pairs, row_notes(&spell, plan)) };
+        let measured = measured_row(*plan, &pairs, row_notes(&spell, plan));
+        let row = Row { pre_cast: pre_cast_label(&spell), ids_per_cast: measured.ids_per_cast.filter(|_| spell.target_count.is_some()), ..measured };
         if row.status == RowStatus::Measured {
             let swing = pairs.iter().find_map(|p| p.control.iter().zip(&p.spell).find(|(c, s)| !c.win && s.win).map(|(_, s)| (p, s.index)));
             if let Some((p, index)) = swing {
@@ -802,7 +812,7 @@ mod tests {
     }
 
     fn fight(win: bool, casualty: bool, casts: u32) -> FightRecord {
-        FightRecord { index: 0, seed: 0, win, casualty, casts, countered: 0, damage: 10 * casts as i32, healing: 0 }
+        FightRecord { index: 0, seed: 0, win, casualty, casts, countered: 0, damage: 10 * casts as i32, healing: 0, ids: casts }
     }
 
     #[test]

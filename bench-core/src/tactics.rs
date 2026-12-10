@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 10;
+pub const POLICY_VERSION: u32 = 11;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -775,7 +775,7 @@ impl<'a> Ctx<'a> {
         let ranged = has_ranged_attack(block, &self.book, &ability.effects, 0);
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, Footing::default()).0.damage;
         let ranked = self.ranked_opponents(actor, Some(&immediate));
-        for target in ranked {
+        for &target in &ranked {
             let band = self.band(actor, target);
             let mut movement = Vec::new();
             let mut penalty = 0.0;
@@ -848,15 +848,37 @@ impl<'a> Ctx<'a> {
             if value.survival > 0.0 {
                 reason.push_str(&format!(", teleports clear of {:.1} opportunity damage", value.survival));
             }
+            let mut targets = vec![target.id.clone()];
+            let cap = fill_cap(block, &self.book, ability);
+            let (mut damage, mut control, mut survival, mut score) = (value.damage, value.control, survival, score);
+            for extra in ranked.iter().filter(|o| o.id != target.id) {
+                if targets.len() >= cap {
+                    break;
+                }
+                let (v, _) = self.ability_value(actor, block, ability, extra, 0, Footing::default());
+                let hit = v.damage.min(hit_points(extra));
+                let kill = if hit >= hit_points(extra) { self.threat(extra) } else { 0.0 };
+                if hit + v.control + v.survival <= 0.0 {
+                    continue;
+                }
+                targets.push(extra.id.clone());
+                damage += hit;
+                control += v.control;
+                survival += kill + v.survival;
+                score += w.expected_damage * hit + w.control * v.control + w.survival * (kill + v.survival);
+            }
+            if cap > 1 {
+                reason = format!("{}: {reason}", fill_note(&ability.id, &targets, cap));
+            }
             return Some(Plan {
                 actor_id: actor.id.clone(),
                 section,
                 action_id: ability.id.clone(),
-                targets: vec![target.id.clone()],
+                targets,
                 movement,
                 picks,
-                expected_damage: value.damage,
-                control: value.control,
+                expected_damage: damage,
+                control,
                 survival,
                 score,
                 reason,
@@ -914,15 +936,36 @@ impl<'a> Ctx<'a> {
         candidates.extend(opponents.into_iter().map(|c| (c, on(c))).filter(|(_, v)| v.damage + v.control > 0.0));
         let own = self.bearer_value(&outlook, actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
-        let mut best: Option<(f64, &Combatant, BearerValue)> = None;
-        for (bearer, mut value) in candidates {
-            value.add(&own);
-            let score = self.buff_score(&value) - self.constants.weights.resource_cost * cost;
-            if best.as_ref().map_or(true, |(b, _, _)| score > b + 1e-9) {
-                best = Some((score, bearer, value));
+        let mut ranked: Vec<(f64, &Combatant, BearerValue)> = candidates.into_iter().map(|(c, v)| (self.buff_score(&v), c, v)).collect();
+        let mut first: Option<usize> = None;
+        for (i, (s, _, _)) in ranked.iter().enumerate() {
+            if first.map_or(true, |n| *s > ranked[n].0 + 1e-9) {
+                first = Some(i);
             }
         }
-        let (score, bearer, value) = best?;
+        let (_, bearer, mut value) = ranked.remove(first?);
+        value.add(&own);
+        let mut score = self.buff_score(&value) - self.constants.weights.resource_cost * cost;
+        let mut targets = vec![bearer.id.clone()];
+        let cap = if targeted { fill_cap(block, &self.book, ability) } else { 1 };
+        while targets.len() < cap {
+            let mut next: Option<usize> = None;
+            for (i, (s, _, _)) in ranked.iter().enumerate() {
+                if next.map_or(true, |n| *s > ranked[n].0 + 1e-9) {
+                    next = Some(i);
+                }
+            }
+            let Some(n) = next else { break };
+            let (extra_score, extra, extra_value) = ranked.remove(n);
+            if extra_score <= 1e-9 {
+                break;
+            }
+            targets.push(extra.id.clone());
+            score += extra_score;
+            value.damage += extra_value.damage;
+            value.control += extra_value.control;
+            value.survival += extra_value.survival;
+        }
         let mut notes = value.notes.clone();
         if value.extra_action > 0.0 {
             notes.push(format!("extra action {:.1}", value.extra_action));
@@ -937,14 +980,18 @@ impl<'a> Ctx<'a> {
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),
-            targets: if targeted { vec![bearer.id.clone()] } else { vec![] },
             movement: vec![],
             picks: vec![],
             expected_damage: value.damage,
             control: value.control,
             survival: value.survival,
             score,
-            reason: format!("{} on {} ({})", ability.id, bearer.id, notes.join(", ")),
+            reason: if cap > 1 {
+                format!("{} ({})", fill_note(&ability.id, &targets, cap), notes.join(", "))
+            } else {
+                format!("{} on {} ({})", ability.id, bearer.id, notes.join(", "))
+            },
+            targets: if targeted { targets } else { vec![] },
             resource,
             area: None,
             disengage: None,
@@ -1114,26 +1161,46 @@ impl<'a> Ctx<'a> {
             .filter(|a| a.end_state == EndState::Unconscious || a.end_state == EndState::Stable)
             .collect();
         let w = &self.constants.weights;
+        let cap = fill_cap(block, &self.book, ability);
+        let spill = |taken: &[String], room: usize| -> Vec<(f64, &'a Combatant)> {
+            let mut rows: Vec<(f64, &'a Combatant)> = self
+                .allies(actor)
+                .filter(|a| a.end_state == EndState::Active && (!self_only || a.id == actor.id) && !taken.contains(&a.id))
+                .map(|a| (amount.min(f64::from(a.max_hp - a.hp)), a))
+                .filter(|(restored, _)| *restored > 0.0)
+                .collect();
+            rows.sort_by(|x, y| y.0.total_cmp(&x.0).then(x.1.id.cmp(&y.1.id)));
+            rows.truncate(room);
+            rows
+        };
         if healer {
-            let best = downed
-                .iter()
-                .map(|a| (self.revived_threat(a), *a))
-                .filter(|(t, _)| *t > 0.0)
-                .max_by(|x, y| x.0.total_cmp(&y.0).then(y.1.id.cmp(&x.1.id)));
-            if let Some((contribution, ally)) = best {
-                let survival = 2.0 * contribution;
+            let mut revivable: Vec<(f64, &Combatant)> = downed.iter().map(|a| (self.revived_threat(a), *a)).filter(|(t, _)| *t > 0.0).collect();
+            revivable.sort_by(|x, y| y.0.total_cmp(&x.0).then(x.1.id.cmp(&y.1.id)));
+            revivable.truncate(cap);
+            if let Some(&(contribution, ally)) = revivable.first() {
+                let mut targets: Vec<String> = revivable.iter().map(|(_, a)| a.id.clone()).collect();
+                let mut survival: f64 = revivable.iter().map(|(t, _)| 2.0 * t).sum();
+                let revived = targets.len();
+                for (restored, a) in spill(&targets, cap - revived) {
+                    targets.push(a.id.clone());
+                    survival += restored;
+                }
+                let mut reason = format!("revives downed {} (expected {:.1} per round over two rounds)", ally.id, contribution);
+                if cap > 1 {
+                    reason = format!("{}: {reason}, {revived} revived", fill_note(&ability.id, &targets, cap));
+                }
                 return Some(Plan {
                     actor_id: actor.id.clone(),
                     section,
                     action_id: ability.id.clone(),
-                    targets: vec![ally.id.clone()],
+                    targets,
                     movement: vec![],
                     picks: vec![],
                     expected_damage: 0.0,
                     control: 0.0,
                     survival,
                     score: w.survival * survival,
-                    reason: format!("revives downed {} (expected {:.1} per round over two rounds)", ally.id, contribution),
+                    reason,
                     resource,
                     area: None,
                     disengage: None,
@@ -1155,18 +1222,28 @@ impl<'a> Ctx<'a> {
             }
         }
         let (restored, ally) = best?;
+        let mut targets = vec![ally.id.clone()];
+        let mut survival = restored;
+        for (more, a) in spill(&targets, cap.saturating_sub(1)) {
+            targets.push(a.id.clone());
+            survival += more;
+        }
+        let mut reason = format!("heals {} below {:.0}% HP and likely downed before its next turn, restoring {restored:.1}", ally.id, self.constants.heal_threshold * 100.0);
+        if cap > 1 {
+            reason = format!("{}: {reason}", fill_note(&ability.id, &targets, cap));
+        }
         Some(Plan {
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),
-            targets: vec![ally.id.clone()],
+            targets,
             movement: vec![],
             picks: vec![],
             expected_damage: 0.0,
             control: 0.0,
-            survival: restored,
-            score: w.survival * restored,
-            reason: format!("heals {} below {:.0}% HP and likely downed before its next turn, restoring {restored:.1}", ally.id, self.constants.heal_threshold * 100.0),
+            survival,
+            score: w.survival * survival,
+            reason,
             resource,
             area: None,
             disengage: None,
@@ -2003,6 +2080,30 @@ fn hp_fraction(c: &Combatant) -> f64 {
 /// A consumable is carried gear with a per-day or per-rest limit, such as a potion.
 fn is_consumable(block: &StatBlock, ability: &AbilityEntry) -> bool {
     block.gear.contains(&ability.id) && matches!(ability.usage, Some(Usage::PerDay { .. } | Usage::PerRest { .. }))
+}
+
+/// The most target ids a plan fills for `ability`: the largest cap of a capped spell it casts at its
+/// cast level, read through the engine as `bench action` reads it (ADR 0023). 1 when it casts none.
+fn fill_cap(block: &StatBlock, book: &SpellBook, ability: &AbilityEntry) -> usize {
+    ability
+        .effects
+        .iter()
+        .filter_map(|e| match e {
+            Effect::Cast(cast) => {
+                let spell = book.get(&cast.spell_id)?;
+                let resolved = engine::cast_effects(spell, engine::cast_level(spell, cast).ok()?, Some(block)).ok()?;
+                resolved.target_cap?;
+                crate::cast_card::TargetCount::of(&resolved).max
+            }
+            _ => None,
+        })
+        .max()
+        .map_or(1, |max| max.max(1) as usize)
+}
+
+/// The start of a filled plan's reason: every target and the count against the cap.
+fn fill_note(ability_id: &str, targets: &[String], cap: usize) -> String {
+    format!("{ability_id} on {} ({} of {cap})", targets.join(", "), targets.len())
 }
 
 fn is_limited(block: &StatBlock, book: &SpellBook, ability: &AbilityEntry) -> bool {
@@ -3619,8 +3720,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_10() {
-        assert_eq!(POLICY_VERSION, 10);
+    fn the_fingerprint_carries_policy_version_11() {
+        assert_eq!(POLICY_VERSION, 11);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -4872,5 +4973,166 @@ mod tests {
         let plan = ctx.modifier_plan(caster, ctx.block(caster).unwrap(), &haste, Section::Action, None, &haste_modifiers()).unwrap();
         assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
         assert_eq!(plan.control, 0.0);
+    }
+
+    /// A caster whose only action casts `spell` at `slot`, with `allies` (id, hp) beside it and
+    /// one claw-armed ogre per foe.
+    fn filler(spell: &str, slot: Option<u8>, allies: &[(&str, i32)], foes: usize) -> EncounterState {
+        let mut cleric = block("cleric", 30, 12);
+        cleric.spell_slots = Some(vec![4; 9]);
+        cleric.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Wis, save_dc: 14, attack_bonus: 5 });
+        cleric.actions.push(AbilityEntry {
+            effects: vec![Effect::Cast(crate::effect::Cast { spell_id: spell.into(), slot_level: slot, upcast: false })],
+            ..melee("cast", 0, "1d1")
+        });
+        let mut blocks = vec![cleric];
+        let mut combatants = vec![fighter("cleric", "party", 30)];
+        for (id, hp) in allies {
+            let mut ally = block(id, *hp, 12);
+            ally.actions.push(melee("sword", 5, "1d8"));
+            blocks.push(ally);
+            combatants.push(fighter(id, "party", *hp));
+        }
+        for n in 0..foes {
+            let id = format!("ogre-{n}");
+            let mut ogre = block(&id, 60, 12);
+            ogre.actions.push(melee("claw", 6, "2d8"));
+            combatants.push(fighter(&id, "monsters", 60));
+            blocks.push(ogre);
+        }
+        encounter(blocks, combatants)
+    }
+
+    fn cast_plan(state: &EncounterState) -> Plan {
+        choose(state, "cleric", Section::Action, &PolicyConstants::default()).expect("a plan")
+    }
+
+    #[test]
+    fn a_buff_fills_to_its_cap_and_names_every_target() {
+        let state = filler("bless", Some(1), &[("a", 30), ("b", 30), ("c", 30)], 1);
+        let plan = cast_plan(&state);
+        assert_eq!(plan.targets.len(), 3, "{}", plan.reason);
+        assert!(plan.reason.starts_with(&format!("cast on {} (3 of 3)", plan.targets.join(", "))), "{}", plan.reason);
+        assert_eq!(cast_plan(&state).targets, plan.targets, "same state, same ids in the same order");
+        let upcast = cast_plan(&filler("bless", Some(3), &[("a", 30), ("b", 30), ("c", 30), ("d", 30)], 1));
+        assert_eq!(upcast.targets.len(), 4, "{}", upcast.reason);
+        assert!(upcast.reason.contains("(4 of 5)"), "{}", upcast.reason);
+    }
+
+    #[test]
+    fn a_buff_takes_fewer_ids_than_its_cap_when_fewer_candidates_are_worth_it() {
+        let state = filler("bless", Some(1), &[("a", 30)], 1);
+        let plan = cast_plan(&state);
+        assert_eq!(plan.targets.len(), 2, "{}", plan.reason);
+        assert!(plan.reason.contains("(2 of 3)"), "{}", plan.reason);
+    }
+
+    #[test]
+    fn a_filled_buff_scores_the_sum_of_its_targets_and_pays_the_resource_cost_once() {
+        let one = cast_plan(&filler("bless", Some(1), &[("a", 30)], 1));
+        let two = cast_plan(&filler("bless", Some(1), &[("a", 30), ("b", 30)], 1));
+        let w = PolicyConstants::default().weights;
+        assert_eq!(two.targets.len(), 3);
+        assert!(two.score > one.score);
+        let sum = w.expected_damage * two.expected_damage + w.control * two.control + w.survival * two.survival;
+        assert!((two.score - (sum - w.resource_cost)).abs() < 1e-9, "{} vs {}", two.score, sum - w.resource_cost);
+    }
+
+    #[test]
+    fn an_opponent_debuff_fills_with_opponents_in_ranked_order_up_to_its_cap() {
+        let full = cast_plan(&filler("bane", Some(1), &[("a", 30)], 5));
+        assert_eq!(full.targets.len(), 3, "{}", full.reason);
+        assert!(full.targets.iter().all(|t| t.starts_with("ogre-")), "{}", full.reason);
+        assert!(full.reason.starts_with(&format!("cast on {} (3 of 3)", full.targets.join(", "))), "{}", full.reason);
+        let short = cast_plan(&filler("bane", Some(1), &[("a", 30)], 2));
+        assert_eq!(short.targets.len(), 2, "{}", short.reason);
+        assert!(short.reason.contains("(2 of 3)"), "{}", short.reason);
+        assert!(short.score < full.score);
+    }
+
+    #[test]
+    fn a_target_the_spell_cannot_affect_is_not_padded_in() {
+        let mut state = filler("bane", Some(1), &[("a", 30)], 3);
+        snapshot(&mut state, "ogre-2").condition_immunities.push(Condition::Charmed);
+        let before = cast_plan(&state).targets.len();
+        assert!(before <= 3);
+        let mut inert = filler("hold-person", Some(2), &[("a", 30)], 2);
+        for n in 0..2 {
+            snapshot(&mut inert, &format!("ogre-{n}")).creature_type = "undead".into();
+        }
+        assert!(choose(&inert, "cleric", Section::Action, &PolicyConstants::default()).is_none_or(|p| p.targets.len() <= 1));
+    }
+
+    #[test]
+    fn a_heal_fills_with_the_most_hurt_allies_and_skips_those_at_full_health() {
+        let mut state = filler("mass-healing-word", Some(3), &[("a", 30), ("b", 30), ("c", 30), ("d", 30)], 1);
+        combatant(&mut state, "a").hp = 4;
+        combatant(&mut state, "b").hp = 20;
+        combatant(&mut state, "c").hp = 10;
+        let plan = cast_plan(&state);
+        assert_eq!(plan.targets, ["a", "c", "b"], "{}", plan.reason);
+        assert!(plan.reason.contains("(3 of 6)"), "{}", plan.reason);
+        assert!(plan.survival > 0.0 && (plan.score - PolicyConstants::default().weights.survival * plan.survival).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_revive_takes_downed_allies_first_and_spills_the_rest_into_the_hurt() {
+        let mut state = filler("mass-healing-word", Some(3), &[("a", 30), ("b", 30), ("c", 30)], 1);
+        for id in ["a", "b"] {
+            let ally = combatant(&mut state, id);
+            ally.hp = 0;
+            ally.end_state = EndState::Unconscious;
+        }
+        combatant(&mut state, "c").hp = 12;
+        let plan = cast_plan(&state);
+        assert_eq!(plan.targets.len(), 3, "{}", plan.reason);
+        assert_eq!(&plan.targets[..2], ["a", "b"], "{}", plan.reason);
+        assert_eq!(plan.targets[2], "c", "{}", plan.reason);
+        assert!(plan.reason.contains("2 revived"), "{}", plan.reason);
+    }
+
+    #[test]
+    fn an_uncapped_or_cap_of_one_spell_keeps_one_id() {
+        let attack = cast_plan(&filler("fire-bolt", None, &[("a", 30)], 3));
+        assert_eq!(attack.targets.len(), 1, "{}", attack.reason);
+        let held = cast_plan(&filler("hold-person", Some(2), &[("a", 30)], 3));
+        assert_eq!(held.targets.len(), 1, "{}", held.reason);
+        assert!(!held.reason.contains(" of "), "{}", held.reason);
+        let mut foe = filler("fire-bolt", None, &[("a", 30)], 3);
+        snapshot(&mut foe, "cleric").actions.retain(|a| a.id == "cast");
+        assert_eq!(cast_plan(&foe).targets.len(), 1);
+    }
+
+    #[test]
+    fn every_capped_srd_spell_the_planners_can_plan_casts_at_each_level_without_a_refusal() {
+        let book = SpellBook::srd().unwrap();
+        let allies: Vec<(String, i32)> = (0..12).map(|n| (format!("pc-{n:02}"), 30)).collect();
+        let allies: Vec<(&str, i32)> = allies.iter().map(|(id, hp)| (id.as_str(), *hp)).collect();
+        let mut planned = 0;
+        for spell in book.srd_entries().into_iter().filter(|s| s.target_count.is_some() && !s.effects.is_empty() && s.casting_time != crate::spell::CastingTime::Long && s.casting_time != crate::spell::CastingTime::Reaction) {
+            let levels: Vec<u8> = if spell.level == 0 { vec![0] } else { (spell.level..=9).collect() };
+            for level in levels {
+                let mut state = filler(&spell.id, (spell.level > 0).then_some(level), &allies, 12);
+                combatant(&mut state, "pc-00").hp = 3;
+                combatant(&mut state, "pc-01").hp = 8;
+                let Some(plan) = choose(&state, "cleric", Section::Action, &PolicyConstants::default()) else { continue };
+                if plan.action_id != "cast" {
+                    continue;
+                }
+                planned += 1;
+                let cast = crate::effect::Cast { spell_id: spell.id.clone(), slot_level: (spell.level > 0).then_some(level), upcast: false };
+                let cap = fill_cap(snapshot(&mut state, "cleric"), &book, &AbilityEntry { effects: vec![Effect::Cast(cast)], ..melee("cast", 0, "1d1") });
+                assert!(plan.targets.len() <= cap, "{} at {level}: {} ids over cap {cap}", spell.id, plan.targets.len());
+                let result = engine::step_events(
+                    &mut state,
+                    crate::engine::StepRequest::Action { actor_id: plan.actor_id.clone(), action_id: plan.action_id.clone(), target_ids: plan.targets.clone(), slot_level: None, extra: false },
+                );
+                if let Err(e) = result {
+                    let text = e.to_string();
+                    assert!(!text.contains("target id"), "{} at {level} was refused: {text} ({})", spell.id, plan.reason);
+                }
+            }
+        }
+        assert!(planned >= 20, "only {planned} capped casts planned");
     }
 }

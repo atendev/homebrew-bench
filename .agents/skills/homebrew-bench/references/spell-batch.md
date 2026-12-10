@@ -4,6 +4,8 @@ Spell batch testing measures a homebrew spell's **spell lift** and places it amo
 
 Start from a spell entry the user has confirmed through [spell-intake.md](spell-intake.md). A spell intake refused has no entry and no batch run. The report lists only the flags in `intake_flags`, so an entry with flags still in `notes` goes back through spell intake steps 3 and 4 first. Work the three steps in order. Each ends on a check; finish it before you move on.
 
+Batch fills a capped spell's targets up to its cap, for the tested spell and for every SRD spell in the panel and baseline alike, so a Bless is measured on its three allies, not one. A row's per-cast diagnostic gives the target ids per cast; a figure below the cap means no valid extra target was left.
+
 ## 1. Resolve clauses
 
 `bench batch` refuses to run while any clause of any loaded `--spell` entry has no standing assumption. A homebrew spell has no default. Each clause has a path:
