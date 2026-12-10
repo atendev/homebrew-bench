@@ -5023,8 +5023,8 @@ mod tests {
     fn a_buff_takes_fewer_ids_than_its_cap_when_fewer_candidates_are_worth_it() {
         let state = filler("bless", Some(1), &[("a", 30)], 1);
         let plan = cast_plan(&state);
-        assert_eq!(plan.targets.len(), 2, "{}", plan.reason);
-        assert!(plan.reason.contains("(2 of 3)"), "{}", plan.reason);
+        assert_eq!(plan.targets, ["a"], "the caster's own attack gains nothing from the buff, so it is not padded in: {}", plan.reason);
+        assert!(plan.reason.contains("(1 of 3)"), "{}", plan.reason);
     }
 
     #[test]
@@ -5032,7 +5032,7 @@ mod tests {
         let one = cast_plan(&filler("bless", Some(1), &[("a", 30)], 1));
         let two = cast_plan(&filler("bless", Some(1), &[("a", 30), ("b", 30)], 1));
         let w = PolicyConstants::default().weights;
-        assert_eq!(two.targets.len(), 3);
+        assert_eq!((one.targets.len(), two.targets.len()), (1, 2));
         assert!(two.score > one.score);
         let sum = w.expected_damage * two.expected_damage + w.control * two.control + w.survival * two.survival;
         assert!((two.score - (sum - w.resource_cost)).abs() < 1e-9, "{} vs {}", two.score, sum - w.resource_cost);
@@ -5052,23 +5052,21 @@ mod tests {
 
     #[test]
     fn a_target_the_spell_cannot_affect_is_not_padded_in() {
-        let mut state = filler("bane", Some(1), &[("a", 30)], 3);
-        snapshot(&mut state, "ogre-2").condition_immunities.push(Condition::Charmed);
-        let before = cast_plan(&state).targets.len();
-        assert!(before <= 3);
-        let mut inert = filler("hold-person", Some(2), &[("a", 30)], 2);
-        for n in 0..2 {
-            snapshot(&mut inert, &format!("ogre-{n}")).creature_type = "undead".into();
-        }
-        assert!(choose(&inert, "cleric", Section::Action, &PolicyConstants::default()).is_none_or(|p| p.targets.len() <= 1));
+        let mut state = filler("hold-person", Some(3), &[("a", 30)], 2);
+        let both = cast_plan(&state);
+        assert_eq!(both.targets.len(), 2, "{}", both.reason);
+        snapshot(&mut state, "ogre-1").condition_immunities.push(Condition::Paralyzed);
+        let one = cast_plan(&state);
+        assert_eq!(one.targets, ["ogre-0"], "{}", one.reason);
+        assert!(one.reason.contains("(1 of 2)"), "{}", one.reason);
     }
 
     #[test]
     fn a_heal_fills_with_the_most_hurt_allies_and_skips_those_at_full_health() {
         let mut state = filler("mass-healing-word", Some(3), &[("a", 30), ("b", 30), ("c", 30), ("d", 30)], 1);
         combatant(&mut state, "a").hp = 4;
-        combatant(&mut state, "b").hp = 20;
-        combatant(&mut state, "c").hp = 10;
+        combatant(&mut state, "b").hp = 28;
+        combatant(&mut state, "c").hp = 26;
         let plan = cast_plan(&state);
         assert_eq!(plan.targets, ["a", "c", "b"], "{}", plan.reason);
         assert!(plan.reason.contains("(3 of 6)"), "{}", plan.reason);
