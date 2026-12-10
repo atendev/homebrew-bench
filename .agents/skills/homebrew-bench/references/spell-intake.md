@@ -20,6 +20,7 @@ Done when the spell is refused with its message, or accepted with an id that `be
 Write the file to `./.bench/spells/<id>.json` unless the user names another path; `bench` reads only the path you pass it.
 
 - Read the schema with `bench schema spell`. To copy the shape of an attack, save, area or scaling rule, print a similar SRD spell's cast card: `bench spell <srd-id>` shows its effects.
+- A spell whose text puts each creature in a shaped area, such as "each creature in a 20-foot-radius Sphere", gets an `area` effect with that shape and origin. Copy the shape of `fireball` or `cone-of-cold` from its cast card, never a plain save.
 - Fill every field from the text: `id`, `name`, `level` (0 for a cantrip), `casting_time`, `concentration`, `effects`, and `scaling`, `delayed`, `agent_clauses` and `upcast_clause` when the spell has them. Set `source` to `homebrew` and put the user's text verbatim in `pasted_source`.
 - `casting_time` is `action`, `bonus_action`, `reaction`, or `long` for 1 minute or more.
 - Leave the caster's numbers to the engine: set every saving throw's `dc` and every attack's `modifier` to 0, and the engine adds the caster's save DC and attack bonus from its stat block's `spellcasting` block. A fixed number in the text, such as "DC 15" or "+7 to hit", stays out of the entry. Flag it. If the user keeps it at review, add it as an agent clause, never as an engine value.

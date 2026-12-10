@@ -819,6 +819,65 @@ mod tests {
         }
     }
 
+    fn holds_an_area(value: &serde_json::Value) -> bool {
+        match value {
+            serde_json::Value::Object(map) => {
+                map.get("area").and_then(|a| a.as_object()).is_some_and(|a| a.contains_key("origin")) || map.values().any(holds_an_area)
+            }
+            serde_json::Value::Array(items) => items.iter().any(holds_an_area),
+            _ => false,
+        }
+    }
+
+    #[test]
+    fn an_srd_spell_that_hits_each_creature_in_a_shaped_area_carries_an_area_effect() {
+        let srd: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../data/srd/2024/5e-SRD-Spells.json")).expect("srd spells");
+        let effects = effects_file();
+        let effects = effects.as_object().expect("object");
+        let shapes = ["cone", "line", "sphere", "cube", "cylinder", "emanation"];
+        let mut seen = vec![];
+        for spell in &srd {
+            let id = spell["index"].as_str().unwrap();
+            let Some(entry) = effects.get(id) else { continue };
+            let has_effects = entry["effects"].as_array().is_some_and(|e| !e.is_empty());
+            let text = spell["description"].as_str().unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+            let hits_a_shaped_area = ["each creature in a ", "each creature in the "].iter().any(|lead| {
+                text.match_indices(lead).any(|(at, _)| {
+                    let sentence = text[at..].split('.').next().unwrap_or_default();
+                    sentence.split(|c: char| !c.is_alphabetic()).any(|word| shapes.contains(&word))
+                })
+            });
+            if hits_a_shaped_area && has_effects {
+                seen.push(id.to_string());
+                assert!(holds_an_area(&entry["effects"]), "{id} hits each creature in a shaped area but its effects hold no Area");
+            }
+        }
+        for id in ["fireball", "lightning-bolt", "shatter", "burning-hands", "cone-of-cold"] {
+            assert!(seen.iter().any(|s| s == id), "{id} was not caught by the scan");
+        }
+    }
+
+    #[test]
+    fn the_four_srd_blast_spells_pin_their_srd_shapes_and_origins() {
+        let effects = effects_file();
+        for (id, shape, origin) in [
+            ("fireball", serde_json::json!({"sphere": {"radius": 20}}), "target_point"),
+            ("shatter", serde_json::json!({"sphere": {"radius": 10}}), "target_point"),
+            ("burning-hands", serde_json::json!({"cone": {"size": 15}}), "self_"),
+            ("lightning-bolt", serde_json::json!({"line": {"length": 100, "width": 5}}), "self_"),
+        ] {
+            let entry = &effects[id];
+            let list = entry["effects"].as_array().unwrap_or_else(|| panic!("{id} effects"));
+            assert_eq!(list.len(), 1, "{id}");
+            let area = &list[0]["area"];
+            assert_eq!(area["area"], shape, "{id} shape");
+            assert_eq!(area["origin"], origin, "{id} origin");
+            assert!(area["effect"].get("saving_throw").is_some(), "{id} keeps its save as the Area's inner effect");
+            assert!(area.get("target_count").is_none(), "{id} leaves target_count unset");
+            assert_eq!(entry["scaling"][0]["effect_index"], 0, "{id} scaling stays on effect 0");
+        }
+    }
+
     #[test]
     fn the_converted_srd_entries_tie_their_repeat_save_to_concentration_only_when_the_spell_does() {
         let effects = effects_file();
