@@ -4632,7 +4632,7 @@ mod tests {
     fn casts_take_save_dc_and_attack_bonus_from_the_caster() {
         let block = caster_block(1);
         let (effects, _) = bound_cast_effects(&block, &SpellBook::srd().unwrap(), &cast("fireball", Some(3))).unwrap();
-        assert!(matches!(&effects[0], Effect::SavingThrow(s) if s.dc == 15));
+        assert!(matches!(&effects[0], Effect::Area(a) if matches!(&*a.effect, Effect::SavingThrow(s) if s.dc == 15)));
         let (effects, _) = bound_cast_effects(&block, &SpellBook::srd().unwrap(), &cast("fire-bolt", None)).unwrap();
         assert!(matches!(&effects[0], Effect::Attack(a) if a.modifier == 7));
     }
@@ -4651,7 +4651,10 @@ mod tests {
             assert_eq!(a.damage[0].dice, dice, "level {level}");
         }
         let (effects, _) = bound_cast_effects(&caster_block(17), &SpellBook::srd().unwrap(), &cast("fireball", Some(3))).unwrap();
-        assert!(matches!(&effects[0], Effect::SavingThrow(s) if s.damage[0].dice == "8d6"), "leveled spells do not scale");
+        assert!(
+            matches!(&effects[0], Effect::Area(a) if matches!(&*a.effect, Effect::SavingThrow(s) if s.damage[0].dice == "8d6")),
+            "leveled spells do not scale"
+        );
     }
 
     #[test]

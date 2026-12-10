@@ -323,18 +323,28 @@
     "concentration": false,
     "effects": [
       {
-        "saving_throw": {
-          "ability": "dex",
-          "damage": [
-            {
-              "dice": "3d6",
-              "magical": true,
-              "type": "fire"
+        "area": {
+          "area": {
+            "cone": {
+              "size": 15
             }
-          ],
-          "dc": 0,
-          "half_on_success": true,
-          "no_damage_on_success": false
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "3d6",
+                  "magical": true,
+                  "type": "fire"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "self_"
         }
       }
     ],
@@ -937,18 +947,28 @@
     "concentration": false,
     "effects": [
       {
-        "saving_throw": {
-          "ability": "dex",
-          "damage": [
-            {
-              "dice": "8d6",
-              "magical": true,
-              "type": "fire"
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 20
             }
-          ],
-          "dc": 0,
-          "half_on_success": true,
-          "no_damage_on_success": false
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "8d6",
+                  "magical": true,
+                  "type": "fire"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
         }
       }
     ],
@@ -1604,18 +1624,29 @@
     "concentration": false,
     "effects": [
       {
-        "saving_throw": {
-          "ability": "dex",
-          "damage": [
-            {
-              "dice": "8d6",
-              "magical": true,
-              "type": "lightning"
+        "area": {
+          "area": {
+            "line": {
+              "length": 100,
+              "width": 5
             }
-          ],
-          "dc": 0,
-          "half_on_success": true,
-          "no_damage_on_success": false
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "8d6",
+                  "magical": true,
+                  "type": "lightning"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "self_"
         }
       }
     ],
@@ -2338,18 +2369,28 @@
     "concentration": false,
     "effects": [
       {
-        "saving_throw": {
-          "ability": "con",
-          "damage": [
-            {
-              "dice": "3d8",
-              "magical": true,
-              "type": "thunder"
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 10
             }
-          ],
-          "dc": 0,
-          "half_on_success": true,
-          "no_damage_on_success": false
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "3d8",
+                  "magical": true,
+                  "type": "thunder"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
         }
       }
     ],
