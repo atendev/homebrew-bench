@@ -3,9 +3,9 @@ id: 071
 title: Engagement on a reaction melee attack
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -41,3 +41,7 @@ Yes. A spell-cast reaction whose melee attack can't reach the caster isn't liste
   - Records: an ADR 0019 as-built bullet that replaces the known limit and lists the limits above, the ADR 0017 Consequences line on what reads engagement, the CONTEXT.md Reaction trigger entry, and a live-mode docs line on why a melee reaction prompt didn't appear.
   - Tests: engaged lists the option; unengaged drops it; a reach-10 attack unengaged is dropped; a thrown attack is kept; `move_then_attack` is kept; a bound melee spell attack is dropped; a mixed counter-plus-melee option is dropped; no window opens when nothing is left; a reaction with no melee attack is unchanged.
   - The baseline regeneration should change only `engine_version`.
+
+Council APPROVE in round 2 (claude 8, gemini 8, gpt 10). Branch `t3/reaction-melee-attack-engagement`.
+
+Timing: wall 7m, active 6m, user 0s, wait 1m, blocked 0s | grill 2m, audit 4m (2 rounds) | tools 77 (9 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 146k | cost $2.77 opus-5-5 + $0.12 sonnet-5-5 + $0.01 haiku-5-5
