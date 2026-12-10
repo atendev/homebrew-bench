@@ -3,7 +3,7 @@ id: 050
 title: Build batch target fill
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [034]
 claimed: true
 ---
@@ -22,23 +22,12 @@ Build the batch target fill decided in [Batch targets up to a spell's cap](032-b
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as ticket 032 decided: `plan_for`, `modifier_plan` and `heal_plan` fill a capped spell's targets up to its cap at the cast level, reading the cap through `fill_cap` over the engine's `TargetCount`. A target worth 0 is never padded in, and an ability that mixes an Attack with a Cast keeps one id. The plan reason names every target and the count against the cap, and the spell lift reports mean ids per cast.
 
-## Handoff
+- **Versions.** Engine 0.1.75, `POLICY_VERSION` 11 (the next free number, as the ticket Notes say).
+- **Baselines.** Curve, spell panel and spell lift regenerated. Curve: 184 of 620 cells move (wins up in 149, down in 33, 2 deaths only, 21 change band, all easier). Panel: 11 of 18 slots change members. Spell baseline: 182 of 214 rows move.
+- **Audit.** Council auto mode, Claude seat only (Gemini and GPT out of quota): APPROVE at round 3, score 8. Round 1 and 2 problems (a loose refusal test, the Attack guard, a CHANGELOG count) are fixed; two minor round 3 problems are declined.
+- **Surfaced.** Hold Person's humanoid-only limit is not read by the planner, so it can pad an undead target.
+- Decision report: [../assets/050-build-batch-target-fill-report.md](../assets/050-build-batch-target-fill-report.md). PR: https://github.com/atendev/homebrew-bench/pull/35.
 
-Branch `t3/build-batch-target-fill-auto-mode-1`, SHA see `git log -1` (commit `build: regenerate curve...`, pushed). Audit round: 0 (no council run yet). Handoff 2 starts from here. Engine 0.1.75, policy v11.
-
-**Done:**
-- Code, tests, ADR 0023, notes, CHANGELOG (with real regen counts) all committed. `nice -n 19 cargo test` passes: 39+10+5+795+10+10 = 869 tests, 0 failed.
-- Curve, spell panel and spell-lift regenerated (`bench baseline status` and `--spells` both current). Moves: curve 184 of 620 cells (party wins up 149, down 33, 21 band changes all easier); panel 11 of 18 slots change members; spell baseline 182 of 214 rows move (lift up 71, down 67, same 44), 16 never_cast to measured.
-- Decision report written: `.plan/maps/spell-testing/assets/050-build-batch-target-fill-report.md` (committed). Its "Audit" section says only "in the final report".
-- Old baselines for diffing are in git history (`HEAD~1`).
-
-**Left, in order:**
-1. Council audit, Claude seat only (Gemini and GPT out of quota; say so in the audit line). Up to 5 rounds. Judge against the ticket's Question, ticket 032's Resolution, the diff `git diff wayfinder/spell-testing-master...HEAD`, and the report.
-2. Push (no force). Open a PR against `wayfinder/spell-testing-master` if the repo uses PRs, and link it. Skip CI.
-3. Run the Timing close (`wf-time.py close --slug spell-testing --ticket 050 --name 'Build batch target fill' --ticket-file <this file>`), write the Resolution, add the Decisions line to the report back, delete this section, commit, push, return DONE.
-
-**Surfaced candidate:** Hold Person's humanoid-only limit is not read by the planner, so it pads an undead target (found in the immunity test; the test uses a Paralyzed condition immunity instead).
-
-**Files to read first:** the decision report, `tactics.rs` (grep `fill_cap`), ticket 032's Resolution.
+Timing: wall 1h03m, active 1h02m, user 0s, wait 0s, blocked 0s | implement 54m, audit 4m (3 rounds), fix 1m, handoff 37s | tools 175 (6 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 156k | cost $5.24 sonnet-5-5 + $0.02 haiku-5-5
