@@ -2499,7 +2499,9 @@ fn expire_long_durations(state: &mut EncounterState, events: &mut Vec<EngineEven
 
 /// With `settings.round_durations`, a `rounds` modifier or condition loses one each time its
 /// source's initiative slot comes up and ends at 0 (ADR 0005). Sourceless ones, and ones whose
-/// source is not in the order, are left to `expire_long_durations`.
+/// source is not in the order, are left to `expire_long_durations`. Each tick also moves
+/// `started_round` on by one, so `started_round + n` stays the round the effect was applied
+/// plus its original length, and a source that leaves the order does not shorten it.
 fn tick_source_rounds(state: &mut EncounterState, source: &str, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
     let mut ended = Vec::new();
     state.active_modifiers.retain_mut(|modifier| {
@@ -2508,6 +2510,7 @@ fn tick_source_rounds(state: &mut EncounterState, source: &str, events: &mut Vec
             return true;
         }
         *n = n.saturating_sub(1);
+        modifier.started_round = modifier.started_round.saturating_add(1);
         let keep = *n > 0;
         if !keep {
             events.push(event("modifier_expire", "a timed modifier expired".into(), "engine", "engine"));
@@ -2524,6 +2527,7 @@ fn tick_source_rounds(state: &mut EncounterState, source: &str, events: &mut Vec
             if let (Duration::Rounds(n), Some(s)) = (&mut condition.duration, condition.source.as_deref()) {
                 if s == source {
                     *n -= 1;
+                    condition.started_round = condition.started_round.saturating_add(1);
                 }
             }
         }

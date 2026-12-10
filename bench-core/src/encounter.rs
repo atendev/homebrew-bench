@@ -48,7 +48,8 @@ pub struct ConditionInstance {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ends_on_damage: bool,
     /// The round the condition was applied, read by `minutes`, `hours` and `days` durations
-    /// when `settings.long_durations` is true.
+    /// when `settings.long_durations` is true. With `settings.round_durations`, each tick of a
+    /// `rounds` count moves it on by one, so it plus the count stays the end round.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
     /// The ability or spell that applied the condition. With `settings.repeat_saves`,
@@ -79,7 +80,8 @@ pub struct ActiveModifier {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_end: Vec<crate::effect::Effect>,
     /// The round the modifier was applied, read by `minutes`, `hours` and `days` durations
-    /// when `settings.long_durations` is true.
+    /// when `settings.long_durations` is true. With `settings.round_durations`, each tick of a
+    /// `rounds` count moves it on by one, so it plus the count stays the end round.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
 }
