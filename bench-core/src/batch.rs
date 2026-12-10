@@ -2527,6 +2527,7 @@ mod tests {
     fn a_plan_that_casts_fly_is_held_to_one_id_at_level_3_and_two_at_level_4() {
         let refused = |slot: u8, given: usize| plan_casting("fly", Some(slot), given).1.unwrap_err();
         assert!(refused(3, 2).contains("casts fly at level 3, which takes 1 target id; 2 given"));
+        assert!(refused(3, 0).contains("casts fly at level 3, which takes 1 target id; 0 given"));
         assert!(refused(4, 3).contains("casts fly at level 4, which takes 1 to 2 target ids; 3 given"));
         assert!(plan_casting("fly", Some(3), 1).1.is_ok() && plan_casting("fly", Some(4), 2).1.is_ok());
     }

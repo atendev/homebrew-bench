@@ -120,7 +120,8 @@ pub struct SpellEffect {
     pub casting_time: CastingTime,
     pub concentration: bool,
     /// The most target ids a cast takes at the spell's own level; `extra_targets` on an effect
-    /// with no count of its own raises it. Absent, every id passed is taken (ADR 0023).
+    /// with no count of its own, or an index-free `extra_targets` rule on an entry with no effects
+    /// and no delayed effects, raises it. Absent, every id passed is taken (ADR 0023).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_count: Option<u32>,
     #[serde(deserialize_with = "checked_effects")]
