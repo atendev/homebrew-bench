@@ -26,20 +26,19 @@ Build the batch target fill decided in [Batch targets up to a spell's cap](032-b
 
 ## Handoff
 
-Branch `t3/build-batch-target-fill-auto-mode`. Audit round: 0 (no council run yet). Base: engine 0.1.74, policy v10; this build is policy v11, engine 0.1.75.
+Branch `t3/build-batch-target-fill-auto-mode-1`, SHA see `git log -1` (commit `build: regenerate curve...`, pushed). Audit round: 0 (no council run yet). Handoff 2 starts from here. Engine 0.1.75, policy v11.
 
-**Done (uncommitted tests compile, nothing run yet):**
-- `bench-core/src/tactics.rs`: `fill_cap` (cap via `TargetCount::of` over `engine::cast_effects`, only when `target_cap` is Some) and `fill_note`; fills in `plan_for` (extra ranked opponents with value > 0), `modifier_plan` (rank by own score, extras with score > 1e-9, own+cost once), `heal_plan` (revive downed first, spill into active allies missing HP; heal branch fills with others). Reason prefix `"<ability> on a, b (n of cap)"` only when cap > 1. `POLICY_VERSION` = 11 and its test renamed.
-- `batch.rs`: `CastTally.ids`, `Log.plan_ids`. `spell_lift.rs`: `FightRecord.ids`, `Row.ids_per_cast` (capped spells only). `spell_report.rs`: prints target ids per cast.
-- Cargo.toml and Cargo.lock 0.1.75; CHANGELOG, ADR 0023 "Batch fill" (replaces the unchanged bullet), `spell-batch.md` and `batch-mode.md` notes.
-- New tests at the end of the tactics test module (`filler`, `cast_plan`, nine tests). Some use guessed field names (`condition_immunities`, `creature_type`) in `a_target_the_spell_cannot_affect_is_not_padded_in`; it compiles but may fail.
+**Done:**
+- Code, tests, ADR 0023, notes, CHANGELOG (with real regen counts) all committed. `nice -n 19 cargo test` passes: 39+10+5+795+10+10 = 869 tests, 0 failed.
+- Curve, spell panel and spell-lift regenerated (`bench baseline status` and `--spells` both current). Moves: curve 184 of 620 cells (party wins up 149, down 33, 21 band changes all easier); panel 11 of 18 slots change members; spell baseline 182 of 214 rows move (lift up 71, down 67, same 44), 16 never_cast to measured.
+- Decision report written: `.plan/maps/spell-testing/assets/050-build-batch-target-fill-report.md` (committed). Its "Audit" section says only "in the final report".
+- Old baselines for diffing are in git history (`HEAD~1`).
 
 **Left, in order:**
-1. `nice -n 19 cargo test -p bench-core` and fix failures. Expect old tests that assumed one id (tactics, batch, spell_lift fixtures, hash-pinned replay tests). Tighten the engine-refusal test to assert `Ok`, if feasible.
-2. Check whether reason strings reach any fingerprint or replay hash.
-3. Regenerate `data/baseline/curve.json`, `spell-panel.json`, `spell-lift.json` (see the homebrew-bench skill; `--threads 4` or lower, `nice -n 19`). Diff every moved cell; report up/down win changes with real counts. Write the per-spell fill report (mean ids per cast vs cap, why below cap) from `ids_per_cast` in `spell-lift.json`.
-4. Write `.plan/maps/spell-testing/assets/050-build-batch-target-fill-report.md` and commit.
-5. Council audit (Claude seat only is acceptable if Gemini and GPT are out of quota; say so), up to 5 rounds.
-6. Push, open a PR against `wayfinder/spell-testing-master` if the repo uses PRs, run the Timing close, write the ticket Resolution, delete this section, commit, return DONE.
+1. Council audit, Claude seat only (Gemini and GPT out of quota; say so in the audit line). Up to 5 rounds. Judge against the ticket's Question, ticket 032's Resolution, the diff `git diff wayfinder/spell-testing-master...HEAD`, and the report.
+2. Push (no force). Open a PR against `wayfinder/spell-testing-master` if the repo uses PRs, and link it. Skip CI.
+3. Run the Timing close (`wf-time.py close --slug spell-testing --ticket 050 --name 'Build batch target fill' --ticket-file <this file>`), write the Resolution, add the Decisions line to the report back, delete this section, commit, push, return DONE.
 
-**Files to read first:** `tactics.rs` (grep `fill_cap`), `spell_lift.rs` (grep `ids_per_cast`), ticket 032's Resolution.
+**Surfaced candidate:** Hold Person's humanoid-only limit is not read by the planner, so it pads an undead target (found in the immunity test; the test uses a Paralyzed condition immunity instead).
+
+**Files to read first:** the decision report, `tactics.rs` (grep `fill_cap`), ticket 032's Resolution.
