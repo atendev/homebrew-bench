@@ -288,3 +288,30 @@ impl IntoUnit for Duration {
         serde_json::to_value(self).unwrap().as_str().unwrap_or_default().to_string()
     }
 }
+
+/// A `rounds: 3` effect applied in round 1 runs to round 4 on the round clock, whatever the
+/// source counted before it left the order (ADR 0005).
+#[test]
+fn a_rounds_duration_ends_at_its_start_round_plus_n_after_the_source_leaves() {
+    let mut state = arena();
+    state.settings.round_durations = true;
+    state.round = 1;
+    state.active_turn = Some("imp".into());
+    state.active_modifiers.push(serde_json::from_value(serde_json::json!({
+        "target": {"armor_class": null}, "change": {"add": -2}, "remaining": {"rounds": 3}, "source": "mage", "bearer": "ogre", "started_round": 1
+    })).unwrap());
+    let ogre = index_of(&state, "ogre").unwrap();
+    state.combatants[ogre].conditions.push(serde_json::from_value(serde_json::json!({"condition": "blinded", "duration": {"rounds": 3}, "source": "mage", "started_round": 1})).unwrap());
+    turn(&mut state);
+    assert_eq!((state.round, state.active_turn.as_deref()), (2, Some("mage")));
+    assert_eq!(held(&state), (1, 1), "mage's slot counted one turn");
+    state.initiative_order.retain(|c| c != "mage");
+    state.active_turn = Some("imp".into());
+    turn(&mut state);
+    assert_eq!(state.round, 3);
+    assert_eq!(held(&state), (1, 1), "round 3 is before 1 + 3");
+    turn(&mut state);
+    turn(&mut state);
+    assert_eq!(state.round, 4);
+    assert_eq!(held(&state), (0, 0), "round 4 is 1 + 3");
+}

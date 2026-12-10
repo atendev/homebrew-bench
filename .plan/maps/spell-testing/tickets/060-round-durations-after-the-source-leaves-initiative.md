@@ -3,9 +3,9 @@ id: 060
 title: Round durations after the source leaves initiative
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,4 +21,6 @@ Fix `rounds: N` durations on modifiers and conditions so that, when the source l
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Fixed. Each source tick in `tick_source_rounds` now also moves `started_round` on by one for the modifier or condition it ticks, so `started_round + remaining` stays the round it was applied plus its original N, and a source that leaves the order (live `bench remove`) no longer shortens it. No new field: `lapsed` is the only reader, and it ignores `started_round` while the source is in the order. A test reproduced the early end first (round 3 instead of 4). Batch never removes a source, so the regenerated curve, spell panel and spell lift table moved only in `engine_version`. Engine 0.1.73; ADR 0005 and CHANGELOG updated. Decision report: [../assets/060-round-durations-after-the-source-leaves-initiative-report.md](../assets/060-round-durations-after-the-source-leaves-initiative-report.md).
+
+Timing: wall 38m, active 38m, user 0s, wait 0s, blocked 0s | implement 3m, audit 23m (2 rounds), implement-regen 11m | tools 57 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 134k | cost $1.60 sonnet-5-5 + $0.01 haiku-5-5
