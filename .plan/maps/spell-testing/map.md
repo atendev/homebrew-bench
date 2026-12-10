@@ -101,6 +101,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md): `spell_cast_windows` no longer lists a spell-cast reaction whose melee attack (no range, at top level or in a bound cast) can't reach an unengaged caster. It reads engagement once, when the cast is held, as it does `within_feet`; reach counts only through engagement; a mixed option is dropped whole. Policy stays v10.
 - [Build engagement on a reaction melee attack](tickets/072-build-engagement-on-a-reaction-melee-attack.md): built as 071 decided. `spell_cast_windows` drops a spell-cast reaction option whose melee attack can't reach an unengaged caster (`reaction_melee_cannot_reach`). Engine 0.1.72, policy v10 unchanged; baselines moved only in `engine_version`, no win changed in any cell. ADRs 0017 and 0019, CONTEXT and live docs updated.
 - [Round durations after the source leaves initiative](tickets/060-round-durations-after-the-source-leaves-initiative.md): each source tick in `tick_source_rounds` also moves `started_round` on by one, so `started_round + remaining` stays the original end round and a `rounds: N` effect no longer ends early when its source leaves the order. A test reproduced the early end first. Engine 0.1.73, policy unchanged; baselines moved only in `engine_version`. ADR 0005 and CHANGELOG updated.
+- [Build SRD area shapes](tickets/048-build-srd-area-shapes.md): fireball (sphere 20) and shatter (sphere 10) from `target_point`, burning-hands (cone 15) and lightning-bolt (line 100x5) from `self_` now carry Area effects. Engine 0.1.74. Curve moved 91 cells (19 up, 72 down, none crossed 50 wins; cause of the mostly-downward moves not investigated); panel changed at 10 level/shape slots; spell lift: fireball P5 -0.060 to +0.042, lightning-bolt P5 -0.110 to +0.088, burning-hands P1 +0.072 to +0.138, shatter P3 -0.003 to +0.093. Audit was a single seat (Claude 8).
 - [Build target caps on spells with no effects](tickets/062-build-target-caps-on-spells-with-no-effects.md): `SpellEffect::raises_cap` is the one definition of a cap-raising rule, so an index-free `extra_targets` rule is allowed only on an entry with no effects and no delayed effects. fly has `target_count: 1` and takes 1 id at level 3 and 2 at level 4; teleport and etherealness stay uncapped. Only fly's upcast rows moved in the spell baseline. Engine 0.1.71.
 
 ## Not yet specified
@@ -117,7 +118,6 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
 - [Build batch target fill](tickets/050-build-batch-target-fill.md)
 
 ## Build tickets
@@ -155,7 +155,7 @@ Blocking in brackets.
 - [Intake flags in batch reports and log headers](tickets/045-intake-flags-in-batch-reports-and-log-headers.md) (closed)
 - [Skill: intake flags field](tickets/046-skill-intake-flags-field.md) (closed)
 - [Build source-anchored end-of-turn durations](tickets/047-build-source-anchored-end-of-turn-durations.md) (closed)
-- [Build SRD area shapes](tickets/048-build-srd-area-shapes.md)
+- [Build SRD area shapes](tickets/048-build-srd-area-shapes.md) (closed)
 - [Build batch target fill](tickets/050-build-batch-target-fill.md)
 - [Build repeat saves](tickets/053-build-repeat-saves.md) (closed)
 - [Build concentration-tied repeat saves](tickets/058-build-concentration-tied-repeat-saves.md) (closed)
