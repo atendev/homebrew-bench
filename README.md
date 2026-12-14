@@ -12,7 +12,7 @@ Test D&D 5e homebrew monsters by running combats and reading the numbers.
 macOS and Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/atendev/homebrew-bench/master/install-wizard.sh -o install-wizard.sh
+curl -fsSL https://raw.githubusercontent.com/atendev/homebrew-bench/main/install-wizard.sh -o install-wizard.sh
 bash install-wizard.sh
 ```
 
@@ -21,7 +21,7 @@ The wizard asks which agents get the skill, confirms before it installs, and off
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/atendev/homebrew-bench/master/install.ps1 | iex
+irm https://raw.githubusercontent.com/atendev/homebrew-bench/main/install.ps1 | iex
 ```
 
 The installer downloads the release archive for your platform and puts these in `~/.bench/` (`%USERPROFILE%\.bench` on Windows):
@@ -60,7 +60,7 @@ Run `./update.sh`, or the install command again. Either one replaces the binary,
 ### Uninstalling
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/atendev/homebrew-bench/master/uninstall.sh | sh
+curl -fsSL https://raw.githubusercontent.com/atendev/homebrew-bench/main/uninstall.sh | sh
 ```
 
 Or run `sh uninstall.sh` from a clone. It removes `bench`, its notices, the skill copies and the PATH line, and it asks before each change. Your `config.toml`, `index`, `parties/`, `house-rules/`, `encounters/` and `reports/` stay unless you add `--remove-data`. Add `--dry-run` to see what it would remove without changing anything, or `--yes` to skip the questions.

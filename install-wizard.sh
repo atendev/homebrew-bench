@@ -229,7 +229,7 @@ if ! confirm "Install bench now?"; then
 fi
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
-curl -fsSL https://raw.githubusercontent.com/atendev/homebrew-bench/master/install.sh -o "$tmpdir/install.sh"
+curl -fsSL https://raw.githubusercontent.com/atendev/homebrew-bench/main/install.sh -o "$tmpdir/install.sh"
 printf '\n'
 sh "$tmpdir/install.sh" ${INSTALL_ARGS[@]+"${INSTALL_ARGS[@]}"}
 printf '\n'
