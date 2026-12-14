@@ -252,6 +252,20 @@ _Avoid_: Withdraw
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
 _Avoid_: Break free
 
+**Zone**:
+An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.
+_Avoid_: Persistent area, field
+
+**Aura**:
+A zone with origin `self_`. It moves with its bearer, and its members are read from engagement each time the engine checks: the opponents engaged with the bearer, then a fill from the melee the bearer's side is in, up to the area's size-class count.
+_Avoid_: Emanation (that is the area shape)
+
+**Placed zone**:
+A zone with origin `target_point`. It keeps the roster the cast picked and drops a member that moves, is force-moved or teleported, or dies. Nothing joins it in batch.
+
+**Zone member**:
+A creature a zone acts on. An aura member is either engaged with the bearer or a fill member, and a fill member fires only `start_turn` and `end_turn`, never `enter`. A live `bench zone` command adds or removes one by hand.
+
 **Reactor**:
 A creature that may take a reaction against another's action or movement. For an Opportunity Attack, it is a creature whose engagement the mover breaks, and the engine resolves its attack before the band changes. For a hit, it is the creature hit, and its reaction resolves before the damage.
 _Avoid_: Responder, defender
