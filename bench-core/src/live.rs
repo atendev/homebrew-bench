@@ -67,6 +67,13 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         extra: bool,
     },
+    /// Spend the action on the escape check a condition names, to end that condition on the actor.
+    /// With no `condition`, the actor's first escapable one.
+    Escape {
+        actor: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        condition: Option<crate::stat_block::Condition>,
+    },
     /// End the active turn. Legendary actions listed here resolve in order
     /// between the end of this turn and the start of the next.
     EndTurn {
@@ -120,6 +127,7 @@ impl Command {
             Command::Action { .. } => "action",
             Command::Move { .. } => "move",
             Command::Disengage { .. } => "disengage",
+            Command::Escape { .. } => "escape",
             Command::Respond { .. } => "respond",
             Command::EndTurn { .. } => "end-turn",
             Command::End { .. } => "end",
@@ -704,6 +712,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
             )
         }
         Command::Disengage { actor, extra } => run_engine(state, Held::new(StepRequest::Disengage { actor_id: actor.clone(), extra: *extra })),
+        Command::Escape { actor, condition } => run_engine(state, Held::new(StepRequest::Escape { actor_id: actor.clone(), condition: *condition })),
         Command::EndTurn { legendary } => run_engine(state, Held::new(StepRequest::EndTurn { legendary: legendary.clone() })),
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),
         Command::End { reason } => {
@@ -2124,7 +2133,7 @@ mod tests {
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
             ends_on_damage: false,
-            started_round: 0,
+            started_round: 0, escape: None,
         });
         let outcome = set(&mut stunned, "goblin-warrior.conditions", serde_json::json!(["stunned"])).unwrap();
         assert_eq!(goblin(&stunned), None);
@@ -2184,7 +2193,7 @@ mod tests {
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
             ends_on_damage: false,
-            started_round: 0,
+            started_round: 0, escape: None,
         });
         set(&mut holding, "goblin-warrior.end_state", Value::from("dead")).unwrap();
         assert!(holding.combatants.iter().find(|c| c.id == "standard-striker-03").unwrap().conditions.is_empty(), "what it held ends");

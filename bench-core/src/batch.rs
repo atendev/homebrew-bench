@@ -947,7 +947,21 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
         let mut attempts = 0;
         loop {
             attempts += 1;
-            match tactics::choose(state, actor, section, constants) {
+            let plan = tactics::choose(state, actor, section, constants);
+            if section == Section::Action && attempts == 1 {
+                if let Some(escape) = tactics::choose_escape(state, actor, plan.as_ref(), constants) {
+                    log.line(format!("  {}", escape.log_line()));
+                    match engine::step_events(state, StepRequest::Escape { actor_id: actor.into(), condition: Some(escape.condition) }) {
+                        Ok(events) => {
+                            log.events(state, &events, damage);
+                            ran = true;
+                        }
+                        Err(e) => log.line(format!("  escape failed ({e}); no action taken")),
+                    }
+                    break;
+                }
+            }
+            match plan {
                 Some(plan) => {
                     log.line(format!("  {}", plan.log_line()));
                     match execute(state, &plan) {
