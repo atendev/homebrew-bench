@@ -3,9 +3,9 @@ id: 073
 title: Batch planner pads a target the spell cannot affect
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -22,29 +22,10 @@ Make the batch target fill skip a target a spell's creature-type limit rules out
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+The planner now reads a saving throw's `creature_type_gate`, the field the data already carried and nothing read. `SavingThrow::reaches(creature_type)` (case ignored) is the one predicate. The engine skips the save on a creature of another type and logs a `no_effect` event, and `plan_for` drops a target when every effect of the ability (a cast's own counted) is a save that leaves the target's type out, so a plan never starts with or pads in a target the cast would skip. `hold-person` carries `["humanoid"]` in place of its prose clause. Policy v12, engine 0.1.76; baselines regenerated.
 
-## Handoff
+Regen: curve 620 cells, 77 moved, party wins up 11, down 57, equal 9, 0 band changes (largest CR 7 level 4, 0.3017 to 0.2317); panel membership changed at levels 5 and 7, 51 kept members, 1 up, 1 down, 49 equal; spell lift 355 rows, 106 moved, measured 230 to 229, never_cast 78 to 79, of 225 rows measured both times lift up 15, down 33, same 177. Known limit: only `plan_for` filters its target list; Area, modifier and heal plans do not, though no data entry carries a gate there (ADR 0023).
 
-Branch `t3/batch-planner-target-fill-auto`, tag `wfm-spell-testing-073-1797205214`. Last audit round: 0 (no council dispatched yet). WIP commit: `1634104` (wip: skip targets a spell's creature-type limit rules out). Pushed? No: push without force at DONE.
+Council auto two-seat, `COUNCIL APPROVE | round 2 | claude 8 | gemini 9 | gpt skipped`. Report: [../assets/073-batch-planner-pads-a-target-the-spell-cannot-affect-report.md](../assets/073-batch-planner-pads-a-target-the-spell-cannot-affect-report.md).
 
-Done:
-- `SavingThrow::reaches(creature_type)` (effect.rs) reads the existing, previously unread `creature_type_gate` (case ignored). Engine `resolve_save` skips the save with a `no_effect` event. Planner `effect_value` returns zero for it; `plan_for` drops a target via `type_barred` (every effect, a cast's own counted, is a save that leaves the type out).
-- `hold-person` carries `creature_type_gate: ["humanoid"]`, prose clause removed; standard caster party blocks regenerated (`generate-party.py`; Hold Person now `modeled`).
-- Two red-then-green tests in tactics.rs (`a_target_outside_the_spells_creature_type_limit...`, `a_party_facing_only_undead...`). `cargo test --workspace` passes.
-- Engine 0.1.76, `POLICY_VERSION` 12 (tests in batch.rs and tactics.rs updated), ADR 0023 bullet, batch-mode.md, CHANGELOG. Curve, panel and spell-lift regenerated with `--threads 4`.
-
-Regen results (old copies in the scratchpad `old/`, or `git show cb406e5:data/baseline/...`):
-- Curve: 620 cells, 77 moved, wins up in 11, down in 57, equal in 9; 0 band changes; largest CR 7 level 4 0.3017 to 0.2317. Cause: the party's Hold Person no longer paralyzes non-humanoid foes.
-- Panel: membership changed at level 5 (young-black-dragon out, remorhaz and young-bronze-dragon in) and level 7 (djinni out, fire-giant in); 51 kept members, 1 up, 1 down, 49 equal.
-- Spell lift: 355 rows, 106 moved. Measured 230 to 229, never_cast 78 to 79. Of 225 rows measured both times: lift up 15, down 33, same 177. Hold Person rows 0, 1, 3, 6, 7 go measured to never_cast; hold-monster row 0 goes never_cast to measured.
-
-Left, in order:
-1. Write the diff (excluding `data/baseline/*.json`) to a file; run `council-audit` (round 1) on it.
-2. Fix or rebut problems; up to five rounds.
-3. Write `.plan/maps/spell-testing/assets/073-batch-planner-pads-a-target-the-spell-cannot-affect-report.md` (decisions: reuse `creature_type_gate` over a new field; engine enforces too; v12 bump; remove clause; gating only in `plan_for`, not Area, modifier or heal plans; party regen). Commit it.
-4. `wf-time.py close`, fill Resolution, status closed, remove this section, commit, push, open PR against `wayfinder/spell-testing-master`.
-
-Surfaced candidates: Hold Monster has no Undead exclusion in data; cast card does not warn on a gated target.
-
-Files to read first: bench-core/src/tactics.rs (`type_barred`, tests near `a_target_the_spell_cannot_affect`), bench-core/src/effect.rs, bench-core/src/engine.rs (`resolve_save`).
+Timing: wall 1h34m, active 1h29m, user 0s, wait 5m, blocked 0s | implement 1h20m, audit 13m (2 rounds) | tools 142 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 144k | cost $3.87 sonnet-5-5 + $0.01 haiku-5-5
