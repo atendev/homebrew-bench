@@ -114,6 +114,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md): no grid; a `seal` effect with win-by-seal, `wall` zones with batch step-out, caster-turn zone moments with `turns` and `pick`, and `break_concentration`; terrain goes to agent clauses; Reverse Gravity and the terrain-only spells are out. Builds: 098 to 103.
 - [Confusion random behavior](tickets/083-confusion-random-behavior.md): Confusion uses a closed-data behavior table modifier (`nothing`/`move_away`/`attack_random`/`normal`) plus a `bonus_actions` block and the existing `reactions` block under one repeat save; the engine rolls the table die at turn start in both modes and refuses commands outside the rolled behavior; batch values it at 0.70. Build: 097.
 - [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md): Eight plain save-damage spells modelled with the existing vocabulary (Flame Strike, Circle of Death, Fire Storm as one 20-foot cube, Harm, Freezing Sphere, Blight, Inflict Wounds on SRD 5.2.1 rules, Thunderwave); four left out for missing vocabulary; engine 0.1.78, baseline regenerated once.
+- [Build escape by action](tickets/085-build-escape-by-action.md): a condition effect's `escape: {check, dc}` lets a creature spend its action on a check to end its own condition; live `escape` command and `bench escape`; the batch takes the escape only when condition factor x next-round plan x check chance x zone pass chance beats the best plan; zone pass chance is a 1.0 stub until Build zones (084) lands; no version bump, no regen.
 
 ## Not yet specified
 
@@ -132,7 +133,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
 - [Build zones](tickets/084-build-zones.md)
-- [Build escape by action](tickets/085-build-escape-by-action.md)
 - [Build summoned combatants](tickets/091-build-summoned-combatants.md)
 - [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
 - [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md)
@@ -200,10 +200,10 @@ Blocking in brackets.
 - [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
 - [Build zones](tickets/084-build-zones.md)
-- [Build escape by action](tickets/085-build-escape-by-action.md)
+- [Build escape by action](tickets/085-build-escape-by-action.md) (closed)
 - [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md) (blocked by 084)
 - [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (blocked by 086)
-- [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md) (blocked by 086, 085)
+- [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md) (blocked by 086)
 - [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md) (blocked by 084, 085)
 - [Build summoned combatants](tickets/091-build-summoned-combatants.md)
 - [Batch policy for summons](tickets/092-batch-policy-for-summons.md) (blocked by 091)
@@ -217,6 +217,7 @@ Blocking in brackets.
 - [Build Earthquake and Storm of Vengeance](tickets/101-build-earthquake-and-storm-of-vengeance.md) (blocked by 100, 086)
 - [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md) (blocked by 086)
 - [Skill: barrier and terrain spells at intake](tickets/103-skill-barrier-and-terrain-spells-at-intake.md) (blocked by 098, 100, 102)
+- [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md) (blocked by 084)
 
 ### Grilling tickets
 
