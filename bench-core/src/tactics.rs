@@ -892,8 +892,8 @@ impl<'a> Ctx<'a> {
     }
 
     /// Whether a creature-type limit rules `target` out of `ability`: it has effects, and every one
-    /// is a saving throw (a cast's own effects counted) whose `creature_type_gate` leaves out the
-    /// target's type, so the engine would skip the cast on it. An ability with any other effect
+    /// is a saving throw (a cast's own effects counted) whose `creature_type_gate` or
+    /// `creature_type_exclude` leaves out the target's type, so the engine would skip the cast on it. An ability with any other effect
     /// still reaches the target.
     fn type_barred(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
         let Some(target_block) = self.block(target) else { return false };
