@@ -3621,6 +3621,14 @@ fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
 /// concentration-duration condition or modifier it is still the source of,
 /// logged as `<id> leaves; the effects it held by concentration end` when its
 /// concentration was already cleared.
+/// A DM engagement change: recompute every aura around `creatures`, firing `enter` on a new member, and drop
+/// any `zone enter` or `zone leave` hold on them (ADR 0025).
+pub fn zone_engagement_changed(state: &mut EncounterState, creatures: &[&str]) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = Vec::new();
+    zone::after_change_own(state, creatures, creatures, &mut events)?;
+    Ok(events)
+}
+
 pub fn end_concentration_on_leaving(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
     let mut stream = Stream::from_state(state.rng.clone());
     let mut events = Vec::new();

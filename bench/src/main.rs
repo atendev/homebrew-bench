@@ -60,6 +60,12 @@ struct Reason {
 }
 
 #[derive(Clone, Copy, ValueEnum)]
+enum ZoneAction {
+    Enter,
+    Leave,
+}
+
+#[derive(Clone, Copy, ValueEnum)]
 enum Band {
     Engaged,
     Near,
@@ -207,6 +213,16 @@ enum Commands {
         /// The condition to escape, such as `restrained`; the actor's first escapable one by default.
         #[arg(long)]
         condition: Option<String>,
+        #[command(flatten)]
+        at: At,
+    },
+    /// Put a creature into a zone or take it out, to fire its `enter` or end its membership.
+    Zone {
+        /// `enter` or `leave`.
+        action: ZoneAction,
+        /// A zone id (`zone-1`), or the spell's id when only one of its zones is up.
+        zone: String,
+        creature: String,
         #[command(flatten)]
         at: At,
     },
@@ -712,6 +728,7 @@ fn run(command: Commands) -> Result<String, CodedError> {
                 .transpose()?;
             step(&at, Command::Escape { actor, condition })
         }
+        Commands::Zone { action, zone, creature, at } => step(&at, Command::Zone { zone, creature, enter: matches!(action, ZoneAction::Enter) }),
         Commands::Move { actor, band, target, feet, opportunity, at } => {
             step(&at, Command::Move { actor, target, band: band.into(), feet, opportunity })
         }
