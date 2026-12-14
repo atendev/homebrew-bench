@@ -3,9 +3,9 @@ id: 077
 title: Build plain save-damage spells
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,24 +21,8 @@ Model the highest-ranked SRD spells that deal damage on a saving throw with the 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Eight of the twelve spells are modelled in `data/spells/effects.json` with the existing vocabulary: Flame Strike (10-foot-radius, 40-foot-high cylinder, fire and radiant dice that both grow per slot), Circle of Death and Freezing Sphere (60-foot spheres), Fire Storm (ten 10-foot cubes read as one 20-foot cube, a medium area), Harm, Blight and Inflict Wounds (single target, cap 1; Harm's Hit Point maximum loss and Blight's Plant auto-fail are agent clauses), and Thunderwave (15-foot cube from self, push 10 on a failed save). Inflict Wounds follows the SRD 5.2.1: a Constitution save for 2d10 necrotic. Eldritch Blast, Sorcerous Burst, Weird and Delayed Blast Fireball are left out because the vocabulary cannot express them, and a test pins their absence. The engine is 0.1.78; the baseline was regenerated once (panel and curve moved only in `engine_version` and the effects fingerprint; spell lift is 102 spells, 8 new, 94 unchanged). 885 tests pass.
 
-## Handoff
+Council auto two-seat, `COUNCIL APPROVE | round 2 | claude 8 | gemini 8 | gpt skipped`. Three minor problems declined (Fire Storm cube size; two Freezing Sphere clause wording gaps). Report: [../assets/077-build-plain-save-damage-spells-report.md](../assets/077-build-plain-save-damage-spells-report.md).
 
-Branch `t3/build-plain-save-damage-spells`. Context hit 153k before the audit. Work is built and committed as `wip:`; no audit has run (council round 0).
-
-Done:
-- Eight entries in `data/spells/effects.json`: flame-strike, circle-of-death, fire-storm (one 20-foot cube for ten 10-foot cubes), harm (cap 1, HP max loss as a clause), freezing-sphere, blight (cap 1, Plant auto-fail clause), inflict-wounds (cap 1), thunderwave (15-foot cube from self, forced_move push 10 on fail).
-- Left out per Notes: eldritch-blast (multi-beam), sorcerous-burst (exploding dice, chosen type), weird (repeating damage on failed repeat save), delayed-blast-fireball (growth per turn). Test pins their absence.
-- Three tests in `bench-core/src/spell.rs`. Engine 0.1.78 in Cargo.toml and Cargo.lock; CHANGELOG entry added.
-- Regen at `--threads 4`: panel moved only in engine_version and effects fingerprint; spell lift now 102 spells (8 new, all measured, 94 old spells unchanged); curve moved only in engine_version. `cargo test` all pass.
-
-Left, in order:
-1. Rebuild release (`nice -n 19 cargo build --release -p bench`) and confirm `bench baseline status --spells` current (it read stale only because the binary embedded the old curve).
-2. Run the council audit on the diff and the Done-when list (no Done-when section exists; judge against the Question and Notes).
-3. Write decision report to `.plan/maps/spell-testing/assets/077-build-plain-save-damage-spells-report.md` (decisions: Fire Storm shape as 20-foot cube, medium class; engine bump to 0.1.78 with version-only curve regen; four spells out; Flame Strike two scaling rules).
-4. Close: run wf-time.py close, write Resolution into the ticket, delete this section, commit, push without force, open PR against `wayfinder/spell-testing-master`, return DONE.
-
-Surfaced (to return): Eldritch Blast beams, Sorcerous Burst exploding dice, Weird repeating damage, Delayed Blast Fireball growth.
-
-Files to read first: `data/spells/effects.json` (new entries), `bench-core/src/spell.rs` (new tests near line 880).
+Timing: wall 1h36m, active 1h34m, user 0s, wait 1m, blocked 0s | implement 1h30m, audit 2m (2 rounds), gate 2m | tools 96 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $3.18 sonnet-5-5 + $0.01 haiku-5-5
