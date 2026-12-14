@@ -45,3 +45,15 @@ No grid and no wall geometry. Each spell is split into what bands, engagement an
   5. *Build wall zones and Grease* (AFK, blocked by 080's zone planning ticket): the `wall` key and batch step-out through the movement predicate, Blade Barrier, and Wall of Fire, Wall of Ice, Wall of Thorns and Grease as zones. Regen ticket; it moves the existing wall-of-fire and wall-of-ice rows.
   6. *Skill: barrier and terrain spells at intake* (AFK, blocked by 1, 3 and 5): writing seal, wall and caster-turn entries, the terrain refusal, and intake flags. Docs only.
 
+
+## Handoff
+
+- Branch `t3/barrier-cage-and-terrain-spells`, wip commit e57ed2c plus this handoff commit.
+- Done: grilling finished in auto mode (two rounds, 20 questions, sonnet subagent accepted every recommendation with refinements). Resolution written above. Decision report at `../assets/082-barrier-cage-and-terrain-spells-report.md`, with an empty `## Audit` section.
+- Left, in order:
+  1. Council audit, round 1 (no round used yet). Auto mode read two-seat: claude (haiku) and gemini (gemini-4-neon); gpt skipped (Copilot credits 18 <= 20). Diff: `git diff origin/wayfinder/spell-testing-master...HEAD -- .plan/maps/spell-testing/assets .plan/maps/spell-testing/tickets/082-*`. Judge the Resolution against the ticket Question and Notes, map Notes (map.md lines 1-20), and the 080 and 081 Resolutions.
+  2. Fix and re-audit until APPROVE, up to five rounds.
+  3. Fill the report's `## Audit` section (verdict, seat scores, declined minor problems).
+  4. Timing close, delete this section, set `status: closed`, `claimed: false`, commit, push, open a PR against `wayfinder/spell-testing-master` and link it. Leave map.md alone.
+- Council open problems: none yet.
+- Files to read first: this ticket's Resolution, then the report.
