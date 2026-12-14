@@ -840,7 +840,9 @@ fn run_spell(spell_id: &str, caster: Option<String>, slot: Option<u8>, encounter
         ),
         None => None,
     };
-    ok(bench_core::cast_card::card(entry, caster, slot).map_err(invalid)?)
+    let mut card = bench_core::cast_card::card(entry, caster, slot).map_err(invalid)?;
+    bench_core::cast_card::flag_gated_out(&mut card, &state);
+    ok(card)
 }
 
 fn step(at: &At, cmd: Command) -> Result<String, CodedError> {

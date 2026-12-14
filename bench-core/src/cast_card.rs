@@ -5,7 +5,7 @@ use serde::Serialize;
 
 use crate::spell::{DelayTrigger, DelayedEffect};
 use crate::effect::{Duration, Effect};
-use crate::encounter::{Combatant, EncounterState};
+use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine;
 use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
@@ -176,6 +176,13 @@ pub struct CastCard {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub caster: Option<CasterNumbers>,
     pub notes: Vec<String>,
+    /// The creature types the cast reaches, when every effect is a save with a type gate; any other
+    /// target is skipped with a `no_effect` event and takes no save.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub type_limit: Option<Vec<String>>,
+    /// Combatants in the encounter the type limit rules out, filled by [`flag_gated_out`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub gated_out: Vec<GatedOut>,
     /// The homebrew entry's intake flags, as stored.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub intake_flags: Vec<IntakeFlag>,
@@ -211,6 +218,7 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
     let effects = resolved.effects;
     let rolls = rolls(&effects);
     let caster = caster.map(|c| numbers(c, &actions));
+    let type_limit = type_limit_of(&effects);
     let mut notes = Vec::new();
     if let Some(cap) = resolved.target_cap {
         if let Some(n) = effects.iter().filter_map(|e| match e { Effect::Attack(a) => Some(a.target_count.max(1)), _ => None }).filter(|n| *n < cap).min() {
@@ -243,11 +251,64 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
         upcast: cast_level > spell.level,
         caster,
         notes,
+        type_limit,
+        gated_out: Vec::new(),
         intake_flags: spell.intake_flags.clone(),
         text: String::new(),
     };
     card.text = render(&card);
     Ok(card)
+}
+
+/// A combatant the cast's creature-type limit rules out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct GatedOut {
+    pub id: String,
+    pub creature_type: String,
+}
+
+/// Whether a creature-type limit rules a creature of `creature_type` out of `effects`: there are
+/// effects, and every one is a saving throw whose `creature_type_gate` leaves the type out, so the
+/// engine skips the cast on it. Any other effect still reaches the creature.
+pub fn rules_out(effects: &[Effect], creature_type: &str) -> bool {
+    !effects.is_empty() && effects.iter().all(|e| matches!(e, Effect::SavingThrow(save) if !save.reaches(creature_type)))
+}
+
+fn type_limit_of(effects: &[Effect]) -> Option<Vec<String>> {
+    let mut types: Vec<String> = Vec::new();
+    for effect in effects {
+        match effect {
+            Effect::SavingThrow(save) => {
+                for t in save.creature_type_gate.as_ref()? {
+                    let t = t.to_lowercase();
+                    if !types.contains(&t) {
+                        types.push(t);
+                    }
+                }
+            }
+            _ => return None,
+        }
+    }
+    (!types.is_empty()).then_some(types)
+}
+
+/// Lists the active combatants of `state`, the caster aside, that the card's type limit rules out,
+/// and redraws the card's text with them. A card with no type limit is left alone.
+pub fn flag_gated_out(card: &mut CastCard, state: &EncounterState) {
+    if card.type_limit.is_none() {
+        return;
+    }
+    let caster = card.caster.as_ref().map(|c| c.id.as_str());
+    card.gated_out = state
+        .combatants
+        .iter()
+        .filter(|c| c.end_state == EndState::Active && Some(c.id.as_str()) != caster)
+        .filter_map(|c| {
+            let creature_type = &block_of(state, c)?.creature_type;
+            rules_out(&card.effects, creature_type).then(|| GatedOut { id: c.id.clone(), creature_type: creature_type.clone() })
+        })
+        .collect();
+    card.text = render(card);
 }
 
 fn block_of<'a>(state: &'a EncounterState, c: &Combatant) -> Option<&'a StatBlock> {
@@ -370,6 +431,16 @@ fn render(card: &CastCard) -> String {
         _ => "`bench action`".to_string(),
     };
     lines.push(format!("Targets: {command} {}.", card.targets));
+    if let Some(types) = &card.type_limit {
+        lines.push(format!(
+            "Reaches only {} creatures: a target of another type is skipped with a `no_effect` event and takes no save.",
+            types.join(" or ")
+        ));
+    }
+    if !card.gated_out.is_empty() {
+        let list: Vec<String> = card.gated_out.iter().map(|g| format!("{} ({})", g.id, g.creature_type)).collect();
+        lines.push(format!("Warning: {} would be skipped, not hit; pick another target.", list.join(", ")));
+    }
     if !card.agent_clauses.is_empty() {
         lines.push("Agent clauses:".into());
         lines.extend(card.agent_clauses.iter().map(|c| format!("- {c}")));
@@ -488,6 +559,27 @@ mod tests {
         let up = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block }), Some(3)).unwrap();
         assert_eq!(save_dice(&up), "4d6");
         assert!(up.notes.is_empty(), "{:?}", up.notes);
+    }
+
+    #[test]
+    fn a_type_gated_spell_says_which_creature_types_it_reaches() {
+        let hold = crate::spell::SpellBook::srd().unwrap().get("hold-person").unwrap().clone();
+        let card = card(&hold, None, None).unwrap();
+        assert_eq!(card.type_limit.as_deref(), Some(&["humanoid".to_string()][..]));
+        assert!(card.text.contains("Reaches only humanoid creatures") && card.text.contains("`no_effect`"), "{}", card.text);
+        let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
+        let plain = self::card(fire_bolt, None, None).unwrap();
+        assert!(plain.type_limit.is_none() && !plain.text.contains("Reaches only"), "{}", plain.text);
+    }
+
+    #[test]
+    fn rules_out_needs_every_effect_to_be_a_save_that_leaves_the_type_out() {
+        let hold = crate::spell::SpellBook::srd().unwrap().get("hold-person").unwrap().clone();
+        let effects = card(&hold, None, None).unwrap().effects;
+        assert!(rules_out(&effects, "undead") && !rules_out(&effects, "Humanoid"));
+        assert!(!rules_out(&[], "undead"));
+        let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
+        assert!(!rules_out(&card(fire_bolt, None, None).unwrap().effects, "undead"));
     }
 
     #[test]
