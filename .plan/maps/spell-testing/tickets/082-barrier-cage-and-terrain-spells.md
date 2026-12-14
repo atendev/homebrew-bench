@@ -48,7 +48,7 @@ No grid and no wall geometry. Each spell is split into what bands, engagement an
 
 ## Handoff
 
-- Branch `t3/barrier-cage-and-terrain-spells`, wip commit e57ed2c plus this handoff commit.
+- Branch `t3/barrier-cage-terrain-spells`, wip commit e57ed2c plus this handoff commit.
 - Done: grilling finished in auto mode (two rounds, 20 questions, sonnet subagent accepted every recommendation with refinements). Resolution written above. Decision report at `../assets/082-barrier-cage-and-terrain-spells-report.md`, with an empty `## Audit` section.
 - Left, in order:
   1. Council audit, round 1 (no round used yet). Auto mode read two-seat: claude (haiku) and gemini (gemini-4-neon); gpt skipped (Copilot credits 18 <= 20). Diff: `git diff origin/wayfinder/spell-testing-master...HEAD -- .plan/maps/spell-testing/assets .plan/maps/spell-testing/tickets/082-*`. Judge the Resolution against the ticket Question and Notes, map Notes (map.md lines 1-20), and the 080 and 081 Resolutions.
