@@ -947,7 +947,21 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
         let mut attempts = 0;
         loop {
             attempts += 1;
-            match tactics::choose(state, actor, section, constants) {
+            let plan = tactics::choose(state, actor, section, constants);
+            if section == Section::Action && attempts == 1 {
+                if let Some(escape) = tactics::choose_escape(state, actor, plan.as_ref(), constants) {
+                    log.line(format!("  {}", escape.log_line()));
+                    match engine::step_events(state, StepRequest::Escape { actor_id: actor.into(), condition: Some(escape.condition) }) {
+                        Ok(events) => {
+                            log.events(state, &events, damage);
+                            ran = true;
+                        }
+                        Err(e) => log.line(format!("  escape failed ({e}); no action taken")),
+                    }
+                    break;
+                }
+            }
+            match plan {
                 Some(plan) => {
                     log.line(format!("  {}", plan.log_line()));
                     match execute(state, &plan) {
@@ -2472,6 +2486,34 @@ mod tests {
         assert_eq!(retry.disengage, None);
         assert!(!retry.movement.is_empty() && !retry.reason.contains("opportunity damage"), "{}", retry.reason);
         assert!(execute(&mut state, &retry).is_ok());
+    }
+
+
+    #[test]
+    fn a_restrained_creature_with_nothing_in_reach_spends_its_action_to_escape() {
+        let mut state = engaged_assassin();
+        let block = state.stat_blocks.iter_mut().find(|s| s.id == "assassin").unwrap();
+        block.stat_block.actions.retain(|a| !a.id.contains("crossbow"));
+        for c in state.combatants.iter_mut() {
+            c.engagement.clear();
+            c.ranges.values_mut().for_each(|b| *b = RangeBand::Near);
+        }
+        state.combatants[0].conditions.push(crate::encounter::ConditionInstance {
+            condition: crate::stat_block::Condition::Restrained,
+            duration: crate::effect::Duration::Permanent,
+            source: None,
+            ends_on_damage: false,
+            started_round: 0,
+            source_ability: None,
+            escape: Some(crate::effect::Escape { check: crate::effect::EscapeCheck::Best, dc: crate::effect::EscapeDc::Fixed(1) }),
+        });
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, "assassin", &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        assert!(log.contains("DECISION assassin action: escape restrained"), "{log}");
+        assert!(log.contains("assassin succeeds to escape restrained"), "{log}");
+        assert!(state.combatants[0].conditions.is_empty());
     }
 
     fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState, Result<(), String>) {

@@ -254,6 +254,77 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     pick_best(block, &ctx.book, abilities, candidates)
 }
 
+/// An escape chosen over the best plan for the action.
+#[derive(Debug, Clone)]
+pub struct EscapePlan {
+    pub actor_id: String,
+    pub condition: Condition,
+    /// What the escape is worth: the condition factor times the value of the next-round plan
+    /// once free, the chance the check succeeds and the chance of passing every zone save due.
+    pub value: f64,
+    pub reason: String,
+}
+
+impl EscapePlan {
+    /// The decision line written into batch logs.
+    pub fn log_line(&self) -> String {
+        format!("DECISION {} action: escape {} | reason: {} | score {:.2}", self.actor_id, format!("{:?}", self.condition).to_lowercase(), self.reason, self.value)
+    }
+}
+
+/// The chance a d20 plus `modifier` meets `dc` on an ability check: no natural 1 or 20 rule.
+pub(crate) fn check_success(modifier: i32, dc: i32) -> f64 {
+    f64::from((21 - dc + modifier).clamp(0, 20)) / 20.0
+}
+
+/// The chance the creature passes every zone save still due before its next turn. A creature in
+/// a zone re-saves at the zone's `end_turn`, so an escape that the next save undoes wins less. No
+/// zone is modeled yet, so none is due.
+fn zone_pass_chance(_state: &EncounterState, _actor_id: &str) -> f64 {
+    1.0
+}
+
+/// Whether `actor_id` spends its action escaping rather than on `best`, the best plan for the
+/// action (`None` when nothing scored). It escapes only when the escape's value beats that plan's
+/// score: the condition factor times the value of its plan for the next round once the condition
+/// is gone (a one-round horizon), the chance the escape check succeeds, and the chance it passes
+/// every zone save still due before then. Of several escapable conditions it takes the best.
+pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>, constants: &PolicyConstants) -> Option<EscapePlan> {
+    let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
+    if !can_act(actor) || actor.action_economy.action_used {
+        return None;
+    }
+    let block = state.stat_blocks.iter().find(|s| s.id == actor.stat_block_id).map(|s| &s.stat_block)?;
+    let kept = best.map_or(0.0, |p| p.score);
+    let zone = zone_pass_chance(state, actor_id);
+    let mut chosen: Option<EscapePlan> = None;
+    for (index, instance) in actor.conditions.iter().enumerate() {
+        let Some(escape) = instance.escape else { continue };
+        if actor.conditions[..index].iter().any(|c| c.condition == instance.condition && c.escape.is_some()) {
+            continue;
+        }
+        let (modifier, dc) = (engine::escape_modifier(block, escape.check), engine::escape_dc(&escape));
+        let success = check_success(modifier, dc);
+        let mut freed = state.clone();
+        let i = freed.combatants.iter().position(|c| c.id == actor_id)?;
+        freed.combatants[i].conditions.remove(index);
+        let next = choose(&freed, actor_id, Section::Action, constants).map_or(0.0, |p| p.score);
+        let factor = condition_factor(instance.condition);
+        let value = factor * next * success * zone;
+        if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
+            chosen = Some(EscapePlan {
+                actor_id: actor_id.into(),
+                condition: instance.condition,
+                value,
+                reason: format!(
+                    "escape wins back {factor} x {next:.2} next-round plan x {success:.2} check (+{modifier} against DC {dc}) x {zone:.2} zone saves, over the best plan's {kept:.2}"
+                ),
+            });
+        }
+    }
+    chosen
+}
+
 /// Defensive fallback for a turn where [`choose`] found no action plan.
 pub fn fallback(state: &EncounterState, actor_id: &str, constants: &PolicyConstants) -> Fallback {
     let ctx = Ctx::new(state, constants, None);
@@ -2911,7 +2982,7 @@ mod tests {
         let setups: [fn(&mut EncounterState); 5] = [
             |s| s.combatants[0].action_economy.disengaged = true,
             |s| snapshot(s, "archer").traits.push(AbilityEntry { effects: vec![Effect::NoProvoke], ..melee("flyby", 0, "1d1") }),
-            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None }),
+            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None }),
             |s| snapshot(s, "brute").actions = vec![ranged("sling", 5, "1d4")],
             |s| {
                 snapshot(s, "brute").actions = vec![melee("claw", 5, "1d4")];
@@ -4014,7 +4085,7 @@ mod tests {
             duration: Duration::UntilEndOfNextTurn,
             source: Some("standard-caster-05".into()),
             ends_on_damage: false,
-            started_round: 0,
+            started_round: 0, escape: None,
         });
         only_haste(&mut state);
         let plan = choose_action(&state, "standard-caster-05");
@@ -4241,7 +4312,7 @@ mod tests {
         for duration in [Duration::Rounds(3), Duration::Concentration, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: true }, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: false }] {
             let recast = recast_after_holding(|state| {
                 let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
-                ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None });
+                ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
             });
             assert!(!recast, "{duration:?}");
         }
@@ -4287,7 +4358,66 @@ mod tests {
 
     fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
         let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None });
+        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+    }
+
+    fn bind(state: &mut EncounterState, id: &str, dc: i32) {
+        let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
+        c.conditions[0].escape = Some(crate::effect::Escape { check: crate::effect::EscapeCheck::StrengthAthletics, dc: crate::effect::EscapeDc::Fixed(dc) });
+    }
+
+    #[test]
+    fn a_check_succeeds_on_the_d20_faces_that_reach_the_dc() {
+        assert_eq!(check_success(0, 21), 0.0);
+        assert!((check_success(0, 11) - 0.5).abs() < 1e-9, "11 through 20");
+        assert_eq!(check_success(5, 1), 1.0);
+        assert!((check_success(2, 15) - 0.4).abs() < 1e-9, "13 through 20");
+    }
+
+    #[test]
+    fn a_restrained_creature_with_nothing_in_reach_escapes_when_the_check_can_pass() {
+        let mut state = duel(["1d8", "1d8"], [20, 20]);
+        afflict(&mut state, "ogre", Condition::Restrained);
+        bind(&mut state, "ogre", 11);
+        let constants = PolicyConstants::default();
+        assert!(choose(&state, "ogre", Section::Action, &constants).is_none(), "speed 0 leaves the claw out of reach");
+        let escape = choose_escape(&state, "ogre", None, &constants).expect("it escapes");
+        assert_eq!(escape.condition, Condition::Restrained);
+        let freed = {
+            let mut freed = state.clone();
+            freed.combatants[0].conditions.clear();
+            choose(&freed, "ogre", Section::Action, &constants).expect("free, it closes and claws").score
+        };
+        // Strength 10 gives +0 against DC 11: 10 of 20 faces, times the 0.25 restrained factor.
+        assert!((escape.value - 0.25 * freed * 0.5).abs() < 1e-9, "{} against {freed}", escape.value);
+        assert!(escape.log_line().starts_with("DECISION ogre action: escape restrained | reason: escape wins back 0.25"), "{}", escape.log_line());
+    }
+
+    #[test]
+    fn an_escape_that_cannot_pass_is_not_tried() {
+        let mut state = duel(["1d8", "1d8"], [20, 20]);
+        afflict(&mut state, "ogre", Condition::Restrained);
+        bind(&mut state, "ogre", 25);
+        assert!(choose_escape(&state, "ogre", None, &PolicyConstants::default()).is_none());
+    }
+
+    #[test]
+    fn an_engaged_attacker_keeps_attacking_because_the_plan_beats_the_escape() {
+        let mut state = duel(["1d8", "1d8"], [20, 20]);
+        engage(&mut state, "ogre", "a");
+        afflict(&mut state, "ogre", Condition::Restrained);
+        bind(&mut state, "ogre", 1);
+        let constants = PolicyConstants::default();
+        let best = choose(&state, "ogre", Section::Action, &constants).expect("it claws from where it stands");
+        assert!(best.score > 0.0);
+        assert!(choose_escape(&state, "ogre", Some(&best), &constants).is_none(), "0.25 of the free plan is below the attack in hand");
+    }
+
+    #[test]
+    fn a_condition_with_no_escape_never_plans_one() {
+        let mut state = duel(["1d8", "1d8"], [20, 20]);
+        afflict(&mut state, "ogre", Condition::Restrained);
+        assert!(choose_escape(&state, "ogre", None, &PolicyConstants::default()).is_none());
     }
 
     fn expected_damage(state: &EncounterState, actor: &str, effect: &Effect, target: &str) -> f64 {

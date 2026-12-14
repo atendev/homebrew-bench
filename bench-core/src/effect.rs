@@ -304,6 +304,37 @@ pub struct ConditionEffect {
     pub ends_on_damage: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_ability: Option<String>,
+    /// The bearer can spend its action on a check to end this condition (Black Tentacles,
+    /// Entangle). It ends only this instance, and the action ends only the bearer's own condition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub escape: Option<Escape>,
+}
+
+/// How a creature ends its own condition by spending its action on a check (ADR 0005).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct Escape {
+    pub check: EscapeCheck,
+    pub dc: EscapeDc,
+}
+
+/// The check an escape rolls. It uses the stat block's `skills` entry (`athletics`,
+/// `acrobatics`) if it has one, else the raw ability modifier; `best` takes the higher.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EscapeCheck {
+    StrengthAthletics,
+    DexterityAcrobatics,
+    Best,
+}
+
+/// The DC an escape check must meet. `spell` takes the DC of the saving throw whose
+/// `on_failure` applies the condition, and the engine stores it as `fixed` on the instance;
+/// anywhere else the entry is refused at load.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EscapeDc {
+    Spell,
+    Fixed(i32),
 }
 
 /// Duration for timed modifiers and conditions.
@@ -812,7 +843,16 @@ impl Effect {
     fn check_repeat_dc_under(&self, under_save: bool) -> Result<(), String> {
         let all = |effects: &[Effect], under_save| effects.iter().try_for_each(|e| e.check_repeat_dc_under(under_save));
         match self {
-            Effect::Condition(c) => c.duration.check_repeat_dc(under_save),
+            Effect::Condition(c) => {
+                match c.escape {
+                    Some(Escape { dc: EscapeDc::Spell, .. }) if !under_save => {
+                        return Err("an escape with dc spell needs a saving throw's on_failure to take its DC".into())
+                    }
+                    Some(Escape { dc: EscapeDc::Fixed(dc), .. }) if dc < 1 => return Err("an escape dc must be 1 or more".into()),
+                    _ => {}
+                }
+                c.duration.check_repeat_dc(under_save)
+            }
             Effect::TimedModifier(m) => {
                 m.duration.check_repeat_dc(under_save)?;
                 all(&m.on_end, false)
