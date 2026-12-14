@@ -2488,6 +2488,34 @@ mod tests {
         assert!(execute(&mut state, &retry).is_ok());
     }
 
+
+    #[test]
+    fn a_restrained_creature_with_nothing_in_reach_spends_its_action_to_escape() {
+        let mut state = engaged_assassin();
+        let block = state.stat_blocks.iter_mut().find(|s| s.id == "assassin").unwrap();
+        block.stat_block.actions.retain(|a| !a.id.contains("crossbow"));
+        for c in state.combatants.iter_mut() {
+            c.engagement.clear();
+            c.ranges.values_mut().for_each(|b| *b = RangeBand::Near);
+        }
+        state.combatants[0].conditions.push(crate::encounter::ConditionInstance {
+            condition: crate::stat_block::Condition::Restrained,
+            duration: crate::effect::Duration::Permanent,
+            source: None,
+            ends_on_damage: false,
+            started_round: 0,
+            source_ability: None,
+            escape: Some(crate::effect::Escape { check: crate::effect::EscapeCheck::Best, dc: crate::effect::EscapeDc::Fixed(1) }),
+        });
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, "assassin", &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        assert!(log.contains("DECISION assassin action: escape restrained"), "{log}");
+        assert!(log.contains("assassin succeeds to escape restrained"), "{log}");
+        assert!(state.combatants[0].conditions.is_empty());
+    }
+
     fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState, Result<(), String>) {
         let mut monster = fixture("ogre");
         monster.actions.push(serde_json::from_value(serde_json::json!({"id": "rite", "name": "rite", "kind": "modeled",

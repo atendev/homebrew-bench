@@ -2020,6 +2020,27 @@ mod tests {
     }
 
     #[test]
+    fn escape_ends_the_condition_and_undoes_and_replays() {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        let actor = state.active_turn.clone().expect("active turn");
+        let held = serde_json::json!([{"condition": "restrained", "duration": "permanent", "escape": {"check": "best", "dc": {"fixed": 1}}}]);
+        execute(&mut state, Command::Override { path: format!("{actor}.conditions"), value: Some(held), reason: "held".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::Escape { actor: actor.clone(), condition: None }).unwrap();
+        let got = lines(&out);
+        assert!(got.iter().any(|l| l.contains("succeeds to escape restrained")), "{got:?}");
+        let me = |state: &EncounterState| state.combatants.iter().find(|c| c.id == actor).unwrap().clone();
+        assert!(me(&state).conditions.is_empty());
+        assert!(me(&state).action_economy.action_used);
+        assert!(replay(&state).matches);
+        let refused = execute(&mut state, Command::Escape { actor: actor.clone(), condition: None });
+        assert!(refused.is_err(), "{refused:?}");
+        execute(&mut state, Command::Undo).unwrap();
+        assert_eq!(me(&state).conditions.len(), 1);
+        assert!(!me(&state).action_economy.action_used);
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
     fn ask_mode_holds_the_move_on_a_pc_reactors_dice() {
         let (mut state, _) = start(spec(PcDice::Ask)).unwrap();
         execute(&mut state, Command::Respond { values: vec![10], decline: false, take: None }).unwrap();
