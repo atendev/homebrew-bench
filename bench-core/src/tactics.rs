@@ -1468,6 +1468,8 @@ impl<'a> Ctx<'a> {
                 _ => Value::default(),
             },
             Effect::Area(area) => self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0,
+            // The zone planner is a later ticket; a zone cast reads as no value until then.
+            Effect::Zone(_) => Value::default(),
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
                 let factor = if depth > 3 { 0.0 } else { self.forced_move_factor(target, target_block, m) };

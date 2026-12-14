@@ -810,6 +810,7 @@ fn resolve_effect(
             let hit: Vec<String> = target_ids.iter().take(count).cloned().collect();
             resolve_effect(state, stream, actor_id, *area.effect, &hit, events)?;
         }
+        Effect::Zone(_) => return Err(EngineError::Invalid("a zone resolves only as a top-level effect of a spell".into())),
     }
     Ok(())
 }
@@ -1364,6 +1365,7 @@ fn add_dice(
             Some(())
         }
         Effect::Area(area) => add_dice(&mut area.effect, dice, damage_type, times),
+        Effect::Zone(zone) => add_dice(&mut zone.effect, dice, damage_type, times),
         _ => None,
     }
 }
@@ -1380,6 +1382,7 @@ fn add_modifier(effect: &mut Effect, amount: i32) {
             }
         }
         Effect::Area(area) => add_modifier(&mut area.effect, amount),
+        Effect::Zone(zone) => add_modifier(&mut zone.effect, amount),
         _ => {}
     }
 }
@@ -1740,6 +1743,10 @@ fn bind_effect(effect: Effect, ctx: &CastContext, cantrip_damage: bool) -> Effec
         Effect::Area(mut area) => {
             area.effect = Box::new(bind_effect(*area.effect, ctx, cantrip_damage));
             Effect::Area(area)
+        }
+        Effect::Zone(mut zone) => {
+            zone.effect = Box::new(bind_effect(*zone.effect, ctx, cantrip_damage));
+            Effect::Zone(zone)
         }
         other => other,
     }
