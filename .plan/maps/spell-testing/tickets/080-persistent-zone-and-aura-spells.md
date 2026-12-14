@@ -46,3 +46,12 @@ A **zone** is a new effect variant. It is a spell's area that stays for the spel
   3c. *Build the remaining zone entries* (AFK, blocked by 3a and 2): Black Tentacles, Entangle, Cloudkill, Incendiary Cloud, Insect Plague, Moonbeam and Conjure Woodland Beings, with a hand check of Cloudkill and Insect Plague. Regen ticket.
   4. *Skill: zone spells at intake* (AFK, blocked by 1): how to write a zone entry, the moments, `spares`, `escape`, and the intake flags for unmodeled parts and for more-than-once-per-turn text.
   5. *Actions a spell grants while it lasts* (grilling, blocked by 1): Call Lightning's bolt, Moonbeam's move, and others such as Spiritual Weapon and Flaming Sphere.
+
+## Handoff
+
+- Branch `t3/persistent-zone-and-aura-spells-design`, WIP commit f6e1042 plus this section. Handed off at 141k context, before round 2 would cross 150k.
+- Done: grilling (auto mode, sonnet subagent, 2 rounds, all recommendations accepted with conditions, now folded into the Resolution). Resolution drafted. Council auto mode is two-seat: claude (haiku) and gemini; gpt skipped because Copilot has 18 credits, at or below the 20 floor.
+- Audit round 1 of 5 used. Claude seat: DISAPPROVE 6. Ledger: (1) blocking, no SG/BT staging: fixed, new "smallest vocabulary" bullet. (2) blocking, SG `end_turn` doubted: rebutted, SRD `data/srd/2024/5e-SRD-Spells.json:11640` says "ends its turn there". (3) minor, CWB/CME as auras unproven: fixed, cites `:2398`, `:2354`. (4) minor, BT escape and size limit: rebutted, `:1111` gives Athletics with no size limit. (5) minor, planner valuation unverified: declined, design ticket, ticket 3a's hand check covers it.
+- Gemini seat round 1 is still running: thread "080 council gemini r1" (read it with t3_thread_read; delegate task under this thread). Its brief is the untracked `.council-brief-080-gemini.md` at the repo root. Delete it once the council is done, and never commit it.
+- Left, in order: read gemini's reply, triage, then round 2 (claude: fixed hunks plus rebuttals; gemini: its own problems). On APPROVE, write `.plan/maps/spell-testing/assets/080-persistent-zone-and-aura-spells-report.md` (decisions Q1–Q13 and R1–R7 from the Resolution, who made each, audit verdicts, declined minor problems; no unslop). Run the Timing close, set `status: closed` and `claimed: false`, delete this section, then commit, push, and open a PR against `wayfinder/spell-testing-master` if it exists on the remote (it did not show in `git branch -r`).
+- Files to read first: this ticket only.
