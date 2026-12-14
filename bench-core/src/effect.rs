@@ -242,17 +242,24 @@ pub struct SavingThrow {
     pub immunity_after_success: bool,
     pub hp_gate: Option<u32>,
     pub creature_type_gate: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub creature_type_exclude: Option<Vec<String>>,
     pub damage: Vec<Damage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_failure: Vec<Effect>,
 }
 
 impl SavingThrow {
-    /// Whether this save applies to a creature of `creature_type`: always when `creature_type_gate`
-    /// is absent, otherwise only when the gate lists the type (case ignored). The planner and the
-    /// engine both ask this, so a plan never names a target the cast would skip.
+    /// Whether this save applies to a creature of `creature_type`. `creature_type_gate` is an allow
+    /// list (the whole type, case ignored); `creature_type_exclude` is a deny list that matches any
+    /// whole word of the type, so "swarm of tiny undead" is Undead. Absent lists reach everyone. The
+    /// planner and the engine both ask this, so a plan never names a target the cast would skip.
     pub fn reaches(&self, creature_type: &str) -> bool {
-        self.creature_type_gate.as_ref().map_or(true, |gate| gate.iter().any(|t| t.eq_ignore_ascii_case(creature_type)))
+        let allowed = self.creature_type_gate.as_ref().map_or(true, |gate| gate.iter().any(|t| t.eq_ignore_ascii_case(creature_type)));
+        let excluded = self.creature_type_exclude.as_ref().is_some_and(|ban| {
+            creature_type.split(|c: char| !c.is_alphanumeric()).any(|word| ban.iter().any(|t| t.eq_ignore_ascii_case(word)))
+        });
+        allowed && !excluded
     }
 }
 

@@ -8,10 +8,10 @@
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
     "party": "f1c6861a6c26ee7a47943ff63ed951d0603dad62c447bf2acaa4e875dac8d7f1",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 12,
-    "policy": "18d98a345dd92d863e70dec09d414275",
-    "engine_version": "0.1.76",
-    "effects": "cbf5c523f28a970cb2a995d9a99c61304fcee0c227e6c36875b05efc5c06df4e",
+    "policy_version": 13,
+    "policy": "0b394920adcff0e9bbf4e248e3bee101",
+    "engine_version": "0.1.77",
+    "effects": "ee162a5b4dbfde3a67e7918d9585de93253000b70c20ef55ed37f535ba35de8b",
     "panel": "5c1821c50306915412b129cbd7f0a20534c8d40ef08409a2561751ad6ba5728a",
     "fights": 100
   },
@@ -5564,11 +5564,11 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 8,
+          "casts": 1,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 2.0,
+          "ids_per_cast": 1.0,
           "members": [],
           "notes": []
         }

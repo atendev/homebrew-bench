@@ -4517,6 +4517,7 @@ mod tests {
             immunity_after_success: false,
             hp_gate: None,
             creature_type_gate: None,
+            creature_type_exclude: None,
             damage,
             on_failure: vec![],
         };
@@ -5924,6 +5925,7 @@ mod tests {
             immunity_after_success: false,
             hp_gate: None,
             creature_type_gate: None,
+            creature_type_exclude: None,
             damage: vec![],
             on_failure: vec![],
         }
@@ -8681,6 +8683,25 @@ mod tests {
                 vec![test_combatant("mage", "mage", 30, "enemy"), test_combatant("other", "other", 400, "ally")],
             );
             let events = act(&mut state, "mage", "hold-person", &["other"]).unwrap();
+            let rolled = events.iter().any(|e| e.kind.contains("save"));
+            let skipped = events.iter().any(|e| e.kind == "no_effect");
+            assert_eq!((rolled, skipped), (reached, !reached), "{creature_type}: {:?}", kinds(&events));
+            if !reached {
+                assert!(!other_holds(&state, Condition::Paralyzed), "{creature_type} was paralyzed");
+            }
+        }
+    }
+
+    #[test]
+    fn hold_monster_skips_undead_by_any_word_of_the_type_and_reaches_every_other_type() {
+        for (creature_type, reached) in [("Humanoid", true), ("monstrosity", true), ("swarm of tiny beasts", true), ("undead", false), ("Swarm of Tiny Undead", false)] {
+            let mut other = test_stat_block("other", "Other", 400, 12);
+            other.creature_type = creature_type.into();
+            let mut state = test_encounter(
+                vec![slotted_caster("hold-monster", Some(5)), other],
+                vec![test_combatant("mage", "mage", 30, "enemy"), test_combatant("other", "other", 400, "ally")],
+            );
+            let events = act(&mut state, "mage", "hold-monster", &["other"]).unwrap();
             let rolled = events.iter().any(|e| e.kind.contains("save"));
             let skipped = events.iter().any(|e| e.kind == "no_effect");
             assert_eq!((rolled, skipped), (reached, !reached), "{creature_type}: {:?}", kinds(&events));

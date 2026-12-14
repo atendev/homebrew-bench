@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 12;
+pub const POLICY_VERSION: u32 = 13;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -892,8 +892,8 @@ impl<'a> Ctx<'a> {
     }
 
     /// Whether a creature-type limit rules `target` out of `ability`: it has effects, and every one
-    /// is a saving throw (a cast's own effects counted) whose `creature_type_gate` leaves out the
-    /// target's type, so the engine would skip the cast on it. An ability with any other effect
+    /// is a saving throw (a cast's own effects counted) whose `creature_type_gate` or
+    /// `creature_type_exclude` leaves out the target's type, so the engine would skip the cast on it. An ability with any other effect
     /// still reaches the target.
     fn type_barred(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
         let Some(target_block) = self.block(target) else { return false };
@@ -3745,8 +3745,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_12() {
-        assert_eq!(POLICY_VERSION, 12);
+    fn the_fingerprint_carries_policy_version_13() {
+        assert_eq!(POLICY_VERSION, 13);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -5094,6 +5094,16 @@ mod tests {
         assert!(!plan.targets.contains(&"ogre-0".to_string()), "{}", plan.reason);
         assert_eq!(plan.targets.len(), 2, "{}", plan.reason);
         assert!(plan.reason.contains("(2 of 2)"), "{}", plan.reason);
+    }
+
+    #[test]
+    fn hold_monster_drops_an_undead_target_and_fills_with_the_rest() {
+        let mut state = filler("hold-monster", Some(6), &[("a", 30)], 3);
+        snapshot(&mut state, "ogre-0").creature_type = "undead".into();
+        snapshot(&mut state, "ogre-1").creature_type = "monstrosity".into();
+        let plan = cast_plan(&state);
+        assert!(!plan.targets.contains(&"ogre-0".to_string()), "{}", plan.reason);
+        assert_eq!(plan.targets.len(), 2, "{}", plan.reason);
     }
 
     #[test]
