@@ -1,0 +1,23 @@
+---
+id: 084
+title: Build zones
+type: task
+mode: AFK
+status: open
+blocked_by: []
+claimed: false
+---
+
+## Question
+
+Build the `zone` effect variant from 080: the moments `appear`, `enter`, `start_turn` and `end_turn`, `spares: chosen`, the once-per-turn record keyed on creature, spell and turn, the aura reading (engaged opponents, size-class fill, `enter` rules), the placed roster and its leave rules, endings with the spell, the live `zone` command with its revert rule tested, log lines, loader checks, the JSON schema, CONTEXT.md terms (zone, aura, placed zone, zone member), and the ADR with the known limits and the live and batch split.
+
+## Notes
+
+- Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
+- Source: [080 Persistent zone and aura spells](080-persistent-zone-and-aura-spells.md) (decision and build list in its Resolution).
+- Engine version bump. No shipped entry, so no baseline regen.
+
+## Resolution
+
+<Filled in at close: the decision and the reason for it.>
