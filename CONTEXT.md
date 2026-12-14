@@ -248,6 +248,10 @@ _Avoid_: Legendary phase, off-turn action
 The step that sets a flag until the actor's turn ends, taken as its action, as a bonus action when an ability such as Nimble Escape grants one, or as an extra action that allows it. Its moves provoke no Opportunity Attack. Flyby and Agile give the same effect permanently, as a trait.
 _Avoid_: Withdraw
 
+**Escape**:
+The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
+_Avoid_: Break free
+
 **Reactor**:
 A creature that may take a reaction against another's action or movement. For an Opportunity Attack, it is a creature whose engagement the mover breaks, and the engine resolves its attack before the band changes. For a hit, it is the creature hit, and its reaction resolves before the damage.
 _Avoid_: Responder, defender

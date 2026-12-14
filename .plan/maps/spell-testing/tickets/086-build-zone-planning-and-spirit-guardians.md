@@ -16,6 +16,7 @@ Build the batch planner valuation for zones from 080 (the `appear` value plus ne
 
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
 - Source: [080 Persistent zone and aura spells](080-persistent-zone-and-aura-spells.md) (decision and build list in its Resolution).
+- 085 is closed; the escape key exists (see [085](085-build-escape-by-action.md)).
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 
 ## Resolution

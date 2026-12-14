@@ -201,6 +201,15 @@ enum Commands {
         #[command(flatten)]
         at: At,
     },
+    /// Spend the action on the escape check a condition names, to end that condition on the actor.
+    Escape {
+        actor: String,
+        /// The condition to escape, such as `restrained`; the actor's first escapable one by default.
+        #[arg(long)]
+        condition: Option<String>,
+        #[command(flatten)]
+        at: At,
+    },
     /// Answer the pending prompt.
     Respond {
         /// Die faces or choices the prompt asks for.
@@ -694,6 +703,15 @@ fn run(command: Commands) -> Result<String, CodedError> {
             },
         ),
         Commands::Disengage { actor, extra, at } => step(&at, Command::Disengage { actor, extra }),
+        Commands::Escape { actor, condition, at } => {
+            let condition = condition
+                .map(|name| {
+                    serde_json::from_value(serde_json::Value::String(name.to_lowercase()))
+                        .map_err(|_| CodedError::new(ErrorCode::InvalidArgument, format!("{name} is not a condition")))
+                })
+                .transpose()?;
+            step(&at, Command::Escape { actor, condition })
+        }
         Commands::Move { actor, band, target, feet, opportunity, at } => {
             step(&at, Command::Move { actor, target, band: band.into(), feet, opportunity })
         }

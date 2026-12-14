@@ -67,6 +67,13 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         extra: bool,
     },
+    /// Spend the action on the escape check a condition names, to end that condition on the actor.
+    /// With no `condition`, the actor's first escapable one.
+    Escape {
+        actor: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        condition: Option<crate::stat_block::Condition>,
+    },
     /// End the active turn. Legendary actions listed here resolve in order
     /// between the end of this turn and the start of the next.
     EndTurn {
@@ -120,6 +127,7 @@ impl Command {
             Command::Action { .. } => "action",
             Command::Move { .. } => "move",
             Command::Disengage { .. } => "disengage",
+            Command::Escape { .. } => "escape",
             Command::Respond { .. } => "respond",
             Command::EndTurn { .. } => "end-turn",
             Command::End { .. } => "end",
@@ -706,6 +714,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
             )
         }
         Command::Disengage { actor, extra } => run_engine(state, Held::new(StepRequest::Disengage { actor_id: actor.clone(), extra: *extra })),
+        Command::Escape { actor, condition } => run_engine(state, Held::new(StepRequest::Escape { actor_id: actor.clone(), condition: *condition })),
         Command::EndTurn { legendary } => run_engine(state, Held::new(StepRequest::EndTurn { legendary: legendary.clone() })),
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),
         Command::End { reason } => {
@@ -2013,6 +2022,27 @@ mod tests {
     }
 
     #[test]
+    fn escape_ends_the_condition_and_undoes_and_replays() {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        let actor = state.active_turn.clone().expect("active turn");
+        let held = serde_json::json!([{"condition": "restrained", "duration": "permanent", "escape": {"check": "best", "dc": {"fixed": 1}}}]);
+        execute(&mut state, Command::Override { path: format!("{actor}.conditions"), value: Some(held), reason: "held".into(), rule: None, standing: false }).unwrap();
+        let out = execute(&mut state, Command::Escape { actor: actor.clone(), condition: None }).unwrap();
+        let got = lines(&out);
+        assert!(got.iter().any(|l| l.contains("succeeds to escape restrained")), "{got:?}");
+        let me = |state: &EncounterState| state.combatants.iter().find(|c| c.id == actor).unwrap().clone();
+        assert!(me(&state).conditions.is_empty());
+        assert!(me(&state).action_economy.action_used);
+        assert!(replay(&state).matches);
+        let refused = execute(&mut state, Command::Escape { actor: actor.clone(), condition: None });
+        assert!(refused.is_err(), "{refused:?}");
+        execute(&mut state, Command::Undo).unwrap();
+        assert_eq!(me(&state).conditions.len(), 1);
+        assert!(!me(&state).action_economy.action_used);
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
     fn ask_mode_holds_the_move_on_a_pc_reactors_dice() {
         let (mut state, _) = start(spec(PcDice::Ask)).unwrap();
         execute(&mut state, Command::Respond { values: vec![10], decline: false, take: None }).unwrap();
@@ -2126,7 +2156,7 @@ mod tests {
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
             ends_on_damage: false,
-            started_round: 0,
+            started_round: 0, escape: None,
         });
         let outcome = set(&mut stunned, "goblin-warrior.conditions", serde_json::json!(["stunned"])).unwrap();
         assert_eq!(goblin(&stunned), None);
@@ -2186,7 +2216,7 @@ mod tests {
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
             ends_on_damage: false,
-            started_round: 0,
+            started_round: 0, escape: None,
         });
         set(&mut holding, "goblin-warrior.end_state", Value::from("dead")).unwrap();
         assert!(holding.combatants.iter().find(|c| c.id == "standard-striker-03").unwrap().conditions.is_empty(), "what it held ends");

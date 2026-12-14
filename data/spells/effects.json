@@ -318,6 +318,46 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "blight": {
+    "agent_clauses": [
+      "A Plant creature automatically fails the save.",
+      "Alternatively, the caster targets a nonmagical plant that is not a creature; it makes no save and withers and dies."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "con",
+          "damage": [
+            {
+              "dice": "8d8",
+              "magical": true,
+              "type": "necrotic"
+            }
+          ],
+          "dc": 0,
+          "half_on_success": true,
+          "no_damage_on_success": false
+        }
+      }
+    ],
+    "id": "blight",
+    "level": 4,
+    "name": "Blight",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d8"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1",
+    "target_count": 1
+  },
   "burning-hands": {
     "casting_time": "action",
     "concentration": false,
@@ -518,6 +558,51 @@
     "id": "chill-touch",
     "level": 0,
     "name": "Chill Touch",
+    "source": "SRD 5.2.1"
+  },
+  "circle-of-death": {
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 60
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "8d8",
+                  "magical": true,
+                  "type": "necrotic"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "circle-of-death",
+    "level": 6,
+    "name": "Circle of Death",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "2d8"
+          }
+        }
+      }
+    ],
     "source": "SRD 5.2.1"
   },
   "command": {
@@ -942,6 +1027,44 @@
     "name": "Fire Bolt",
     "source": "SRD 5.2.1"
   },
+  "fire-storm": {
+    "agent_clauses": [
+      "The area is up to ten 10-foot Cubes arranged as the caster likes, each contiguous with another; the closed effect reads it as one 20-foot Cube. Flammable objects in the area that are not worn or carried start burning."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "cube": {
+              "size": 20
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "7d10",
+                  "magical": true,
+                  "type": "fire"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "fire-storm",
+    "level": 7,
+    "name": "Fire Storm",
+    "source": "SRD 5.2.1"
+  },
   "fireball": {
     "casting_time": "action",
     "concentration": false,
@@ -987,6 +1110,67 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "flame-strike": {
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "cylinder": {
+              "height": 40,
+              "radius": 10
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "5d6",
+                  "magical": true,
+                  "type": "fire"
+                },
+                {
+                  "dice": "5d6",
+                  "magical": true,
+                  "type": "radiant"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "flame-strike",
+    "level": 5,
+    "name": "Flame Strike",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d6",
+            "damage_type": "fire"
+          }
+        }
+      },
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d6",
+            "damage_type": "radiant"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "fly": {
     "agent_clauses": [
       "Each target gains a Fly Speed of 60 feet and can hover for the duration."
@@ -1021,6 +1205,54 @@
     "id": "foresight",
     "level": 9,
     "name": "Foresight",
+    "source": "SRD 5.2.1"
+  },
+  "freezing-sphere": {
+    "agent_clauses": [
+      "If the globe strikes water, it freezes the water 6 inches deep over 30 square feet for 1 minute, and creatures swimming on its surface have the Restrained condition until they break free with a Strength (Athletics) check against the caster's spell save DC."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 60
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "10d6",
+                  "magical": true,
+                  "type": "cold"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "freezing-sphere",
+    "level": 6,
+    "name": "Freezing Sphere",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d6"
+          }
+        }
+      }
+    ],
     "source": "SRD 5.2.1"
   },
   "globe-of-invulnerability": {
@@ -1123,6 +1355,35 @@
       }
     ],
     "source": "SRD 5.2.1"
+  },
+  "harm": {
+    "agent_clauses": [
+      "On a failed save, the target's Hit Point maximum is reduced by an amount equal to the Necrotic damage it took, to a minimum of 1."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "con",
+          "damage": [
+            {
+              "dice": "14d6",
+              "magical": true,
+              "type": "necrotic"
+            }
+          ],
+          "dc": 0,
+          "half_on_success": true,
+          "no_damage_on_success": false
+        }
+      }
+    ],
+    "id": "harm",
+    "level": 6,
+    "name": "Harm",
+    "source": "SRD 5.2.1",
+    "target_count": 1
   },
   "haste": {
     "agent_clauses": [
@@ -1575,6 +1836,42 @@
       }
     ],
     "source": "SRD 5.2.1"
+  },
+  "inflict-wounds": {
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "con",
+          "damage": [
+            {
+              "dice": "2d10",
+              "magical": true,
+              "type": "necrotic"
+            }
+          ],
+          "dc": 0,
+          "half_on_success": true,
+          "no_damage_on_success": false
+        }
+      }
+    ],
+    "id": "inflict-wounds",
+    "level": 1,
+    "name": "Inflict Wounds",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d10"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1",
+    "target_count": 1
   },
   "invisibility": {
     "agent_clauses": [
@@ -2776,6 +3073,62 @@
     "id": "teleport",
     "level": 7,
     "name": "Teleport",
+    "source": "SRD 5.2.1"
+  },
+  "thunderwave": {
+    "agent_clauses": [
+      "Unsecured objects entirely within the Cube are pushed 10 feet away from the caster, and a thunderous boom is audible within 300 feet."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "cube": {
+              "size": 15
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "2d8",
+                  "magical": true,
+                  "type": "thunder"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false,
+              "on_failure": [
+                {
+                  "forced_move": {
+                    "direction": "push",
+                    "feet": 10
+                  }
+                }
+              ]
+            }
+          },
+          "origin": "self_"
+        }
+      }
+    ],
+    "id": "thunderwave",
+    "level": 1,
+    "name": "Thunderwave",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d8"
+          }
+        }
+      }
+    ],
     "source": "SRD 5.2.1"
   },
   "true-resurrection": {
