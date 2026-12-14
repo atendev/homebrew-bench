@@ -4,9 +4,9 @@ Auto mode. The main thread wrote each question with options and a recommendation
 
 | # | Question | Options | Decision | By |
 |---|---|---|---|---|
-| 1 | Model geometry or terrain? | (a) no grid, decompose into bands, engagement, zones; (b) barrier-position model | (a) | grilling subagent |
+| 1 | Model geometry or terrain? | (a) no grid, decompose into bands, engagement, zones; (b) barrier-position model | (a): a grid touches every movement, targeting and reaction path in every fight, while these spells' combat value fits a seal, zones, Prone and lost concentration (reason added in audit round 1) | grilling subagent, main thread |
 | 2 | Enclosures | (a) `seal` effect, sealed-off state; (b) Incapacitated; (c) clause only | (a), refined: one shared predicate on every path | grilling subagent |
-| 3 | Size limit | (a) `size_max` on seal, read by `SavingThrow::reaches`; (b) key on SavingThrow only; (c) none | (a) | grilling subagent |
+| 3 | Size limit | (a) `size_max` on seal, read by `SavingThrow::reaches`; (b) key on SavingThrow only; (c) none | (a), changed in audit round 1: a seal-reach predicate on the seal effect itself, shared by engine and planner, so saveless Area seals are covered and a save's damage still lands on a creature too big to seal | grilling subagent, main thread |
 | 4 | Enclosure entries | (a) Sphere save+seal, Forcecage box, Wall of Force dome; (b) also cage form | (a), notes say the area pick is a size-class count | grilling subagent |
 | 5 | Win check | (a) all standing sealed = loss for that side; (b) run to cap; (c) count as dead | (a), refined: `won_by_seal` and a draw case | grilling subagent |
 | 6 | Seal policy | (a) factor 1.0 over horizon x concentration; (b) also price the fight end | (a), (b) a known bias | grilling subagent |
@@ -29,3 +29,25 @@ Six build tickets are surfaced in the Resolution: three regen tickets (2, 4, 5),
 
 ## Audit
 
+Council audit, auto mode two-seat: claude (haiku) and gemini (gemini-4-neon). The gpt seat was skipped because Copilot had 18 credits left, at or below the 20-credit floor. Verdict: APPROVE at round 2, claude 8, gemini 9, gpt skipped.
+
+Round 1: claude DISAPPROVE 7, gemini DISAPPROVE 6. The main thread fixed these:
+
+| Problem | Seat | Fix |
+|---|---|---|
+| No reason given for rejecting a positional model (blocking) | claude | The Resolution's opening gives the cost-benefit reason (ADR 0003 bands, ADR 0017 clauses); report row 1 states it |
+| `size_max` through `SavingThrow::reaches` misses saveless Forcecage and would skip a save's damage (blocking) | gemini | A seal-reach predicate on the seal effect, shared by engine and planner, gates only the seal |
+| No planner value for wall zones (blocking) | gemini | `appear`, plus `end_turn` only on members that can't move; policy bump; in build ticket 5 |
+| Build ticket 4 left to invent caster-turn valuation (blocking) | gemini | New bullet: turns within `BUFF_HORIZON`, past-horizon zero (Storm's turn 3 a known undervalue), `pick` on min(N, opponents), `break_concentration` zero as a known bias, policy bump |
+| Build ticket 1 marked blocked by nothing (blocking) | gemini | Blocked by 080's *Build zones* and 081's *Build summoned combatants* |
+| Area seals catching allies unspecified | gemini | Area seals fill only from fitting opponents and catch no ally |
+| Storm's turns 2 to 10 name no moment | gemini | They are `source_start_turn` zones |
+| "Existing movement predicate" doesn't match `movement_affordable` | gemini | "Can move" reads `walk_speed` above 0 and `can_act` |
+| Forcecage 10-ft cube unexplained | claude | Rebutted: the box form is up to 10 ft per the spell; the entry says so |
+| Wall of Force sphere vs dome | claude | Rebutted: a globe or dome of radius up to 10 ft; a dome reads as a sphere because shape only sets the size-class count |
+
+The main thread also found that 080 and 081 each claimed ADR 0025, so the cross-link now names those ADRs by title.
+
+Round 2: claude APPROVE 8, gemini APPROVE 9, both rebuttals accepted.
+
+Declined minor problems (1): claude's round 2 note that the cited line numbers (`engine.rs:3438`, `engine.rs:3575`, `tactics.rs:33`) were unchecked. The main thread checked them against the source before citing them.
