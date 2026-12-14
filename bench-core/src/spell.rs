@@ -154,6 +154,7 @@ impl SpellEffect {
         spell.check_concentration_saves()?;
         spell.check_target_count()?;
         spell.check_delayed()?;
+        spell.check_zones()?;
         spell.check_scaling()?;
         Ok(spell)
     }
@@ -195,6 +196,27 @@ impl SpellEffect {
             )),
             None => Ok(()),
         }
+    }
+
+    /// A zone is a top-level effect with a moment, held by concentration or a duration (ADR 0025).
+    fn check_zones(&self) -> Result<(), String> {
+        let mut zones = false;
+        for (i, effect) in self.effects.iter().enumerate() {
+            effect.check_zones(true).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
+            if let Effect::Zone(zone) = effect {
+                zones = true;
+                if zone.duration.is_none() && !self.concentration {
+                    return Err(format!("spell {} effects[{i}] is a zone with no duration, so the spell needs concentration: true", self.id));
+                }
+            }
+        }
+        for (i, delayed) in self.delayed.iter().enumerate() {
+            delayed.effect.check_zones(false).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
+        }
+        if zones && self.target_count.is_some() {
+            return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
+        }
+        Ok(())
     }
 
     fn check_delayed(&self) -> Result<(), String> {
@@ -1271,5 +1293,47 @@ mod tests {
         let path = spell_file("srd", "ward.json", &entry);
         let err = load_homebrew(&[&path]).unwrap_err();
         assert!(err.contains("ward.json") && err.contains("homebrew"), "{err}");
+    }
+
+    fn zone_entry(concentration: bool, zone: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "id": "bramble-ring", "name": "Bramble Ring", "source": "homebrew", "pasted_source": "Bramble Ring, as pasted",
+            "level": 3, "casting_time": "action", "concentration": concentration, "effects": [{"zone": zone}],
+        })
+    }
+
+    fn zone_body() -> serde_json::Value {
+        serde_json::json!({"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": open_save()})
+    }
+
+    #[test]
+    fn a_zone_parses_and_loader_checks_refuse_its_misuse() {
+        assert!(SpellEffect::parse(zone_entry(true, zone_body())).is_ok());
+        let mut timed = zone_body();
+        timed["duration"] = serde_json::json!({"rounds": 3});
+        assert!(SpellEffect::parse(zone_entry(false, timed)).is_ok(), "a duration frees the spell of concentration");
+
+        let mut empty = zone_body();
+        empty["on"] = serde_json::json!([]);
+        assert!(parse_error(zone_entry(true, empty)).contains("at least one moment"));
+
+        assert!(parse_error(zone_entry(false, zone_body())).contains("needs concentration: true"));
+
+        let mut area = zone_body();
+        area["effect"] = serde_json::json!({"area": {"area": {"sphere": {"radius": 10}}, "origin": "target_point", "effect": open_save()}});
+        assert!(parse_error(zone_entry(true, area)).contains("may not be an area or another zone"));
+
+        let mut capped = zone_entry(true, zone_body());
+        capped["target_count"] = 2.into();
+        assert!(parse_error(capped).contains("takes no spell-level target_count"));
+
+        let mut nested = zone_entry(true, zone_body());
+        let inner = nested["effects"][0].clone();
+        nested["effects"] = serde_json::json!([{"area": {"area": {"sphere": {"radius": 10}}, "origin": "target_point", "effect": inner}}]);
+        assert!(parse_error(nested).contains("only a top-level effect"));
+
+        let mut delayed = zone_entry(true, zone_body());
+        delayed["delayed"] = serde_json::json!([{"effect_index": 0, "trigger": "always", "delay": "instant", "effect": delayed["effects"][0].clone()}]);
+        assert!(parse_error(delayed).contains("only a top-level effect"));
     }
 }

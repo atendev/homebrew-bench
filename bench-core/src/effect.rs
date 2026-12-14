@@ -908,6 +908,28 @@ impl Effect {
         matches!(self, Effect::Attack(_) | Effect::Area(_) | Effect::Zone(_))
     }
 
+    /// Refuses a zone anywhere but the top level of a spell's `effects`, an empty `on`, and a zone
+    /// that holds a zone or an area (ADR 0025). `top` is true only for a spell's own effect list.
+    pub fn check_zones(&self, top: bool) -> Result<(), String> {
+        match self {
+            Effect::Zone(z) => {
+                if !top {
+                    return Err("a zone is only a top-level effect of a spell".into());
+                }
+                if z.on.is_empty() {
+                    return Err("a zone needs at least one moment in on".into());
+                }
+                if matches!(*z.effect, Effect::Zone(_) | Effect::Area(_)) {
+                    return Err("a zone's effect may not be an area or another zone".into());
+                }
+                z.effect.check_zones(false)
+            }
+            Effect::Area(a) => a.effect.check_zones(false),
+            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(|e| e.check_zones(false)),
+            _ => Ok(()),
+        }
+    }
+
     /// Refuses a die change on a target the engine rolls no d20 for, here or nested in an
     /// `on_hit`, `on_failure`, area or `on_end`.
     pub fn check_dice(&self) -> Result<(), String> {
