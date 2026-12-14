@@ -123,7 +123,13 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-None. The frontier is empty.
+- [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md)
+- [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
+- [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
+- [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md)
+- [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md)
+- [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md)
+- [Confusion random behavior](tickets/083-confusion-random-behavior.md)
 
 ## Build tickets
 
@@ -179,7 +185,14 @@ Blocking in brackets.
 - [Hold Monster has no Undead exclusion](tickets/074-hold-monster-has-no-undead-exclusion.md) (closed)
 - [Cast card warns when a target is gated out](tickets/075-cast-card-warns-when-a-target-is-gated-out.md) (closed)
 - [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md) (closed)
+- [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md)
+- [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
+- [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
 
 ### Grilling tickets
 
+- Open: [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md)
+- Open: [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md)
+- Open: [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md)
+- Open: [Confusion random behavior](tickets/083-confusion-random-behavior.md)
 - Closed: [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md), [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)
