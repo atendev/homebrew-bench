@@ -3745,7 +3745,7 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_11() {
+    fn the_fingerprint_carries_policy_version_12() {
         assert_eq!(POLICY_VERSION, 12);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));

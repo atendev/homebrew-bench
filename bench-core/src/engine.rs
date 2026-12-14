@@ -8672,6 +8672,25 @@ mod tests {
     }
 
     #[test]
+    fn hold_person_skips_a_creature_outside_its_type_limit_and_logs_no_effect() {
+        for (creature_type, reached) in [("Humanoid", true), ("undead", false)] {
+            let mut other = test_stat_block("other", "Other", 400, 12);
+            other.creature_type = creature_type.into();
+            let mut state = test_encounter(
+                vec![slotted_caster("hold-person", Some(2)), other],
+                vec![test_combatant("mage", "mage", 30, "enemy"), test_combatant("other", "other", 400, "ally")],
+            );
+            let events = act(&mut state, "mage", "hold-person", &["other"]).unwrap();
+            let rolled = events.iter().any(|e| e.kind.contains("save"));
+            let skipped = events.iter().any(|e| e.kind == "no_effect");
+            assert_eq!((rolled, skipped), (reached, !reached), "{creature_type}: {:?}", kinds(&events));
+            if !reached {
+                assert!(!other_holds(&state, Condition::Paralyzed), "{creature_type} was paralyzed");
+            }
+        }
+    }
+
+    #[test]
     fn a_slow_target_clears_all_four_modifiers_on_one_successful_save() {
         let state = srd_cast_landing("slow", 3, |s| s.active_modifiers.len() == 4);
         assert!(state.active_modifiers.iter().all(|m| m.bearer.as_deref() == Some("other") && m.source_ability.as_deref() == Some("slow")));
