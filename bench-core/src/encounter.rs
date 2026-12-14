@@ -36,6 +36,8 @@ pub enum EndState {
     Unconscious,
     Stable,
     Dead,
+    /// A summon that has gone: at 0 HP, when its spell ended or when its summoner died. Never Dead or Unconscious (ADR 0025).
+    Vanished,
 }
 
 /// One applied condition instance on a combatant.
@@ -183,6 +185,20 @@ pub struct Combatant {
     pub end_state: EndState,
     #[serde(default)]
     pub death_saves: crate::stat_block::DeathSaves,
+    /// Set on a combatant a spell made (ADR 0025).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summon: Option<SummonLink>,
+}
+
+/// What ties a summoned combatant to its cast.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
+pub struct SummonLink {
+    pub summoner: String,
+    pub spell_id: String,
+    pub command: crate::summon::SummonCommand,
+    /// Commanded since its last turn, or since it appeared if it has had none.
+    #[serde(default)]
+    pub commanded: bool,
 }
 
 /// What a combatant has already done this turn.

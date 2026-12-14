@@ -881,6 +881,7 @@ fn resolve_effect(
                 }
             }
         }
+        Effect::Summon(_) => return Err(EngineError::Illegal("summon is not built yet".into())),
         Effect::Disengage => events.push(set_disengaged(state, actor_id, None)?),
         Effect::Area(area) => {
             events.push(event("area", format!("{} creates an area effect", actor_id), actor_id, actor_id));
@@ -2400,7 +2401,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
         if let Some(id) = state.initiative_order.get(next_index) {
             if let Ok(i) = index_of(state, id) {
                 match state.combatants[i].end_state {
-                    EndState::Dead | EndState::Unconscious | EndState::Stable => {
+                    EndState::Dead | EndState::Unconscious | EndState::Stable | EndState::Vanished => {
                         events.push(event("forfeit", format!("{id} is skipped"), id, id));
                         passed.push(id.clone());
                         next_index = (next_index + 1) % order_len;
@@ -3831,6 +3832,7 @@ mod tests {
             ranges: HashMap::new(),
             end_state: EndState::Active,
             death_saves: DeathSaves::default(),
+            summon: None,
         }
     }
 

@@ -750,6 +750,8 @@ pub enum Effect {
     /// failure the cast is cancelled and its slot is not expended (Counterspell). A `dc` of 0
     /// takes the caster's spell save DC.
     CounterSpell(CounterSpell),
+    /// Makes combatants from an inline stat block template (ADR 0025).
+    Summon(crate::summon::Summon),
 }
 
 /// The `counter_spell` effect.
@@ -811,6 +813,19 @@ impl Effect {
             Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
             Effect::Area(a) => a.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
             _ => None,
+        }
+    }
+
+    /// Runs the summon loader rules on every `summon` here or nested in an `on_hit`,
+    /// `on_failure`, area or `on_end` (ADR 0025).
+    pub fn check_summons(&self) -> Result<(), String> {
+        match self {
+            Effect::Summon(s) => s.check(),
+            Effect::Attack(a) => a.on_hit.iter().try_for_each(Effect::check_summons),
+            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(Effect::check_summons),
+            Effect::Area(a) => a.effect.check_summons(),
+            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(Effect::check_summons),
+            _ => Ok(()),
         }
     }
 

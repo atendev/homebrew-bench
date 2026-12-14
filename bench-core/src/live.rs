@@ -1299,6 +1299,7 @@ fn new_combatant(id: String, name: String, block: &StatBlock, side_id: &str) -> 
         ranges: HashMap::new(),
         end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
         death_saves: block.death_saves.clone(),
+        summon: None,
     }
 }
 
