@@ -14,6 +14,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
   - The report compares a homebrew spell with SRD spells of the same level. The monster CR guidance does not apply to spells.
   - The effects file models a curated set of SRD spells per level, growing on demand (ADR 0014). Thin levels are recorded as thin data, not modeled in full up front.
   - Live mode lets both sides cast the spell: the monster side from a stat block, and the user's party through pending prompts.
+- Regen tickets run one at a time, because each one regenerates the spell baseline. Never start a regen ticket while another is in progress.
 - Spell-related fog from the archived map (`.plan/archive/homebrew-bench-map.md`) carries forward into Not yet specified.
 
 ## Decisions so far
@@ -108,10 +109,16 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Hold Monster has no Undead exclusion](tickets/074-hold-monster-has-no-undead-exclusion.md): `hold-monster` carries a new `creature_type_exclude: ["undead"]` deny list (whole-word match, so "swarm of tiny undead" is out but "swarm of tiny beasts" is in); `SavingThrow::reaches` is allowed and not excluded (policy v13, engine 0.1.77; curve and panel moved no cells, spell lift 1 of 355 rows)
 - [Cast card warns when a target is gated out](tickets/075-cast-card-warns-when-a-target-is-gated-out.md): `bench spell` prints a `Reaches only <types> creatures` line for a type-gated save and, with `--caster`, a `Warning:` line naming the active combatants the gate skips; one `cast_card::rules_out` predicate serves the card and the planner (card output only, no regen)
 - [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md): one shared `type_barred` closure per plan, which looks through an Area's own save, is read by `plan_for`, `area_plan`, `modifier_plan` and `heal_plan`, so a plan never lists a target a gated save would skip (the area plan drops barred allies too); no version bump, no cell moved, no regen
+- [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md): a zone is a new effect variant whose origin sets its kind (an aura read from engagement and band, or a placed zone with a roster from the cast), plus an `escape` key, `actions: none` behind a condition's `while` key, and planner valuation; 9 of 13 spells fit, Guardian of Faith and Sleet Storm stay out. Builds: 084 to 090.
+- [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md): creature summons (Summon Dragon, Giant Insect, Animate Objects) are combatants acting right after the summoner, commanded free or by Bonus Action, vanishing on end, never counted as casualties, and a side left with only summons loses; Spiritual Weapon, Arcane Hand, Arcane Sword and Conjure Fey become a repeat Bonus Action; Conjure spells are zones; form replacement is out of scope (new ADR "Summoned combatants"). Builds: 091 to 096.
+- [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md): no grid; a `seal` effect with win-by-seal, `wall` zones with batch step-out, caster-turn zone moments with `turns` and `pick`, and `break_concentration`; terrain goes to agent clauses; Reverse Gravity and the terrain-only spells are out. Builds: 098 to 103.
+- [Confusion random behavior](tickets/083-confusion-random-behavior.md): Confusion uses a closed-data behavior table modifier (`nothing`/`move_away`/`attack_random`/`normal`) plus a `bonus_actions` block and the existing `reactions` block under one repeat save; the engine rolls the table die at turn start in both modes and refuses commands outside the rolled behavior; batch values it at 0.70. Build: 097.
+- [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md): Eight plain save-damage spells modelled with the existing vocabulary (Flame Strike, Circle of Death, Fire Storm as one 20-foot cube, Harm, Freezing Sphere, Blight, Inflict Wounds on SRD 5.2.1 rules, Thunderwave); four left out for missing vocabulary; engine 0.1.78, baseline regenerated once.
+- [Build escape by action](tickets/085-build-escape-by-action.md): a condition effect's `escape: {check, dc}` lets a creature spend its action on a check to end its own condition; live `escape` command and `bench escape`; the batch takes the escape only when condition factor x next-round plan x check chance x zone pass chance beats the best plan; zone pass chance is a 1.0 stub until Build zones (084) lands; no version bump, no regen.
 
 ## Not yet specified
 
-Nothing. Every fog item from the first pass is now a grilling ticket below.
+- Caster-directed control spells (Dominate Beast, Compulsion, Command): the caster picks the target's action, unlike Confusion's random table. Surfaced by [083](tickets/083-confusion-random-behavior.md); state it sharply once [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md) lands.
 
 ## Out of scope
 
@@ -123,13 +130,17 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md)
 - [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
-- [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md)
-- [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md)
-- [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md)
-- [Confusion random behavior](tickets/083-confusion-random-behavior.md)
+- [Build zones](tickets/084-build-zones.md)
+- [Build summoned combatants](tickets/091-build-summoned-combatants.md)
+- [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
+- [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md)
+- [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
+- [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md)
+- [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md)
+- [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
+- [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md)
 
 ## Build tickets
 
@@ -185,14 +196,30 @@ Blocking in brackets.
 - [Hold Monster has no Undead exclusion](tickets/074-hold-monster-has-no-undead-exclusion.md) (closed)
 - [Cast card warns when a target is gated out](tickets/075-cast-card-warns-when-a-target-is-gated-out.md) (closed)
 - [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md) (closed)
-- [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md)
+- [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md) (closed)
 - [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
+- [Build zones](tickets/084-build-zones.md)
+- [Build escape by action](tickets/085-build-escape-by-action.md) (closed)
+- [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md) (blocked by 084)
+- [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (blocked by 086)
+- [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md) (blocked by 086)
+- [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md) (blocked by 084, 085)
+- [Build summoned combatants](tickets/091-build-summoned-combatants.md)
+- [Batch policy for summons](tickets/092-batch-policy-for-summons.md) (blocked by 091)
+- [SRD summon entries](tickets/093-srd-summon-entries.md) (blocked by 091, 092)
+- [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
+- [Skill: summon spells](tickets/095-skill-summon-spells.md) (blocked by 091, 092, 093, 094)
+- [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
+- [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md) (blocked by 084, 091)
+- [Build seal planning and the enclosure entries](tickets/099-build-seal-planning-and-the-enclosure-entries.md) (blocked by 098)
+- [Build caster-turn zone moments](tickets/100-build-caster-turn-zone-moments.md) (blocked by 084)
+- [Build Earthquake and Storm of Vengeance](tickets/101-build-earthquake-and-storm-of-vengeance.md) (blocked by 100, 086)
+- [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md) (blocked by 086)
+- [Skill: barrier and terrain spells at intake](tickets/103-skill-barrier-and-terrain-spells-at-intake.md) (blocked by 098, 100, 102)
+- [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md) (blocked by 084)
 
 ### Grilling tickets
 
-- Open: [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md)
-- Open: [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md)
-- Open: [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md)
-- Open: [Confusion random behavior](tickets/083-confusion-random-behavior.md)
-- Closed: [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md), [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)
+- Open: [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md) (blocked by 084), [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md), [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md), [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md), [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md), [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md)
+- Closed: [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md), [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md), [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md), [Confusion random behavior](tickets/083-confusion-random-behavior.md), [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md), [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)

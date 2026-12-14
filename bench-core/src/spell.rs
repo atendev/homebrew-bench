@@ -878,6 +878,79 @@ mod tests {
         }
     }
 
+    fn cast_json(id: &str, level: u8) -> serde_json::Value {
+        let spell = SpellEffect::parse(effects_file()[id].clone()).unwrap_or_else(|e| panic!("{id}: {e}"));
+        let cast = crate::engine::cast_effects(&spell, level, None).unwrap_or_else(|e| panic!("{id}: {e}"));
+        serde_json::to_value(&cast.effects).expect("effects serialize")
+    }
+
+    fn save_of(effect: &serde_json::Value) -> &serde_json::Value {
+        effect.get("area").map_or(effect, |a| &a["effect"]).get("saving_throw").unwrap_or_else(|| panic!("a saving throw in {effect}"))
+    }
+
+    fn dice_of(effect: &serde_json::Value) -> Vec<(String, String)> {
+        save_of(effect)["damage"]
+            .as_array()
+            .expect("damage")
+            .iter()
+            .map(|d| (d["dice"].as_str().unwrap().to_string(), d["type"].as_str().unwrap().to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn the_plain_save_damage_spells_pin_their_srd_numbers_and_upcast_dice() {
+        let effects = effects_file();
+        let own = |s: &str, t: &str| (s.to_string(), t.to_string());
+        for (id, level, ability, base, cap, shape, origin, upcast) in [
+            ("flame-strike", 5, "dex", vec![own("5d6", "fire"), own("5d6", "radiant")], None, Some(serde_json::json!({"cylinder": {"radius": 10, "height": 40}})), "target_point", vec![own("6d6", "fire"), own("6d6", "radiant")]),
+            ("circle-of-death", 6, "con", vec![own("8d8", "necrotic")], None, Some(serde_json::json!({"sphere": {"radius": 60}})), "target_point", vec![own("10d8", "necrotic")]),
+            ("freezing-sphere", 6, "con", vec![own("10d6", "cold")], None, Some(serde_json::json!({"sphere": {"radius": 60}})), "target_point", vec![own("11d6", "cold")]),
+            ("fire-storm", 7, "dex", vec![own("7d10", "fire")], None, Some(serde_json::json!({"cube": {"size": 20}})), "target_point", vec![own("7d10", "fire")]),
+            ("thunderwave", 1, "con", vec![own("2d8", "thunder")], None, Some(serde_json::json!({"cube": {"size": 15}})), "self_", vec![own("3d8", "thunder")]),
+            ("harm", 6, "con", vec![own("14d6", "necrotic")], Some(1), None, "", vec![own("14d6", "necrotic")]),
+            ("blight", 4, "con", vec![own("8d8", "necrotic")], Some(1), None, "", vec![own("9d8", "necrotic")]),
+            ("inflict-wounds", 1, "con", vec![own("2d10", "necrotic")], Some(1), None, "", vec![own("3d10", "necrotic")]),
+        ] {
+            let entry = &effects[id];
+            assert_eq!(entry["level"], level, "{id} level");
+            assert_eq!(entry["concentration"], false, "{id}");
+            assert_eq!(entry.get("target_count").and_then(|c| c.as_u64()), cap, "{id} target cap");
+            let at_level = cast_json(id, level);
+            assert_eq!(at_level.as_array().unwrap().len(), 1, "{id}");
+            let effect = &at_level[0];
+            let save = save_of(effect);
+            assert_eq!(save["ability"], ability, "{id} save ability");
+            assert_eq!(save["half_on_success"], true, "{id} half on success");
+            assert_eq!(save["no_damage_on_success"], false, "{id}");
+            assert_eq!(dice_of(effect), base, "{id} base damage");
+            match shape {
+                Some(shape) => {
+                    assert_eq!(effect["area"]["area"], shape, "{id} shape");
+                    assert_eq!(effect["area"]["origin"], origin, "{id} origin");
+                    assert!(effect["area"]["target_count"].is_null(), "{id} leaves the area's target_count unset");
+                }
+                None => assert!(effect.get("area").is_none(), "{id} is a single-target save"),
+            }
+            assert_eq!(dice_of(&cast_json(id, level + 1)[0]), upcast, "{id} one slot higher");
+        }
+    }
+
+    #[test]
+    fn thunderwave_pushes_ten_feet_on_a_failed_save_and_harm_leaves_the_hit_point_maximum_to_a_clause() {
+        let at_level = cast_json("thunderwave", 1);
+        assert_eq!(save_of(&at_level[0])["on_failure"], serde_json::json!([{"forced_move": {"feet": 10, "direction": "push"}}]));
+        let harm = &effects_file()["harm"];
+        assert!(harm["agent_clauses"].to_string().contains("Hit Point maximum"));
+    }
+
+    #[test]
+    fn the_four_spells_the_vocabulary_cannot_express_stay_out() {
+        let effects = effects_file();
+        for id in ["eldritch-blast", "sorcerous-burst", "weird", "delayed-blast-fireball"] {
+            assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 077");
+        }
+    }
+
     #[test]
     fn the_converted_srd_entries_tie_their_repeat_save_to_concentration_only_when_the_spell_does() {
         let effects = effects_file();

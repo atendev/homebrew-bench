@@ -56,6 +56,10 @@ pub struct ConditionInstance {
     /// instances that share it, the source, the save ability and the DC roll one repeat save.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_ability: Option<String>,
+    /// How the bearer ends this instance by spending its action on a check. A `spell` DC is
+    /// already bound to a `fixed` one here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub escape: Option<crate::effect::Escape>,
 }
 
 /// One active modifier from a timed effect.

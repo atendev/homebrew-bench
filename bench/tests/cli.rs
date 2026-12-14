@@ -130,6 +130,23 @@ fn nimble_escape_disengages_as_a_bonus_action_with_no_target() {
 }
 
 #[test]
+fn escape_spends_the_action_to_end_a_held_condition() {
+    let bench = Bench::new();
+    bench.start(&[]);
+    let held = r#"[{"condition":"restrained","duration":"permanent","escape":{"check":"best","dc":{"fixed":1}}}]"#;
+    bench.ok(&["override", "goblin-warrior.conditions", held, "--reason", "netted"]);
+    let out = bench.ok(&["escape", "goblin-warrior"]);
+    let lines: Vec<String> = out["events"].as_array().unwrap().iter().map(|e| e["line"].as_str().unwrap().to_string()).collect();
+    assert!(lines.iter().any(|l| l.contains("succeeds to escape restrained")), "{lines:?}");
+    let goblin = out["digest"]["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "goblin-warrior").unwrap();
+    assert_eq!(goblin["action_economy"]["action_used"], true);
+    assert!(goblin["conditions"].as_array().unwrap().is_empty(), "{goblin:#}");
+    assert_eq!(bench.err(&["escape", "goblin-warrior"]), "illegal_action");
+    let replay = bench.ok(&["replay"]);
+    assert_eq!(replay["matches"], true, "{replay:#}");
+}
+
+#[test]
 fn hand_edited_state_is_refused() {
     let bench = Bench::new();
     bench.start(&[]);
