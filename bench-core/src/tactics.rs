@@ -2553,6 +2553,8 @@ mod tests {
             active_modifiers: vec![],
             standing_assumptions: vec![],
             pending_delayed: vec![],
+            zones: vec![],
+            zone_fired: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,

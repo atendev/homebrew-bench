@@ -4,6 +4,7 @@
 //! prose.  This keeps the rules path shared by live and batch callers.
 
 mod delayed;
+mod zone;
 
 use crate::encounter::Rolled;
 use crate::spell::DelayTrigger;
@@ -56,6 +57,14 @@ pub enum StepRequest {
         actor_id: String,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         extra: bool,
+    },
+    /// The live `zone` command: put a creature into a zone or take it out (ADR 0025).
+    Zone {
+        /// A zone id, or the id of the spell when only one of its zones is up.
+        zone: String,
+        creature_id: String,
+        /// Put the creature in, which fires the zone's `enter`; false takes it out.
+        enter: bool,
     },
     /// Ends the active turn. The legendary actions listed resolve in order
     /// after the turn ends and before the next one starts.
@@ -246,6 +255,7 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
             move_combatant(state, &actor_id, target_id.as_deref(), band, feet, &opportunity, &declined)?
         }
         StepRequest::Disengage { actor_id, extra } => disengage(state, &actor_id, extra)?,
+        StepRequest::Zone { zone, creature_id, enter } => zone::command(state, &zone, &creature_id, enter)?,
         StepRequest::EndTurn { legendary } => end_turn_events(state, &legendary)?,
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,
         StepRequest::RollInitiative(options) => {
@@ -711,6 +721,7 @@ fn resolve_effect(
         Effect::ForcedMove(movement) => {
             for target_id in target_ids {
                 apply_forced_move(state, actor_id, target_id, movement.feet, &movement.direction, events)?;
+                zone::after_change(state, stream, &[target_id.as_str()], &[target_id.as_str(), actor_id], events)?;
             }
         }
         Effect::Heal(heal) => {
@@ -773,6 +784,7 @@ fn resolve_effect(
                     c.engagement.retain(|id| id != &subject);
                 }
                 events.push(event("teleport", format!("{subject} teleports up to {} feet", teleport.range), actor_id, &subject));
+                zone::after_change(state, stream, &[subject.as_str()], &[subject.as_str()], events)?;
             }
         }
         Effect::MoveThenAttack(movement) => {
@@ -1105,6 +1117,11 @@ fn commit_cast(
     let mut rolled = Vec::new();
     for effect in effects {
         let mark = state.rolled.len();
+        if let Effect::Zone(zone) = effect {
+            zone::register(state, stream, actor_id, spell, level, zone, target_ids, events)?;
+            rolled.push(state.rolled.split_off(mark));
+            continue;
+        }
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
         rolled.push(state.rolled.split_off(mark));
     }
@@ -1871,6 +1888,8 @@ fn move_combatant(
     for (other, _) in &others {
         set_band(state, i, actor_id, other, band)?;
     }
+    let touched: Vec<&str> = std::iter::once(actor_id).chain(others.iter().map(|(id, _)| id.as_str())).collect();
+    zone::after_change_own(state, &[actor_id], &touched, &mut events)?;
     for reactor_id in provoked.iter().filter(|id| !attacking.contains(id) && !declined.contains(id) && !held.contains(id)) {
         let r = index_of(state, reactor_id)?;
         match opportunity_eligibility(state, r, i) {
@@ -2196,6 +2215,7 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     if let Ok(i) = index_of(state, &current) {
         state.combatants[i].action_economy.disengaged = false;
     }
+    zone::fire_turn(state, &current, crate::effect::ZoneMoment::EndTurn, &mut events)?;
     let mut ended = end_of_turn(state, &current, &mut events);
     ended.extend(decrement_durations(state, &mut events));
     let active = index_of(state, &current).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
@@ -2318,6 +2338,7 @@ fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]) -> Result
 pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let current = state.active_turn.clone().ok_or_else(|| EngineError::Invalid("encounter has no active turn".into()))?;
     let mut events = Vec::new();
+    zone::new_turn(state);
     let current_index = state.initiative_order.iter().position(|id| id == &current).unwrap_or(0);
     let order_len = state.initiative_order.len().max(1);
     let mut next_index = (current_index + 1) % order_len;
@@ -2349,6 +2370,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     let new_round = next_index <= current_index && (current_index != next_index || wrapped);
     if new_round {
         state.round += 1;
+        zone::tick_round(state, &mut events);
         let ended = expire_long_durations(state, &mut events);
         fire_ended(state, ended, &mut events)?;
     }
@@ -2358,6 +2380,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     for (slot, id) in passed.iter().enumerate() {
         if state.settings.round_durations {
             ended.extend(tick_source_rounds(state, id, &mut events));
+            zone::tick_source(state, id, &mut events);
         }
         if slot < skipped {
             ended.extend(end_source_turn(state, id, true, &mut events));
@@ -2386,6 +2409,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
                 let ended = process_repeat_saves(state, &next, &mut events)?;
                 fire_ended(state, ended, &mut events)?;
             }
+            zone::fire_turn(state, &next, crate::effect::ZoneMoment::StartTurn, &mut events)?;
         }
         events.push(event("start_turn", format!("{next} starts its turn"), &next, &next));
     }
@@ -3491,6 +3515,7 @@ fn end_held(state: &mut EncounterState, stream: &mut Stream, source_id: &str, ev
         c.conditions.retain(|x| !held(&x.duration, &x.source));
     }
     state.pending_delayed.retain(|p| !(p.concentration && p.source == source_id));
+    zone::end_concentration(state, source_id, events);
     let ended = take_modifiers(state, |m| held(&m.remaining, &m.source));
     fire_on_end(state, stream, ended, events)
 }
@@ -3500,6 +3525,7 @@ fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
     state.combatants.iter().any(|c| c.conditions.iter().any(|x| held(&x.duration, &x.source)))
         || state.active_modifiers.iter().any(|m| held(&m.remaining, &m.source))
         || state.pending_delayed.iter().any(|p| p.concentration && p.source == source_id)
+        || zone::held_by(state, source_id)
 }
 
 /// End everything each listed combatant holds before it leaves the encounter:
@@ -3712,6 +3738,8 @@ mod tests {
             active_modifiers: vec![],
             standing_assumptions: vec![],
             pending_delayed: vec![],
+            zones: vec![],
+            zone_fired: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
