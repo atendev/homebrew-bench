@@ -1295,6 +1295,9 @@
       {
         "saving_throw": {
           "ability": "wis",
+          "creature_type_exclude": [
+            "undead"
+          ],
           "damage": [],
           "dc": 0,
           "half_on_success": false,
