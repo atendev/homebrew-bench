@@ -907,7 +907,7 @@ impl<'a> Ctx<'a> {
                 other => effects.push(other.clone()),
             }
         }
-        !effects.is_empty() && effects.iter().all(|e| matches!(e, Effect::SavingThrow(save) if !save.reaches(&target_block.creature_type)))
+        crate::cast_card::rules_out(&effects, &target_block.creature_type)
     }
 
     /// A plan for an ability whose effects are all teleports of the actor. It targets nobody and

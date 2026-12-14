@@ -1483,6 +1483,32 @@ mod tests {
     const CASTER: &str = "standard-caster-05";
 
     #[test]
+    fn the_cast_card_names_a_combatant_the_type_limit_skips() {
+        let (mut state, _) = start(caster_spec()).unwrap();
+        let hold = crate::spell::SpellBook::srd().unwrap().get("hold-person").unwrap().clone();
+        let card_for = |state: &EncounterState| {
+            let caster = crate::cast_card::CardCaster::find(state, CASTER).unwrap();
+            let mut card = crate::cast_card::card(&hold, Some(caster), None).unwrap();
+            crate::cast_card::flag_gated_out(&mut card, state);
+            card
+        };
+        let set_type = |state: &mut EncounterState, creature_type: &str| {
+            for stat in state.stat_blocks.iter_mut().filter(|s| s.stat_block.id == "goblin-warrior") {
+                stat.stat_block.creature_type = creature_type.into();
+            }
+        };
+        set_type(&mut state, "Undead");
+        let card = card_for(&state);
+        assert_eq!(card.gated_out.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(), ["goblin-warrior"]);
+        assert!(card.text.contains("goblin-warrior (Undead)") && card.text.contains("skipped"), "{}", card.text);
+        set_type(&mut state, "Humanoid");
+        assert!(card_for(&state).gated_out.is_empty(), "a humanoid is reached");
+        set_type(&mut state, "Undead");
+        state.combatants.iter_mut().find(|c| c.id == "goblin-warrior").unwrap().end_state = crate::encounter::EndState::Dead;
+        assert!(card_for(&state).gated_out.is_empty(), "a dead combatant is not a target");
+    }
+
+    #[test]
     fn a_wrong_target_count_is_refused_with_the_cast_cards_sentence() {
         let (mut state, _) = start(caster_spec()).unwrap();
         turn_of(&mut state, CASTER);
