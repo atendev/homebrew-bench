@@ -860,6 +860,11 @@ fn resolve_save(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
+    let creature_type = stat_block(state, &target)?.creature_type.clone();
+    if !save.reaches(&creature_type) {
+        events.push(event("no_effect", format!("{target_id} is {creature_type}, which this effect does not reach"), actor_id, target_id));
+        return Ok(());
+    }
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if !success {
@@ -8663,6 +8668,25 @@ mod tests {
             let mut broken = state.clone();
             drop_concentration(&mut broken, "mage");
             assert!(!other_holds(&broken, Condition::Paralyzed), "{spell} ends with concentration");
+        }
+    }
+
+    #[test]
+    fn hold_person_skips_a_creature_outside_its_type_limit_and_logs_no_effect() {
+        for (creature_type, reached) in [("Humanoid", true), ("undead", false)] {
+            let mut other = test_stat_block("other", "Other", 400, 12);
+            other.creature_type = creature_type.into();
+            let mut state = test_encounter(
+                vec![slotted_caster("hold-person", Some(2)), other],
+                vec![test_combatant("mage", "mage", 30, "enemy"), test_combatant("other", "other", 400, "ally")],
+            );
+            let events = act(&mut state, "mage", "hold-person", &["other"]).unwrap();
+            let rolled = events.iter().any(|e| e.kind.contains("save"));
+            let skipped = events.iter().any(|e| e.kind == "no_effect");
+            assert_eq!((rolled, skipped), (reached, !reached), "{creature_type}: {:?}", kinds(&events));
+            if !reached {
+                assert!(!other_holds(&state, Condition::Paralyzed), "{creature_type} was paralyzed");
+            }
         }
     }
 

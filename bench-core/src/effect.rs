@@ -247,6 +247,15 @@ pub struct SavingThrow {
     pub on_failure: Vec<Effect>,
 }
 
+impl SavingThrow {
+    /// Whether this save applies to a creature of `creature_type`: always when `creature_type_gate`
+    /// is absent, otherwise only when the gate lists the type (case ignored). The planner and the
+    /// engine both ask this, so a plan never names a target the cast would skip.
+    pub fn reaches(&self, creature_type: &str) -> bool {
+        self.creature_type_gate.as_ref().map_or(true, |gate| gate.iter().any(|t| t.eq_ignore_ascii_case(creature_type)))
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct RepeatSave {
     pub ability: Ability,

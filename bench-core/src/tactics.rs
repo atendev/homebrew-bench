@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 11;
+pub const POLICY_VERSION: u32 = 12;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -774,7 +774,8 @@ impl<'a> Ctx<'a> {
         let melee = needs_engaged(block, &self.book, &ability.effects, 0);
         let ranged = has_ranged_attack(block, &self.book, &ability.effects, 0);
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, Footing::default()).0.damage;
-        let ranked = self.ranked_opponents(actor, Some(&immediate));
+        let mut ranked = self.ranked_opponents(actor, Some(&immediate));
+        ranked.retain(|t| !self.type_barred(block, ability, t));
         for &target in &ranked {
             let band = self.band(actor, target);
             let mut movement = Vec::new();
@@ -888,6 +889,25 @@ impl<'a> Ctx<'a> {
             });
         }
         None
+    }
+
+    /// Whether a creature-type limit rules `target` out of `ability`: it has effects, and every one
+    /// is a saving throw (a cast's own effects counted) whose `creature_type_gate` leaves out the
+    /// target's type, so the engine would skip the cast on it. An ability with any other effect
+    /// still reaches the target.
+    fn type_barred(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
+        let Some(target_block) = self.block(target) else { return false };
+        let mut effects: Vec<Effect> = Vec::new();
+        for effect in &ability.effects {
+            match effect {
+                Effect::Cast(cast) => match engine::bound_cast_effects(block, &self.book, cast) {
+                    Some((resolved, _)) => effects.extend(resolved),
+                    None => return false,
+                },
+                other => effects.push(other.clone()),
+            }
+        }
+        !effects.is_empty() && effects.iter().all(|e| matches!(e, Effect::SavingThrow(save) if !save.reaches(&target_block.creature_type)))
     }
 
     /// A plan for an ability whose effects are all teleports of the actor. It targets nobody and
@@ -1401,6 +1421,7 @@ impl<'a> Ctx<'a> {
                 v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1).scaled(p_hit));
                 v
             }
+            Effect::SavingThrow(save) if !save.reaches(&target_block.creature_type) => Value::default(),
             Effect::SavingThrow(save) => {
                 let p_success = self.save_success(target, save.ability, save.dc);
                 let p_fail = 1.0 - p_success;
@@ -3724,8 +3745,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_11() {
-        assert_eq!(POLICY_VERSION, 11);
+    fn the_fingerprint_carries_policy_version_12() {
+        assert_eq!(POLICY_VERSION, 12);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -5063,6 +5084,26 @@ mod tests {
         let one = cast_plan(&state);
         assert_eq!(one.targets, ["ogre-0"], "{}", one.reason);
         assert!(one.reason.contains("(1 of 2)"), "{}", one.reason);
+    }
+
+    #[test]
+    fn a_target_outside_the_spells_creature_type_limit_is_not_planned_or_padded_in() {
+        let mut state = filler("hold-person", Some(3), &[("a", 30)], 3);
+        snapshot(&mut state, "ogre-0").creature_type = "undead".into();
+        let plan = cast_plan(&state);
+        assert!(!plan.targets.contains(&"ogre-0".to_string()), "{}", plan.reason);
+        assert_eq!(plan.targets.len(), 2, "{}", plan.reason);
+        assert!(plan.reason.contains("(2 of 2)"), "{}", plan.reason);
+    }
+
+    #[test]
+    fn a_party_facing_only_undead_gets_no_hold_person_plan() {
+        let mut state = filler("hold-person", Some(2), &[("a", 30)], 2);
+        for id in ["ogre-0", "ogre-1"] {
+            snapshot(&mut state, id).creature_type = "Undead".into();
+        }
+        let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
+        assert!(plan.is_none(), "no cast may list an undead target: {:?}", plan.map(|p| (p.reason, p.targets)));
     }
 
     #[test]
