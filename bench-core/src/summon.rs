@@ -30,6 +30,10 @@ pub struct Summon {
     pub command: SummonCommand,
     /// A stat block whose integer fields may be `{"calc": "<formula>"}`.
     pub stat_block: Value,
+    /// The spell that made it; set when the cast resolves, never read from a spell file.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub spell_id: String,
 }
 
 /// The cast numbers a formula may name.
@@ -186,6 +190,15 @@ pub fn resolve(template: &Value, inputs: &Inputs) -> Result<Value, String> {
         Value::Array(list) => Value::Array(list.iter().map(|v| resolve(v, inputs)).collect::<Result<_, String>>()?),
         other => other.clone(),
     })
+}
+
+/// Whether any `{"calc": ...}` formula is still in the value.
+pub fn has_calc(value: &Value) -> bool {
+    match value {
+        Value::Object(map) => map.contains_key("calc") || map.values().any(has_calc),
+        Value::Array(list) => list.iter().any(has_calc),
+        _ => false,
+    }
 }
 
 fn names_summon(value: &Value) -> bool {

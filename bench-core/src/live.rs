@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::digest::{self, wounded};
 use crate::encounter::{
-    ActionEconomy, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState, EndState,
+    add_snapshot, new_combatant, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState, EndState,
     PcDice, PendingPrompt, PlayerDice, RangeBand, Side, StandingAssumption, StatBlockSnapshot, PARTY_SIDE,
 };
 use crate::engine::{self, EngineError, EngineEvent, InitiativeOptions, LegendaryUse, OpportunityAttack, StepRequest};
@@ -343,7 +343,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
     let mut counts: HashMap<String, usize> = HashMap::new();
     for entrant in &spec.entrants {
         *counts.entry(entrant.stat_block.id.clone()).or_default() += 1;
-        add_snapshot(&mut snapshots, &entrant.stat_block)?;
+        add_snapshot(&mut snapshots, &entrant.stat_block).map_err(LiveError::Invalid)?;
     }
     let mut taken: HashSet<String> = counts.iter().filter(|(_, &n)| n == 1).map(|(id, _)| id.clone()).collect();
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -1158,7 +1158,7 @@ fn add_combatant(
             return Err(LiveError::Invalid(format!("{other} is on the same side")));
         }
     }
-    add_snapshot(&mut state.stat_blocks, block)?;
+    add_snapshot(&mut state.stat_blocks, block).map_err(LiveError::Invalid)?;
     let taken = |id: &str| state.combatants.iter().any(|c| c.id == id);
     let (id, name) = if !taken(&block.id) && !taken(&format!("{}-1", block.id)) {
         (block.id.clone(), block.name.clone())
@@ -1264,42 +1264,6 @@ fn forget_combatant(state: &mut EncounterState, id: &str) {
     }
     if state.active_turn.as_deref() == Some(id) {
         state.active_turn = None;
-    }
-}
-
-fn add_snapshot(snapshots: &mut Vec<StatBlockSnapshot>, block: &StatBlock) -> Result<(), LiveError> {
-    let snapshot = StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone());
-    match snapshots.iter().find(|s| s.id == block.id) {
-        Some(existing) if existing.hash == snapshot.hash => Ok(()),
-        Some(_) => Err(LiveError::Invalid(format!(
-            "two different stat blocks share the id `{}`; give one a new id",
-            block.id
-        ))),
-        None => {
-            snapshots.push(snapshot);
-            Ok(())
-        }
-    }
-}
-
-fn new_combatant(id: String, name: String, block: &StatBlock, side_id: &str) -> Combatant {
-    Combatant {
-        id,
-        stat_block_id: block.id.clone(),
-        name,
-        side_id: side_id.into(),
-        hp: block.hit_points.average,
-        temp_hp: 0,
-        max_hp: block.hit_points.average,
-        conditions: vec![],
-        concentration: None,
-        resources: HashMap::new(),
-        action_economy: ActionEconomy::default(),
-        engagement: vec![],
-        ranges: HashMap::new(),
-        end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
-        death_saves: block.death_saves.clone(),
-        summon: None,
     }
 }
 

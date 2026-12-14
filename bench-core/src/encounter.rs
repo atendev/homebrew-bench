@@ -602,6 +602,39 @@ pub fn tamper_hash(value: &serde_json::Value) -> String {
     hex::encode(&digest[..16])
 }
 
+pub(crate) fn add_snapshot(snapshots: &mut Vec<StatBlockSnapshot>, block: &StatBlock) -> Result<(), String> {
+    let snapshot = StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone());
+    match snapshots.iter().find(|s| s.id == block.id) {
+        Some(existing) if existing.hash == snapshot.hash => Ok(()),
+        Some(_) => Err(format!("two different stat blocks share the id `{}`; give one a new id", block.id)),
+        None => {
+            snapshots.push(snapshot);
+            Ok(())
+        }
+    }
+}
+
+pub(crate) fn new_combatant(id: String, name: String, block: &StatBlock, side_id: &str) -> Combatant {
+    Combatant {
+        id,
+        stat_block_id: block.id.clone(),
+        name,
+        side_id: side_id.into(),
+        hp: block.hit_points.average,
+        temp_hp: 0,
+        max_hp: block.hit_points.average,
+        conditions: vec![],
+        concentration: None,
+        resources: HashMap::new(),
+        action_economy: ActionEconomy::default(),
+        engagement: vec![],
+        ranges: HashMap::new(),
+        end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
+        death_saves: block.death_saves.clone(),
+        summon: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

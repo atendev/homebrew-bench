@@ -881,7 +881,7 @@ fn resolve_effect(
                 }
             }
         }
-        Effect::Summon(_) => return Err(EngineError::Illegal("summon is not built yet".into())),
+        Effect::Summon(summon) => resolve_summon(state, actor_id, &summon, events)?,
         Effect::Disengage => events.push(set_disengaged(state, actor_id, None)?),
         Effect::Area(area) => {
             events.push(event("area", format!("{} creates an area effect", actor_id), actor_id, actor_id));
@@ -1184,10 +1184,25 @@ fn commit_cast(
     let mut rolled = Vec::new();
     for effect in effects {
         let mark = state.rolled.len();
+        let effect = tag_summon(effect, spell_id);
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
         rolled.push(state.rolled.split_off(mark));
     }
     delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
+}
+
+fn tag_summon(effect: Effect, spell_id: &str) -> Effect {
+    match effect {
+        Effect::Summon(mut summon) => {
+            summon.spell_id = spell_id.into();
+            Effect::Summon(summon)
+        }
+        Effect::Area(mut area) => {
+            area.effect = Box::new(tag_summon(*area.effect, spell_id));
+            Effect::Area(area)
+        }
+        other => other,
+    }
 }
 
 fn note_roll(state: &mut EncounterState, actor_id: &str, target_id: &str, kind: DelayTrigger, met: bool) {
@@ -1396,7 +1411,7 @@ pub fn cast_delayed(spell: &crate::spell::SpellEffect, level: u8, block: Option<
             scale(spell, &mut entry.effect, &rule.per_slot, steps)?;
         }
     }
-    if let Some(ctx) = block.and_then(|b| cast_context(b, cantrip)) {
+    if let Some(ctx) = block.and_then(|b| cast_context(b, cantrip, level)) {
         for entry in &mut delayed {
             entry.effect = bind_effect(entry.effect.clone(), &ctx, cantrip);
         }
@@ -1582,7 +1597,7 @@ pub struct ResolvedCast {
 pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
     let cantrip = spell.level == 0;
     let effects = scaled_effects(spell, level)?;
-    let effects = match block.and_then(|b| cast_context(b, cantrip)) {
+    let effects = match block.and_then(|b| cast_context(b, cantrip, level)) {
         Some(ctx) => effects.into_iter().map(|e| bind_effect(e, &ctx, cantrip)).collect(),
         None => effects,
     };
@@ -1758,9 +1773,11 @@ struct CastContext {
     attack_bonus: i32,
     heal_bonus: i32,
     dice_multiplier: u32,
+    level: u8,
+    proficiency_bonus: i32,
 }
 
-fn cast_context(block: &StatBlock, cantrip: bool) -> Option<CastContext> {
+fn cast_context(block: &StatBlock, cantrip: bool, level: u8) -> Option<CastContext> {
     let sc = block.spellcasting.as_ref()?;
     let dice_multiplier = match (cantrip, block.level) {
         (true, Some(l)) => 1 + u32::from(l >= 5) + u32::from(l >= 11) + u32::from(l >= 17),
@@ -1771,6 +1788,8 @@ fn cast_context(block: &StatBlock, cantrip: bool) -> Option<CastContext> {
         attack_bonus: sc.attack_bonus,
         heal_bonus: block.ability_scores.modifier(sc.ability),
         dice_multiplier,
+        level,
+        proficiency_bonus: block.proficiency_bonus,
     })
 }
 
@@ -1821,8 +1840,85 @@ fn bind_effect(effect: Effect, ctx: &CastContext, cantrip_damage: bool) -> Effec
             area.effect = Box::new(bind_effect(*area.effect, ctx, cantrip_damage));
             Effect::Area(area)
         }
+        Effect::Summon(mut summon) => {
+            let inputs = crate::summon::Inputs {
+                cast_level: i64::from(ctx.level),
+                spell_attack_bonus: i64::from(ctx.attack_bonus),
+                spell_save_dc: i64::from(ctx.save_dc),
+                spellcasting_modifier: i64::from(ctx.heal_bonus),
+                proficiency_bonus: i64::from(ctx.proficiency_bonus),
+            };
+            if let (Ok(count), Ok(block)) = (crate::summon::number(&summon.count, &inputs), crate::summon::resolve(&summon.stat_block, &inputs)) {
+                summon.count = count.into();
+                summon.stat_block = block;
+            }
+            Effect::Summon(summon)
+        }
         other => other,
     }
+}
+
+/// Makes the combatants of a `summon` effect: the summoner's side, in initiative right after the
+/// summoner and its earlier summons, with the summoner's roll. No RNG is drawn.
+fn resolve_summon(
+    state: &mut EncounterState,
+    summoner_id: &str,
+    summon: &crate::summon::Summon,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    use crate::summon::{has_calc, Inputs};
+    if has_calc(&summon.count) || has_calc(&summon.stat_block) {
+        return Err(EngineError::Illegal(format!("{summoner_id} needs spellcasting to cast a summon")));
+    }
+    let summoner = state.combatants[index_of(state, summoner_id)?].clone();
+    let count = summon.count_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
+    let block = summon.stat_block_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
+    for _ in 0..count {
+        let mut block = block.clone();
+        let mut n = 1;
+        while state.stat_blocks.iter().any(|s| s.id == block.id && s.hash != crate::encounter::StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone()).hash) {
+            n += 1;
+            block.id = format!("{}-{n}", block.id);
+        }
+        crate::encounter::add_snapshot(&mut state.stat_blocks, &block).map_err(EngineError::Invalid)?;
+        let taken = |id: &str| state.combatants.iter().any(|c| c.id == id);
+        let (id, name) = if !taken(&block.id) && !taken(&format!("{}-1", block.id)) {
+            (block.id.clone(), block.name.clone())
+        } else {
+            let k = (2..).find(|k| !taken(&format!("{}-{k}", block.id))).expect("free id");
+            (format!("{}-{k}", block.id), format!("{} {k}", block.name))
+        };
+        let mut combatant = crate::encounter::new_combatant(id.clone(), name.clone(), &block, &summoner.side_id);
+        combatant.summon = Some(crate::encounter::SummonLink {
+            summoner: summoner_id.into(),
+            spell_id: summon.spell_id.clone(),
+            command: summon.command,
+            commanded: false,
+        });
+        for other in state.combatants.iter_mut().filter(|c| c.side_id != summoner.side_id) {
+            combatant.ranges.insert(other.id.clone(), RangeBand::Near);
+            other.ranges.insert(id.clone(), RangeBand::Near);
+        }
+        let slot = state
+            .initiative_order
+            .iter()
+            .position(|c| c == summoner_id)
+            .map_or(state.initiative_order.len(), |p| {
+                let mut at = p + 1;
+                while state.initiative_order.get(at).is_some_and(|c| {
+                    state.combatants.iter().any(|x| &x.id == c && x.summon.as_ref().is_some_and(|l| l.summoner == summoner_id))
+                }) {
+                    at += 1;
+                }
+                at
+            });
+        state.initiative_order.insert(slot, id.clone());
+        let roll = state.initiative_rolls.get(summoner_id).copied().unwrap_or(0);
+        state.initiative_rolls.insert(id.clone(), roll);
+        state.combatants.push(combatant);
+        events.push(event("summon", format!("{summoner_id} summons {name} ({id})"), summoner_id, &id));
+    }
+    Ok(())
 }
 
 fn move_combatant(
@@ -3703,6 +3799,7 @@ mod tests {
     mod delayed_effects;
     mod escape;
     mod source_durations;
+    mod summon;
 
     use super::*;
     use crate::effect::{Attack, Damage};
