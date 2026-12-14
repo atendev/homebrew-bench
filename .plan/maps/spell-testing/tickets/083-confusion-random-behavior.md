@@ -85,3 +85,24 @@ Resolved in auto mode: the main thread wrote the questions and a grilling subage
   - A refold keeps its hash for histories with no behavior table.
   - A PC in ask mode gets a d10 prompt.
   - The tactics factor for Confusion is 0.70.
+
+## Handoff
+
+- Branch `t3/confusion-random-behavior-design`, last commit "wip: fix council round 1 problems on confusion". Pushed, no PR yet.
+- Done: grilling in two rounds (17 questions, all recommendations accepted, refinements folded in), the Resolution above, and a draft decision report at `../assets/083-confusion-random-behavior-report.md`. Its `## Audit` section still says `AUDIT_PLACEHOLDER`.
+- Council round 1 was a two-seat auto run (gpt skipped: Copilot 18 credits, at or below 20). claude (haiku) DISAPPROVE 7; gemini DISAPPROVE 6.
+- Fixed after round 1, all now `fixed`:
+  - gemini 1 (blocking): Decision 2 and 3 disagreed on bonus-action blocks.
+  - gemini 2 (blocking): `move_away` didn't limit which moves are allowed.
+  - gemini 3 (blocking): ask-mode draw-order claim was false.
+  - gemini 4 and claude 1 (minor): ally bias ran the wrong way.
+  - gemini 5 (minor): `end-turn` under `attack_random`.
+- Left, in order:
+  1. Run council round 2 on the Resolution's changed hunks (Decisions 3, 5, 6, 7), with each seat's own ledger rows.
+  2. Repeat until APPROVE. The cap is five rounds, and one is used.
+  3. Fill in the report's Audit section and commit.
+  4. Push, then open a PR against `wayfinder/spell-testing-master` and link it.
+  5. Run the Timing close (slug spell-testing, ticket 083).
+  6. Set status closed and claimed false, and delete this section.
+  7. Commit, push, return DONE.
+- Read first: this ticket, then the report.
