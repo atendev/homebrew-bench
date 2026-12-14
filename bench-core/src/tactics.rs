@@ -775,7 +775,8 @@ impl<'a> Ctx<'a> {
         let ranged = has_ranged_attack(block, &self.book, &ability.effects, 0);
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, Footing::default()).0.damage;
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
-        ranked.retain(|t| !self.type_barred(block, ability, t));
+        let barred = self.type_barred(block, ability);
+        ranked.retain(|t| !barred(t));
         for &target in &ranked {
             let band = self.band(actor, target);
             let mut movement = Vec::new();
@@ -891,23 +892,18 @@ impl<'a> Ctx<'a> {
         None
     }
 
-    /// Whether a creature-type limit rules `target` out of `ability`: it has effects, and every one
-    /// is a saving throw (a cast's own effects counted) whose `creature_type_gate` or
-    /// `creature_type_exclude` leaves out the target's type, so the engine would skip the cast on it. An ability with any other effect
-    /// still reaches the target.
-    fn type_barred(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
-        let Some(target_block) = self.block(target) else { return false };
+    /// The one filter every plan reads before it lists a target. It says whether a creature-type
+    /// limit rules a target out of `ability`: it has effects, and every one is a saving throw (an
+    /// area's own effect and a cast's effects counted) whose `creature_type_gate` or
+    /// `creature_type_exclude` leaves out the target's type, so the engine would skip the cast on
+    /// it. An ability with any other effect still reaches the target. A cast that does not resolve
+    /// bars nobody. Today only an area or a bare save can carry a gate, so the modifier and heal
+    /// plans read this filter ahead of the data that would need it.
+    fn type_barred<'s>(&'s self, block: &StatBlock, ability: &AbilityEntry) -> impl Fn(&Combatant) -> bool + 's {
         let mut effects: Vec<Effect> = Vec::new();
-        for effect in &ability.effects {
-            match effect {
-                Effect::Cast(cast) => match engine::bound_cast_effects(block, &self.book, cast) {
-                    Some((resolved, _)) => effects.extend(resolved),
-                    None => return false,
-                },
-                other => effects.push(other.clone()),
-            }
-        }
-        crate::cast_card::rules_out(&effects, &target_block.creature_type)
+        let mut resolved = true;
+        flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
+        move |target| resolved && self.block(target).is_some_and(|b| crate::cast_card::rules_out(&effects, &b.creature_type))
     }
 
     /// A plan for an ability whose effects are all teleports of the actor. It targets nobody and
@@ -944,15 +940,16 @@ impl<'a> Ctx<'a> {
     /// opponents, each by lower id), and the plan targets that bearer.
     fn modifier_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, modifiers: &[TimedModifier]) -> Option<Plan> {
         let targeted = modifiers.iter().any(|m| m.bearer == ModifierBearer::Target);
+        let barred = self.type_barred(block, ability);
         let living = |list: Vec<&'a Combatant>| {
-            let mut list: Vec<&Combatant> = list.into_iter().filter(|c| c.id != actor.id && c.end_state == EndState::Active).collect();
+            let mut list: Vec<&Combatant> = list.into_iter().filter(|c| c.id != actor.id && c.end_state == EndState::Active && !barred(c)).collect();
             list.sort_by(|a, b| a.id.cmp(&b.id));
             list
         };
         let (allies, opponents) = if targeted { (living(self.allies(actor).collect()), living(self.opponents(actor).collect())) } else { (vec![], vec![]) };
         let outlook = BuffOutlook::new(actor);
         let on = |bearer: &Combatant| self.bearer_value(&outlook, bearer, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Target));
-        let mut candidates: Vec<(&Combatant, BearerValue)> = std::iter::once(actor).chain(allies).map(|c| (c, on(c))).collect();
+        let mut candidates: Vec<(&Combatant, BearerValue)> = std::iter::once(actor).filter(|c| !targeted || !barred(c)).chain(allies).map(|c| (c, on(c))).collect();
         candidates.extend(opponents.into_iter().map(|c| (c, on(c))).filter(|(_, v)| v.damage + v.control > 0.0));
         let own = self.bearer_value(&outlook, actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
@@ -1171,6 +1168,7 @@ impl<'a> Ctx<'a> {
             return None;
         }
         let self_only = !self.heals_others(block, &ability.effects);
+        let barred = self.type_barred(block, ability);
         let healer = !self_only && self.is_healer(block);
         let enemies_left = self.opponents(actor).any(|o| o.end_state == EndState::Active);
         if !enemies_left {
@@ -1178,14 +1176,14 @@ impl<'a> Ctx<'a> {
         }
         let downed: Vec<&Combatant> = self
             .allies(actor)
-            .filter(|a| a.end_state == EndState::Unconscious || a.end_state == EndState::Stable)
+            .filter(|a| (a.end_state == EndState::Unconscious || a.end_state == EndState::Stable) && !barred(a))
             .collect();
         let w = &self.constants.weights;
         let cap = fill_cap(block, &self.book, ability);
         let spill = |taken: &[String], room: usize| -> Vec<(f64, &'a Combatant)> {
             let mut rows: Vec<(f64, &'a Combatant)> = self
                 .allies(actor)
-                .filter(|a| a.end_state == EndState::Active && (!self_only || a.id == actor.id) && !taken.contains(&a.id))
+                .filter(|a| a.end_state == EndState::Active && (!self_only || a.id == actor.id) && !taken.contains(&a.id) && !barred(a))
                 .map(|a| (amount.min(f64::from(a.max_hp - a.hp)), a))
                 .filter(|(restored, _)| *restored > 0.0)
                 .collect();
@@ -1228,7 +1226,7 @@ impl<'a> Ctx<'a> {
             }
         }
         let mut best: Option<(f64, &Combatant)> = None;
-        for ally in self.allies(actor).filter(|a| a.end_state == EndState::Active && (!self_only || a.id == actor.id)) {
+        for ally in self.allies(actor).filter(|a| a.end_state == EndState::Active && (!self_only || a.id == actor.id) && !barred(a)) {
             if hp_fraction(ally) >= self.constants.heal_threshold {
                 continue;
             }
@@ -1320,7 +1318,9 @@ impl<'a> Ctx<'a> {
             v
         };
         let immediate = |t: &Combatant| per_target(t).damage;
-        let ranked = self.ranked_opponents(actor, Some(&immediate));
+        let barred = self.type_barred(block, ability);
+        let mut ranked = self.ranked_opponents(actor, Some(&immediate));
+        ranked.retain(|t| !barred(t));
         if ranked.is_empty() {
             return None;
         }
@@ -1329,7 +1329,7 @@ impl<'a> Ctx<'a> {
             vec![]
         } else {
             self.allies(actor)
-                .filter(|a| a.id != actor.id && a.end_state == EndState::Active)
+                .filter(|a| a.id != actor.id && a.end_state == EndState::Active && !barred(a))
                 .filter(|a| enemies.iter().any(|e| self.band(a, e) == RangeBand::Engaged))
                 .take(count.saturating_sub(enemies.len()).max(if enemies.len() > 1 { 1 } else { 0 }))
                 .collect()
@@ -2195,6 +2195,21 @@ fn usage_word(block: &StatBlock, book: &SpellBook, ability: &AbilityEntry) -> Op
     match (slot, usage) {
         (Some(s), Some(u)) => Some(format!("{s}, {u}")),
         (s, u) => s.or(u),
+    }
+}
+
+/// The effects of `list` with each cast resolved and each area replaced by its own effect, so a
+/// saving throw inside either is seen. `resolved` goes false when a cast does not bind.
+fn flatten_save_effects(block: &StatBlock, book: &SpellBook, list: &[Effect], out: &mut Vec<Effect>, resolved: &mut bool) {
+    for effect in list {
+        match effect {
+            Effect::Cast(cast) => match engine::bound_cast_effects(block, book, cast) {
+                Some((fx, _)) => flatten_save_effects(block, book, &fx, out, resolved),
+                None => *resolved = false,
+            },
+            Effect::Area(area) => flatten_save_effects(block, book, std::slice::from_ref(&*area.effect), out, resolved),
+            other => out.push(other.clone()),
+        }
     }
 }
 
@@ -5114,6 +5129,80 @@ mod tests {
         }
         let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
         assert!(plan.is_none(), "no cast may list an undead target: {:?}", plan.map(|p| (p.reason, p.targets)));
+    }
+
+    fn gated_area_homebrew(state: &mut EncounterState, id: &str, gate: serde_json::Value) {
+        let mut save = serde_json::json!({"saving_throw": {"ability": "dex", "damage": [{"dice": "8d6", "magical": true, "type": "fire"}], "dc": 0,
+            "half_on_success": true, "no_damage_on_success": false}});
+        save["saving_throw"].as_object_mut().unwrap().extend(gate.as_object().unwrap().clone());
+        let effect = serde_json::json!({"area": {"area": {"sphere": {"radius": 20}}, "effect": save, "origin": "target_point"}});
+        state.homebrew_spells.push(serde_json::from_value(serde_json::json!({"id": id, "name": id, "level": 2, "casting_time": "action",
+            "concentration": false, "source": "homebrew", "pasted_source": "x", "effects": [effect]})).unwrap());
+    }
+
+    #[test]
+    fn a_gated_area_save_lists_neither_a_barred_foe_nor_a_barred_ally() {
+        for gate in [serde_json::json!({"creature_type_gate": ["humanoid"]}), serde_json::json!({"creature_type_exclude": ["undead"]})] {
+            let mut state = filler("zone", Some(2), &[("a", 30), ("b", 30)], 3);
+            gated_area_homebrew(&mut state, "zone", gate.clone());
+            engage(&mut state, "b", "ogre-0");
+            engage(&mut state, "b", "ogre-1");
+            let open = cast_plan(&state);
+            assert!(open.targets.contains(&"ogre-0".to_string()) && open.targets.contains(&"b".to_string()), "{gate}: {} {:?}", open.reason, open.targets);
+            snapshot(&mut state, "ogre-0").creature_type = "undead".into();
+            snapshot(&mut state, "b").creature_type = "undead".into();
+            let plan = cast_plan(&state);
+            assert!(!plan.targets.contains(&"ogre-0".to_string()), "{gate}: {} {:?}", plan.reason, plan.targets);
+            assert!(!plan.targets.contains(&"b".to_string()), "{gate}: {} {:?}", plan.reason, plan.targets);
+        }
+    }
+
+    #[test]
+    fn a_party_facing_only_barred_foes_gets_no_gated_area_plan() {
+        let mut state = filler("zone", Some(2), &[("a", 30)], 2);
+        gated_area_homebrew(&mut state, "zone", serde_json::json!({"creature_type_exclude": ["undead"]}));
+        for id in ["ogre-0", "ogre-1"] {
+            snapshot(&mut state, id).creature_type = "Undead".into();
+        }
+        let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
+        assert!(plan.is_none(), "no cast may list an undead target: {:?}", plan.map(|p| (p.reason, p.targets)));
+    }
+
+    #[test]
+    fn a_gated_modifier_save_drops_a_barred_target_and_fills_with_the_rest() {
+        let mut state = filler("bane-like", Some(2), &[("a", 30)], 3);
+        state.homebrew_spells.push(serde_json::from_value(serde_json::json!({"id": "bane-like", "name": "bane-like", "level": 2, "casting_time": "action",
+            "concentration": true, "target_count": 3, "source": "homebrew", "pasted_source": "x", "effects": [{"saving_throw": {"ability": "cha", "damage": [],
+            "dc": 0, "half_on_success": false, "no_damage_on_success": false, "creature_type_exclude": ["undead"],
+            "on_failure": [{"timed_modifier": {"change": {"subtract_dice": "1d4"}, "duration": {"concentration": null}, "source_ability": "bane-like",
+            "target": {"attack_rolls": null}}}]}}]})).unwrap());
+        let open = cast_plan(&state);
+        assert!(open.targets.contains(&"ogre-0".to_string()), "{}", open.reason);
+        snapshot(&mut state, "ogre-0").creature_type = "undead".into();
+        let plan = cast_plan(&state);
+        assert!(!plan.targets.contains(&"ogre-0".to_string()), "{}", plan.reason);
+        assert_eq!(plan.targets.len(), 2, "{}", plan.reason);
+        assert!(plan.reason.contains("(2 of 3)"), "{}", plan.reason);
+    }
+
+    #[test]
+    fn modifier_plan_reads_the_same_filter_when_handed_a_gated_save() {
+        let mut state = filler("bane-like", Some(2), &[("a", 30)], 3);
+        let save: Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "cha", "damage": [], "dc": 0, "half_on_success": false,
+            "no_damage_on_success": false, "creature_type_exclude": ["undead"],
+            "on_failure": [{"timed_modifier": {"change": {"subtract_dice": "1d4"}, "duration": {"concentration": null}, "source_ability": "bane-like",
+            "target": {"attack_rolls": null}}}]}}))
+        .unwrap();
+        let Effect::SavingThrow(inner) = &save else { unreachable!() };
+        let modifiers: Vec<TimedModifier> = inner.on_failure.iter().filter_map(|e| if let Effect::TimedModifier(m) = e { Some(m.clone()) } else { None }).collect();
+        let ability = AbilityEntry { effects: vec![save.clone()], ..melee("bane-like", 0, "1d1") };
+        snapshot(&mut state, "ogre-0").creature_type = "undead".into();
+        let constants = PolicyConstants::default();
+        let ctx = ctx(&state, &constants);
+        let actor = ctx.combatant("cleric").unwrap();
+        let block = ctx.block(actor).unwrap();
+        let plan = ctx.modifier_plan(actor, block, &ability, Section::Action, None, &modifiers).expect("a plan");
+        assert!(!plan.targets.contains(&"ogre-0".to_string()), "{} {:?}", plan.reason, plan.targets);
     }
 
     #[test]
