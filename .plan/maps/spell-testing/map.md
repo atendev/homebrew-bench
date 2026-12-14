@@ -104,6 +104,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build SRD area shapes](tickets/048-build-srd-area-shapes.md): fireball (sphere 20) and shatter (sphere 10) from `target_point`, burning-hands (cone 15) and lightning-bolt (line 100x5) from `self_` now carry Area effects. Engine 0.1.74. Curve moved 91 cells (19 up, 72 down, none crossed 50 wins; cause of the mostly-downward moves not investigated); panel changed at 10 level/shape slots; spell lift: fireball P5 -0.060 to +0.042, lightning-bolt P5 -0.110 to +0.088, burning-hands P1 +0.072 to +0.138, shatter P3 -0.003 to +0.093. Audit was a single seat (Claude 8).
 - [Build batch target fill](tickets/050-build-batch-target-fill.md): every batch plan fills a capped spell's targets up to its cap at the cast level (`plan_for`, `modifier_plan`, `heal_plan`), the cap read through the engine's `TargetCount`; reason reads `bless on a, b, c (3 of 3)`. Policy v11, engine 0.1.75. Curve: 184 of 620 cells moved (party wins up in 149, down in 33; 21 band changes, all to an easier band); panel swapped a member in 11 of 18 slots; spell baseline moved 182 of 214 rows, mixed with the new panel so the two causes are not separated. Audit was a single seat (Claude 8, round 3). Hold Person's humanoid-only limit is not read: see 073.
 - [Build target caps on spells with no effects](tickets/062-build-target-caps-on-spells-with-no-effects.md): `SpellEffect::raises_cap` is the one definition of a cap-raising rule, so an index-free `extra_targets` rule is allowed only on an entry with no effects and no delayed effects. fly has `target_count: 1` and takes 1 id at level 3 and 2 at level 4; teleport and etherealness stay uncapped. Only fly's upcast rows moved in the spell baseline. Engine 0.1.71.
+- [Batch planner pads a target the spell cannot affect](tickets/073-batch-planner-pads-a-target-the-spell-cannot-affect.md): the planner and engine read a saving throw's `creature_type_gate` through `SavingThrow::reaches`, so a plan never lists a target the cast would skip; `hold-person` carries `["humanoid"]` (policy v12, engine 0.1.76; curve 77 of 620 cells moved, up 11, down 57, equal 9, no band change)
 
 ## Not yet specified
 
@@ -119,7 +120,9 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Batch planner pads a target the spell cannot affect](tickets/073-batch-planner-pads-a-target-the-spell-cannot-affect.md)
+- [Hold Monster has no Undead exclusion](tickets/074-hold-monster-has-no-undead-exclusion.md) (regen)
+- [Cast card warns when a target is gated out](tickets/075-cast-card-warns-when-a-target-is-gated-out.md)
+- [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md)
 
 ## Build tickets
 
@@ -171,6 +174,10 @@ Blocking in brackets.
 - [Build shared-pool counter pricing](tickets/064-build-shared-pool-counter-pricing.md) (closed)
 - [Build spell-cast reaction effect pricing](tickets/067-build-spell-cast-reaction-effect-pricing.md) (closed)
 - [Build engagement on a reaction melee attack](tickets/072-build-engagement-on-a-reaction-melee-attack.md) (closed)
+- [Batch planner pads a target the spell cannot affect](tickets/073-batch-planner-pads-a-target-the-spell-cannot-affect.md) (closed)
+- [Hold Monster has no Undead exclusion](tickets/074-hold-monster-has-no-undead-exclusion.md)
+- [Cast card warns when a target is gated out](tickets/075-cast-card-warns-when-a-target-is-gated-out.md)
+- [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md)
 
 ### Grilling tickets
 
