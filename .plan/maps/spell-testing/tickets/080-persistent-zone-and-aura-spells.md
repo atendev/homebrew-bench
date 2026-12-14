@@ -49,7 +49,7 @@ A **zone** is a new effect variant. It is a spell's area that stays for the spel
 
 ## Handoff
 
-- Branch `t3/persistent-zone-and-aura-spells-design`, WIP commit f6e1042 plus this section. Handed off at 141k context, before round 2 would cross 150k.
+- Branch `t3/persistent-zone-aura-spells-design`, WIP commit f6e1042 plus this section. Handed off at 141k context, before round 2 would cross 150k.
 - Done: grilling (auto mode, sonnet subagent, 2 rounds, all recommendations accepted with conditions, now folded into the Resolution). Resolution drafted. Council auto mode is two-seat: claude (haiku) and gemini; gpt skipped because Copilot has 18 credits, at or below the 20 floor.
 - Audit round 1 of 5 used. Claude seat: DISAPPROVE 6. Ledger: (1) blocking, no SG/BT staging: fixed, new "smallest vocabulary" bullet. (2) blocking, SG `end_turn` doubted: rebutted, SRD `data/srd/2024/5e-SRD-Spells.json:11640` says "ends its turn there". (3) minor, CWB/CME as auras unproven: fixed, cites `:2398`, `:2354`. (4) minor, BT escape and size limit: rebutted, `:1111` gives Athletics with no size limit. (5) minor, planner valuation unverified: declined, design ticket, ticket 3a's hand check covers it.
 - Gemini seat round 1 is still running: thread "080 council gemini r1" (read it with t3_thread_read; delegate task under this thread). Its brief is the untracked `.council-brief-080-gemini.md` at the repo root. Delete it once the council is done, and never commit it.
