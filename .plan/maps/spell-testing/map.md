@@ -107,6 +107,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Batch planner pads a target the spell cannot affect](tickets/073-batch-planner-pads-a-target-the-spell-cannot-affect.md): the planner and engine read a saving throw's `creature_type_gate` through `SavingThrow::reaches`, so a plan never lists a target the cast would skip; `hold-person` carries `["humanoid"]` (policy v12, engine 0.1.76; curve 77 of 620 cells moved, up 11, down 57, equal 9, no band change)
 - [Hold Monster has no Undead exclusion](tickets/074-hold-monster-has-no-undead-exclusion.md): `hold-monster` carries a new `creature_type_exclude: ["undead"]` deny list (whole-word match, so "swarm of tiny undead" is out but "swarm of tiny beasts" is in); `SavingThrow::reaches` is allowed and not excluded (policy v13, engine 0.1.77; curve and panel moved no cells, spell lift 1 of 355 rows)
 - [Cast card warns when a target is gated out](tickets/075-cast-card-warns-when-a-target-is-gated-out.md): `bench spell` prints a `Reaches only <types> creatures` line for a type-gated save and, with `--caster`, a `Warning:` line naming the active combatants the gate skips; one `cast_card::rules_out` predicate serves the card and the planner (card output only, no regen)
+- [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md): one shared `type_barred` closure per plan, which looks through an Area's own save, is read by `plan_for`, `area_plan`, `modifier_plan` and `heal_plan`, so a plan never lists a target a gated save would skip (the area plan drops barred allies too); no version bump, no cell moved, no regen
 
 ## Not yet specified
 
@@ -122,7 +123,7 @@ Nothing. Every fog item from the first pass is now a grilling ticket below.
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md)
+None. The frontier is empty.
 
 ## Build tickets
 
@@ -177,7 +178,7 @@ Blocking in brackets.
 - [Batch planner pads a target the spell cannot affect](tickets/073-batch-planner-pads-a-target-the-spell-cannot-affect.md) (closed)
 - [Hold Monster has no Undead exclusion](tickets/074-hold-monster-has-no-undead-exclusion.md) (closed)
 - [Cast card warns when a target is gated out](tickets/075-cast-card-warns-when-a-target-is-gated-out.md) (closed)
-- [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md)
+- [Gated saves in Area, modifier and heal plans](tickets/076-gated-saves-in-area-modifier-and-heal-plans.md) (closed)
 
 ### Grilling tickets
 
