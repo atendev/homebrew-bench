@@ -3735,6 +3735,7 @@ mod tests {
     mod delayed_effects;
     mod escape;
     mod source_durations;
+    mod zones;
 
     use super::*;
     use crate::effect::{Attack, Damage};

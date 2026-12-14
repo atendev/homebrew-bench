@@ -63,7 +63,7 @@ fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<S
                 .combatants
                 .iter()
                 .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active)
-                .filter(|c| foes.iter().any(|f| c.engagement.contains(*f)))
+                .filter(|c| foes.iter().any(|f| c.engagement.contains(*f) || state.combatants.iter().any(|o| &o.id == *f && o.engagement.contains(&c.id))))
                 .collect();
             allies.sort_by_key(|c| rank(state, &c.id));
             for a in allies {

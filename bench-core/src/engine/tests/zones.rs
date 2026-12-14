@@ -1,0 +1,379 @@
+//! Zones: auras and placed zones (ADR 0025).
+use super::*;
+use crate::effect::ZoneOrigin;
+
+const FAIL: i32 = 30;
+
+fn spell(json: serde_json::Value) -> crate::spell::SpellEffect {
+    crate::spell::SpellEffect::parse(json).unwrap()
+}
+
+fn guardians(radius: u32, spares: bool) -> crate::spell::SpellEffect {
+    let mut zone = serde_json::json!({
+        "area": {"emanation": {"radius": radius}}, "origin": "self_", "on": ["enter", "end_turn"],
+        "effect": {"saving_throw": {"ability": "wis", "dc": FAIL, "half_on_success": true, "no_damage_on_success": false,
+            "damage": [{"dice": "3d8", "type": "radiant"}]}},
+    });
+    if spares {
+        zone["spares"] = "chosen".into();
+    }
+    spell(serde_json::json!({
+        "id": "guardians", "name": "Guardians", "source": "homebrew", "pasted_source": "Guardians.",
+        "level": 3, "casting_time": "action", "concentration": true, "effects": [{"zone": zone}],
+    }))
+}
+
+fn tentacles() -> crate::spell::SpellEffect {
+    spell(serde_json::json!({
+        "id": "tentacles", "name": "Tentacles", "source": "homebrew", "pasted_source": "Tentacles.",
+        "level": 4, "casting_time": "action", "concentration": true,
+        "effects": [{"zone": {
+            "area": {"cube": {"size": 20}}, "origin": "target_point", "on": ["appear", "enter", "end_turn"],
+            "effect": {"saving_throw": {"ability": "str", "dc": FAIL, "half_on_success": false, "no_damage_on_success": false,
+                "damage": [{"dice": "3d6", "type": "bludgeoning"}],
+                "on_failure": [{"condition": {"condition": "restrained", "duration": "concentration",
+                    "escape": {"check": "strength_athletics", "dc": "spell"}}}]}},
+        }}],
+    }))
+}
+
+/// Mage and an ally pc against two ogres, in that initiative order, mage to act.
+fn arena(spell: crate::spell::SpellEffect) -> EncounterState {
+    let id = spell.id.clone();
+    let mut state = test_encounter(
+        vec![
+            slotted_caster(&id, Some(spell.level)),
+            test_stat_block("ogre1", "Ogre", 500, 1),
+            test_stat_block("ogre2", "Ogre", 500, 1),
+            pc_block("pc", 500),
+        ],
+        vec![
+            test_combatant("mage", "mage", 30, "ally"),
+            test_combatant("ogre1", "ogre1", 500, "enemy"),
+            test_combatant("ogre2", "ogre2", 500, "enemy"),
+            test_combatant("pc", "pc", 500, "ally"),
+        ],
+    );
+    state.homebrew_spells = vec![spell];
+    state
+}
+
+fn engage(state: &mut EncounterState, a: &str, b: &str) {
+    let i = index_of(state, a).unwrap();
+    state.combatants[i].engagement.push(b.to_string());
+}
+
+fn hp(state: &EncounterState, id: &str) -> i32 {
+    state.combatants[index_of(state, id).unwrap()].hp
+}
+
+fn kinds(events: &[EngineEvent]) -> Vec<&str> {
+    events.iter().map(|e| e.kind.as_str()).collect()
+}
+
+fn restrained(state: &EncounterState, id: &str) -> usize {
+    state.combatants[index_of(state, id).unwrap()].conditions.iter().filter(|c| c.condition == Condition::Restrained).count()
+}
+
+fn end_turn(state: &mut EncounterState) -> Vec<EngineEvent> {
+    step_events(state, StepRequest::end_turn()).unwrap()
+}
+
+fn cmd(state: &mut EncounterState, zone: &str, who: &str, enter: bool) -> Result<Vec<EngineEvent>, EngineError> {
+    step_events(state, StepRequest::Zone { zone: zone.into(), creature_id: who.into(), enter })
+}
+
+fn guarded() -> EncounterState {
+    let mut state = arena(guardians(15, true));
+    engage(&mut state, "ogre1", "mage");
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    state
+}
+
+#[test]
+fn an_aura_reads_the_engaged_opponents_and_spares_the_casters_side() {
+    let state = guarded();
+    let zone = &state.zones[0];
+    assert_eq!(zone.zone.origin, ZoneOrigin::Self_);
+    assert_eq!(zone.members, vec!["ogre1".to_string()]);
+    assert!(zone.concentration);
+    assert_eq!(state.combatants[0].concentration.as_deref(), Some("guardians"));
+    assert_eq!(hp(&state, "ogre1"), 500, "no `appear` moment, so nothing fires at the cast");
+}
+
+#[test]
+fn a_member_takes_the_end_turn_trigger_on_its_own_turn_only() {
+    let mut state = guarded();
+    end_turn(&mut state);
+    assert_eq!(state.active_turn.as_deref(), Some("ogre1"));
+    assert_eq!(hp(&state, "ogre1"), 500, "the start of its turn is not a listed moment");
+    let events = end_turn(&mut state);
+    assert!(events.iter().any(|e| e.kind == "zone" && e.message.contains("end_turn for ogre1")), "{events:?}");
+    assert!(hp(&state, "ogre1") < 500);
+    assert_eq!(hp(&state, "ogre2"), 500, "not a member");
+    let after = hp(&state, "ogre1");
+    end_turn(&mut state);
+    end_turn(&mut state);
+    assert_eq!(hp(&state, "ogre1"), after, "the zone acts on the member's own turn, not on every turn");
+}
+
+#[test]
+fn a_spell_acts_on_a_creature_once_per_turn() {
+    let mut state = guarded();
+    cmd(&mut state, "guardians", "ogre2", true).unwrap();
+    let first = hp(&state, "ogre2");
+    assert!(first < 500);
+    let events = cmd(&mut state, "guardians", "ogre2", true).unwrap();
+    assert_eq!(hp(&state, "ogre2"), first, "{events:?}");
+    assert!(kinds(&events).contains(&"zone_skip"), "{events:?}");
+    assert!(events.iter().any(|e| e.message.contains("already affected by guardians this turn")), "{events:?}");
+    end_turn(&mut state);
+    let events = cmd(&mut state, "guardians", "ogre2", true).unwrap();
+    assert!(hp(&state, "ogre2") < first, "a new turn clears the record: {events:?}");
+}
+
+#[test]
+fn two_copies_of_one_spell_share_the_record() {
+    let mut state = guarded();
+    let second = state.zones[0].clone();
+    let mut copy = second;
+    copy.id = "zone-9".into();
+    state.zones.push(copy);
+    cmd(&mut state, "zone-1", "ogre2", true).unwrap();
+    let first = hp(&state, "ogre2");
+    let events = cmd(&mut state, "zone-9", "ogre2", true).unwrap();
+    assert_eq!(hp(&state, "ogre2"), first, "{events:?}");
+}
+
+#[test]
+fn an_aura_without_spares_reads_allies_in_the_same_melee() {
+    let mut state = arena(guardians(15, false));
+    engage(&mut state, "ogre1", "mage");
+    engage(&mut state, "ogre1", "pc");
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    let zone = &state.zones[0];
+    assert!(zone.members.contains(&"ogre1".to_string()));
+    assert!(zone.fill.contains(&"pc".to_string()), "{zone:?}");
+}
+
+#[test]
+fn the_fill_reads_opponents_in_melee_with_the_bearers_side_up_to_the_size_class() {
+    let mut state = arena(guardians(15, true));
+    engage(&mut state, "ogre1", "mage");
+    engage(&mut state, "ogre2", "pc");
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    let zone = &state.zones[0];
+    assert_eq!(zone.members, vec!["ogre1".to_string()]);
+    assert_eq!(zone.fill, vec!["ogre2".to_string()], "a 15-ft aura fills a second creature");
+}
+
+#[test]
+fn a_fill_member_never_fires_enter_but_fires_its_turn_triggers() {
+    let mut state = arena(guardians(15, true));
+    engage(&mut state, "ogre1", "mage");
+    engage(&mut state, "ogre2", "pc");
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    assert_eq!(hp(&state, "ogre2"), 500);
+    end_turn(&mut state);
+    end_turn(&mut state);
+    end_turn(&mut state);
+    assert!(hp(&state, "ogre2") < 500, "end_turn fires for a fill member");
+}
+
+#[test]
+fn there_is_no_fill_at_far_and_none_for_a_five_foot_aura() {
+    let mut far = arena(guardians(15, true));
+    engage(&mut far, "ogre2", "pc");
+    act(&mut far, "mage", "guardians", &[]).unwrap();
+    assert!(far.zones[0].members.is_empty() && far.zones[0].fill.is_empty(), "the bearer is far from every foe: {:?}", far.zones[0]);
+
+    let mut small = arena(guardians(5, true));
+    engage(&mut small, "ogre1", "mage");
+    engage(&mut small, "ogre2", "pc");
+    act(&mut small, "mage", "guardians", &[]).unwrap();
+    assert_eq!(small.zones[0].members, vec!["ogre1".to_string()]);
+    assert!(small.zones[0].fill.is_empty());
+}
+
+#[test]
+fn a_newly_engaged_creature_fires_enter_through_a_move() {
+    let mut state = guarded();
+    end_turn(&mut state);
+    end_turn(&mut state);
+    assert_eq!(state.active_turn.as_deref(), Some("ogre2"));
+    let before = hp(&state, "ogre2");
+    let events = step_events(
+        &mut state,
+        StepRequest::Move { actor_id: "ogre2".into(), target_id: Some("mage".into()), band: RangeBand::Engaged, feet: 30, opportunity: vec![], declined: vec![] },
+    )
+    .unwrap();
+    assert!(state.zones[0].members.contains(&"ogre2".to_string()), "{events:?}");
+    assert!(hp(&state, "ogre2") < before, "enter fired: {events:?}");
+}
+
+#[test]
+fn a_placed_zone_fires_appear_on_its_roster_and_restrains_on_a_failed_save() {
+    let mut state = arena(tentacles());
+    let events = act(&mut state, "mage", "tentacles", &["ogre1", "ogre2"]).unwrap();
+    assert_eq!(state.zones[0].members, vec!["ogre1".to_string(), "ogre2".to_string()]);
+    assert!(events.iter().any(|e| e.kind == "zone" && e.message.contains("appear for ogre1")), "{events:?}");
+    assert!(hp(&state, "ogre1") < 500 && hp(&state, "ogre2") < 500);
+    assert_eq!(restrained(&state, "ogre1"), 1);
+}
+
+#[test]
+fn a_member_already_restrained_takes_the_damage_and_keeps_one_copy() {
+    let mut state = arena(tentacles());
+    act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
+    end_turn(&mut state);
+    let before = hp(&state, "ogre1");
+    let events = end_turn(&mut state);
+    assert!(hp(&state, "ogre1") < before, "{events:?}");
+    assert_eq!(restrained(&state, "ogre1"), 1, "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "condition_kept" && e.message == "ogre1 is already restrained"), "{events:?}");
+    assert!(!events.iter().any(|e| e.kind == "condition" && e.message.ends_with("is restrained")), "{events:?}");
+}
+
+#[test]
+fn a_member_leaves_a_placed_roster_by_moving_and_keeps_the_condition() {
+    let mut state = arena(tentacles());
+    act(&mut state, "mage", "tentacles", &["ogre1", "ogre2"]).unwrap();
+    end_turn(&mut state);
+    let events = step_events(
+        &mut state,
+        StepRequest::Move { actor_id: "ogre1".into(), target_id: None, band: RangeBand::Far, feet: 35, opportunity: vec![], declined: vec![] },
+    )
+    .unwrap();
+    assert_eq!(state.zones[0].members, vec!["ogre2".to_string()]);
+    assert!(events.iter().any(|e| e.kind == "zone_leave" && e.message.contains("ogre1 leaves the zone")), "{events:?}");
+    assert_eq!(restrained(&state, "ogre1"), 1, "leaving does not end an until-the-spell-ends condition");
+}
+
+#[test]
+fn a_forced_move_or_teleport_takes_a_member_out_and_death_prunes_the_roster() {
+    let mut state = arena(tentacles());
+    act(&mut state, "mage", "tentacles", &["ogre1", "ogre2"]).unwrap();
+    let mut events = vec![];
+    zone::after_change_own(&mut state, &["ogre1"], &["ogre1"], &mut events).unwrap();
+    assert_eq!(state.zones[0].members, vec!["ogre2".to_string()]);
+    let i = index_of(&state, "ogre2").unwrap();
+    state.combatants[i].end_state = EndState::Dead;
+    zone::prune(&mut state, &mut events);
+    assert!(state.zones[0].members.is_empty());
+}
+
+#[test]
+fn the_zone_ends_with_the_casters_concentration_and_releases_its_condition() {
+    let mut state = arena(tentacles());
+    act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
+    assert!(zone::held_by(&state, "mage"));
+    let mut events = vec![];
+    let mut stream = Stream::from_state(state.rng.clone());
+    end_concentration_for_test(&mut state, &mut stream, &mut events);
+    assert!(state.zones.is_empty(), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "zone_end" && e.message.contains("its concentration ended")), "{events:?}");
+    assert_eq!(restrained(&state, "ogre1"), 0, "{events:?}");
+}
+
+fn end_concentration_for_test(state: &mut EncounterState, stream: &mut Stream, events: &mut Vec<EngineEvent>) {
+    break_concentration(state, stream, "mage", events).unwrap();
+}
+
+#[test]
+fn a_timed_zone_runs_out_by_the_round_clock() {
+    let mut timed = guardians(15, true);
+    timed.concentration = false;
+    let mut json = serde_json::to_value(&timed).unwrap();
+    json["concentration"] = false.into();
+    json["effects"][0]["zone"]["duration"] = serde_json::json!({"rounds": 2});
+    let mut state = arena(spell(json));
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    assert_eq!(state.zones[0].rounds_left, Some(2));
+    assert!(!state.zones[0].concentration);
+    for _ in 0..4 {
+        end_turn(&mut state);
+    }
+    assert_eq!(state.zones[0].rounds_left, Some(1));
+    for _ in 0..4 {
+        end_turn(&mut state);
+    }
+    assert!(state.zones.is_empty());
+}
+
+#[test]
+fn a_timed_zone_counts_the_casters_turns_when_the_setting_is_on() {
+    let mut json = serde_json::to_value(guardians(15, true)).unwrap();
+    json["concentration"] = false.into();
+    json["effects"][0]["zone"]["duration"] = serde_json::json!({"rounds": 1});
+    let mut state = arena(spell(json));
+    state.settings.round_durations = true;
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    assert!(state.zones[0].by_source);
+    for _ in 0..4 {
+        end_turn(&mut state);
+    }
+    assert!(state.zones.is_empty(), "the caster's next turn came round");
+}
+
+#[test]
+fn an_aura_ends_when_its_bearer_dies() {
+    let mut state = guarded();
+    state.combatants[0].end_state = EndState::Dead;
+    let mut events = vec![];
+    zone::prune(&mut state, &mut events);
+    assert!(state.zones.is_empty());
+    assert!(events.iter().any(|e| e.message.contains("its bearer died")), "{events:?}");
+}
+
+#[test]
+fn the_zone_command_adds_a_creature_and_fires_enter() {
+    let mut state = guarded();
+    let events = cmd(&mut state, "guardians", "ogre2", true).unwrap();
+    assert!(state.zones[0].members.contains(&"ogre2".to_string()));
+    assert!(kinds(&events).contains(&"zone_enter"), "{events:?}");
+    assert!(hp(&state, "ogre2") < 500);
+}
+
+#[test]
+fn the_zone_command_leave_drops_a_member_and_nothing_fires() {
+    let mut state = guarded();
+    let events = cmd(&mut state, "zone-1", "ogre1", false).unwrap();
+    assert!(!state.zones[0].members.contains(&"ogre1".to_string()));
+    assert!(kinds(&events).contains(&"zone_leave"), "{events:?}");
+}
+
+#[test]
+fn the_zone_command_refuses_what_it_cannot_do() {
+    let mut state = guarded();
+    let err = cmd(&mut state, "nothing", "ogre1", true).unwrap_err();
+    assert!(err.to_string().contains("no zone nothing"), "{err}");
+    let err = cmd(&mut state, "guardians", "pc", true).unwrap_err();
+    assert!(err.to_string().contains("spares"), "{err}");
+    let err = cmd(&mut state, "guardians", "ogre2", false).unwrap_err();
+    assert!(err.to_string().contains("is not in"), "{err}");
+    state.combatants[2].end_state = EndState::Unconscious;
+    let err = cmd(&mut state, "guardians", "ogre2", true).unwrap_err();
+    assert!(err.to_string().contains("down"), "{err}");
+    let mut copy = state.zones[0].clone();
+    copy.id = "zone-9".into();
+    state.zones.push(copy);
+    let err = cmd(&mut state, "guardians", "ogre1", false).unwrap_err();
+    assert!(err.to_string().contains("more than one zone"), "{err}");
+}
+
+#[test]
+fn a_dm_change_on_an_aura_holds_until_the_creature_or_bearer_next_changes() {
+    let mut state = guarded();
+    cmd(&mut state, "guardians", "ogre1", false).unwrap();
+    let mut events = vec![];
+    zone::after_change_own(&mut state, &[], &[], &mut events).unwrap();
+    assert!(!state.zones[0].members.contains(&"ogre1".to_string()), "the removal holds through a recompute that touches nobody");
+    zone::after_change_own(&mut state, &["ogre1"], &["ogre1"], &mut events).unwrap();
+    assert!(state.zones[0].members.contains(&"ogre1".to_string()), "the engagement reading returns once the creature changes");
+
+    cmd(&mut state, "guardians", "ogre2", true).unwrap();
+    zone::after_change_own(&mut state, &[], &[], &mut events).unwrap();
+    assert!(state.zones[0].members.contains(&"ogre2".to_string()));
+    zone::after_change_own(&mut state, &["mage"], &["mage"], &mut events).unwrap();
+    assert!(!state.zones[0].members.contains(&"ogre2".to_string()), "a bearer change reverts the added creature");
+}
