@@ -134,9 +134,6 @@
       "name": "Shatter"
     },
     {
-      "agent_clauses": [
-        "Only Humanoids can be targeted."
-      ],
       "desc": "Level 2 spell. Cast Hold Person.",
       "effects": [
         {
@@ -148,7 +145,7 @@
         }
       ],
       "id": "hold-person",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Hold Person"
     },
     {

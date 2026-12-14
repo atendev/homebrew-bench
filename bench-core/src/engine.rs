@@ -860,6 +860,11 @@ fn resolve_save(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
+    let creature_type = stat_block(state, &target)?.creature_type.clone();
+    if !save.reaches(&creature_type) {
+        events.push(event("no_effect", format!("{target_id} is {creature_type}, which this effect does not reach"), actor_id, target_id));
+        return Ok(());
+    }
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if !success {

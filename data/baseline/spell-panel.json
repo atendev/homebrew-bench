@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "6ccbb20743a8651a410d4761287915f09fdbd698d67a5db88cb00d059579d79a",
+  "fingerprint": "5c1821c50306915412b129cbd7f0a20534c8d40ef08409a2561751ad6ba5728a",
   "base_seed": 20261111,
   "fights": 100,
   "max_rounds": 20,
@@ -11,13 +11,13 @@
   "party": "standard",
   "inputs": {
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
-    "party": "500decbe069e038072f7545216f728933657e04f762920eb03c46ba66c355d62",
+    "party": "f1c6861a6c26ee7a47943ff63ed951d0603dad62c447bf2acaa4e875dac8d7f1",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 11,
-    "policy": "8e638235da7fe7421b76ab7608bf6879",
-    "engine_version": "0.1.75"
+    "policy_version": 12,
+    "policy": "18d98a345dd92d863e70dec09d414275",
+    "engine_version": "0.1.76"
   },
-  "effects": "9ad89bcbce1b5492f9786fc18ca1ddd465d3610fa312bc0c60a3416333bcd51e",
+  "effects": "cbf5c523f28a970cb2a995d9a99c61304fcee0c227e6c36875b05efc5c06df4e",
   "excluded": [],
   "levels": [
     {
@@ -168,29 +168,29 @@
           "copies": 1,
           "seed": 5321505648182784683,
           "fights": 100,
-          "wins": 66,
-          "deaths": 34,
-          "win_rate": 0.66
+          "wins": 58,
+          "deaths": 42,
+          "win_rate": 0.58
         },
         {
-          "id": "young-black-dragon",
-          "cr": 7.0,
+          "id": "remorhaz",
+          "cr": 11.0,
           "copies": 1,
-          "seed": 7880612332270025041,
+          "seed": 481993397346894015,
           "fights": 100,
-          "wins": 68,
-          "deaths": 32,
-          "win_rate": 0.68
+          "wins": 63,
+          "deaths": 40,
+          "win_rate": 0.63
         },
         {
-          "id": "spirit-naga",
+          "id": "young-bronze-dragon",
           "cr": 8.0,
           "copies": 1,
-          "seed": 17344501938073513221,
+          "seed": 11030172889006772477,
           "fights": 100,
-          "wins": 69,
-          "deaths": 31,
-          "win_rate": 0.69
+          "wins": 63,
+          "deaths": 38,
+          "win_rate": 0.63
         }
       ],
       "group": [
@@ -242,14 +242,14 @@
           "win_rate": 0.69
         },
         {
-          "id": "djinni",
-          "cr": 11.0,
+          "id": "fire-giant",
+          "cr": 9.0,
           "copies": 1,
-          "seed": 1461201940723412994,
+          "seed": 1639880889468917545,
           "fights": 100,
-          "wins": 49,
-          "deaths": 51,
-          "win_rate": 0.49
+          "wins": 71,
+          "deaths": 30,
+          "win_rate": 0.71
         },
         {
           "id": "archmage",
@@ -307,9 +307,9 @@
           "copies": 1,
           "seed": 3444010985512645070,
           "fights": 100,
-          "wins": 59,
-          "deaths": 48,
-          "win_rate": 0.59
+          "wins": 60,
+          "deaths": 47,
+          "win_rate": 0.6
         },
         {
           "id": "ice-devil",

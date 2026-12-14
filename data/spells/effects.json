@@ -1332,9 +1332,6 @@
     "source": "SRD 5.2.1"
   },
   "hold-person": {
-    "agent_clauses": [
-      "Only Humanoids can be targeted."
-    ],
     "casting_time": "action",
     "concentration": true,
     "target_count": 1,
@@ -1342,6 +1339,9 @@
       {
         "saving_throw": {
           "ability": "wis",
+          "creature_type_gate": [
+            "humanoid"
+          ],
           "damage": [],
           "dc": 0,
           "half_on_success": false,
