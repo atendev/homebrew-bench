@@ -622,12 +622,14 @@ impl<'a> Ctx<'a> {
 
     fn opponents(&self, actor: &Combatant) -> impl Iterator<Item = &'a Combatant> + '_ {
         let side = actor.side_id.clone();
-        self.state.combatants.iter().filter(move |c| c.side_id != side)
+        let actor_id = actor.id.clone();
+        self.state.combatants.iter().filter(move |c| c.side_id != side && !engine::across(self.state, &actor_id, &c.id))
     }
 
     fn allies(&self, actor: &Combatant) -> impl Iterator<Item = &'a Combatant> + '_ {
         let side = actor.side_id.clone();
-        self.state.combatants.iter().filter(move |c| c.side_id == side)
+        let actor_id = actor.id.clone();
+        self.state.combatants.iter().filter(move |c| c.side_id == side && !engine::across(self.state, &actor_id, &c.id))
     }
 
     fn band(&self, a: &Combatant, b: &Combatant) -> RangeBand {
@@ -5549,6 +5551,32 @@ mod tests {
             assert!(!plan.targets.contains(&"ogre-0".to_string()), "{gate}: {} {:?}", plan.reason, plan.targets);
             assert!(!plan.targets.contains(&"b".to_string()), "{gate}: {} {:?}", plan.reason, plan.targets);
         }
+    }
+
+    #[test]
+    fn a_creature_across_a_seal_is_no_target_for_a_plan() {
+        let mut state = filler("zone", Some(2), &[("a", 30), ("b", 30)], 3);
+        gated_area_homebrew(&mut state, "zone", serde_json::json!({}));
+        engage(&mut state, "b", "ogre-0");
+        engage(&mut state, "b", "ogre-1");
+        let open = cast_plan(&state);
+        assert!(open.targets.contains(&"ogre-0".to_string()) && open.targets.contains(&"b".to_string()), "{} {:?}", open.reason, open.targets);
+        state.seals.push(crate::encounter::SealInstance {
+            id: "seal-1".into(),
+            spell_id: "test-seal".into(),
+            source: "ogre-2".into(),
+            level: 7,
+            concentration: false,
+            members: vec!["ogre-0".into(), "b".into()],
+            started_round: 1,
+            rounds_left: None,
+            by_source: false,
+            cast: 1,
+        });
+        let plan = cast_plan(&state);
+        assert!(!plan.targets.contains(&"ogre-0".to_string()), "{} {:?}", plan.reason, plan.targets);
+        assert!(!plan.targets.contains(&"b".to_string()), "{} {:?}", plan.reason, plan.targets);
+        assert!(plan.targets.contains(&"ogre-1".to_string()), "{} {:?}", plan.reason, plan.targets);
     }
 
     #[test]
