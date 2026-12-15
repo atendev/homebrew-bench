@@ -116,7 +116,7 @@ fn next_id(state: &EncounterState) -> String {
 
 /// Rounds a zone lasts, or none when its spell's concentration holds it. A duration in minutes, hours
 /// or days counts only under `settings.long_durations`; without it the zone is not timed.
-fn rounds_of(state: &EncounterState, duration: &Option<crate::effect::Duration>) -> Option<u32> {
+pub(super) fn rounds_of(state: &EncounterState, duration: &Option<crate::effect::Duration>) -> Option<u32> {
     use crate::effect::Duration as D;
     match duration.as_ref()? {
         D::Rounds(n) => Some(*n),
@@ -129,7 +129,7 @@ fn rounds_of(state: &EncounterState, duration: &Option<crate::effect::Duration>)
 
 /// The id the next cast's zones share (ADR 0025).
 pub(super) fn next_cast(state: &EncounterState) -> u32 {
-    state.zones.iter().map(|z| z.cast).max().map_or(1, |top| top + 1)
+    state.zones.iter().map(|z| z.cast).chain([super::seal::top_cast(state)]).max().map_or(1, |top| top + 1)
 }
 
 /// Put a zone up for a cast, then fire its `appear` moment on the creatures in it (ADR 0025).

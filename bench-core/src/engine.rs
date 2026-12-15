@@ -4,6 +4,7 @@
 //! prose.  This keeps the rules path shared by live and batch callers.
 
 mod delayed;
+mod seal;
 mod zone;
 
 use crate::encounter::Rolled;
@@ -965,7 +966,7 @@ fn resolve_effect(
             }
         }
         Effect::Summon(summon) => resolve_summon(state, actor_id, &summon, events)?,
-        Effect::Seal(_) => return Err(EngineError::Invalid("seal is not built yet (ticket 098 in progress)".into())),
+        Effect::Seal(seal) => seal::resolve(state, actor_id, &seal, target_ids, events)?,
         Effect::Disengage => events.push(set_disengaged(state, actor_id, None)?),
         Effect::Area(area) => {
             events.push(event("area", format!("{} creates an area effect", actor_id), actor_id, actor_id));
@@ -1205,6 +1206,7 @@ pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEv
     if state.settings.round_durations {
         let ended = tick_source_rounds(state, &first, &mut events);
         zone::tick_source(state, &first, &mut events);
+        seal::tick_source(state, &first, &mut events);
         if ended.iter().any(|m| !m.on_end.is_empty()) {
             let mut stream = Stream::from_state(state.rng.clone());
             fire_on_end(state, &mut stream, ended, &mut events)?;
@@ -1276,7 +1278,8 @@ fn commit_cast(
             rolled.push(state.rolled.split_off(mark));
             continue;
         }
-        let effect = tag_summon(effect, spell_id);
+        let origin = crate::effect::SealOrigin { spell_id: spell_id.into(), level, concentration: spell.concentration, cast };
+        let effect = tag_seal(tag_summon(effect, spell_id), &origin);
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
         rolled.push(state.rolled.split_off(mark));
     }
@@ -1295,26 +1298,44 @@ pub fn repick_zone(state: &mut EncounterState, zone_id: &str, picked: &[String])
 
 /// Stamp the spell id on every `summon` in the effect, nested or not: the same places `Effect::check_summons` reads.
 fn tag_summon(effect: Effect, spell_id: &str) -> Effect {
-    let tag_all = |effects: Vec<Effect>| effects.into_iter().map(|e| tag_summon(e, spell_id)).collect::<Vec<_>>();
-    match effect {
+    tag_nested(effect, &|e| match e {
         Effect::Summon(mut summon) => {
             summon.spell_id = spell_id.into();
             Effect::Summon(summon)
         }
+        other => other,
+    })
+}
+
+/// Stamp the cast on every `seal` in the effect, nested or not.
+fn tag_seal(effect: Effect, origin: &crate::effect::SealOrigin) -> Effect {
+    tag_nested(effect, &|e| match e {
+        Effect::Seal(mut seal) => {
+            seal.origin = origin.clone();
+            Effect::Seal(seal)
+        }
+        other => other,
+    })
+}
+
+/// Apply `f` to the effect and to every effect nested in an area, an attack hit, a failed save or a timed modifier's end.
+fn tag_nested(effect: Effect, f: &dyn Fn(Effect) -> Effect) -> Effect {
+    let all = |effects: Vec<Effect>| effects.into_iter().map(|e| tag_nested(e, f)).collect::<Vec<_>>();
+    match f(effect) {
         Effect::Area(mut area) => {
-            area.effect = Box::new(tag_summon(*area.effect, spell_id));
+            area.effect = Box::new(tag_nested(*area.effect, f));
             Effect::Area(area)
         }
         Effect::Attack(mut attack) => {
-            attack.on_hit = tag_all(attack.on_hit);
+            attack.on_hit = all(attack.on_hit);
             Effect::Attack(attack)
         }
         Effect::SavingThrow(mut save) => {
-            save.on_failure = tag_all(save.on_failure);
+            save.on_failure = all(save.on_failure);
             Effect::SavingThrow(save)
         }
         Effect::TimedModifier(mut modifier) => {
-            modifier.on_end = tag_all(modifier.on_end);
+            modifier.on_end = all(modifier.on_end);
             Effect::TimedModifier(modifier)
         }
         other => other,
@@ -2652,6 +2673,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     if new_round {
         state.round += 1;
         zone::tick_round(state, &mut events);
+        seal::tick_round(state, &mut events);
         let ended = expire_long_durations(state, &mut events);
         fire_ended(state, ended, &mut events)?;
     }
@@ -2662,6 +2684,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
         if state.settings.round_durations {
             ended.extend(tick_source_rounds(state, id, &mut events));
             zone::tick_source(state, id, &mut events);
+            seal::tick_source(state, id, &mut events);
         }
         if slot < skipped {
             ended.extend(end_source_turn(state, id, true, &mut events));
@@ -3864,6 +3887,7 @@ fn end_held(state: &mut EncounterState, stream: &mut Stream, source_id: &str, ev
     }
     state.pending_delayed.retain(|p| !(p.concentration && p.source == source_id));
     zone::end_concentration(state, source_id, events);
+    seal::end_concentration(state, source_id, events);
     let ended = take_modifiers(state, |m| held(&m.remaining, &m.source));
     fire_on_end(state, stream, ended, events)
 }
@@ -3874,6 +3898,7 @@ fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
         || state.active_modifiers.iter().any(|m| held(&m.remaining, &m.source))
         || state.pending_delayed.iter().any(|p| p.concentration && p.source == source_id)
         || zone::held_by(state, source_id)
+        || seal::held_by(state, source_id)
 }
 
 /// End everything each listed combatant holds before it leaves the encounter:
@@ -4005,6 +4030,7 @@ mod tests {
     mod concentration_repeat_saves;
     mod delayed_effects;
     mod escape;
+    mod seal;
     mod source_durations;
     mod summon;
     mod zones;
