@@ -23,4 +23,6 @@ Auto mode. Grilling ran two rounds: the main thread wrote the questions and opti
 - Round 2: claude APPROVE 8, with two minor problems, both declined:
   - The grep text says it leaves out event-kind hits, but the regex itself does not. The seat re-ran it and confirmed the field-level result.
   - The regex misses destructuring. Rebutted: a grep for `repeat_save` followed by `,` or `}` or inside braces found no reads.
-- gemini: see the Audit result line below.
+- Round 2: gemini APPROVE 8, with one minor problem: a mixed written and inherited `dc` passed the loader but split the roll group, which would deal the damage twice. Fixed in 4be2f34: the loader refuses any written `dc` on the direct `until_save` elements.
+- Round 3, a confirming round: claude APPROVE 9 with no problems. gemini confirmed (see the commit that closes the ticket).
+- Result: APPROVE in round 3. Declined minor problems: 2, both from claude in round 2.

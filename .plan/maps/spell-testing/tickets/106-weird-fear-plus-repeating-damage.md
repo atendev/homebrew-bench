@@ -3,9 +3,9 @@ id: 106
 title: Weird fear plus repeating damage
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -60,3 +60,5 @@ The old `SavingThrow.repeat_save` field is never read by the engine. It stays, w
    - *Phantasmal Killer repeating damage* (115) asks the same question, so this resolution answers it. Close it as covered, with a pointer here.
 
 **Evidence for the `repeat_save` claim.** `grep -rnE '\.repeat_save\b|repeat_save:|"repeat_save"' --include=*.rs` (leaving out the `repeat_save` event kind) finds the field declared at `bench-core/src/effect.rs:264`, built as `None` at `engine.rs:4913`, `engine.rs:6321` and `engine/tests/escape.rs:118`, and written as `null` in the `tactics.rs:3216` and `tactics.rs:3506` test JSON. Nothing reads `.repeat_save`. In data, `grep -rhoE '"repeat_save": *[^,}]{0,20}' data` finds 124 occurrences, all `null`.
+
+Timing: wall 12m, active 7m, user 0s, wait 4m, blocked 0s | grill 3m, audit 7m (3 rounds) | tools 74 (11 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 143k | cost $3.08 opus-5-5 + $0.02 haiku-5-5 + $0.13 sonnet-5-5
