@@ -391,7 +391,7 @@ fn resolve_action(
         Some(level) => with_slot(state, actor_index, &action, level)?,
         None => action.effects.clone(),
     };
-    action_refusal(state, actor_index, &effects, target_ids.len())?;
+    action_refusal(state, actor_index, &effects, target_ids)?;
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
@@ -1872,12 +1872,15 @@ fn movement_affordable(state: &EncounterState, actor_index: usize, feet: u32) ->
 /// rolls: it cannot act, a cast's target cap rejects the count, or a move-then-attack costs more
 /// movement than it has left. `resolve_action` raises this refusal, and the batch policy (v10,
 /// ADR 0019) calls it too, so the policy never takes a reaction the engine would refuse.
-fn action_refusal(state: &EncounterState, actor_index: usize, effects: &[Effect], given: usize) -> Result<(), EngineError> {
+fn action_refusal(state: &EncounterState, actor_index: usize, effects: &[Effect], targets: &[String]) -> Result<(), EngineError> {
     let actor = &state.combatants[actor_index];
     if !can_act(actor) {
         return Err(EngineError::Illegal(format!("{} cannot act", actor.id)));
     }
-    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), given)?;
+    if let Some(why) = seal::refuse_any(state, &actor.id, targets) {
+        return Err(EngineError::Illegal(why));
+    }
+    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), targets.len())?;
     let (moves, feet) = effects.iter().fold((0, 0), |(n, sum), e| match e {
         Effect::MoveThenAttack(m) => (n + 1, sum + m.move_feet),
         _ => (n, sum),
@@ -1896,7 +1899,7 @@ pub(crate) fn reaction_refusal(state: &EncounterState, reactor_id: &str, ability
     if !ability_ready(state, reactor_id, ability) {
         return Err(EngineError::Illegal(format!("{reactor_id}'s {} is not ready", ability.id)));
     }
-    action_refusal(state, index, &ability.effects, target_ids.len())
+    action_refusal(state, index, &ability.effects, target_ids)
 }
 
 /// The uses left in the per-day pool `ability` draws from, and that pool's group, when the

@@ -176,3 +176,32 @@ fn a_dead_member_leaves_and_an_empty_enclosure_ends() {
     assert!(state.seals.is_empty());
     assert!(events.iter().any(|e| e.kind == "seal_end"));
 }
+
+fn refused(state: &EncounterState, actor: &str, targets: &[&str]) -> Option<String> {
+    let ids: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
+    let i = index_of(state, actor).unwrap();
+    match action_refusal(state, i, &[], &ids) {
+        Err(EngineError::Illegal(m)) => Some(m),
+        _ => None,
+    }
+}
+
+#[test]
+fn an_action_across_a_seal_is_refused_in_both_directions() {
+    let mut state = party();
+    assert_eq!(refused(&state, "wizard", &["ogre"]), None);
+    put(&mut state, &cast_seal(None, None, 1), &["ogre"]);
+    assert!(refused(&state, "wizard", &["ogre"]).unwrap().contains("sealed off"));
+    assert!(refused(&state, "ogre", &["cleric"]).unwrap().contains("sealed off"));
+    assert_eq!(refused(&state, "wizard", &["cleric", "brute"]), None);
+    assert_eq!(refused(&state, "ogre", &["ogre"]), None);
+}
+
+#[test]
+fn a_reaction_against_a_caster_across_a_seal_is_refused() {
+    let mut state = party();
+    put(&mut state, &cast_seal(None, None, 1), &["ogre"]);
+    let reaction: crate::stat_block::AbilityEntry = serde_json::from_value(serde_json::json!({"id": "counter", "name": "Counter", "effects": []})).unwrap();
+    let refusal = reaction_refusal(&state, "wizard", &reaction, &["ogre".to_string()]);
+    assert!(matches!(refusal, Err(EngineError::Illegal(m)) if m.contains("sealed off")));
+}
