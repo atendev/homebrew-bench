@@ -1203,6 +1203,10 @@ impl<'a> Ctx<'a> {
                 let threat = self.threat(bearer);
                 term(Value { control: threat * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attack rolls against {threat:.1} threat"))
             }
+            (ModifierTarget::AttacksAgainst, ModifierChange::Disadvantage, false) => {
+                let d = attacks();
+                term(Value { survival: d * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attacks against {d:.1} attack damage"))
+            }
             (ModifierTarget::ExtraAction { only }, _, false) => {
                 Some(Term { value: Value { damage: self.extra_action_value(bearer, only), ..Default::default() }, extra_action: true, note: None })
             }
