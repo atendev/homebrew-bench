@@ -3,9 +3,9 @@ id: 107
 title: Delayed Blast Fireball growth
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -42,3 +42,5 @@ No. Growth does not join the closed vocabulary now. Delayed Blast Fireball is mo
 **Build.** One regen task ticket, "Build Delayed Blast Fireball as a folded 13d6 sphere", blocked by nothing open: add the entry and its clauses; change `the_four_spells_the_vocabulary_cannot_express_stay_out` to the three remaining spells and add a shape, dice and upcast test; test that casting it ends the caster's prior concentration, that a failed concentration save on the empty hold does nothing, and that the policy values replacing the empty hold at exactly 0; list every engine and policy read of a combatant's concentration (targeting, valuation, replacement, counters) and test that the empty hold moves none of them but the save rolls, stopping and surfacing if any read moves or the empty hold is priced above 0; add the ADR 0005 section and the intake fold rule to the homebrew-bench skill; regenerate the spell baseline once (regen tickets run alone). Its report lists the new row's lift and interval beside every other level-7 SRD row, says which it is level with, and stops and surfaces if any other level-7 row moved, since adding a row should not move the others.
 
 **Fog.** Not yet specified gains: damage that grows while a spell is held, revisited when a homebrew spell's hold can't be priced by folding one growth step; a live held bead belongs with it.
+
+Timing: wall 9m, active 7m, user 0s, wait 1m, blocked 0s | grill 3m, audit 3m (3 rounds), fix 1m | tools 66 (12 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 141k | cost $2.91 opus-5-5 + $0.02 haiku-5-5 + $0.09 sonnet-5-5
