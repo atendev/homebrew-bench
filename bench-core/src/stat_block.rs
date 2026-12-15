@@ -764,6 +764,22 @@ mod tests {
     }
 
     #[test]
+    fn break_concentration_in_a_stat_block_is_allowed_only_in_a_saving_throws_on_failure() {
+        let save = |on_failure: serde_json::Value, on_hit: bool| {
+            if on_hit {
+                serde_json::json!([{"attack": {"modifier": 5, "target_count": 1, "damage": [], "on_hit": on_failure}}])
+            } else {
+                serde_json::json!([{"saving_throw": {"ability": "con", "dc": 12, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": on_failure}}])
+            }
+        };
+        kobold_with(|v| v["actions"][0]["effects"] = save(serde_json::json!(["break_concentration"]), false)).expect("a failed save may break concentration");
+        let top = kobold_with(|v| v["actions"][0]["effects"] = serde_json::json!(["break_concentration"])).expect_err("refused at top level");
+        assert!(top.contains("break_concentration belongs in"), "{top}");
+        let on_hit = kobold_with(|v| v["actions"][0]["effects"] = save(serde_json::json!(["break_concentration"]), true)).expect_err("refused in on_hit");
+        assert!(on_hit.contains("break_concentration belongs in"), "{on_hit}");
+    }
+
+    #[test]
     fn a_roll_modifier_in_a_timed_modifiers_on_end_is_refused_at_load() {
         let timed = serde_json::json!([{"timed_modifier": {"target": "armor_class", "change": {"add": 1}, "duration": {"rounds": 1}, "on_end": [sunlight()]}}]);
         let refused = [

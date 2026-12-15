@@ -173,27 +173,40 @@ pub(super) fn register(
     ));
     let id = instance.id.clone();
     state.zones.push(instance);
+    let pick = pick_of(state, &id);
     for member in roster {
-        fire(state, stream, &id, &member, ZoneMoment::Appear, events)?;
+        fire_picked(state, stream, &id, &member, ZoneMoment::Appear, pick.as_deref(), events)?;
     }
     Ok(())
 }
 
-/// Whether the zone's `pick` leaves `creature` affected: with a pick, only an opponent of the caster among the first
-/// `pick` opponents on the roster in initiative order (ADR 0025).
-fn picked(state: &EncounterState, zone: &ZoneInstance, creature: &str) -> bool {
-    let Some(n) = zone.zone.pick else { return true };
+/// The opponents a zone's `pick` leaves affected: the first `pick` opponents of the caster on the roster in initiative
+/// order, or `None` when the zone has no pick (ADR 0025).
+fn pick_list(state: &EncounterState, zone: &ZoneInstance) -> Option<Vec<String>> {
+    let n = zone.zone.pick?;
     let caster = side_of(state, &zone.source);
     let mut opponents: Vec<&String> = zone.members.iter().chain(zone.fill.iter()).filter(|id| active(state, id) && side_of(state, id) != caster).collect();
     opponents.sort_by_key(|id| rank(state, id));
     opponents.truncate(n as usize);
-    opponents.iter().any(|id| id.as_str() == creature)
+    Some(opponents.into_iter().cloned().collect())
+}
+
+/// The pick of the zone `zone_id` as it stands now, taken once before a pass over its roster so a creature downed
+/// part-way through cannot let the next opponent slide into the pick.
+fn pick_of(state: &EncounterState, zone_id: &str) -> Option<Vec<String>> {
+    state.zones.iter().find(|z| z.id == zone_id).and_then(|z| pick_list(state, z))
 }
 
 /// Act on `creature` for one moment of the zone `zone_id`, unless the zone's spell already acted on it this turn.
 fn fire(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, creature: &str, moment: ZoneMoment, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    let pick = state.zones.iter().find(|z| z.id == zone_id).and_then(|z| pick_list(state, z));
+    fire_picked(state, stream, zone_id, creature, moment, pick.as_deref(), events)
+}
+
+/// `fire` with the pick already taken: `None` means the zone has no pick.
+fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, creature: &str, moment: ZoneMoment, pick: Option<&[String]>, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let Some(zone) = state.zones.iter().find(|z| z.id == zone_id).cloned() else { return Ok(()) };
-    if !zone.zone.on.contains(&moment) || !active(state, creature) || !picked(state, &zone, creature) {
+    if !zone.zone.on.contains(&moment) || !active(state, creature) || pick.is_some_and(|p| !p.iter().any(|id| id == creature)) {
         return Ok(());
     }
     let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone() };
@@ -368,8 +381,9 @@ pub(super) fn fire_source_turn(state: &mut EncounterState, source: &str, moment:
             let Some(zone) = state.zones.iter().find(|z| z.id == id) else { continue };
             let mut roster: Vec<String> = zone.members.iter().chain(zone.fill.iter()).cloned().collect();
             roster.sort_by_key(|c| rank(state, c));
+            let pick = pick_of(state, &id);
             for creature in roster {
-                fire(state, stream, &id, &creature, moment, events)?;
+                fire_picked(state, stream, &id, &creature, moment, pick.as_deref(), events)?;
             }
         }
         Ok(())
@@ -451,8 +465,9 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
     } else if !group.iter().any(|&n| is_member(&state.zones[n], creature)) {
         return Err(EngineError::Illegal(format!("{creature} is not in {}", zone_name(&state.zones[group[0]]))));
     }
-    for &n in &group {
-        let zone_id = state.zones[n].id.clone();
+    let group_ids: Vec<String> = group.iter().map(|&n| state.zones[n].id.clone()).collect();
+    for zone_id in group_ids {
+        let Some(n) = state.zones.iter().position(|z| z.id == zone_id) else { continue };
         let name = zone_name(&state.zones[n]);
         let aura = state.zones[n].zone.origin == ZoneOrigin::Self_;
         if enter {

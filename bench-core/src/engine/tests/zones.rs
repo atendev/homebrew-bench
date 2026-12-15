@@ -556,3 +556,21 @@ fn a_zone_effect_may_break_concentration_directly() {
     act(&mut state, "mage", "snap", &["ogre1"]).unwrap();
     assert!(state.combatants[i].concentration.is_none());
 }
+
+#[test]
+fn a_pick_is_taken_once_per_pass_so_a_downed_pick_does_not_let_the_next_opponent_in() {
+    let deadly = spell(serde_json::json!({
+        "id": "deadly", "name": "Deadly", "source": "homebrew", "pasted_source": "Deadly.",
+        "level": 3, "casting_time": "action", "concentration": true,
+        "effects": [{"zone": {
+            "area": {"sphere": {"radius": 100}}, "origin": "target_point", "on": ["source_start_turn"], "pick": 1,
+            "effect": {"saving_throw": {"ability": "dex", "dc": FAIL, "half_on_success": false, "no_damage_on_success": false,
+                "damage": [{"dice": "200d10", "type": "bludgeoning"}]}},
+        }}],
+    }));
+    let mut state = arena(deadly);
+    act(&mut state, "mage", "deadly", &["ogre1", "ogre2"]).unwrap();
+    let events = (0..4).flat_map(|_| end_turn(&mut state)).collect::<Vec<_>>();
+    assert_eq!(fired(&events, "ogre1", "source_start_turn"), 1, "{events:?}");
+    assert_eq!(fired(&events, "ogre2", "source_start_turn"), 0, "the dead pick is not replaced mid-pass: {events:?}");
+}
