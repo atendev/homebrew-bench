@@ -116,6 +116,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md): Eight plain save-damage spells modelled with the existing vocabulary (Flame Strike, Circle of Death, Fire Storm as one 20-foot cube, Harm, Freezing Sphere, Blight, Inflict Wounds on SRD 5.2.1 rules, Thunderwave); four left out for missing vocabulary; engine 0.1.78, baseline regenerated once.
 - [Build escape by action](tickets/085-build-escape-by-action.md): a condition effect's `escape: {check, dc}` lets a creature spend its action on a check to end its own condition; live `escape` command and `bench escape`; the batch takes the escape only when condition factor x next-round plan x check chance x zone pass chance beats the best plan; zone pass chance is a 1.0 stub until Build zones (084) lands; no version bump, no regen.
 - [Build zones](tickets/084-build-zones.md): `zone` effect variant built (aura and placed zone, five moments, once-per-turn record, live `bench zone enter|leave`); concentration zones always end with concentration; ADR 0025; engine stays 0.1.78; no schema or baseline moved.
+- [Build caster-turn zone moments](tickets/100-build-caster-turn-zone-moments.md): zones gain `source_start_turn` and `source_end_turn` moments, `turns`, `pick` (taken once per pass), a shared `cast` roster, and `break_concentration` (allowed in `on_failure` and as a zone effect); the planner reads none of it yet; no regen; ADR 0025 section.
 
 ## Not yet specified
 
@@ -140,7 +141,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
 - [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md)
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
-- [Build caster-turn zone moments](tickets/100-build-caster-turn-zone-moments.md)
 - [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md)
 - [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md)
 - [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
@@ -219,7 +219,7 @@ Blocking in brackets.
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
 - [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md) (blocked by 084, 091)
 - [Build seal planning and the enclosure entries](tickets/099-build-seal-planning-and-the-enclosure-entries.md) (blocked by 098)
-- [Build caster-turn zone moments](tickets/100-build-caster-turn-zone-moments.md) (blocked by 084)
+- [Build caster-turn zone moments](tickets/100-build-caster-turn-zone-moments.md) (closed)
 - [Build Earthquake and Storm of Vengeance](tickets/101-build-earthquake-and-storm-of-vengeance.md) (blocked by 100, 086)
 - [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md) (blocked by 086)
 - [Skill: barrier and terrain spells at intake](tickets/103-skill-barrier-and-terrain-spells-at-intake.md) (blocked by 098, 100, 102)
