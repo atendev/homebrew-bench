@@ -1302,6 +1302,40 @@ mod tests {
     }
 
     #[test]
+    fn shield_of_faith_blur_and_holy_aura_are_modeled_as_concentration_modifiers() {
+        use crate::effect::Duration;
+        let book = catalog().unwrap();
+        let modifiers = |id: &str| -> Vec<String> {
+            book[id].effects.iter().map(|e| match e {
+                Effect::TimedModifier(m) => {
+                    assert!(matches!(m.duration, Duration::Concentration), "{id}");
+                    assert_eq!(m.source_ability.as_deref(), Some(id), "{id}");
+                    format!("{:?} {:?} {:?}", m.target, m.change, m.bearer)
+                }
+                other => panic!("{id}: {other:?}"),
+            }).collect()
+        };
+        assert_eq!(modifiers("shield-of-faith"), ["ArmorClass Add(2) Target"]);
+        assert_eq!(book["shield-of-faith"].target_count, Some(1));
+        assert_eq!((book["shield-of-faith"].level, book["shield-of-faith"].casting_time), (1, CastingTime::BonusAction));
+        assert_eq!(modifiers("blur"), ["AttacksAgainst Disadvantage Actor"]);
+        assert_eq!(book["blur"].level, 2);
+        assert_eq!(modifiers("holy-aura"), ["SavingThrows { ability: None } Advantage Target", "AttacksAgainst Disadvantage Target"]);
+        assert_eq!((book["holy-aura"].level, book["holy-aura"].target_count), (8, None));
+        for id in ["shield-of-faith", "blur", "holy-aura"] {
+            assert!(book[id].concentration, "{id}");
+        }
+    }
+
+    #[test]
+    fn spells_that_need_an_on_hit_rider_a_resistance_or_lifesteal_have_no_entry_yet() {
+        let book = catalog().unwrap();
+        for id in ["hex", "hunters-mark", "divine-smite", "stoneskin", "enlarge-reduce", "vampiric-touch"] {
+            assert!(!book.contains_key(id), "{id} has an entry; drop it from this list when its vocabulary lands");
+        }
+    }
+
+    #[test]
     fn agent_clauses_survive_a_round_trip() {
         let mut entry = homebrew_entry();
         entry["agent_clauses"] = serde_json::json!(["The target glows for a minute."]);
