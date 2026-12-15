@@ -143,7 +143,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
 - [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md)
-- [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md)
 - [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md)
 - [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md)
 - [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
