@@ -120,6 +120,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md): Conjure Animals and Celestial are placed zones the caster moves with a new `move: with_caster` key (re-picked at the caster's turn start); Conjure Elemental is a placed zone with a new `hold: 1` key and its 4d8 repeat damage waits on 106; Celestial runs two zones on one roster using a new `spares: opponents` for the healing light; Minor Elementals is a 079 damage rider with a `within` aura gate and fixed Acid; Woodland Beings stays in 088 as 080 placed it; 090 should reuse `move` for Moonbeam. Builds: 110 to 114.
 - [Build summoned combatants](tickets/091-build-summoned-combatants.md): summons are combatants built from an inline stat block template, capped at 10 at load, slotted right after the summoner in initiative, vanishing instead of dying and never counted as casualties (ADR 0026); engine stays 0.1.78; batch never plays `command` (owned by 092)
 - [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md): six spells modelled with the existing vocabulary (banishment, hideous-laughter, irresistible-dance, blindness-deafness, color-spray, sunbeam); six left out (phantasmal-killer, flesh-to-stone, eyebite, divine-word, maze, bestow-curse), each pinned by a test and surfaced as 115 to 120; Irresistible Dance's action-costing save and Hideous Laughter's damage-triggered save surfaced as 121 and 122, Sunbeam's later Lines as 123. Engine 0.1.79. One baseline regeneration: curve moved only in `engine_version`, panel in `engine_version` and its effects fingerprint, spell lift now 108 spells with no old row changed. Audit was a two-seat council (Claude 8, Gemini 8).
+- [Build movable zones](tickets/110-build-movable-zones.md): `move: with_caster` on placed zones only; from the caster's second turn `tactics::zone_repick` re-runs the area pick at turn start and ties keep current members; each movable zone of one cast is picked on its own; a roster change logs `zone_move`; no live command; no regen; no batch test until 086.
 
 ## Not yet specified
 
@@ -146,10 +147,9 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md)
 - [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md)
 - [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
-- [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md), [Phantasmal Killer repeating damage](tickets/115-phantasmal-killer-repeating-damage.md) (blocked by 106), [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md), [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md), [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md), [Maze Study-action Intelligence escape](tickets/119-maze-study-action-intelligence-escape.md), [Bestow Curse choice among four curses](tickets/120-bestow-curse-choice-of-curses.md), [Irresistible Dance repeat save costs an action](tickets/121-irresistible-dance-repeat-save-costs-an-action.md), [Hideous Laughter damage-triggered repeat save](tickets/122-hideous-laughter-damage-triggered-repeat-save.md), [Sunbeam later Lines each turn](tickets/123-sunbeam-later-lines-each-turn.md)
+- [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md)
 - [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md)
 - [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md)
-- [Build movable zones](tickets/110-build-movable-zones.md)
 - [Build held and ally-only zones](tickets/111-build-held-and-ally-only-zones.md)
 - [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md)
 - [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md)
@@ -237,7 +237,7 @@ Blocking in brackets.
 - [Skill: barrier and terrain spells at intake](tickets/103-skill-barrier-and-terrain-spells-at-intake.md) (blocked by 098, 100, 102)
 - [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md) (blocked by 084)
 - [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md)
-- [Build movable zones](tickets/110-build-movable-zones.md)
+- [Build movable zones](tickets/110-build-movable-zones.md) (closed)
 - [Build held and ally-only zones](tickets/111-build-held-and-ally-only-zones.md)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md) (blocked by 110, 111, 086)
 - [Build Conjure Elemental](tickets/113-build-conjure-elemental.md) (blocked by 111, 086, 106)
@@ -251,6 +251,7 @@ Blocking in brackets.
 - [Irresistible Dance repeat save costs an action](tickets/121-irresistible-dance-repeat-save-costs-an-action.md)
 - [Hideous Laughter damage-triggered repeat save](tickets/122-hideous-laughter-damage-triggered-repeat-save.md)
 - [Sunbeam later Lines each turn](tickets/123-sunbeam-later-lines-each-turn.md)
+- [Add an end-to-end batch test of the movable-zone re-pick](tickets/124-add-an-end-to-end-batch-test-of-the-movable-zone-re-pick.md) (blocked by 086)
 
 ### Grilling tickets
 

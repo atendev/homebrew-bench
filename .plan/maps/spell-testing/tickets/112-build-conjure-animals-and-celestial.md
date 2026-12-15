@@ -17,6 +17,7 @@ Build the planner values and both entries from 096. Planner: movable zones are v
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
 - Source: [096 Conjure spells as zones](096-conjure-spells-as-zones.md) (decision and build list in its Resolution) (report: ../assets/096-conjure-spells-as-zones-report.md, Surfaced).
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
+- 110 left one known limit: with `move` and `pick` together a newcomer can let another opponent in mid-pass (`zone::repick` takes `pick` per entering creature). Fold the once-per-pass fix into this build if Celestial combines them.
 
 ## Resolution
 
