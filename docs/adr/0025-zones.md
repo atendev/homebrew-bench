@@ -14,6 +14,17 @@ An Area resolves once, at cast. A spell such as Spirit Guardians or Black Tentac
 - **Live and batch.** Moments fire by themselves at turn start and end. `bench zone enter|leave <zone> <creature>` adds or removes one creature on either kind, and `enter` fires the trigger. On an aura, a creature added or removed by hand reverts to the engagement reading when it or the bearer next changes band or engagement. `bench add --engaged-with` fires an aura's `enter`. Batch reads only the engagement, as Area does under ADR 0003. Log lines: `zone` (begins), `zone_enter`, `zone_leave`, `zone_skip`, `zone_end`.
 - **Schema.** The JSON schemas are derived from the types, so `bench schema spell` and `bench schema monster` show `zone` with no committed file to regenerate.
 
+## Caster-turn moments
+
+Built from ticket 082 (Barrier, cage and terrain spells), so Earthquake and Storm of Vengeance fit the zone design.
+
+- **Moments.** `source_start_turn` and `source_end_turn` fire on the zone caster's own turn and act on the zone's whole roster, in initiative order. A downed or dead caster has no turn. The once-per-turn record still holds, so Earthquake's cast-turn save and its end-of-cast-turn save never both land; the second logs `zone_skip`.
+- **`turns: [N...]`.** Limits the caster-turn moments to the caster's Nth turn of the spell. The cast turn is 1, and the counter rises at each caster turn start (a cast made off the caster's turn counts as 1 too, so the next caster turn is 2). Absent, a caster-turn moment fires every caster turn. The loader refuses `turns` with no caster-turn moment in `on`, and a 0.
+- **`pick: N`.** At most N members are affected, opponents of the caster only, the first N in initiative order. Fewer opponents, fewer land; allies on the roster are never taken. The loader refuses 0. It applies at every moment.
+- **One roster per cast.** Every zone one cast puts up carries the same `cast` id. A `zone enter` or `zone leave` command names the cast and acts on all its zones, and a spell id that names zones of two casts is still refused. A move, forced move, teleport or death takes the creature out of all of them.
+- **`break_concentration`.** A new effect that ends the target's concentration through the existing concentration-end path, so the target's concentration zones and held conditions end too. The loader allows it in a saving throw's `on_failure` and as a zone's effect, and refuses it elsewhere: at the top level or in an `on_hit`, `on_end` or Area of a spell or a stat block.
+- **Known limits.** The planner reads none of this yet (`break_concentration` is worth zero to it); ticket 082's later build tickets add that. `pick` takes the first opponents in initiative order, not the best ones.
+
 ## Known limits
 
 - In batch no foe walks into a placed zone and a member never leaves on its own, so repeat damage reads low and high at once. No net is claimed.

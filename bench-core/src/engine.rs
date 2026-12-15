@@ -884,6 +884,11 @@ fn resolve_effect(
             cast_spell(state, stream, actor_id, &cast, target_ids, events)?;
         }
         Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible => {}
+        Effect::BreakConcentration => {
+            for id in target_ids {
+                break_concentration(state, stream, id, events)?;
+            }
+        }
         Effect::CounterSpell(counter) => {
             for target_id in target_ids {
                 if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, events)? {
@@ -1195,10 +1200,11 @@ fn commit_cast(
     };
     let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
     let mut rolled = Vec::new();
+    let cast = zone::next_cast(state);
     for effect in effects {
         let mark = state.rolled.len();
         if let Effect::Zone(zone) = effect {
-            zone::register(state, stream, actor_id, spell, level, zone, target_ids, events)?;
+            zone::register(state, stream, actor_id, spell, level, cast, zone, target_ids, events)?;
             rolled.push(state.rolled.split_off(mark));
             continue;
         }
@@ -2296,6 +2302,7 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
         state.combatants[i].action_economy.disengaged = false;
     }
     zone::fire_turn(state, &current, crate::effect::ZoneMoment::EndTurn, &mut events)?;
+    zone::fire_source_turn(state, &current, crate::effect::ZoneMoment::SourceEndTurn, &mut events)?;
     let mut ended = end_of_turn(state, &current, &mut events);
     ended.extend(decrement_durations(state, &mut events));
     let active = index_of(state, &current).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
@@ -2490,6 +2497,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
                 fire_ended(state, ended, &mut events)?;
             }
             zone::fire_turn(state, &next, crate::effect::ZoneMoment::StartTurn, &mut events)?;
+            zone::fire_source_turn(state, &next, crate::effect::ZoneMoment::SourceStartTurn, &mut events)?;
         }
         events.push(event("start_turn", format!("{next} starts its turn"), &next, &next));
     }
