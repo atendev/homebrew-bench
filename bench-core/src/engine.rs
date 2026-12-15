@@ -5,6 +5,7 @@
 
 mod delayed;
 mod zone;
+pub(crate) use zone::aura_reading;
 
 use crate::encounter::Rolled;
 use crate::spell::DelayTrigger;
