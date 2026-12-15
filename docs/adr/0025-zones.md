@@ -35,6 +35,16 @@ Built from ticket 096 (Conjure spells as zones) as ticket 110.
 - **Live mode.** No command. The DM moves the zone with `zone enter|leave`.
 - **Known limits.** The text moves the zone mid-turn with the caster's movement; start of turn is the batch simplification. Each movable zone of one cast is picked on its own. Ticket 090 reuses `move` for Moonbeam's action-gated move.
 
+## Held zones and ally-only zones
+
+Built from ticket 096 (Conjure spells as zones) as ticket 111.
+
+- **`hold: N`.** An optional key on a zone, N at least 1. While at least N living creatures carry a condition this zone applied, wherever they are (a creature force-moved off the roster still counts), the zone's moments do nothing and log one `zone_hold` line. A condition a held zone applies is tagged with the zone's id (`ConditionInstance.zone`); a creature stops counting when that condition ends, when it dies or vanishes, or when the zone ends (which clears the tags; the condition itself stays if it outlives the zone).
+- **Loader checks.** The loader refuses `hold` below 1, `hold` on an aura, and `hold` on a zone whose effect cannot apply a condition.
+- **Same-turn order.** A repeat save that rolls for a condition a held zone applied writes the once-per-turn record for that creature and spell, pass or fail, so a creature that breaks free is not saved again by the zone's `start_turn` that turn. The hold reopens for the other members once the condition ends. Only a held zone writes this record; a zone without `hold` leaves repeat saves out of it.
+- **`spares: opponents`.** The zone affects only the caster's side, the mirror of `spares: chosen`. A zone has at most one `spares` value. The loader refuses it on a zone whose effect holds nothing for an ally (a heal, temporary HP or a beneficial modifier is what it accepts). A placed zone takes only the caster's side at cast, repick and the `zone` command. An ally-only aura reads the bearer's engaged allies (never the bearer, never an opponent), capped by the area's size-class count, with no fill.
+- **Known limits.** The planner for ally zones is a later ticket: `zone_repick` for an ally-only zone keeps the current roster. A held creature that fails its repeat save logs `zone_hold`, not `zone_skip`.
+
 ## Known limits
 
 - In batch no foe walks into a placed zone and a member never leaves on its own, so repeat damage reads low and high at once. No net is claimed.

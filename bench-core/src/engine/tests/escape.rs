@@ -15,7 +15,7 @@ fn tentacled(check: EscapeCheck, dc: EscapeDc, setup: impl FnOnce(&mut StatBlock
         ends_on_damage: false,
         started_round: 0,
         source_ability: None,
-        escape: Some(Escape { check, dc }),
+        zone: None, escape: Some(Escape { check, dc }),
     });
     state
 }
@@ -60,7 +60,7 @@ fn an_escape_ends_only_its_own_condition() {
         ends_on_damage: false,
         started_round: 0,
         source_ability: None,
-        escape: None,
+        zone: None, escape: None,
     });
     step_events(&mut state, escape_request(None)).unwrap();
     let left: Vec<_> = state.combatants[0].conditions.iter().map(|c| c.condition).collect();

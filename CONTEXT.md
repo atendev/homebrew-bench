@@ -282,6 +282,12 @@ A zone with origin `target_point`. It keeps the roster the cast picked and drops
 **Movable zone**:
 A placed zone with `move: with_caster`, which the caster drags along. In batch the cast's area pick runs again at the start of each of the caster's turns after the cast turn, while the caster can move (walk speed above 0 and able to act). A creature the new pick drops leaves the roster and keeps any condition that lasts until the spell ends. A creature it adds joins and fires `enter`, once per turn per spell. A kept member fires nothing. Live mode has no command for it: the DM uses `zone enter|leave`. Ties keep current members.
 
+**Held zone**:
+A zone with `hold: N`. While at least N living creatures carry a condition the zone applied, wherever they are, its moments do nothing and log `zone_hold`. A creature stops counting when that condition ends, when it dies, or when the zone ends. A repeat save against the zone's condition counts as the spell affecting the creature that turn, so the zone does not save it again. Never on an aura.
+
+**Ally-only zone**:
+A zone with `spares: opponents`, which affects only the caster's side. A placed zone's roster drops opponents. An ally-only aura reads the bearer's engaged allies and never the bearer.
+
 **Zone member**:
 A creature a zone acts on. An aura member is either engaged with the bearer or a fill member, and a fill member fires only `start_turn` and `end_turn`, never `enter`. A live `bench zone` command adds or removes one by hand.
 

@@ -828,6 +828,7 @@ fn resolve_effect(
                         ends_on_damage: condition.ends_on_damage,
                         started_round: state.round,
                         source_ability: condition.source_ability.clone().filter(|_| state.settings.repeat_saves),
+                        zone: None,
                         escape: condition.escape,
                     });
                     events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
@@ -3002,7 +3003,11 @@ fn process_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
     let mut stream = Stream::from_state(state.rng.clone());
     for idx in conditions_to_check.into_iter().rev() {
         if let Duration::UntilSave { ability, .. } = state.combatants[i].conditions[idx].duration {
-            if roll_repeat_save(state, &mut stream, combatant_id, ability, Some(10), events)? {
+            let saved = roll_repeat_save(state, &mut stream, combatant_id, ability, Some(10), events)?;
+            if let Some(zone_id) = state.combatants[i].conditions[idx].zone.clone() {
+                zone::note_repeat_save(state, combatant_id, &[zone_id]);
+            }
+            if saved {
                 state.combatants[i].conditions.remove(idx);
             }
         }
@@ -3046,7 +3051,10 @@ fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
     let mut stream = Stream::from_state(state.rng.clone());
     let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
     for group in groups {
-        if roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)? {
+        let saved = roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)?;
+        let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
+        zone::note_repeat_save(state, combatant_id, &zone_ids);
+        if saved {
             conditions_over.extend(group.conditions);
             modifiers_over.extend(group.modifiers);
         }
@@ -4383,7 +4391,7 @@ mod tests {
             duration: Duration::Rounds(1),
             source: None,
             ends_on_damage: false,
-            started_round: 0, escape: None,
+            started_round: 0, zone: None, escape: None,
         });
         let state = test_encounter(
             vec![test_stat_block("fighter", "Fighter", 20, 16), test_stat_block("goblin", "Goblin", 7, 15)],
@@ -4441,7 +4449,7 @@ mod tests {
     }
 
     fn with_condition(mut combatant: Combatant, condition: Condition) -> Combatant {
-        combatant.conditions.push(ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        combatant.conditions.push(ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         combatant
     }
 
@@ -4839,7 +4847,7 @@ mod tests {
     }
 
     fn condition_from(condition: Condition, source: &str) -> ConditionInstance {
-        ConditionInstance { condition, duration: Duration::Permanent, source: Some(source.into()), ends_on_damage: false, started_round: 0, source_ability: None, escape: None }
+        ConditionInstance { condition, duration: Duration::Permanent, source: Some(source.into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }
     }
 
     #[test]
@@ -5656,8 +5664,8 @@ mod tests {
     fn damage_ends_conditions_marked_ends_on_damage() {
         let blocks = vec![test_stat_block("a", "A", 20, 10), test_stat_block("b", "B", 20, 10)];
         let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Unconscious, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: true, started_round: 0, source_ability: None, escape: None });
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Unconscious, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: true, started_round: 0, source_ability: None, zone: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         let mut stream = Stream::from_seed(1);
         let mut events = Vec::new();
         apply_damage(&mut state, &mut stream, "b", 3, Some("a"), false, false, &mut events).unwrap();
@@ -5671,8 +5679,8 @@ mod tests {
         let blocks = vec![test_stat_block("a", "A", 20, 10), test_stat_block("b", "B", 20, 10)];
         let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
         state.combatants[0].concentration = Some("hold-person".into());
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(2), remaining: Duration::Concentration, source: Some("a".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0 });
         let mut events = Vec::new();
         break_concentration(&mut state, &mut Stream::from_state(RngState::new(1)), "a", &mut events).unwrap();
@@ -5970,13 +5978,13 @@ mod tests {
         ally.combatants[1].side_id = "ally".into();
         refused(&mut ally, None, RangeBand::Far, &[oa("b", None)], "on a's side");
         let mut stunned = base.clone();
-        stunned.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        stunned.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         refused(&mut stunned, None, RangeBand::Far, &[oa("b", None)], "cannot act");
         let mut slowed = base.clone();
         slowed.active_modifiers.push(ActiveModifier { target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some("b".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0 });
         refused(&mut slowed, None, RangeBand::Far, &[oa("b", None)], "cannot take reactions");
         let mut unseen = base.clone();
-        unseen.combatants[0].conditions.push(ConditionInstance { condition: Condition::Invisible, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        unseen.combatants[0].conditions.push(ConditionInstance { condition: Condition::Invisible, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         refused(&mut unseen, None, RangeBand::Far, &[oa("b", None)], "who is invisible (assumption)");
         refused(&mut base.clone(), None, RangeBand::Far, &[oa("b", Some("bite"))], "action bite not found");
     }
@@ -5985,7 +5993,7 @@ mod tests {
     fn notices_name_only_eligible_reactors() {
         let mut state = provoking_encounter(0);
         state.combatants[1].action_economy.reaction_used = true;
-        state.combatants[2].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        state.combatants[2].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
         assert!(events.iter().all(|e| e.kind != "opportunity_attack"), "{events:?}");
         let assumption = events.iter().find(|e| e.kind == "assumption").expect("sight assumption");
@@ -6123,7 +6131,7 @@ mod tests {
         assert!(err.contains("turn is ending"), "{err}");
 
         state.active_turn = Some("pc".into());
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, source: None, duration: Duration::Permanent, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, source: None, duration: Duration::Permanent, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         let err = refused(&mut state, vec![lu("dragon", "tail", &["pc"])]);
         assert!(err.contains("dragon cannot act"), "{err}");
     }
@@ -6271,7 +6279,7 @@ mod tests {
     #[test]
     fn darkness_names_one_reason_after_invisible_and_blinded() {
         let mut state = dark(false);
-        let cond = |condition| ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None };
+        let cond = |condition| ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None };
         state.combatants[0].conditions.push(cond(Condition::Invisible));
         assert!(unseen_reason(&state, &state.combatants[1], &state.combatants[0]).unwrap().ends_with("who is invisible"));
         state.combatants[1].conditions.push(cond(Condition::Blinded));
@@ -6511,7 +6519,7 @@ mod tests {
             |s| {
                 s.combatants[1].resources.insert(format!("{CASTER}:slot:1"), 4);
             },
-            |s| s.combatants[1].conditions.push(ConditionInstance { condition: Condition::Incapacitated, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None }),
+            |s| s.combatants[1].conditions.push(ConditionInstance { condition: Condition::Incapacitated, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }),
             |s| s.active_modifiers.push(ActiveModifier { target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some(CASTER.into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0 }),
         ];
         for setup in setups {
@@ -7054,7 +7062,7 @@ mod tests {
             assert_eq!(speed_of(&state, "other"), feet, "{:?}", state.active_modifiers);
         }
         state.active_modifiers = vec![speed("a", ModifierChange::Double)];
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         assert_eq!(speed_of(&state, "other"), 0);
     }
 
@@ -7283,7 +7291,7 @@ mod tests {
     }
 
     fn sourced(condition: Condition, source: Option<&str>) -> ConditionInstance {
-        ConditionInstance { condition, duration: Duration::Permanent, source: source.map(Into::into), ends_on_damage: false, started_round: 0, source_ability: None, escape: None }
+        ConditionInstance { condition, duration: Duration::Permanent, source: source.map(Into::into), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }
     }
 
     #[test]
@@ -7925,7 +7933,7 @@ mod tests {
             source: None,
             ends_on_damage: false,
             started_round: 0,
-            source_ability: None, escape: None,
+            source_ability: None, zone: None, escape: None,
         });
         let before = state.rng.clone();
         let mut events = vec![];
@@ -8728,7 +8736,7 @@ mod tests {
         };
         let repeat = {
             let mut state = fresh();
-            state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 1, source_ability: None, escape: None });
+            state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None });
             let mut events = vec![];
             process_repeat_saves(&mut state, "saver", &mut events).unwrap();
             (total(&events, "repeat_save"), state.rng)
@@ -8853,7 +8861,7 @@ mod tests {
 
         let mut state = saver_with(&[]);
         state.active_modifiers.push(bless_on("saver", all_saves()));
-        state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         let mut events = vec![];
         process_repeat_saves(&mut state, "saver", &mut events).unwrap();
         let save = &events[0];
@@ -8867,7 +8875,7 @@ mod tests {
     }
 
     fn held(condition: Condition, ability: Ability, dc: Option<i32>, source_ability: Option<&str>) -> ConditionInstance {
-        ConditionInstance { condition, duration: Duration::UntilSave { ability, dc, concentration: false }, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into), escape: None }
+        ConditionInstance { condition, duration: Duration::UntilSave { ability, dc, concentration: false }, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into), zone: None, escape: None }
     }
 
     fn dragging(ability: Ability, dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effect>) -> ActiveModifier {
@@ -9421,7 +9429,7 @@ mod tests {
     }
 
     fn long_condition(state: &mut EncounterState, duration: Duration) {
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None });
     }
 
     fn long_modifier(state: &mut EncounterState, duration: Duration) {
@@ -9489,7 +9497,7 @@ mod tests {
     }
 
     fn rounds_condition(state: &mut EncounterState, rounds: u32, source: Option<&str>) {
-        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(rounds), source: source.map(Into::into), ends_on_damage: false, started_round: state.round, source_ability: None, escape: None });
+        state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(rounds), source: source.map(Into::into), ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None });
     }
 
     #[test]
@@ -9612,7 +9620,7 @@ mod tests {
         act(&mut state, "fighter", "ward", &[]).unwrap();
         assert_eq!(state.combatants[1].conditions[0].started_round, 3);
         assert_eq!(state.active_modifiers[0].started_round, 3);
-        let zero = ConditionInstance { condition: Condition::Blinded, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None };
+        let zero = ConditionInstance { condition: Condition::Blinded, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None };
         assert!(!serde_json::to_string(&zero).unwrap().contains("started_round"));
         let old: ConditionInstance = serde_json::from_str(r#"{"condition":"blinded","duration":{"minutes":1}}"#).unwrap();
         assert_eq!(old.started_round, 0);

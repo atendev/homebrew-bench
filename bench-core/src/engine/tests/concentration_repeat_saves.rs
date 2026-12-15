@@ -4,7 +4,7 @@ use crate::stat_block::Ability;
 const TIED: fn(Option<i32>) -> Duration = |dc| Duration::UntilSave { ability: Ability::Wis, dc, concentration: true };
 
 fn tied_condition(condition: Condition, dc: Option<i32>, source_ability: Option<&str>) -> ConditionInstance {
-    ConditionInstance { condition, duration: TIED(dc), source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into), escape: None }
+    ConditionInstance { condition, duration: TIED(dc), source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into), zone: None, escape: None }
 }
 
 fn tied_modifier(dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effect>) -> ActiveModifier {

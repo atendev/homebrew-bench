@@ -2527,7 +2527,7 @@ mod tests {
             ends_on_damage: false,
             started_round: 0,
             source_ability: None,
-            escape: Some(crate::effect::Escape { check: crate::effect::EscapeCheck::Best, dc: crate::effect::EscapeDc::Fixed(1) }),
+            zone: None, escape: Some(crate::effect::Escape { check: crate::effect::EscapeCheck::Best, dc: crate::effect::EscapeDc::Fixed(1) }),
         });
         let mut log = Log::new(true);
         let mut damage = 0;
