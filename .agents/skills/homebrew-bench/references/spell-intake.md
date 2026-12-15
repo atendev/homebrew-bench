@@ -21,8 +21,7 @@ Write the file to `./.bench/spells/<id>.json` unless the user names another path
 
 - Read the schema with `bench schema spell`. To copy the shape of an attack, save, area or scaling rule, print a similar SRD spell's cast card: `bench spell <srd-id>` shows its effects.
 - A spell whose text puts each creature in a shaped area, such as "each creature in a 20-foot-radius Sphere", gets an `area` effect with that shape and origin. Copy the shape of `fireball` or `cone-of-cold` from its cast card, never a plain save.
-- A spell whose area stays and acts again each turn is a `zone` (ADR 0025). Add `"move": "with_caster"` to a placed zone (`origin: "target_point"`) whose text lets the caster move the area along with it, such as a conjured pack that moves "up to 30 feet" with the caster. The loader refuses `move` on an aura (`origin: "self_"`), which already moves with its bearer. Batch re-picks the roster at the start of each of the caster's turns after the cast turn, while the caster can move: a creature the new pick drops leaves but keeps any condition that lasts until the spell ends, and a new creature fires `enter`. It does not move the zone mid-turn. In live mode the DM moves the zone with `bench zone enter|leave`, so write no command for it.
-- Add `"hold": N` to a zone whose text says it does nothing while N creatures are held by it, such as a grasping pack that holds one creature at a time: the zone's moments do nothing while at least N creatures carry a condition it applied, and a repeat save against that condition counts as the spell's once-per-turn effect. The loader refuses `hold` below 1, on an aura, or on a zone whose effect applies no condition. Add `"spares": "opponents"` to a zone that helps only the caster's side, such as a healing field; the loader refuses it on an effect that holds nothing for an ally. A zone has one `spares` value. Batch plans no ally-only zone yet: the roster stays as the cast picked it.
+- A spell whose area stays and acts again at later moments, or an aura that follows its caster, is a `zone` (ADR 0025). Read [spell-zones.md](spell-zones.md) in full before you write it: it covers moments, `spares`, `escape`, movable and held zones, and the zone intake flags.
 - Fill every field from the text: `id`, `name`, `level` (0 for a cantrip), `casting_time`, `concentration`, `effects`, and `scaling`, `delayed`, `agent_clauses` and `upcast_clause` when the spell has them. Set `source` to `homebrew` and put the user's text verbatim in `pasted_source`.
 - `casting_time` is `action`, `bonus_action`, `reaction`, or `long` for 1 minute or more.
 - Leave the caster's numbers to the engine: set every saving throw's `dc` and every attack's `modifier` to 0, and the engine adds the caster's save DC and attack bonus from its stat block's `spellcasting` block. A fixed number in the text, such as "DC 15" or "+7 to hit", stays out of the entry. Flag it. If the user keeps it at review, add it as an agent clause, never as an engine value.
@@ -65,6 +64,7 @@ Write an intake flag, a `path` into the entry and a `note`, for each of these. N
 - An upcast with no clear per-level amount.
 - A `bonus_action` or `reaction` cast time, since the batch tactics policy may not cast the spell as written.
 - A fixed DC or attack bonus left out of the entry.
+- Zone text the engine cannot run or reads differently: see the flag table in [spell-zones.md](spell-zones.md).
 
 Write the flags into the entry's `intake_flags`, a list with one object per flag. Leave flags out of `notes`.
 

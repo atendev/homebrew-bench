@@ -19,7 +19,7 @@ description: Test D&D 5e homebrew monsters and spells with the `bench` combat en
 3. **Pick the mode** and read its reference in full before you start it.
    - A stat block to test, compare against CR, or tune: [references/batch-mode.md](references/batch-mode.md).
    - A fight to run turn by turn with the user's party: [references/live-mode.md](references/live-mode.md).
-   - A pasted homebrew spell, to test or compare against SRD spells of its level: [references/spell-intake.md](references/spell-intake.md) to write its spell entry, then [references/spell-batch.md](references/spell-batch.md) to run and report it.
+   - A pasted homebrew spell, to test or compare against SRD spells of its level: [references/spell-intake.md](references/spell-intake.md) to write its spell entry (plus [references/spell-zones.md](references/spell-zones.md) when the spell leaves a zone or an aura), then [references/spell-batch.md](references/spell-batch.md) to run and report it.
    - A homebrew spell a live fight casts: [references/spell-intake.md](references/spell-intake.md), then live mode.
 
 ## Reading responses
