@@ -16,7 +16,7 @@ Evidence the main thread read:
 1. **Worth adding?**
    - Options: (a) both; (b) chosen type only; (c) neither; (d) approximate the spell with a fixed type and plain 1d8.
    - Choice: (a).
-   - Reason: four more SRD spells use a chosen type, and the pick matters against Resistance. An exploding d8 averages 5.14, not 4.5, a 12% understatement. The cost is two additive fields.
+   - Reason: four more SRD spells use a chosen type, and the pick matters against Resistance. An exploding d8 averages 5.14, not 4.5, a 12% understatement. The cost is one new optional field (`explode`) and a backward-compatible widening of `type`.
    - Maker: main-thread recommendation, accepted by the grilling subagent.
 2. **Chosen type shape.**
    - Options: (a) `type` takes one type or `{"choose": [...]}`, resolved at bind; (b) a spell-level `damage_choice` plus a marker; (c) a parallel `type_choices` field.
@@ -32,14 +32,14 @@ Evidence the main thread read:
    - Maker: recommendation accepted.
 5. **Exploding semantics.**
    - Options: chaining or no chaining; a per-roll cap or a per-cast cap shared across targets.
-   - Choice: explosions chain. The cap covers every die of the entry in one roll, critical dice included, and explosion dice are not doubled. A cap of 0 or less means no explosions. The reroll is always taken. Each explosion is one per-die draw, and with `pc_dice = ask` it prompts "explosion k of c". The cap is per damage roll, and the divergence on multi-target spells is disclosed. An area spell with exploding dice comes back to design review.
+   - Choice: explosions chain. The cap covers every die of the entry in one roll, critical dice included, and explosion dice are not doubled. A cap of 0 or less means no explosions. The reroll is always taken. The SRD makes it optional, but an extra die only ever adds damage at no cost, so taking it is the dominant choice. ADR 0005 and the cast card disclose the simplification. This was added in council round 1 after the claude seat flagged it. Each explosion is one per-die draw, and with `pc_dice = ask` it prompts "explosion k of c". The cap is per damage roll, and the divergence on multi-target spells is disclosed. An area spell with exploding dice comes back to design review.
    - Maker: recommendation accepted. The subagent added the design-review rule (round 2).
 6. **Expected value for the policy.**
    - Options: the exact closed form; ignoring explosions.
    - Choice: the exact form (s+1)/2 · (n + Σ_{j=1..c} P(Bin(n+j−1, 1/s) ≥ j)), with a brute-force cross-check test.
    - Maker: recommendation accepted. The subagent added the cross-check.
 7. **Determinism.**
-   - Choice: no extra draw is made without `explode` or a maximum roll. A seeded Fire Bolt log stays byte-identical, and a cap-0 Sorcerous Burst draws what a plain 1d8 draws. The monster baseline is not regenerated.
+   - Choice: no extra draw is made without `explode` or a maximum roll. A seeded Fire Bolt log stays byte-identical, and a cap-0 Sorcerous Burst draws what a plain 1d8 draws. The monster baseline is not regenerated. `exploded` is serialized only on entries that have `explode`, so other logs do not change (council round 1, gemini seat).
    - Maker: recommendation accepted, plus the cap-0 test from the subagent.
 8. **Bind order.**
    - Choice: type, then upgrade and `extra_dice`, then the cap. A level-5 test pins it.
@@ -48,7 +48,7 @@ Evidence the main thread read:
    - Choice: refuse `explode` on dice with fewer than 2 sides.
    - Maker: recommendation accepted. The subagent's flat-dice refusal was declined: `dice` is always `NdM`, so a flat value cannot occur.
 10. **Release and docs.**
-    - Choice: additive fields, so schema_version stays 1 and the engine gets a minor bump. Bullets go in ADR 0005, 0012 and 0022, and the terms go in CONTEXT.md. No new ADR.
+    - Choice: an optional `explode` field and a `type` widening that keeps every existing entry parsing and serializing unchanged (council round 1, gemini seat), so schema_version stays 1 and the engine gets a minor bump. Bullets go in ADR 0005, 0012 and 0022, and the terms go in CONTEXT.md. No new ADR.
     - Maker: recommendation accepted.
 11. **Build split.**
     - Options: one build ticket; vocabulary and spell as separate tickets.
