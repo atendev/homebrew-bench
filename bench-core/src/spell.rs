@@ -205,6 +205,11 @@ impl SpellEffect {
             effect.check_zones(true).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
             if let Effect::Zone(zone) = effect {
                 zones = true;
+                if let Some(d) = &zone.duration {
+                    if !matches!(d, Duration::Rounds(_) | Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_)) {
+                        return Err(format!("spell {} effects[{i}] is a zone with duration {d:?}; use rounds, minutes, hours or days", self.id));
+                    }
+                }
                 if zone.duration.is_none() && !self.concentration {
                     return Err(format!("spell {} effects[{i}] is a zone with no duration, so the spell needs concentration: true", self.id));
                 }
@@ -1335,5 +1340,15 @@ mod tests {
         let mut delayed = zone_entry(true, zone_body());
         delayed["delayed"] = serde_json::json!([{"effect_index": 0, "trigger": "always", "delay": "instant", "effect": delayed["effects"][0].clone()}]);
         assert!(parse_error(delayed).contains("only a top-level effect"));
+
+        let mut on_hit = zone_entry(true, zone_body());
+        let inner = on_hit["effects"][0].clone();
+        on_hit["effects"] = serde_json::json!([{"attack": {"modifier": 5, "target_count": 1, "damage": [], "on_hit": [inner]}}]);
+        let err = parse_error(on_hit);
+        assert!(err.contains("only a top-level effect"), "{err}");
+
+        let mut instant = zone_body();
+        instant["duration"] = "instant".into();
+        assert!(parse_error(zone_entry(true, instant)).contains("use rounds, minutes, hours or days"));
     }
 }

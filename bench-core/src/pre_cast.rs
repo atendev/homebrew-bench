@@ -115,7 +115,11 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
         }
     }
     let self_only = !resolved.effects.is_empty()
-        && resolved.effects.iter().all(|e| matches!(e, Effect::TimedModifier(m) if m.bearer == ModifierBearer::Actor));
+        && resolved.effects.iter().all(|e| match e {
+            Effect::TimedModifier(m) => m.bearer == ModifierBearer::Actor,
+            Effect::Zone(z) => z.origin == crate::effect::ZoneOrigin::Self_,
+            _ => false,
+        });
     let targets = if self_only {
         if !targets.is_empty() {
             return Err(refuse("it affects only its caster, so name no target".into()));

@@ -926,6 +926,8 @@ impl Effect {
             }
             Effect::Area(a) => a.effect.check_zones(false),
             Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(|e| e.check_zones(false)),
+            Effect::Attack(a) => a.on_hit.iter().try_for_each(|e| e.check_zones(false)),
+            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(|e| e.check_zones(false)),
             _ => Ok(()),
         }
     }

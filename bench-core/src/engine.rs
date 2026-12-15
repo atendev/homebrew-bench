@@ -1131,6 +1131,7 @@ pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEv
     let Some(first) = state.active_turn.clone() else { return Ok(events) };
     if state.settings.round_durations {
         let ended = tick_source_rounds(state, &first, &mut events);
+        zone::tick_source(state, &first, &mut events);
         if ended.iter().any(|m| !m.on_end.is_empty()) {
             let mut stream = Stream::from_state(state.rng.clone());
             fire_on_end(state, &mut stream, ended, &mut events)?;

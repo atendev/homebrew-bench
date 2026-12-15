@@ -49,7 +49,10 @@ fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<S
     let closing = opponents.iter().any(|o| band_to(bearer, o) != RangeBand::Far);
     if zone.zone.area.feet() >= 10 && closing {
         let in_melee = |o: &&&Combatant| {
-            !engaged.contains(&o.id) && o.engagement.iter().any(|id| side_of(state, id) == Some(bearer.side_id.as_str()))
+            !engaged.contains(&o.id)
+                && state.combatants.iter().any(|c| {
+                    c.side_id == bearer.side_id && c.end_state == EndState::Active && (o.engagement.contains(&c.id) || c.engagement.contains(&o.id))
+                })
         };
         for o in opponents.iter().filter(in_melee) {
             if engaged.len() + fill.len() >= cap {
@@ -124,7 +127,7 @@ pub(super) fn register(
         spell_id: spell.id.clone(),
         source: actor_id.to_string(),
         level,
-        concentration: spell.concentration && zone.duration.is_none(),
+        concentration: spell.concentration,
         members: vec![],
         fill: vec![],
         added: vec![],
@@ -224,7 +227,7 @@ pub(super) fn prune(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
     let mut n = 0;
     while n < state.zones.len() {
         let z = &state.zones[n];
-        let bearer_dead = z.zone.origin == ZoneOrigin::Self_ && index_of(state, &z.source).is_ok_and(|i| state.combatants[i].end_state == EndState::Dead);
+        let bearer_dead = z.zone.origin == ZoneOrigin::Self_ && index_of(state, &z.source).map_or(true, |i| state.combatants[i].end_state == EndState::Dead);
         if bearer_dead {
             end_zone(state, n, "its bearer died", events);
             continue;
@@ -235,9 +238,8 @@ pub(super) fn prune(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
     let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
     let keep = |id: &String| ids.iter().position(|x| x == id).is_some_and(|i| live[i]);
     for z in &mut state.zones {
-        if z.zone.origin == ZoneOrigin::TargetPoint {
-            z.members.retain(keep);
-        }
+        z.members.retain(keep);
+        z.fill.retain(keep);
     }
 }
 

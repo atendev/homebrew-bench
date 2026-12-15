@@ -1,6 +1,6 @@
 //! Zones: auras and placed zones (ADR 0025).
 use super::*;
-use crate::effect::ZoneOrigin;
+use crate::effect::{ZoneMoment, ZoneOrigin};
 
 const FAIL: i32 = 30;
 
@@ -376,4 +376,51 @@ fn a_dm_change_on_an_aura_holds_until_the_creature_or_bearer_next_changes() {
     assert!(state.zones[0].members.contains(&"ogre2".to_string()));
     zone::after_change_own(&mut state, &["mage"], &["mage"], &mut events).unwrap();
     assert!(!state.zones[0].members.contains(&"ogre2".to_string()), "a bearer change reverts the added creature");
+}
+
+#[test]
+fn a_start_turn_zone_fires_at_the_members_turn_start() {
+    let mut spell = guardians(15, true);
+    spell.effects.iter_mut().for_each(|e| {
+        if let crate::effect::Effect::Zone(z) = e {
+            z.on = vec![ZoneMoment::StartTurn];
+        }
+    });
+    let mut state = arena(spell);
+    engage(&mut state, "ogre1", "mage");
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    assert_eq!(hp(&state, "ogre1"), 500);
+    let events = end_turn(&mut state);
+    assert_eq!(state.active_turn.as_deref(), Some("ogre1"));
+    assert!(events.iter().any(|e| e.kind == "zone" && e.message.contains("start_turn for ogre1")), "{events:?}");
+    assert!(hp(&state, "ogre1") < 500);
+}
+
+#[test]
+fn a_timed_concentration_zone_still_ends_when_concentration_does() {
+    let mut timed = guardians(15, true);
+    timed.effects.iter_mut().for_each(|e| {
+        if let crate::effect::Effect::Zone(z) = e {
+            z.duration = Some(crate::effect::Duration::Rounds(10));
+        }
+    });
+    let mut state = arena(timed);
+    engage(&mut state, "ogre1", "mage");
+    act(&mut state, "mage", "guardians", &[]).unwrap();
+    assert!(zone::held_by(&state, "mage"));
+    let mut events = vec![];
+    let mut stream = Stream::from_state(state.rng.clone());
+    end_concentration_for_test(&mut state, &mut stream, &mut events);
+    assert!(state.zones.is_empty(), "{events:?}");
+}
+
+#[test]
+fn a_dead_aura_member_frees_its_cap_slot() {
+    let mut state = guarded();
+    assert_eq!(state.zones[0].members, vec!["ogre1".to_string()]);
+    let i = index_of(&state, "ogre1").unwrap();
+    state.combatants[i].end_state = EndState::Dead;
+    let mut events = vec![];
+    zone::prune(&mut state, &mut events);
+    assert!(state.zones[0].members.is_empty());
 }
