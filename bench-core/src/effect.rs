@@ -1030,6 +1030,9 @@ impl Effect {
                 if z.turns.contains(&0) {
                     return Err("a zone's turns count from 1, the cast turn".into());
                 }
+                if let Some(Duration::Rounds(0) | Duration::Minutes(0) | Duration::Hours(0) | Duration::Days(0)) = z.duration {
+                    return Err("a zone's duration must be 1 or more; a zero duration ends the zone at its first tick".into());
+                }
                 if z.pick == Some(0) {
                     return Err("a zone's pick must be 1 or more".into());
                 }
