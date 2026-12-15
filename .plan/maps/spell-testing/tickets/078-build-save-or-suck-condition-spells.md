@@ -3,9 +3,9 @@ id: 078
 title: Build save-or-suck condition spells
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,19 +21,8 @@ Model the highest-ranked SRD spells that apply a condition on a failed saving th
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Six of the twelve spells are modelled in `data/spells/effects.json` with the existing vocabulary: Banishment (Incapacitated for concentration, cap 1; the demiplane removal is an agent clause), Hideous Laughter (Prone and Incapacitated, concentration-tied Wisdom repeat save, cap 1; the damage-triggered advantage save is an agent clause), Irresistible Dance (Charmed, Speed 0 and Disadvantage on attack rolls and Dexterity saves until a Wisdom repeat save, rolled free at turn end where the SRD spends an action), Blindness/Deafness (Blinded until its repeat save, cap 1; Deafened and the 1-minute cap are agent clauses), Color Spray (15-foot cone from self, blinds until the end of the caster's next turn) and Sunbeam (5-by-60-foot line from self, 6d8 radiant half on a save, blinds until the start of the caster's next turn; later Lines are an agent clause). Phantasmal Killer, Flesh to Stone, Eyebite, Divine Word, Maze and Bestow Curse stay out, each pinned by a test and surfaced as a later ticket. Engine 0.1.79; baseline regenerated once (curve moved only in `engine_version`, panel in `engine_version` and effects fingerprint, spell lift 108 spells with 6 new and no old row moved). Tests pass.
 
-## Handoff
+Council auto two-seat, `COUNCIL APPROVE | round 2 | claude 8 | gemini 8 | gpt skipped`. Two minor problems declined (Irresistible Dance Speed 0 approximation; Irresistible Dance test does not assert level, target count or save ability). Report: [../assets/078-build-save-or-suck-condition-spells-report.md](../assets/078-build-save-or-suck-condition-spells-report.md).
 
-Branch `t3/build-save-or-suck-condition-spells`, SHA at write time: see `git log -1` (last code commit 3e9d59f). Child of wayfinder-master, auto-mode, tag `wfm-spell-testing-078-1797223462`. Runner overrides: no Jev, no map.md edit, commit without asking, skip CI, write decision report to `assets/078-build-save-or-suck-condition-spells-report.md`, no unslop on it, never merge, push without force and open PR against `wayfinder/spell-testing-master` if the repo uses PRs.
-
-Done: six spells in `data/spells/effects.json` (banishment, hideous-laughter, irresistible-dance, blindness-deafness, color-spray, sunbeam), five tests in `bench-core/src/spell.rs` (46 spell tests pass), engine 0.1.79 (Cargo.toml and Cargo.lock), CHANGELOG entry. Left out and to surface: phantasmal-killer (repeating damage on failed repeat save, fold into the Weird ticket 106), flesh-to-stone (three-save count), eyebite (retarget each turn, choice of effects), divine-word (`hp_gate` is never read by the engine), maze (Int Investigation Study-action escape, escape vocabulary is Str/Dex only), bestow-curse (choice of four curses). Also surface: a repeat save that costs an action (Irresistible Dance, free save modelled), a damage-triggered repeat save with advantage (Hideous Laughter), Sunbeam's later Lines.
-
-Audit: two-seat auto (claude, gemini; gpt skipped, Copilot 18 credits). Round 1 used. Claude seat DISAPPROVE 7: blocking = Blindness/Deafness 1-minute cap undisclosed (FIXED in 3e9d59f with a clause and CHANGELOG words); minor = Irresistible Dance speed 0 is an approximation (decline: "dance in place" is Speed 0). Gemini seat hung 30 min with no output and was cancelled, no verdict. Diff file for seats: `assets/078-audit-diff.patch` (regenerate with `git diff 8bfe789 HEAD -- data/spells/effects.json bench-core/src/spell.rs CHANGELOG.md Cargo.toml`; delete it before the final commit or leave it out of the commit).
-
-Left, in order:
-1. Round 2: re-check with claude (dissenter) on the clause hunk, and gemini again (retry once; if it fails twice, drop it as skipped). Brief files above.
-2. Regenerate baselines once: `nice -n 19 cargo run --release -p bench -- baseline generate --spells --threads 4` plus the curve/panel per 077's commit b0b1d22 (touched data/baseline/curve.json, spell-lift.json, spell-panel.json). Then `nice -n 19 cargo test --workspace --no-fail-fast` (the cli test `baseline_check_with_spells_compares_the_embedded_spell_table` fails until the regen) and `bench baseline status --spells`.
-3. Write the decision report, set ticket status closed and Resolution, run the Timing close (`python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug spell-testing --ticket 078 --name 'Build save-or-suck condition spells' --ticket-file <this file>`), delete this Handoff section, commit, push, return DONE with the report format.
-
-Read first: this ticket, `assets/077-build-plain-save-damage-spells-report.md`, `git show 3705ad8 --stat`.
+Timing: wall 15h23m, active 1h02m, user 14h17m, wait 3m, blocked 0s | implement 15h10m, audit 5m (2 rounds), gate 6m | tools 106 (8 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 146k | cost $3.53 sonnet-5-5 + $0.02 haiku-5-5
