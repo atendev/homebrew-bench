@@ -574,3 +574,122 @@ fn a_pick_is_taken_once_per_pass_so_a_downed_pick_does_not_let_the_next_opponent
     assert_eq!(fired(&events, "ogre1", "source_start_turn"), 1, "{events:?}");
     assert_eq!(fired(&events, "ogre2", "source_start_turn"), 0, "the dead pick is not replaced mid-pass: {events:?}");
 }
+
+fn pack() -> crate::spell::SpellEffect {
+    spell(serde_json::json!({
+        "id": "pack", "name": "Pack", "source": "homebrew", "pasted_source": "Pack.",
+        "level": 3, "casting_time": "action", "concentration": true,
+        "effects": [{"zone": {
+            "area": {"cube": {"size": 30}}, "origin": "target_point", "on": ["enter", "end_turn"], "move": "with_caster", "spares": "chosen",
+            "effect": {"saving_throw": {"ability": "dex", "dc": FAIL, "half_on_success": false, "no_damage_on_success": true,
+                "damage": [{"dice": "3d10", "type": "slashing"}],
+                "on_failure": [{"condition": {"condition": "restrained", "duration": "concentration"}}]}},
+        }}],
+    }))
+}
+
+fn held(condition: Condition) -> ConditionInstance {
+    ConditionInstance { condition, duration: Duration::Permanent, source: Some("ogre1".into()), ends_on_damage: false, started_round: 0, source_ability: None, escape: None }
+}
+
+fn members(state: &EncounterState) -> Vec<String> {
+    let mut m = state.zones[0].members.clone();
+    m.sort();
+    m
+}
+
+fn repick(state: &mut EncounterState, picked: &[&str]) -> Vec<EngineEvent> {
+    let picked: Vec<String> = picked.iter().map(|s| s.to_string()).collect();
+    let id = state.zones[0].id.clone();
+    zone::repick(state, &id, &picked).unwrap()
+}
+
+/// The mage's next turn, with the other three creatures' turns ended in between.
+fn to_caster_turn(state: &mut EncounterState) {
+    for _ in 0..4 {
+        end_turn(state);
+    }
+    assert_eq!(state.active_turn.as_deref(), Some("mage"));
+}
+
+#[test]
+fn a_movable_zone_is_ready_from_the_casters_second_turn_and_only_while_it_can_move() {
+    let mut state = arena(pack());
+    act(&mut state, "mage", "pack", &["ogre1"]).unwrap();
+    assert!(zone::movable(&state, "mage").is_empty(), "the cast turn's pick is the roster");
+    to_caster_turn(&mut state);
+    assert_eq!(zone::movable(&state, "mage"), vec![state.zones[0].id.clone()]);
+    assert!(zone::movable(&state, "ogre1").is_empty(), "only the caster's zones");
+    let m = index_of(&state, "mage").unwrap();
+    let free = state.combatants[m].clone();
+    state.combatants[m].conditions.push(held(Condition::Restrained));
+    assert!(zone::movable(&state, "mage").is_empty(), "restrained gives walk speed 0");
+    state.combatants[m] = free;
+    state.combatants[m].conditions.push(held(Condition::Stunned));
+    assert!(zone::movable(&state, "mage").is_empty(), "a stunned caster cannot act");
+}
+
+#[test]
+fn a_movable_zone_beside_a_fixed_zone_moves_only_itself() {
+    let mut state = arena(tentacles());
+    act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
+    to_caster_turn(&mut state);
+    assert!(zone::movable(&state, "mage").is_empty(), "no move key, no re-pick");
+}
+
+#[test]
+fn a_repick_drops_a_member_keeps_its_held_condition_and_fires_enter_for_a_newcomer_only() {
+    let mut state = arena(pack());
+    act(&mut state, "mage", "pack", &["ogre1"]).unwrap();
+    assert_eq!(members(&state), vec!["ogre1".to_string()]);
+    to_caster_turn(&mut state);
+    assert_eq!(restrained(&state, "ogre1"), 1, "its own end_turn restrained it");
+    let before = hp(&state, "ogre1");
+    let keep = repick(&mut state, &["ogre1"]);
+    assert!(keep.iter().all(|e| e.kind != "zone"), "a kept member fires nothing: {keep:?}");
+    assert_eq!(hp(&state, "ogre1"), before);
+    let events = repick(&mut state, &["ogre1", "ogre2"]);
+    assert_eq!(fired(&events, "ogre2", "enter"), 1, "{events:?}");
+    assert_eq!(fired(&events, "ogre1", "enter"), 0, "{events:?}");
+    assert!(hp(&state, "ogre2") < 500);
+    assert_eq!(members(&state), vec!["ogre1".to_string(), "ogre2".to_string()]);
+    let events = repick(&mut state, &["ogre2"]);
+    assert!(events.iter().any(|e| e.kind == "zone_leave" && e.message.contains("ogre1")), "{events:?}");
+    assert_eq!(members(&state), vec!["ogre2".to_string()]);
+    assert_eq!(restrained(&state, "ogre1"), 1, "dropping a member leaves its until-the-spell-ends condition on it");
+}
+
+#[test]
+fn a_repick_never_takes_the_casters_side_and_obeys_the_once_per_turn_record() {
+    let mut state = arena(pack());
+    act(&mut state, "mage", "pack", &["ogre1"]).unwrap();
+    to_caster_turn(&mut state);
+    repick(&mut state, &["ogre1", "pc"]);
+    assert_eq!(members(&state), vec!["ogre1".to_string()], "spares: chosen keeps the caster's side out");
+    let first = repick(&mut state, &["ogre1", "ogre2"]);
+    assert_eq!(fired(&first, "ogre2", "enter"), 1, "{first:?}");
+    repick(&mut state, &["ogre1"]);
+    let again = repick(&mut state, &["ogre1", "ogre2"]);
+    assert_eq!(fired(&again, "ogre2", "enter"), 0, "ogre2 was already affected by pack this turn");
+    assert!(again.iter().any(|e| e.kind == "zone_skip" && e.message.contains("ogre2")), "{again:?}");
+}
+
+#[test]
+fn the_planner_re_picks_a_movable_zone_by_the_area_pick_and_spares_the_casters_side() {
+    let constants = crate::tactics::PolicyConstants::default();
+    let mut state = arena(pack());
+    act(&mut state, "mage", "pack", &["ogre2"]).unwrap();
+    to_caster_turn(&mut state);
+    let id = state.zones[0].id.clone();
+    assert_eq!(movable_zones(&state, "mage"), vec![id.clone()]);
+    let mut picked = crate::tactics::zone_repick(&state, &id, &constants).unwrap();
+    picked.sort();
+    assert_eq!(picked, vec!["ogre1".to_string(), "ogre2".to_string()], "both opponents fit a size class 4 area, and the ally is spared");
+    let events = repick_zone(&mut state, &id, &picked).unwrap();
+    assert_eq!(fired(&events, "ogre1", "enter"), 1, "{events:?}");
+    assert_eq!(fired(&events, "ogre2", "enter"), 0, "{events:?}");
+    let down = index_of(&state, "ogre1").unwrap();
+    state.combatants[down].end_state = EndState::Dead;
+    let after = crate::tactics::zone_repick(&state, &id, &constants).unwrap();
+    assert_eq!(after, vec!["ogre2".to_string()], "a dead creature is not picked");
+}

@@ -25,6 +25,16 @@ Built from ticket 082 (Barrier, cage and terrain spells), so Earthquake and Stor
 - **`break_concentration`.** A new effect that ends the target's concentration through the existing concentration-end path, so the target's concentration zones and held conditions end too. The loader allows it in a saving throw's `on_failure` and as a zone's effect, and refuses it elsewhere: at the top level or in an `on_hit`, `on_end` or Area of a spell or a stat block.
 - **Known limits.** The planner reads none of this yet (`break_concentration` is worth zero to it); ticket 082's later build tickets add that. `pick` takes the first opponents in initiative order, not the best ones.
 
+## Movable zones
+
+Built from ticket 096 (Conjure spells as zones) as ticket 110.
+
+- **`move: "with_caster"`.** An optional key on a placed zone (`origin: "target_point"`). The loader refuses it on an aura, which already moves with its bearer.
+- **Batch re-pick.** From the caster's second turn of the spell on (the cast turn's pick is the roster), at the start of the caster's turn and before its action, if the caster can move (`walk_speed` above 0 and `can_act`), the cast's area pick runs again. The batch driver asks the planner (`tactics::zone_repick`) for the pick and the engine applies it (`repick_zone`). The pick is the area cast's own: opponents by threat and the zone effect's expected damage up to the size-class count, then the allies in melee with them unless the zone spares the caster's side, with a tie keeping the creature already on the roster.
+- **Roster change.** A member the pick drops leaves under the usual leave rule (`zone_leave`) and keeps any condition that lasts until the spell ends. A creature the pick adds joins (`zone_enter`) and fires `enter`, subject to the once-per-turn record; a kept member never fires `enter` again. A change logs one `zone_move` line. A cast with no change logs nothing.
+- **Live mode.** No command. The DM moves the zone with `zone enter|leave`.
+- **Known limits.** The text moves the zone mid-turn with the caster's movement; start of turn is the batch simplification. Each movable zone of one cast is picked on its own. Ticket 090 reuses `move` for Moonbeam's action-gated move.
+
 ## Known limits
 
 - In batch no foe walks into a placed zone and a member never leaves on its own, so repeat damage reads low and high at once. No net is claimed.

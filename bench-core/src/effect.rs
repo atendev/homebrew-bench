@@ -789,6 +789,15 @@ pub enum ZoneSpares {
     Chosen,
 }
 
+/// How a placed zone follows its caster.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ZoneMove {
+    /// The caster drags the zone along: in batch the cast's area pick runs again at the start of each caster turn
+    /// after the cast turn, while the caster can move (ADR 0025, movable zones).
+    WithCaster,
+}
+
 /// Where a zone sits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -821,6 +830,9 @@ pub struct ZoneEffect {
     /// At most this many members are affected, opponents only, in initiative order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pick: Option<u32>,
+    /// A placed zone the caster moves along with: the roster is picked again at the start of each caster turn.
+    #[serde(default, rename = "move", skip_serializing_if = "Option::is_none")]
+    pub move_: Option<ZoneMove>,
 }
 
 /// One effect in the closed vocabulary.
@@ -978,6 +990,9 @@ impl Effect {
                 }
                 if z.pick == Some(0) {
                     return Err("a zone's pick must be 1 or more".into());
+                }
+                if z.move_.is_some() && z.origin != ZoneOrigin::TargetPoint {
+                    return Err("a zone's move needs origin target_point; an aura already moves with its bearer".into());
                 }
                 z.effect.check_zones(false)
             }

@@ -644,6 +644,11 @@ impl<'a> Ctx<'a> {
     /// Opponents in target-priority order: next-cycle threat, then the given
     /// immediate expected damage, then lowest HP fraction, then id.
     fn ranked_opponents(&self, actor: &Combatant, immediate: Option<&dyn Fn(&Combatant) -> f64>) -> Vec<&'a Combatant> {
+        self.ranked_opponents_keeping(actor, immediate, &[])
+    }
+
+    /// [`Self::ranked_opponents`], with a tie in every ranking key going to the ids in `keep` before the id decides.
+    fn ranked_opponents_keeping(&self, actor: &Combatant, immediate: Option<&dyn Fn(&Combatant) -> f64>, keep: &[String]) -> Vec<&'a Combatant> {
         let mut rows: Vec<(f64, f64, f64, &Combatant)> = self
             .opponents(actor)
             .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && !c.end_state.is_gone()))
@@ -653,6 +658,7 @@ impl<'a> Ctx<'a> {
             b.0.total_cmp(&a.0)
                 .then(b.1.total_cmp(&a.1))
                 .then(a.2.total_cmp(&b.2))
+                .then(keep.contains(&b.3.id).cmp(&keep.contains(&a.3.id)))
                 .then(a.3.id.cmp(&b.3.id))
         });
         rows.into_iter().map(|r| r.3).collect()
@@ -2290,6 +2296,57 @@ fn flatten_save_effects(block: &StatBlock, book: &SpellBook, list: &[Effect], ou
             other => out.push(other.clone()),
         }
     }
+}
+
+/// The roster a movable zone takes when the cast's area pick runs again at the start of its caster's turn (ADR 0025):
+/// the same opponent-first pick an area cast makes (opponents by threat and the zone effect's expected damage, up to the
+/// area's size-class count, then the allies in melee with them unless the zone spares the caster's side), with a tie in
+/// the ranking keeping the creature already on the roster. `None` when the zone, its caster or its spell is gone.
+pub fn zone_repick(state: &EncounterState, zone_id: &str, constants: &PolicyConstants) -> Option<Vec<String>> {
+    let ctx = Ctx::new(state, constants, None);
+    let zone = state.zones.iter().find(|z| z.id == zone_id)?;
+    let actor = ctx.combatant(&zone.source)?;
+    let block = ctx.block(actor)?;
+    let effect = &*zone.zone.effect;
+    let class = area_class(&zone.zone.area);
+    let count = match class {
+        AreaClass::Small => constants.area_counts.small,
+        AreaClass::Medium => constants.area_counts.medium,
+        AreaClass::Large => constants.area_counts.large,
+    } as usize;
+    let per_target = |t: &Combatant| {
+        let mut v = ctx.effect_value(actor, block, effect, t, 0, Footing::default()).0;
+        v.damage = v.damage.min(hit_points(t));
+        v
+    };
+    let immediate = |t: &Combatant| per_target(t).damage;
+    let current = &zone.members;
+    let ranked = ctx.ranked_opponents_keeping(actor, Some(&immediate), current);
+    if ranked.is_empty() {
+        return Some(vec![]);
+    }
+    let enemies: Vec<&Combatant> = ranked.iter().take(count).copied().collect();
+    let caught: Vec<&Combatant> = if class == AreaClass::Small || zone.zone.spares.is_some() {
+        vec![]
+    } else {
+        let mut allies: Vec<&Combatant> = ctx
+            .allies(actor)
+            .filter(|a| a.id != actor.id && a.end_state == EndState::Active)
+            .filter(|a| enemies.iter().any(|e| ctx.band(a, e) == RangeBand::Engaged))
+            .collect();
+        allies.sort_by_key(|a| !current.contains(&a.id));
+        allies.into_iter().take(count.saturating_sub(enemies.len()).max(usize::from(enemies.len() > 1))).collect()
+    };
+    let sum = |list: &[&Combatant]| list.iter().fold(Value::default(), |mut acc, t| {
+        acc.add(per_target(t));
+        acc
+    });
+    let (full, harm) = (sum(&enemies), sum(&caught));
+    let tight = per_target(ranked[0]);
+    if tight.damage + tight.control > full.damage + full.control - harm.damage - harm.control && !caught.is_empty() {
+        return Some(vec![ranked[0].id.clone()]);
+    }
+    Some(enemies.iter().chain(caught.iter()).map(|c| c.id.clone()).collect())
 }
 
 /// The ability's top-level area effect, looking through casts.

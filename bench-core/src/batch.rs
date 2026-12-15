@@ -932,7 +932,18 @@ fn decided(state: &EncounterState) -> Option<Outcome> {
     }
 }
 
+/// Start of the caster's turn, before its action: each movable zone it holds re-runs the cast's area pick (ADR 0025).
+fn move_zones(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
+    for zone_id in engine::movable_zones(state, actor) {
+        let Some(picked) = tactics::zone_repick(state, &zone_id, constants) else { continue };
+        if let Ok(events) = engine::repick_zone(state, &zone_id, &picked) {
+            log.events(state, &events, damage);
+        }
+    }
+}
+
 fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
+    move_zones(state, actor, constants, log, damage);
     for section in [Section::Action, Section::Bonus, Section::Extra] {
         if decided(state).is_some() {
             return;
