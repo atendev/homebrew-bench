@@ -2721,6 +2721,23 @@ mod tests {
     }
 
     #[test]
+    fn the_summoner_takes_the_command_bonus_action_and_its_summon_is_then_commanded() {
+        let mut state = fight_with_a_summon(MONSTER_SIDE);
+        let ogre = summon_owner(&state, MONSTER_SIDE);
+        let link = state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap().summon.as_mut().unwrap();
+        link.command = crate::summon::SummonCommand::BonusAction;
+        link.commanded = false;
+        state.active_turn = Some(ogre.clone());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        assert!(log.contains("commands 1 summons"), "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().summon.as_ref().unwrap().commanded, "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == ogre).unwrap().action_economy.bonus_action_used, "{log}");
+    }
+
+    #[test]
     fn an_uncommanded_summon_dodges_and_a_commanded_one_attacks() {
         let (state, log) = bound_summon_turn(false);
         assert!(log.contains("Dodges: not commanded"), "{log}");
