@@ -575,6 +575,7 @@ mod tests {
             Effect::Heal(h) => h.dice.iter().map(|d| (None, die_size(d))).collect(),
             Effect::TempHp(t) => vec![(None, die_size(&t.dice))],
             Effect::Area(a) => sizes(&a.effect),
+            Effect::Zone(z) => sizes(&z.effect),
             _ => vec![],
         }
     }
@@ -620,6 +621,7 @@ mod tests {
                 };
                 let inner = match effect {
                     Effect::Area(a) => a.effect.as_ref(),
+                    Effect::Zone(z) => z.effect.as_ref(),
                     other => other,
                 };
                 let fits = match &rule.per_slot {
