@@ -640,7 +640,7 @@ impl<'a> Ctx<'a> {
     fn ranked_opponents(&self, actor: &Combatant, immediate: Option<&dyn Fn(&Combatant) -> f64>) -> Vec<&'a Combatant> {
         let mut rows: Vec<(f64, f64, f64, &Combatant)> = self
             .opponents(actor)
-            .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && c.end_state != EndState::Dead))
+            .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && !c.end_state.is_gone()))
             .map(|c| (self.threat(c), immediate.map_or(0.0, |f| f(c)), hp_fraction(c), c))
             .collect();
         rows.sort_by(|a, b| {

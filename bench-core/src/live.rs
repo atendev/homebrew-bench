@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::digest::{self, wounded};
 use crate::encounter::{
-    add_snapshot, new_combatant, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState, EndState,
+    add_snapshot, new_combatant, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState,
     PcDice, PendingPrompt, PlayerDice, RangeBand, Side, StandingAssumption, StatBlockSnapshot, PARTY_SIDE,
 };
 use crate::engine::{self, EngineError, EngineEvent, InitiativeOptions, LegendaryUse, OpportunityAttack, StepRequest};
@@ -1371,6 +1371,7 @@ pub fn roll_expression(stream: &mut Stream, expression: &str) -> Result<(i32, Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::encounter::EndState;
     use crate::reaction::{ReactionWindow, WindowTrigger};
 
     fn block(rel: &str) -> StatBlock {

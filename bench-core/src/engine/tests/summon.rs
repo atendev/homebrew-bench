@@ -84,3 +84,52 @@ fn binding_a_cast_resolves_the_formulas_at_the_cast_level() {
     let Effect::Summon(bound) = bind_effect(effect, &ctx, false) else { panic!("not a summon") };
     assert_eq!(bound.count, json!(4));
 }
+
+fn hit(state: &mut EncounterState, id: &str, amount: i32) -> Vec<EngineEvent> {
+    let mut stream = Stream::from_state(state.rng.clone());
+    let mut events = vec![];
+    apply_damage(state, &mut stream, id, amount, Some("ogre"), false, false, &mut events).unwrap();
+    state.rng = stream.state();
+    events
+}
+
+fn end_of(state: &EncounterState, id: &str) -> EndState {
+    state.combatants.iter().find(|c| c.id == id).unwrap().end_state
+}
+
+#[test]
+fn a_summon_at_zero_hit_points_vanishes_and_never_dies_or_falls_unconscious() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(1), SummonCommand::Free)).unwrap();
+    let events = hit(&mut state, "wolf", 40);
+    assert_eq!(end_of(&state, "wolf"), EndState::Vanished);
+    assert_eq!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().hp, 0);
+    assert!(events.iter().any(|e| e.kind == "vanish"));
+    assert!(!events.iter().any(|e| e.kind == "dies" || e.kind == "unconscious"));
+    assert_eq!(end_of(&state, "druid"), EndState::Active);
+}
+
+#[test]
+fn losing_concentration_vanishes_only_the_summons_of_that_spell() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(1), SummonCommand::Free)).unwrap();
+    let mut other = summon_effect(json!(1), SummonCommand::Free);
+    other.spell_id = "other".into();
+    other.stat_block["id"] = json!("bat");
+    cast(&mut state, other).unwrap();
+    state.combatants[1].concentration = Some("conjure".into());
+    let mut stream = Stream::from_state(state.rng.clone());
+    break_concentration(&mut state, &mut stream, "druid", &mut vec![]).unwrap();
+    assert_eq!(end_of(&state, "wolf"), EndState::Vanished);
+    assert_eq!(end_of(&state, "bat"), EndState::Active);
+}
+
+#[test]
+fn a_dead_summoner_takes_its_summons_with_it() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(2), SummonCommand::Free)).unwrap();
+    hit(&mut state, "druid", 500);
+    assert_eq!(end_of(&state, "druid"), EndState::Dead);
+    assert_eq!(end_of(&state, "wolf"), EndState::Vanished);
+    assert_eq!(end_of(&state, "wolf-2"), EndState::Vanished);
+}

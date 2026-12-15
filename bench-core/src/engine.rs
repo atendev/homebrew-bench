@@ -3143,6 +3143,9 @@ pub(crate) fn apply_damage(
             break_concentration(state, stream, target_id, events)?;
         }
     }
+    if drops && state.combatants[i].summon.is_some() {
+        return vanish(state, stream, target_id, "it drops to 0 hit points", events);
+    }
     if drops {
         let dying = stat_block(state, &state.combatants[i])?.dying;
         if dying && -state.combatants[i].hp >= state.combatants[i].max_hp {
@@ -3157,6 +3160,9 @@ pub(crate) fn apply_damage(
             events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
         }
         break_concentration(state, stream, target_id, events)?;
+        if state.combatants[i].end_state == EndState::Dead {
+            vanish_summons(state, stream, target_id, None, events)?;
+        }
     }
     Ok(())
 }
@@ -3171,7 +3177,8 @@ fn die_from_massive_damage(state: &mut EncounterState, stream: &mut Stream, targ
     let i = index_of(state, target_id)?;
     state.combatants[i].end_state = EndState::Dead;
     events.push(event("dies", format!("{target_id} dies from massive damage"), target_id, target_id));
-    break_concentration(state, stream, target_id, events)
+    break_concentration(state, stream, target_id, events)?;
+    vanish_summons(state, stream, target_id, None, events)
 }
 
 fn apply_forced_move(
@@ -3656,10 +3663,49 @@ fn break_concentration(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     let i = index_of(state, target_id)?;
-    if state.combatants[i].concentration.take().is_some() {
+    if let Some(spell) = state.combatants[i].concentration.take() {
         events.push(event("concentration", format!("{target_id} loses concentration"), target_id, target_id));
         end_held(state, stream, target_id, events)?;
+        vanish_summons(state, stream, target_id, Some(&spell), events)?;
     }
+    Ok(())
+}
+
+/// Ends the summons `summoner_id` made, all of them or only those of one spell.
+pub(crate) fn vanish_summons(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    summoner_id: &str,
+    spell: Option<&str>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let ids: Vec<String> = state
+        .combatants
+        .iter()
+        .filter(|c| c.end_state != EndState::Vanished)
+        .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == summoner_id && spell.is_none_or(|s| l.spell_id == s)))
+        .map(|c| c.id.clone())
+        .collect();
+    for id in ids {
+        vanish(state, stream, &id, "its spell ends", events)?;
+    }
+    Ok(())
+}
+
+/// A summoned combatant leaves the fight: neither dead nor unconscious, so it never counts as a casualty.
+fn vanish(state: &mut EncounterState, stream: &mut Stream, id: &str, why: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    break_concentration(state, stream, id, events)?;
+    let i = index_of(state, id)?;
+    let c = &mut state.combatants[i];
+    c.end_state = EndState::Vanished;
+    c.hp = 0;
+    c.temp_hp = 0;
+    c.conditions.clear();
+    c.engagement.clear();
+    for other in &mut state.combatants {
+        other.engagement.retain(|e| e != id);
+    }
+    events.push(event("vanish", format!("{id} vanishes ({why})"), id, id));
     Ok(())
 }
 
@@ -3696,6 +3742,7 @@ pub fn end_concentration_on_leaving(state: &mut EncounterState, ids: &[String]) 
             events.push(event("concentration", format!("{id} leaves; the effects it held by concentration end"), id, id));
             end_held(state, &mut stream, id, &mut events)?;
         }
+        vanish_summons(state, &mut stream, id, None, &mut events)?;
     }
     state.rng = stream.state();
     Ok(events)

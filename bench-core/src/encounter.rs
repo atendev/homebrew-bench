@@ -40,6 +40,13 @@ pub enum EndState {
     Vanished,
 }
 
+impl EndState {
+    /// Dead or vanished: out of the fight for good, so no effect or target can reach it.
+    pub fn is_gone(self) -> bool {
+        matches!(self, EndState::Dead | EndState::Vanished)
+    }
+}
+
 /// One applied condition instance on a combatant.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ConditionInstance {
