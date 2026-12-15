@@ -12,7 +12,7 @@ pub(super) fn reach(state: &EncounterState, bearer: &str) -> Vec<String> {
     state
         .combatants
         .iter()
-        .filter(|c| c.id != bearer && !c.end_state.is_gone() && within_5_feet(centre, c))
+        .filter(|c| c.id != bearer && !c.end_state.is_gone() && within_5_feet(centre, c) && !seal::across(state, bearer, &c.id))
         .map(|c| c.id.clone())
         .collect()
 }
@@ -95,6 +95,10 @@ fn resolve(
     near: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
+    if seal::across(state, source, bearer) {
+        events.push(event("seal_skip", format!("{spell_id} from {source} cannot reach {bearer}; a seal lies between them"), source, bearer));
+        return Ok(());
+    }
     events.push(event("delayed_effect", format!("{spell_id} from {source} takes effect on {bearer}"), source, bearer));
     let (effect, targets) = match effect {
         Effect::Area(area) if area.origin == AreaOrigin::TargetCreature => {

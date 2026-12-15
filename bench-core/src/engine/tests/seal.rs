@@ -300,3 +300,34 @@ fn a_zone_does_not_fire_on_a_creature_across_a_seal_and_it_cannot_join() {
     zone::fire(&mut state, &mut stream, "zone-1", "ogre", crate::effect::ZoneMoment::Enter, &mut events).unwrap();
     assert!(events.is_empty());
 }
+
+fn pending_on(state: &mut EncounterState, bearer: &str) {
+    state.pending_delayed.push(crate::encounter::PendingDelayed {
+        spell_id: "bomb".into(),
+        source: "wizard".into(),
+        bearer: bearer.into(),
+        level: 3,
+        clock: crate::effect::Duration::UntilEndOfTurn,
+        effect: serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": false, "damage": [{"dice": "1d6", "type": "cold"}]}})).unwrap(),
+        concentration: false,
+        fallback_round: 1,
+    });
+}
+
+#[test]
+fn a_delayed_effect_across_a_seal_does_not_land_and_reach_skips_sealed_creatures() {
+    let mut open = party();
+    pending_on(&mut open, "ogre");
+    let mut events = vec![];
+    delayed::end_of_turn(&mut open, "ogre", &mut events).unwrap();
+    assert!(events.iter().any(|e| e.kind == "delayed_effect"));
+
+    let mut state = party();
+    put(&mut state, &cast_seal(None, None, 1), &["ogre"]);
+    pending_on(&mut state, "ogre");
+    let mut events = vec![];
+    delayed::end_of_turn(&mut state, "ogre", &mut events).unwrap();
+    assert!(!events.iter().any(|e| e.kind == "delayed_effect"));
+    assert!(events.iter().any(|e| e.kind == "seal_skip"));
+    assert!(!delayed::reach(&state, "brute").contains(&"ogre".to_string()));
+}
