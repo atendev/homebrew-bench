@@ -225,3 +225,14 @@ fn an_opportunity_attack_is_not_eligible_across_a_seal() {
     assert!(opportunity_eligibility(&state, 0, 2).is_err());
     assert!(opportunity_eligibility(&state, 2, 0).is_err());
 }
+
+#[test]
+fn a_move_toward_a_creature_across_a_seal_is_refused_and_an_open_move_skips_it() {
+    let mut state = party();
+    put(&mut state, &cast_seal(None, None, 1), &["ogre"]);
+    let err = move_combatant(&mut state, "wizard", Some("ogre"), RangeBand::Near, 30, &[], &[]).unwrap_err();
+    assert!(matches!(err, EngineError::Illegal(m) if m.contains("sealed off")));
+    move_combatant(&mut state, "wizard", None, RangeBand::Far, 60, &[], &[]).unwrap();
+    assert_ne!(combatant(&state, "wizard").ranges.get("ogre"), Some(&RangeBand::Far));
+    assert_eq!(combatant(&state, "wizard").ranges.get("brute"), Some(&RangeBand::Far));
+}

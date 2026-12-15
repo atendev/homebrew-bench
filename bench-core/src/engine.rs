@@ -2082,6 +2082,9 @@ fn move_combatant(
     declined: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
+    if let Some(why) = target_id.and_then(|id| seal::refusal(state, actor_id, id)) {
+        return Err(EngineError::Illegal(why));
+    }
     // (combatant id, whether it prices the move)
     let others: Vec<(String, bool)> = match target_id {
         Some(id) => vec![(id.to_string(), true)],
@@ -2091,7 +2094,7 @@ fn move_combatant(
         None => state
             .combatants
             .iter()
-            .filter(|c| c.id != actor_id)
+            .filter(|c| c.id != actor_id && !seal::across(state, actor_id, &c.id))
             .map(|c| (c.id.clone(), c.end_state == EndState::Active))
             .collect(),
     };
