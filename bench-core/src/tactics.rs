@@ -1357,6 +1357,10 @@ impl<'a> Ctx<'a> {
                 let threat = self.threat(bearer);
                 term(Value { control: threat * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attack rolls against {threat:.1} threat"))
             }
+            (ModifierTarget::AttacksAgainst, ModifierChange::Disadvantage, false) => {
+                let d = attacks();
+                term(Value { survival: d * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attacks against {d:.1} attack damage"))
+            }
             (ModifierTarget::ExtraAction { only }, _, false) => {
                 Some(Term { value: Value { damage: self.extra_action_value(bearer, only), ..Default::default() }, extra_action: true, note: None })
             }
@@ -4515,6 +4519,19 @@ mod tests {
         assert_eq!(value.lethargy, 0.0);
         let claw = 0.70 * 7.0 + 0.05 * 7.0;
         assert!((value.survival - claw * AC_POINT_VALUE * 5.0 * h).abs() < 1e-9, "{value:?}");
+    }
+
+    #[test]
+    fn disadvantage_on_attacks_against_the_caster_scores_survival_like_five_ac() {
+        let state = haste_fight(25, 26);
+        let blur: TimedModifier = serde_json::from_value(serde_json::json!({"bearer": "self", "change": "disadvantage", "duration": {"rounds": 1},
+            "source_ability": "blur", "target": {"attacks_against": null}}))
+        .unwrap();
+        let h = 26.0 / (25.0 + SWORD + f64::from(DECOY));
+        let value = value_on(&state, "caster", &[blur]);
+        let claw = 0.70 * 7.0 + 0.05 * 7.0;
+        assert_eq!(value.damage, 0.0, "{value:?}");
+        assert!((value.survival - claw * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * h).abs() < 1e-9, "{value:?}");
     }
 
     #[test]

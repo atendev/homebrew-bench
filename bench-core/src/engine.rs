@@ -3469,6 +3469,7 @@ pub(crate) fn disposition_with(state: &EncounterState, actor: &Combatant, target
             .into_iter()
             .filter_map(|(applies, d)| applies.then_some(d))
             .chain(modifier_dispositions(state, actor, ModifierTarget::AttackRolls))
+            .chain(modifier_dispositions(state, target, ModifierTarget::AttacksAgainst))
             .chain(lighting_modifiers(state, actor, Roll::Attack).into_iter().map(|(d, _)| d)),
     )
 }
@@ -3999,6 +4000,7 @@ fn resolve_nested_action(
 
 #[cfg(test)]
 mod tests {
+    mod attacks_against;
     mod concentration_repeat_saves;
     mod delayed_effects;
     mod escape;

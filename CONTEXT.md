@@ -88,6 +88,10 @@ _Avoid_: Overcast, higher-level casting
 A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When one spell puts its modifier on the same bearer more than once, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. With `settings.flat_save_bonuses` on, a flat bonus and a die on attack rolls or saving throws are not compared with each other, so a "+1d4+1" written as two modifiers keeps both, and concentration, repeat and death saves read flat save bonuses as spell saves do; a death save takes only a bonus to all saves. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
 _Avoid_: Buff, debuff, status
 
+**Attacks against**:
+A modifier target for the rolls other creatures make when they attack the bearer (Blur, Holy Aura). Its change is Advantage or Disadvantage. It reads on every attack on the bearer and never on the bearer's own attacks (ADR 0027).
+_Avoid_: Defensive disadvantage
+
 **Round duration**:
 A `rounds: N` modifier or condition. With `settings.round_durations` on, it ends when the creature that applied it starts its Nth turn after it landed, so Shield lasts until its caster's next turn starts, however many enemies act first. A downed source's slot still counts. With no source in the initiative order it ends on the round clock instead, N rounds after it landed. Saves from before the setting keep the per-turn decrement.
 _Avoid_: Round count, duration tick

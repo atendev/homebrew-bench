@@ -494,6 +494,10 @@ pub enum ModifierTarget {
     },
     /// The bearer sees Invisible creatures (See Invisibility). Its change is `none`.
     SeeInvisible,
+    /// The rolls other creatures make when they attack the bearer (Blur, Holy Aura). Its change
+    /// is `advantage` or `disadvantage`; every attack on the bearer reads it, and the bearer's own
+    /// attacks do not.
+    AttacksAgainst,
 }
 
 /// What an extra action may be spent on.
@@ -583,8 +587,12 @@ impl ModifierTarget {
     }
 }
 
-/// Refuses a die change on any target but attack rolls and saving throws.
+/// Refuses a change a target cannot take: a die on any target but attack rolls and saving
+/// throws, and anything but advantage or disadvantage on attacks against the bearer.
 pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Result<(), String> {
+    if *target == ModifierTarget::AttacksAgainst && !matches!(change, ModifierChange::Advantage | ModifierChange::Disadvantage) {
+        return Err("attacks_against takes only advantage or disadvantage".into());
+    }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
             "{} {dice} can only change attack_rolls or saving_throws, not {}",

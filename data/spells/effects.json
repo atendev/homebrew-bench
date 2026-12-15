@@ -450,6 +450,32 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "blur": {
+    "agent_clauses": [
+      "An attacker that perceives the caster with Blindsight or Truesight is immune to the Disadvantage."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "timed_modifier": {
+          "bearer": "self",
+          "change": "disadvantage",
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "blur",
+          "target": {
+            "attacks_against": null
+          }
+        }
+      }
+    ],
+    "id": "blur",
+    "level": 2,
+    "name": "Blur",
+    "source": "SRD 5.2.1"
+  },
   "burning-hands": {
     "casting_time": "action",
     "concentration": false,
@@ -1834,6 +1860,46 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "holy-aura": {
+    "agent_clauses": [
+      "Affects creatures of the caster's choice in a 30-foot Emanation, not only those passed as targets.",
+      "When a Fiend or an Undead hits an affected creature with a melee attack roll, the attacker must succeed on a Constitution saving throw or have the Blinded condition until the end of its next turn."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "timed_modifier": {
+          "change": "advantage",
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "holy-aura",
+          "target": {
+            "saving_throws": {
+              "ability": null
+            }
+          }
+        }
+      },
+      {
+        "timed_modifier": {
+          "change": "disadvantage",
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "holy-aura",
+          "target": {
+            "attacks_against": null
+          }
+        }
+      }
+    ],
+    "id": "holy-aura",
+    "level": 8,
+    "name": "Holy Aura",
+    "source": "SRD 5.2.1"
+  },
   "hypnotic-pattern": {
     "agent_clauses": [
       "Only creatures that can see the pattern are affected.",
@@ -3015,6 +3081,31 @@
     "id": "shield",
     "level": 1,
     "name": "Shield",
+    "source": "SRD 5.2.1"
+  },
+  "shield-of-faith": {
+    "casting_time": "bonus_action",
+    "concentration": true,
+    "target_count": 1,
+    "effects": [
+      {
+        "timed_modifier": {
+          "change": {
+            "add": 2
+          },
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "shield-of-faith",
+          "target": {
+            "armor_class": null
+          }
+        }
+      }
+    ],
+    "id": "shield-of-faith",
+    "level": 1,
+    "name": "Shield of Faith",
     "source": "SRD 5.2.1"
   },
   "shocking-grasp": {
