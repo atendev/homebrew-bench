@@ -36,7 +36,7 @@ Auto mode, two grilling rounds (main thread asked, a `sonnet` grilling subagent 
 
 - A spell entry gains an optional `trigger: hit_with_attack_roll { attack: <AttackFilter> }`. It is allowed only with `casting_time: bonus_action`. An ability built from such an entry is usable only in that window, never as a free-standing Bonus Action.
 - The **own-hit window** opens to the attacker after its hit stands, which means after the target's own `Hit` window (Shield) has resolved. It opens before damage is rolled, so the attacker knows whether the hit is a crit. It lists the attacker's triggered Bonus Action abilities that it can still pay for. The window does not open when the Bonus Action is spent, when no slot or use is left, or when the attack missed. It opens once per attack. Live mode holds the command with a pending prompt (ADRs 0004 and 0018). Batch decides inline.
-- The cast's `Damage` effects join the triggering attack's damage, so they double on a crit. Its other effects resolve after that damage, against the hit target, and are skipped if the target is dead or gone.
+- The cast's `Damage` effects count as part of the triggering hit's damage: they double on a crit. They roll last in that hit's fixed order, after the attack's own damage, the marks and the `from: bearer` riders. Its other effects resolve after that damage, against the hit target, and are skipped if the target is dead or gone.
 - `Damage` gains `creature_type_gate`, a whole-word list as on `SavingThrow` (ticket 073). Divine Smite is 2d8 Radiant plus 1d8 Radiant gated to `["fiend", "undead"]`, and `extra_dice` 1d8 goes on the first entry.
 
 **Batch cost (policy version bumps).**
