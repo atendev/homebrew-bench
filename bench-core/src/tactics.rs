@@ -2962,6 +2962,7 @@ mod tests {
             end_state: EndState::Active,
             death_saves: Default::default(),
             summon: None,
+            repeat: None,
         }
     }
 

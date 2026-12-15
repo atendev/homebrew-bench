@@ -4005,6 +4005,7 @@ mod tests {
     mod concentration_repeat_saves;
     mod delayed_effects;
     mod escape;
+    mod repeat;
     mod source_durations;
     mod summon;
     mod zones;
@@ -4140,6 +4141,7 @@ mod tests {
             end_state: EndState::Active,
             death_saves: DeathSaves::default(),
             summon: None,
+            repeat: None,
         }
     }
 

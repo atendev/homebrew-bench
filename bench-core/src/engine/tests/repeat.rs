@@ -1,0 +1,140 @@
+//! Repeating spell attacks: the Bonus Action a spell grants on the caster's later turns (ADR 0030).
+use super::*;
+
+fn blade() -> crate::spell::SpellEffect {
+    crate::spell::SpellEffect::parse(serde_json::json!({
+        "id": "blade", "name": "Blade", "source": "homebrew", "pasted_source": "Blade.",
+        "level": 2, "casting_time": "bonus_action", "concentration": true, "repeat": true, "target_count": 1,
+        "effects": [{"attack": {"modifier": 100, "reach": 5, "target_count": 1,
+            "damage": [{"dice": "1d8", "type": "force", "magical": true}]}}],
+        "scaling": [{"effect_index": 0, "per_slot": {"extra_dice": {"dice": "1d8"}}}],
+    }))
+    .unwrap()
+}
+
+fn other_spell() -> crate::spell::SpellEffect {
+    crate::spell::SpellEffect::parse(serde_json::json!({
+        "id": "other", "name": "Other", "source": "homebrew", "pasted_source": "Other.",
+        "level": 1, "casting_time": "action", "concentration": true,
+        "effects": [{"attack": {"modifier": 100, "reach": 5, "target_count": 1,
+            "damage": [{"dice": "1d4", "type": "force", "magical": true}]}}],
+    }))
+    .unwrap()
+}
+
+/// Mage (initiative first), two ogres and an ally; the mage casts `blade` at `slot` with `upcast`.
+fn arena(slot: u8) -> EncounterState {
+    let mut mage = caster_block(17);
+    mage.spell_slots = Some(vec![4, 3, 3, 3, 3, 2, 2, 1, 1]);
+    let cast_of = |spell: &str, slot: u8| ability(spell, vec![Effect::Cast(crate::effect::Cast { spell_id: spell.into(), slot_level: Some(slot), upcast: true })], None);
+    mage.bonus_actions.push(cast_of("blade", slot));
+    mage.actions.push(cast_of("other", 1));
+    let mut state = test_encounter(
+        vec![mage, test_stat_block("ogre1", "Ogre", 500, 1), test_stat_block("ogre2", "Ogre", 500, 1)],
+        vec![test_combatant("mage", "mage", 60, "ally"), test_combatant("ogre1", "ogre1", 500, "enemy"), test_combatant("ogre2", "ogre2", 500, "enemy")],
+    );
+    state.homebrew_spells = vec![blade(), other_spell()];
+    state
+}
+
+fn hp(state: &EncounterState, id: &str) -> i32 {
+    state.combatants[index_of(state, id).unwrap()].hp
+}
+
+fn grant(state: &EncounterState) -> Option<crate::encounter::RepeatGrant> {
+    state.combatants[0].repeat.clone()
+}
+
+fn end_turn(state: &mut EncounterState) -> Vec<EngineEvent> {
+    step_events(state, StepRequest::end_turn()).unwrap()
+}
+
+/// The mage casts on its turn, then the round comes back to it.
+fn cast_and_return(slot: u8) -> EncounterState {
+    let mut state = arena(slot);
+    act(&mut state, "mage", "blade", &["ogre1"]).unwrap();
+    while state.active_turn.as_deref() != Some("mage") || state.combatants[0].action_economy.bonus_action_used {
+        end_turn(&mut state);
+    }
+    state
+}
+
+#[test]
+fn a_cast_records_the_grant_at_the_cast_level_and_never_on_the_cast_turn() {
+    let mut state = arena(3);
+    act(&mut state, "mage", "blade", &["ogre1"]).unwrap();
+    let held = grant(&state).unwrap();
+    assert_eq!((held.spell_id.as_str(), held.level, held.armed), ("blade", 3, false));
+    let err = act(&mut state, "mage", "repeat", &["ogre1"]).unwrap_err().to_string();
+    assert!(err.contains("later turn"), "{err}");
+    end_turn(&mut state);
+    assert!(grant(&state).unwrap().armed, "the cast turn ended");
+}
+
+#[test]
+fn a_later_turn_repeat_spends_the_bonus_action_and_hits_at_the_cast_level() {
+    let mut state = cast_and_return(3);
+    let before = hp(&state, "ogre2");
+    let events = act(&mut state, "mage", "repeat", &["ogre2"]).unwrap();
+    assert_eq!(events[0].kind, "repeat");
+    assert!(events[0].message.contains("repeats blade"));
+    let dealt = before - hp(&state, "ogre2");
+    assert!((3..=24).contains(&dealt), "3d8 at slot 3: {dealt}");
+    assert!(state.combatants[0].action_economy.bonus_action_used);
+    assert!(act(&mut state, "mage", "repeat", &["ogre2"]).unwrap_err().to_string().contains("bonus action already used"));
+}
+
+#[test]
+fn the_repeat_binds_the_spell_effects_at_the_cast_level() {
+    let state = cast_and_return(4);
+    let ability = repeat_ability(&state, "mage").unwrap();
+    let Effect::Attack(attack) = &ability.effects[0] else { panic!("not an attack") };
+    assert_eq!(attack.damage[0].dice, "3d8", "1d8 plus one per level above 2, at slot 4 is 3d8");
+    assert_eq!(attack.modifier, 100 + 7, "the caster's spell attack bonus is bound in");
+}
+
+#[test]
+fn a_repeat_takes_any_enemy_with_no_engagement_and_obeys_the_target_cap() {
+    let mut state = cast_and_return(2);
+    assert!(state.combatants[0].engagement.is_empty());
+    let err = act(&mut state, "mage", "repeat", &["ogre1", "ogre2"]).unwrap_err().to_string();
+    assert!(err.contains("blade"), "{err}");
+    act(&mut state, "mage", "repeat", &["ogre2"]).unwrap();
+}
+
+#[test]
+fn losing_concentration_or_casting_another_spell_ends_the_grant() {
+    let mut state = cast_and_return(2);
+    act(&mut state, "mage", "other", &["ogre1"]).unwrap();
+    assert!(grant(&state).is_none());
+    assert!(act(&mut state, "mage", "repeat", &["ogre1"]).is_err());
+
+    let mut state = cast_and_return(2);
+    let mut stream = Stream::from_state(state.rng.clone());
+    break_concentration(&mut state, &mut stream, "mage", &mut vec![]).unwrap();
+    assert!(grant(&state).is_none());
+}
+
+#[test]
+fn a_caster_who_is_down_has_no_grant() {
+    let mut state = cast_and_return(2);
+    let mut stream = Stream::from_state(state.rng.clone());
+    apply_damage(&mut state, &mut stream, "mage", 500, Some("ogre1"), false, false, &mut vec![]).unwrap();
+    assert!(grant(&state).is_none());
+    assert!(act(&mut state, "mage", "repeat", &["ogre1"]).is_err());
+}
+
+#[test]
+fn a_pre_cast_grant_is_ready_on_the_casters_first_turn() {
+    let mut state = arena(2);
+    let spell = blade();
+    pre_cast_spell(&mut state, "mage", &spell, 2, vec![], &[]).unwrap();
+    assert!(grant(&state).unwrap().armed);
+}
+
+#[test]
+fn a_creature_with_no_grant_has_no_repeat_action() {
+    let mut state = arena(2);
+    let err = act(&mut state, "mage", "repeat", &["ogre1"]).unwrap_err().to_string();
+    assert!(err.contains("not found"), "{err}");
+}

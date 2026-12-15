@@ -199,6 +199,19 @@ pub struct Combatant {
     /// Set on a combatant a spell made (ADR 0026).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summon: Option<SummonLink>,
+    /// Set on a caster whose concentration spell repeats on its later turns (ADR 0030).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<RepeatGrant>,
+}
+
+/// The Bonus Action a repeating spell gives its caster while the spell lasts.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
+pub struct RepeatGrant {
+    pub spell_id: String,
+    /// The level the spell was cast at; the repeat scales as the cast did.
+    pub level: u8,
+    /// False on the cast turn: the repeat starts at the caster's next turn.
+    pub armed: bool,
 }
 
 /// What ties a summoned combatant to its cast.
@@ -694,6 +707,7 @@ pub(crate) fn new_combatant(id: String, name: String, block: &StatBlock, side_id
         end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
         death_saves: block.death_saves.clone(),
         summon: None,
+        repeat: None,
     }
 }
 
