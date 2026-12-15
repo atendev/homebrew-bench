@@ -10,8 +10,8 @@
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 13,
     "policy": "0b394920adcff0e9bbf4e248e3bee101",
-    "engine_version": "0.1.79",
-    "effects": "db4a9f2f2423e2f1d3872bd656a1e799f712ce3a74c2209b3447e47dd8f89015",
+    "engine_version": "0.1.80",
+    "effects": "2afc741e52a1028ef5b33d0d0e40c54a1de6204aeeae568744adcdf6c11f1fd5",
     "panel": "5c1821c50306915412b129cbd7f0a20534c8d40ef08409a2561751ad6ba5728a",
     "fights": 100
   },
@@ -2016,6 +2016,52 @@
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
+          "members": [],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "id": "blur",
+      "name": "Blur",
+      "level": 2,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 3,
+          "cast_level": 2,
+          "control_spell_level": 2,
+          "status": "measured",
+          "control_win_rate": 0.62,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.06,
+            "low": 0.014,
+            "high": 0.106,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0667,
+            "low": 0.0044,
+            "high": 0.129,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0533,
+            "low": -0.0144,
+            "high": 0.1211,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0667,
+            "low": -0.1128,
+            "high": -0.0205,
+            "fights": 600
+          },
+          "casts": 559,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
           "members": [],
           "notes": []
         }
@@ -7460,6 +7506,52 @@
       ]
     },
     {
+      "id": "holy-aura",
+      "name": "Holy Aura",
+      "level": 8,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 15,
+          "cast_level": 8,
+          "control_spell_level": 8,
+          "status": "measured",
+          "control_win_rate": 0.5783,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": -0.0183,
+            "low": -0.0554,
+            "high": 0.0188,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.03,
+            "low": -0.0273,
+            "high": 0.0873,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": -0.0667,
+            "low": -0.1132,
+            "high": -0.0201,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": 0.0183,
+            "low": -0.0188,
+            "high": 0.0554,
+            "fights": 600
+          },
+          "casts": 296,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": []
+        }
+      ]
+    },
+    {
       "id": "hypnotic-pattern",
       "name": "Hypnotic Pattern",
       "level": 3,
@@ -11812,6 +11904,53 @@
           "notes": [
             "Cast as a reaction when its caster is hit by an attack roll; the entry names no trigger."
           ]
+        }
+      ]
+    },
+    {
+      "id": "shield-of-faith",
+      "name": "Shield of Faith",
+      "level": 1,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 1,
+          "cast_level": 1,
+          "control_spell_level": 1,
+          "status": "measured",
+          "control_win_rate": 0.5967,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0033,
+            "low": -0.007,
+            "high": 0.0137,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0067,
+            "low": -0.0064,
+            "high": 0.0197,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0,
+            "low": -0.016,
+            "high": 0.016,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": 0.0017,
+            "low": -0.007,
+            "high": 0.0103,
+            "fights": 600
+          },
+          "casts": 600,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "ids_per_cast": 1.0,
+          "members": [],
+          "notes": []
         }
       ]
     },
