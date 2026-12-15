@@ -1170,6 +1170,9 @@ fn add_combatant(
         if target.side_id == side_id {
             return Err(LiveError::Invalid(format!("{other} is on the same side")));
         }
+        if state.seals.iter().any(|s| s.members.iter().any(|m| m == other)) {
+            return Err(LiveError::Invalid(format!("{other} is sealed off; a new combatant outside the seal cannot engage it")));
+        }
     }
     add_snapshot(&mut state.stat_blocks, block).map_err(LiveError::Invalid)?;
     let taken = |id: &str| state.combatants.iter().any(|c| c.id == id);
@@ -2089,6 +2092,28 @@ mod tests {
         execute(&mut state, Command::Undo).unwrap();
         assert!(!state.combatants.iter().any(|c| c.id == "goblin-warrior-2"));
         assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn a_combatant_cannot_be_added_engaged_with_a_sealed_creature() {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        let pc = state.combatants.iter().find(|c| c.side_id != "monsters").unwrap().id.clone();
+        state.seals.push(crate::encounter::SealInstance {
+            id: "seal-1".into(),
+            spell_id: "sphere".into(),
+            source: pc.clone(),
+            level: 4,
+            concentration: true,
+            members: vec![pc.clone()],
+            started_round: 1,
+            rounds_left: None,
+            by_source: false,
+            cast: 1,
+        });
+        let late = block("fixtures/goblin-warrior.json");
+        let add = Command::Add { stat_block: Box::new(late), side: "monsters".into(), band: None, engaged_with: Some(pc.clone()) };
+        let err = execute(&mut state, add).unwrap_err();
+        assert!(format!("{err:?}").contains("sealed off"), "{err:?}");
     }
 
     #[test]
