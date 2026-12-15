@@ -909,7 +909,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         end_turn(&mut state, constants, &mut log, &mut monster_damage)?;
     };
     let rounds = state.round.min(spec.max_rounds).max(1);
-    let won_by_seal = outcome != Outcome::Stalemate && won_by_seal(&state);
+    let won_by_seal = outcome != Outcome::Draw && won_by_seal(&state);
     let pc_deaths = state
         .combatants
         .iter()
@@ -964,8 +964,10 @@ fn sealed_result(state: &EncounterState) -> Option<Outcome> {
     }
 }
 
+/// A win a seal made: one side is wholly cut off from the other, which still has a creature outside every enclosure.
+/// A draw is not one (ADR 0029).
 fn won_by_seal(state: &EncounterState) -> bool {
-    sealed_result(state).is_some()
+    matches!(sealed_result(state), Some(Outcome::PartyWin | Outcome::MonsterWin))
 }
 
 /// Start of the caster's turn, before its action: each movable zone it holds re-runs the cast's area pick (ADR 0025).
@@ -2835,7 +2837,7 @@ mod tests {
         seal_in(&mut state, "seal-1", &monsters);
         seal_in(&mut state, "seal-2", &party);
         assert_eq!(decided(&state), Some(Outcome::Draw));
-        assert!(won_by_seal(&state));
+        assert!(!won_by_seal(&state), "a draw is a win for neither side");
     }
 
     #[test]
