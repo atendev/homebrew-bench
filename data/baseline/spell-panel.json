@@ -13,11 +13,11 @@
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
     "party": "f1c6861a6c26ee7a47943ff63ed951d0603dad62c447bf2acaa4e875dac8d7f1",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 14,
-    "policy": "389f8beeaed0add90236da3582ffa086",
-    "engine_version": "0.1.80"
+    "policy_version": 15,
+    "policy": "4908e56dc8fbebd3211b1a98601191d6",
+    "engine_version": "0.1.81"
   },
-  "effects": "2afc741e52a1028ef5b33d0d0e40c54a1de6204aeeae568744adcdf6c11f1fd5",
+  "effects": "2b0b081a66a1a292bcf798be806e2b4a0b4ab7ee40dc54c55c798b881bb471b5",
   "excluded": [],
   "levels": [
     {
