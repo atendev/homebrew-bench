@@ -45,7 +45,7 @@ fn band_to(bearer: &Combatant, other: &Combatant) -> RangeBand {
 /// An aura's members read from engagement: the engaged opponents, then the fill (ADR 0025). An ally-only aura
 /// (`spares: opponents`) reads the bearer's engaged allies instead, capped by the area, with no fill.
 /// Opponents engaged with the bearer always count; the area's size-class count caps the rest.
-fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<String>) {
+pub(super) fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<String>) {
     let Ok(b) = index_of(state, &zone.source) else { return (vec![], vec![]) };
     let bearer = &state.combatants[b];
     if bearer.end_state != EndState::Active {
@@ -55,13 +55,13 @@ fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<S
         let mut allies: Vec<&Combatant> = state
             .combatants
             .iter()
-            .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active && band_to(bearer, c) == RangeBand::Engaged)
+            .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active && !seal::across(state, &bearer.id, &c.id) && band_to(bearer, c) == RangeBand::Engaged)
             .collect();
         allies.sort_by_key(|c| rank(state, &c.id));
         let cap = zone.zone.area.size_class_count();
         return (allies.iter().take(cap).map(|c| c.id.clone()).collect(), vec![]);
     }
-    let mut opponents: Vec<&Combatant> = state.combatants.iter().filter(|c| c.side_id != bearer.side_id && c.end_state == EndState::Active).collect();
+    let mut opponents: Vec<&Combatant> = state.combatants.iter().filter(|c| c.side_id != bearer.side_id && c.end_state == EndState::Active && !seal::across(state, &bearer.id, &c.id)).collect();
     opponents.sort_by_key(|c| rank(state, &c.id));
     let engaged: Vec<String> = opponents.iter().filter(|o| band_to(bearer, o) == RangeBand::Engaged).map(|o| o.id.clone()).collect();
     let mut fill: Vec<String> = Vec::new();
@@ -85,7 +85,7 @@ fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<S
             let mut allies: Vec<&Combatant> = state
                 .combatants
                 .iter()
-                .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active)
+                .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active && !seal::across(state, &bearer.id, &c.id))
                 .filter(|c| foes.iter().any(|f| c.engagement.contains(*f) || state.combatants.iter().any(|o| &o.id == *f && o.engagement.contains(&c.id))))
                 .collect();
             allies.sort_by_key(|c| rank(state, &c.id));

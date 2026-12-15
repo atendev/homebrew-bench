@@ -236,3 +236,33 @@ fn a_move_toward_a_creature_across_a_seal_is_refused_and_an_open_move_skips_it()
     assert_ne!(combatant(&state, "wizard").ranges.get("ogre"), Some(&RangeBand::Far));
     assert_eq!(combatant(&state, "wizard").ranges.get("brute"), Some(&RangeBand::Far));
 }
+
+#[test]
+fn an_aura_reads_nobody_across_a_seal() {
+    let mut state = party();
+    state.zones.push(crate::encounter::ZoneInstance {
+        id: "zone-1".into(),
+        spell_id: "aura".into(),
+        source: "wizard".into(),
+        level: 3,
+        zone: serde_json::from_value(serde_json::json!({"area": {"sphere": {"radius": 10}}, "origin": "self_", "on": ["enter"],
+            "effect": {"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": false, "damage": [{"dice": "1d6", "type": "cold"}]}}})).unwrap(),
+        concentration: true,
+        members: vec![],
+        fill: vec![],
+        added: vec![],
+        removed: vec![],
+        started_round: 1,
+        rounds_left: None,
+        by_source: false,
+        cast: 1,
+        source_turn: 1,
+    });
+    state.combatants.iter_mut().find(|c| c.id == "wizard").unwrap().ranges.insert("ogre".into(), RangeBand::Engaged);
+    let (before, _) = zone::read_aura(&state, &state.zones[0]);
+    assert!(before.contains(&"ogre".to_string()));
+    put(&mut state, &cast_seal(None, None, 2), &["ogre"]);
+    state.combatants.iter_mut().find(|c| c.id == "wizard").unwrap().ranges.insert("ogre".into(), RangeBand::Engaged);
+    let (after, fill) = zone::read_aura(&state, &state.zones[0]);
+    assert!(!after.contains(&"ogre".to_string()) && !fill.contains(&"ogre".to_string()));
+}
