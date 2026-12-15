@@ -18,6 +18,7 @@ Add the zone entries 080 placed: Black Tentacles (placed zone, `escape: strength
 - Source: [080 Persistent zone and aura spells](080-persistent-zone-and-aura-spells.md) (decision and build list in its Resolution).
 - 085 is closed; the escape key exists (see [085](085-build-escape-by-action.md)).
 - Caution: 081 also lists Conjure Woodland Beings as a conjure zone for 096. 080 puts the entry here; 096 should not redo it.
+- 096 decided Conjure Woodland Beings stays in this ticket.
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 
 ## Resolution
