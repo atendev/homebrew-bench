@@ -276,3 +276,54 @@ fn a_stat_block_with_its_own_command_action_still_resolves_it() {
     let err = act(&mut state, "druid", "command").unwrap_err().to_string();
     assert!(err.contains("no summons to command"), "{err}");
 }
+
+#[test]
+fn an_uncommanded_summon_may_not_disengage_or_escape_either() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(1), SummonCommand::BonusAction)).unwrap();
+    state.active_turn = Some("wolf".into());
+    for request in [
+        StepRequest::Disengage { actor_id: "wolf".into(), extra: false },
+        StepRequest::Escape { actor_id: "wolf".into(), condition: None },
+    ] {
+        let err = step_events(&mut state, request).unwrap_err().to_string();
+        assert!(err.contains("command first or Dodge"), "{err}");
+    }
+    state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap().summon.as_mut().unwrap().commanded = true;
+    step_events(&mut state, StepRequest::Disengage { actor_id: "wolf".into(), extra: false }).unwrap();
+}
+
+#[test]
+fn a_summon_may_take_a_reaction_on_another_combatants_turn() {
+    let mut state = party();
+    let mut block = test_stat_block("wolf", "Wolf", 11, 13);
+    block.reactions.push(crate::stat_block::AbilityEntry {
+        id: "snap".into(),
+        name: "Snap".into(),
+        desc: None,
+        kind: crate::stat_block::AbilityKind::Modeled,
+        effects: vec![],
+        agent_clauses: vec![],
+        default_resolution: None,
+        usage: None,
+        trigger: None,
+    });
+    let summon = Summon { count: json!(1), command: SummonCommand::BonusAction, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
+    cast(&mut state, summon).unwrap();
+    state.active_turn = Some("ogre".into());
+    let err = act(&mut state, "wolf", "snap").err().map(|e| e.to_string()).unwrap_or_default();
+    assert!(!err.contains("not the active combatant") && !err.contains("command first"), "{err}");
+    let err = act(&mut state, "wolf", "dodge").unwrap_err().to_string();
+    assert!(err.contains("not the active combatant"), "{err}");
+}
+
+#[test]
+fn a_summon_with_no_hit_points_is_refused() {
+    let mut state = party();
+    let mut block = test_stat_block("wisp", "Wisp", 0, 13);
+    block.hit_points.average = 0;
+    let summon = Summon { count: json!(1), command: SummonCommand::Free, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
+    let err = cast(&mut state, summon.clone()).unwrap_err().to_string();
+    assert!(err.contains("at least 1"), "{err}");
+    assert!(summon.check().unwrap_err().contains("at least 1"));
+}

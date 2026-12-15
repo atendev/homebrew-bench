@@ -297,6 +297,9 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
     if !can_act(actor) || actor.action_economy.action_used {
         return None;
     }
+    if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
+        return None;
+    }
     let block = state.stat_blocks.iter().find(|s| s.id == actor.stat_block_id).map(|s| &s.stat_block)?;
     let kept = best.map_or(0.0, |p| p.score);
     let zone = zone_pass_chance(state, actor_id);

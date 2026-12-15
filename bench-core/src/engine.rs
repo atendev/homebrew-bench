@@ -281,7 +281,8 @@ enum ActionSection {
 fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str) -> Result<Option<Vec<EngineEvent>>, EngineError> {
     use crate::summon::SummonCommand;
     let i = index_of(state, actor_id)?;
-    if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (action_id == "command" || state.combatants[i].summon.is_some()) {
+    let reaction = state.combatants[i].summon.is_some() && stat_block(state, &state.combatants[i])?.reactions.iter().any(|a| a.id == action_id);
+    if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (action_id == "command" || (state.combatants[i].summon.is_some() && !reaction)) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
     if action_id == "command" {
@@ -309,6 +310,9 @@ fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str) ->
         return Ok(Some(events));
     }
     let Some(link) = state.combatants[i].summon.clone() else { return Ok(None) };
+    if reaction {
+        return Ok(None);
+    }
     if link.command == SummonCommand::BonusAction && !link.commanded {
         if action_id != "dodge" {
             return Err(EngineError::Illegal(format!("{actor_id} was not commanded: command first or Dodge")));
@@ -479,6 +483,7 @@ fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool) -> Result<
     if !can_act(&state.combatants[i]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
+    refuse_uncommanded(&state.combatants[i])?;
     if state.active_turn.as_deref().is_some_and(|active| active != actor_id) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
@@ -535,8 +540,17 @@ pub(crate) fn escape_dc(escape: &crate::effect::Escape) -> i32 {
     }
 }
 
+/// An uncommanded `bonus_action` summon may only Dodge: Disengage and Escape are refused like any other action.
+fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
+    match &c.summon {
+        Some(l) if l.command == crate::summon::SummonCommand::BonusAction && !l.commanded => Err(EngineError::Illegal(format!("{} was not commanded: command first or Dodge", c.id))),
+        _ => Ok(()),
+    }
+}
+
 fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
+    refuse_uncommanded(&state.combatants[i])?;
     if !can_act(&state.combatants[i]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
@@ -1938,6 +1952,9 @@ fn resolve_summon(
     let summoner = state.combatants[index_of(state, summoner_id)?].clone();
     let count = summon.count_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
     let block = summon.stat_block_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
+    if block.hit_points.average < 1 {
+        return Err(EngineError::Invalid(format!("summon {} has {} hit points; a summon needs at least 1", block.id, block.hit_points.average)));
+    }
     for _ in 0..count {
         let mut block = block.clone();
         let mut n = 1;

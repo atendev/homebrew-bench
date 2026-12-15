@@ -238,7 +238,10 @@ impl Summon {
             return Err("a summon's stat block can't summon".into());
         }
         for inputs in [Inputs::LOW, Inputs::HIGH] {
-            self.stat_block_at(&inputs).map_err(|e| format!("summon stat_block: {e}"))?;
+            let block = self.stat_block_at(&inputs).map_err(|e| format!("summon stat_block: {e}"))?;
+            if block.hit_points.average < 1 {
+                return Err(format!("summon stat_block has {} hit points at cast_level {}; a summon needs at least 1", block.hit_points.average, inputs.cast_level));
+            }
         }
         Ok(())
     }
