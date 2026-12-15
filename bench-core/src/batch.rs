@@ -942,6 +942,11 @@ fn move_zones(state: &mut EncounterState, actor: &str, constants: &PolicyConstan
     }
 }
 
+/// A summon that waits on its summoner's command and has not had it (ADR 0026): its only legal action is Dodge.
+fn uncommanded_summon(state: &EncounterState, actor: &str) -> bool {
+    state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded)
+}
+
 fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
     move_zones(state, actor, constants, log, damage);
     for section in [Section::Action, Section::Bonus, Section::Extra] {
@@ -995,6 +1000,15 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
                             break;
                         }
                     }
+                }
+                None if section == Section::Action && uncommanded_summon(state, actor) => {
+                    log.line("  Dodges: not commanded this round (a summon bound to the bonus action command)".to_string());
+                    let request = StepRequest::Action { actor_id: actor.into(), action_id: "dodge".into(), target_ids: vec![], slot_level: None, extra: false };
+                    match engine::step_events(state, request) {
+                        Ok(events) => log.events(state, &events, damage),
+                        Err(e) => log.line(format!("  dodge failed ({e}); no action taken")),
+                    }
+                    break;
                 }
                 None if section == Section::Action => {
                     let fallback = tactics::fallback(state, actor, constants);
@@ -2643,6 +2657,31 @@ mod tests {
         for c in state.combatants.iter_mut().filter(|c| c.side_id == side && c.summon.is_none()) {
             c.end_state = EndState::Dead;
         }
+    }
+
+    fn bound_summon_turn(commanded: bool) -> (EncounterState, String) {
+        let mut state = fight_with_a_summon(MONSTER_SIDE);
+        let wolf = state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap();
+        let link = wolf.summon.as_mut().unwrap();
+        link.command = crate::summon::SummonCommand::BonusAction;
+        link.commanded = commanded;
+        state.active_turn = Some("wolf".into());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, "wolf", &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        (state, log)
+    }
+
+    #[test]
+    fn an_uncommanded_summon_dodges_and_a_commanded_one_attacks() {
+        let (state, log) = bound_summon_turn(false);
+        assert!(log.contains("Dodges: not commanded"), "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().action_economy.action_used, "{log}");
+        assert!(!log.contains("wolf attacks"), "{log}");
+        let (state, log) = bound_summon_turn(true);
+        assert!(!log.contains("Dodges"), "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().action_economy.action_used, "{log}");
     }
 
     #[test]
