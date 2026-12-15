@@ -2577,6 +2577,105 @@ mod tests {
         (state, result)
     }
 
+    fn fight_with_a_summon(summoned_side: &str) -> EncounterState {
+        let mut entrants = vec![Entrant { stat_block: fixture("ogre"), side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+        entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
+        let start = StartSpec {
+            id: "t".into(),
+            origin_directory: String::new(),
+            entrants,
+            seed: 1,
+            surprised: vec![],
+            individual_initiative: true,
+            pc_dice: PcDice::Engine,
+            lighting: Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
+            delayed_effects: true,
+            homebrew_spells: vec![],
+            pre_casts: vec![],
+        };
+        let (mut state, _) = live::start(start).unwrap();
+        let mut summon = state.combatants.iter().find(|c| c.side_id == summoned_side).unwrap().clone();
+        summon.id = "wolf".into();
+        summon.name = "Wolf".into();
+        summon.summon = Some(crate::encounter::SummonLink {
+            summoner: summon_owner(&state, summoned_side),
+            spell_id: "conjure_animals".into(),
+            command: crate::summon::SummonCommand::Free,
+            commanded: false,
+        });
+        state.combatants.push(summon);
+        state
+    }
+
+    fn summon_owner(state: &EncounterState, side: &str) -> String {
+        state.combatants.iter().find(|c| c.side_id == side).unwrap().id.clone()
+    }
+
+    fn knock_out_all_but_summons(state: &mut EncounterState, side: &str) {
+        for c in state.combatants.iter_mut().filter(|c| c.side_id == side && c.summon.is_none()) {
+            c.end_state = EndState::Dead;
+        }
+    }
+
+    #[test]
+    fn a_standing_summon_does_not_keep_its_side_in_the_fight() {
+        let mut state = fight_with_a_summon(PARTY_SIDE);
+        assert_eq!(decided(&state), None);
+        knock_out_all_but_summons(&mut state, PARTY_SIDE);
+        assert_eq!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().end_state, EndState::Active);
+        assert_eq!(decided(&state), Some(Outcome::MonsterWin));
+
+        let mut state = fight_with_a_summon(MONSTER_SIDE);
+        knock_out_all_but_summons(&mut state, MONSTER_SIDE);
+        assert_eq!(decided(&state), Some(Outcome::PartyWin));
+    }
+
+    #[test]
+    fn a_summon_does_not_stand_in_for_a_party_role_in_the_failure_labels() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let template = state.combatants.iter().find(|c| c.side_id == PARTY_SIDE).unwrap();
+        let labels = failure_labels(&state);
+        let label = |id: &str| labels.iter().find(|(l, _, _)| l == id).unwrap().clone();
+        let (_, name, is_role) = label(&template.id);
+        assert!(is_role && name == name[..1].to_uppercase() + &name[1..], "{name}");
+        assert_eq!(label("wolf"), ("wolf".into(), "Wolf".into(), false));
+    }
+
+    #[test]
+    fn a_summons_damage_and_healing_credit_the_spell_that_made_it() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let event = |kind: &str, actor: &str, message: &str, damage: Option<i32>| EngineEvent {
+            kind: kind.into(),
+            message: message.into(),
+            actor_id: Some(actor.into()),
+            target_id: None,
+            roll: None,
+            total: None,
+            damage,
+            player_dice: false,
+        };
+        let caster = summon_owner(&state, PARTY_SIDE);
+        let events = vec![
+            event("cast", &caster, "Cleric casts conjure_animals", None),
+            event("damage", "wolf", "Wolf bites Ogre", Some(7)),
+            event("heal", "wolf", "Wolf regains 3 HP", None),
+            event("damage", "wolf", "Wolf bites Ogre", Some(4)),
+        ];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        let tally = &log.casts["conjure_animals"];
+        assert_eq!((tally.casts, tally.damage, tally.healing), (1, 11, 3));
+        assert_eq!(log.casts.len(), 1);
+    }
+
     #[test]
     fn a_plan_that_casts_past_the_target_cap_is_an_error() {
         let (state, result) = plan_casting("bless", None, 4);
