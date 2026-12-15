@@ -749,9 +749,16 @@ fn a_gripped_creature_counts_wherever_it_is_and_stops_counting_when_it_ends_dies
     cmd(&mut state, "grip", "ogre2", true).unwrap();
     assert_eq!(restrained(&state, "ogre2"), 1, "the condition ended, so the hold reopened");
 
-    let mut state = gripped(40);
+    let other = index_of(&state, "ogre2").unwrap();
+    state.combatants[other].conditions.clear();
+    state.zone_fired.clear();
     state.combatants[freed].conditions = kept;
+    cmd(&mut state, "grip", "ogre2", false).unwrap();
+    cmd(&mut state, "grip", "ogre2", true).unwrap();
+    assert_eq!(restrained(&state, "ogre2"), 0, "ogre1 is gripped again and holds the zone");
     state.combatants[freed].end_state = EndState::Dead;
+    state.zone_fired.clear();
+    cmd(&mut state, "grip", "ogre2", false).unwrap();
     cmd(&mut state, "grip", "ogre2", true).unwrap();
     assert_eq!(restrained(&state, "ogre2"), 1, "a dead creature stops counting");
 }
