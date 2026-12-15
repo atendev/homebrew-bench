@@ -965,6 +965,7 @@ fn resolve_effect(
             }
         }
         Effect::Summon(summon) => resolve_summon(state, actor_id, &summon, events)?,
+        Effect::Seal(_) => return Err(EngineError::Invalid("seal is not built yet (ticket 098 in progress)".into())),
         Effect::Disengage => events.push(set_disengaged(state, actor_id, None)?),
         Effect::Area(area) => {
             events.push(event("area", format!("{} creates an area effect", actor_id), actor_id, actor_id));

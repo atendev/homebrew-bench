@@ -22,3 +22,20 @@ Build the `seal` effect from 082: `size_max` with its seal-reach predicate (used
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/build-sealed-off-enclosures`. Attempt 1 hit the context limit at ~150k while still reading the engine; audit round 0 (no council run yet).
+
+Done (WIP commits): `Effect::Seal(Seal{size_max,duration,origin})` + `Seal::reaches` in effect.rs; `Size` is Ord; `SealInstance` + `state.seals` in encounter.rs; compile-clean placeholder arms (engine `resolve_effect` returns "seal is not built yet", tactics value default).
+
+Left, in order (full design and file:line map in `.plan/maps/spell-testing/assets/098-design-notes.md`, read it first):
+1. TDD new `engine/seal.rs` + `engine/tests/seal.rs` (resolve, across, refusal, release, end with concentration/duration, size_max skip).
+2. Gate every path with `seal::across` (action_refusal, reactions, zones/auras, delayed, moves, live add/zone enter).
+3. Batch: `Outcome::Draw`, `won_by_seal`, `decided`; planner `opponents()` filter.
+4. Loader checks (spell.rs), schema check, live refusals via existing Illegal path.
+5. ADR 0028, CONTEXT.md (sealed off), CHANGELOG, engine 0.1.81.
+6. Council audit (up to 5 rounds), decision report to `assets/098-build-sealed-off-enclosures-report.md`, commit, push, open PR vs `wayfinder/spell-testing-master`, link it, record resolution, delete this section, Timing close.
+
+Council: not started. Files to read first: the design notes, `bench-core/src/engine/zone.rs`, `engine/tests/summon.rs` (test harness), `docs/adr/0026-summoned-combatants.md`.
+Read engine files in small ranges; hand off at ~120k.
