@@ -20,6 +20,15 @@ fn active(state: &EncounterState, id: &str) -> bool {
     index_of(state, id).is_ok_and(|i| state.combatants[i].end_state == EndState::Active)
 }
 
+/// Whether `zone` leaves a creature of side `side` alone, the caster being of side `caster`.
+fn spares_side(zone: &ZoneEffect, caster: Option<&str>, side: Option<&str>) -> bool {
+    match zone.spares {
+        Some(ZoneSpares::Chosen) => side == caster,
+        Some(ZoneSpares::Opponents) => side != caster,
+        None => false,
+    }
+}
+
 fn side_of<'a>(state: &'a EncounterState, id: &str) -> Option<&'a str> {
     state.combatants.iter().find(|c| c.id == id).map(|c| c.side_id.as_str())
 }
@@ -148,7 +157,7 @@ pub(super) fn register(
     match instance.zone.origin {
         ZoneOrigin::TargetPoint => {
             for id in target_ids {
-                let spared = instance.zone.spares == Some(ZoneSpares::Chosen) && side_of(state, id) == caster_side.as_deref();
+                let spared = spares_side(&instance.zone, caster_side.as_deref(), side_of(state, id));
                 if !spared && active(state, id) && !instance.members.contains(id) {
                     instance.members.push(id.clone());
                 }
@@ -461,10 +470,9 @@ pub(super) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String
         return Err(EngineError::Invalid(format!("{} does not move with its caster", zone_name(&state.zones[n]))));
     }
     let caster_side = side_of(state, &state.zones[n].source).map(str::to_string);
-    let spares = state.zones[n].zone.spares == Some(ZoneSpares::Chosen);
     let mut wanted: Vec<String> = Vec::new();
     for id in picked {
-        let spared = spares && side_of(state, id) == caster_side.as_deref();
+        let spared = spares_side(&state.zones[n].zone, caster_side.as_deref(), side_of(state, id));
         if active(state, id) && !spared && !wanted.contains(id) {
             wanted.push(id.clone());
         }
@@ -508,7 +516,7 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
     }
     let i = index_of(state, creature)?;
     let group: Vec<usize> = state.zones.iter().enumerate().filter(|(_, z)| z.cast == cast).map(|(n, _)| n).collect();
-    let spares = |state: &EncounterState, n: usize| state.zones[n].zone.spares == Some(ZoneSpares::Chosen) && side_of(state, &state.zones[n].source) == Some(state.combatants[i].side_id.as_str());
+    let spares = |state: &EncounterState, n: usize| spares_side(&state.zones[n].zone, side_of(state, &state.zones[n].source), Some(state.combatants[i].side_id.as_str()));
     if enter {
         if group.iter().all(|&n| spares(state, n)) {
             return Err(EngineError::Illegal(format!("{} spares {creature}'s side", zone_name(&state.zones[group[0]]))));

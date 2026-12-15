@@ -787,6 +787,8 @@ impl ZoneMoment {
 pub enum ZoneSpares {
     /// The caster picks who is affected, so the caster's side is unaffected.
     Chosen,
+    /// The zone is for the caster's side only: its opponents are left alone (ADR 0025, held and ally-only zones).
+    Opponents,
 }
 
 /// How a placed zone follows its caster.
@@ -833,6 +835,10 @@ pub struct ZoneEffect {
     /// A placed zone the caster moves along with: the roster is picked again at the start of each caster turn.
     #[serde(default, rename = "move", skip_serializing_if = "Option::is_none")]
     pub move_: Option<ZoneMove>,
+    /// The zone's moments do nothing while at least this many living creatures carry a condition this zone applied
+    /// (ADR 0025, held zones). Placed zones only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold: Option<u32>,
 }
 
 /// One effect in the closed vocabulary.
@@ -881,6 +887,33 @@ pub struct CounterSpell {
 }
 
 impl Effect {
+    /// Whether this effect applies a condition, here or in an `on_hit`, `on_failure` or `on_end` list.
+    pub fn applies_condition(&self) -> bool {
+        match self {
+            Effect::Condition(_) => true,
+            Effect::Attack(a) => a.on_hit.iter().any(Effect::applies_condition),
+            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::applies_condition),
+            Effect::Area(a) => a.effect.applies_condition(),
+            Effect::TimedModifier(m) => m.on_end.iter().any(Effect::applies_condition),
+            _ => false,
+        }
+    }
+
+    /// Whether this effect gives a creature on the caster's side something: a heal, temporary hit points, or a timed modifier
+    /// that does not worsen the bearer (a penalty, a disadvantage, a halving or a Speed of 0 does).
+    pub fn holds_for_ally(&self) -> bool {
+        match self {
+            Effect::Heal(_) | Effect::TempHp(_) => true,
+            Effect::TimedModifier(m) => match &m.change {
+                ModifierChange::Add(n) => *n > 0,
+                ModifierChange::Set(n) => *n > 0,
+                ModifierChange::Disadvantage | ModifierChange::Halve | ModifierChange::SubtractDice(_) => false,
+                ModifierChange::Advantage | ModifierChange::Double | ModifierChange::None | ModifierChange::AddDice(_) => true,
+            },
+            _ => false,
+        }
+    }
+
     /// Whether this effect is an attack roll or a save, here or inside an area or a timed modifier's `on_end`.
     pub fn rolls_against_target(&self) -> bool {
         match self {
@@ -993,6 +1026,18 @@ impl Effect {
                 }
                 if z.move_.is_some() && z.origin != ZoneOrigin::TargetPoint {
                     return Err("a zone's move needs origin target_point; an aura already moves with its bearer".into());
+                }
+                if z.hold == Some(0) {
+                    return Err("a zone's hold must be 1 or more".into());
+                }
+                if z.hold.is_some() && z.origin != ZoneOrigin::TargetPoint {
+                    return Err("a zone's hold needs origin target_point; an aura has no roster to hold".into());
+                }
+                if z.hold.is_some() && !z.effect.applies_condition() {
+                    return Err("a zone's hold needs an effect that can apply a condition, so there is something to count".into());
+                }
+                if z.spares == Some(ZoneSpares::Opponents) && !z.effect.holds_for_ally() {
+                    return Err("a zone that spares opponents needs an effect that holds something for an ally (a heal, temporary hit points or a beneficial modifier)".into());
                 }
                 z.effect.check_zones(false)
             }

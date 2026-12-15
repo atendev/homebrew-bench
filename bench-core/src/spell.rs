@@ -1511,4 +1511,68 @@ mod tests {
         unknown["move"] = "drifts".into();
         assert!(SpellEffect::parse(zone_entry(true, unknown)).is_err());
     }
+    fn restraining_save() -> serde_json::Value {
+        serde_json::json!({"saving_throw": {"ability": "dex", "dc": 14, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+            "on_failure": [{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "dex", "concentration": true}}}}]}})
+    }
+
+    fn placed_hold() -> serde_json::Value {
+        let mut zone = zone_body();
+        zone["origin"] = "target_point".into();
+        zone["area"] = serde_json::json!({"cube": {"size": 20}});
+        zone["on"] = serde_json::json!(["enter", "start_turn"]);
+        zone["effect"] = restraining_save();
+        zone["hold"] = 1.into();
+        zone
+    }
+
+    #[test]
+    fn a_held_zone_loads_only_on_a_placed_zone_that_can_apply_a_condition() {
+        let spell = SpellEffect::parse(zone_entry(true, placed_hold())).unwrap();
+        let Effect::Zone(z) = &spell.effects[0] else { panic!("a zone") };
+        assert_eq!(z.hold, Some(1));
+        assert_eq!(serde_json::to_value(z).unwrap()["hold"], 1, "the key writes back as hold");
+
+        let mut zero = placed_hold();
+        zero["hold"] = 0.into();
+        assert!(parse_error(zone_entry(true, zero)).contains("hold must be 1 or more"));
+        let mut aura = placed_hold();
+        aura["origin"] = "self_".into();
+        assert!(parse_error(zone_entry(true, aura)).contains("a zone's hold needs origin target_point"));
+        let mut plain = placed_hold();
+        plain["effect"] = open_save();
+        assert!(parse_error(zone_entry(true, plain)).contains("hold needs an effect that can apply a condition"));
+        let mut direct = placed_hold();
+        direct["effect"] = serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}});
+        assert!(SpellEffect::parse(zone_entry(true, direct)).is_ok(), "a zone's effect may apply a condition itself");
+    }
+
+    #[test]
+    fn spares_opponents_loads_only_on_a_zone_that_holds_something_for_an_ally() {
+        let mut heal = zone_body();
+        heal["origin"] = "target_point".into();
+        heal["effect"] = serde_json::json!({"heal": {"dice": "4d12"}});
+        heal["spares"] = "opponents".into();
+        let spell = SpellEffect::parse(zone_entry(true, heal.clone())).unwrap();
+        let Effect::Zone(z) = &spell.effects[0] else { panic!("a zone") };
+        assert_eq!(z.spares, Some(crate::effect::ZoneSpares::Opponents));
+        assert_eq!(serde_json::to_value(z).unwrap()["spares"], "opponents");
+
+        let mut temp = heal.clone();
+        temp["effect"] = serde_json::json!({"temp_hp": {"dice": "1d8"}});
+        assert!(SpellEffect::parse(zone_entry(true, temp)).is_ok(), "temporary hit points are for an ally");
+        let mut buff = heal.clone();
+        buff["effect"] = serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": 2}, "duration": "concentration"}});
+        assert!(SpellEffect::parse(zone_entry(true, buff)).is_ok(), "a beneficial modifier is for an ally");
+        let mut curse = heal.clone();
+        curse["effect"] = serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": "concentration"}});
+        assert!(parse_error(zone_entry(true, curse)).contains("spares opponents needs an effect that holds something for an ally"));
+        let mut harm = heal;
+        harm["effect"] = open_save();
+        assert!(parse_error(zone_entry(true, harm)).contains("spares opponents needs an effect that holds something for an ally"));
+
+        let mut unknown = zone_body();
+        unknown["spares"] = "allies".into();
+        assert!(SpellEffect::parse(zone_entry(true, unknown)).is_err());
+    }
 }
