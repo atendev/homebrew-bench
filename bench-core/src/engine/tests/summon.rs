@@ -254,3 +254,25 @@ fn a_summoner_that_dies_of_death_saves_takes_its_summons_with_it() {
     assert_eq!(end_of(&state, "druid"), EndState::Dead);
     assert_eq!(end_of(&state, "wolf"), EndState::Vanished);
 }
+
+#[test]
+fn a_stat_block_with_its_own_command_action_still_resolves_it() {
+    let mut state = party();
+    state.stat_blocks.iter_mut().find(|s| s.id == "ogre").unwrap().stat_block.actions.push(crate::stat_block::AbilityEntry {
+        id: "command".into(),
+        name: "Command".into(),
+        desc: None,
+        kind: crate::stat_block::AbilityKind::Modeled,
+        effects: vec![],
+        agent_clauses: vec![],
+        default_resolution: None,
+        usage: None,
+        trigger: None,
+    });
+    state.active_turn = Some("ogre".into());
+    let err = act(&mut state, "ogre", "command").err().map(|e| e.to_string()).unwrap_or_default();
+    assert!(!err.contains("no summons to command"), "{err}");
+    state.active_turn = Some("druid".into());
+    let err = act(&mut state, "druid", "command").unwrap_err().to_string();
+    assert!(err.contains("no summons to command"), "{err}");
+}

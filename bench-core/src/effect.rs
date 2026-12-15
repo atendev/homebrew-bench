@@ -829,6 +829,18 @@ impl Effect {
         }
     }
 
+    /// Whether a `summon` sits here or nested where `check_summons` looks.
+    pub fn holds_summon(&self) -> bool {
+        match self {
+            Effect::Summon(_) => true,
+            Effect::Attack(a) => a.on_hit.iter().any(Effect::holds_summon),
+            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::holds_summon),
+            Effect::Area(a) => a.effect.holds_summon(),
+            Effect::TimedModifier(m) => m.on_end.iter().any(Effect::holds_summon),
+            _ => false,
+        }
+    }
+
     /// Whether the effect resolves against its own count of targets, whatever the spell's cap.
     pub fn has_own_target_count(&self) -> bool {
         matches!(self, Effect::Attack(_) | Effect::Area(_))

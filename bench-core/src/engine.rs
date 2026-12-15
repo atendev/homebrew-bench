@@ -290,6 +290,9 @@ fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str) ->
             .filter(|&j| state.combatants[j].summon.as_ref().is_some_and(|l| l.summoner == actor_id && l.command == SummonCommand::BonusAction))
             .collect();
         if held.is_empty() {
+            if stat_block(state, &state.combatants[i])?.actions.iter().any(|a| a.id == "command") {
+                return Ok(None);
+            }
             return Err(EngineError::Illegal(format!("{actor_id} has no summons to command")));
         }
         if state.combatants[i].action_economy.bonus_action_used {
