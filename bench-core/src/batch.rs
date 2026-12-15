@@ -909,7 +909,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         end_turn(&mut state, constants, &mut log, &mut monster_damage)?;
     };
     let rounds = state.round.min(spec.max_rounds).max(1);
-    let won_by_seal = outcome != Outcome::Draw && won_by_seal(&state);
+    let won_by_seal = matches!(outcome, Outcome::PartyWin | Outcome::MonsterWin) && won_by_seal(&state);
     let pc_deaths = state
         .combatants
         .iter()

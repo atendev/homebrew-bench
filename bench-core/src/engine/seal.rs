@@ -184,7 +184,7 @@ pub(super) fn prune(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
 pub(super) fn end_concentration(state: &mut EncounterState, source: &str, events: &mut Vec<EngineEvent>) {
     let mut n = 0;
     while n < state.seals.len() {
-        if state.seals[n].concentration && state.seals[n].rounds_left.is_none() && state.seals[n].source == source {
+        if state.seals[n].concentration && state.seals[n].source == source {
             end_seal(state, n, "its concentration ended", events);
         } else {
             n += 1;

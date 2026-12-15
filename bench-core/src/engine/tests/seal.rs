@@ -126,6 +126,17 @@ fn losing_concentration_ends_the_seal_and_puts_members_near_and_unengaged() {
 }
 
 #[test]
+fn losing_concentration_ends_a_timed_seal_of_a_concentration_spell_too() {
+    let mut state = party();
+    put(&mut state, &cast_seal(Some(crate::effect::Duration::Rounds(5)), None, 1), &["ogre"]);
+    let mut stream = Stream::from_state(state.rng.clone());
+    let mut events = vec![];
+    end_held(&mut state, &mut stream, "wizard", &mut events).unwrap();
+    assert!(state.seals.is_empty(), "the spell is gone, so its seal is");
+    assert!(events.iter().any(|e| e.kind == "seal_end"));
+}
+
+#[test]
 fn a_timed_seal_ends_when_its_rounds_run_out_and_a_held_one_does_not() {
     let mut state = party();
     put(&mut state, &cast_seal(Some(crate::effect::Duration::Rounds(2)), None, 1), &["ogre"]);
