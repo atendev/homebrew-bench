@@ -2225,7 +2225,7 @@ mod tests {
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
             ends_on_damage: false,
-            started_round: 0, escape: None,
+            started_round: 0, zone: None, escape: None,
         });
         let outcome = set(&mut stunned, "goblin-warrior.conditions", serde_json::json!(["stunned"])).unwrap();
         assert_eq!(goblin(&stunned), None);
@@ -2285,7 +2285,7 @@ mod tests {
             duration: crate::effect::Duration::Concentration,
             source: Some("goblin-warrior".into()),
             ends_on_damage: false,
-            started_round: 0, escape: None,
+            started_round: 0, zone: None, escape: None,
         });
         set(&mut holding, "goblin-warrior.end_state", Value::from("dead")).unwrap();
         assert!(holding.combatants.iter().find(|c| c.id == "standard-striker-03").unwrap().conditions.is_empty(), "what it held ends");

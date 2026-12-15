@@ -589,7 +589,7 @@ fn pack() -> crate::spell::SpellEffect {
 }
 
 fn held(condition: Condition) -> ConditionInstance {
-    ConditionInstance { condition, duration: Duration::Permanent, source: Some("ogre1".into()), ends_on_damage: false, started_round: 0, source_ability: None, escape: None }
+    ConditionInstance { condition, duration: Duration::Permanent, source: Some("ogre1".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }
 }
 
 fn members(state: &EncounterState) -> Vec<String> {
@@ -692,4 +692,169 @@ fn the_planner_re_picks_a_movable_zone_by_the_area_pick_and_spares_the_casters_s
     state.combatants[down].end_state = EndState::Dead;
     let after = crate::tactics::zone_repick(&state, &id, &constants).unwrap();
     assert_eq!(after, vec!["ogre2".to_string()], "a dead creature is not picked");
+}
+
+/// A placed zone that grips one creature at a time: `hold: 1`, a Restrained that a repeat save at `repeat_dc` ends.
+fn grip(repeat_dc: i32, timed: bool) -> crate::spell::SpellEffect {
+    let mut zone = serde_json::json!({
+        "area": {"cube": {"size": 20}}, "origin": "target_point", "on": ["appear", "enter", "start_turn"], "spares": "chosen", "hold": 1,
+        "effect": {"saving_throw": {"ability": "dex", "dc": FAIL, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+            "on_failure": [{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "dex", "dc": repeat_dc, "concentration": true}}}}]}},
+    });
+    if timed {
+        zone["duration"] = serde_json::json!({"rounds": 2});
+        zone["effect"]["saving_throw"]["on_failure"] = serde_json::json!([{"condition": {"condition": "restrained", "duration": "permanent"}}]);
+    }
+    spell(serde_json::json!({
+        "id": "grip", "name": "Grip", "source": "homebrew", "pasted_source": "Grip.",
+        "level": 5, "casting_time": "action", "concentration": !timed, "effects": [{"zone": zone}],
+    }))
+}
+
+fn gripped(repeat_dc: i32) -> EncounterState {
+    let mut state = arena(grip(repeat_dc, false));
+    state.settings.repeat_saves = true;
+    act(&mut state, "mage", "grip", &["ogre1", "ogre2"]).unwrap();
+    state
+}
+
+#[test]
+fn a_held_zone_does_nothing_for_a_second_creature_while_one_is_gripped() {
+    let state = gripped(40);
+    assert_eq!(restrained(&state, "ogre1"), 1);
+    assert_eq!(restrained(&state, "ogre2"), 0, "hold 1: the first Restrained closes the zone");
+    assert_eq!(state.zones[0].members, vec!["ogre1".to_string(), "ogre2".to_string()], "ogre2 is still a member");
+    assert_eq!(state.combatants[index_of(&state, "ogre1").unwrap()].conditions[0].zone.as_deref(), Some("zone-1"));
+}
+
+#[test]
+fn the_hold_logs_why_a_moment_did_nothing() {
+    let mut state = gripped(40);
+    let events = cmd(&mut state, "grip", "ogre2", true).unwrap();
+    assert!(events.iter().any(|e| e.kind == "zone_hold" && e.message.contains("ogre2") && e.message.contains("holds 1")), "{events:?}");
+    assert_eq!(fired(&events, "ogre2", "enter"), 0, "{events:?}");
+}
+
+#[test]
+fn a_gripped_creature_counts_wherever_it_is_and_stops_counting_when_it_ends_dies_or_the_zone_ends() {
+    let mut state = gripped(40);
+    cmd(&mut state, "grip", "ogre1", false).unwrap();
+    assert!(!state.zones[0].members.contains(&"ogre1".to_string()));
+    cmd(&mut state, "grip", "ogre2", true).unwrap();
+    assert_eq!(restrained(&state, "ogre2"), 0, "ogre1 is off the roster but still gripped");
+
+    let freed = index_of(&state, "ogre1").unwrap();
+    let kept = state.combatants[freed].conditions.clone();
+    state.combatants[freed].conditions.clear();
+    cmd(&mut state, "grip", "ogre2", true).unwrap();
+    assert_eq!(restrained(&state, "ogre2"), 1, "the condition ended, so the hold reopened");
+
+    let mut state = gripped(40);
+    state.combatants[freed].conditions = kept;
+    state.combatants[freed].end_state = EndState::Dead;
+    cmd(&mut state, "grip", "ogre2", true).unwrap();
+    assert_eq!(restrained(&state, "ogre2"), 1, "a dead creature stops counting");
+}
+
+#[test]
+fn a_gripped_creature_stops_counting_when_the_zone_ends_but_its_condition_stays() {
+    let mut state = arena(grip(40, true));
+    act(&mut state, "mage", "grip", &["ogre1", "ogre2"]).unwrap();
+    assert_eq!(restrained(&state, "ogre1"), 1);
+    let mut events = vec![];
+    zone::tick_round(&mut state, &mut events);
+    zone::tick_round(&mut state, &mut events);
+    assert!(state.zones.is_empty(), "{events:?}");
+    let ogre = &state.combatants[index_of(&state, "ogre1").unwrap()];
+    assert_eq!((ogre.conditions.len(), ogre.conditions[0].zone.clone()), (1, None), "the permanent condition stays and no longer belongs to a zone");
+    act(&mut state, "mage", "grip", &["ogre2"]).unwrap();
+    assert_eq!(state.zones[0].id, "zone-1", "the id is reused");
+    assert_eq!(restrained(&state, "ogre2"), 1, "the old zone's tag does not hold the new zone");
+}
+
+fn to_ogre_turn(state: &mut EncounterState, who: &str) -> Vec<EngineEvent> {
+    let mut all = Vec::new();
+    while state.active_turn.as_deref() != Some(who) {
+        all.extend(end_turn(state));
+    }
+    all
+}
+
+#[test]
+fn a_creature_that_breaks_free_is_not_saved_again_by_the_zone_that_turn_and_the_hold_reopens_after() {
+    let mut state = gripped(1);
+    let events = to_ogre_turn(&mut state, "ogre1");
+    assert!(events.iter().any(|e| e.kind == "repeat_save" && e.message.contains("ogre1")), "{events:?}");
+    assert_eq!(restrained(&state, "ogre1"), 0, "a DC 1 repeat save frees it");
+    assert!(events.iter().any(|e| e.kind == "zone_skip" && e.message.contains("ogre1")), "the repeat save counts as the spell's turn: {events:?}");
+    to_ogre_turn(&mut state, "ogre2");
+    assert_eq!(restrained(&state, "ogre2"), 1, "the hold reopened for the other member");
+    assert_eq!(restrained(&state, "ogre1"), 0);
+}
+
+#[test]
+fn a_creature_that_fails_its_repeat_save_stays_gripped_and_the_hold_keeps_the_other_out() {
+    let mut state = gripped(40);
+    let events = to_ogre_turn(&mut state, "ogre1");
+    assert_eq!(restrained(&state, "ogre1"), 1);
+    assert!(events.iter().any(|e| e.kind == "zone_skip" && e.message.contains("ogre1")), "{events:?}");
+    let events = to_ogre_turn(&mut state, "ogre2");
+    assert_eq!(restrained(&state, "ogre2"), 0);
+    assert!(events.iter().any(|e| e.kind == "zone_hold" && e.message.contains("ogre2")), "{events:?}");
+}
+
+#[test]
+fn a_zone_without_hold_leaves_the_repeat_save_out_of_the_once_per_turn_record() {
+    let mut state = arena(tentacles());
+    state.settings.repeat_saves = true;
+    act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
+    let ogre = index_of(&state, "ogre1").unwrap();
+    assert_eq!(state.combatants[ogre].conditions[0].zone, None, "only a held zone tags its conditions");
+    assert!(state.zone_fired.iter().any(|f| f.creature == "ogre1"), "the cast itself is on the record");
+    state.zone_fired.clear();
+    zone::note_repeat_save(&mut state, "ogre1", &["zone-1".to_string()]);
+    assert!(state.zone_fired.is_empty(), "a zone with no hold is not on the record");
+}
+
+fn mending(origin: &str) -> crate::spell::SpellEffect {
+    let area = if origin == "self_" { serde_json::json!({"emanation": {"radius": 10}}) } else { serde_json::json!({"cube": {"size": 20}}) };
+    spell(serde_json::json!({
+        "id": "mending", "name": "Mending", "source": "homebrew", "pasted_source": "Mending.",
+        "level": 3, "casting_time": "action", "concentration": true,
+        "effects": [{"zone": {"area": area, "origin": origin, "on": ["appear", "enter"], "spares": "opponents", "effect": {"heal": {"dice": "1d4"}}}}],
+    }))
+}
+
+#[test]
+fn an_ally_only_placed_zone_takes_only_the_casters_side_and_the_zone_command_refuses_the_rest() {
+    let mut state = arena(mending("target_point"));
+    let events = act(&mut state, "mage", "mending", &["ogre1", "pc"]).unwrap();
+    assert_eq!(state.zones[0].members, vec!["pc".to_string()], "the opponent is left out");
+    assert_eq!(fired(&events, "pc", "appear"), 1, "{events:?}");
+    let refused = cmd(&mut state, "mending", "ogre1", true).unwrap_err();
+    assert!(refused.to_string().contains("spares"), "{refused}");
+    assert!(cmd(&mut state, "mending", "mage", true).is_ok(), "the caster's side may enter");
+    assert_eq!(state.zones[0].members, vec!["pc".to_string(), "mage".to_string()]);
+}
+
+#[test]
+fn an_ally_only_aura_reads_the_bearers_engaged_allies_and_never_an_opponent() {
+    let mut state = arena(mending("self_"));
+    engage(&mut state, "ogre1", "mage");
+    engage(&mut state, "pc", "mage");
+    act(&mut state, "mage", "mending", &[]).unwrap();
+    assert_eq!(state.zones[0].members, vec!["pc".to_string()]);
+    assert!(state.zones[0].fill.is_empty());
+}
+
+#[test]
+fn a_repick_of_an_ally_only_zone_keeps_its_own_side_and_the_planner_keeps_the_roster() {
+    let mut state = arena(mending("target_point"));
+    act(&mut state, "mage", "mending", &["pc"]).unwrap();
+    state.zones[0].zone.move_ = Some(crate::effect::ZoneMove::WithCaster);
+    let events = repick(&mut state, &["ogre1", "pc"]);
+    assert_eq!(members(&state), vec!["pc".to_string()], "{events:?}");
+    let id = state.zones[0].id.clone();
+    let constants = crate::tactics::PolicyConstants::default();
+    assert_eq!(crate::tactics::zone_repick(&state, &id, &constants).unwrap(), vec!["pc".to_string()]);
 }

@@ -3050,7 +3050,7 @@ mod tests {
         let setups: [fn(&mut EncounterState); 5] = [
             |s| s.combatants[0].action_economy.disengaged = true,
             |s| snapshot(s, "archer").traits.push(AbilityEntry { effects: vec![Effect::NoProvoke], ..melee("flyby", 0, "1d1") }),
-            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None }),
+            |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }),
             |s| snapshot(s, "brute").actions = vec![ranged("sling", 5, "1d4")],
             |s| {
                 snapshot(s, "brute").actions = vec![melee("claw", 5, "1d4")];
@@ -4153,7 +4153,7 @@ mod tests {
             duration: Duration::UntilEndOfNextTurn,
             source: Some("standard-caster-05".into()),
             ends_on_damage: false,
-            started_round: 0, escape: None,
+            started_round: 0, zone: None, escape: None,
         });
         only_haste(&mut state);
         let plan = choose_action(&state, "standard-caster-05");
@@ -4380,7 +4380,7 @@ mod tests {
         for duration in [Duration::Rounds(3), Duration::Concentration, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: true }, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: false }] {
             let recast = recast_after_holding(|state| {
                 let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
-                ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+                ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
             });
             assert!(!recast, "{duration:?}");
         }
@@ -4426,7 +4426,7 @@ mod tests {
 
     fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
         let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, escape: None });
+        c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     }
 
     fn bind(state: &mut EncounterState, id: &str, dc: i32) {

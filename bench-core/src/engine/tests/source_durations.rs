@@ -262,7 +262,7 @@ fn a_source_expiry_at_the_bearers_own_turn_end_runs_before_the_repeat_saves() {
             source: None,
             ends_on_damage: false,
             started_round: 1,
-            source_ability: None, escape: None,
+            source_ability: None, zone: None, escape: None,
         });
         let events = turn(&mut state);
         let at = |kind: &str| events.iter().position(|e| e.kind == kind);

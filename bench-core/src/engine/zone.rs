@@ -218,6 +218,18 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
     if !zone.zone.on.contains(&moment) || !active(state, creature) || pick.is_some_and(|p| !p.iter().any(|id| id == creature)) {
         return Ok(());
     }
+    if let Some(n) = zone.zone.hold {
+        let gripped = holders(state, &zone.id);
+        if gripped.len() >= n as usize {
+            events.push(event(
+                "zone_hold",
+                format!("ZONE {}: {} for {creature} does nothing; the zone holds {} creature{}: {}", zone_name(&zone), moment.word(), gripped.len(), if gripped.len() == 1 { "" } else { "s" }, gripped.join(", ")),
+                &zone.source,
+                creature,
+            ));
+            return Ok(());
+        }
+    }
     let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone() };
     if state.zone_fired.contains(&key) {
         events.push(event("zone_skip", format!("ZONE {}: {creature} was already affected by {} this turn, so {} does nothing", zone_name(&zone), zone.spell_id, moment.word()), &zone.source, creature));
@@ -228,10 +240,41 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
     let held: Vec<(usize, usize)> = state.combatants.iter().enumerate().find(|(_, c)| c.id == creature).map(|(i, c)| vec![(i, c.conditions.len())]).unwrap_or_default();
     let mark = events.len();
     resolve_effect(state, stream, &zone.source, (*zone.zone.effect).clone(), &[creature.to_string()], events)?;
-    for (i, before) in held {
+    for &(i, before) in &held {
+        if zone.zone.hold.is_some() {
+            for condition in &mut state.combatants[i].conditions[before..] {
+                condition.zone = Some(zone.id.clone());
+            }
+        }
         keep_one_copy(state, i, before, &mut events[mark..]);
     }
     Ok(())
+}
+
+/// The living creatures that carry a condition the held zone `zone_id` applied, wherever they are: on its roster or off it.
+/// A condition that ended, a creature that died or vanished, and a zone that ended all stop the count (ADR 0025, held zones).
+fn holders(state: &EncounterState, zone_id: &str) -> Vec<String> {
+    state
+        .combatants
+        .iter()
+        .filter(|c| !c.end_state.is_gone() && c.conditions.iter().any(|k| k.zone.as_deref() == Some(zone_id)))
+        .map(|c| c.id.clone())
+        .collect()
+}
+
+/// A repeat save rolled for `creature` against conditions the zones `zone_ids` applied. For a held zone it counts as the
+/// spell affecting the creature this turn, so the zone's own moment does not save it again (ADR 0025, held zones).
+pub(super) fn note_repeat_save(state: &mut EncounterState, creature: &str, zone_ids: &[String]) {
+    for id in zone_ids {
+        let Some(zone) = state.zones.iter().find(|z| &z.id == id) else { continue };
+        if zone.zone.hold.is_none() {
+            continue;
+        }
+        let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone() };
+        if !state.zone_fired.contains(&key) {
+            state.zone_fired.push(key);
+        }
+    }
 }
 
 /// A condition a zone lands on a member that already holds the same one from the same source stays as it was and is not
@@ -257,6 +300,11 @@ fn keep_one_copy(state: &mut EncounterState, index: usize, before: usize, events
 
 fn end_zone(state: &mut EncounterState, index: usize, why: &str, events: &mut Vec<EngineEvent>) {
     let zone = state.zones.remove(index);
+    for combatant in &mut state.combatants {
+        for condition in combatant.conditions.iter_mut().filter(|k| k.zone.as_deref() == Some(zone.id.as_str())) {
+            condition.zone = None;
+        }
+    }
     events.push(event("zone_end", format!("ZONE {} ends: {why}", zone_name(&zone)), &zone.source, &zone.source));
 }
 

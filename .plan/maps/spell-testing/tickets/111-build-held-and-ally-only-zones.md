@@ -22,3 +22,22 @@ Build the `hold: N` key and the `spares: opponents` value from 096. A held zone'
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/build-held-ally-only-zones`. Audit round so far: 0 (no council yet). Tag `wfm-spell-testing-111-1797223462`. Read files in small ranges.
+
+**Done (committed):** `hold: Option<u32>` and `ZoneSpares::Opponents` in effect.rs; loader checks (`check_zones`), helpers `Effect::applies_condition` and `holds_for_ally`; loader tests in spell.rs pass; `spares_side()` helper in zone.rs used at register, repick and `command`.
+
+**Done (uncommitted, in the wip commit):** `ConditionInstance.zone: Option<String>` (all literals patched with `zone: None`); zone.rs `holders()`, hold check in `fire_picked` (event kind `zone_hold`, message contains "holds N creature"), tagging of conditions a held zone applies, `note_repeat_save()`, `end_zone` clears tags. Engine tests appended at the end of `bench-core/src/engine/tests/zones.rs` (grip/mending tests) are written but NOT yet run.
+
+**Left, in order:**
+1. engine.rs `process_repeat_saves` (~line 2993) and `grouped_repeat_saves`: after a repeat save rolls for a condition with `zone: Some(id)`, call `zone::note_repeat_save(state, creature, &ids)` (success or fail). Only held zones write the record.
+2. zone.rs `read_aura` (~line 38): for `spares: Opponents`, members are the bearer's engaged allies (not the bearer), no opponents, no fill. Test `an_ally_only_aura_reads...`.
+3. tactics.rs `zone_repick` (~2308): for `Opponents`, return the current active members (planner for ally zones belongs to ticket 3, note as known limit).
+4. Run `nice -n 19 cargo test -p bench-core --lib` (about 910 tests) and fix failures; also run `bench` crate tests if quick.
+5. Docs: ADR 0025 subsection "Held zones and ally-only zones" (own subsection, after "Movable zones"), CONTEXT.md entries "Held zone" and "Ally-only zone" (own entries, near "Movable zone" line 282), one bullet in `.agents/skills/homebrew-bench/references/spell-intake.md` (line 24 area). Note: a repeat save writes the once-per-turn record only for a held zone; ally-only aura reads engaged allies; the planner for ally zones is ticket 3.
+6. Council audit (`council-audit`), up to five rounds. Decision report to `.plan/maps/spell-testing/assets/111-build-held-and-ally-only-zones-report.md`, commit. Push branch (no force), open PR against `wayfinder/spell-testing-master`, link it. No CI.
+7. Run the Timing close, fill the ticket Resolution (status closed, claimed false), delete this section, commit, return DONE. Leave map.md alone.
+
+Files to read first: `bench-core/src/engine/zone.rs` (fire_picked, holders), `bench-core/src/engine.rs` 2993-3070, `bench-core/src/engine/tests/zones.rs` tail.

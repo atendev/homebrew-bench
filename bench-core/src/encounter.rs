@@ -69,6 +69,10 @@ pub struct ConditionInstance {
     /// already bound to a `fixed` one here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub escape: Option<crate::effect::Escape>,
+    /// The id of the held zone that applied this condition. A held zone counts the living creatures that carry one of its
+    /// conditions (ADR 0025, held zones). Cleared when the zone ends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
 }
 
 /// One active modifier from a timed effect.
