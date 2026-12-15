@@ -1239,7 +1239,9 @@ fn commit_cast(
     delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
 }
 
+/// Stamp the spell id on every `summon` in the effect, nested or not: the same places `Effect::check_summons` reads.
 fn tag_summon(effect: Effect, spell_id: &str) -> Effect {
+    let tag_all = |effects: Vec<Effect>| effects.into_iter().map(|e| tag_summon(e, spell_id)).collect::<Vec<_>>();
     match effect {
         Effect::Summon(mut summon) => {
             summon.spell_id = spell_id.into();
@@ -1248,6 +1250,18 @@ fn tag_summon(effect: Effect, spell_id: &str) -> Effect {
         Effect::Area(mut area) => {
             area.effect = Box::new(tag_summon(*area.effect, spell_id));
             Effect::Area(area)
+        }
+        Effect::Attack(mut attack) => {
+            attack.on_hit = tag_all(attack.on_hit);
+            Effect::Attack(attack)
+        }
+        Effect::SavingThrow(mut save) => {
+            save.on_failure = tag_all(save.on_failure);
+            Effect::SavingThrow(save)
+        }
+        Effect::TimedModifier(mut modifier) => {
+            modifier.on_end = tag_all(modifier.on_end);
+            Effect::TimedModifier(modifier)
         }
         other => other,
     }
@@ -2849,6 +2863,8 @@ fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut
     } else if state.combatants[i].death_saves.failures >= 3 {
         state.combatants[i].end_state = EndState::Dead;
         events.push(event("dies", format!("{combatant_id} dies"), combatant_id, combatant_id));
+        vanish_summons(state, &mut stream, combatant_id, None, events)?;
+        state.rng = stream.state();
     }
     Ok(())
 }
@@ -3142,6 +3158,7 @@ pub(crate) fn apply_damage(
         if state.combatants[i].death_saves.failures >= 3 {
             state.combatants[i].end_state = EndState::Dead;
             events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
+            vanish_summons(state, stream, target_id, None, events)?;
         }
         return Ok(());
     }

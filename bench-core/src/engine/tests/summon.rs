@@ -1,5 +1,5 @@
 use super::*;
-use crate::summon::{Inputs, Summon, SummonCommand};
+use crate::summon::{Summon, SummonCommand};
 use serde_json::json;
 
 fn summon_effect(count: serde_json::Value, command: SummonCommand) -> Summon {
@@ -78,7 +78,6 @@ fn an_unresolved_formula_is_refused() {
 fn binding_a_cast_resolves_the_formulas_at_the_cast_level() {
     let mut druid = test_stat_block("druid", "Druid", 30, 12);
     druid.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Wis, save_dc: 14, attack_bonus: 6 });
-    let _ = Inputs::LOW;
     let effect = Effect::Summon(summon_effect(json!({"calc": "cast_level - 1"}), SummonCommand::Free));
     let ctx = CastContext { save_dc: 14, attack_bonus: 6, heal_bonus: 3, dice_multiplier: 1, level: 5, proficiency_bonus: 3 };
     let Effect::Summon(bound) = bind_effect(effect, &ctx, false) else { panic!("not a summon") };
@@ -222,4 +221,36 @@ fn a_party_summon_asks_the_user_for_its_dice_and_a_monster_summon_does_not() {
     foe.summon = state.combatants.iter().find(|c| c.id == "wolf").unwrap().summon.clone();
     state.combatants.push(foe);
     assert_eq!(missing_dice_after_a_roll_by(&mut state, "troll"), 0);
+}
+
+#[test]
+fn a_summon_nested_under_a_save_failure_is_tagged_with_the_spell() {
+    let inner = Effect::Summon(Summon { spell_id: String::new(), ..summon_effect(json!(1), SummonCommand::Free) });
+    let save: Effect = serde_json::from_value(json!({"saving_throw": {
+        "ability": "wis", "dc": 14, "half_on_success": false, "no_damage_on_success": false, "damage": [],
+        "on_failure": [serde_json::to_value(&inner).unwrap()],
+    }}))
+    .unwrap();
+    let Effect::SavingThrow(tagged) = tag_summon(save, "conjure") else { panic!("not a save") };
+    let Effect::Summon(summon) = &tagged.on_failure[0] else { panic!("not a summon") };
+    assert_eq!(summon.spell_id, "conjure");
+}
+
+#[test]
+fn a_summoner_that_dies_of_death_saves_takes_its_summons_with_it() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(1), SummonCommand::Free)).unwrap();
+    let druid = state.combatants.iter_mut().find(|c| c.id == "druid").unwrap();
+    druid.end_state = EndState::Unconscious;
+    druid.death_saves.failures = 2;
+    state.stat_blocks.iter_mut().find(|s| s.id == "druid").unwrap().stat_block.dying = true;
+    for _ in 0..40 {
+        let mut events = vec![];
+        roll_death_saves(&mut state, "druid", &mut events).unwrap();
+        if end_of(&state, "druid") == EndState::Dead {
+            break;
+        }
+    }
+    assert_eq!(end_of(&state, "druid"), EndState::Dead);
+    assert_eq!(end_of(&state, "wolf"), EndState::Vanished);
 }

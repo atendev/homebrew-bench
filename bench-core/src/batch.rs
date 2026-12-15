@@ -1090,13 +1090,13 @@ fn legendary_window(state: &mut EncounterState, constants: &PolicyConstants, log
     }
 }
 
-/// What each combatant is called in a plan-failure warning: (id, label, role-keyed). A
-/// party member whose stat block id names a role no other member names is its
-/// capitalized role; everyone else, the monster included, is its name.
 fn heal_amount(message: &str) -> i32 {
     message.rsplit_once(" regains ").and_then(|(_, rest)| rest.strip_suffix(" HP")).and_then(|n| n.parse::<i32>().ok()).unwrap_or(0)
 }
 
+/// What each combatant is called in a plan-failure warning: (id, label, role-keyed). A
+/// party member whose stat block id names a role no other member names is its
+/// capitalized role; everyone else, the monster included, is its name.
 fn failure_labels(state: &EncounterState) -> Vec<(String, String, bool)> {
     let role_of = |c: &crate::encounter::Combatant| (c.side_id == PARTY_SIDE && c.summon.is_none()).then(|| crate::party::role_rank(&c.stat_block_id)).flatten();
     state
