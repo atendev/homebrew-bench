@@ -1438,7 +1438,7 @@ fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, lev
     let mut windows: Vec<ReactionWindow> = state
         .combatants
         .iter()
-        .filter(|r| r.side_id != caster.side_id && can_react(state, r).is_ok())
+        .filter(|r| r.side_id != caster.side_id && can_react(state, r).is_ok() && !seal::across(state, &r.id, &caster.id))
         .filter_map(|r| {
             let block = stat_block(state, r).ok()?;
             let options: Vec<ReactionOption> = block
@@ -2242,6 +2242,9 @@ fn opportunity_eligibility(state: &EncounterState, reactor: usize, mover: usize)
         return Err(Ineligible::Rule(format!("{} is on {}'s side", r.id, m.id)));
     }
     can_react(state, r).map_err(Ineligible::Rule)?;
+    if let Some(why) = seal::refusal(state, &r.id, &m.id) {
+        return Err(Ineligible::Rule(why));
+    }
     if m.action_economy.disengaged {
         return Err(Ineligible::Rule(format!("{} has disengaged", m.id)));
     }

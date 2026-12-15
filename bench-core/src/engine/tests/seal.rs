@@ -205,3 +205,23 @@ fn a_reaction_against_a_caster_across_a_seal_is_refused() {
     let refusal = reaction_refusal(&state, "wizard", &reaction, &["ogre".to_string()]);
     assert!(matches!(refusal, Err(EngineError::Illegal(m)) if m.contains("sealed off")));
 }
+
+#[test]
+fn a_counterspell_window_is_not_offered_across_a_seal() {
+    let mut state = counter_encounter(40, true);
+    assert_eq!(spell_cast_windows(&state, 0, "fireball", 3, &["other".to_string()], None).len(), 1);
+    let seal = cast_seal(None, None, 1);
+    let mut events = vec![];
+    let mut stream = Stream::from_state(state.rng.clone());
+    resolve_effect(&mut state, &mut stream, "mage", Effect::Seal(seal), &["warlock".to_string()], &mut events).unwrap();
+    assert!(spell_cast_windows(&state, 0, "fireball", 3, &["other".to_string()], None).is_empty());
+}
+
+#[test]
+fn an_opportunity_attack_is_not_eligible_across_a_seal() {
+    let mut state = party();
+    assert!(opportunity_eligibility(&state, 0, 2).is_ok());
+    put(&mut state, &cast_seal(None, None, 1), &["ogre"]);
+    assert!(opportunity_eligibility(&state, 0, 2).is_err());
+    assert!(opportunity_eligibility(&state, 2, 0).is_err());
+}
