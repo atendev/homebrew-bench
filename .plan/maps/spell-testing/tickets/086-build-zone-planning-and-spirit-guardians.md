@@ -3,9 +3,9 @@ id: 086
 title: Build zone planning and Spirit Guardians
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [084]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -21,18 +21,15 @@ Build the batch planner valuation for zones from 080 (the `appear` value plus ne
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built in `bench-core/src/tactics.rs` (`zone_plan`, `top_zone`, `aura_reading`) and `engine/zone.rs`; policy v15, engine 0.1.81, ADR 0028, CONTEXT term "Zone valuation", CHANGELOG, batch-mode reference, `spirit-guardians` in `data/spells/effects.json`.
 
-## Handoff
+- **Value** (`zone_plan`): `appear` value plus the net of the other moments (opponent members minus ally members, each capped at the creature's HP), one firing per member per round over the buff horizon cut to the rounds left, weighted by the chance concentration holds. `start_turn`/`end_turn` moments have no safe first round; `source_*` moments keep it.
+- **Auras** (`aura_reading`): melee formed -> members from engagement, full horizon, `enter` not refired; an opponent `near` -> size-class count capped by living opponents, horizon less one round of closing, one `enter` firing at the keep chance; every opponent `far` -> no members, worth 0. The policy never moves the bearer. Placed zones reuse the area pick for every firing. Ally-only zones (`spares: opponents`) keep the old zero value (pinned by a test).
+- **No recast, no stack**: a caster holding the zone plans nothing for it; a caster concentrating on one zone plans nothing for a second concentration zone.
+- **Spirit Guardians**: `self_` 15 ft Emanation, `enter` + `end_turn`, `spares: chosen`, Wis save 3d8 radiant half on success, +1d8 per slot above 3; halved Speed is an agent clause. Hand check pinned: 13.5 x (0.65 + 0.35/2) = 11.14 per foe per firing.
+- **Baselines** regenerated once (`--threads 4`): curve and panel moved only in version, policy-hash and effects-fingerprint fields; the spell lift gained `spirit-guardians` (7 rows, headline win lift +0.027). Full suite 1021 tests pass.
+- **Surfaced**: `holy-aura` fails `scripts/check-spell-effects.py` (timed modifiers bear on `target`, SRD range is Self; from 079, on main); zone damage is not credited to the cast, so `damage_per_cast` is 0.0 on every `spirit-guardians` row.
+- Council: Gemini seat hung past 10 minutes and was cancelled, GPT out of quota. Claude seat round 1 APPROVE 8 (2 minor: test for ally-only fall-through fixed; hand-check restating the firing count declined), round 2 APPROVE 8 (1 minor: test name, renamed).
+- Report: `assets/086-build-zone-planning-and-spirit-guardians-report.md`.
 
-Branch `t3/build-zone-planning-spirit-guardians-2` (new from `30a535a`; the old branch's worktree is still held). Wfm tag `wfm-spell-testing-086-1797223462`. Council rounds so far: 0 (no audit yet). Brief rules from the master: ignore Jev; leave map.md alone; no CI; push without force; PR against `wayfinder/spell-testing-master` and `link_pull_request`; write the decision report to `.plan/maps/spell-testing/assets/086-build-zone-planning-and-spirit-guardians-report.md` (no unslop); timing close before the DONE commit; hand off at about 120k; read in small ranges.
-
-**Done and committed:** `zone_plan`, `top_zone`, no-recast rule, `aura_reading` (policy v15) in `tactics.rs`/`engine/zone.rs`; `spirit-guardians` entry in `data/spells/effects.json`; `spell.rs` scaling-fit test taught zones; 9 zone planner tests in `tactics.rs` (hand check pinned: 13.5 x 0.825 per foe x closing firings); engine 0.1.81 (Cargo.toml, Cargo.lock); ADR 0028; CONTEXT.md term "Zone valuation"; CHANGELOG bullet. `cargo test -p bench-core --lib tactics::tests` and `spell::` pass.
-
-**Left, in order:**
-1. Regen ONCE, `nice -n 19`, `--threads 4`: `nice -n 19 cargo build -p bench` (find the bench package name), then `bench baseline panel --threads 4`, `bench baseline generate --threads 4`, `bench baseline generate --spells --threads 4`. Check `bench help`/`git log 47fa5d7` (the 0.1.80 regen) for the exact sequence. Never hand-merge hashes. Run it in the background and wait with t3_background_wait.
-2. `nice -n 19 cargo test` (the 3 `spell_baseline` tests failed only for the stale panel; `scripts/check-spell-effects.py` flags `holy-aura` already on main, not ours).
-3. Council audit (council-audit skill, up to 5 rounds; judge the ticket's Done-when, map Notes, diff). Gemini seat hanging over 10 min: cancel, go Claude-only.
-4. Decision report, timing close (`python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug spell-testing --ticket 086 --name 'Build zone planning and Spirit Guardians' --ticket-file <ticket>`), write Resolution into the ticket (delete this Handoff section), commit, push, PR, link, return DONE with Decisions line and Surfaced list.
-
-Read first: ADR 0028, `zone_plan` in `tactics.rs` (grep it), the new tests at the end of `tactics.rs`.
+Timing: wall 1h15m, active 1h12m, user 0s, wait 1m, blocked 0s | setup 31s, implement 1h08m, audit 4m (2 rounds) | tools 146 (8 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 132k | cost $4.39 sonnet-5-5 + $0.02 haiku-5-5

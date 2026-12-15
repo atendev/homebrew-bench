@@ -6026,7 +6026,7 @@ mod tests {
     }
 
     #[test]
-    fn an_ally_only_zone_falls_through_to_no_value() {
+    fn an_ally_only_zone_is_not_planned_as_a_zone() {
         let mut state = guardians_state(2);
         engage_pair(&mut state, "cleric", "ogre-0");
         engage_pair(&mut state, "cleric", "ogre-1");
