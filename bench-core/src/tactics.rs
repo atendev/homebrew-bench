@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 13;
+pub const POLICY_VERSION: u32 = 14;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -253,6 +253,9 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
         if let Some(plan) = ctx.plan_for(actor, block, ability, section) {
             candidates.push(plan);
         }
+    }
+    if section == Section::Bonus {
+        candidates.extend(ctx.command_plan(actor));
     }
     pick_best(block, &ctx.book, abilities, candidates)
 }
@@ -811,6 +814,141 @@ impl<'a> Ctx<'a> {
             && (holds_modifier || self.opponents(actor).any(|o| o.conditions.iter().any(|c| c.source.as_deref() == own)))
     }
 
+    /// Expected damage per round the best plan of a commanded summon deals, from `state`.
+    fn commanded_damage(state: &EncounterState, id: &str, constants: &PolicyConstants) -> f64 {
+        choose(state, id, Section::Action, constants).map_or(0.0, |p| p.expected_damage)
+    }
+
+    /// One summon of `summon` as a commanded combatant of the actor's side, Near to every
+    /// opponent, and its expected damage per round. Soak, control and command costs are not valued.
+    fn summon_round_damage(&self, actor: &Combatant, summon: &crate::summon::Summon) -> Option<(f64, usize)> {
+        let count = usize::try_from(summon.count.as_u64()?).ok()?.min(10);
+        let block: StatBlock = serde_json::from_value(summon.stat_block.clone()).ok()?;
+        let mut state = self.state.clone();
+        crate::encounter::add_snapshot(&mut state.stat_blocks, &block).ok()?;
+        let id = "summon-preview".to_string();
+        let mut c = crate::encounter::new_combatant(id.clone(), block.name.clone(), &block, &actor.side_id);
+        c.summon = Some(crate::encounter::SummonLink { summoner: actor.id.clone(), spell_id: summon.spell_id.clone(), command: summon.command, commanded: true });
+        for o in state.combatants.iter_mut().filter(|o| o.side_id != actor.side_id) {
+            c.ranges.insert(o.id.clone(), RangeBand::Near);
+            o.ranges.insert(id.clone(), RangeBand::Near);
+        }
+        let at = state.initiative_order.iter().position(|i| *i == actor.id).map_or(state.initiative_order.len(), |p| p + 1);
+        state.initiative_order.insert(at, id.clone());
+        state.combatants.push(c);
+        Some((Self::commanded_damage(&state, &id, self.constants), count))
+    }
+
+    /// Rounds a summon's damage counts over: the buff horizon cut to the rounds the fight has
+    /// left, weighted by the chance the caster keeps concentration. A summon acts right after its
+    /// summoner, so its first round is safe.
+    fn summon_rounds(&self, actor: &Combatant, concentration: bool) -> (f64, f64, f64) {
+        let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
+        let k = if concentration { self.concentration_keep(actor) } else { 1.0 };
+        (weighted_rounds(h, k, true), h, k)
+    }
+
+    /// Plan for a cast whose effects are all summons: valued as expected damage per round over
+    /// the buff horizon, assuming each summon is commanded every round (ADR 0012, ticket 092).
+    fn summon_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, summons: &(Vec<crate::summon::Summon>, bool)) -> Option<Plan> {
+        let (found, concentration) = summons;
+        let (rounds, h, k) = self.summon_rounds(actor, *concentration);
+        let mut per_round = 0.0;
+        let mut made = 0;
+        for summon in found {
+            let (damage, count) = self.summon_round_damage(actor, summon)?;
+            per_round += damage * count as f64;
+            made += count;
+        }
+        let damage = per_round * rounds;
+        let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
+        let w = &self.constants.weights;
+        Some(Plan {
+            actor_id: actor.id.clone(),
+            section,
+            action_id: ability.id.clone(),
+            targets: Vec::new(),
+            movement: Vec::new(),
+            picks: Vec::new(),
+            expected_damage: damage,
+            control: 0.0,
+            survival: 0.0,
+            score: w.expected_damage * damage - w.resource_cost * cost,
+            reason: format!("summons {made}, {per_round:.1} expected damage per round over {rounds:.2} of {h:.2} rounds at keep {k:.2}"),
+            resource,
+            area: None,
+            disengage: None,
+        })
+    }
+
+    /// The summons `actor` holds through its current concentration, and what a new
+    /// concentration cast would lose: their expected damage per round over the buff horizon.
+    fn dismissal_cost(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> (f64, usize) {
+        let casts_concentration = ability.effects.iter().any(|e| match e {
+            Effect::Cast(c) => engine::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
+            _ => false,
+        });
+        let Some(spell) = actor.concentration.as_deref().filter(|_| casts_concentration) else { return (0.0, 0) };
+        let held: Vec<&Combatant> = self
+            .state
+            .combatants
+            .iter()
+            .filter(|c| c.end_state == EndState::Active && c.summon.as_ref().is_some_and(|l| l.summoner == actor.id && l.spell_id == spell))
+            .collect();
+        if held.is_empty() {
+            return (0.0, 0);
+        }
+        let (rounds, _, _) = self.summon_rounds(actor, true);
+        let per_round: f64 = held.iter().map(|c| self.commanded_damage_of(c)).sum();
+        (per_round * rounds, held.len())
+    }
+
+    /// `summon`'s expected damage per round if it were commanded now, on a fresh turn.
+    fn commanded_damage_of(&self, summon: &Combatant) -> f64 {
+        let mut state = self.state.clone();
+        if let Some(c) = state.combatants.iter_mut().find(|c| c.id == summon.id) {
+            if let Some(link) = c.summon.as_mut() {
+                link.commanded = true;
+            }
+            c.action_economy = crate::encounter::ActionEconomy::default();
+        }
+        Self::commanded_damage(&state, &summon.id, self.constants)
+    }
+
+    /// The caster's built-in `command` Bonus Action: worth the expected damage its uncommanded
+    /// summons would deal this round if commanded, against the Dodge they take if not, which the
+    /// engine gives no effect (ADR 0012, ticket 092).
+    fn command_plan(&self, actor: &Combatant) -> Option<Plan> {
+        let held: Vec<&Combatant> = self
+            .state
+            .combatants
+            .iter()
+            .filter(|c| c.end_state == EndState::Active)
+            .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == actor.id && l.command == crate::summon::SummonCommand::BonusAction && !l.commanded))
+            .collect();
+        if held.is_empty() {
+            return None;
+        }
+        let damage: f64 = held.iter().map(|c| self.commanded_damage_of(c)).sum();
+        let w = &self.constants.weights;
+        Some(Plan {
+            actor_id: actor.id.clone(),
+            section: Section::Bonus,
+            action_id: "command".into(),
+            targets: Vec::new(),
+            movement: Vec::new(),
+            picks: Vec::new(),
+            expected_damage: damage,
+            control: 0.0,
+            survival: 0.0,
+            score: w.expected_damage * damage,
+            reason: format!("commands {} summons, {damage:.1} expected damage against a Dodge worth 0.0", held.len()),
+            resource: None,
+            area: None,
+            disengage: None,
+        })
+    }
+
     fn heals(&self, block: &StatBlock, effects: &[Effect]) -> bool {
         effects.iter().any(|e| match e {
             Effect::Heal(_) => true,
@@ -832,8 +970,24 @@ impl<'a> Ctx<'a> {
         low || lethal || ally_out
     }
 
+    /// The plan for `ability`, less what a concentration cast would dismiss: the summons the
+    /// actor holds through its current concentration are lost value (ADR 0012, ticket 092).
     fn plan_for(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
+        let mut plan = self.plan_for_inner(actor, block, ability, section)?;
+        let (lost, held) = self.dismissal_cost(actor, block, ability);
+        if lost > 0.0 {
+            plan.survival -= lost;
+            plan.score -= self.constants.weights.survival * lost;
+            plan.reason.push_str(&format!("; dismisses {held} summons (-{lost:.1})"));
+        }
+        Some(plan)
+    }
+
+    fn plan_for_inner(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
         let resource = usage_word(block, &self.book, ability);
+        if let Some(summons) = top_summons(block, &self.book, &ability.effects, 0) {
+            return self.summon_plan(actor, block, ability, section, resource, &summons);
+        }
         if self.breaks_own_concentration(actor, block, ability) || only_disengages(&ability.effects) {
             return None;
         }
@@ -2577,6 +2731,26 @@ fn only_self_teleports(block: &StatBlock, book: &SpellBook, effects: &[Effect], 
             Effect::Cast(c) if depth < 4 => engine::bound_cast_effects(block, book, c).is_some_and(|(fx, _)| only_self_teleports(block, book, &fx, depth + 1)),
             _ => false,
         })
+}
+
+/// The summons among an ability's effects, read through a cast's bound effects, and whether the
+/// cast holds concentration, when every effect is a summon. Otherwise `None`.
+fn top_summons(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8) -> Option<(Vec<crate::summon::Summon>, bool)> {
+    let mut found = Vec::new();
+    let mut concentration = false;
+    for e in effects {
+        match e {
+            Effect::Summon(s) => found.push(s.clone()),
+            Effect::Cast(c) if depth < 4 => {
+                let (fx, conc) = engine::bound_cast_effects(block, book, c)?;
+                let (inner, _) = top_summons(block, book, &fx, depth + 1)?;
+                found.extend(inner);
+                concentration |= conc;
+            }
+            _ => return None,
+        }
+    }
+    (!found.is_empty()).then_some((found, concentration))
 }
 
 /// The timed modifiers among an ability's top-level effects, read through a cast's bound
