@@ -3,9 +3,9 @@ id: 091
 title: Build summoned combatants
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -20,26 +20,6 @@ Build creature summons from 081: a `summon` effect with an inline stat block tem
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built. A `summon` effect holds an inline stat block template whose numbers may name cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (`bench-core/src/summon.rs`); the loader refuses any other reference, a non-integer result, a count that can pass 10 at the largest inputs, a template under 1 HP, and a summon inside a `delayed` effect. A summon joins the summoner's side right after it in initiative with no roll and no RNG draw, `command: free | bonus_action` as 081 decided, and takes the terminal `Vanished` state (never Dead) at 0 HP, on concentration loss, or when its summoner dies, falls to death saves or is removed. An uncommanded `bonus_action` summon may only Dodge (not Disengage or Escape); any summon may still take a reaction. A side with only summons left loses, summons are never casualties, their damage credits the cast that made them, and live gives party summons to the user and monster summons to the agent. ADR 0026, CONTEXT terms and CHANGELOG written. The engine stays 0.1.78: no shipped entry uses `summon`, so no baseline moves. A no-summon fight draws RNG exactly as before (pinned test). Council: APPROVE at round 3 (claude 8, gemini 9, gpt skipped). Known limits: batch never plays `command` (ticket 092), and a non-concentration spell's own duration is not tracked (ADR 0026). Decision report: [../assets/091-build-summoned-combatants-report.md](../assets/091-build-summoned-combatants-report.md).
 
-## Handoff
-
-Branch `t3/build-summoned-combatants-auto-3`, code SHA 354b15d (handoff 3 of this ticket's children; a fourth means too big). Work in `bench-core/src`. ADR number is 0026 (084 takes 0025). Cargo with `nice -n 19`. Full `cargo test --workspace` passed before round 1 fixes; lib summon tests pass after.
-
-**Done and committed**: engine steps 1 to 4, batch test, live (party summon takes user dice under Ask in `player_roll_in`, digest `summoner`/`summon_spell`/`summon_command`/`commanded`, live tests), no-summon RNG pin (`a_fight_with_no_summon_draws_as_it_did_before_summons`, captured at base 8bfe789), `docs/adr/0026-summoned-combatants.md`, CONTEXT.md terms (Summon, Summoned combatant, Vanished, Commanded), CHANGELOG entry. No version bump (precedent ticket 085; no shipped entry uses summon, so the engine stays 0.1.78 and baselines do not move).
-
-**Audit**: round 1 used. Council is two-seat auto (claude haiku + gemini-4-neon; gpt skipped, Copilot credits 18 <= 20). Claude seat: DISAPPROVE 5. Gemini seat: no reply (cancelled at handoff). Ledger from claude:
-1. blocking, batch never plays `command`: REBUT, that is ticket 092 "Batch policy for summons" (081 decision, blocked by this ticket).
-2. blocking, `tag_summon` only entered Area: FIXED in 354b15d (now mirrors `check_summons`), test added.
-3. minor, non-concentration spell duration not tracked: documented in ADR "Spell end"; decline with that reason.
-4. minor, death-save death skipped `vanish_summons`: FIXED, test added.
-5. minor, heal_amount doc comment misplaced: FIXED.
-6. minor, dead `let _ = Inputs::LOW`: FIXED.
-
-**Left, in order**
-1. Run `cargo test --workspace` once.
-2. Council round 2, fresh seats (claude haiku via Agent; gemini via delegate_task, cancel past 10 minutes). Brief: /tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-1e2fca59-15f5ab26cb059e2c/0324e8ed-940e-44ea-9019-035a3af5b426/scratchpad/brief1.txt (may be gone; rewrite from the ticket Question and 081 decisions 3 to 16). Give the full diff `git diff 8bfe789 -- . ':!.plan'` saved to a file, plus ledger rows. Tell them ticket 092 owns batch `command` planning. Rounds 2 to 5 left.
-3. Write the decision report `.plan/maps/spell-testing/assets/091-build-summoned-combatants-report.md` (no unslop), run the timing close (`python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug spell-testing --ticket 091 --name 'Build summoned combatants' --ticket-file <ticket file>`), replace Resolution, delete this Handoff section, commit.
-4. Push (no force), PR against `wayfinder/spell-testing-master`, link it, return DONE. No CI, leave map.md alone. Surfaced: none so far (092 exists).
-
-**Read first**: ADR 0026, engine.rs `tag_summon`, `summon_action`, `vanish`, `roll_death_saves`; batch.rs tests `a_standing_summon...`.
+Timing: wall 15h07m, active 58m, user 0s, wait 13m, blocked 0s | setup 36s, implement 47m, audit 21m (3 rounds), record 2m | tools 284 (84 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 155k | cost $8.26 sonnet-5-5 + $0.04 haiku-5-5

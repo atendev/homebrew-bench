@@ -1,6 +1,6 @@
 # 091 Build summoned combatants: decision report
 
-Task ticket, auto mode, built over four threads (three handoffs). Source decision: ticket 081. Council: two-seat auto mode (claude haiku, gemini-4-neon); gpt skipped because Copilot credits were 18, at or under the 20 floor. AUDIT_SUMMARY
+Task ticket, auto mode, built over four threads (three handoffs). Source decision: ticket 081. Council: two-seat auto mode (claude haiku, gemini-4-neon); gpt skipped because Copilot credits were 18, at or under the 20 floor. Verdict: APPROVE at round 3 (claude 8, gemini 9, gpt skipped). Round 1: claude DISAPPROVE 5, gemini no reply. Round 2: claude DISAPPROVE 6, gemini DISAPPROVE 7.
 
 ## Build decisions
 
@@ -31,12 +31,26 @@ Task ticket, auto mode, built over four threads (three handoffs). Source decisio
 | 4 | claude r1 (minor) | Death-save death skipped `vanish_summons` | Fixed, test added |
 | 5 | claude r1 (minor) | Misplaced `heal_amount` doc comment | Fixed |
 | 6 | claude r1 (minor) | Dead `let _ = Inputs::LOW` | Fixed |
-ROUND2_ROWS
+| 7 | claude r2 (blocking) | Loader skipped summons inside `delayed` effects | Fixed: the loader refuses a summon in a delayed effect; ADR 0026 "Where a summon may sit"; test added |
+| 8 | claude r2 (blocking) | Delayed summons get an empty spell id, so no concentration vanish and no cast credit | Fixed by the same refusal, since such a summon can no longer load |
+| 9 | claude r2 (minor) | Uncommanded summon dodges in batch only because `choose` returns None | Rebutted: Dodge is a logged no-op that spends the action, so no plan and Dodge are the same effect; command planning is ticket 092 |
+| 10 | claude r2 (minor) | Built-in `command` shadowed any actor's own action named `command` | Fixed: with no summons to command, the stat block's own action resolves; test added |
+| 11 | claude r2 (minor) | Monster-side summons get no per-cast credit | Rebutted: the per-cast tally is party-side by design; monster casts are never tallied |
+| 12 | claude r2 (minor) | No test evidence in the diff | Rebutted: 928 pass before the round 2 fixes; bench-core lib 858 pass after |
+| 13 | gemini r2 (blocking) | `summon_action` blocked every summon from reactions on another combatant's turn | Fixed: a reaction of the summon's own stat block skips the active-turn guard and the uncommanded refusal; test added |
+| 14 | gemini r2 (blocking) | Disengage and Escape bypassed the uncommanded rule in live and batch | Fixed: `refuse_uncommanded` in `disengage` and `escape`, and `choose_escape` returns None for an uncommanded summon; test added |
+| 15 | gemini r2 (minor) | Delayed summons unchecked | Fixed, see 7 |
+| 16 | gemini r2 (minor) | A template with 0 or fewer hit points would be created Dead | Fixed: `Summon::check` refuses it at the lowest and highest inputs, and the cast refuses it; test added |
+| 17 | gemini r2 (minor) | CHANGELOG claimed abilities may carry a summon | Fixed: now says spell entry |
+| 18 | claude r3 (minor) | ADR command bullet and reaction bullet disagree | Fixed: the command bullet now says reactions are excepted |
+| 19 | claude r3 (minor) | Two new tests only assert the absence of one error | Declined: each pins the guard it covers; reaction and own-action resolution have no effects to check |
+| 20 | claude r3 (minor) | CHANGELOG omits the new refusals | Declined: the ADR holds the rules; the entry stays a summary, and no shipped entry uses summon, so the engine version stays 0.1.78 |
+| 21 | gemini r3 | none | Approved at 9 |
 
 ## Evidence
 
-- Workspace tests: 928 pass (`nice -n 19 cargo test`): 40 + 10 + 5 + 853 + 10 + 10, none failed.
-- Summon tests: 30 pass after the round 2 fixes, including the no-summon RNG pin.
+- Workspace tests after the last fix: 933 pass (`nice -n 19 cargo test`): 40 + 10 + 5 + 858 + 10 + 10, none failed.
+- bench-core lib: 858 pass after the round 2 fixes, including 33 summon tests and the no-summon RNG pin.
 - Docs: ADR 0026, CONTEXT.md terms (Summon, Summoned combatant, Vanished, Commanded), CHANGELOG entry.
 - No baseline regen. No CI run started.
 
