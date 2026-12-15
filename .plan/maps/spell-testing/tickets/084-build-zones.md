@@ -3,9 +3,9 @@ id: 084
 title: Build zones
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -20,18 +20,6 @@ Build the `zone` effect variant from 080: the moments `appear`, `enter`, `start_
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built. A `zone` effect variant: moments `appear`, `enter`, `start_turn`, `end_turn`, `spares: chosen`, an optional `duration`, and the once-per-turn record keyed on creature, spell and turn. An aura (`self_`) reads engaged opponents plus a size-class fill and fires `enter` on a new engagement; a placed zone (`target_point`) keeps its cast roster and drops a member that moves, is force-moved, teleported or dies. Zones end with concentration (always, even with a duration), a round duration, or an aura's bearer. Live `bench zone enter|leave <zone> <creature>` with the revert rule tested; log lines `zone`, `zone_enter`, `zone_leave`, `zone_skip`, `zone_end`. Loader refuses a zone off the top level (including under `on_hit`, `on_failure`, `on_end`), with no moment, holding a zone or Area, or with a non-time duration. Schema is derived, nothing to regenerate. CONTEXT.md terms, ADR 0025 and a CHANGELOG entry added; engine stays 0.1.78 and no baseline moves. Council approved at round 2 (claude 9, gemini 8; gpt out of credits). Decision report: [../assets/084-build-zones-report.md](../assets/084-build-zones-report.md).
 
-## Handoff
-
-Branch `t3/build-zones-auto-mode-4` (merged origin/wayfinder/spell-testing-master, includes 085 and 077; engine on main is 0.1.78). Audit round 0. SHA: see `git log -1`.
-
-Done and committed, all passing: engine core (effect.rs, encounter.rs, engine/zone.rs, engine.rs hooks); `engine/tests/zones.rs` (21 tests); loader checks (`Effect::check_zones` in effect.rs, `SpellEffect::check_zones` in spell.rs, stat_block.rs refusal, tests in both); live `Command::Zone` (live.rs), `engine::zone_engagement_changed` called by `Add --engaged-with`, `bench zone enter|leave <zone> <creature>` (bench/src/main.rs), live test. cast_card.rs and pre_cast.rs Zone arms: not added, left for the audit to say if needed.
-
-Left, in order:
-1. Run the full `nice -n 19 cargo test --workspace` once; fix any breakage (a schema or version snapshot test may fail).
-2. JSON schema regen: find how schemas are generated (bench-core/src/schema.rs, `grep -rn schemars data/ docs/`, maybe `bench schema`); regen the effect/spell schema files so `zone` appears.
-3. CONTEXT.md terms (zone, aura, placed zone, zone member), `docs/adr/0025-zones.md` (decision from ticket 080 Resolution; known limits: duration zones release no condition held by `concentration`; minutes/hours/days zones untimed without `settings.long_durations`; live/batch split; once-per-turn record; aura fill), CHANGELOG entry, engine version bump 0.1.77 -> 0.1.78 only if a test needs it (Cargo.toml; `engine_version` field only in data/baseline/*.json, never `bench baseline generate`).
-4. Council audit (none run yet), decision report `.plan/maps/spell-testing/assets/084-build-zones-report.md`, Timing close, resolution in ticket (delete this section), push branch, PR against `wayfinder/spell-testing-master`.
-
-Read first: nothing broad. `git diff 5466a77..HEAD --stat`, then only the files in the step at hand. Do not read whole engine files.
+Timing: wall 18h46m, active 27m, user 0s, wait 1m, blocked 0s | setup 46s, implement 18m, audit 3m (2 rounds), fix 6m | tools 186 (8 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 166k | cost $6.85 sonnet-5-5 + $0.02 haiku-5-5
