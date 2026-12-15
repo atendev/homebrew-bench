@@ -3,9 +3,9 @@ id: 096
 title: Conjure spells as zones
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -40,3 +40,5 @@ Each 2024 Conjure spell is a zone (ADR 0025), with three small additions: a `mov
   4. *Build Conjure Elemental* (AFK, blocked by 2, 086 and 106): the hold planner value, the entry, and hand checks that the hold blocks a second Restrained, reopens after a successful repeat save, and that a creature that breaks free is not saved again by the zone that turn. Regen ticket.
   5. *Build Conjure Minor Elementals* (AFK, blocked by 079): the `within` gate on 079's rider if 079 did not add it, the entry, and a check that the rider doubles on a crit and takes upcast dice. Regen ticket.
   - Note for 090 (no new ticket): reuse `move` for Moonbeam's action-gated move.
+
+Timing: wall 6m, active 6m, user 0s, wait 0s, blocked 0s | grill 5m, audit 1m (1 round) | tools 48 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 141k | cost $2.64 opus-5-5 + $0.12 sonnet-5-5 + $0.01 haiku-5-5
