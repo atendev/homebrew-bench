@@ -136,25 +136,20 @@ fn drop_outside_zones(state: &mut EncounterState, id: &str, events: &mut Vec<Eng
     state.zones = zones;
 }
 
-/// End an enclosure: its members return at near band to every opposing side and engaged with nobody (ADR 0029).
+/// End an enclosure: its members return at near band to every other combatant and engaged with nobody (ADR 0029).
 fn end_seal(state: &mut EncounterState, index: usize, why: &str, events: &mut Vec<EngineEvent>) {
     let seal = state.seals.remove(index);
-    let sides: HashMap<String, String> = state.combatants.iter().map(|c| (c.id.clone(), c.side_id.clone())).collect();
+    let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
     for member in &seal.members {
-        let Some(side) = sides.get(member) else { continue };
         for c in &mut state.combatants {
             if &c.id == member {
                 c.engagement.clear();
-                for (other, other_side) in &sides {
-                    if other_side != side {
-                        c.ranges.insert(other.clone(), RangeBand::Near);
-                    }
+                for other in ids.iter().filter(|o| *o != member) {
+                    c.ranges.insert(other.clone(), RangeBand::Near);
                 }
             } else {
                 c.engagement.retain(|e| e != member);
-                if sides.get(&c.id).is_some_and(|s| s != side) {
-                    c.ranges.insert(member.clone(), RangeBand::Near);
-                }
+                c.ranges.insert(member.clone(), RangeBand::Near);
             }
         }
     }

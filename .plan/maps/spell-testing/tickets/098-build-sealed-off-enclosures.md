@@ -25,23 +25,12 @@ Build the `seal` effect from 082: `size_max` with its seal-reach predicate (used
 
 ## Handoff
 
-Branch `t3/build-sealed-off-enclosures-3` (from `-2` at b96164d), SHA: see `git log -1` (this commit). Thread 3 ended at ~115k context; audit round 0 (no council run yet). Master note: ADR number 0029 (086 takes 0028), engine version 0.1.82; the master reconciles at merge. All 955 lib tests pass.
+Branch `t3/build-sealed-off-enclosures-4` (from `-3` at aee60ca), SHA: see `git log -1`. Thread 4 ended at ~151k context. Master note: ADR 0029, engine 0.1.82 (Cargo.toml, Cargo.lock and the three `data/baseline/*.json` engine_version strings edited by sed, not regenerated, so the embedded-baseline CLI tests pass). All tests pass (workspace: lib 962, cli 40).
 
-Done (all committed, tests in `engine/tests/seal.rs` 18, plus one in live.rs):
-- seal module (see earlier): across/refusal/refuse_any/resolve/end_seal/prune/expiry/concentration.
-- `seal::prune` runs at the end of `step_events`.
-- `action_refusal` takes `&[String]` targets and refuses across a seal; `reaction_refusal` rides it.
-- `spell_cast_windows` (counterspell) and `opportunity_eligibility` refuse across a seal. `hit_window` left alone on purpose (the attack that opens it is already gated).
-- `move_combatant`: targeted move across a seal refused; untargeted skips across creatures. `set_band` is only reached through it.
-- zone.rs: `read_aura` excludes across creatures, `fire_picked` skips across, `command` enter refuses across. `read_aura` and `fire` are now `pub(super)` for tests.
-- delayed.rs: `reach` excludes across; `resolve` logs `seal_skip` and does nothing across a seal.
-- live.rs `add_combatant`: engaging a sealed creature is refused. Override left ungated (DM authority); say so in the ADR.
+Done: all build steps 1 to 4 (batch `Outcome::Draw`, `won_by_seal` (draw leaves it false); planner `opponents()`/`allies()` filter; loader `check_seals` in spell.rs with `Effect::each_seal/holds_seal/seal_misplaced` in effect.rs; ADR 0029, CONTEXT.md, CHANGELOG). Decision report draft at `assets/098-build-sealed-off-enclosures-report.md` (still has "Audit: see the council result below" with nothing below).
 
-Left, in order:
-1. batch.rs: `Outcome::Draw`, `FightResult.won_by_seal`, `decided()` (~:920): a side with no standing non-summon creature outside seals loses/draws (both sides fully sealed -> Draw); sealed creatures are not casualties (check `pc_deaths` ~:908); update every `Outcome` match in batch.rs and spell_lift.rs. Test first.
-2. Planner `tactics.rs` `opponents()` (~:623): filter sealed targets via `across` (needs a `pub(crate)` wrapper in engine.rs for `seal::across`); Area seal picks never catch an ally and use `Seal::reaches`.
-3. Loader (spell.rs near check_zones ~:203): seal only top-level or in on_failure/area/on_hit; refuse in delayed; refuse no-duration seal on a non-concentration spell. Schema is derived.
-4. ADR `docs/adr/0029-barrier-and-terrain-spells-without-geometry.md`, CONTEXT.md (sealed off, wall zone), CHANGELOG, engine 0.1.82 (Cargo.toml + Cargo.lock). Keep own sections.
-5. Council audit (up to 5 rounds), report to `assets/098-build-sealed-off-enclosures-report.md`, commit, push, PR vs `wayfinder/spell-testing-master` and link, record resolution, delete this section, Timing close.
+Council round 1 (2 seats: claude(haiku) 6, gemini 6, both DISAPPROVE; gpt skipped, 18 Copilot credits). Fixed after it: timed seal of a concentration spell now ends with concentration (test added); draw no longer sets won_by_seal; release now sets every other combatant Near, allies too (test updated); ADR drops "caster removed" claim and says a zone fires only inside its source's enclosure (rebuttal of gemini's blocking #2: ADR/082 say zone triggers do not cross a seal; conditions already applied stay). Declined minor: gemini #5 (no end-to-end cast test through commit_cast) unless cheap to add. Round used: 1.
 
-Files to read first: `assets/098-design-notes.md`, `engine/seal.rs`, `engine/tests/seal.rs`. Read engine ranges of at most 120 lines. Prefix cargo with `nice -n 19`.
+Left, in order: (1) commit this wip, run `cargo test --workspace` once; (2) council round 2 (claude + gemini, gemini via delegate_task antigravity gemini-4-neon, runtimeMode auto-accept-edits, cancel after 10 min and use Claude alone), brief them with `git diff 2400daa..HEAD -- bench-core/src docs CONTEXT.md CHANGELOG.md` saved to an untracked `.audit/098.diff` (delete before commit) plus the report; up to 4 more rounds; (3) finalize the report (audit verdict, scores, declined minors, test counts), commit; (4) push, `pull_request_create` base `wayfinder/spell-testing-master`, link it; (5) Timing close (`wf-time.py close --slug spell-testing --ticket 098 ...`), Resolution in the ticket, delete this section, commit, push; return DONE with Decision line.
+
+Files to read first: `engine/seal.rs`, `engine/tests/seal.rs`, `docs/adr/0029-*.md`. Read ranges of at most 100 lines.

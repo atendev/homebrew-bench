@@ -122,7 +122,7 @@ fn losing_concentration_ends_the_seal_and_puts_members_near_and_unengaged() {
     assert_eq!(ogre.ranges["wizard"], RangeBand::Near);
     assert_eq!(ogre.ranges["cleric"], RangeBand::Near);
     assert_eq!(combatant(&state, "wizard").ranges["ogre"], RangeBand::Near);
-    assert!(!ogre.ranges.contains_key("brute") || ogre.ranges["brute"] != RangeBand::Near);
+    assert_eq!(ogre.ranges["brute"], RangeBand::Near, "near to every other combatant, allies too");
 }
 
 #[test]
