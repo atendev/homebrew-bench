@@ -154,7 +154,9 @@ impl SpellEffect {
         spell.check_concentration_saves()?;
         spell.check_target_count()?;
         spell.check_delayed()?;
+        spell.check_zones()?;
         spell.check_scaling()?;
+        spell.check_summons()?;
         Ok(spell)
     }
 
@@ -195,6 +197,41 @@ impl SpellEffect {
             )),
             None => Ok(()),
         }
+    }
+
+    /// A zone is a top-level effect with a moment, held by concentration or a duration (ADR 0025).
+    fn check_zones(&self) -> Result<(), String> {
+        let mut zones = false;
+        for (i, effect) in self.effects.iter().enumerate() {
+            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
+            if let Effect::Zone(zone) = effect {
+                zones = true;
+                if let Some(d) = &zone.duration {
+                    if !matches!(d, Duration::Rounds(_) | Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_)) {
+                        return Err(format!("spell {} effects[{i}] is a zone with duration {d:?}; use rounds, minutes, hours or days", self.id));
+                    }
+                }
+                if zone.duration.is_none() && !self.concentration {
+                    return Err(format!("spell {} effects[{i}] is a zone with no duration, so the spell needs concentration: true", self.id));
+                }
+            }
+        }
+        for (i, delayed) in self.delayed.iter().enumerate() {
+            delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
+        }
+        if zones && self.target_count.is_some() {
+            return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
+        }
+        Ok(())
+    }
+
+    /// Refuses a `summon` that breaks the loader rules: a formula that does not read, a count
+    /// over 10 at the largest inputs, or a stat block that does not load.
+    fn check_summons(&self) -> Result<(), String> {
+        if let Some(i) = self.delayed.iter().position(|d| d.effect.holds_summon()) {
+            return Err(format!("spell {} delayed[{i}] holds a summon; a summon belongs in effects, not a delayed effect", self.id));
+        }
+        self.effects.iter().try_for_each(Effect::check_summons).map_err(|e| format!("spell {}: {e}", self.id))
     }
 
     fn check_delayed(&self) -> Result<(), String> {
@@ -451,6 +488,7 @@ pub fn check_homebrew_list(spells: &[SpellEffect]) -> Result<(), String> {
         spell.check_roll_modifiers()?;
         spell.check_concentration_saves()?;
         spell.check_target_count()?;
+        spell.check_summons()?;
         if !spell.is_homebrew() {
             return Err(format!("spell {} has source {}, and a homebrew spell must be homebrew", spell.id, spell.source));
         }
@@ -951,6 +989,82 @@ mod tests {
         }
     }
 
+    fn failure_of(id: &str, level: u8) -> Vec<serde_json::Value> {
+        let cast = cast_json(id, level);
+        save_of(&cast[0])["on_failure"].as_array().unwrap_or_else(|| panic!("{id} has an on_failure list")).clone()
+    }
+
+    #[test]
+    fn the_save_or_suck_condition_spells_pin_their_save_condition_and_duration() {
+        let effects = effects_file();
+        let conc = serde_json::json!("concentration");
+        let wis_conc = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+        let until = |c: &str, d: &serde_json::Value, id: &str| serde_json::json!({"condition": {"condition": c, "duration": d, "source_ability": id}});
+        for (id, level, ability, concentration, cap, conditions) in [
+            ("banishment", 4, "cha", true, Some(1), vec![until("incapacitated", &conc, "banishment")]),
+            ("hideous-laughter", 1, "wis", true, Some(1), vec![until("prone", &wis_conc, "hideous-laughter"), until("incapacitated", &wis_conc, "hideous-laughter")]),
+            ("blindness-deafness", 2, "con", false, Some(1), vec![until("blinded", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]),
+            ("color-spray", 1, "con", false, None, vec![until("blinded", &serde_json::json!("until_end_of_source_next_turn"), "color-spray")]),
+            ("sunbeam", 6, "con", true, None, vec![until("blinded", &serde_json::json!({"rounds": 1}), "sunbeam")]),
+        ] {
+            let entry = &effects[id];
+            assert_eq!(entry["level"], level, "{id} level");
+            assert_eq!(entry["concentration"], concentration, "{id} concentration");
+            assert_eq!(entry.get("target_count").and_then(|c| c.as_u64()), cap, "{id} target cap");
+            let cast = cast_json(id, level);
+            assert_eq!(cast.as_array().unwrap().len(), 1, "{id}");
+            assert_eq!(save_of(&cast[0])["ability"], ability, "{id} save ability");
+            assert_eq!(failure_of(id, level), conditions, "{id} failed-save conditions");
+        }
+    }
+
+    #[test]
+    fn the_single_target_condition_spells_gain_a_target_per_slot_and_the_areas_keep_their_shape() {
+        let effects = effects_file();
+        for (id, level) in [("banishment", 4u8), ("hideous-laughter", 1), ("blindness-deafness", 2)] {
+            let spell = SpellEffect::parse(effects[id].clone()).unwrap();
+            let base = crate::engine::cast_effects(&spell, level, None).unwrap();
+            let up = crate::engine::cast_effects(&spell, level + 1, None).unwrap();
+            assert_eq!(base.target_cap, Some(1), "{id} base cap");
+            assert_eq!(up.target_cap, Some(2), "{id} one slot higher");
+        }
+        let spray = &cast_json("color-spray", 1)[0];
+        assert_eq!(spray["area"]["area"], serde_json::json!({"cone": {"size": 15}}));
+        assert_eq!(spray["area"]["origin"], "self_");
+        let beam = &cast_json("sunbeam", 6)[0];
+        assert_eq!(beam["area"]["area"], serde_json::json!({"line": {"length": 60, "width": 5}}));
+        assert_eq!(beam["area"]["origin"], "self_");
+        assert_eq!(dice_of(beam), vec![("6d8".to_string(), "radiant".to_string())]);
+        assert_eq!(save_of(beam)["half_on_success"], true);
+    }
+
+    #[test]
+    fn irresistible_dance_charms_pins_speed_and_gives_disadvantage_on_attacks_and_dex_saves_until_the_repeat_save() {
+        let failure = failure_of("irresistible-dance", 6);
+        let held = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+        assert_eq!(failure.len(), 4);
+        assert_eq!(failure[0]["condition"]["condition"], "charmed");
+        assert_eq!(failure[1]["timed_modifier"]["target"], serde_json::json!("speed"));
+        assert_eq!(failure[1]["timed_modifier"]["change"], serde_json::json!({"set": 0}));
+        assert_eq!(failure[2]["timed_modifier"]["target"], serde_json::json!("attack_rolls"));
+        assert_eq!(failure[2]["timed_modifier"]["change"], "disadvantage");
+        assert_eq!(failure[3]["timed_modifier"]["target"], serde_json::json!({"saving_throws": {"ability": "dex"}}));
+        assert_eq!(failure[3]["timed_modifier"]["change"], "disadvantage");
+        for part in &failure {
+            assert_eq!(part.as_object().unwrap().values().next().unwrap()["duration"], held);
+        }
+        let clauses = effects_file()["irresistible-dance"]["agent_clauses"].to_string();
+        assert!(clauses.contains("Advantage on attack rolls against") && clauses.contains("action"));
+    }
+
+    #[test]
+    fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
+        let effects = effects_file();
+        for id in ["phantasmal-killer", "flesh-to-stone", "eyebite", "divine-word", "maze", "bestow-curse"] {
+            assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 078");
+        }
+    }
+
     #[test]
     fn the_converted_srd_entries_tie_their_repeat_save_to_concentration_only_when_the_spell_does() {
         let effects = effects_file();
@@ -1070,6 +1184,24 @@ mod tests {
 
     fn more_targets(effect_index: usize) -> serde_json::Value {
         serde_json::json!({"effect_index": effect_index, "per_slot": {"extra_targets": {"count": 1}}})
+    }
+
+    #[test]
+    fn a_summon_over_the_cap_or_with_a_foreign_reference_is_refused() {
+        let summon = |count: serde_json::Value| serde_json::json!([{"summon": {"count": count, "stat_block": {"id": "x"}}}]);
+        let err = with_effects(homebrew_entry(), summon(serde_json::json!({"calc": "spellcasting_modifier + 2"}))).unwrap_err();
+        assert!(err.contains("at most 10"), "{err}");
+        let err = with_effects(homebrew_entry(), summon(serde_json::json!({"calc": "strength"}))).unwrap_err();
+        assert!(err.contains("not a cast number"), "{err}");
+    }
+
+    #[test]
+    fn a_summon_in_a_delayed_effect_is_refused() {
+        let mut entry = homebrew_entry();
+        entry["effects"] = serde_json::json!([]);
+        entry["delayed"] = serde_json::json!([{"delay": "until_end_of_next_turn", "trigger": "always", "effect": {"summon": {"count": 1, "stat_block": {"id": "x"}}}}]);
+        let err = SpellEffect::parse(entry).unwrap_err();
+        assert!(err.contains("not a delayed effect"), "{err}");
     }
 
     fn parse_error(entry: serde_json::Value) -> String {
@@ -1271,5 +1403,112 @@ mod tests {
         let path = spell_file("srd", "ward.json", &entry);
         let err = load_homebrew(&[&path]).unwrap_err();
         assert!(err.contains("ward.json") && err.contains("homebrew"), "{err}");
+    }
+
+    fn zone_entry(concentration: bool, zone: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "id": "bramble-ring", "name": "Bramble Ring", "source": "homebrew", "pasted_source": "Bramble Ring, as pasted",
+            "level": 3, "casting_time": "action", "concentration": concentration, "effects": [{"zone": zone}],
+        })
+    }
+
+    fn zone_body() -> serde_json::Value {
+        serde_json::json!({"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": open_save()})
+    }
+
+    #[test]
+    fn a_zone_parses_and_loader_checks_refuse_its_misuse() {
+        assert!(SpellEffect::parse(zone_entry(true, zone_body())).is_ok());
+        let mut timed = zone_body();
+        timed["duration"] = serde_json::json!({"rounds": 3});
+        assert!(SpellEffect::parse(zone_entry(false, timed)).is_ok(), "a duration frees the spell of concentration");
+
+        let mut empty = zone_body();
+        empty["on"] = serde_json::json!([]);
+        assert!(parse_error(zone_entry(true, empty)).contains("at least one moment"));
+
+        assert!(parse_error(zone_entry(false, zone_body())).contains("needs concentration: true"));
+
+        let mut area = zone_body();
+        area["effect"] = serde_json::json!({"area": {"area": {"sphere": {"radius": 10}}, "origin": "target_point", "effect": open_save()}});
+        assert!(parse_error(zone_entry(true, area)).contains("may not be an area or another zone"));
+
+        let mut capped = zone_entry(true, zone_body());
+        capped["target_count"] = 2.into();
+        assert!(parse_error(capped).contains("takes no spell-level target_count"));
+
+        let mut nested = zone_entry(true, zone_body());
+        let inner = nested["effects"][0].clone();
+        nested["effects"] = serde_json::json!([{"area": {"area": {"sphere": {"radius": 10}}, "origin": "target_point", "effect": inner}}]);
+        assert!(parse_error(nested).contains("only a top-level effect"));
+
+        let mut delayed = zone_entry(true, zone_body());
+        delayed["delayed"] = serde_json::json!([{"effect_index": 0, "trigger": "always", "delay": "instant", "effect": delayed["effects"][0].clone()}]);
+        assert!(parse_error(delayed).contains("only a top-level effect"));
+
+        let mut on_hit = zone_entry(true, zone_body());
+        let inner = on_hit["effects"][0].clone();
+        on_hit["effects"] = serde_json::json!([{"attack": {"modifier": 5, "target_count": 1, "damage": [], "on_hit": [inner]}}]);
+        let err = parse_error(on_hit);
+        assert!(err.contains("only a top-level effect"), "{err}");
+
+        let mut instant = zone_body();
+        instant["duration"] = "instant".into();
+        assert!(parse_error(zone_entry(true, instant)).contains("use rounds, minutes, hours or days"));
+    }
+
+    #[test]
+    fn caster_turn_keys_and_break_concentration_load_and_the_loader_refuses_their_misuse() {
+        let mut ok = zone_body();
+        ok["on"] = serde_json::json!(["source_start_turn", "source_end_turn"]);
+        ok["turns"] = serde_json::json!([2, 3]);
+        ok["pick"] = 6.into();
+        let spell = SpellEffect::parse(zone_entry(true, ok.clone())).unwrap();
+        let Effect::Zone(z) = &spell.effects[0] else { panic!("a zone") };
+        assert_eq!((z.turns.clone(), z.pick), (vec![2, 3], Some(6)));
+
+        let mut no_source = ok.clone();
+        no_source["on"] = serde_json::json!(["end_turn"]);
+        assert!(parse_error(zone_entry(true, no_source)).contains("turns need a caster-turn moment"));
+        let mut zero_turn = ok.clone();
+        zero_turn["turns"] = serde_json::json!([0]);
+        assert!(parse_error(zone_entry(true, zero_turn)).contains("count from 1"));
+        let mut zero_pick = ok.clone();
+        zero_pick["pick"] = 0.into();
+        assert!(parse_error(zone_entry(true, zero_pick)).contains("pick must be 1 or more"));
+
+        let mut direct = zone_body();
+        direct["effect"] = "break_concentration".into();
+        assert!(SpellEffect::parse(zone_entry(true, direct)).is_ok(), "a zone's effect may break concentration");
+        let mut in_failure = zone_body();
+        in_failure["effect"]["saving_throw"]["on_failure"] = serde_json::json!(["break_concentration"]);
+        assert!(SpellEffect::parse(zone_entry(true, in_failure)).is_ok());
+
+        let mut top = zone_entry(true, zone_body());
+        top["effects"] = serde_json::json!(["break_concentration"]);
+        assert!(parse_error(top).contains("break_concentration belongs in"));
+        let mut on_hit = zone_entry(true, zone_body());
+        on_hit["effects"] = serde_json::json!([{"attack": {"modifier": 5, "target_count": 1, "damage": [], "on_hit": ["break_concentration"]}}]);
+        assert!(parse_error(on_hit).contains("break_concentration belongs in"));
+    }
+
+    #[test]
+    fn a_movable_zone_loads_only_on_a_placed_zone() {
+        let mut placed = zone_body();
+        placed["origin"] = "target_point".into();
+        placed["area"] = serde_json::json!({"cube": {"size": 30}});
+        placed["move"] = "with_caster".into();
+        let spell = SpellEffect::parse(zone_entry(true, placed.clone())).unwrap();
+        let Effect::Zone(z) = &spell.effects[0] else { panic!("a zone") };
+        assert_eq!(z.move_, Some(crate::effect::ZoneMove::WithCaster));
+        let back = serde_json::to_value(z).unwrap();
+        assert_eq!(back["move"], "with_caster", "the key writes back as move");
+
+        let mut aura = zone_body();
+        aura["move"] = "with_caster".into();
+        assert!(parse_error(zone_entry(true, aura)).contains("an aura already moves with its bearer"));
+        let mut unknown = placed;
+        unknown["move"] = "drifts".into();
+        assert!(SpellEffect::parse(zone_entry(true, unknown)).is_err());
     }
 }

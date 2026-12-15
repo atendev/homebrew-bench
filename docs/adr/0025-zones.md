@@ -1,0 +1,52 @@
+# Zones: a spell's area that stays and acts at listed moments
+
+An Area resolves once, at cast. A spell such as Spirit Guardians or Black Tentacles keeps its area for the spell's duration and hurts the creatures in it as turns go by. The `zone` effect variant models that, built from ticket 080's decision.
+
+`{"zone": {"area": <Area>, "origin": "self_" | "target_point", "on": [<moments>], "effect": <effect>, "spares": "chosen"?, "duration": <duration>?}}`
+
+- **Scope.** The variant is a top-level entry in a spell's `effects`. The loader refuses it anywhere else, even under an attack's `on_hit`, a save's `on_failure` or a modifier's `on_end`, a `duration` that is not rounds, minutes, hours or days, an empty `on`, and an inner effect that is itself a zone or an Area. Upcast `extra_dice` looks inside a zone as it does inside an Area. A stat block may not carry one: a zone belongs to a spell entry, and a stat block cast reaches it through `cast`.
+- **Moments.** `appear` covers the creatures in the zone at cast. `enter` covers a creature becoming a member. `start_turn` and `end_turn` cover a member's own turn. There is no `exit`.
+- **Once per turn.** One record keys on creature, spell and initiative turn of any creature. Two copies of the same spell share it, as the 2024 combining rule says. A foe can take `enter` on the caster's turn and `end_turn` on its own. A second firing in one turn logs `zone_skip`. Homebrew text that allows more is flagged at intake and reads as once per turn.
+- **Spares.** `spares: chosen` leaves the caster's side unaffected, as Spirit Guardians' designation does. Without it, allies count.
+- **Aura reading.** At each check every opponent engaged with the bearer is a member. For a radius of 10 feet or more, and only while the bearer's band to that opposing side is `engaged` or `near`, the aura fills from opponents in melee with the bearer's side, in initiative order. At `far` there is no fill. Unless `spares: chosen`, allies engaged with a member fill next. A 5-foot aura reads no fill. One cap covers the reading: the Area's size-class count (small 2, medium 3, large 4), engaged opponents first and never dropped, then fill opponents, then allies. The engine recomputes after every move, forced move, teleport, engagement change and `zone` command. A creature that becomes engaged with the bearer fires `enter`, whichever of them moved. A fill member never fires `enter`.
+- **Placed zone roster.** Set at cast: in live mode the DM names it, in batch it is the area pick with the allies it catches. A member leaves when it moves, is force-moved or teleported, or dies. In batch no creature joins after the cast. Leaving does not end a condition held "until the spell ends".
+- **Endings.** A zone ends with its spell: when concentration ends (a concentration spell's zone always ends with it, whether or not it also has a `duration`), when its round duration runs out (counted on the caster's turns with `settings.round_durations`, else on the round clock), or, for an aura, when the bearer dies. A placed zone without concentration outlives a downed caster. A `zone_end` line says why.
+- **Live and batch.** Moments fire by themselves at turn start and end. `bench zone enter|leave <zone> <creature>` adds or removes one creature on either kind, and `enter` fires the trigger. On an aura, a creature added or removed by hand reverts to the engagement reading when it or the bearer next changes band or engagement. `bench add --engaged-with` fires an aura's `enter`. Batch reads only the engagement, as Area does under ADR 0003. Log lines: `zone` (begins), `zone_enter`, `zone_leave`, `zone_skip`, `zone_end`.
+- **Schema.** The JSON schemas are derived from the types, so `bench schema spell` and `bench schema monster` show `zone` with no committed file to regenerate.
+
+## Caster-turn moments
+
+Built from ticket 082 (Barrier, cage and terrain spells), so Earthquake and Storm of Vengeance fit the zone design.
+
+- **Moments.** `source_start_turn` and `source_end_turn` fire on the zone caster's own turn and act on the zone's whole roster, in initiative order. A downed or dead caster has no turn. The once-per-turn record still holds, so Earthquake's cast-turn save and its end-of-cast-turn save never both land; the second logs `zone_skip`.
+- **`turns: [N...]`.** Limits the caster-turn moments to the caster's Nth turn of the spell. The cast turn is 1, and the counter rises at each caster turn start (a cast made off the caster's turn counts as 1 too, so the next caster turn is 2). Absent, a caster-turn moment fires every caster turn. The loader refuses `turns` with no caster-turn moment in `on`, and a 0.
+- **`pick: N`.** At most N members are affected, opponents of the caster only, the first N in initiative order. Fewer opponents, fewer land; allies on the roster are never taken. The loader refuses 0. It applies at every moment.
+- **One roster per cast.** Every zone one cast puts up carries the same `cast` id. A `zone enter` or `zone leave` command names the cast and acts on all its zones, and a spell id that names zones of two casts is still refused. A move, forced move, teleport or death takes the creature out of all of them.
+- **`break_concentration`.** A new effect that ends the target's concentration through the existing concentration-end path, so the target's concentration zones and held conditions end too. The loader allows it in a saving throw's `on_failure` and as a zone's effect, and refuses it elsewhere: at the top level or in an `on_hit`, `on_end` or Area of a spell or a stat block.
+- **Known limits.** The planner reads none of this yet (`break_concentration` is worth zero to it); ticket 082's later build tickets add that. `pick` takes the first opponents in initiative order, not the best ones.
+
+## Movable zones
+
+Built from ticket 096 (Conjure spells as zones) as ticket 110.
+
+- **`move: "with_caster"`.** An optional key on a placed zone (`origin: "target_point"`). The loader refuses it on an aura, which already moves with its bearer.
+- **Batch re-pick.** From the caster's second turn of the spell on (the cast turn's pick is the roster), at the start of the caster's turn and before its action, if the caster can move (`walk_speed` above 0 and `can_act`), the cast's area pick runs again. The batch driver asks the planner (`tactics::zone_repick`) for the pick and the engine applies it (`repick_zone`). The pick is the area cast's own: opponents by threat and the zone effect's expected damage up to the size-class count, then the allies in melee with them unless the zone spares the caster's side, with a tie keeping the creature already on the roster.
+- **Roster change.** A member the pick drops leaves under the usual leave rule (`zone_leave`) and keeps any condition that lasts until the spell ends. A creature the pick adds joins (`zone_enter`) and fires `enter`, subject to the once-per-turn record; a kept member never fires `enter` again. A change logs one `zone_move` line. A cast with no change logs nothing.
+- **Live mode.** No command. The DM moves the zone with `zone enter|leave`.
+- **Known limits.** The text moves the zone mid-turn with the caster's movement; start of turn is the batch simplification. Each movable zone of one cast is picked on its own. Ticket 090 reuses `move` for Moonbeam's action-gated move.
+
+## Known limits
+
+- In batch no foe walks into a placed zone and a member never leaves on its own, so repeat damage reads low and high at once. No net is claimed.
+- A melee member stays in a zone even when the creature it is engaged with stands outside the area. The fill reading is coarse.
+- A zone that runs out by its own `duration` while its spell still holds concentration releases no condition tied to that concentration; the condition ends when the caster stops concentrating.
+- A zone lasting minutes, hours or days has no clock unless `settings.long_durations` is on, so it holds until concentration ends or the encounter does.
+- A creature that escapes a placed zone's condition does not walk out, so it saves again at the next `end_turn`.
+- The planner reads no zone yet: no shipped entry carries one, so no baseline moves. Planning and the first entries come in later tickets.
+
+## Considered options
+
+- **A key on Area.** Rejected: an Area always resolves at cast, and an aura does not.
+- **Engaged-only aura members.** Rejected: a 15-foot aura would read as 5 feet.
+- **ADR 0017's "anywhere" reading.** Rejected: it reaches the whole encounter.
+- **A fixed cast roster for an aura.** Rejected: it loses "moves with you".

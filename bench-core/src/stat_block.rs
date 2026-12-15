@@ -468,7 +468,7 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
-    effect.check_dice().and_then(|()| effect.check_repeat_dc()).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
+    effect.check_dice().and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
 impl StatBlock {
@@ -753,6 +753,30 @@ mod tests {
             let err = result.expect_err("refused");
             assert!(err.contains("a roll modifier is a trait effect"), "{err}");
         }
+    }
+
+    #[test]
+    fn a_zone_in_a_stat_block_is_refused_at_load() {
+        let zone = serde_json::json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["enter"],
+            "effect": {"saving_throw": {"ability": "wis", "dc": 12, "half_on_success": false, "no_damage_on_success": true, "damage": []}}}});
+        let err = kobold_with(|v| v["actions"][0]["effects"] = serde_json::json!([zone])).expect_err("refused");
+        assert!(err.contains("a zone is only a top-level effect of a spell"), "{err}");
+    }
+
+    #[test]
+    fn break_concentration_in_a_stat_block_is_allowed_only_in_a_saving_throws_on_failure() {
+        let save = |on_failure: serde_json::Value, on_hit: bool| {
+            if on_hit {
+                serde_json::json!([{"attack": {"modifier": 5, "target_count": 1, "damage": [], "on_hit": on_failure}}])
+            } else {
+                serde_json::json!([{"saving_throw": {"ability": "con", "dc": 12, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": on_failure}}])
+            }
+        };
+        kobold_with(|v| v["actions"][0]["effects"] = save(serde_json::json!(["break_concentration"]), false)).expect("a failed save may break concentration");
+        let top = kobold_with(|v| v["actions"][0]["effects"] = serde_json::json!(["break_concentration"])).expect_err("refused at top level");
+        assert!(top.contains("break_concentration belongs in"), "{top}");
+        let on_hit = kobold_with(|v| v["actions"][0]["effects"] = save(serde_json::json!(["break_concentration"]), true)).expect_err("refused in on_hit");
+        assert!(on_hit.contains("break_concentration belongs in"), "{on_hit}");
     }
 
     #[test]

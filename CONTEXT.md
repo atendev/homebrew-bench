@@ -36,6 +36,22 @@ _Avoid_: Monster file, creature (a rules term in 5e)
 One creature taking part in an encounter, created from a stat block and carrying its own state. Four goblins from one stat block are four combatants.
 _Avoid_: Creature, unit, token
 
+**Summon**:
+A spell effect that makes combatants from an inline stat block template. Its numbers may name the cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (ADR 0026).
+_Avoid_: Pet, minion, familiar
+
+**Summoned combatant**:
+A combatant a summon made. It joins the summoner's side directly after the summoner in initiative order, is never a casualty, and does not count when a side is checked for standing. Its damage and healing credit the spell that made it.
+_Avoid_: Pet, minion, ally
+
+**Vanished**:
+The terminal state of a summoned combatant that reached 0 HP, lost its spell or lost its summoner. It is neither Dead nor Unconscious and makes no death saves.
+_Avoid_: Dead, killed, dismissed
+
+**Commanded**:
+A summoned combatant with `command: bonus_action` acts only after its summoner spends a Bonus Action to command it, which lasts one turn of the summon. Until then it may only Dodge. A `free` summon is always commanded.
+_Avoid_: Controlled, ordered
+
 **Engaged**:
 Two combatants are engaged when they are in melee with each other. The engine tracks engagement and a coarse range band instead of positions on a map. A rule that says "within 5 feet" reads as engaged.
 _Avoid_: Adjacent, in contact
@@ -251,6 +267,23 @@ _Avoid_: Withdraw
 **Escape**:
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
 _Avoid_: Break free
+
+**Zone**:
+An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`, and on the caster's turn `source_start_turn`, `source_end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.
+_Avoid_: Persistent area, field
+
+**Aura**:
+A zone with origin `self_`. It moves with its bearer, and its members are read from engagement each time the engine checks: the opponents engaged with the bearer, then a fill from the melee the bearer's side is in, up to the area's size-class count.
+_Avoid_: Emanation (that is the area shape)
+
+**Placed zone**:
+A zone with origin `target_point`. It keeps the roster the cast picked and drops a member that moves, is force-moved or teleported, or dies. Nothing joins it in batch.
+
+**Movable zone**:
+A placed zone with `move: with_caster`, which the caster drags along. In batch the cast's area pick runs again at the start of each of the caster's turns after the cast turn, while the caster can move (walk speed above 0 and able to act). A creature the new pick drops leaves the roster and keeps any condition that lasts until the spell ends. A creature it adds joins and fires `enter`, once per turn per spell. A kept member fires nothing. Live mode has no command for it: the DM uses `zone enter|leave`. Ties keep current members.
+
+**Zone member**:
+A creature a zone acts on. An aura member is either engaged with the bearer or a fill member, and a fill member fires only `start_turn` and `end_turn`, never `enter`. A live `bench zone` command adds or removes one by hand.
 
 **Reactor**:
 A creature that may take a reaction against another's action or movement. For an Opportunity Attack, it is a creature whose engagement the mover breaks, and the engine resolves its attack before the band changes. For a hit, it is the creature hit, and its reaction resolves before the damage.

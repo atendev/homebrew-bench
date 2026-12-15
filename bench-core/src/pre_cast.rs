@@ -115,7 +115,11 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
         }
     }
     let self_only = !resolved.effects.is_empty()
-        && resolved.effects.iter().all(|e| matches!(e, Effect::TimedModifier(m) if m.bearer == ModifierBearer::Actor));
+        && resolved.effects.iter().all(|e| match e {
+            Effect::TimedModifier(m) => m.bearer == ModifierBearer::Actor,
+            Effect::Zone(z) => z.origin == crate::effect::ZoneOrigin::Self_,
+            _ => false,
+        });
     let targets = if self_only {
         if !targets.is_empty() {
             return Err(refuse("it affects only its caster, so name no target".into()));
@@ -174,7 +178,7 @@ fn targets(state: &EncounterState, constants: &PolicyConstants, caster_id: &str,
         })
         .collect();
     let mut ranked = tactics::rank_buff_bearers(state, constants, caster_id, &borne);
-    if !effects.iter().any(|e| matches!(e, Effect::Area(_))) {
+    if !effects.iter().any(|e| matches!(e, Effect::Area(_) | Effect::Zone(_))) {
         ranked.truncate(cap.unwrap_or(1) as usize);
     }
     ranked
@@ -183,6 +187,7 @@ fn targets(state: &EncounterState, constants: &PolicyConstants, caster_id: &str,
 fn inner(effect: &Effect) -> &Effect {
     match effect {
         Effect::Area(a) => inner(&a.effect),
+        Effect::Zone(z) => inner(&z.effect),
         other => other,
     }
 }

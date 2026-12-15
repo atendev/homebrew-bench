@@ -4,6 +4,7 @@
 //! prose.  This keeps the rules path shared by live and batch callers.
 
 mod delayed;
+mod zone;
 
 use crate::encounter::Rolled;
 use crate::spell::DelayTrigger;
@@ -56,6 +57,14 @@ pub enum StepRequest {
         actor_id: String,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         extra: bool,
+    },
+    /// The live `zone` command: put a creature into a zone or take it out (ADR 0025).
+    Zone {
+        /// A zone id, or the id of the spell when only one of its zones is up.
+        zone: String,
+        creature_id: String,
+        /// Put the creature in, which fires the zone's `enter`; false takes it out.
+        enter: bool,
     },
     /// The Escape action: spends the action on the check a condition's `escape` names and, on
     /// a success, ends that one instance on the actor. With no `condition`, the actor's first
@@ -254,6 +263,7 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
             move_combatant(state, &actor_id, target_id.as_deref(), band, feet, &opportunity, &declined)?
         }
         StepRequest::Disengage { actor_id, extra } => disengage(state, &actor_id, extra)?,
+        StepRequest::Zone { zone, creature_id, enter } => zone::command(state, &zone, &creature_id, enter)?,
         StepRequest::Escape { actor_id, condition } => escape(state, &actor_id, condition)?,
         StepRequest::EndTurn { legendary } => end_turn_events(state, &legendary)?,
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,
@@ -274,6 +284,58 @@ enum ActionSection {
     Reaction,
 }
 
+/// The built-in `command` and `dodge` actions of summoned combatants (ADR 0026). `command` is the
+/// summoner's bonus action and readies every summon of `bonus_action` command for its next turn.
+/// An uncommanded summon may only Dodge, which spends its action and changes nothing else.
+/// `None` means the action is an ordinary one for the stat block to resolve.
+fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str) -> Result<Option<Vec<EngineEvent>>, EngineError> {
+    use crate::summon::SummonCommand;
+    let i = index_of(state, actor_id)?;
+    let reaction = state.combatants[i].summon.is_some() && stat_block(state, &state.combatants[i])?.reactions.iter().any(|a| a.id == action_id);
+    if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (action_id == "command" || (state.combatants[i].summon.is_some() && !reaction)) {
+        return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
+    }
+    if action_id == "command" {
+        let held: Vec<usize> = (0..state.combatants.len())
+            .filter(|&j| state.combatants[j].end_state == EndState::Active)
+            .filter(|&j| state.combatants[j].summon.as_ref().is_some_and(|l| l.summoner == actor_id && l.command == SummonCommand::BonusAction))
+            .collect();
+        if held.is_empty() {
+            if stat_block(state, &state.combatants[i])?.actions.iter().any(|a| a.id == "command") {
+                return Ok(None);
+            }
+            return Err(EngineError::Illegal(format!("{actor_id} has no summons to command")));
+        }
+        if state.combatants[i].action_economy.bonus_action_used {
+            return Err(EngineError::Illegal("bonus action already used".into()));
+        }
+        state.combatants[i].action_economy.bonus_action_used = true;
+        let mut events = vec![];
+        for j in held {
+            if let Some(link) = state.combatants[j].summon.as_mut() {
+                link.commanded = true;
+            }
+            events.push(event("command", format!("{actor_id} commands {}", state.combatants[j].id), actor_id, &state.combatants[j].id));
+        }
+        return Ok(Some(events));
+    }
+    let Some(link) = state.combatants[i].summon.clone() else { return Ok(None) };
+    if reaction {
+        return Ok(None);
+    }
+    if link.command == SummonCommand::BonusAction && !link.commanded {
+        if action_id != "dodge" {
+            return Err(EngineError::Illegal(format!("{actor_id} was not commanded: command first or Dodge")));
+        }
+        if state.combatants[i].action_economy.action_used {
+            return Err(EngineError::Illegal("action already used".into()));
+        }
+        state.combatants[i].action_economy.action_used = true;
+        return Ok(Some(vec![event("dodge", format!("{actor_id} takes the Dodge action"), actor_id, actor_id)]));
+    }
+    Ok(None)
+}
+
 fn resolve_action(
     state: &mut EncounterState,
     actor_id: &str,
@@ -285,6 +347,9 @@ fn resolve_action(
     let actor_index = index_of(state, actor_id)?;
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
+    }
+    if let Some(events) = summon_action(state, actor_id, action_id)? {
+        return Ok(events);
     }
     let (action, section) = {
         let block = stat_block(state, &state.combatants[actor_index])?;
@@ -428,6 +493,7 @@ fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool) -> Result<
     if !can_act(&state.combatants[i]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
+    refuse_uncommanded(&state.combatants[i])?;
     if state.active_turn.as_deref().is_some_and(|active| active != actor_id) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
@@ -484,8 +550,17 @@ pub(crate) fn escape_dc(escape: &crate::effect::Escape) -> i32 {
     }
 }
 
+/// An uncommanded `bonus_action` summon may only Dodge: Disengage and Escape are refused like any other action.
+fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
+    match &c.summon {
+        Some(l) if l.command == crate::summon::SummonCommand::BonusAction && !l.commanded => Err(EngineError::Illegal(format!("{} was not commanded: command first or Dodge", c.id))),
+        _ => Ok(()),
+    }
+}
+
 fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
+    refuse_uncommanded(&state.combatants[i])?;
     if !can_act(&state.combatants[i]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
@@ -789,6 +864,7 @@ fn resolve_effect(
         Effect::ForcedMove(movement) => {
             for target_id in target_ids {
                 apply_forced_move(state, actor_id, target_id, movement.feet, &movement.direction, events)?;
+                zone::after_change(state, stream, &[target_id.as_str()], &[target_id.as_str(), actor_id], events)?;
             }
         }
         Effect::Heal(heal) => {
@@ -851,6 +927,7 @@ fn resolve_effect(
                     c.engagement.retain(|id| id != &subject);
                 }
                 events.push(event("teleport", format!("{subject} teleports up to {} feet", teleport.range), actor_id, &subject));
+                zone::after_change(state, stream, &[subject.as_str()], &[subject.as_str()], events)?;
             }
         }
         Effect::MoveThenAttack(movement) => {
@@ -872,6 +949,11 @@ fn resolve_effect(
             cast_spell(state, stream, actor_id, &cast, target_ids, events)?;
         }
         Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible => {}
+        Effect::BreakConcentration => {
+            for id in target_ids {
+                break_concentration(state, stream, id, events)?;
+            }
+        }
         Effect::CounterSpell(counter) => {
             for target_id in target_ids {
                 if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, events)? {
@@ -881,6 +963,7 @@ fn resolve_effect(
                 }
             }
         }
+        Effect::Summon(summon) => resolve_summon(state, actor_id, &summon, events)?,
         Effect::Disengage => events.push(set_disengaged(state, actor_id, None)?),
         Effect::Area(area) => {
             events.push(event("area", format!("{} creates an area effect", actor_id), actor_id, actor_id));
@@ -888,6 +971,7 @@ fn resolve_effect(
             let hit: Vec<String> = target_ids.iter().take(count).cloned().collect();
             resolve_effect(state, stream, actor_id, *area.effect, &hit, events)?;
         }
+        Effect::Zone(_) => return Err(EngineError::Invalid("a zone resolves only as a top-level effect of a spell".into())),
     }
     Ok(())
 }
@@ -1118,6 +1202,7 @@ pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEv
     let Some(first) = state.active_turn.clone() else { return Ok(events) };
     if state.settings.round_durations {
         let ended = tick_source_rounds(state, &first, &mut events);
+        zone::tick_source(state, &first, &mut events);
         if ended.iter().any(|m| !m.on_end.is_empty()) {
             let mut stream = Stream::from_state(state.rng.clone());
             fire_on_end(state, &mut stream, ended, &mut events)?;
@@ -1181,12 +1266,57 @@ fn commit_cast(
     };
     let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
     let mut rolled = Vec::new();
+    let cast = zone::next_cast(state);
     for effect in effects {
         let mark = state.rolled.len();
+        if let Effect::Zone(zone) = effect {
+            zone::register(state, stream, actor_id, spell, level, cast, zone, target_ids, events)?;
+            rolled.push(state.rolled.split_off(mark));
+            continue;
+        }
+        let effect = tag_summon(effect, spell_id);
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
         rolled.push(state.rolled.split_off(mark));
     }
     delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
+}
+
+/// The movable zones `source` holds that are due a re-pick at the start of its turn (ADR 0025).
+pub fn movable_zones(state: &EncounterState, source: &str) -> Vec<String> {
+    zone::movable(state, source)
+}
+
+/// Replace a movable zone's roster with a fresh area pick, returning what the change did (ADR 0025).
+pub fn repick_zone(state: &mut EncounterState, zone_id: &str, picked: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
+    zone::repick(state, zone_id, picked)
+}
+
+/// Stamp the spell id on every `summon` in the effect, nested or not: the same places `Effect::check_summons` reads.
+fn tag_summon(effect: Effect, spell_id: &str) -> Effect {
+    let tag_all = |effects: Vec<Effect>| effects.into_iter().map(|e| tag_summon(e, spell_id)).collect::<Vec<_>>();
+    match effect {
+        Effect::Summon(mut summon) => {
+            summon.spell_id = spell_id.into();
+            Effect::Summon(summon)
+        }
+        Effect::Area(mut area) => {
+            area.effect = Box::new(tag_summon(*area.effect, spell_id));
+            Effect::Area(area)
+        }
+        Effect::Attack(mut attack) => {
+            attack.on_hit = tag_all(attack.on_hit);
+            Effect::Attack(attack)
+        }
+        Effect::SavingThrow(mut save) => {
+            save.on_failure = tag_all(save.on_failure);
+            Effect::SavingThrow(save)
+        }
+        Effect::TimedModifier(mut modifier) => {
+            modifier.on_end = tag_all(modifier.on_end);
+            Effect::TimedModifier(modifier)
+        }
+        other => other,
+    }
 }
 
 fn note_roll(state: &mut EncounterState, actor_id: &str, target_id: &str, kind: DelayTrigger, met: bool) {
@@ -1395,7 +1525,7 @@ pub fn cast_delayed(spell: &crate::spell::SpellEffect, level: u8, block: Option<
             scale(spell, &mut entry.effect, &rule.per_slot, steps)?;
         }
     }
-    if let Some(ctx) = block.and_then(|b| cast_context(b, cantrip)) {
+    if let Some(ctx) = block.and_then(|b| cast_context(b, cantrip, level)) {
         for entry in &mut delayed {
             entry.effect = bind_effect(entry.effect.clone(), &ctx, cantrip);
         }
@@ -1443,6 +1573,7 @@ fn add_dice(
             Some(())
         }
         Effect::Area(area) => add_dice(&mut area.effect, dice, damage_type, times),
+        Effect::Zone(zone) => add_dice(&mut zone.effect, dice, damage_type, times),
         _ => None,
     }
 }
@@ -1459,6 +1590,7 @@ fn add_modifier(effect: &mut Effect, amount: i32) {
             }
         }
         Effect::Area(area) => add_modifier(&mut area.effect, amount),
+        Effect::Zone(zone) => add_modifier(&mut zone.effect, amount),
         _ => {}
     }
 }
@@ -1581,7 +1713,7 @@ pub struct ResolvedCast {
 pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
     let cantrip = spell.level == 0;
     let effects = scaled_effects(spell, level)?;
-    let effects = match block.and_then(|b| cast_context(b, cantrip)) {
+    let effects = match block.and_then(|b| cast_context(b, cantrip, level)) {
         Some(ctx) => effects.into_iter().map(|e| bind_effect(e, &ctx, cantrip)).collect(),
         None => effects,
     };
@@ -1757,9 +1889,11 @@ struct CastContext {
     attack_bonus: i32,
     heal_bonus: i32,
     dice_multiplier: u32,
+    level: u8,
+    proficiency_bonus: i32,
 }
 
-fn cast_context(block: &StatBlock, cantrip: bool) -> Option<CastContext> {
+fn cast_context(block: &StatBlock, cantrip: bool, level: u8) -> Option<CastContext> {
     let sc = block.spellcasting.as_ref()?;
     let dice_multiplier = match (cantrip, block.level) {
         (true, Some(l)) => 1 + u32::from(l >= 5) + u32::from(l >= 11) + u32::from(l >= 17),
@@ -1770,6 +1904,8 @@ fn cast_context(block: &StatBlock, cantrip: bool) -> Option<CastContext> {
         attack_bonus: sc.attack_bonus,
         heal_bonus: block.ability_scores.modifier(sc.ability),
         dice_multiplier,
+        level,
+        proficiency_bonus: block.proficiency_bonus,
     })
 }
 
@@ -1820,8 +1956,92 @@ fn bind_effect(effect: Effect, ctx: &CastContext, cantrip_damage: bool) -> Effec
             area.effect = Box::new(bind_effect(*area.effect, ctx, cantrip_damage));
             Effect::Area(area)
         }
+        Effect::Zone(mut zone) => {
+            zone.effect = Box::new(bind_effect(*zone.effect, ctx, cantrip_damage));
+            Effect::Zone(zone)
+        }
+        Effect::Summon(mut summon) => {
+            let inputs = crate::summon::Inputs {
+                cast_level: i64::from(ctx.level),
+                spell_attack_bonus: i64::from(ctx.attack_bonus),
+                spell_save_dc: i64::from(ctx.save_dc),
+                spellcasting_modifier: i64::from(ctx.heal_bonus),
+                proficiency_bonus: i64::from(ctx.proficiency_bonus),
+            };
+            if let (Ok(count), Ok(block)) = (crate::summon::number(&summon.count, &inputs), crate::summon::resolve(&summon.stat_block, &inputs)) {
+                summon.count = count.into();
+                summon.stat_block = block;
+            }
+            Effect::Summon(summon)
+        }
         other => other,
     }
+}
+
+/// Makes the combatants of a `summon` effect: the summoner's side, in initiative right after the
+/// summoner and its earlier summons, with the summoner's roll. No RNG is drawn.
+fn resolve_summon(
+    state: &mut EncounterState,
+    summoner_id: &str,
+    summon: &crate::summon::Summon,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    use crate::summon::{has_calc, Inputs};
+    if has_calc(&summon.count) || has_calc(&summon.stat_block) {
+        return Err(EngineError::Illegal(format!("{summoner_id} needs spellcasting to cast a summon")));
+    }
+    let summoner = state.combatants[index_of(state, summoner_id)?].clone();
+    let count = summon.count_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
+    let block = summon.stat_block_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
+    if block.hit_points.average < 1 {
+        return Err(EngineError::Invalid(format!("summon {} has {} hit points; a summon needs at least 1", block.id, block.hit_points.average)));
+    }
+    for _ in 0..count {
+        let mut block = block.clone();
+        let mut n = 1;
+        while state.stat_blocks.iter().any(|s| s.id == block.id && s.hash != crate::encounter::StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone()).hash) {
+            n += 1;
+            block.id = format!("{}-{n}", block.id);
+        }
+        crate::encounter::add_snapshot(&mut state.stat_blocks, &block).map_err(EngineError::Invalid)?;
+        let taken = |id: &str| state.combatants.iter().any(|c| c.id == id);
+        let (id, name) = if !taken(&block.id) && !taken(&format!("{}-1", block.id)) {
+            (block.id.clone(), block.name.clone())
+        } else {
+            let k = (2..).find(|k| !taken(&format!("{}-{k}", block.id))).expect("free id");
+            (format!("{}-{k}", block.id), format!("{} {k}", block.name))
+        };
+        let mut combatant = crate::encounter::new_combatant(id.clone(), name.clone(), &block, &summoner.side_id);
+        combatant.summon = Some(crate::encounter::SummonLink {
+            summoner: summoner_id.into(),
+            spell_id: summon.spell_id.clone(),
+            command: summon.command,
+            commanded: false,
+        });
+        for other in state.combatants.iter_mut().filter(|c| c.side_id != summoner.side_id) {
+            combatant.ranges.insert(other.id.clone(), RangeBand::Near);
+            other.ranges.insert(id.clone(), RangeBand::Near);
+        }
+        let slot = state
+            .initiative_order
+            .iter()
+            .position(|c| c == summoner_id)
+            .map_or(state.initiative_order.len(), |p| {
+                let mut at = p + 1;
+                while state.initiative_order.get(at).is_some_and(|c| {
+                    state.combatants.iter().any(|x| &x.id == c && x.summon.as_ref().is_some_and(|l| l.summoner == summoner_id))
+                }) {
+                    at += 1;
+                }
+                at
+            });
+        state.initiative_order.insert(slot, id.clone());
+        let roll = state.initiative_rolls.get(summoner_id).copied().unwrap_or(0);
+        state.initiative_rolls.insert(id.clone(), roll);
+        state.combatants.push(combatant);
+        events.push(event("summon", format!("{summoner_id} summons {name} ({id})"), summoner_id, &id));
+    }
+    Ok(())
 }
 
 fn move_combatant(
@@ -1943,6 +2163,8 @@ fn move_combatant(
     for (other, _) in &others {
         set_band(state, i, actor_id, other, band)?;
     }
+    let touched: Vec<&str> = std::iter::once(actor_id).chain(others.iter().map(|(id, _)| id.as_str())).collect();
+    zone::after_change_own(state, &[actor_id], &touched, &mut events)?;
     for reactor_id in provoked.iter().filter(|id| !attacking.contains(id) && !declined.contains(id) && !held.contains(id)) {
         let r = index_of(state, reactor_id)?;
         match opportunity_eligibility(state, r, i) {
@@ -2267,7 +2489,12 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     let mut events = vec![event("end_turn", format!("{current} ends its turn"), &current, &current)];
     if let Ok(i) = index_of(state, &current) {
         state.combatants[i].action_economy.disengaged = false;
+        if let Some(link) = state.combatants[i].summon.as_mut() {
+            link.commanded = false;
+        }
     }
+    zone::fire_turn(state, &current, crate::effect::ZoneMoment::EndTurn, &mut events)?;
+    zone::fire_source_turn(state, &current, crate::effect::ZoneMoment::SourceEndTurn, &mut events)?;
     let mut ended = end_of_turn(state, &current, &mut events);
     ended.extend(decrement_durations(state, &mut events));
     let active = index_of(state, &current).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
@@ -2390,6 +2617,7 @@ fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]) -> Result
 pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let current = state.active_turn.clone().ok_or_else(|| EngineError::Invalid("encounter has no active turn".into()))?;
     let mut events = Vec::new();
+    zone::new_turn(state);
     let current_index = state.initiative_order.iter().position(|id| id == &current).unwrap_or(0);
     let order_len = state.initiative_order.len().max(1);
     let mut next_index = (current_index + 1) % order_len;
@@ -2400,7 +2628,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
         if let Some(id) = state.initiative_order.get(next_index) {
             if let Ok(i) = index_of(state, id) {
                 match state.combatants[i].end_state {
-                    EndState::Dead | EndState::Unconscious | EndState::Stable => {
+                    EndState::Dead | EndState::Unconscious | EndState::Stable | EndState::Vanished => {
                         events.push(event("forfeit", format!("{id} is skipped"), id, id));
                         passed.push(id.clone());
                         next_index = (next_index + 1) % order_len;
@@ -2421,6 +2649,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     let new_round = next_index <= current_index && (current_index != next_index || wrapped);
     if new_round {
         state.round += 1;
+        zone::tick_round(state, &mut events);
         let ended = expire_long_durations(state, &mut events);
         fire_ended(state, ended, &mut events)?;
     }
@@ -2430,6 +2659,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     for (slot, id) in passed.iter().enumerate() {
         if state.settings.round_durations {
             ended.extend(tick_source_rounds(state, id, &mut events));
+            zone::tick_source(state, id, &mut events);
         }
         if slot < skipped {
             ended.extend(end_source_turn(state, id, true, &mut events));
@@ -2458,6 +2688,8 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
                 let ended = process_repeat_saves(state, &next, &mut events)?;
                 fire_ended(state, ended, &mut events)?;
             }
+            zone::fire_turn(state, &next, crate::effect::ZoneMoment::StartTurn, &mut events)?;
+            zone::fire_source_turn(state, &next, crate::effect::ZoneMoment::SourceStartTurn, &mut events)?;
         }
         events.push(event("start_turn", format!("{next} starts its turn"), &next, &next));
     }
@@ -2701,6 +2933,8 @@ fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut
     } else if state.combatants[i].death_saves.failures >= 3 {
         state.combatants[i].end_state = EndState::Dead;
         events.push(event("dies", format!("{combatant_id} dies"), combatant_id, combatant_id));
+        vanish_summons(state, &mut stream, combatant_id, None, events)?;
+        state.rng = stream.state();
     }
     Ok(())
 }
@@ -2994,6 +3228,7 @@ pub(crate) fn apply_damage(
         if state.combatants[i].death_saves.failures >= 3 {
             state.combatants[i].end_state = EndState::Dead;
             events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
+            vanish_summons(state, stream, target_id, None, events)?;
         }
         return Ok(());
     }
@@ -3046,6 +3281,9 @@ pub(crate) fn apply_damage(
             break_concentration(state, stream, target_id, events)?;
         }
     }
+    if drops && state.combatants[i].summon.is_some() {
+        return vanish(state, stream, target_id, "it drops to 0 hit points", events);
+    }
     if drops {
         let dying = stat_block(state, &state.combatants[i])?.dying;
         if dying && -state.combatants[i].hp >= state.combatants[i].max_hp {
@@ -3060,6 +3298,9 @@ pub(crate) fn apply_damage(
             events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
         }
         break_concentration(state, stream, target_id, events)?;
+        if state.combatants[i].end_state == EndState::Dead {
+            vanish_summons(state, stream, target_id, None, events)?;
+        }
     }
     Ok(())
 }
@@ -3074,7 +3315,8 @@ fn die_from_massive_damage(state: &mut EncounterState, stream: &mut Stream, targ
     let i = index_of(state, target_id)?;
     state.combatants[i].end_state = EndState::Dead;
     events.push(event("dies", format!("{target_id} dies from massive damage"), target_id, target_id));
-    break_concentration(state, stream, target_id, events)
+    break_concentration(state, stream, target_id, events)?;
+    vanish_summons(state, stream, target_id, None, events)
 }
 
 fn apply_forced_move(
@@ -3559,10 +3801,49 @@ fn break_concentration(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     let i = index_of(state, target_id)?;
-    if state.combatants[i].concentration.take().is_some() {
+    if let Some(spell) = state.combatants[i].concentration.take() {
         events.push(event("concentration", format!("{target_id} loses concentration"), target_id, target_id));
         end_held(state, stream, target_id, events)?;
+        vanish_summons(state, stream, target_id, Some(&spell), events)?;
     }
+    Ok(())
+}
+
+/// Ends the summons `summoner_id` made, all of them or only those of one spell.
+pub(crate) fn vanish_summons(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    summoner_id: &str,
+    spell: Option<&str>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let ids: Vec<String> = state
+        .combatants
+        .iter()
+        .filter(|c| c.end_state != EndState::Vanished)
+        .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == summoner_id && spell.is_none_or(|s| l.spell_id == s)))
+        .map(|c| c.id.clone())
+        .collect();
+    for id in ids {
+        vanish(state, stream, &id, "its spell ends", events)?;
+    }
+    Ok(())
+}
+
+/// A summoned combatant leaves the fight: neither dead nor unconscious, so it never counts as a casualty.
+fn vanish(state: &mut EncounterState, stream: &mut Stream, id: &str, why: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    break_concentration(state, stream, id, events)?;
+    let i = index_of(state, id)?;
+    let c = &mut state.combatants[i];
+    c.end_state = EndState::Vanished;
+    c.hp = 0;
+    c.temp_hp = 0;
+    c.conditions.clear();
+    c.engagement.clear();
+    for other in &mut state.combatants {
+        other.engagement.retain(|e| e != id);
+    }
+    events.push(event("vanish", format!("{id} vanishes ({why})"), id, id));
     Ok(())
 }
 
@@ -3572,6 +3853,7 @@ fn end_held(state: &mut EncounterState, stream: &mut Stream, source_id: &str, ev
         c.conditions.retain(|x| !held(&x.duration, &x.source));
     }
     state.pending_delayed.retain(|p| !(p.concentration && p.source == source_id));
+    zone::end_concentration(state, source_id, events);
     let ended = take_modifiers(state, |m| held(&m.remaining, &m.source));
     fire_on_end(state, stream, ended, events)
 }
@@ -3581,6 +3863,7 @@ fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
     state.combatants.iter().any(|c| c.conditions.iter().any(|x| held(&x.duration, &x.source)))
         || state.active_modifiers.iter().any(|m| held(&m.remaining, &m.source))
         || state.pending_delayed.iter().any(|p| p.concentration && p.source == source_id)
+        || zone::held_by(state, source_id)
 }
 
 /// End everything each listed combatant holds before it leaves the encounter:
@@ -3588,6 +3871,14 @@ fn holds_by_concentration(state: &EncounterState, source_id: &str) -> bool {
 /// concentration-duration condition or modifier it is still the source of,
 /// logged as `<id> leaves; the effects it held by concentration end` when its
 /// concentration was already cleared.
+/// A DM engagement change: recompute every aura around `creatures`, firing `enter` on a new member, and drop
+/// any `zone enter` or `zone leave` hold on them (ADR 0025).
+pub fn zone_engagement_changed(state: &mut EncounterState, creatures: &[&str]) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = Vec::new();
+    zone::after_change_own(state, creatures, creatures, &mut events)?;
+    Ok(events)
+}
+
 pub fn end_concentration_on_leaving(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
     let mut stream = Stream::from_state(state.rng.clone());
     let mut events = Vec::new();
@@ -3599,6 +3890,7 @@ pub fn end_concentration_on_leaving(state: &mut EncounterState, ids: &[String]) 
             events.push(event("concentration", format!("{id} leaves; the effects it held by concentration end"), id, id));
             end_held(state, &mut stream, id, &mut events)?;
         }
+        vanish_summons(state, &mut stream, id, None, &mut events)?;
     }
     state.rng = stream.state();
     Ok(events)
@@ -3639,10 +3931,11 @@ fn player_roll_in(state: &mut EncounterState, owner: &str, sides: u32, drawn: u3
     if state.settings.pc_dice != PcDice::Ask {
         return drawn;
     }
-    let is_pc = index_of(state, owner)
-        .ok()
-        .and_then(|i| stat_block(state, &state.combatants[i]).ok())
-        .is_some_and(|b| b.class.is_some());
+    let is_pc = index_of(state, owner).ok().is_some_and(|i| {
+        let c = &state.combatants[i];
+        let party_summon = c.summon.is_some() && c.side_id == crate::encounter::PARTY_SIDE;
+        party_summon || stat_block(state, c).ok().is_some_and(|b| b.class.is_some())
+    });
     if !is_pc {
         return drawn;
     }
@@ -3702,6 +3995,8 @@ mod tests {
     mod delayed_effects;
     mod escape;
     mod source_durations;
+    mod summon;
+    mod zones;
 
     use super::*;
     use crate::effect::{Attack, Damage};
@@ -3794,6 +4089,8 @@ mod tests {
             active_modifiers: vec![],
             standing_assumptions: vec![],
             pending_delayed: vec![],
+            zones: vec![],
+            zone_fired: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -3831,6 +4128,7 @@ mod tests {
             ranges: HashMap::new(),
             end_state: EndState::Active,
             death_saves: DeathSaves::default(),
+            summon: None,
         }
     }
 

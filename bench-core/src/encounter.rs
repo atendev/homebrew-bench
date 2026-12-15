@@ -36,6 +36,15 @@ pub enum EndState {
     Unconscious,
     Stable,
     Dead,
+    /// A summon that has gone: at 0 HP, when its spell ended or when its summoner died. Never Dead or Unconscious (ADR 0026).
+    Vanished,
+}
+
+impl EndState {
+    /// Dead or vanished: out of the fight for good, so no effect or target can reach it.
+    pub fn is_gone(self) -> bool {
+        matches!(self, EndState::Dead | EndState::Vanished)
+    }
 }
 
 /// One applied condition instance on a combatant.
@@ -183,6 +192,20 @@ pub struct Combatant {
     pub end_state: EndState,
     #[serde(default)]
     pub death_saves: crate::stat_block::DeathSaves,
+    /// Set on a combatant a spell made (ADR 0026).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summon: Option<SummonLink>,
+}
+
+/// What ties a summoned combatant to its cast.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
+pub struct SummonLink {
+    pub summoner: String,
+    pub spell_id: String,
+    pub command: crate::summon::SummonCommand,
+    /// Commanded since its last turn, or since it appeared if it has had none.
+    #[serde(default)]
+    pub commanded: bool,
 }
 
 /// What a combatant has already done this turn.
@@ -354,6 +377,51 @@ pub struct ActiveEffect {
     pub remaining: Duration,
 }
 
+/// One live zone: a spell's area that acts on its members at listed moments (ADR 0025).
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ZoneInstance {
+    pub id: String,
+    pub spell_id: String,
+    /// The caster, and the bearer of an aura.
+    pub source: String,
+    pub level: u8,
+    /// The zone as cast, scaled and bound to the caster's save DC.
+    pub zone: crate::effect::ZoneEffect,
+    /// Whether the caster's concentration holds the zone.
+    pub concentration: bool,
+    /// A placed zone's roster; an aura's members that stand engaged with the bearer.
+    pub members: Vec<String>,
+    /// An aura's fill members: opponents in the bearer's melee and the allies in it, up to the area's size-class count. They never fire `enter`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fill: Vec<String>,
+    /// Creatures a `zone enter` command added to an aura, until the creature or the bearer next changes band or engagement.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub added: Vec<String>,
+    /// Creatures a `zone leave` command removed from an aura, until the same.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<String>,
+    pub started_round: u32,
+    /// Rounds the zone has left; absent, it lasts while its spell is held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rounds_left: Option<u32>,
+    /// Whether the rounds count the caster's turns (`settings.round_durations`) rather than the round clock.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_source: bool,
+    /// The cast that put the zone up; the zones of one cast share a roster.
+    #[serde(default)]
+    pub cast: u32,
+    /// The caster's turn of the spell the zone has reached, the cast turn counting as 1.
+    #[serde(default)]
+    pub source_turn: u32,
+}
+
+/// A creature a spell's zones have already acted on during the current initiative turn.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ZoneFired {
+    pub creature: String,
+    pub spell_id: String,
+}
+
 /// Full encounter state stored in `~/.bench/encounters/<id>.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EncounterState {
@@ -375,6 +443,12 @@ pub struct EncounterState {
     pub standing_assumptions: Vec<StandingAssumption>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pending_delayed: Vec<PendingDelayed>,
+    /// Zones that are up (ADR 0025).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zones: Vec<ZoneInstance>,
+    /// Who a spell's zones have acted on this initiative turn; cleared when the active turn changes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub zone_fired: Vec<ZoneFired>,
     /// Homebrew spell entries copied in at creation, so replay and the tamper check don't read the file.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::spell::checked_homebrew")]
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
@@ -586,6 +660,39 @@ pub fn tamper_hash(value: &serde_json::Value) -> String {
     hex::encode(&digest[..16])
 }
 
+pub(crate) fn add_snapshot(snapshots: &mut Vec<StatBlockSnapshot>, block: &StatBlock) -> Result<(), String> {
+    let snapshot = StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone());
+    match snapshots.iter().find(|s| s.id == block.id) {
+        Some(existing) if existing.hash == snapshot.hash => Ok(()),
+        Some(_) => Err(format!("two different stat blocks share the id `{}`; give one a new id", block.id)),
+        None => {
+            snapshots.push(snapshot);
+            Ok(())
+        }
+    }
+}
+
+pub(crate) fn new_combatant(id: String, name: String, block: &StatBlock, side_id: &str) -> Combatant {
+    Combatant {
+        id,
+        stat_block_id: block.id.clone(),
+        name,
+        side_id: side_id.into(),
+        hp: block.hit_points.average,
+        temp_hp: 0,
+        max_hp: block.hit_points.average,
+        conditions: vec![],
+        concentration: None,
+        resources: HashMap::new(),
+        action_economy: ActionEconomy::default(),
+        engagement: vec![],
+        ranges: HashMap::new(),
+        end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
+        death_saves: block.death_saves.clone(),
+        summon: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -691,6 +798,8 @@ mod tests {
             active_modifiers: vec![],
             standing_assumptions: vec![],
             pending_delayed: vec![],
+            zones: vec![],
+            zone_fired: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,

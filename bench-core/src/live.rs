@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::digest::{self, wounded};
 use crate::encounter::{
-    ActionEconomy, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState, EndState,
+    add_snapshot, new_combatant, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState,
     PcDice, PendingPrompt, PlayerDice, RangeBand, Side, StandingAssumption, StatBlockSnapshot, PARTY_SIDE,
 };
 use crate::engine::{self, EngineError, EngineEvent, InitiativeOptions, LegendaryUse, OpportunityAttack, StepRequest};
@@ -74,6 +74,14 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         condition: Option<crate::stat_block::Condition>,
     },
+    /// Put a creature into a zone or take it out (ADR 0025). `enter` fires the zone's `enter` moment. On an
+    /// aura the change holds until the creature or the bearer next changes band or engagement.
+    Zone {
+        /// A zone id, or the spell's id when only one of its zones is up.
+        zone: String,
+        creature: String,
+        enter: bool,
+    },
     /// End the active turn. Legendary actions listed here resolve in order
     /// between the end of this turn and the start of the next.
     EndTurn {
@@ -128,6 +136,7 @@ impl Command {
             Command::Move { .. } => "move",
             Command::Disengage { .. } => "disengage",
             Command::Escape { .. } => "escape",
+            Command::Zone { .. } => "zone",
             Command::Respond { .. } => "respond",
             Command::EndTurn { .. } => "end-turn",
             Command::End { .. } => "end",
@@ -343,7 +352,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
     let mut counts: HashMap<String, usize> = HashMap::new();
     for entrant in &spec.entrants {
         *counts.entry(entrant.stat_block.id.clone()).or_default() += 1;
-        add_snapshot(&mut snapshots, &entrant.stat_block)?;
+        add_snapshot(&mut snapshots, &entrant.stat_block).map_err(LiveError::Invalid)?;
     }
     let mut taken: HashSet<String> = counts.iter().filter(|(_, &n)| n == 1).map(|(id, _)| id.clone()).collect();
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -409,6 +418,8 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         active_modifiers: vec![],
         standing_assumptions: vec![],
         pending_delayed: vec![],
+        zones: vec![],
+        zone_fired: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
         command_history: vec![],
         pending: None,
@@ -713,6 +724,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
         }
         Command::Disengage { actor, extra } => run_engine(state, Held::new(StepRequest::Disengage { actor_id: actor.clone(), extra: *extra })),
         Command::Escape { actor, condition } => run_engine(state, Held::new(StepRequest::Escape { actor_id: actor.clone(), condition: *condition })),
+        Command::Zone { zone, creature, enter } => run_engine(state, Held::new(StepRequest::Zone { zone: zone.clone(), creature_id: creature.clone(), enter: *enter })),
         Command::EndTurn { legendary } => run_engine(state, Held::new(StepRequest::EndTurn { legendary: legendary.clone() })),
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),
         Command::End { reason } => {
@@ -1158,7 +1170,7 @@ fn add_combatant(
             return Err(LiveError::Invalid(format!("{other} is on the same side")));
         }
     }
-    add_snapshot(&mut state.stat_blocks, block)?;
+    add_snapshot(&mut state.stat_blocks, block).map_err(LiveError::Invalid)?;
     let taken = |id: &str| state.combatants.iter().any(|c| c.id == id);
     let (id, name) = if !taken(&block.id) && !taken(&format!("{}-1", block.id)) {
         (block.id.clone(), block.name.clone())
@@ -1222,6 +1234,12 @@ fn add_combatant(
     applied.items[0].0.player_dice = face.is_some();
     applied.items[0].0.roll = Some(natural);
     applied.items[0].0.total = Some(total);
+    if let Some(other) = engaged_with {
+        for event in engine::zone_engagement_changed(state, &[id.as_str(), other])? {
+            let line = event_line(state, &event).tagged(&assumption_tag(state, &event));
+            applied.items.push((event, line));
+        }
+    }
     Ok(applied)
 }
 
@@ -1264,41 +1282,6 @@ fn forget_combatant(state: &mut EncounterState, id: &str) {
     }
     if state.active_turn.as_deref() == Some(id) {
         state.active_turn = None;
-    }
-}
-
-fn add_snapshot(snapshots: &mut Vec<StatBlockSnapshot>, block: &StatBlock) -> Result<(), LiveError> {
-    let snapshot = StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone());
-    match snapshots.iter().find(|s| s.id == block.id) {
-        Some(existing) if existing.hash == snapshot.hash => Ok(()),
-        Some(_) => Err(LiveError::Invalid(format!(
-            "two different stat blocks share the id `{}`; give one a new id",
-            block.id
-        ))),
-        None => {
-            snapshots.push(snapshot);
-            Ok(())
-        }
-    }
-}
-
-fn new_combatant(id: String, name: String, block: &StatBlock, side_id: &str) -> Combatant {
-    Combatant {
-        id,
-        stat_block_id: block.id.clone(),
-        name,
-        side_id: side_id.into(),
-        hp: block.hit_points.average,
-        temp_hp: 0,
-        max_hp: block.hit_points.average,
-        conditions: vec![],
-        concentration: None,
-        resources: HashMap::new(),
-        action_economy: ActionEconomy::default(),
-        engagement: vec![],
-        ranges: HashMap::new(),
-        end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
-        death_saves: block.death_saves.clone(),
     }
 }
 
@@ -1406,6 +1389,7 @@ pub fn roll_expression(stream: &mut Stream, expression: &str) -> Result<(i32, Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::encounter::EndState;
     use crate::reaction::{ReactionWindow, WindowTrigger};
 
     fn block(rel: &str) -> StatBlock {
@@ -1628,6 +1612,54 @@ mod tests {
             record.args
         );
         assert!(replay(&state).matches);
+    }
+
+    /// A party fight with a wolf of the striker's, summoned by `conjure`.
+    fn with_a_wolf(command: crate::summon::SummonCommand) -> EncounterState {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        let mut wolf = state.combatants.iter().find(|c| c.id == "goblin-warrior").unwrap().clone();
+        wolf.id = "wolf".into();
+        wolf.name = "Wolf".into();
+        wolf.side_id = PARTY_SIDE.into();
+        wolf.summon = Some(crate::encounter::SummonLink { summoner: "standard-striker-03".into(), spell_id: "conjure".into(), command, commanded: false });
+        state.combatants.push(wolf);
+        state.initiative_order.push("wolf".into());
+        state.initiative_rolls.insert("wolf".into(), 1);
+        state
+    }
+
+    #[test]
+    fn the_digest_shows_who_a_summon_belongs_to() {
+        let state = with_a_wolf(crate::summon::SummonCommand::BonusAction);
+        for view in [crate::digest::digest(&state), crate::digest::public_digest(&state)] {
+            let wolf = view["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "wolf").unwrap().clone();
+            assert_eq!(wolf["summoner"], "standard-striker-03");
+            assert_eq!(wolf["summon_spell"], "conjure");
+            assert_eq!(wolf["summon_command"], "bonus_action");
+            assert_eq!(wolf["commanded"], false);
+            let striker = view["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "standard-striker-03").unwrap().clone();
+            assert!(striker.get("summoner").is_none());
+        }
+    }
+
+    #[test]
+    fn removing_a_summoner_live_vanishes_its_summons() {
+        let mut state = with_a_wolf(crate::summon::SummonCommand::Free);
+        let outcome = execute(&mut state, Command::Remove { id: "standard-striker-03".into(), reason: "leaves".into() }).unwrap();
+        assert!(lines(&outcome).iter().any(|l| l.contains("wolf vanishes")), "{:?}", lines(&outcome));
+        assert_eq!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().end_state, EndState::Vanished);
+    }
+
+    #[test]
+    fn live_refuses_an_uncommanded_summon_any_action_but_dodge() {
+        let mut state = with_a_wolf(crate::summon::SummonCommand::BonusAction);
+        state.active_turn = Some("wolf".into());
+        let action = |id: &str| Command::Action { actor: "wolf".into(), action: id.into(), targets: vec!["goblin-warrior".into()], slot: None, extra: false };
+        let name = state.combatants.iter().find(|c| c.id == "wolf").unwrap().stat_block_id.clone();
+        let refused = state.stat_blocks.iter().find(|s| s.id == name).unwrap().stat_block.actions[0].id.clone();
+        let err = execute(&mut state, action(&refused)).unwrap_err();
+        assert!(err.to_string().contains("command first or Dodge"), "{err}");
+        assert!(execute(&mut state, action("dodge")).is_ok());
     }
 
     #[test]
@@ -2016,6 +2048,45 @@ mod tests {
         execute(&mut state, Command::Undo).unwrap();
         execute(&mut state, Command::Undo).unwrap();
         assert!(!state.combatants.iter().find(|c| c.id == STRIKER).unwrap().action_economy.disengaged);
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn the_zone_command_and_a_joining_creature_fire_enter_and_undo_and_replay() {
+        let mut spec = caster_spec();
+        spec.homebrew_spells = vec![crate::spell::SpellEffect::parse(serde_json::json!({
+            "id": "guardians", "name": "Guardians", "source": "homebrew", "pasted_source": "Guardians.",
+            "level": 3, "casting_time": "action", "concentration": true,
+            "effects": [{"zone": {"area": {"emanation": {"radius": 15}}, "origin": "self_", "on": ["enter"], "spares": "chosen",
+                "effect": {"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": false,
+                    "damage": [{"dice": "3d8", "type": "radiant"}]}}}}],
+        }))
+        .unwrap()];
+        spec.entrants[0].stat_block.actions.push(
+            serde_json::from_value(serde_json::json!({"id": "guardians", "name": "Guardians", "effects": [{"cast": {"spell_id": "guardians", "slot_level": 3, "upcast": false}}]})).unwrap(),
+        );
+        let (mut state, _) = start(spec).unwrap();
+        turn_of(&mut state, CASTER);
+        execute(&mut state, Command::Action { actor: CASTER.into(), action: "guardians".into(), targets: vec![], slot: Some(3), extra: false }).unwrap();
+        assert_eq!(state.zones.len(), 1);
+        let zone = |creature: &str, enter: bool| Command::Zone { zone: "guardians".into(), creature: creature.into(), enter };
+        let hp = |state: &EncounterState| state.combatants.iter().find(|c| c.id == GOBLIN).unwrap().hp;
+        let before = hp(&state);
+        let out = execute(&mut state, zone(GOBLIN, true)).unwrap();
+        let got = lines(&out);
+        assert!(got.iter().any(|l| l.contains("goblin-warrior enters the zone")), "{got:?}");
+        assert!(hp(&state) < before, "enter fired: {got:?}");
+        let out = execute(&mut state, zone(GOBLIN, false)).unwrap();
+        assert!(lines(&out).iter().any(|l| l.contains("goblin-warrior leaves the zone")));
+        assert!(execute(&mut state, zone(GOBLIN, false)).is_err(), "not a member any more");
+        let late = block("fixtures/goblin-warrior.json");
+        let add = Command::Add { stat_block: Box::new(late), side: "monsters".into(), band: None, engaged_with: Some(CASTER.into()) };
+        let out = execute(&mut state, add).unwrap();
+        let got = lines(&out);
+        assert!(got.iter().any(|l| l.contains("enter for goblin-warrior-2")), "a creature added in melee fires enter: {got:?}");
+        assert!(replay(&state).matches);
+        execute(&mut state, Command::Undo).unwrap();
+        assert!(!state.combatants.iter().any(|c| c.id == "goblin-warrior-2"));
         assert!(replay(&state).matches);
     }
 
