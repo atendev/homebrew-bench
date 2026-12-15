@@ -1214,6 +1214,16 @@ fn commit_cast(
     delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
 }
 
+/// The movable zones `source` holds that are due a re-pick at the start of its turn (ADR 0025).
+pub fn movable_zones(state: &EncounterState, source: &str) -> Vec<String> {
+    zone::movable(state, source)
+}
+
+/// Replace a movable zone's roster with a fresh area pick, returning what the change did (ADR 0025).
+pub fn repick_zone(state: &mut EncounterState, zone_id: &str, picked: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
+    zone::repick(state, zone_id, picked)
+}
+
 fn note_roll(state: &mut EncounterState, actor_id: &str, target_id: &str, kind: DelayTrigger, met: bool) {
     if state.settings.delayed_effects {
         state.rolled.push(Rolled { actor: actor_id.into(), target: target_id.into(), kind, met });
