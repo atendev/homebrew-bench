@@ -767,6 +767,8 @@ fn a_gripped_creature_stops_counting_when_the_zone_ends_but_its_condition_stays(
     assert!(state.zones.is_empty(), "{events:?}");
     let ogre = &state.combatants[index_of(&state, "ogre1").unwrap()];
     assert_eq!((ogre.conditions.len(), ogre.conditions[0].zone.clone()), (1, None), "the permanent condition stays and no longer belongs to a zone");
+    let mage = index_of(&state, "mage").unwrap();
+    state.combatants[mage].action_economy.action_used = false;
     act(&mut state, "mage", "grip", &["ogre2"]).unwrap();
     assert_eq!(state.zones[0].id, "zone-1", "the id is reused");
     assert_eq!(restrained(&state, "ogre2"), 1, "the old zone's tag does not hold the new zone");
@@ -797,7 +799,7 @@ fn a_creature_that_fails_its_repeat_save_stays_gripped_and_the_hold_keeps_the_ot
     let mut state = gripped(40);
     let events = to_ogre_turn(&mut state, "ogre1");
     assert_eq!(restrained(&state, "ogre1"), 1);
-    assert!(events.iter().any(|e| e.kind == "zone_skip" && e.message.contains("ogre1")), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "zone_hold" && e.message.contains("ogre1")), "its own hold closes the zone to it: {events:?}");
     let events = to_ogre_turn(&mut state, "ogre2");
     assert_eq!(restrained(&state, "ogre2"), 0);
     assert!(events.iter().any(|e| e.kind == "zone_hold" && e.message.contains("ogre2")), "{events:?}");

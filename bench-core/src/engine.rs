@@ -3003,7 +3003,11 @@ fn process_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
     let mut stream = Stream::from_state(state.rng.clone());
     for idx in conditions_to_check.into_iter().rev() {
         if let Duration::UntilSave { ability, .. } = state.combatants[i].conditions[idx].duration {
-            if roll_repeat_save(state, &mut stream, combatant_id, ability, Some(10), events)? {
+            let saved = roll_repeat_save(state, &mut stream, combatant_id, ability, Some(10), events)?;
+            if let Some(zone_id) = state.combatants[i].conditions[idx].zone.clone() {
+                zone::note_repeat_save(state, combatant_id, &[zone_id]);
+            }
+            if saved {
                 state.combatants[i].conditions.remove(idx);
             }
         }
@@ -3047,7 +3051,10 @@ fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
     let mut stream = Stream::from_state(state.rng.clone());
     let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
     for group in groups {
-        if roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)? {
+        let saved = roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)?;
+        let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
+        zone::note_repeat_save(state, combatant_id, &zone_ids);
+        if saved {
             conditions_over.extend(group.conditions);
             modifiers_over.extend(group.modifiers);
         }

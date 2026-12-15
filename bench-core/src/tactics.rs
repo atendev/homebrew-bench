@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::spell::DelayTrigger;
-use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage};
+use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand};
 use crate::engine::{self, can_act, Within};
 use crate::reaction::{ReactionAnswer, ReactionWindow, WindowTrigger};
@@ -2321,6 +2321,10 @@ pub fn zone_repick(state: &EncounterState, zone_id: &str, constants: &PolicyCons
     };
     let immediate = |t: &Combatant| per_target(t).damage;
     let current = &zone.members;
+    if zone.zone.spares == Some(ZoneSpares::Opponents) {
+        // An ally-only zone's roster is the caster's side; the planner for ally zones is a later ticket, so it keeps what stands.
+        return Some(current.clone());
+    }
     let ranked = ctx.ranked_opponents_keeping(actor, Some(&immediate), current);
     if ranked.is_empty() {
         return Some(vec![]);

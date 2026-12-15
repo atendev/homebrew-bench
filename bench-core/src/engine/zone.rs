@@ -42,13 +42,24 @@ fn band_to(bearer: &Combatant, other: &Combatant) -> RangeBand {
     }
 }
 
-/// An aura's members read from engagement: the engaged opponents, then the fill (ADR 0025).
+/// An aura's members read from engagement: the engaged opponents, then the fill (ADR 0025). An ally-only aura
+/// (`spares: opponents`) reads the bearer's engaged allies instead, capped by the area, with no fill.
 /// Opponents engaged with the bearer always count; the area's size-class count caps the rest.
 fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<String>) {
     let Ok(b) = index_of(state, &zone.source) else { return (vec![], vec![]) };
     let bearer = &state.combatants[b];
     if bearer.end_state != EndState::Active {
         return (vec![], vec![]);
+    }
+    if zone.zone.spares == Some(ZoneSpares::Opponents) {
+        let mut allies: Vec<&Combatant> = state
+            .combatants
+            .iter()
+            .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active && band_to(bearer, c) == RangeBand::Engaged)
+            .collect();
+        allies.sort_by_key(|c| rank(state, &c.id));
+        let cap = zone.zone.area.size_class_count();
+        return (allies.iter().take(cap).map(|c| c.id.clone()).collect(), vec![]);
     }
     let mut opponents: Vec<&Combatant> = state.combatants.iter().filter(|c| c.side_id != bearer.side_id && c.end_state == EndState::Active).collect();
     opponents.sort_by_key(|c| rank(state, &c.id));
