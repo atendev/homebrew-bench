@@ -869,6 +869,8 @@ pub enum Effect {
     /// failure the cast is cancelled and its slot is not expended (Counterspell). A `dc` of 0
     /// takes the caster's spell save DC.
     CounterSpell(CounterSpell),
+    /// Makes combatants from an inline stat block template (ADR 0026).
+    Summon(crate::summon::Summon),
 }
 
 /// The `counter_spell` effect.
@@ -933,6 +935,31 @@ impl Effect {
             Effect::Area(a) => a.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
             Effect::Zone(z) => z.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
             _ => None,
+        }
+    }
+
+    /// Runs the summon loader rules on every `summon` here or nested in an `on_hit`,
+    /// `on_failure`, area or `on_end` (ADR 0026).
+    pub fn check_summons(&self) -> Result<(), String> {
+        match self {
+            Effect::Summon(s) => s.check(),
+            Effect::Attack(a) => a.on_hit.iter().try_for_each(Effect::check_summons),
+            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(Effect::check_summons),
+            Effect::Area(a) => a.effect.check_summons(),
+            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(Effect::check_summons),
+            _ => Ok(()),
+        }
+    }
+
+    /// Whether a `summon` sits here or nested where `check_summons` looks.
+    pub fn holds_summon(&self) -> bool {
+        match self {
+            Effect::Summon(_) => true,
+            Effect::Attack(a) => a.on_hit.iter().any(Effect::holds_summon),
+            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::holds_summon),
+            Effect::Area(a) => a.effect.holds_summon(),
+            Effect::TimedModifier(m) => m.on_end.iter().any(Effect::holds_summon),
+            _ => false,
         }
     }
 

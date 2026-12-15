@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::digest::{self, wounded};
 use crate::encounter::{
-    ActionEconomy, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState, EndState,
+    add_snapshot, new_combatant, CommandRecord, Combatant, EncounterEnd, EncounterSettings, EncounterState,
     PcDice, PendingPrompt, PlayerDice, RangeBand, Side, StandingAssumption, StatBlockSnapshot, PARTY_SIDE,
 };
 use crate::engine::{self, EngineError, EngineEvent, InitiativeOptions, LegendaryUse, OpportunityAttack, StepRequest};
@@ -352,7 +352,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
     let mut counts: HashMap<String, usize> = HashMap::new();
     for entrant in &spec.entrants {
         *counts.entry(entrant.stat_block.id.clone()).or_default() += 1;
-        add_snapshot(&mut snapshots, &entrant.stat_block)?;
+        add_snapshot(&mut snapshots, &entrant.stat_block).map_err(LiveError::Invalid)?;
     }
     let mut taken: HashSet<String> = counts.iter().filter(|(_, &n)| n == 1).map(|(id, _)| id.clone()).collect();
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -1170,7 +1170,7 @@ fn add_combatant(
             return Err(LiveError::Invalid(format!("{other} is on the same side")));
         }
     }
-    add_snapshot(&mut state.stat_blocks, block)?;
+    add_snapshot(&mut state.stat_blocks, block).map_err(LiveError::Invalid)?;
     let taken = |id: &str| state.combatants.iter().any(|c| c.id == id);
     let (id, name) = if !taken(&block.id) && !taken(&format!("{}-1", block.id)) {
         (block.id.clone(), block.name.clone())
@@ -1285,41 +1285,6 @@ fn forget_combatant(state: &mut EncounterState, id: &str) {
     }
 }
 
-fn add_snapshot(snapshots: &mut Vec<StatBlockSnapshot>, block: &StatBlock) -> Result<(), LiveError> {
-    let snapshot = StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone());
-    match snapshots.iter().find(|s| s.id == block.id) {
-        Some(existing) if existing.hash == snapshot.hash => Ok(()),
-        Some(_) => Err(LiveError::Invalid(format!(
-            "two different stat blocks share the id `{}`; give one a new id",
-            block.id
-        ))),
-        None => {
-            snapshots.push(snapshot);
-            Ok(())
-        }
-    }
-}
-
-fn new_combatant(id: String, name: String, block: &StatBlock, side_id: &str) -> Combatant {
-    Combatant {
-        id,
-        stat_block_id: block.id.clone(),
-        name,
-        side_id: side_id.into(),
-        hp: block.hit_points.average,
-        temp_hp: 0,
-        max_hp: block.hit_points.average,
-        conditions: vec![],
-        concentration: None,
-        resources: HashMap::new(),
-        action_economy: ActionEconomy::default(),
-        engagement: vec![],
-        ranges: HashMap::new(),
-        end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
-        death_saves: block.death_saves.clone(),
-    }
-}
-
 fn side(id: &str) -> Side {
     let name = match id {
         PARTY_SIDE => "Party".to_string(),
@@ -1424,6 +1389,7 @@ pub fn roll_expression(stream: &mut Stream, expression: &str) -> Result<(i32, Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::encounter::EndState;
     use crate::reaction::{ReactionWindow, WindowTrigger};
 
     fn block(rel: &str) -> StatBlock {
@@ -1646,6 +1612,54 @@ mod tests {
             record.args
         );
         assert!(replay(&state).matches);
+    }
+
+    /// A party fight with a wolf of the striker's, summoned by `conjure`.
+    fn with_a_wolf(command: crate::summon::SummonCommand) -> EncounterState {
+        let (mut state, _) = start(spec(PcDice::Engine)).unwrap();
+        let mut wolf = state.combatants.iter().find(|c| c.id == "goblin-warrior").unwrap().clone();
+        wolf.id = "wolf".into();
+        wolf.name = "Wolf".into();
+        wolf.side_id = PARTY_SIDE.into();
+        wolf.summon = Some(crate::encounter::SummonLink { summoner: "standard-striker-03".into(), spell_id: "conjure".into(), command, commanded: false });
+        state.combatants.push(wolf);
+        state.initiative_order.push("wolf".into());
+        state.initiative_rolls.insert("wolf".into(), 1);
+        state
+    }
+
+    #[test]
+    fn the_digest_shows_who_a_summon_belongs_to() {
+        let state = with_a_wolf(crate::summon::SummonCommand::BonusAction);
+        for view in [crate::digest::digest(&state), crate::digest::public_digest(&state)] {
+            let wolf = view["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "wolf").unwrap().clone();
+            assert_eq!(wolf["summoner"], "standard-striker-03");
+            assert_eq!(wolf["summon_spell"], "conjure");
+            assert_eq!(wolf["summon_command"], "bonus_action");
+            assert_eq!(wolf["commanded"], false);
+            let striker = view["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "standard-striker-03").unwrap().clone();
+            assert!(striker.get("summoner").is_none());
+        }
+    }
+
+    #[test]
+    fn removing_a_summoner_live_vanishes_its_summons() {
+        let mut state = with_a_wolf(crate::summon::SummonCommand::Free);
+        let outcome = execute(&mut state, Command::Remove { id: "standard-striker-03".into(), reason: "leaves".into() }).unwrap();
+        assert!(lines(&outcome).iter().any(|l| l.contains("wolf vanishes")), "{:?}", lines(&outcome));
+        assert_eq!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().end_state, EndState::Vanished);
+    }
+
+    #[test]
+    fn live_refuses_an_uncommanded_summon_any_action_but_dodge() {
+        let mut state = with_a_wolf(crate::summon::SummonCommand::BonusAction);
+        state.active_turn = Some("wolf".into());
+        let action = |id: &str| Command::Action { actor: "wolf".into(), action: id.into(), targets: vec!["goblin-warrior".into()], slot: None, extra: false };
+        let name = state.combatants.iter().find(|c| c.id == "wolf").unwrap().stat_block_id.clone();
+        let refused = state.stat_blocks.iter().find(|s| s.id == name).unwrap().stat_block.actions[0].id.clone();
+        let err = execute(&mut state, action(&refused)).unwrap_err();
+        assert!(err.to_string().contains("command first or Dodge"), "{err}");
+        assert!(execute(&mut state, action("dodge")).is_ok());
     }
 
     #[test]

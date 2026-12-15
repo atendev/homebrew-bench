@@ -36,6 +36,22 @@ _Avoid_: Monster file, creature (a rules term in 5e)
 One creature taking part in an encounter, created from a stat block and carrying its own state. Four goblins from one stat block are four combatants.
 _Avoid_: Creature, unit, token
 
+**Summon**:
+A spell effect that makes combatants from an inline stat block template. Its numbers may name the cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (ADR 0026).
+_Avoid_: Pet, minion, familiar
+
+**Summoned combatant**:
+A combatant a summon made. It joins the summoner's side directly after the summoner in initiative order, is never a casualty, and does not count when a side is checked for standing. Its damage and healing credit the spell that made it.
+_Avoid_: Pet, minion, ally
+
+**Vanished**:
+The terminal state of a summoned combatant that reached 0 HP, lost its spell or lost its summoner. It is neither Dead nor Unconscious and makes no death saves.
+_Avoid_: Dead, killed, dismissed
+
+**Commanded**:
+A summoned combatant with `command: bonus_action` acts only after its summoner spends a Bonus Action to command it, which lasts one turn of the summon. Until then it may only Dodge. A `free` summon is always commanded.
+_Avoid_: Controlled, ordered
+
 **Engaged**:
 Two combatants are engaged when they are in melee with each other. The engine tracks engagement and a coarse range band instead of positions on a map. A rule that says "within 5 feet" reads as engaged.
 _Avoid_: Adjacent, in contact

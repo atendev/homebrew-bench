@@ -118,6 +118,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build zones](tickets/084-build-zones.md): `zone` effect variant built (aura and placed zone, five moments, once-per-turn record, live `bench zone enter|leave`); concentration zones always end with concentration; ADR 0025; engine stays 0.1.78; no schema or baseline moved.
 - [Build caster-turn zone moments](tickets/100-build-caster-turn-zone-moments.md): zones gain `source_start_turn` and `source_end_turn` moments, `turns`, `pick` (taken once per pass), a shared `cast` roster, and `break_concentration` (allowed in `on_failure` and as a zone effect); the planner reads none of it yet; no regen; ADR 0025 section.
 - [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md): Conjure Animals and Celestial are placed zones the caster moves with a new `move: with_caster` key (re-picked at the caster's turn start); Conjure Elemental is a placed zone with a new `hold: 1` key and its 4d8 repeat damage waits on 106; Celestial runs two zones on one roster using a new `spares: opponents` for the healing light; Minor Elementals is a 079 damage rider with a `within` aura gate and fixed Acid; Woodland Beings stays in 088 as 080 placed it; 090 should reuse `move` for Moonbeam. Builds: 110 to 114.
+- [Build summoned combatants](tickets/091-build-summoned-combatants.md): summons are combatants built from an inline stat block template, capped at 10 at load, slotted right after the summoner in initiative, vanishing instead of dying and never counted as casualties (ADR 0026); engine stays 0.1.78; batch never plays `command` (owned by 092)
 
 ## Not yet specified
 
@@ -138,9 +139,10 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md)
 - [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md)
 - [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md)
-- [Build summoned combatants](tickets/091-build-summoned-combatants.md)
+- [Batch policy for summons](tickets/092-batch-policy-for-summons.md)
 - [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
+- [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md)
 - [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md)
 - [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md)
 - [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
@@ -213,7 +215,7 @@ Blocking in brackets.
 - [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (blocked by 086)
 - [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md) (blocked by 086)
 - [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md) (blocked by 084, 085)
-- [Build summoned combatants](tickets/091-build-summoned-combatants.md)
+- [Build summoned combatants](tickets/091-build-summoned-combatants.md) (closed)
 - [Batch policy for summons](tickets/092-batch-policy-for-summons.md) (blocked by 091)
 - [SRD summon entries](tickets/093-srd-summon-entries.md) (blocked by 091, 092)
 - [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)

@@ -226,6 +226,9 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     if !can_act(actor) || (section == Section::Bonus && actor.action_economy.bonus_action_used) {
         return None;
     }
+    if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
+        return None;
+    }
     let block = ctx.block(actor)?;
     let extra_uses = match section {
         Section::Extra => Some(engine::extra_action_uses(state, actor_id)?),
@@ -292,6 +295,9 @@ fn zone_pass_chance(_state: &EncounterState, _actor_id: &str) -> f64 {
 pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>, constants: &PolicyConstants) -> Option<EscapePlan> {
     let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
     if !can_act(actor) || actor.action_economy.action_used {
+        return None;
+    }
+    if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
         return None;
     }
     let block = state.stat_blocks.iter().find(|s| s.id == actor.stat_block_id).map(|s| &s.stat_block)?;
@@ -645,7 +651,7 @@ impl<'a> Ctx<'a> {
     fn ranked_opponents_keeping(&self, actor: &Combatant, immediate: Option<&dyn Fn(&Combatant) -> f64>, keep: &[String]) -> Vec<&'a Combatant> {
         let mut rows: Vec<(f64, f64, f64, &Combatant)> = self
             .opponents(actor)
-            .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && c.end_state != EndState::Dead))
+            .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && !c.end_state.is_gone()))
             .map(|c| (self.threat(c), immediate.map_or(0.0, |f| f(c)), hp_fraction(c), c))
             .collect();
         rows.sort_by(|a, b| {
@@ -1559,7 +1565,7 @@ impl<'a> Ctx<'a> {
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
-            Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration => Value::default(),
+            Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
         };
         (value, vec![])
     }
@@ -2654,6 +2660,7 @@ mod tests {
             ranges: HashMap::new(),
             end_state: EndState::Active,
             death_saves: Default::default(),
+            summon: None,
         }
     }
 

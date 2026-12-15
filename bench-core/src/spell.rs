@@ -156,6 +156,7 @@ impl SpellEffect {
         spell.check_delayed()?;
         spell.check_zones()?;
         spell.check_scaling()?;
+        spell.check_summons()?;
         Ok(spell)
     }
 
@@ -222,6 +223,15 @@ impl SpellEffect {
             return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
         }
         Ok(())
+    }
+
+    /// Refuses a `summon` that breaks the loader rules: a formula that does not read, a count
+    /// over 10 at the largest inputs, or a stat block that does not load.
+    fn check_summons(&self) -> Result<(), String> {
+        if let Some(i) = self.delayed.iter().position(|d| d.effect.holds_summon()) {
+            return Err(format!("spell {} delayed[{i}] holds a summon; a summon belongs in effects, not a delayed effect", self.id));
+        }
+        self.effects.iter().try_for_each(Effect::check_summons).map_err(|e| format!("spell {}: {e}", self.id))
     }
 
     fn check_delayed(&self) -> Result<(), String> {
@@ -478,6 +488,7 @@ pub fn check_homebrew_list(spells: &[SpellEffect]) -> Result<(), String> {
         spell.check_roll_modifiers()?;
         spell.check_concentration_saves()?;
         spell.check_target_count()?;
+        spell.check_summons()?;
         if !spell.is_homebrew() {
             return Err(format!("spell {} has source {}, and a homebrew spell must be homebrew", spell.id, spell.source));
         }
@@ -1097,6 +1108,24 @@ mod tests {
 
     fn more_targets(effect_index: usize) -> serde_json::Value {
         serde_json::json!({"effect_index": effect_index, "per_slot": {"extra_targets": {"count": 1}}})
+    }
+
+    #[test]
+    fn a_summon_over_the_cap_or_with_a_foreign_reference_is_refused() {
+        let summon = |count: serde_json::Value| serde_json::json!([{"summon": {"count": count, "stat_block": {"id": "x"}}}]);
+        let err = with_effects(homebrew_entry(), summon(serde_json::json!({"calc": "spellcasting_modifier + 2"}))).unwrap_err();
+        assert!(err.contains("at most 10"), "{err}");
+        let err = with_effects(homebrew_entry(), summon(serde_json::json!({"calc": "strength"}))).unwrap_err();
+        assert!(err.contains("not a cast number"), "{err}");
+    }
+
+    #[test]
+    fn a_summon_in_a_delayed_effect_is_refused() {
+        let mut entry = homebrew_entry();
+        entry["effects"] = serde_json::json!([]);
+        entry["delayed"] = serde_json::json!([{"delay": "until_end_of_next_turn", "trigger": "always", "effect": {"summon": {"count": 1, "stat_block": {"id": "x"}}}}]);
+        let err = SpellEffect::parse(entry).unwrap_err();
+        assert!(err.contains("not a delayed effect"), "{err}");
     }
 
     fn parse_error(entry: serde_json::Value) -> String {
