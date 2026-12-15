@@ -29,3 +29,7 @@ Auto mode. Main thread wrote the questions with recommendations; a `sonnet` gril
 ## Audit
 
 Round 1: Claude DISAPPROVE 6 (blocking: the Magic Missile line read as keeping `target_count: 1`; minor: effect-level vs entry-level `target_count`; minor: blocking link by name only). Fixed the first two by naming the key's level. Third declined: tickets are referred to by name, and the rider build ticket is not filed yet; the master adds it.
+
+Round 1 Gemini: APPROVE 8, two minor problems, both fixed: an `extra_targets` rule is refused on a split entry (split grows by `extra_effects` only); the batch formula now names per-attack rider expectation (hit chance × rider average against a creature carrying the caster's mark, crit-weighted, after resistance) in place of 125's per-round figure.
+
+Round 2 Claude: APPROVE 9, no problems; dropped the name-only blocking-link point after the rebuttal.
