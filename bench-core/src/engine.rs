@@ -274,6 +274,51 @@ enum ActionSection {
     Reaction,
 }
 
+/// The built-in `command` and `dodge` actions of summoned combatants (ADR 0025). `command` is the
+/// summoner's bonus action and readies every summon of `bonus_action` command for its next turn.
+/// An uncommanded summon may only Dodge, which spends its action and changes nothing else.
+/// `None` means the action is an ordinary one for the stat block to resolve.
+fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str) -> Result<Option<Vec<EngineEvent>>, EngineError> {
+    use crate::summon::SummonCommand;
+    let i = index_of(state, actor_id)?;
+    if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (action_id == "command" || state.combatants[i].summon.is_some()) {
+        return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
+    }
+    if action_id == "command" {
+        let held: Vec<usize> = (0..state.combatants.len())
+            .filter(|&j| state.combatants[j].end_state == EndState::Active)
+            .filter(|&j| state.combatants[j].summon.as_ref().is_some_and(|l| l.summoner == actor_id && l.command == SummonCommand::BonusAction))
+            .collect();
+        if held.is_empty() {
+            return Err(EngineError::Illegal(format!("{actor_id} has no summons to command")));
+        }
+        if state.combatants[i].action_economy.bonus_action_used {
+            return Err(EngineError::Illegal("bonus action already used".into()));
+        }
+        state.combatants[i].action_economy.bonus_action_used = true;
+        let mut events = vec![];
+        for j in held {
+            if let Some(link) = state.combatants[j].summon.as_mut() {
+                link.commanded = true;
+            }
+            events.push(event("command", format!("{actor_id} commands {}", state.combatants[j].id), actor_id, &state.combatants[j].id));
+        }
+        return Ok(Some(events));
+    }
+    let Some(link) = state.combatants[i].summon.clone() else { return Ok(None) };
+    if link.command == SummonCommand::BonusAction && !link.commanded {
+        if action_id != "dodge" {
+            return Err(EngineError::Illegal(format!("{actor_id} was not commanded: command first or Dodge")));
+        }
+        if state.combatants[i].action_economy.action_used {
+            return Err(EngineError::Illegal("action already used".into()));
+        }
+        state.combatants[i].action_economy.action_used = true;
+        return Ok(Some(vec![event("dodge", format!("{actor_id} takes the Dodge action"), actor_id, actor_id)]));
+    }
+    Ok(None)
+}
+
 fn resolve_action(
     state: &mut EncounterState,
     actor_id: &str,
@@ -285,6 +330,9 @@ fn resolve_action(
     let actor_index = index_of(state, actor_id)?;
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
+    }
+    if let Some(events) = summon_action(state, actor_id, action_id)? {
+        return Ok(events);
     }
     let (action, section) = {
         let block = stat_block(state, &state.combatants[actor_index])?;
@@ -2364,6 +2412,9 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     let mut events = vec![event("end_turn", format!("{current} ends its turn"), &current, &current)];
     if let Ok(i) = index_of(state, &current) {
         state.combatants[i].action_economy.disengaged = false;
+        if let Some(link) = state.combatants[i].summon.as_mut() {
+            link.commanded = false;
+        }
     }
     let mut ended = end_of_turn(state, &current, &mut events);
     ended.extend(decrement_durations(state, &mut events));

@@ -226,6 +226,9 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     if !can_act(actor) || (section == Section::Bonus && actor.action_economy.bonus_action_used) {
         return None;
     }
+    if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
+        return None;
+    }
     let block = ctx.block(actor)?;
     let extra_uses = match section {
         Section::Extra => Some(engine::extra_action_uses(state, actor_id)?),

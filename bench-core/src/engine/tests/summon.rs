@@ -133,3 +133,74 @@ fn a_dead_summoner_takes_its_summons_with_it() {
     assert_eq!(end_of(&state, "wolf"), EndState::Vanished);
     assert_eq!(end_of(&state, "wolf-2"), EndState::Vanished);
 }
+
+fn act(state: &mut EncounterState, actor: &str, action: &str) -> Result<Vec<EngineEvent>, EngineError> {
+    step_events(state, StepRequest::Action { actor_id: actor.into(), action_id: action.into(), target_ids: vec![], slot_level: None, extra: false })
+}
+
+fn link(state: &EncounterState, id: &str) -> crate::encounter::SummonLink {
+    state.combatants.iter().find(|c| c.id == id).unwrap().summon.clone().unwrap()
+}
+
+#[test]
+fn an_uncommanded_summon_may_only_dodge_until_its_summoner_commands_it() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(2), SummonCommand::BonusAction)).unwrap();
+    state.active_turn = Some("wolf".into());
+    let err = act(&mut state, "wolf", "bite").unwrap_err();
+    assert!(err.to_string().contains("command first or Dodge"), "{err}");
+    act(&mut state, "wolf", "dodge").unwrap();
+    assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().action_economy.action_used);
+
+    state.active_turn = Some("druid".into());
+    let events = act(&mut state, "druid", "command").unwrap();
+    assert!(events.iter().any(|e| e.kind == "command"));
+    assert!(link(&state, "wolf").commanded && link(&state, "wolf-2").commanded);
+    assert!(state.combatants[1].action_economy.bonus_action_used);
+    assert!(act(&mut state, "druid", "command").is_err(), "the bonus action is spent");
+}
+
+#[test]
+fn a_command_lasts_one_summon_turn() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(1), SummonCommand::BonusAction)).unwrap();
+    state.active_turn = Some("druid".into());
+    act(&mut state, "druid", "command").unwrap();
+    state.active_turn = Some("wolf".into());
+    finish_turn(&mut state).unwrap();
+    assert!(!link(&state, "wolf").commanded);
+}
+
+#[test]
+fn only_a_summoner_of_commanded_summons_can_command() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(1), SummonCommand::Free)).unwrap();
+    state.active_turn = Some("druid".into());
+    assert!(act(&mut state, "druid", "command").is_err());
+    state.active_turn = Some("cleric".into());
+    assert!(act(&mut state, "cleric", "command").is_err());
+}
+
+#[test]
+fn the_policy_gives_an_uncommanded_summon_no_plan_so_it_dodges() {
+    use crate::tactics::{choose, PolicyConstants, Section};
+    let mut state = party();
+    let mut block = test_stat_block("wolf", "Wolf", 11, 13);
+    block.actions.push(crate::stat_block::AbilityEntry {
+        id: "bite".into(),
+        name: "Bite".into(),
+        desc: None,
+        kind: crate::stat_block::AbilityKind::Modeled,
+        effects: vec![serde_json::from_value(json!({"attack": {"modifier": 4, "reach": 5, "target_count": 1, "damage": [{"dice": "1d6", "type": "piercing"}]}})).unwrap()],
+        agent_clauses: vec![],
+        default_resolution: None,
+        usage: None,
+        trigger: None,
+    });
+    let summon = Summon { count: json!(1), command: SummonCommand::BonusAction, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
+    cast(&mut state, summon).unwrap();
+    let constants = PolicyConstants::default();
+    assert!(choose(&state, "wolf", Section::Action, &constants).is_none());
+    state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap().summon.as_mut().unwrap().commanded = true;
+    assert!(choose(&state, "wolf", Section::Action, &constants).is_some());
+}
