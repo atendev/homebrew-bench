@@ -33,3 +33,10 @@ Round 1: Claude DISAPPROVE 6 (blocking: the Magic Missile line read as keeping `
 Round 1 Gemini: APPROVE 8, two minor problems, both fixed: an `extra_targets` rule is refused on a split entry (split grows by `extra_effects` only); the batch formula now names per-attack rider expectation (hit chance × rider average against a creature carrying the caster's mark, crit-weighted, after resistance) in place of 125's per-round figure.
 
 Round 2 Claude: APPROVE 9, no problems; dropped the name-only blocking-link point after the rebuttal.
+Round 2 Gemini: APPROVE 9, no problems.
+
+Verdict: COUNCIL APPROVE | round 2 auto (two-seat) | claude 9 | gemini 9 | gpt skipped (Copilot credits 18 <= 20). Minor problems declined: 0 (the name-only blocking link was rebutted and dropped).
+
+## Surfaced
+
+- Build split casts and cantrip tier scaling | task (build, regen) | blocked by Build on-hit damage riders (from 125)
