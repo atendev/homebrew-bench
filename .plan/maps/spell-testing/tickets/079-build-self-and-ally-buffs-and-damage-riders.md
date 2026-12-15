@@ -3,9 +3,9 @@ id: 079
 title: Build self and ally buffs and damage riders
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -22,28 +22,8 @@ Model the highest-ranked SRD buffs and damage riders: Blur, Shield of Faith, Sto
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Three of the nine spells are modeled in `data/spells/effects.json` with one new modifier target. Shield of Faith (+2 AC, bonus action, capped at 1), Blur (self, disadvantage on attacks against the caster; the Blindsight and Truesight exception is an agent clause) and Holy Aura (advantage on all saves and disadvantage on attacks against each affected creature, no spell-level cap; the Fiend and Undead blinding save is an agent clause) are concentration modifiers. Blur and Holy Aura needed `ModifierTarget::AttacksAgainst` (advantage or disadvantage only, read in the attack disposition, valued by the planner as survival like +5 AC; ADR 0027). Hex, Hunter's Mark and Divine Smite (no on-hit rider), Stoneskin (no temporary resistance), Enlarge/Reduce (`damage_rolls` never read, no size) and Vampiric Touch (no repeat attacks or lifesteal) stay out, each pinned absent by a test and surfaced as a ticket. Engine 0.1.80; the curve moved only in `engine_version`, the panel in `engine_version` and its effects fingerprint, and the spell lift gains the 3 spells. 988 workspace tests pass.
 
-## Handoff
+Council auto single-seat, `COUNCIL APPROVE | round 1 | claude 8 | gemini skipped | gpt skipped`. The Gemini seat hung past 10 minutes and was cancelled, and the GPT seat was out of Copilot credits. Two minor problems declined. Report: [../assets/079-build-self-and-ally-buffs-and-damage-riders-report.md](../assets/079-build-self-and-ally-buffs-and-damage-riders-report.md).
 
-Branch `t3/build-self-ally-buffs-damage-riders`, SHA `4ca38e7`. Audit round 0 (no council yet). Context hit ~130k reading the engine, so I handed off early.
-
-**Survey result (do not redo).** Spells are entries in `data/spells/effects.json` (a dict keyed by id; effectless entries with `agent_clauses` are the precedent for unmodelable spells). Vocabulary gaps:
-- No on-hit damage rider (Hex, Hunter's Mark, Divine Smite): per Notes, leave out, pin absence with a test, surface a ticket.
-- `ModifierTarget::DamageRolls` exists but the engine never reads it, so Enlarge/Reduce's 1d4 weapon damage is inexpressible: leave out, surface.
-- No temporary resistance modifier (Stoneskin; `adjust_damage` in engine.rs ~3395 reads only stat-block resistances, six callers, Damage has `magical`): leave out, surface (planner needs a type-aware incoming-damage split).
-- Vampiric Touch needs repeat attacks (ticket 094) and heal-half-of-damage: leave out, surface.
-- No "attacks against the bearer" modifier: ADDED in `4ca38e7` (`ModifierTarget::AttacksAgainst`, advantage/disadvantage only, read in `disposition_with`, planner term in `modifier_term`, tests in `bench-core/src/engine/tests/attacks_against.rs`).
-
-**Done.** `attacks_against` variant, loader refusal of other changes (`check_die_target`), 5 passing tests.
-
-**Left, in order.**
-1. Entries in effects.json: `shield-of-faith` (L1, conc, target_count 1, `armor_class add 2`, concentration); `blur` (L2, conc, `bearer: "self"`, `attacks_against disadvantage`, source_ability blur; clause: attackers with blindsight/truesight ignore it); `holy-aura` (L8, conc, target_count ~8, `saving_throws {ability:null} advantage` + `attacks_against disadvantage`; clauses: the Fiend/Undead blinding Con save on hit, and the target-count choice). Check an existing self entry (`shield`) for the bearer-self shape. Tests pin the entries, and pin the absence of hex, hunters-mark, divine-smite, stoneskin, enlarge-reduce, vampiric-touch.
-2. Planner test: a Blur/Shield of Faith cast scores a survival term (see tactics.rs `modifier_term`).
-3. Engine version bump + CHANGELOG (`attacks_against`), short ADR 0027 (or a section in ADR 0005 if it fits), CONTEXT.md line in own section.
-4. Regenerate once: `nice -n 19 bench baseline generate --threads 4` (curve, panel, then `--spells`); check `bench baseline status --spells`; run `nice -n 19 cargo test --workspace --no-fail-fast`.
-5. Council audit (up to 5 rounds), decision report to `.plan/maps/spell-testing/assets/079-build-self-and-ally-buffs-and-damage-riders-report.md`, Timing close, resolution, push, report.
-
-**Surface (new tickets, announce to master):** Hex/Hunter's Mark/Divine Smite on-hit rider (grilling); Stoneskin resistance modifier; Enlarge/Reduce damage_rolls read plus size; Vampiric Touch lifesteal (blocked by 094); Foresight could now use `attacks_against` (optional follow-up).
-
-**Read first:** this file, `bench-core/src/effect.rs` (ModifierTarget ~481, check_die_target ~587), `data/spells/effects.json` entries `shield`, `bless`, `haste`.
+Timing: wall 1h15m, active 1h13m, user 0s, wait 45s, blocked 0s | implement 1h11m, audit 1m (1 round) | tools 109 (6 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 142k | cost $3.38 sonnet-5-5 + $0.01 haiku-5-5
