@@ -15,7 +15,7 @@
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 14,
     "policy": "389f8beeaed0add90236da3582ffa086",
-    "engine_version": "0.1.80"
+    "engine_version": "0.1.82"
   },
   "effects": "2afc741e52a1028ef5b33d0d0e40c54a1de6204aeeae568744adcdf6c11f1fd5",
   "excluded": [],

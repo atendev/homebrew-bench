@@ -295,6 +295,13 @@ A zone with `spares: opponents`, which affects only the caster's side. A placed 
 **Zone member**:
 A creature a zone acts on. An aura member is either engaged with the bearer or a fill member, and a fill member fires only `start_turn` and `end_turn`, never `enter`. A live `bench zone` command adds or removes one by hand.
 
+**Sealed off**:
+A creature a `seal` effect has put in an enclosure. It and everything outside its enclosure can't target, attack, affect or react to each other: no attack, spell, area, zone or aura trigger, delayed effect or Opportunity Attack crosses the seal, and its engagement with outsiders is cleared. Creatures one cast sealed share an enclosure. The seal ends with the spell, and the creature is then Near to everyone and engaged with nobody. When every creature of a side is sealed off from every enemy, the fight ends: the other side wins by seal, or the fight is a draw if it is sealed in too. A live `Override` ignores the seal, as the DM's authority.
+_Avoid_: Banished, caged (those are spells)
+
+**Wall zone**:
+A placed zone with `wall: true`, whose members step out of the roster at the start of their own turn when they can move. Planned with ADR 0029's barrier work; not built yet.
+
 **Reactor**:
 A creature that may take a reaction against another's action or movement. For an Opportunity Attack, it is a creature whose engagement the mover breaks, and the engine resolves its attack before the band changes. For a hit, it is the creature hit, and its reaction resolves before the damage.
 _Avoid_: Responder, defender
