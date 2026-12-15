@@ -906,9 +906,10 @@ impl Effect {
             Effect::Heal(_) | Effect::TempHp(_) => true,
             Effect::TimedModifier(m) => match &m.change {
                 ModifierChange::Add(n) => *n > 0,
-                ModifierChange::Set(n) => *n > 0,
+                ModifierChange::Set(n) => *n > 0 && matches!(m.target, ModifierTarget::ArmorClass),
                 ModifierChange::Disadvantage | ModifierChange::Halve | ModifierChange::SubtractDice(_) => false,
-                ModifierChange::Advantage | ModifierChange::Double | ModifierChange::None | ModifierChange::AddDice(_) => true,
+                ModifierChange::None => matches!(m.target, ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible),
+                ModifierChange::Advantage | ModifierChange::Double | ModifierChange::AddDice(_) => true,
             },
             _ => false,
         }

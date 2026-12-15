@@ -1567,6 +1567,12 @@ mod tests {
         let mut curse = heal.clone();
         curse["effect"] = serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": "concentration"}});
         assert!(parse_error(zone_entry(true, curse)).contains("spares opponents needs an effect that holds something for an ally"));
+        let mut slowed = heal.clone();
+        slowed["effect"] = serde_json::json!({"timed_modifier": {"target": "reactions", "change": "none", "duration": "concentration"}});
+        assert!(parse_error(zone_entry(true, slowed)).contains("spares opponents needs an effect that holds something for an ally"), "no reactions is a penalty");
+        let mut see = heal.clone();
+        see["effect"] = serde_json::json!({"timed_modifier": {"target": "see_invisible", "change": "none", "duration": "concentration"}});
+        assert!(SpellEffect::parse(zone_entry(true, see)).is_ok(), "seeing the invisible is for an ally");
         let mut harm = heal;
         harm["effect"] = open_save();
         assert!(parse_error(zone_entry(true, harm)).contains("spares opponents needs an effect that holds something for an ally"));
