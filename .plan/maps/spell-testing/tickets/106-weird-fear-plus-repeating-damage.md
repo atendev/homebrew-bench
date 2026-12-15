@@ -31,7 +31,7 @@ Yes, add it. The effect vocabulary gains **repeat-save damage**: a `repeat_damag
 **Loader rules.** It refuses `repeat_damage` when:
 - the list is empty;
 - the save's `on_failure` holds no direct element with an `until_save` duration and no written `dc`;
-- the direct `until_save` elements do not all name one save ability and one non-empty `source_ability`, which makes them one roll group.
+- the direct `until_save` elements do not all name one save ability and one non-empty `source_ability`, or any of them writes its own `dc`. Every such element must take the save's DC, so they form exactly one roll group, and a written `dc` cannot split them into two groups that would each deal the damage.
 
 The old `SavingThrow.repeat_save` field is never read by the engine. It stays, with a doc comment that says so and that names `until_save` plus `repeat_damage` as the way to express this. The spell loader refuses a non-null `repeat_save` in a spell entry. The 124 `null`s in the monster fixtures are left alone.
 
