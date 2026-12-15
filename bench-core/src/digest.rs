@@ -90,6 +90,9 @@ fn build(state: &EncounterState, public: bool) -> Value {
                 obj.insert("summon_command".into(), serde_json::to_value(link.command).unwrap_or_default());
                 obj.insert("commanded".into(), Value::from(link.commanded));
             }
+            if let Some(grant) = &c.repeat {
+                obj.insert("repeat".into(), serde_json::json!({"spell": grant.spell_id, "level": grant.level, "ready": grant.armed}));
+            }
             if public && !state.is_party(&c.id) {
                 obj.insert("wounded".into(), Value::from(wounded(c).word()));
             } else {
