@@ -36,6 +36,15 @@ pub enum EndState {
     Unconscious,
     Stable,
     Dead,
+    /// A summon that has gone: at 0 HP, when its spell ended or when its summoner died. Never Dead or Unconscious (ADR 0026).
+    Vanished,
+}
+
+impl EndState {
+    /// Dead or vanished: out of the fight for good, so no effect or target can reach it.
+    pub fn is_gone(self) -> bool {
+        matches!(self, EndState::Dead | EndState::Vanished)
+    }
 }
 
 /// One applied condition instance on a combatant.
@@ -183,6 +192,20 @@ pub struct Combatant {
     pub end_state: EndState,
     #[serde(default)]
     pub death_saves: crate::stat_block::DeathSaves,
+    /// Set on a combatant a spell made (ADR 0026).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summon: Option<SummonLink>,
+}
+
+/// What ties a summoned combatant to its cast.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
+pub struct SummonLink {
+    pub summoner: String,
+    pub spell_id: String,
+    pub command: crate::summon::SummonCommand,
+    /// Commanded since its last turn, or since it appeared if it has had none.
+    #[serde(default)]
+    pub commanded: bool,
 }
 
 /// What a combatant has already done this turn.
@@ -635,6 +658,39 @@ pub fn tamper_hash(value: &serde_json::Value) -> String {
     let bytes = serde_json::to_vec(value).unwrap_or_default();
     let digest = Sha256::digest(&bytes);
     hex::encode(&digest[..16])
+}
+
+pub(crate) fn add_snapshot(snapshots: &mut Vec<StatBlockSnapshot>, block: &StatBlock) -> Result<(), String> {
+    let snapshot = StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone());
+    match snapshots.iter().find(|s| s.id == block.id) {
+        Some(existing) if existing.hash == snapshot.hash => Ok(()),
+        Some(_) => Err(format!("two different stat blocks share the id `{}`; give one a new id", block.id)),
+        None => {
+            snapshots.push(snapshot);
+            Ok(())
+        }
+    }
+}
+
+pub(crate) fn new_combatant(id: String, name: String, block: &StatBlock, side_id: &str) -> Combatant {
+    Combatant {
+        id,
+        stat_block_id: block.id.clone(),
+        name,
+        side_id: side_id.into(),
+        hp: block.hit_points.average,
+        temp_hp: 0,
+        max_hp: block.hit_points.average,
+        conditions: vec![],
+        concentration: None,
+        resources: HashMap::new(),
+        action_economy: ActionEconomy::default(),
+        engagement: vec![],
+        ranges: HashMap::new(),
+        end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
+        death_saves: block.death_saves.clone(),
+        summon: None,
+    }
 }
 
 #[cfg(test)]

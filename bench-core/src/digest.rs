@@ -84,6 +84,12 @@ fn build(state: &EncounterState, public: bool) -> Value {
                 "end_state": c.end_state,
             });
             let obj = v.as_object_mut().expect("object");
+            if let Some(link) = &c.summon {
+                obj.insert("summoner".into(), Value::from(link.summoner.clone()));
+                obj.insert("summon_spell".into(), Value::from(link.spell_id.clone()));
+                obj.insert("summon_command".into(), serde_json::to_value(link.command).unwrap_or_default());
+                obj.insert("commanded".into(), Value::from(link.commanded));
+            }
             if public && !state.is_party(&c.id) {
                 obj.insert("wounded".into(), Value::from(wounded(c).word()));
             } else {

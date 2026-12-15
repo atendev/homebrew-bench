@@ -923,7 +923,7 @@ fn decided(state: &EncounterState) -> Option<Outcome> {
             .combatants
             .iter()
             .filter(|c| (c.side_id == PARTY_SIDE) == side_is_party)
-            .any(|c| c.end_state == EndState::Active)
+            .any(|c| c.end_state == EndState::Active && c.summon.is_none())
     };
     match (standing(true), standing(false)) {
         (true, false) => Some(Outcome::PartyWin),
@@ -1090,11 +1090,15 @@ fn legendary_window(state: &mut EncounterState, constants: &PolicyConstants, log
     }
 }
 
+fn heal_amount(message: &str) -> i32 {
+    message.rsplit_once(" regains ").and_then(|(_, rest)| rest.strip_suffix(" HP")).and_then(|n| n.parse::<i32>().ok()).unwrap_or(0)
+}
+
 /// What each combatant is called in a plan-failure warning: (id, label, role-keyed). A
 /// party member whose stat block id names a role no other member names is its
 /// capitalized role; everyone else, the monster included, is its name.
 fn failure_labels(state: &EncounterState) -> Vec<(String, String, bool)> {
-    let role_of = |c: &crate::encounter::Combatant| (c.side_id == PARTY_SIDE).then(|| crate::party::role_rank(&c.stat_block_id)).flatten();
+    let role_of = |c: &crate::encounter::Combatant| (c.side_id == PARTY_SIDE && c.summon.is_none()).then(|| crate::party::role_rank(&c.stat_block_id)).flatten();
     state
         .combatants
         .iter()
@@ -1219,6 +1223,16 @@ impl Log {
                 continue;
             }
             let Some(actor) = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE)) else { continue };
+            let summoned = state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).filter(|l| !l.spell_id.is_empty());
+            if let Some(link) = summoned {
+                let tally = self.casts.entry(link.spell_id.clone()).or_default();
+                match e.kind.as_str() {
+                    "damage" => tally.damage += e.damage.unwrap_or(0),
+                    "heal" => tally.healing += heal_amount(&e.message),
+                    _ => {}
+                }
+                continue;
+            }
             if e.kind == "cast" {
                 current = e.message.rsplit_once(" casts ").map(|(_, spell)| (actor, spell));
                 if let Some((_, spell)) = current {
@@ -1233,10 +1247,7 @@ impl Log {
             let tally = self.casts.entry(spell.to_string()).or_default();
             match e.kind.as_str() {
                 "damage" => tally.damage += e.damage.unwrap_or(0),
-                "heal" => {
-                    let amount = e.message.rsplit_once(" regains ").and_then(|(_, rest)| rest.strip_suffix(" HP")).and_then(|n| n.parse::<i32>().ok());
-                    tally.healing += amount.unwrap_or(0);
-                }
+                "heal" => tally.healing += heal_amount(&e.message),
                 _ => {}
             }
         }
@@ -2564,6 +2575,114 @@ mod tests {
         };
         let result = execute(&mut state, &plan).map(|_| ()).map_err(|(_, error)| error.to_string());
         (state, result)
+    }
+
+    /// Fights with no summon draw exactly as they did before summons existed (ADR 0026).
+    /// The line was captured at the commit before the summon work.
+    #[test]
+    fn a_fight_with_no_summon_draws_as_it_did_before_summons() {
+        let results = run_fights(&spec(fixture("ogre"), vec![1, 2], 8)).unwrap();
+        let line: Vec<String> = results.iter().map(|f| format!("{:?}/{}/{}/{}", f.outcome, f.rounds, f.monster_damage, f.pc_deaths)).collect();
+        assert_eq!(line.join(" "), "PartyWin/2/0/0 PartyWin/6/38/1 PartyWin/4/17/0 PartyWin/4/19/0 PartyWin/4/23/0 PartyWin/3/38/0 PartyWin/6/41/0 PartyWin/4/26/0 PartyWin/4/19/0 PartyWin/3/26/0 PartyWin/5/18/0 PartyWin/3/0/0 PartyWin/4/33/0 PartyWin/4/22/0 PartyWin/4/9/0 PartyWin/4/9/0");
+    }
+
+    fn fight_with_a_summon(summoned_side: &str) -> EncounterState {
+        let mut entrants = vec![Entrant { stat_block: fixture("ogre"), side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+        entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
+        let start = StartSpec {
+            id: "t".into(),
+            origin_directory: String::new(),
+            entrants,
+            seed: 1,
+            surprised: vec![],
+            individual_initiative: true,
+            pc_dice: PcDice::Engine,
+            lighting: Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
+            delayed_effects: true,
+            homebrew_spells: vec![],
+            pre_casts: vec![],
+        };
+        let (mut state, _) = live::start(start).unwrap();
+        let mut summon = state.combatants.iter().find(|c| c.side_id == summoned_side).unwrap().clone();
+        summon.id = "wolf".into();
+        summon.name = "Wolf".into();
+        summon.summon = Some(crate::encounter::SummonLink {
+            summoner: summon_owner(&state, summoned_side),
+            spell_id: "conjure_animals".into(),
+            command: crate::summon::SummonCommand::Free,
+            commanded: false,
+        });
+        state.combatants.push(summon);
+        state
+    }
+
+    fn summon_owner(state: &EncounterState, side: &str) -> String {
+        state.combatants.iter().find(|c| c.side_id == side).unwrap().id.clone()
+    }
+
+    fn knock_out_all_but_summons(state: &mut EncounterState, side: &str) {
+        for c in state.combatants.iter_mut().filter(|c| c.side_id == side && c.summon.is_none()) {
+            c.end_state = EndState::Dead;
+        }
+    }
+
+    #[test]
+    fn a_standing_summon_does_not_keep_its_side_in_the_fight() {
+        let mut state = fight_with_a_summon(PARTY_SIDE);
+        assert_eq!(decided(&state), None);
+        knock_out_all_but_summons(&mut state, PARTY_SIDE);
+        assert_eq!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().end_state, EndState::Active);
+        assert_eq!(decided(&state), Some(Outcome::MonsterWin));
+
+        let mut state = fight_with_a_summon(MONSTER_SIDE);
+        knock_out_all_but_summons(&mut state, MONSTER_SIDE);
+        assert_eq!(decided(&state), Some(Outcome::PartyWin));
+    }
+
+    #[test]
+    fn a_summon_does_not_stand_in_for_a_party_role_in_the_failure_labels() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let template = state.combatants.iter().find(|c| c.side_id == PARTY_SIDE).unwrap();
+        let labels = failure_labels(&state);
+        let label = |id: &str| labels.iter().find(|(l, _, _)| l == id).unwrap().clone();
+        let (_, name, is_role) = label(&template.id);
+        assert!(is_role && name == name[..1].to_uppercase() + &name[1..], "{name}");
+        assert_eq!(label("wolf"), ("wolf".into(), "Wolf".into(), false));
+    }
+
+    #[test]
+    fn a_summons_damage_and_healing_credit_the_spell_that_made_it() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let event = |kind: &str, actor: &str, message: &str, damage: Option<i32>| EngineEvent {
+            kind: kind.into(),
+            message: message.into(),
+            actor_id: Some(actor.into()),
+            target_id: None,
+            roll: None,
+            total: None,
+            damage,
+            player_dice: false,
+        };
+        let caster = summon_owner(&state, PARTY_SIDE);
+        let events = vec![
+            event("cast", &caster, "Cleric casts conjure_animals", None),
+            event("damage", "wolf", "Wolf bites Ogre", Some(7)),
+            event("heal", "wolf", "Wolf regains 3 HP", None),
+            event("damage", "wolf", "Wolf bites Ogre", Some(4)),
+        ];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        let tally = &log.casts["conjure_animals"];
+        assert_eq!((tally.casts, tally.damage, tally.healing), (1, 11, 3));
+        assert_eq!(log.casts.len(), 1);
     }
 
     #[test]

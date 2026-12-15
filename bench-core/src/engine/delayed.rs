@@ -12,7 +12,7 @@ pub(super) fn reach(state: &EncounterState, bearer: &str) -> Vec<String> {
     state
         .combatants
         .iter()
-        .filter(|c| c.id != bearer && c.end_state != EndState::Dead && within_5_feet(centre, c))
+        .filter(|c| c.id != bearer && !c.end_state.is_gone() && within_5_feet(centre, c))
         .map(|c| c.id.clone())
         .collect()
 }
@@ -121,7 +121,7 @@ fn fire(state: &mut EncounterState, due: impl Fn(&PendingDelayed) -> bool, event
     let mut stream = Stream::from_state(state.rng.clone());
     let mut fired = false;
     for pending in ready {
-        let alive = index_of(state, &pending.bearer).is_ok_and(|i| state.combatants[i].end_state != EndState::Dead);
+        let alive = index_of(state, &pending.bearer).is_ok_and(|i| !state.combatants[i].end_state.is_gone());
         // An earlier firing in this batch can have ended the concentration holding a later one.
         let held = !pending.concentration
             || index_of(state, &pending.source).is_ok_and(|i| state.combatants[i].concentration.as_deref() == Some(pending.spell_id.as_str()));
