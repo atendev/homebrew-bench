@@ -1,5 +1,5 @@
 //! The `summon` effect: a creature made by a spell, held as an inline stat block template
-//! whose numbers may be formulas over the cast (ADR 0025).
+//! whose numbers may be formulas over the cast (ADR 0026).
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

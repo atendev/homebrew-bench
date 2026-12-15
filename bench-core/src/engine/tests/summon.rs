@@ -204,3 +204,22 @@ fn the_policy_gives_an_uncommanded_summon_no_plan_so_it_dodges() {
     state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap().summon.as_mut().unwrap().commanded = true;
     assert!(choose(&state, "wolf", Section::Action, &constants).is_some());
 }
+
+fn missing_dice_after_a_roll_by(state: &mut EncounterState, owner: &str) -> usize {
+    state.settings.pc_dice = PcDice::Ask;
+    player_roll(state, owner, 20, 7);
+    state.player_dice.missing.len()
+}
+
+#[test]
+fn a_party_summon_asks_the_user_for_its_dice_and_a_monster_summon_does_not() {
+    let mut state = party();
+    cast(&mut state, summon_effect(json!(1), SummonCommand::Free)).unwrap();
+    state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap().side_id = crate::encounter::PARTY_SIDE.into();
+    assert_eq!(missing_dice_after_a_roll_by(&mut state.clone(), "wolf"), 1);
+
+    let mut foe = test_combatant("troll", "wolf", 11, "enemy");
+    foe.summon = state.combatants.iter().find(|c| c.id == "wolf").unwrap().summon.clone();
+    state.combatants.push(foe);
+    assert_eq!(missing_dice_after_a_roll_by(&mut state, "troll"), 0);
+}

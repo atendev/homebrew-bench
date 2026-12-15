@@ -36,7 +36,7 @@ pub enum EndState {
     Unconscious,
     Stable,
     Dead,
-    /// A summon that has gone: at 0 HP, when its spell ended or when its summoner died. Never Dead or Unconscious (ADR 0025).
+    /// A summon that has gone: at 0 HP, when its spell ended or when its summoner died. Never Dead or Unconscious (ADR 0026).
     Vanished,
 }
 
@@ -192,7 +192,7 @@ pub struct Combatant {
     pub end_state: EndState,
     #[serde(default)]
     pub death_saves: crate::stat_block::DeathSaves,
-    /// Set on a combatant a spell made (ADR 0025).
+    /// Set on a combatant a spell made (ADR 0026).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summon: Option<SummonLink>,
 }

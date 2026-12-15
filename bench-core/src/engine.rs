@@ -274,7 +274,7 @@ enum ActionSection {
     Reaction,
 }
 
-/// The built-in `command` and `dodge` actions of summoned combatants (ADR 0025). `command` is the
+/// The built-in `command` and `dodge` actions of summoned combatants (ADR 0026). `command` is the
 /// summoner's bonus action and readies every summon of `bonus_action` command for its next turn.
 /// An uncommanded summon may only Dodge, which spends its action and changes nothing else.
 /// `None` means the action is an ordinary one for the stat block to resolve.
@@ -3834,10 +3834,11 @@ fn player_roll_in(state: &mut EncounterState, owner: &str, sides: u32, drawn: u3
     if state.settings.pc_dice != PcDice::Ask {
         return drawn;
     }
-    let is_pc = index_of(state, owner)
-        .ok()
-        .and_then(|i| stat_block(state, &state.combatants[i]).ok())
-        .is_some_and(|b| b.class.is_some());
+    let is_pc = index_of(state, owner).ok().is_some_and(|i| {
+        let c = &state.combatants[i];
+        let party_summon = c.summon.is_some() && c.side_id == crate::encounter::PARTY_SIDE;
+        party_summon || stat_block(state, c).ok().is_some_and(|b| b.class.is_some())
+    });
     if !is_pc {
         return drawn;
     }

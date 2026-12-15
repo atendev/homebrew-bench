@@ -2577,6 +2577,15 @@ mod tests {
         (state, result)
     }
 
+    /// Fights with no summon draw exactly as they did before summons existed (ADR 0026).
+    /// The line was captured at the commit before the summon work.
+    #[test]
+    fn a_fight_with_no_summon_draws_as_it_did_before_summons() {
+        let results = run_fights(&spec(fixture("ogre"), vec![1, 2], 8)).unwrap();
+        let line: Vec<String> = results.iter().map(|f| format!("{:?}/{}/{}/{}", f.outcome, f.rounds, f.monster_damage, f.pc_deaths)).collect();
+        assert_eq!(line.join(" "), "PartyWin/2/0/0 PartyWin/6/38/1 PartyWin/4/17/0 PartyWin/4/19/0 PartyWin/4/23/0 PartyWin/3/38/0 PartyWin/6/41/0 PartyWin/4/26/0 PartyWin/4/19/0 PartyWin/3/26/0 PartyWin/5/18/0 PartyWin/3/0/0 PartyWin/4/33/0 PartyWin/4/22/0 PartyWin/4/9/0 PartyWin/4/9/0");
+    }
+
     fn fight_with_a_summon(summoned_side: &str) -> EncounterState {
         let mut entrants = vec![Entrant { stat_block: fixture("ogre"), side: MONSTER_SIDE.into(), band: RangeBand::Near }];
         entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
