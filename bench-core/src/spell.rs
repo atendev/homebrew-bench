@@ -1386,4 +1386,24 @@ mod tests {
         on_hit["effects"] = serde_json::json!([{"attack": {"modifier": 5, "target_count": 1, "damage": [], "on_hit": ["break_concentration"]}}]);
         assert!(parse_error(on_hit).contains("break_concentration belongs in"));
     }
+
+    #[test]
+    fn a_movable_zone_loads_only_on_a_placed_zone() {
+        let mut placed = zone_body();
+        placed["origin"] = "target_point".into();
+        placed["area"] = serde_json::json!({"cube": {"size": 30}});
+        placed["move"] = "with_caster".into();
+        let spell = SpellEffect::parse(zone_entry(true, placed.clone())).unwrap();
+        let Effect::Zone(z) = &spell.effects[0] else { panic!("a zone") };
+        assert_eq!(z.move_, Some(crate::effect::ZoneMove::WithCaster));
+        let back = serde_json::to_value(z).unwrap();
+        assert_eq!(back["move"], "with_caster", "the key writes back as move");
+
+        let mut aura = zone_body();
+        aura["move"] = "with_caster".into();
+        assert!(parse_error(zone_entry(true, aura)).contains("an aura already moves with its bearer"));
+        let mut unknown = placed;
+        unknown["move"] = "drifts".into();
+        assert!(SpellEffect::parse(zone_entry(true, unknown)).is_err());
+    }
 }
