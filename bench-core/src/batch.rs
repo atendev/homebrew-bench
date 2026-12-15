@@ -942,6 +942,11 @@ fn move_zones(state: &mut EncounterState, actor: &str, constants: &PolicyConstan
     }
 }
 
+/// A summon that waits on its summoner's command and has not had it (ADR 0026): its only legal action is Dodge.
+fn uncommanded_summon(state: &EncounterState, actor: &str) -> bool {
+    state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded)
+}
+
 fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
     move_zones(state, actor, constants, log, damage);
     for section in [Section::Action, Section::Bonus, Section::Extra] {
@@ -995,6 +1000,15 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
                             break;
                         }
                     }
+                }
+                None if section == Section::Action && uncommanded_summon(state, actor) => {
+                    log.line("  Dodges: not commanded this round (a summon bound to the bonus action command)".to_string());
+                    let request = StepRequest::Action { actor_id: actor.into(), action_id: "dodge".into(), target_ids: vec![], slot_level: None, extra: false };
+                    match engine::step_events(state, request) {
+                        Ok(events) => log.events(state, &events, damage),
+                        Err(e) => log.line(format!("  dodge failed ({e}); no action taken")),
+                    }
+                    break;
                 }
                 None if section == Section::Action => {
                     let fallback = tactics::fallback(state, actor, constants);
@@ -1679,7 +1693,7 @@ pub fn render_html(s: &Summary) -> String {
     h.push_str("      </tbody>\n    </table>\n  </section>\n\n");
 
     h.push_str(&format!(
-        "  <section aria-labelledby=\"method\">\n    <h2 id=\"method\">Method and limitations</h2>\n    <p>Every fight is one {name} against the party at one level, played by the deterministic batch tactics policy for both sides with engine-rolled dice. A fight ends when one side is down or at the round cap. When the monster wins, downed PCs count as deaths. Policy v{} values an effect that raises AC, saving throws or attack rolls by the damage it prevents or adds over up to two rounds, no more than the fight is expected to last, weighted by the chance the caster keeps concentration, on the ally it helps most, Haste's extra action as one more attack less a lost turn when lethargy is likely, a push as the melee it denies, and a teleport as the Opportunity Attacks it avoids, spends a Disengage only to step out of melee without provoking, gives other unscored effects no value, reads Advantage, Disadvantage and automatic save failures from the same sources the engine rolls with, takes Shield or Parry only when it turns a hit into a miss and an Opportunity Attack only when it is worth more than the reaction held back, and agent clauses on any stat block are left out. Engine {}.</p>\n  </section>\n\n",
+        "  <section aria-labelledby=\"method\">\n    <h2 id=\"method\">Method and limitations</h2>\n    <p>Every fight is one {name} against the party at one level, played by the deterministic batch tactics policy for both sides with engine-rolled dice. A fight ends when one side is down or at the round cap. When the monster wins, downed PCs count as deaths. Policy v{} values an effect that raises AC, saving throws or attack rolls by the damage it prevents or adds over up to two rounds, no more than the fight is expected to last, weighted by the chance the caster keeps concentration, on the ally it helps most, Haste's extra action as one more attack less a lost turn when lethargy is likely, a push as the melee it denies, and a teleport as the Opportunity Attacks it avoids, spends a Disengage only to step out of melee without provoking, gives other unscored effects no value, reads Advantage, Disadvantage and automatic save failures from the same sources the engine rolls with, values a summon cast as the damage its summons deal per round over the buff horizon (soak and control unvalued) and the command Bonus Action as the damage it frees, takes Shield or Parry only when it turns a hit into a miss and an Opportunity Attack only when it is worth more than the reaction held back, and agent clauses on any stat block are left out. Engine {}.</p>\n  </section>\n\n",
         s.policy.version, esc(&s.engine_version)
     ));
     h.push_str("  <footer>\n    <p>This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at <a href=\"https://www.dndbeyond.com/srd\">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode\">Creative Commons Attribution 4.0 International License</a>. The SRD-derived material is modified here by reformatting and restructuring into a report. The difficulty bands and results above are Homebrew Bench analysis, not SRD tables.</p>\n  </footer>\n</main>\n</body>\n</html>\n");
@@ -1850,10 +1864,11 @@ mod tests {
         let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
         assert_eq!(logs, again);
         let all = logs.join("\n");
-        assert!(all.contains("Policy: homebrew-bench.tactics v13 ("));
+        assert!(all.contains("Policy: homebrew-bench.tactics v14 ("));
         assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
         let html = run(&s).unwrap().html;
         assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));
+        assert!(html.contains("values a summon cast as the damage its summons deal per round over the buff horizon (soak and control unvalued)"));
         assert!(html.contains("over up to two rounds, no more than the fight is expected to last, weighted by the chance the caster keeps concentration, on the ally it helps most, "));
         assert!(html.contains("Haste's extra action as one more attack less a lost turn when lethargy is likely, a push as the melee it denies, and a teleport as the Opportunity Attacks it avoids, spends a Disengage only to step out of melee without provoking, gives other unscored effects no value, reads Advantage, Disadvantage and automatic save failures from the same sources the engine rolls with"));
         assert!(!html.contains("gives buffs"));
@@ -2643,6 +2658,94 @@ mod tests {
         for c in state.combatants.iter_mut().filter(|c| c.side_id == side && c.summon.is_none()) {
             c.end_state = EndState::Dead;
         }
+    }
+
+    fn bound_summon_turn(commanded: bool) -> (EncounterState, String) {
+        let mut state = fight_with_a_summon(MONSTER_SIDE);
+        let wolf = state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap();
+        let link = wolf.summon.as_mut().unwrap();
+        link.command = crate::summon::SummonCommand::BonusAction;
+        link.commanded = commanded;
+        state.active_turn = Some("wolf".into());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, "wolf", &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        (state, log)
+    }
+
+    #[test]
+    fn a_caster_casts_a_summon_spell_over_nothing_and_its_summon_joins_the_fight() {
+        let mut monster = fixture("ogre");
+        let mut wolf = fixture("ogre");
+        wolf.id = "wolf".into();
+        wolf.name = "Wolf".into();
+        monster.actions = vec![serde_json::from_value(serde_json::json!({"id": "rite", "name": "rite", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "pack", "slot_level": null, "upcast": false}}]})).unwrap()];
+        let spell: crate::spell::SpellEffect = serde_json::from_value(serde_json::json!({"id": "pack", "name": "pack", "level": 0, "casting_time": "action",
+            "concentration": false, "source": "homebrew", "pasted_source": "x",
+            "effects": [{"summon": {"count": 1, "command": "free", "stat_block": wolf}}]})).unwrap();
+        let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+        entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
+        let start = StartSpec {
+            id: "t".into(),
+            origin_directory: String::new(),
+            entrants,
+            seed: 1,
+            surprised: vec![],
+            individual_initiative: true,
+            pc_dice: PcDice::Engine,
+            lighting: Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
+            delayed_effects: true,
+            homebrew_spells: vec![spell],
+            pre_casts: vec![],
+        };
+        let (mut state, _) = live::start(start).unwrap();
+        let ogre = state.combatants.iter().find(|c| c.side_id == MONSTER_SIDE).unwrap().id.clone();
+        state.active_turn = Some(ogre.clone());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        assert!(log.contains("summons 1,"), "{log}");
+        let wolf = state.combatants.iter().find(|c| c.summon.is_some()).expect("the summon joined");
+        assert_eq!(wolf.side_id, MONSTER_SIDE);
+    }
+
+    #[test]
+    fn the_summoner_takes_the_command_bonus_action_and_its_summon_is_then_commanded() {
+        let mut state = fight_with_a_summon(MONSTER_SIDE);
+        let ogre = summon_owner(&state, MONSTER_SIDE);
+        let link = state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap().summon.as_mut().unwrap();
+        link.command = crate::summon::SummonCommand::BonusAction;
+        link.commanded = false;
+        state.active_turn = Some(ogre.clone());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        assert!(log.contains("commands 1 summons"), "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().summon.as_ref().unwrap().commanded, "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == ogre).unwrap().action_economy.bonus_action_used, "{log}");
+    }
+
+    #[test]
+    fn an_uncommanded_summon_dodges_and_a_commanded_one_attacks() {
+        let (state, log) = bound_summon_turn(false);
+        assert!(log.contains("Dodges: not commanded"), "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().action_economy.action_used, "{log}");
+        assert!(!log.contains("wolf attacks"), "{log}");
+        let (state, log) = bound_summon_turn(true);
+        assert!(!log.contains("Dodges"), "{log}");
+        assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().action_economy.action_used, "{log}");
     }
 
     #[test]
