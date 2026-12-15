@@ -3,9 +3,9 @@ id: 125
 title: On-hit damage riders: Hex, Hunter's Mark and Divine Smite
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -50,3 +50,5 @@ Auto mode, two grilling rounds (main thread asked, a `sonnet` grilling subagent 
 **Builds.** B1 "Build on-hit damage riders": `extra_damage`, the two new filters, the crit, resistance and upcast rules, the Hex and Hunter's Mark entries, mark-before-Action, the recast rule, ADR 0029 "On-hit damage riders", the CONTEXT terms "damage rider" and "mark", a policy bump, and a regen. Hex and Hunter's Mark are its proof, with no smite needed. Tests: Fire Bolt and a melee spell attack never match `weapon`; a dagger, an unarmed strike and a natural attack match `melee_weapon`; a thrown weapon at range matches `weapon` only. B2 "Build the own-hit window and Divine Smite": the `trigger`, the window, the live prompt, the smite policy, Damage `creature_type_gate`, the entry, an ADR 0029 amendment, and a regen. It is blocked by B1. B3 "Move a Hex or Hunter's Mark mark" is blocked by B1 and 094. Ticket 114 moves its block from 079 to B1. A grilling ticket covers the other SRD on-hit spells (Divine Favor, Searing Smite, Shining Smite, Ensnaring Strike) and is blocked by B2. Searing Smite is not a pure rider, because it adds a repeat save.
 
 Rejected: a separate Mark effect variant (two readers); reusing `damage_rolls` (it carries no damage type, and nothing reads it); a smite declared on the attack command, or a 2014-style "your next hit" buff (both lose sight of the crit and stray from the 2024 text); free mark moves at a kill (they skip the Bonus Action); smiting only on crits, or pricing each slot (no other spell gets that).
+
+Timing: wall 9m, active 8m, user 0s, wait 45s, blocked 0s | grill 6m, audit 2m (1 round) | tools 117 (58 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 145k | cost $2.91 opus-5-5 + $0.06 haiku-5-5 + $0.13 sonnet-5-5

@@ -1,6 +1,6 @@
 # Decision report: 125 On-hit damage riders: Hex, Hunter's Mark and Divine Smite
 
-Auto mode, design ticket, no engine code. Grilling: main thread asked, one `sonnet` grilling subagent answered, two rounds. Research: two `haiku` subagents (engine hit path, batch policy), notes in `125-research-*.md`. Council: two seats (GPT skipped, Copilot credits 18 <= 20).
+Auto mode, design ticket, no engine code. Grilling: main thread asked, one `sonnet` grilling subagent answered, two rounds. Research: two `haiku` subagents (engine hit path, batch policy), notes in `125-research-*.md`. Council: Claude seat only in the end (GPT skipped, Copilot credits 18 <= 20; Gemini hung and was cancelled).
 
 | # | Question | Options | Choice | By |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ Auto mode, design ticket, no engine code. Grilling: main thread asked, one `sonn
 ## Audit
 
 - Round 1: claude APPROVE 8, one minor (roll order contradicted the "joins the attack's damage" line). Fixed in b74f6c6.
-- Round 2: claude APPROVE 8, none. Gemini seat: see the ticket's audit line.
+- Round 2: claude APPROVE 8, none. Gemini seat hung past 10 minutes and was cancelled; approved on the Claude seat alone.
 - Declined minor problems: none.
 
 ## Surfaced
