@@ -275,6 +275,8 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
             events
         }
     };
+    let mut events = events;
+    seal::prune(state, &mut events);
     Ok(events)
 }
 

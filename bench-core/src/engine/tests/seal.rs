@@ -162,3 +162,17 @@ fn a_seal_drops_the_creature_from_outside_zone_rosters() {
     put(&mut state, &cast_seal(None, None, 2), &["ogre"]);
     assert_eq!(state.zones[0].members, ["brute"]);
 }
+
+#[test]
+fn a_dead_member_leaves_and_an_empty_enclosure_ends() {
+    let mut state = party();
+    put(&mut state, &cast_seal(None, None, 1), &["ogre", "brute"]);
+    state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap().end_state = EndState::Dead;
+    let mut events = vec![];
+    sealing::prune(&mut state, &mut events);
+    assert_eq!(state.seals[0].members, ["brute"]);
+    state.combatants.iter_mut().find(|c| c.id == "brute").unwrap().end_state = EndState::Dead;
+    sealing::prune(&mut state, &mut events);
+    assert!(state.seals.is_empty());
+    assert!(events.iter().any(|e| e.kind == "seal_end"));
+}
