@@ -124,6 +124,8 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build held and ally-only zones](tickets/111-build-held-and-ally-only-zones.md): held zones tag the conditions they apply and count living holders; a repeat save writes the once-per-turn record only for a held zone; `spares: opponents` filters placed zones to the caster's side and an ally-only aura reads engaged allies; the ally planner is left to a later ticket.
 - [Batch policy for summons](tickets/092-batch-policy-for-summons.md): policy v14 values a summon cast as damage per round over the buff horizon, the command Bonus Action as the damage its summons deal if commanded against a Dodge worth 0, and a concentration cast as losing the summons it dismisses; soak and control are unvalued (ADR 0012 known bias).
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md): Shield of Faith, Blur and Holy Aura are modeled with a new `attacks_against` modifier target (advantage/disadvantage only; ADR 0027, engine 0.1.80); Hex, Hunter's Mark, Divine Smite, Stoneskin, Enlarge/Reduce and Vampiric Touch stay out and are pinned absent by a test, surfaced as 125 to 128.
+- [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md): `check_zones` refuses zone duration 0 in all four units (rounds, minutes, hours, days); load-time only, no engine bump, no regen. Report: [109 report](assets/109-reject-zero-valued-zone-durations-at-load-report.md).
+- [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md): zone cast = `appear` value + net trigger value per round over the buff horizon (opponents minus allies), weighted by the chance concentration holds; auras project at `near` and are worth 0 at `far`; no recast and no stacked concentration zone; Spirit Guardians halves Speed as an agent clause; policy v15, engine 0.1.81, ADR 0028. Report: [086 report](assets/086-build-zone-planning-and-spirit-guardians-report.md).
 
 ## Not yet specified
 
@@ -139,7 +141,8 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md)
+- [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md)
+- [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md)
 - [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md)
 - [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md)
 - [SRD summon entries](tickets/093-srd-summon-entries.md)
@@ -151,7 +154,9 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
 - [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md)
 - [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md)
-- [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md)
+- [Build Earthquake and Storm of Vengeance](tickets/101-build-earthquake-and-storm-of-vengeance.md)
+- [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md)
+- [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md)
 - [Build Conjure Minor Elementals](tickets/114-build-conjure-minor-elementals.md)
 - [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md)
 - [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md)
@@ -165,6 +170,9 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build the Stoneskin temporary resistance modifier](tickets/126-build-the-stoneskin-temporary-resistance-modifier.md)
 - [Build Enlarge/Reduce: read damage_rolls and model size](tickets/127-build-enlarge-reduce-read-damage-rolls-and-model-size.md)
 - [Foresight reuses attacks_against](tickets/129-foresight-reuses-attacks-against.md)
+- [Add an end-to-end batch test of the movable-zone re-pick](tickets/124-add-an-end-to-end-batch-test-of-the-movable-zone-re-pick.md)
+- [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md)
+- [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md)
 
 ## Build tickets
 
@@ -225,7 +233,7 @@ Blocking in brackets.
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md) (closed)
 - [Build zones](tickets/084-build-zones.md) (closed)
 - [Build escape by action](tickets/085-build-escape-by-action.md) (closed)
-- [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md) (blocked by 084)
+- [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md) (closed)
 - [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (blocked by 086)
 - [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md) (blocked by 086)
 - [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md) (blocked by 084, 085)
@@ -242,7 +250,7 @@ Blocking in brackets.
 - [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md) (blocked by 086)
 - [Skill: barrier and terrain spells at intake](tickets/103-skill-barrier-and-terrain-spells-at-intake.md) (blocked by 098, 100, 102)
 - [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md) (blocked by 084)
-- [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md)
+- [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md) (closed)
 - [Build movable zones](tickets/110-build-movable-zones.md) (closed)
 - [Build held and ally-only zones](tickets/111-build-held-and-ally-only-zones.md) (closed)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md) (blocked by 110, 111, 086)
@@ -263,6 +271,8 @@ Blocking in brackets.
 - [Build Enlarge/Reduce: read damage_rolls and model size](tickets/127-build-enlarge-reduce-read-damage-rolls-and-model-size.md)
 - [Build Vampiric Touch lifesteal](tickets/128-build-vampiric-touch-lifesteal.md) (blocked by 094)
 - [Foresight reuses attacks_against](tickets/129-foresight-reuses-attacks-against.md)
+- [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md)
+- [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md) (blocked by 086)
 
 ### Grilling tickets
 
