@@ -83,8 +83,9 @@ fn members(line: &str) -> Vec<&str> {
 }
 
 #[test]
-fn a_monster_casts_a_movable_zone_and_keeps_a_tied_roster_on_every_re_pick() {
-    // A small cube takes two of three opponents who are exactly as good a pick as each other.
+fn a_stable_roster_logs_no_zone_move_on_any_re_pick() {
+    // A small cube takes two of three equal opponents; the re-pick must not move a roster that has no reason to change.
+    // The explicit keep-current tie-break is pinned by the unit test `a_tied_ranking_keeps_the_creature_already_in_the_movable_zone`.
     let dummies = vec![dummy("dummy-a", 500, false), dummy("dummy-b", 500, false), dummy("dummy-c", 500, false)];
     let log = replay(10, dummies, 6);
     let begun = lines_with(&log, "ZONE pack (zone-1) begins");
