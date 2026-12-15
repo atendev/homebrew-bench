@@ -885,11 +885,11 @@ pub enum Effect {
     CounterSpell(CounterSpell),
     /// Makes combatants from an inline stat block template (ADR 0026).
     Summon(crate::summon::Summon),
-    /// Puts the target in an enclosure: sealed off from everything outside it (ADR 0028).
+    /// Puts the target in an enclosure: sealed off from everything outside it (ADR 0029).
     Seal(Seal),
 }
 
-/// The `seal` effect (ADR 0028). The seal lasts as long as its spell: while the caster concentrates, or for `duration`.
+/// The `seal` effect (ADR 0029). The seal lasts as long as its spell: while the caster concentrates, or for `duration`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Seal {
@@ -916,7 +916,7 @@ pub struct SealOrigin {
 
 impl Seal {
     /// Whether a creature of `size` can be sealed. The engine and the planner both ask this, so a plan never
-    /// values a seal the cast would skip (ADR 0028).
+    /// values a seal the cast would skip (ADR 0029).
     pub fn reaches(&self, size: crate::stat_block::Size) -> bool {
         self.size_max.is_none_or(|max| size <= max)
     }

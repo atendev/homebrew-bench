@@ -419,7 +419,7 @@ pub struct ZoneInstance {
     pub source_turn: u32,
 }
 
-/// One enclosure a cast made: the creatures a spell's `seal` put inside it, cut off from everything outside (ADR 0028).
+/// One enclosure a cast made: the creatures a spell's `seal` put inside it, cut off from everything outside (ADR 0029).
 /// The members of one cast share one enclosure, so they can still affect each other.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct SealInstance {
@@ -473,7 +473,7 @@ pub struct EncounterState {
     /// Zones that are up (ADR 0025).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zones: Vec<ZoneInstance>,
-    /// Enclosures that are up (ADR 0028).
+    /// Enclosures that are up (ADR 0029).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub seals: Vec<SealInstance>,
     /// Who a spell's zones have acted on this initiative turn; cleared when the active turn changes.

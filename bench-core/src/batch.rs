@@ -119,6 +119,8 @@ impl std::error::Error for BatchError {}
 pub enum Outcome {
     PartyWin,
     MonsterWin,
+    /// Every standing creature on both sides ended up sealed off from every enemy (ADR 0029).
+    Draw,
     /// The round cap came first. Counted apart from wins and losses.
     Stalemate,
 }
@@ -132,6 +134,8 @@ pub struct FightResult {
     pub rounds: u32,
     pub monster_damage: i32,
     pub pc_deaths: u32,
+    /// The fight ended because a seal cut every creature of a side off from every enemy.
+    pub won_by_seal: bool,
     #[serde(skip)]
     pub log: Option<String>,
     /// Every engine error a plan threw in this fight, in order.
@@ -905,6 +909,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         end_turn(&mut state, constants, &mut log, &mut monster_damage)?;
     };
     let rounds = state.round.min(spec.max_rounds).max(1);
+    let won_by_seal = outcome != Outcome::Stalemate && won_by_seal(&state);
     let pc_deaths = state
         .combatants
         .iter()
@@ -914,7 +919,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
     log.result(outcome, rounds, monster_damage, pc_deaths, spec);
     let plan_failures = std::mem::take(&mut log.failures);
     let party_casts = std::mem::take(&mut log.casts);
-    Ok(FightResult { level, index, seed, outcome, rounds, monster_damage, pc_deaths, log: log.finish(), plan_failures, party_casts })
+    Ok(FightResult { level, index, seed, outcome, rounds, monster_damage, pc_deaths, won_by_seal, log: log.finish(), plan_failures, party_casts })
 }
 
 fn decided(state: &EncounterState) -> Option<Outcome> {
@@ -928,8 +933,39 @@ fn decided(state: &EncounterState) -> Option<Outcome> {
     match (standing(true), standing(false)) {
         (true, false) => Some(Outcome::PartyWin),
         (false, _) => Some(Outcome::MonsterWin),
-        _ => None,
+        _ => sealed_result(state),
     }
+}
+
+/// When both sides still stand but every pair of enemies has a seal between them, nobody can act on anybody.
+/// The side with a creature outside every enclosure wins; if both sides are wholly sealed in, the fight is a draw.
+fn sealed_result(state: &EncounterState) -> Option<Outcome> {
+    let standing = |party: bool| -> Vec<&str> {
+        state
+            .combatants
+            .iter()
+            .filter(|c| (c.side_id == PARTY_SIDE) == party && c.end_state == EndState::Active && c.summon.is_none())
+            .map(|c| c.id.as_str())
+            .collect()
+    };
+    let (party, monsters) = (standing(true), standing(false));
+    if state.seals.is_empty() || party.is_empty() || monsters.is_empty() {
+        return None;
+    }
+    if !party.iter().all(|p| monsters.iter().all(|m| engine::across(state, p, m))) {
+        return None;
+    }
+    let free = |ids: &[&str]| ids.iter().any(|id| !engine::is_sealed(state, id));
+    match (free(&party), free(&monsters)) {
+        (true, false) => Some(Outcome::PartyWin),
+        (false, true) => Some(Outcome::MonsterWin),
+        (false, false) => Some(Outcome::Draw),
+        (true, true) => None,
+    }
+}
+
+fn won_by_seal(state: &EncounterState) -> bool {
+    sealed_result(state).is_some()
 }
 
 /// Start of the caster's turn, before its action: each movable zone it holds re-runs the cast's area pick (ADR 0025).
@@ -1306,6 +1342,7 @@ impl Log {
             match outcome {
                 Outcome::PartyWin => "Party victory",
                 Outcome::MonsterWin => "Monster victory",
+                Outcome::Draw => "Draw, both sides sealed off",
                 Outcome::Stalemate => "Stalemate at the round cap",
             }
         ));
@@ -2275,6 +2312,7 @@ mod tests {
             rounds: 1,
             monster_damage: 0,
             pc_deaths: 0,
+            won_by_seal: false,
             log: None,
             plan_failures: vec![
                 failure("Club", true, "action", false),
@@ -2759,6 +2797,63 @@ mod tests {
         let mut state = fight_with_a_summon(MONSTER_SIDE);
         knock_out_all_but_summons(&mut state, MONSTER_SIDE);
         assert_eq!(decided(&state), Some(Outcome::PartyWin));
+    }
+
+    fn seal_in(state: &mut EncounterState, id: &str, members: &[String]) {
+        state.seals.push(crate::encounter::SealInstance {
+            id: id.into(),
+            spell_id: "test-seal".into(),
+            source: "caster".into(),
+            level: 7,
+            concentration: false,
+            members: members.to_vec(),
+            started_round: 1,
+            rounds_left: None,
+            by_source: false,
+            cast: 1,
+        });
+    }
+
+    fn standing_ids(state: &EncounterState, side: &str) -> Vec<String> {
+        state.combatants.iter().filter(|c| c.side_id == side && c.summon.is_none()).map(|c| c.id.clone()).collect()
+    }
+
+    #[test]
+    fn a_side_sealed_off_from_every_enemy_loses_by_seal() {
+        let mut state = fight_with_a_summon(PARTY_SIDE);
+        let monsters = standing_ids(&state, MONSTER_SIDE);
+        seal_in(&mut state, "seal-1", &monsters);
+        assert_eq!(decided(&state), Some(Outcome::PartyWin));
+        assert!(won_by_seal(&state));
+    }
+
+    #[test]
+    fn two_sides_each_sealed_in_their_own_enclosure_draw() {
+        let mut state = fight_with_a_summon(PARTY_SIDE);
+        let monsters = standing_ids(&state, MONSTER_SIDE);
+        let party = standing_ids(&state, PARTY_SIDE);
+        seal_in(&mut state, "seal-1", &monsters);
+        seal_in(&mut state, "seal-2", &party);
+        assert_eq!(decided(&state), Some(Outcome::Draw));
+        assert!(won_by_seal(&state));
+    }
+
+    #[test]
+    fn a_sealed_creature_who_still_shares_an_enclosure_with_an_enemy_keeps_the_fight_going() {
+        let mut state = fight_with_a_summon(PARTY_SIDE);
+        let mut inside = standing_ids(&state, MONSTER_SIDE);
+        inside.push(standing_ids(&state, PARTY_SIDE)[0].clone());
+        seal_in(&mut state, "seal-1", &inside);
+        assert_eq!(decided(&state), None);
+        assert!(!won_by_seal(&state));
+    }
+
+    #[test]
+    fn an_ordinary_win_is_not_a_win_by_seal() {
+        let mut state = fight_with_a_summon(PARTY_SIDE);
+        knock_out_all_but_summons(&mut state, MONSTER_SIDE);
+        assert_eq!(decided(&state), Some(Outcome::PartyWin));
+        assert!(!won_by_seal(&state));
     }
 
     #[test]

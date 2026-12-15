@@ -1202,6 +1202,16 @@ pub(crate) fn pre_cast_spell(
 
 /// The turn start the first in the initiative order gets when a pre-cast is already up, so a
 /// `rounds: N` effect of its own ends at its Nth turn start.
+/// Whether a seal lies between two creatures (ADR 0029); the planner and the batch ask this.
+pub(crate) fn across(state: &EncounterState, a: &str, b: &str) -> bool {
+    seal::across(state, a, b)
+}
+
+/// Whether a creature is inside any enclosure.
+pub(crate) fn is_sealed(state: &EncounterState, id: &str) -> bool {
+    seal::is_sealed(state, id)
+}
+
 pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = Vec::new();
     let Some(first) = state.active_turn.clone() else { return Ok(events) };
