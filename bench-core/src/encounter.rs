@@ -419,6 +419,29 @@ pub struct ZoneInstance {
     pub source_turn: u32,
 }
 
+/// One enclosure a cast made: the creatures a spell's `seal` put inside it, cut off from everything outside (ADR 0028).
+/// The members of one cast share one enclosure, so they can still affect each other.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SealInstance {
+    pub id: String,
+    pub spell_id: String,
+    /// The caster.
+    pub source: String,
+    pub level: u8,
+    /// Whether the caster's concentration holds the seal.
+    pub concentration: bool,
+    pub members: Vec<String>,
+    pub started_round: u32,
+    /// Rounds the seal has left; absent, it lasts while its spell is held.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rounds_left: Option<u32>,
+    /// Whether the rounds count the caster's turns (`settings.round_durations`) rather than the round clock.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_source: bool,
+    /// The cast that made the enclosure.
+    pub cast: u32,
+}
+
 /// A creature a spell's zones have already acted on during the current initiative turn.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ZoneFired {
@@ -450,6 +473,9 @@ pub struct EncounterState {
     /// Zones that are up (ADR 0025).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zones: Vec<ZoneInstance>,
+    /// Enclosures that are up (ADR 0028).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seals: Vec<SealInstance>,
     /// Who a spell's zones have acted on this initiative turn; cleared when the active turn changes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zone_fired: Vec<ZoneFired>,
@@ -803,6 +829,7 @@ mod tests {
             standing_assumptions: vec![],
             pending_delayed: vec![],
             zones: vec![],
+            seals: vec![],
             zone_fired: vec![],
             homebrew_spells: vec![],
             command_history: vec![],

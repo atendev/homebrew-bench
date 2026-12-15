@@ -4100,6 +4100,7 @@ mod tests {
             standing_assumptions: vec![],
             pending_delayed: vec![],
             zones: vec![],
+            seals: vec![],
             zone_fired: vec![],
             homebrew_spells: vec![],
             command_history: vec![],

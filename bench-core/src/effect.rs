@@ -885,6 +885,41 @@ pub enum Effect {
     CounterSpell(CounterSpell),
     /// Makes combatants from an inline stat block template (ADR 0026).
     Summon(crate::summon::Summon),
+    /// Puts the target in an enclosure: sealed off from everything outside it (ADR 0028).
+    Seal(Seal),
+}
+
+/// The `seal` effect (ADR 0028). The seal lasts as long as its spell: while the caster concentrates, or for `duration`.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Seal {
+    /// The largest size the seal takes. A larger target is left out of the seal; any save around it still rolls.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_max: Option<crate::stat_block::Size>,
+    /// How long the seal lasts. Absent, it lasts while the caster concentrates, and the spell needs `concentration: true`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<Duration>,
+    /// The spell that cast it, whether it is held by concentration and the cast it belongs to; set when the cast resolves.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub origin: SealOrigin,
+}
+
+/// What ties a resolving `seal` to its cast. Filled in by the engine, never read from a spell file.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SealOrigin {
+    pub spell_id: String,
+    pub level: u8,
+    pub concentration: bool,
+    pub cast: u32,
+}
+
+impl Seal {
+    /// Whether a creature of `size` can be sealed. The engine and the planner both ask this, so a plan never
+    /// values a seal the cast would skip (ADR 0028).
+    pub fn reaches(&self, size: crate::stat_block::Size) -> bool {
+        self.size_max.is_none_or(|max| size <= max)
+    }
 }
 
 /// The `counter_spell` effect.
