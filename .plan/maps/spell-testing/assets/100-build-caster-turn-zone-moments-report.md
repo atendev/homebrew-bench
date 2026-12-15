@@ -38,4 +38,4 @@ Appear-before-later-zones registration; saved encounters without `cast`; off-tur
 
 ## Result
 
-12 files, 862 bench-core tests pass (860 before the audit, two added in round 1).
+11 files, 862 bench-core tests pass (860 before the audit, two added in round 1).

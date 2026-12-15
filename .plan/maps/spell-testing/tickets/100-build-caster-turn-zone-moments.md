@@ -3,9 +3,9 @@ id: 100
 title: Build caster-turn zone moments
 type: task
 mode: AFK
-status: open
-blocked_by: [084]
-claimed: true
+status: closed
+blocked_by: []
+claimed: false
 ---
 
 ## Question
@@ -20,27 +20,6 @@ Build the caster-turn zone pieces from 082: the moments `source_start_turn` and 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built. Zones gain the moments `source_start_turn` and `source_end_turn`, which fire on the zone caster's own turn over the whole roster in initiative order (a downed caster has no turn; 080's once-per-turn record still holds). `turns: [N...]` limits a caster-turn zone to the caster's Nth turn of the spell, the cast turn counting as 1 (a cast off the caster's turn counts as 1 too). `pick: N` hits at most N opponents of the caster, the first N in initiative order, at every moment; it is taken once per pass over a roster, so a downed pick is not replaced mid-pass. Every zone one cast puts up carries the same `cast` id, so the live `zone` command and moves act on all of them as one roster, and a spell id spanning two casts is still refused. `break_concentration` is a new effect that ends the target's concentration through the existing path; the loader allows it in a saving throw's `on_failure` and as a zone's effect and refuses it at the top level and in `on_hit`, `on_end` and Area, in spells and stat blocks. Loader checks refuse `turns` with no caster-turn moment, a 0 turn and a 0 pick. `bench schema spell` shows all the new keys. The planner reads none of it yet (`break_concentration` is worth zero), which is the later Earthquake and Storm of Vengeance ticket. ADR 0025 has a "Caster-turn moments" section; CHANGELOG and CONTEXT.md updated. No baseline regen. 862 bench-core tests pass. Council (auto, two-seat, gpt out of Copilot credits): approve in round 2, claude 9, gemini 8; round 1 found `pick` re-taken mid-pass and `zone::command` index caching (both fixed) and a stat block claim (rebutted). Decision report: [../assets/100-build-caster-turn-zone-moments-report.md](../assets/100-build-caster-turn-zone-moments-report.md). PR: https://github.com/atendev/homebrew-bench/pull/44.
 
-## Handoff
-
-Branch `t3/caster-turn-zone-moments-auto`, base SHA 1a97a83 (before this section's commit). Tag `wfm-spell-testing-100-1797223462`. Audit round so far: 0 (council not yet run).
-
-**Done (committed, 860 bench-core tests and the full workspace pass):**
-- `effect.rs`: `ZoneMoment::SourceStartTurn/SourceEndTurn` (+`is_source`), `ZoneEffect.turns: Vec<u32>`, `ZoneEffect.pick: Option<u32>`, `Effect::BreakConcentration` (unit variant, JSON `"break_concentration"`), loader checks `check_zones` (turns need a source moment, no 0, pick not 0) and `check_breaks` (only in `on_failure` or as a zone's effect), wired in `spell.rs` and `stat_block.rs`.
-- `encounter.rs`: `ZoneInstance.cast`, `ZoneInstance.source_turn` (both serde default).
-- `engine/zone.rs`: `next_cast`, `register(..., cast, ...)`, `picked` (in `fire`), `fire_source_turn` (counts caster turn at start, fires roster in initiative order, skips downed caster), `command` now acts on every zone of one cast and still refuses a spell id spanning two casts.
-- `engine.rs`: `BreakConcentration` arm, `commit_cast` passes `cast`, `finish_turn`/`start_next_turn` call `fire_source_turn`. `tactics.rs`: `BreakConcentration` is worth zero.
-- Tests in `engine/tests/zones.rs` (6 new) and `spell.rs` (1 new). ADR 0025 has a "Caster-turn moments" section; CHANGELOG and CONTEXT.md updated.
-
-**Left, in order:**
-1. Run the `council-audit` skill (round 1) on the ticket Question, map Notes/Decisions, and `git diff 5c0b9d9..HEAD`. Judge against the Question: moments, `turns`, `pick`, shared roster, `break_concentration`, loader checks, schema (schemas derive from types; `bench schema spell` should show the new keys, which no one has checked by running it).
-2. Fix problems, repeat up to five rounds.
-3. Write the decision report to `.plan/maps/spell-testing/assets/100-build-caster-turn-zone-moments-report.md` (no unslop), commit.
-4. Push (no force), open a PR against `wayfinder/spell-testing-master`, run the Timing close, write the Resolution and the Decisions line into the ticket, delete this section, commit, return DONE.
-
-**Decisions to record:** `turns` gates only caster-turn moments; `pick` applies at every moment, first N opponents in initiative order; cast off the caster's turn counts as turn 1; `break_concentration` refused in stat blocks, `on_hit`, `on_end`, Area and top level; the zone command groups by a `cast` id; no planner value yet.
-
-**Open problems:** none known. Council seats and scores: none yet.
-
-**Read first:** `bench-core/src/engine/zone.rs` (`fire_source_turn`, `picked`, `command`), `bench-core/src/effect.rs` near line 748 and `check_zones`/`check_breaks`, `docs/adr/0025-zones.md`.
+Timing: wall 21m, active 19m, user 0s, wait 1m, blocked 0s | implement 11m, audit 3m (2 rounds), fix 5m, gate 30s | tools 87 (5 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 137k | cost $2.80 sonnet-5-5 + $0.02 haiku-5-5
