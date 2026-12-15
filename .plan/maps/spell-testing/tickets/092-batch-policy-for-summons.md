@@ -37,3 +37,15 @@ Design (all in `bench-core/src/tactics.rs` unless noted):
 
 Next steps in order: tests red, implement 1 to 4, bump version, move baseline version fields, ADR, run `nice -n 19 cargo test`, then the council audit (`council-audit`) and the decision report at `.plan/maps/spell-testing/assets/092-batch-policy-for-summons-report.md`, commit, push, PR against `wayfinder/spell-testing-master`, resolution in ticket, Timing close.
 Read first: `.plan/maps/spell-testing/tickets/081-summon-and-conjure-spells.md` Resolution, `docs/adr/0026-summoned-combatants.md`, `tactics.rs` lines 223-260, 798-840, 1024-1100, 2169, 2573-2600.
+
+### Progress at handoff 1
+
+Done and committed (sha in `git log`, wip commits): design 1 to 3 and 5 are implemented in `bench-core/src/tactics.rs` and compile (`nice -n 19 cargo build -p bench-core`): `command_plan` (pushed in `choose` for `Section::Bonus`), `summon_plan` and `top_summons` (cast valuation), `plan_for` wrapper with `dismissal_cost`, `summon_round_damage`, `commanded_damage_of`; `POLICY_VERSION` is 14; the three `data/baseline/*.json` `policy_version` fields moved 13 to 14 by sed (version fields only).
+
+Left, in order:
+1. Run `nice -n 19 cargo test -p bench-core 2>&1 | tail -30` and fix any test that pins version 13 (`grep -rn "13" bench-core/src/baseline.rs` near the policy tests; `.agents/skills/homebrew-bench/references/batch-mode.md` and `CHANGELOG.md` mention v13).
+2. Design 4: the Dodge in `batch.rs take_turn` (branch `None if section == Section::Action`, before the fallback: an uncommanded `bonus_action` summon runs `StepRequest::Action {action_id: "dodge"}`, logging a DECISION line).
+3. Design 7: tests (tdd, red then green). None written yet. Check the cast path: a summon cast has no targets, so confirm `engine` accepts a `cast` action with `target_ids: []` for a summon-only spell, and that `fill_cap`/the cast path is not needed.
+4. Design 6: ADR 0012 paragraph "Summons (policy v14, ticket 092)", CHANGELOG line (engine version bump per repo habit: the engine is 0.1.78 per ticket 091; check the last policy-bump commit), `batch-mode.md` version mention.
+5. Council audit (round 1), decision report, commit, push, PR to `wayfinder/spell-testing-master`, resolution, Timing close, DONE.
+Known approximation to record in the ADR: one summon of each effect is evaluated and multiplied by count; commanded assumed every round; control and soak unvalued; Dodge scored 0.
