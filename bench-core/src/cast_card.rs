@@ -39,6 +39,10 @@ impl TargetCount {
                         None => open = true,
                     }
                 }
+                Effect::Zone(z) if z.origin == crate::effect::ZoneOrigin::TargetPoint => {
+                    needs = true;
+                    open = true;
+                }
                 Effect::SavingThrow(_) | Effect::Damage(_) | Effect::Condition(_) | Effect::Heal(_) | Effect::ForcedMove(_) | Effect::CounterSpell(_) => {
                     needs = true;
                     open = true;
@@ -347,6 +351,7 @@ fn rolls(effects: &[Effect]) -> &'static str {
             Effect::Attack(_) => *attack = true,
             Effect::SavingThrow(_) => *save = true,
             Effect::Area(a) => walk(&a.effect, save, attack),
+            Effect::Zone(z) => walk(&z.effect, save, attack),
             _ => {}
         }
     }
@@ -366,6 +371,7 @@ fn has_damage(effects: &[Effect]) -> bool {
         Effect::SavingThrow(s) => !s.damage.is_empty(),
         Effect::Damage(_) => true,
         Effect::Area(a) => has_damage(std::slice::from_ref(&a.effect)),
+        Effect::Zone(z) => has_damage(std::slice::from_ref(&z.effect)),
         _ => false,
     })
 }
@@ -663,6 +669,21 @@ mod tests {
         let count = TargetCount::of(&none);
         assert_eq!(count.to_string(), "takes no target ids");
         assert!(count.accepts(0) && !count.accepts(1));
+    }
+
+    #[test]
+    fn a_zone_reads_through_to_its_inner_effect_and_takes_its_roster_by_origin() {
+        let fx = |v: serde_json::Value| engine::ResolvedCast { effects: serde_json::from_value(v).unwrap(), target_cap: None };
+        let zone = |origin: &str| {
+            fx(serde_json::json!([{"zone": {"area": {"cube": {"size": 20}}, "origin": origin, "on": ["enter"],
+                "effect": {"saving_throw": {"ability": "str", "dc": 15, "half_on_success": false, "no_damage_on_success": false,
+                    "damage": [{"dice": "3d6", "type": "bludgeoning"}], "on_failure": []}}}}]))
+        };
+        let placed = zone("target_point");
+        assert!(TargetCount::of(&placed).accepts(1) && TargetCount::of(&placed).accepts(4));
+        assert!(TargetCount::of(&zone("self_")).accepts(0));
+        assert_eq!(rolls(&placed.effects), "save");
+        assert!(has_damage(&placed.effects));
     }
 
     #[test]
