@@ -51,7 +51,7 @@ Pick a moment for each trigger the text states. Read the pasted text, not the SR
 
 The engine affects a creature by one spell's zones at most once per initiative turn of any creature, and two copies of the same spell share the record. A creature can take `enter` on the caster's turn and `end_turn` on its own, because those are two turns. A second firing in one turn is skipped.
 
-Text that allows more than that, such as "each time a creature enters, and again at the end of its turn", on one turn, or "whenever a creature in the area takes damage", reads as once per turn. Write the moments the text names and flag it: `path` is `effects.<n>.zone.on`, and the note quotes the sentence and says the engine fires it once per turn. Text that already says "for the first time on a turn" needs no flag.
+Text that allows more than that, such as "each time a creature enters, and again at the end of its turn", on one turn, or "whenever a creature in the area takes damage", reads as once per turn. Write the moments the text names and flag it: `path` is `effects.<n>.zone.on`, and the note quotes the sentence and says the engine fires it once per turn. Text that already limits the effect to once per turn, such as "for the first time on a turn", matches the engine and needs no flag.
 
 ## Who is affected
 
@@ -99,4 +99,4 @@ A zone whose every effect lands in this table is refused at step 1 as having no 
 
 ## Review
 
-Add to the review table in step 4: the origin (aura or placed zone) and its area size, each moment with the sentence that gave it, `spares` and `pick` if present, `escape` if present, and every row of the flag table that applies. Tell the user that in batch the roster of a placed zone is fixed at the cast, so its repeat damage reads low and high at once, and that the engine runs no agent clause: in a live fight the DM applies it.
+Add to the review table in step 4: the origin (aura or placed zone) and its area size, each moment with the sentence that gave it, `spares` and `pick` if present, `escape` if present, and every row of the flag table that applies. Tell the user that in batch the roster of a placed zone is fixed at the cast, so the batch estimate is wrong in both directions: it counts members that would have walked out, and misses foes that would have walked in, and that the engine runs no agent clause: in a live fight the DM applies it.
