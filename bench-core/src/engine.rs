@@ -352,7 +352,11 @@ fn resolve_action(
     if let Some(events) = summon_action(state, actor_id, action_id)? {
         return Ok(events);
     }
-    let (action, section) = {
+    let repeat = if action_id == "repeat" { repeat_ability(state, actor_id) } else { None };
+    let repeating = repeat.is_some();
+    let (action, section) = if let Some(ability) = repeat {
+        (ability, ActionSection::Bonus)
+    } else {
         let block = stat_block(state, &state.combatants[actor_index])?;
         block.actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Action))
             .or_else(|| block.bonus_actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Bonus)))
@@ -365,6 +369,18 @@ fn resolve_action(
                 return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
             }
         }
+    }
+    let mut repeated = None;
+    if repeating {
+        let grant = state.combatants[actor_index].repeat.clone().ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
+        if !grant.armed {
+            return Err(EngineError::Illegal(format!("{actor_id}'s repeat starts on a later turn")));
+        }
+        let book = book_of(state)?;
+        if let Some(spell) = book.get(&grant.spell_id) {
+            check_target_cap(actor_id, spell, grant.level, target_ids.len())?;
+        }
+        repeated = Some(grant.spell_id);
     }
     if extra {
         if section != ActionSection::Action {
@@ -386,8 +402,8 @@ fn resolve_action(
         }
     }
     let effects = match slot_level {
-        Some(level) => with_slot(state, actor_index, &action, level)?,
-        None => action.effects.clone(),
+        Some(level) if !repeating => with_slot(state, actor_index, &action, level)?,
+        _ => action.effects.clone(),
     };
     action_refusal(state, actor_index, &effects, target_ids.len())?;
     if let Some(usage) = &action.usage {
@@ -395,6 +411,9 @@ fn resolve_action(
     }
     let mut stream = Stream::from_state(state.rng.clone());
     let mut events = Vec::new();
+    if let Some(spell_id) = &repeated {
+        events.push(event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id));
+    }
     if extra {
         events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
     }
@@ -1194,6 +1213,9 @@ pub(crate) fn pre_cast_spell(
     let mut stream = Stream::from_state(state.rng.clone());
     commit_cast(state, &mut stream, caster_id, spell, level, effects, target_ids, &mut events)?;
     state.rng = stream.state();
+    if let Some(grant) = state.combatants[index_of(state, caster_id)?].repeat.as_mut() {
+        grant.armed = true;
+    }
     Ok(events)
 }
 
@@ -1245,6 +1267,10 @@ fn commit_cast(
         }
         state.combatants[i].concentration = Some(spell_id.into());
         events.push(event("concentration", format!("{} begins concentrating on {}", actor_id, spell_id), actor_id, actor_id));
+        if spell.repeat {
+            let armed = state.active_turn.as_deref() != Some(actor_id);
+            state.combatants[i].repeat = Some(crate::encounter::RepeatGrant { spell_id: spell_id.into(), level, armed });
+        }
     }
     for clause in &spell.agent_clauses {
         events.push(event("agent_clause", format!("{actor_id} {spell_id}, agent clause: {clause}"), actor_id, actor_id));
@@ -1291,6 +1317,27 @@ pub fn movable_zones(state: &EncounterState, source: &str) -> Vec<String> {
 /// Replace a movable zone's roster with a fresh area pick, returning what the change did (ADR 0025).
 pub fn repick_zone(state: &mut EncounterState, zone_id: &str, picked: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
     zone::repick(state, zone_id, picked)
+}
+
+/// The Bonus Action a repeating spell gives its caster, bound at the cast level (ADR 0030).
+/// `None` when the caster holds no grant. Whether it is usable this turn is the grant's `armed` flag.
+pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::stat_block::AbilityEntry> {
+    let actor = &state.combatants[index_of(state, actor_id).ok()?];
+    let grant = actor.repeat.as_ref()?;
+    let book = book_of(state).ok()?;
+    let spell = book.get(&grant.spell_id)?;
+    let cast = cast_effects(spell, grant.level, Some(stat_block(state, actor).ok()?)).ok()?;
+    Some(crate::stat_block::AbilityEntry {
+        id: "repeat".into(),
+        name: format!("Repeat {}", spell.name),
+        desc: Some(format!("Repeat {} at level {}.", spell.name, grant.level)),
+        kind: crate::stat_block::AbilityKind::Modeled,
+        effects: cast.effects,
+        agent_clauses: vec![],
+        default_resolution: None,
+        usage: None,
+        trigger: None,
+    })
 }
 
 /// Stamp the spell id on every `summon` in the effect, nested or not: the same places `Effect::check_summons` reads.
@@ -2493,6 +2540,9 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
         state.combatants[i].action_economy.disengaged = false;
         if let Some(link) = state.combatants[i].summon.as_mut() {
             link.commanded = false;
+        }
+        if let Some(grant) = state.combatants[i].repeat.as_mut() {
+            grant.armed = true;
         }
     }
     zone::fire_turn(state, &current, crate::effect::ZoneMoment::EndTurn, &mut events)?;
@@ -3811,6 +3861,7 @@ fn break_concentration(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     let i = index_of(state, target_id)?;
+    state.combatants[i].repeat = None;
     if let Some(spell) = state.combatants[i].concentration.take() {
         events.push(event("concentration", format!("{target_id} loses concentration"), target_id, target_id));
         end_held(state, stream, target_id, events)?;
