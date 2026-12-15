@@ -989,6 +989,82 @@ mod tests {
         }
     }
 
+    fn failure_of(id: &str, level: u8) -> Vec<serde_json::Value> {
+        let cast = cast_json(id, level);
+        save_of(&cast[0])["on_failure"].as_array().unwrap_or_else(|| panic!("{id} has an on_failure list")).clone()
+    }
+
+    #[test]
+    fn the_save_or_suck_condition_spells_pin_their_save_condition_and_duration() {
+        let effects = effects_file();
+        let conc = serde_json::json!("concentration");
+        let wis_conc = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+        let until = |c: &str, d: &serde_json::Value, id: &str| serde_json::json!({"condition": {"condition": c, "duration": d, "source_ability": id}});
+        for (id, level, ability, concentration, cap, conditions) in [
+            ("banishment", 4, "cha", true, Some(1), vec![until("incapacitated", &conc, "banishment")]),
+            ("hideous-laughter", 1, "wis", true, Some(1), vec![until("prone", &wis_conc, "hideous-laughter"), until("incapacitated", &wis_conc, "hideous-laughter")]),
+            ("blindness-deafness", 2, "con", false, Some(1), vec![until("blinded", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]),
+            ("color-spray", 1, "con", false, None, vec![until("blinded", &serde_json::json!("until_end_of_source_next_turn"), "color-spray")]),
+            ("sunbeam", 6, "con", true, None, vec![until("blinded", &serde_json::json!({"rounds": 1}), "sunbeam")]),
+        ] {
+            let entry = &effects[id];
+            assert_eq!(entry["level"], level, "{id} level");
+            assert_eq!(entry["concentration"], concentration, "{id} concentration");
+            assert_eq!(entry.get("target_count").and_then(|c| c.as_u64()), cap, "{id} target cap");
+            let cast = cast_json(id, level);
+            assert_eq!(cast.as_array().unwrap().len(), 1, "{id}");
+            assert_eq!(save_of(&cast[0])["ability"], ability, "{id} save ability");
+            assert_eq!(failure_of(id, level), conditions, "{id} failed-save conditions");
+        }
+    }
+
+    #[test]
+    fn the_single_target_condition_spells_gain_a_target_per_slot_and_the_areas_keep_their_shape() {
+        let effects = effects_file();
+        for (id, level) in [("banishment", 4u8), ("hideous-laughter", 1), ("blindness-deafness", 2)] {
+            let spell = SpellEffect::parse(effects[id].clone()).unwrap();
+            let base = crate::engine::cast_effects(&spell, level, None).unwrap();
+            let up = crate::engine::cast_effects(&spell, level + 1, None).unwrap();
+            assert_eq!(base.target_cap, Some(1), "{id} base cap");
+            assert_eq!(up.target_cap, Some(2), "{id} one slot higher");
+        }
+        let spray = &cast_json("color-spray", 1)[0];
+        assert_eq!(spray["area"]["area"], serde_json::json!({"cone": {"size": 15}}));
+        assert_eq!(spray["area"]["origin"], "self_");
+        let beam = &cast_json("sunbeam", 6)[0];
+        assert_eq!(beam["area"]["area"], serde_json::json!({"line": {"length": 60, "width": 5}}));
+        assert_eq!(beam["area"]["origin"], "self_");
+        assert_eq!(dice_of(beam), vec![("6d8".to_string(), "radiant".to_string())]);
+        assert_eq!(save_of(beam)["half_on_success"], true);
+    }
+
+    #[test]
+    fn irresistible_dance_charms_pins_speed_and_gives_disadvantage_on_attacks_and_dex_saves_until_the_repeat_save() {
+        let failure = failure_of("irresistible-dance", 6);
+        let held = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+        assert_eq!(failure.len(), 4);
+        assert_eq!(failure[0]["condition"]["condition"], "charmed");
+        assert_eq!(failure[1]["timed_modifier"]["target"], serde_json::json!("speed"));
+        assert_eq!(failure[1]["timed_modifier"]["change"], serde_json::json!({"set": 0}));
+        assert_eq!(failure[2]["timed_modifier"]["target"], serde_json::json!("attack_rolls"));
+        assert_eq!(failure[2]["timed_modifier"]["change"], "disadvantage");
+        assert_eq!(failure[3]["timed_modifier"]["target"], serde_json::json!({"saving_throws": {"ability": "dex"}}));
+        assert_eq!(failure[3]["timed_modifier"]["change"], "disadvantage");
+        for part in &failure {
+            assert_eq!(part.as_object().unwrap().values().next().unwrap()["duration"], held);
+        }
+        let clauses = effects_file()["irresistible-dance"]["agent_clauses"].to_string();
+        assert!(clauses.contains("Advantage on attack rolls against") && clauses.contains("action"));
+    }
+
+    #[test]
+    fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
+        let effects = effects_file();
+        for id in ["phantasmal-killer", "flesh-to-stone", "eyebite", "divine-word", "maze", "bestow-curse"] {
+            assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 078");
+        }
+    }
+
     #[test]
     fn the_converted_srd_entries_tie_their_repeat_save_to_concentration_only_when_the_spell_does() {
         let effects = effects_file();

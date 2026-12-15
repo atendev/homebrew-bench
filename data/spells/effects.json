@@ -223,6 +223,51 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "banishment": {
+    "agent_clauses": [
+      "The target is also sent to a harmless demiplane and is out of the fight until the spell ends, then reappears in the space it left or the nearest unoccupied space. The engine models only its Incapacitated condition, so the target can still be attacked.",
+      "An Aberration, Celestial, Elemental, Fey or Fiend target does not return if the spell lasts the full minute: it is sent to a plane tied to its creature type."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "target_count": 1,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "cha",
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "incapacitated",
+                "duration": {
+                  "concentration": null
+                },
+                "source_ability": "banishment"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "banishment",
+    "level": 4,
+    "name": "Banishment",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_targets": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "beacon-of-hope": {
     "agent_clauses": [
       "Targets have Advantage on Wisdom saving throws and Death Saving Throws.",
@@ -357,6 +402,53 @@
     ],
     "source": "SRD 5.2.1",
     "target_count": 1
+  },
+  "blindness-deafness": {
+    "agent_clauses": [
+      "The caster may choose the Deafened condition instead of Blinded. The engine applies Blinded, the version that changes combat rolls.",
+      "The SRD duration is 1 minute. The engine's until_save has no round cap, so the Blinded condition lasts until a repeat save succeeds; the cap would matter only after ten failed saves in a row."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "target_count": 1,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "con",
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "blinded",
+                "duration": {
+                  "until_save": {
+                    "ability": "con"
+                  }
+                },
+                "source_ability": "blindness-deafness"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "blindness-deafness",
+    "level": 2,
+    "name": "Blindness/Deafness",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_targets": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
   },
   "burning-hands": {
     "casting_time": "action",
@@ -603,6 +695,46 @@
         }
       }
     ],
+    "source": "SRD 5.2.1"
+  },
+  "color-spray": {
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "cone": {
+              "size": 15
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [],
+              "dc": 0,
+              "half_on_success": false,
+              "no_damage_on_success": false,
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "blinded",
+                    "duration": {
+                      "until_end_of_source_next_turn": null
+                    },
+                    "source_ability": "color-spray"
+                  }
+                }
+              ]
+            }
+          },
+          "origin": "self_"
+        }
+      }
+    ],
+    "id": "color-spray",
+    "level": 1,
+    "name": "Color Spray",
     "source": "SRD 5.2.1"
   },
   "command": {
@@ -1548,6 +1680,66 @@
     "name": "Heroes' Feast",
     "source": "SRD 5.2.1"
   },
+  "hideous-laughter": {
+    "agent_clauses": [
+      "The target laughs uncontrollably if it can laugh, and it cannot end the Prone condition on itself.",
+      "The target also repeats the Wisdom save each time it takes damage, with Advantage on that save; a success ends the spell. The engine rolls only the end-of-turn repeat save."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "target_count": 1,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "prone",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "hideous-laughter"
+              }
+            },
+            {
+              "condition": {
+                "condition": "incapacitated",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "hideous-laughter"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "hideous-laughter",
+    "level": 1,
+    "name": "Hideous Laughter",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_targets": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "hold-monster": {
     "casting_time": "action",
     "concentration": true,
@@ -1904,6 +2096,94 @@
         }
       }
     ],
+    "source": "SRD 5.2.1"
+  },
+  "irresistible-dance": {
+    "agent_clauses": [
+      "Other creatures have Advantage on attack rolls against a target that failed the save.",
+      "On a successful save the target still dances comically until the end of its next turn, spending all its movement to dance in place; the engine applies nothing on a success.",
+      "The target's repeat save is an action it spends to collect itself. The engine rolls the repeat save at the end of each of its turns for free, so the dance ends sooner than the SRD text."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "target_count": 1,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "charmed",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "irresistible-dance"
+              }
+            },
+            {
+              "timed_modifier": {
+                "change": {
+                  "set": 0
+                },
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "irresistible-dance",
+                "target": {
+                  "speed": null
+                }
+              }
+            },
+            {
+              "timed_modifier": {
+                "change": "disadvantage",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "irresistible-dance",
+                "target": {
+                  "attack_rolls": null
+                }
+              }
+            },
+            {
+              "timed_modifier": {
+                "change": "disadvantage",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "irresistible-dance",
+                "target": {
+                  "saving_throws": {
+                    "ability": "dex"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "irresistible-dance",
+    "level": 6,
+    "name": "Irresistible Dance",
     "source": "SRD 5.2.1"
   },
   "lesser-restoration": {
@@ -2999,6 +3279,57 @@
     "id": "starry-wisp",
     "level": 0,
     "name": "Starry Wisp",
+    "source": "SRD 5.2.1"
+  },
+  "sunbeam": {
+    "agent_clauses": [
+      "Until the spell ends, the caster can take a Magic action to create a new Line of radiance. The engine models the first Line only.",
+      "A mote of brilliant radiance above the caster sheds Bright Light in a 30-foot radius and Dim Light for 30 feet more; this light is sunlight."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "line": {
+              "length": 60,
+              "width": 5
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "6d8",
+                  "magical": true,
+                  "type": "radiant"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false,
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "blinded",
+                    "duration": {
+                      "rounds": 1
+                    },
+                    "source_ability": "sunbeam"
+                  }
+                }
+              ]
+            }
+          },
+          "origin": "self_"
+        }
+      }
+    ],
+    "id": "sunbeam",
+    "level": 6,
+    "name": "Sunbeam",
     "source": "SRD 5.2.1"
   },
   "sunburst": {
