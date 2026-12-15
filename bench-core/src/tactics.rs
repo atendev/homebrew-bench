@@ -6026,6 +6026,23 @@ mod tests {
     }
 
     #[test]
+    fn an_ally_only_zone_falls_through_to_no_value() {
+        let mut state = guardians_state(2);
+        engage_pair(&mut state, "cleric", "ogre-0");
+        engage_pair(&mut state, "cleric", "ogre-1");
+        let zone = serde_json::json!({"area": {"emanation": {"radius": 15}}, "origin": "self_", "on": ["enter", "end_turn"], "spares": "opponents",
+            "effect": {"saving_throw": {"ability": "wis", "dc": 14, "half_on_success": true, "no_damage_on_success": false,
+                "damage": [{"dice": "3d8", "type": "radiant"}]}}});
+        state.homebrew_spells.push(
+            serde_json::from_value(serde_json::json!({"id": "spirit-guardians", "name": "Guardians", "level": 3, "casting_time": "action",
+                "concentration": true, "source": "homebrew", "pasted_source": "x", "effects": [{"zone": zone}]}))
+            .unwrap(),
+        );
+        let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
+        assert!(plan.as_ref().is_none_or(|p| !p.reason.starts_with("zone, ")), "{:?}", plan.map(|p| p.reason));
+    }
+
+    #[test]
     fn a_placed_zone_takes_the_area_pick_and_adds_its_appear_value() {
         let mut state = filler("storm-cloud", Some(3), &[("a", 30)], 2);
         let zone = serde_json::json!({"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["appear", "end_turn"],
