@@ -22,3 +22,5 @@ Build the `seal` effect from 082: `size_max` with its seal-reach predicate (used
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+Last child thread: thread:delegated-task:command%3Amcp%3A29f906af-5675-405e-8bd4-8625a85fac6c%3Adelegate-task%3A835f7c36-5d65-46de-a27b-7d7b00e90406 | branch t3/build-sealed-off-enclosures-4

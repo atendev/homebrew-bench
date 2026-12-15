@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::spell::DelayTrigger;
-use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneSpares};
+use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand};
 use crate::engine::{self, can_act, Within};
 use crate::reaction::{ReactionAnswer, ReactionWindow, WindowTrigger};
@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 14;
+pub const POLICY_VERSION: u32 = 15;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -881,6 +881,109 @@ impl<'a> Ctx<'a> {
         })
     }
 
+    /// Plan for a cast whose top-level effect is a zone (ADR 0028): the `appear` value, the creatures the
+    /// zone acts on at the cast, plus the net value of its other moments, one firing per member per round over
+    /// the buff horizon, weighted by the chance concentration holds. A placed zone takes the cast's area pick
+    /// for both. An aura reads its members from engagement once a melee has formed, from the size class with
+    /// the horizon less one round of closing while the bearer stands `near`, and as nothing at `far`.
+    fn zone_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, zone: &ZoneEffect, concentration: bool, spell_id: &str) -> Option<Plan> {
+        let held = |z: &&crate::encounter::ZoneInstance| z.source == actor.id;
+        if self.state.zones.iter().filter(held).any(|z| z.spell_id == spell_id || (concentration && z.concentration)) {
+            return None;
+        }
+        let own = zone.on.iter().any(|m| matches!(m, ZoneMoment::StartTurn | ZoneMoment::EndTurn));
+        let source = zone.on.iter().any(|m| m.is_source());
+        let appear = zone.on.contains(&ZoneMoment::Appear);
+        let enter = zone.on.contains(&ZoneMoment::Enter);
+        let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
+        let k = if concentration { self.concentration_keep(actor) } else { 1.0 };
+        let per_target = |t: &Combatant| {
+            let mut v = self.effect_value(actor, block, &zone.effect, t, 0, Footing::default()).0;
+            v.damage = v.damage.min(hit_points(t));
+            v
+        };
+        let firings = |closing: bool| {
+            let rounds_h = if closing { (h - 1.0).max(0.0) } else { h };
+            let lag = if closing { k } else { 1.0 };
+            let mut n = 0.0;
+            if appear && !closing {
+                n += 1.0;
+            }
+            if own {
+                n += lag * weighted_rounds(rounds_h, k, false);
+            }
+            if source {
+                n += lag * weighted_rounds(rounds_h, k, true);
+            }
+            if enter && closing {
+                n += k;
+            }
+            n
+        };
+        let (once, harm, targets, closing, note) = match zone.origin {
+            ZoneOrigin::TargetPoint => {
+                let pick = self.area_plan(actor, block, ability, section, None, &zone.area, &zone.effect, false)?;
+                let note = pick.area.clone().unwrap_or_default();
+                (Value { damage: pick.expected_damage, control: pick.control, ..Default::default() }, -pick.survival, pick.targets, false, note)
+            }
+            ZoneOrigin::Self_ => {
+                let (engaged, fill) = engine::aura_reading(self.state, &actor.id, zone);
+                let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter_map(|id| self.combatant(id)).collect();
+                let (mut foes, allies, closing, note): (Vec<&Combatant>, Vec<&Combatant>, bool, String) = if !read.is_empty() {
+                    let (f, a) = read.into_iter().partition(|c| c.side_id != actor.side_id);
+                    (f, a, false, "read from engagement".into())
+                } else if self.opponents(actor).any(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Near) {
+                    let class = area_class(&zone.area);
+                    let count = match class {
+                        AreaClass::Small => self.constants.area_counts.small,
+                        AreaClass::Medium => self.constants.area_counts.medium,
+                        AreaClass::Large => self.constants.area_counts.large,
+                    } as usize;
+                    let immediate = |t: &Combatant| per_target(t).damage;
+                    let mut ranked = self.ranked_opponents(actor, Some(&immediate));
+                    ranked.truncate(count);
+                    (ranked, vec![], true, "projected: the size class closes in, one round of closing".into())
+                } else {
+                    (vec![], vec![], false, "bearer at far: no members".into())
+                };
+                if let Some(n) = zone.pick {
+                    foes.sort_by_key(|c| self.state.initiative_order.iter().position(|i| *i == c.id).unwrap_or(usize::MAX));
+                    foes.truncate(n as usize);
+                }
+                let sum = |list: &[&Combatant]| list.iter().fold(Value::default(), |mut acc, t| {
+                    acc.add(per_target(t));
+                    acc
+                });
+                let (full, harm) = (sum(&foes), sum(&allies));
+                let note = format!("{note}, {} opponents, {} allies", foes.len(), allies.len());
+                (full, harm.damage + harm.control, Vec::new(), closing, note)
+            }
+        };
+        let n = firings(closing);
+        let w = &self.constants.weights;
+        let (damage, control, survival) = (once.damage * n, once.control * n, -harm * n);
+        let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
+        Some(Plan {
+            actor_id: actor.id.clone(),
+            section,
+            action_id: ability.id.clone(),
+            targets,
+            movement: Vec::new(),
+            picks: Vec::new(),
+            expected_damage: damage,
+            control,
+            survival,
+            score: w.expected_damage * damage + w.control * control + w.survival * survival - w.resource_cost * cost,
+            reason: format!(
+                "zone, {note}; per firing {:.1} damage {:.1} control {harm:.1} ally harm; {n:.2} firings over {h:.2} rounds at keep {k:.2}",
+                once.damage, once.control
+            ),
+            resource,
+            area: None,
+            disengage: None,
+        })
+    }
+
     /// The summons `actor` holds through its current concentration, and what a new
     /// concentration cast would lose: their expected damage per round over the buff horizon.
     fn dismissal_cost(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> (f64, usize) {
@@ -990,6 +1093,9 @@ impl<'a> Ctx<'a> {
         }
         if self.breaks_own_concentration(actor, block, ability) || only_disengages(&ability.effects) {
             return None;
+        }
+        if let Some((zone, concentration, spell_id)) = top_zone(block, &self.book, &ability.effects) {
+            return self.zone_plan(actor, block, ability, section, resource, &zone, concentration, &spell_id);
         }
         if self.heals(block, &ability.effects) {
             return self.heal_plan(actor, block, ability, section, resource);
@@ -1709,7 +1815,7 @@ impl<'a> Ctx<'a> {
                 _ => Value::default(),
             },
             Effect::Area(area) => self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0,
-            // The zone planner is a later ticket; a zone cast reads as no value until then.
+            // A zone cast is planned by `zone_plan`; read inside another effect it is no value.
             Effect::Zone(_) => Value::default(),
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
@@ -2739,6 +2845,19 @@ fn only_self_teleports(block: &StatBlock, book: &SpellBook, effects: &[Effect], 
             Effect::Cast(c) if depth < 4 => engine::bound_cast_effects(block, book, c).is_some_and(|(fx, _)| only_self_teleports(block, book, &fx, depth + 1)),
             _ => false,
         })
+}
+
+/// The top-level zone of an ability, read through a cast: the zone as cast, whether its spell takes concentration
+/// and the spell id. An ally-only zone (`spares: opponents`) is left to the generic plan.
+fn top_zone(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<(ZoneEffect, bool, String)> {
+    effects.iter().find_map(|e| {
+        let Effect::Cast(c) = e else { return None };
+        let (fx, conc) = engine::bound_cast_effects(block, book, c)?;
+        fx.into_iter().find_map(|f| match f {
+            Effect::Zone(z) if z.spares != Some(ZoneSpares::Opponents) => Some((z, conc, c.spell_id.clone())),
+            _ => None,
+        })
+    })
 }
 
 /// The summons among an ability's effects, read through a cast's bound effects, and whether the
@@ -4081,8 +4200,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_14() {
-        assert_eq!(POLICY_VERSION, 14);
+    fn the_fingerprint_carries_policy_version_15() {
+        assert_eq!(POLICY_VERSION, 15);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -5805,5 +5924,222 @@ mod tests {
         hold_wolf(&mut state, "pack", crate::summon::SummonCommand::Free, true);
         state.combatants.iter_mut().find(|c| c.id == "cleric").unwrap().concentration = Some("pack".into());
         assert!(!cast_plan(&state).reason.contains("dismisses"));
+    }
+
+    fn guardians_state(foes: usize) -> EncounterState {
+        filler("spirit-guardians", Some(3), &[("a", 30)], foes)
+    }
+
+    fn set_band(state: &mut EncounterState, band: RangeBand) {
+        for c in state.combatants.iter_mut().filter(|c| c.side_id == "party") {
+            for r in c.ranges.values_mut() {
+                *r = band;
+            }
+        }
+        for c in state.combatants.iter_mut().filter(|c| c.side_id != "party") {
+            for r in c.ranges.values_mut() {
+                *r = band;
+            }
+        }
+    }
+
+    fn engage_pair(state: &mut EncounterState, a: &str, b: &str) {
+        state.combatants.iter_mut().find(|c| c.id == a).unwrap().engagement.push(b.into());
+    }
+
+    /// Spirit Guardians' 3d8 radiant against an Ogre's Wisdom save at DC 14: it fails on 13 of 20 and
+    /// takes half on a success, so 13.5 x (0.65 + 0.35 / 2).
+    const GUARDIANS_PER_FOE: f64 = 13.5 * 0.825;
+
+    /// The firings a projected aura earns: one round of closing off the horizon, the bearer's end-of-turn
+    /// firing at the chance concentration holds, and the `enter` firing as the foes arrive.
+    fn closing_firings(state: &EncounterState) -> f64 {
+        let constants = PolicyConstants::default();
+        let ctx = ctx(state, &constants);
+        let actor = ctx.combatant("cleric").unwrap();
+        let (h, k) = (f64::from(BUFF_HORIZON).min(ctx.rounds_left(actor)), ctx.concentration_keep(actor));
+        k * weighted_rounds((h - 1.0).max(0.0), k, false) + k
+    }
+
+    #[test]
+    fn an_aura_at_far_has_no_members_and_is_worth_nothing() {
+        let mut state = guardians_state(2);
+        set_band(&mut state, RangeBand::Far);
+        let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
+        assert!(plan.as_ref().is_none_or(|p| p.expected_damage == 0.0 && p.score <= 0.0), "{plan:?}");
+    }
+
+    #[test]
+    fn spirit_guardians_batch_value_hand_checks_against_the_aura_reading() {
+        let state = guardians_state(2);
+        let plan = cast_plan(&state);
+        let n = closing_firings(&state);
+        assert!(plan.reason.contains("projected"), "{}", plan.reason);
+        assert!(plan.targets.is_empty());
+        let by_hand = 2.0 * GUARDIANS_PER_FOE * n;
+        assert!((plan.expected_damage - by_hand).abs() < 1e-6, "{} vs {by_hand}: {}", plan.expected_damage, plan.reason);
+        assert!(plan.reason.contains("2 opponents, 0 allies"), "{}", plan.reason);
+    }
+
+    #[test]
+    fn a_projected_aura_counts_the_size_class_capped_by_living_opponents() {
+        let many = cast_plan(&guardians_state(5));
+        assert!(many.reason.contains("3 opponents"), "the 15 ft emanation is medium, three foes: {}", many.reason);
+        let one = cast_plan(&guardians_state(1));
+        assert!(one.reason.contains("1 opponents"), "{}", one.reason);
+    }
+
+    #[test]
+    fn an_engaged_aura_reads_its_members_and_gets_the_full_horizon() {
+        let mut state = guardians_state(2);
+        engage_pair(&mut state, "cleric", "ogre-0");
+        let plan = cast_plan(&state);
+        assert!(plan.reason.contains("read from engagement"), "{}", plan.reason);
+        let constants = PolicyConstants::default();
+        let ctx = ctx(&state, &constants);
+        let actor = ctx.combatant("cleric").unwrap();
+        let (h, k) = (f64::from(BUFF_HORIZON).min(ctx.rounds_left(actor)), ctx.concentration_keep(actor));
+        let by_hand = GUARDIANS_PER_FOE * weighted_rounds(h, k, false);
+        assert!((plan.expected_damage - by_hand).abs() < 1e-6, "{} vs {by_hand}: {}", plan.expected_damage, plan.reason);
+        let projected = cast_plan(&guardians_state(2));
+        assert!(projected.expected_damage > plan.expected_damage, "two projected members beat one engaged one");
+    }
+
+    #[test]
+    fn a_zone_that_nets_ally_harm_is_worth_less_than_the_same_zone_that_spares_them() {
+        let mut spared = guardians_state(2);
+        engage_pair(&mut spared, "cleric", "ogre-0");
+        engage_pair(&mut spared, "cleric", "ogre-1");
+        engage_pair(&mut spared, "a", "ogre-0");
+        let mut unspared = spared.clone();
+        let zone = serde_json::json!({"area": {"emanation": {"radius": 15}}, "origin": "self_", "on": ["enter", "end_turn"],
+            "effect": {"saving_throw": {"ability": "wis", "dc": 14, "half_on_success": true, "no_damage_on_success": false,
+                "damage": [{"dice": "3d8", "type": "radiant"}]}}});
+        unspared.homebrew_spells.push(
+            serde_json::from_value(serde_json::json!({"id": "spirit-guardians", "name": "Guardians", "level": 3, "casting_time": "action",
+                "concentration": true, "source": "homebrew", "pasted_source": "x", "effects": [{"zone": zone}]}))
+            .unwrap(),
+        );
+        let (spared, unspared) = (cast_plan(&spared), cast_plan(&unspared));
+        assert!(unspared.survival < 0.0 && spared.survival == 0.0, "{} / {}", unspared.reason, spared.reason);
+        assert!(unspared.score < spared.score, "{} vs {}", unspared.score, spared.score);
+    }
+
+    #[test]
+    fn an_ally_only_zone_is_not_planned_as_a_zone() {
+        let mut state = guardians_state(2);
+        engage_pair(&mut state, "cleric", "ogre-0");
+        engage_pair(&mut state, "cleric", "ogre-1");
+        let zone = serde_json::json!({"area": {"emanation": {"radius": 15}}, "origin": "self_", "on": ["enter", "end_turn"], "spares": "opponents",
+            "effect": {"saving_throw": {"ability": "wis", "dc": 14, "half_on_success": true, "no_damage_on_success": false,
+                "damage": [{"dice": "3d8", "type": "radiant"}]}}});
+        state.homebrew_spells.push(
+            serde_json::from_value(serde_json::json!({"id": "spirit-guardians", "name": "Guardians", "level": 3, "casting_time": "action",
+                "concentration": true, "source": "homebrew", "pasted_source": "x", "effects": [{"zone": zone}]}))
+            .unwrap(),
+        );
+        let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
+        assert!(plan.as_ref().is_none_or(|p| !p.reason.starts_with("zone, ")), "{:?}", plan.map(|p| p.reason));
+    }
+
+    #[test]
+    fn a_placed_zone_takes_the_area_pick_and_adds_its_appear_value() {
+        let mut state = filler("storm-cloud", Some(3), &[("a", 30)], 2);
+        let zone = serde_json::json!({"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["appear", "end_turn"],
+            "effect": {"saving_throw": {"ability": "dex", "dc": 14, "half_on_success": true, "no_damage_on_success": false,
+                "damage": [{"dice": "4d6", "type": "fire"}]}}});
+        state.homebrew_spells.push(
+            serde_json::from_value(serde_json::json!({"id": "storm-cloud", "name": "Cloud", "level": 3, "casting_time": "action",
+                "concentration": true, "source": "homebrew", "pasted_source": "x", "effects": [{"zone": zone}]}))
+            .unwrap(),
+        );
+        let plan = cast_plan(&state);
+        assert!(plan.reason.starts_with("zone, "), "{}", plan.reason);
+        assert!(plan.expected_damage > 0.0, "{}", plan.reason);
+        let area_alone = {
+            let mut once = state.clone();
+            once.homebrew_spells[0] = serde_json::from_value(serde_json::json!({"id": "storm-cloud", "name": "Cloud", "level": 3, "casting_time": "action",
+                "concentration": true, "source": "homebrew", "pasted_source": "x", "effects": [{"zone": {"area": {"sphere": {"radius": 20}}, "origin": "target_point",
+                "on": ["appear"], "effect": zone["effect"].clone()}}]}))
+            .unwrap();
+            cast_plan(&once)
+        };
+        assert!(plan.expected_damage > area_alone.expected_damage, "{} vs {}: the end_turn firings add to the appear value", plan.expected_damage, area_alone.expected_damage);
+    }
+
+    #[test]
+    fn a_zone_is_weighted_by_the_chance_concentration_holds() {
+        let mut state = filler("spirit-guardians", Some(3), &[], 2);
+        engage_pair(&mut state, "cleric", "ogre-0");
+        let safe = cast_plan(&state);
+        let mut brutal = state.clone();
+        for snap in brutal.stat_blocks.iter_mut().filter(|s| s.id.starts_with("ogre")) {
+            snap.stat_block.actions[0].effects = melee("claw", 20, "10d10").effects;
+        }
+        brutal.combatants.iter_mut().find(|c| c.id == "cleric").unwrap().hp = 10;
+        let constants = PolicyConstants::default();
+        let ctx = ctx(&brutal, &constants);
+        let k = ctx.concentration_keep(ctx.combatant("cleric").unwrap());
+        assert!(k < 1.0, "heavy hitters put the hold at risk: {k}");
+        let risky = choose(&brutal, "cleric", Section::Action, &constants);
+        assert!(risky.as_ref().is_none_or(|p| p.expected_damage < safe.expected_damage), "{risky:?} vs {}", safe.expected_damage);
+    }
+
+    #[test]
+    fn a_caster_already_holding_the_zone_does_not_recast_it() {
+        let mut state = guardians_state(2);
+        let fresh = cast_plan(&state);
+        assert!(fresh.expected_damage > 0.0);
+        let book = crate::spell::SpellBook::srd().unwrap();
+        let spell = book.get("spirit-guardians").unwrap();
+        let crate::effect::Effect::Zone(zone) = &spell.effects[0] else { panic!("a zone") };
+        state.zones.push(crate::encounter::ZoneInstance {
+            id: "z1".into(),
+            spell_id: "spirit-guardians".into(),
+            source: "cleric".into(),
+            level: 3,
+            zone: zone.clone(),
+            concentration: true,
+            members: vec![],
+            fill: vec![],
+            added: vec![],
+            removed: vec![],
+            started_round: 1,
+            rounds_left: None,
+            by_source: false,
+            cast: 1,
+            source_turn: 1,
+        });
+        let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
+        assert!(plan.is_none_or(|p| p.expected_damage == 0.0), "no second copy while the first holds");
+    }
+
+    #[test]
+    fn a_caster_concentrating_on_a_zone_does_not_start_another() {
+        let mut state = guardians_state(2);
+        let mut other = state.zones.clone();
+        assert!(other.is_empty());
+        let book = crate::spell::SpellBook::srd().unwrap();
+        let crate::effect::Effect::Zone(zone) = &book.get("spirit-guardians").unwrap().effects[0] else { panic!("a zone") };
+        other.push(crate::encounter::ZoneInstance {
+            id: "z1".into(),
+            spell_id: "moonbeam".into(),
+            source: "cleric".into(),
+            level: 2,
+            zone: zone.clone(),
+            concentration: true,
+            members: vec![],
+            fill: vec![],
+            added: vec![],
+            removed: vec![],
+            started_round: 1,
+            rounds_left: None,
+            by_source: false,
+            cast: 1,
+            source_turn: 1,
+        });
+        state.zones = other;
+        let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
+        assert!(plan.is_none_or(|p| p.expected_damage == 0.0), "one concentration zone at a time");
     }
 }

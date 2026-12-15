@@ -575,6 +575,7 @@ mod tests {
             Effect::Heal(h) => h.dice.iter().map(|d| (None, die_size(d))).collect(),
             Effect::TempHp(t) => vec![(None, die_size(&t.dice))],
             Effect::Area(a) => sizes(&a.effect),
+            Effect::Zone(z) => sizes(&z.effect),
             _ => vec![],
         }
     }
@@ -620,6 +621,7 @@ mod tests {
                 };
                 let inner = match effect {
                     Effect::Area(a) => a.effect.as_ref(),
+                    Effect::Zone(z) => z.effect.as_ref(),
                     other => other,
                 };
                 let fits = match &rule.per_slot {
@@ -1558,6 +1560,18 @@ mod tests {
         zone["effect"] = restraining_save();
         zone["hold"] = 1.into();
         zone
+    }
+
+    #[test]
+    fn a_zone_with_a_zero_valued_duration_is_refused_at_load() {
+        for unit in ["rounds", "minutes", "hours", "days"] {
+            let mut zero = zone_body();
+            zero["duration"] = serde_json::json!({ unit: 0 });
+            assert!(parse_error(zone_entry(false, zero)).contains("duration must be 1 or more"), "{unit}");
+            let mut one = zone_body();
+            one["duration"] = serde_json::json!({ unit: 1 });
+            SpellEffect::parse(zone_entry(false, one)).unwrap();
+        }
     }
 
     #[test]

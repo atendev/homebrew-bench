@@ -295,6 +295,9 @@ A zone with `spares: opponents`, which affects only the caster's side. A placed 
 **Zone member**:
 A creature a zone acts on. An aura member is either engaged with the bearer or a fill member, and a fill member fires only `start_turn` and `end_turn`, never `enter`. A live `bench zone` command adds or removes one by hand.
 
+**Zone valuation**:
+The batch planner's value for casting a zone (ADR 0028): the `appear` value plus the net trigger value per round over the buff horizon, weighted by the chance concentration holds. An aura reads its engagement once a melee has formed, projects the area's size-class count one round of closing away while an opponent stands `near`, and is worth nothing with every opponent at `far`. A caster never recasts a zone it holds or stacks a second concentration zone.
+
 **Reactor**:
 A creature that may take a reaction against another's action or movement. For an Opportunity Attack, it is a creature whose engagement the mover breaks, and the engine resolves its attack before the band changes. For a hit, it is the creature hit, and its reaction resolves before the damage.
 _Avoid_: Responder, defender

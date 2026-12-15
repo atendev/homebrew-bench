@@ -46,28 +46,34 @@ fn band_to(bearer: &Combatant, other: &Combatant) -> RangeBand {
 /// (`spares: opponents`) reads the bearer's engaged allies instead, capped by the area, with no fill.
 /// Opponents engaged with the bearer always count; the area's size-class count caps the rest.
 fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<String>) {
-    let Ok(b) = index_of(state, &zone.source) else { return (vec![], vec![]) };
+    aura_reading(state, &zone.source, &zone.zone)
+}
+
+/// The reading of an aura of `zone` borne by `source`, for a zone that is not yet an instance: the batch planner reads
+/// it before the cast.
+pub(crate) fn aura_reading(state: &EncounterState, source: &str, zone: &ZoneEffect) -> (Vec<String>, Vec<String>) {
+    let Ok(b) = index_of(state, source) else { return (vec![], vec![]) };
     let bearer = &state.combatants[b];
     if bearer.end_state != EndState::Active {
         return (vec![], vec![]);
     }
-    if zone.zone.spares == Some(ZoneSpares::Opponents) {
+    if zone.spares == Some(ZoneSpares::Opponents) {
         let mut allies: Vec<&Combatant> = state
             .combatants
             .iter()
             .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active && band_to(bearer, c) == RangeBand::Engaged)
             .collect();
         allies.sort_by_key(|c| rank(state, &c.id));
-        let cap = zone.zone.area.size_class_count();
+        let cap = zone.area.size_class_count();
         return (allies.iter().take(cap).map(|c| c.id.clone()).collect(), vec![]);
     }
     let mut opponents: Vec<&Combatant> = state.combatants.iter().filter(|c| c.side_id != bearer.side_id && c.end_state == EndState::Active).collect();
     opponents.sort_by_key(|c| rank(state, &c.id));
     let engaged: Vec<String> = opponents.iter().filter(|o| band_to(bearer, o) == RangeBand::Engaged).map(|o| o.id.clone()).collect();
     let mut fill: Vec<String> = Vec::new();
-    let cap = zone.zone.area.size_class_count();
+    let cap = zone.area.size_class_count();
     let closing = opponents.iter().any(|o| band_to(bearer, o) != RangeBand::Far);
-    if zone.zone.area.feet() >= 10 && closing {
+    if zone.area.feet() >= 10 && closing {
         let in_melee = |o: &&&Combatant| {
             !engaged.contains(&o.id)
                 && state.combatants.iter().any(|c| {
@@ -80,7 +86,7 @@ fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<S
             }
             fill.push(o.id.clone());
         }
-        if zone.zone.spares.is_none() {
+        if zone.spares.is_none() {
             let foes: Vec<&String> = engaged.iter().chain(fill.iter()).collect();
             let mut allies: Vec<&Combatant> = state
                 .combatants

@@ -3304,6 +3304,59 @@
     "name": "Spare the Dying",
     "source": "SRD 5.2.1"
   },
+  "spirit-guardians": {
+    "agent_clauses": [
+      "Any creature's Speed is halved in the Emanation. The caster designates creatures to be unaffected when the spell is cast."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "emanation": {
+              "radius": 15
+            }
+          },
+          "origin": "self_",
+          "on": [
+            "enter",
+            "end_turn"
+          ],
+          "spares": "chosen",
+          "effect": {
+            "saving_throw": {
+              "ability": "wis",
+              "damage": [
+                {
+                  "dice": "3d8",
+                  "magical": true,
+                  "type": "radiant"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "spirit-guardians",
+    "level": 3,
+    "name": "Spirit Guardians",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d8"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "spiritual-weapon": {
     "agent_clauses": [
       "As a Bonus Action on later turns, the caster can move the force up to 20 feet and repeat the attack."
