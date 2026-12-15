@@ -1213,7 +1213,8 @@ pub(crate) fn pre_cast_spell(
     let mut stream = Stream::from_state(state.rng.clone());
     commit_cast(state, &mut stream, caster_id, spell, level, effects, target_ids, &mut events)?;
     state.rng = stream.state();
-    if let Some(grant) = state.combatants[index_of(state, caster_id)?].repeat.as_mut() {
+    let i = index_of(state, caster_id)?;
+    if let Some(grant) = state.combatants[i].repeat.as_mut() {
         grant.armed = true;
     }
     Ok(events)
