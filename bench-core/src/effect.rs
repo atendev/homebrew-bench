@@ -757,6 +757,10 @@ pub enum ZoneMoment {
     StartTurn,
     /// A member's own turn ends.
     EndTurn,
+    /// The zone caster's own turn starts; the zone acts on its whole roster.
+    SourceStartTurn,
+    /// The zone caster's own turn ends; the zone acts on its whole roster.
+    SourceEndTurn,
 }
 
 impl ZoneMoment {
@@ -766,7 +770,14 @@ impl ZoneMoment {
             ZoneMoment::Enter => "enter",
             ZoneMoment::StartTurn => "start_turn",
             ZoneMoment::EndTurn => "end_turn",
+            ZoneMoment::SourceStartTurn => "source_start_turn",
+            ZoneMoment::SourceEndTurn => "source_end_turn",
         }
+    }
+
+    /// Whether the moment fires on the zone caster's turn rather than a member's.
+    pub fn is_source(self) -> bool {
+        matches!(self, ZoneMoment::SourceStartTurn | ZoneMoment::SourceEndTurn)
     }
 }
 
@@ -803,6 +814,13 @@ pub struct ZoneEffect {
     /// needs `concentration: true`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<Duration>,
+    /// The caster's turns of the spell on which the caster-turn moments fire, the cast turn counting as 1.
+    /// Absent, they fire on every caster turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub turns: Vec<u32>,
+    /// At most this many members are affected, opponents only, in initiative order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pick: Option<u32>,
 }
 
 /// One effect in the closed vocabulary.
@@ -825,6 +843,9 @@ pub enum Effect {
     Cast(Cast),
     Area(AreaEffect),
     Zone(ZoneEffect),
+    /// The target's concentration ends, through the usual concentration-end path. Only in a saving
+    /// throw's `on_failure` or as a zone's effect.
+    BreakConcentration,
     /// The creature never provokes an Opportunity Attack by moving (Flyby, Agile).
     NoProvoke,
     /// The creature sees Invisible creatures (a "sees invisible creatures" trait).
@@ -922,12 +943,35 @@ impl Effect {
                 if matches!(*z.effect, Effect::Zone(_) | Effect::Area(_)) {
                     return Err("a zone's effect may not be an area or another zone".into());
                 }
+                if !z.turns.is_empty() && !z.on.iter().any(|m| m.is_source()) {
+                    return Err("a zone's turns need a caster-turn moment (source_start_turn or source_end_turn) in on".into());
+                }
+                if z.turns.contains(&0) {
+                    return Err("a zone's turns count from 1, the cast turn".into());
+                }
+                if z.pick == Some(0) {
+                    return Err("a zone's pick must be 1 or more".into());
+                }
                 z.effect.check_zones(false)
             }
             Effect::Area(a) => a.effect.check_zones(false),
             Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(|e| e.check_zones(false)),
             Effect::Attack(a) => a.on_hit.iter().try_for_each(|e| e.check_zones(false)),
             Effect::TimedModifier(m) => m.on_end.iter().try_for_each(|e| e.check_zones(false)),
+            _ => Ok(()),
+        }
+    }
+
+    /// Refuses `break_concentration` anywhere but a saving throw's `on_failure` or a zone's effect (ADR 0025).
+    /// `allowed` is true for those two places only.
+    pub fn check_breaks(&self, allowed: bool) -> Result<(), String> {
+        match self {
+            Effect::BreakConcentration if !allowed => Err("break_concentration belongs in a saving throw's on_failure or a zone's effect".into()),
+            Effect::Zone(z) => z.effect.check_breaks(true),
+            Effect::Area(a) => a.effect.check_breaks(false),
+            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(|e| e.check_breaks(true)),
+            Effect::Attack(a) => a.on_hit.iter().try_for_each(|e| e.check_breaks(false)),
+            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(|e| e.check_breaks(false)),
             _ => Ok(()),
         }
     }

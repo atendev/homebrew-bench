@@ -107,6 +107,11 @@ fn rounds_of(state: &EncounterState, duration: &Option<crate::effect::Duration>)
     }
 }
 
+/// The id the next cast's zones share (ADR 0025).
+pub(super) fn next_cast(state: &EncounterState) -> u32 {
+    state.zones.iter().map(|z| z.cast).max().map_or(1, |top| top + 1)
+}
+
 /// Put a zone up for a cast, then fire its `appear` moment on the creatures in it (ADR 0025).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn register(
@@ -115,6 +120,7 @@ pub(super) fn register(
     actor_id: &str,
     spell: &crate::spell::SpellEffect,
     level: u8,
+    cast: u32,
     zone: ZoneEffect,
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
@@ -135,6 +141,8 @@ pub(super) fn register(
         started_round: state.round,
         rounds_left,
         by_source: by_source && rounds_left.is_some(),
+        cast,
+        source_turn: 1,
         zone,
     };
     match instance.zone.origin {
@@ -171,10 +179,21 @@ pub(super) fn register(
     Ok(())
 }
 
+/// Whether the zone's `pick` leaves `creature` affected: with a pick, only an opponent of the caster among the first
+/// `pick` opponents on the roster in initiative order (ADR 0025).
+fn picked(state: &EncounterState, zone: &ZoneInstance, creature: &str) -> bool {
+    let Some(n) = zone.zone.pick else { return true };
+    let caster = side_of(state, &zone.source);
+    let mut opponents: Vec<&String> = zone.members.iter().chain(zone.fill.iter()).filter(|id| active(state, id) && side_of(state, id) != caster).collect();
+    opponents.sort_by_key(|id| rank(state, id));
+    opponents.truncate(n as usize);
+    opponents.iter().any(|id| id.as_str() == creature)
+}
+
 /// Act on `creature` for one moment of the zone `zone_id`, unless the zone's spell already acted on it this turn.
 fn fire(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, creature: &str, moment: ZoneMoment, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let Some(zone) = state.zones.iter().find(|z| z.id == zone_id).cloned() else { return Ok(()) };
-    if !zone.zone.on.contains(&moment) || !active(state, creature) {
+    if !zone.zone.on.contains(&moment) || !active(state, creature) || !picked(state, &zone, creature) {
         return Ok(());
     }
     let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone() };
@@ -323,6 +342,40 @@ pub(super) fn fire_turn(state: &mut EncounterState, creature: &str, moment: Zone
     })
 }
 
+/// The caster's own turn: count it for every zone it holds, then fire `moment` on each zone's whole roster in
+/// initiative order, for the zones that name this turn (ADR 0025). A downed caster has no turn.
+pub(super) fn fire_source_turn(state: &mut EncounterState, source: &str, moment: ZoneMoment, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if state.zones.is_empty() || !active(state, source) {
+        return Ok(());
+    }
+    prune(state, events);
+    if moment == ZoneMoment::SourceStartTurn {
+        for z in state.zones.iter_mut().filter(|z| z.source == source) {
+            z.source_turn += 1;
+        }
+    }
+    let ids: Vec<String> = state
+        .zones
+        .iter()
+        .filter(|z| z.source == source && z.zone.on.contains(&moment) && (z.zone.turns.is_empty() || z.zone.turns.contains(&z.source_turn)))
+        .map(|z| z.id.clone())
+        .collect();
+    if ids.is_empty() {
+        return Ok(());
+    }
+    on_stream(state, |state, stream| {
+        for id in ids {
+            let Some(zone) = state.zones.iter().find(|z| z.id == id) else { continue };
+            let mut roster: Vec<String> = zone.members.iter().chain(zone.fill.iter()).cloned().collect();
+            roster.sort_by_key(|c| rank(state, c));
+            for creature in roster {
+                fire(state, stream, &id, &creature, moment, events)?;
+            }
+        }
+        Ok(())
+    })
+}
+
 /// The active turn changed: nobody has been affected on the new turn yet.
 pub(super) fn new_turn(state: &mut EncounterState) {
     state.zone_fired.clear();
@@ -378,54 +431,65 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
     let mut events = Vec::new();
     prune(state, &mut events);
     let matches: Vec<usize> = state.zones.iter().enumerate().filter(|(_, z)| z.id == zone || z.spell_id == zone).map(|(i, _)| i).collect();
-    let n = match matches.as_slice() {
-        [n] => *n,
-        [] => return Err(EngineError::NotFound(format!("no zone {zone}"))),
-        _ => return Err(EngineError::Invalid(format!("{zone} names more than one zone; use a zone id"))),
+    let cast = match matches.first() {
+        None => return Err(EngineError::NotFound(format!("no zone {zone}"))),
+        Some(&n) => state.zones[n].cast,
     };
+    if matches.iter().any(|&n| state.zones[n].cast != cast) {
+        return Err(EngineError::Invalid(format!("{zone} names more than one zone; use a zone id")));
+    }
     let i = index_of(state, creature)?;
-    let spared = state.zones[n].zone.spares == Some(ZoneSpares::Chosen) && side_of(state, &state.zones[n].source) == Some(state.combatants[i].side_id.as_str());
-    let zone_id = state.zones[n].id.clone();
-    let name = zone_name(&state.zones[n]);
-    let aura = state.zones[n].zone.origin == ZoneOrigin::Self_;
+    let group: Vec<usize> = state.zones.iter().enumerate().filter(|(_, z)| z.cast == cast).map(|(n, _)| n).collect();
+    let spares = |state: &EncounterState, n: usize| state.zones[n].zone.spares == Some(ZoneSpares::Chosen) && side_of(state, &state.zones[n].source) == Some(state.combatants[i].side_id.as_str());
     if enter {
-        if spared {
-            return Err(EngineError::Illegal(format!("{name} spares {creature}'s side")));
+        if group.iter().all(|&n| spares(state, n)) {
+            return Err(EngineError::Illegal(format!("{} spares {creature}'s side", zone_name(&state.zones[group[0]]))));
         }
         if state.combatants[i].end_state != EndState::Active {
             return Err(EngineError::Illegal(format!("{creature} cannot be affected: it is down")));
         }
-        let z = &mut state.zones[n];
-        let known = is_member(z, creature);
-        if !known {
-            z.members.push(creature.to_string());
-        }
-        if aura {
-            z.removed.retain(|id| id != creature);
-            if !z.added.iter().any(|id| id == creature) {
-                z.added.push(creature.to_string());
+    } else if !group.iter().any(|&n| is_member(&state.zones[n], creature)) {
+        return Err(EngineError::Illegal(format!("{creature} is not in {}", zone_name(&state.zones[group[0]]))));
+    }
+    for &n in &group {
+        let zone_id = state.zones[n].id.clone();
+        let name = zone_name(&state.zones[n]);
+        let aura = state.zones[n].zone.origin == ZoneOrigin::Self_;
+        if enter {
+            if spares(state, n) {
+                continue;
             }
-            z.fill.retain(|id| id != creature);
-            if !z.members.iter().any(|id| id == creature) {
+            let z = &mut state.zones[n];
+            if !is_member(z, creature) {
                 z.members.push(creature.to_string());
             }
-        }
-        events.push(event("zone_enter", format!("ZONE {name}: {creature} enters the zone"), creature, creature));
-        on_stream(state, |state, stream| fire(state, stream, &zone_id, creature, ZoneMoment::Enter, &mut events))?;
-    } else {
-        let z = &mut state.zones[n];
-        if !is_member(z, creature) {
-            return Err(EngineError::Illegal(format!("{creature} is not in {name}")));
-        }
-        z.members.retain(|id| id != creature);
-        z.fill.retain(|id| id != creature);
-        if aura {
-            z.added.retain(|id| id != creature);
-            if !z.removed.iter().any(|id| id == creature) {
-                z.removed.push(creature.to_string());
+            if aura {
+                z.removed.retain(|id| id != creature);
+                if !z.added.iter().any(|id| id == creature) {
+                    z.added.push(creature.to_string());
+                }
+                z.fill.retain(|id| id != creature);
+                if !z.members.iter().any(|id| id == creature) {
+                    z.members.push(creature.to_string());
+                }
             }
+            events.push(event("zone_enter", format!("ZONE {name}: {creature} enters the zone"), creature, creature));
+            on_stream(state, |state, stream| fire(state, stream, &zone_id, creature, ZoneMoment::Enter, &mut events))?;
+        } else {
+            let z = &mut state.zones[n];
+            if !is_member(z, creature) {
+                continue;
+            }
+            z.members.retain(|id| id != creature);
+            z.fill.retain(|id| id != creature);
+            if aura {
+                z.added.retain(|id| id != creature);
+                if !z.removed.iter().any(|id| id == creature) {
+                    z.removed.push(creature.to_string());
+                }
+            }
+            events.push(event("zone_leave", format!("ZONE {name}: {creature} leaves the zone"), creature, creature));
         }
-        events.push(event("zone_leave", format!("ZONE {name}: {creature} leaves the zone"), creature, creature));
     }
     Ok(events)
 }

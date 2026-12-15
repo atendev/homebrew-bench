@@ -202,7 +202,7 @@ impl SpellEffect {
     fn check_zones(&self) -> Result<(), String> {
         let mut zones = false;
         for (i, effect) in self.effects.iter().enumerate() {
-            effect.check_zones(true).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
+            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
             if let Effect::Zone(zone) = effect {
                 zones = true;
                 if let Some(d) = &zone.duration {
@@ -216,7 +216,7 @@ impl SpellEffect {
             }
         }
         for (i, delayed) in self.delayed.iter().enumerate() {
-            delayed.effect.check_zones(false).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
+            delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
         }
         if zones && self.target_count.is_some() {
             return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
@@ -1350,5 +1350,40 @@ mod tests {
         let mut instant = zone_body();
         instant["duration"] = "instant".into();
         assert!(parse_error(zone_entry(true, instant)).contains("use rounds, minutes, hours or days"));
+    }
+
+    #[test]
+    fn caster_turn_keys_and_break_concentration_load_and_the_loader_refuses_their_misuse() {
+        let mut ok = zone_body();
+        ok["on"] = serde_json::json!(["source_start_turn", "source_end_turn"]);
+        ok["turns"] = serde_json::json!([2, 3]);
+        ok["pick"] = 6.into();
+        let spell = SpellEffect::parse(zone_entry(true, ok.clone())).unwrap();
+        let Effect::Zone(z) = &spell.effects[0] else { panic!("a zone") };
+        assert_eq!((z.turns.clone(), z.pick), (vec![2, 3], Some(6)));
+
+        let mut no_source = ok.clone();
+        no_source["on"] = serde_json::json!(["end_turn"]);
+        assert!(parse_error(zone_entry(true, no_source)).contains("turns need a caster-turn moment"));
+        let mut zero_turn = ok.clone();
+        zero_turn["turns"] = serde_json::json!([0]);
+        assert!(parse_error(zone_entry(true, zero_turn)).contains("count from 1"));
+        let mut zero_pick = ok.clone();
+        zero_pick["pick"] = 0.into();
+        assert!(parse_error(zone_entry(true, zero_pick)).contains("pick must be 1 or more"));
+
+        let mut direct = zone_body();
+        direct["effect"] = "break_concentration".into();
+        assert!(SpellEffect::parse(zone_entry(true, direct)).is_ok(), "a zone's effect may break concentration");
+        let mut in_failure = zone_body();
+        in_failure["effect"]["saving_throw"]["on_failure"] = serde_json::json!(["break_concentration"]);
+        assert!(SpellEffect::parse(zone_entry(true, in_failure)).is_ok());
+
+        let mut top = zone_entry(true, zone_body());
+        top["effects"] = serde_json::json!(["break_concentration"]);
+        assert!(parse_error(top).contains("break_concentration belongs in"));
+        let mut on_hit = zone_entry(true, zone_body());
+        on_hit["effects"] = serde_json::json!([{"attack": {"modifier": 5, "target_count": 1, "damage": [], "on_hit": ["break_concentration"]}}]);
+        assert!(parse_error(on_hit).contains("break_concentration belongs in"));
     }
 }

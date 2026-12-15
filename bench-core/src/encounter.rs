@@ -384,6 +384,12 @@ pub struct ZoneInstance {
     /// Whether the rounds count the caster's turns (`settings.round_durations`) rather than the round clock.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_source: bool,
+    /// The cast that put the zone up; the zones of one cast share a roster.
+    #[serde(default)]
+    pub cast: u32,
+    /// The caster's turn of the spell the zone has reached, the cast turn counting as 1.
+    #[serde(default)]
+    pub source_turn: u32,
 }
 
 /// A creature a spell's zones have already acted on during the current initiative turn.

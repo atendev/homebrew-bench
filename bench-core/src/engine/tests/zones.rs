@@ -356,6 +356,7 @@ fn the_zone_command_refuses_what_it_cannot_do() {
     assert!(err.to_string().contains("down"), "{err}");
     let mut copy = state.zones[0].clone();
     copy.id = "zone-9".into();
+    copy.cast += 1;
     state.zones.push(copy);
     let err = cmd(&mut state, "guardians", "ogre1", false).unwrap_err();
     assert!(err.to_string().contains("more than one zone"), "{err}");
@@ -423,4 +424,135 @@ fn a_dead_aura_member_frees_its_cap_slot() {
     let mut events = vec![];
     zone::prune(&mut state, &mut events);
     assert!(state.zones[0].members.is_empty());
+}
+
+fn quake(break_it: bool) -> crate::spell::SpellEffect {
+    let on_failure = if break_it { serde_json::json!([{"condition": {"condition": "prone", "duration": {"instant": null}}}, "break_concentration"]) } else { serde_json::json!([]) };
+    spell(serde_json::json!({
+        "id": "quake", "name": "Quake", "source": "homebrew", "pasted_source": "Quake.",
+        "level": 3, "casting_time": "action", "concentration": true,
+        "effects": [{"zone": {
+            "area": {"sphere": {"radius": 100}}, "origin": "target_point", "on": ["appear", "source_end_turn"],
+            "effect": {"saving_throw": {"ability": "dex", "dc": FAIL, "half_on_success": false, "no_damage_on_success": false,
+                "damage": [{"dice": "3d6", "type": "bludgeoning"}], "on_failure": on_failure}},
+        }}],
+    }))
+}
+
+fn storm() -> crate::spell::SpellEffect {
+    let hit = |on: serde_json::Value, extra: serde_json::Value| {
+        let mut zone = serde_json::json!({
+            "area": {"sphere": {"radius": 100}}, "origin": "target_point", "on": on,
+            "effect": {"saving_throw": {"ability": "dex", "dc": FAIL, "half_on_success": false, "no_damage_on_success": false,
+                "damage": [{"dice": "2d6", "type": "cold"}]}},
+        });
+        for (k, v) in extra.as_object().unwrap() {
+            zone[k] = v.clone();
+        }
+        serde_json::json!({"zone": zone})
+    };
+    spell(serde_json::json!({
+        "id": "storm", "name": "Storm", "source": "homebrew", "pasted_source": "Storm.",
+        "level": 3, "casting_time": "action", "concentration": true,
+        "effects": [
+            hit(serde_json::json!(["appear"]), serde_json::json!({})),
+            hit(serde_json::json!(["source_start_turn"]), serde_json::json!({"turns": [2]})),
+            hit(serde_json::json!(["source_start_turn"]), serde_json::json!({"turns": [3], "pick": 1})),
+        ],
+    }))
+}
+
+fn fired(events: &[EngineEvent], creature: &str, moment: &str) -> usize {
+    events.iter().filter(|e| e.kind == "zone" && e.message.ends_with(&format!("{moment} for {creature}"))).count()
+}
+
+#[test]
+fn a_source_end_turn_zone_acts_on_the_roster_at_the_casters_turn_end_after_the_once_per_turn_skip() {
+    let mut state = arena(quake(false));
+    act(&mut state, "mage", "quake", &["ogre1", "ogre2", "pc"]).unwrap();
+    let after_cast = hp(&state, "ogre1");
+    let (ogre2_cast, pc_cast) = (hp(&state, "ogre2"), hp(&state, "pc"));
+    assert!(after_cast < 500 && ogre2_cast < 500 && pc_cast < 500);
+    let events = end_turn(&mut state);
+    assert_eq!(hp(&state, "ogre1"), after_cast, "the cast turn's appear already used the once-per-turn record: {events:?}");
+    assert!(events.iter().any(|e| e.kind == "zone_skip" && e.message.contains("source_end_turn")), "{events:?}");
+    for _ in 0..3 {
+        let events = end_turn(&mut state);
+        assert_eq!(fired(&events, "ogre1", "source_end_turn"), 0, "a member's own turn end does not fire a caster-turn moment: {events:?}");
+    }
+    assert_eq!(hp(&state, "ogre1"), after_cast);
+    let events = end_turn(&mut state);
+    assert_eq!(fired(&events, "ogre1", "source_end_turn"), 1, "{events:?}");
+    assert!(hp(&state, "ogre1") < after_cast && hp(&state, "ogre2") < ogre2_cast && hp(&state, "pc") < pc_cast, "allies in the roster count without spares");
+}
+
+#[test]
+fn turns_limit_a_caster_turn_zone_to_the_casters_nth_turn_and_pick_hits_opponents_only() {
+    let mut state = arena(storm());
+    act(&mut state, "mage", "storm", &["ogre1", "ogre2", "pc"]).unwrap();
+    let round = |state: &mut EncounterState| (0..4).flat_map(|_| end_turn(state)).collect::<Vec<_>>();
+    let second = round(&mut state);
+    for who in ["ogre1", "ogre2", "pc"] {
+        assert_eq!(fired(&second, who, "source_start_turn"), 1, "turn 2 hits {who}: {second:?}");
+    }
+    let third = round(&mut state);
+    assert_eq!(fired(&third, "ogre1", "source_start_turn"), 1, "{third:?}");
+    assert_eq!(fired(&third, "ogre2", "source_start_turn"), 0, "pick 1 takes the first opponent only: {third:?}");
+    assert_eq!(fired(&third, "pc", "source_start_turn"), 0, "pick never takes an ally: {third:?}");
+    let fourth = round(&mut state);
+    assert_eq!(fired(&fourth, "ogre1", "source_start_turn"), 0, "no zone names turn 4: {fourth:?}");
+}
+
+#[test]
+fn zones_of_one_cast_share_a_roster_for_the_zone_command_and_a_move() {
+    let mut state = arena(storm());
+    act(&mut state, "mage", "storm", &["ogre1", "ogre2", "pc"]).unwrap();
+    assert_eq!(state.zones.len(), 3);
+    assert!(state.zones.iter().all(|z| z.cast == state.zones[0].cast));
+    cmd(&mut state, "storm", "ogre1", false).unwrap();
+    assert!(state.zones.iter().all(|z| !z.members.contains(&"ogre1".to_string())), "one leave takes ogre1 out of every zone of the cast");
+    let events = cmd(&mut state, "storm", "ogre1", true).unwrap();
+    assert!(state.zones.iter().all(|z| z.members.contains(&"ogre1".to_string())), "{events:?}");
+    let mut events = vec![];
+    zone::after_change_own(&mut state, &["ogre2"], &["ogre2"], &mut events).unwrap();
+    assert!(state.zones.iter().all(|z| !z.members.contains(&"ogre2".to_string())));
+}
+
+#[test]
+fn two_casts_of_one_spell_are_still_two_zones_to_the_command() {
+    let mut state = arena(storm());
+    act(&mut state, "mage", "storm", &["ogre1"]).unwrap();
+    let mut again = state.zones.clone();
+    for z in &mut again {
+        z.id = format!("{}b", z.id);
+        z.cast += 1;
+    }
+    state.zones.extend(again);
+    assert!(cmd(&mut state, "storm", "ogre1", false).is_err());
+    assert!(cmd(&mut state, "zone-1", "ogre1", false).is_ok());
+}
+
+#[test]
+fn break_concentration_ends_the_targets_concentration_on_a_failed_save() {
+    let mut state = arena(quake(true));
+    let i = index_of(&state, "ogre1").unwrap();
+    state.combatants[i].concentration = Some("bless".into());
+    let events = act(&mut state, "mage", "quake", &["ogre1", "ogre2"]).unwrap();
+    assert!(state.combatants[i].concentration.is_none(), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "concentration" && e.message == "ogre1 loses concentration"), "{events:?}");
+    assert!(state.combatants[index_of(&state, "mage").unwrap()].concentration.is_some(), "the caster keeps its own");
+}
+
+#[test]
+fn a_zone_effect_may_break_concentration_directly() {
+    let direct = spell(serde_json::json!({
+        "id": "snap", "name": "Snap", "source": "homebrew", "pasted_source": "Snap.",
+        "level": 3, "casting_time": "action", "concentration": true,
+        "effects": [{"zone": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["appear"], "effect": "break_concentration"}}],
+    }));
+    let mut state = arena(direct);
+    let i = index_of(&state, "ogre1").unwrap();
+    state.combatants[i].concentration = Some("bless".into());
+    act(&mut state, "mage", "snap", &["ogre1"]).unwrap();
+    assert!(state.combatants[i].concentration.is_none());
 }
