@@ -25,18 +25,23 @@ Build the `seal` effect from 082: `size_max` with its seal-reach predicate (used
 
 ## Handoff
 
-Branch `t3/build-sealed-off-enclosures-2` (from `t3/build-sealed-off-enclosures` at bffe582), SHA after this commit (see `git log -1`). Thread 2 ended at ~105k context; audit round 0 (no council run yet). Master note: ADR number is 0029 (086 takes 0028), engine version 0.1.82; the master reconciles at merge.
+Branch `t3/build-sealed-off-enclosures-3` (from `-2` at b96164d), SHA: see `git log -1` (this commit). Thread 3 ended at ~115k context; audit round 0 (no council run yet). Master note: ADR number 0029 (086 takes 0028), engine version 0.1.82; the master reconciles at merge. All 955 lib tests pass.
 
-Done (committed, 9 tests pass in `engine/tests/seal.rs`):
-- `bench-core/src/engine/seal.rs`: `across(state,a,b)`, `is_sealed`, `refusal(state,actor,other)` -> "X is sealed off by Y's <spell>; nothing crosses the seal", `refuse_any(state,actor,&[ids])`, `resolve` (size_max skip with `seal_skip`, one instance per cast via `Seal.origin.cast`, cuts engagement with outsiders after the whole target list joins, drops the member from outside zone rosters), `end_seal` (members Near to opposing sides both ways, engagement cleared), `prune`, `end_concentration`, `held_by`, `tick_round`, `tick_source`, `top_cast`.
-- engine.rs: `mod seal`, resolve arm, `tag_nested`/`tag_seal` stamp `SealOrigin` in commit_cast, tick hooks next to zone ticks, `end_held` and `holds_by_concentration` call seal. zone.rs: `rounds_of` is pub(super); `next_cast` also counts seals.
+Done (all committed, tests in `engine/tests/seal.rs` 18, plus one in live.rs):
+- seal module (see earlier): across/refusal/refuse_any/resolve/end_seal/prune/expiry/concentration.
+- `seal::prune` runs at the end of `step_events`.
+- `action_refusal` takes `&[String]` targets and refuses across a seal; `reaction_refusal` rides it.
+- `spell_cast_windows` (counterspell) and `opportunity_eligibility` refuse across a seal. `hit_window` left alone on purpose (the attack that opens it is already gated).
+- `move_combatant`: targeted move across a seal refused; untargeted skips across creatures. `set_band` is only reached through it.
+- zone.rs: `read_aura` excludes across creatures, `fire_picked` skips across, `command` enter refuses across. `read_aura` and `fire` are now `pub(super)` for tests.
+- delayed.rs: `reach` excludes across; `resolve` logs `seal_skip` and does nothing across a seal.
+- live.rs `add_combatant`: engaging a sealed creature is refused. Override left ungated (DM authority); say so in the ADR.
 
 Left, in order:
-1. Call `seal::prune` where `zone::prune` runs (engine.rs; grep `zone::prune`).
-2. Gate paths with `seal::across` / `refuse_any` (tdd each): `action_refusal` (engine.rs ~:1851, add target ids), `reaction_refusal` ~:1870, `spell_cast_windows` ~:1411, `opportunity_eligibility`, `hit_window`, counterspell, `move_combatant`/`set_band` of a sealed creature (refuse), zone roster adds + `fire` + `read_aura` (zone.rs :48, :227, :348: aura reads no outside members; joins across a seal never happen), delayed.rs reach/fire/resolve, live.rs add/zone enter/override. Do not gate the summon command.
-3. batch.rs: `Outcome::Draw`, `FightResult.won_by_seal`, `decided()` (~:920), sealed creatures not casualties, summons not counted; update Outcome matches in batch.rs and spell_lift.rs. Planner `tactics.rs` `opponents()` (~:623) filters sealed targets via `across`; Area seal picks never catch an ally and use `Seal::reaches`.
-4. Loader (spell.rs near check_zones ~:203): seal only top-level or inside on_failure/area/on_hit; refuse in delayed; refuse no-duration seal on a non-concentration spell. Schema is derived. Live refusals ride the existing Illegal path.
-5. ADR `docs/adr/0029-barrier-and-terrain-spells-without-geometry.md`, CONTEXT.md (sealed off, wall zone), CHANGELOG, engine 0.1.82 (Cargo.toml + Cargo.lock). Keep your own sections.
-6. Council audit (up to 5 rounds), report to `assets/098-build-sealed-off-enclosures-report.md`, commit, push, PR vs `wayfinder/spell-testing-master` and link, record resolution, delete this section, Timing close.
+1. batch.rs: `Outcome::Draw`, `FightResult.won_by_seal`, `decided()` (~:920): a side with no standing non-summon creature outside seals loses/draws (both sides fully sealed -> Draw); sealed creatures are not casualties (check `pc_deaths` ~:908); update every `Outcome` match in batch.rs and spell_lift.rs. Test first.
+2. Planner `tactics.rs` `opponents()` (~:623): filter sealed targets via `across` (needs a `pub(crate)` wrapper in engine.rs for `seal::across`); Area seal picks never catch an ally and use `Seal::reaches`.
+3. Loader (spell.rs near check_zones ~:203): seal only top-level or in on_failure/area/on_hit; refuse in delayed; refuse no-duration seal on a non-concentration spell. Schema is derived.
+4. ADR `docs/adr/0029-barrier-and-terrain-spells-without-geometry.md`, CONTEXT.md (sealed off, wall zone), CHANGELOG, engine 0.1.82 (Cargo.toml + Cargo.lock). Keep own sections.
+5. Council audit (up to 5 rounds), report to `assets/098-build-sealed-off-enclosures-report.md`, commit, push, PR vs `wayfinder/spell-testing-master` and link, record resolution, delete this section, Timing close.
 
-Files to read first: `assets/098-design-notes.md`, `engine/seal.rs`, `engine/tests/seal.rs`. Read engine ranges of at most 120 lines. Hand off at ~110k.
+Files to read first: `assets/098-design-notes.md`, `engine/seal.rs`, `engine/tests/seal.rs`. Read engine ranges of at most 120 lines. Prefix cargo with `nice -n 19`.
