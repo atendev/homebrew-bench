@@ -1040,6 +1040,38 @@ impl Effect {
         }
     }
 
+    /// Calls `f` on every `seal` here or nested in an `on_hit`, `on_failure`, area, zone or `on_end`.
+    pub fn each_seal<'a>(&'a self, f: &mut impl FnMut(&'a Seal)) {
+        match self {
+            Effect::Seal(s) => f(s),
+            Effect::Attack(a) => a.on_hit.iter().for_each(|e| e.each_seal(f)),
+            Effect::SavingThrow(s) => s.on_failure.iter().for_each(|e| e.each_seal(f)),
+            Effect::Area(a) => a.effect.each_seal(f),
+            Effect::TimedModifier(m) => m.on_end.iter().for_each(|e| e.each_seal(f)),
+            Effect::Zone(z) => z.effect.each_seal(f),
+            _ => {}
+        }
+    }
+
+    /// Whether a `seal` sits here or nested where `each_seal` looks.
+    pub fn holds_seal(&self) -> bool {
+        let mut found = false;
+        self.each_seal(&mut |_| found = true);
+        found
+    }
+
+    /// Whether a `seal` sits in a zone's effect or an `on_end` list, where a seal may not be (ADR 0029).
+    pub fn seal_misplaced(&self) -> bool {
+        match self {
+            Effect::Zone(z) => z.effect.holds_seal(),
+            Effect::TimedModifier(m) => m.on_end.iter().any(Effect::holds_seal),
+            Effect::Attack(a) => a.on_hit.iter().any(Effect::seal_misplaced),
+            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::seal_misplaced),
+            Effect::Area(a) => a.effect.seal_misplaced(),
+            _ => false,
+        }
+    }
+
     /// Whether the effect resolves against its own count of targets, whatever the spell's cap.
     pub fn has_own_target_count(&self) -> bool {
         matches!(self, Effect::Attack(_) | Effect::Area(_) | Effect::Zone(_))

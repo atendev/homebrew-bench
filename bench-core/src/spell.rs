@@ -157,6 +157,7 @@ impl SpellEffect {
         spell.check_zones()?;
         spell.check_scaling()?;
         spell.check_summons()?;
+        spell.check_seals()?;
         Ok(spell)
     }
 
@@ -221,6 +222,32 @@ impl SpellEffect {
         }
         if zones && self.target_count.is_some() {
             return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
+        }
+        Ok(())
+    }
+
+    /// A seal sits at the top of `effects` or under an `on_hit`, `on_failure` or area, never in a delayed effect, a zone
+    /// or an `on_end`; it lasts a duration or the spell's concentration (ADR 0029).
+    fn check_seals(&self) -> Result<(), String> {
+        if let Some(i) = self.delayed.iter().position(|d| d.effect.holds_seal()) {
+            return Err(format!("spell {} delayed[{i}] holds a seal; a seal belongs in effects, not a delayed effect", self.id));
+        }
+        for (i, effect) in self.effects.iter().enumerate() {
+            if effect.seal_misplaced() {
+                return Err(format!("spell {} effects[{i}] holds a seal in a zone or an on_end; a seal goes only at the top of a spell's effects or under an on_hit, on_failure or area", self.id));
+            }
+            let mut seals = Vec::new();
+            effect.each_seal(&mut |s| seals.push(s));
+            for seal in seals {
+                match &seal.duration {
+                    Some(Duration::Rounds(_) | Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_)) => {}
+                    Some(d) => return Err(format!("spell {} effects[{i}] is a seal with duration {d:?}; use rounds, minutes, hours or days", self.id)),
+                    None if !self.concentration => {
+                        return Err(format!("spell {} effects[{i}] is a seal with no duration, so the spell needs concentration: true", self.id));
+                    }
+                    None => {}
+                }
+            }
         }
         Ok(())
     }
@@ -1202,6 +1229,42 @@ mod tests {
         entry["delayed"] = serde_json::json!([{"delay": "until_end_of_next_turn", "trigger": "always", "effect": {"summon": {"count": 1, "stat_block": {"id": "x"}}}}]);
         let err = SpellEffect::parse(entry).unwrap_err();
         assert!(err.contains("not a delayed effect"), "{err}");
+    }
+
+    fn seal_entry(concentration: bool, effects: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({
+            "id": "glass-cell", "name": "Glass Cell", "source": "homebrew", "pasted_source": "Glass Cell, as pasted",
+            "level": 7, "casting_time": "action", "concentration": concentration, "effects": effects,
+        })
+    }
+
+    #[test]
+    fn a_seal_loads_at_the_top_or_under_a_save_attack_or_area_and_loader_checks_refuse_its_misuse() {
+        let seal = serde_json::json!({"seal": {"size_max": "large"}});
+        assert!(SpellEffect::parse(seal_entry(true, serde_json::json!([seal]))).is_ok());
+        let under_save = serde_json::json!({"saving_throw": {"ability": "dex", "damage": [], "dc": 15, "half_on_success": false, "no_damage_on_success": false,
+            "on_failure": [seal]}});
+        assert!(SpellEffect::parse(seal_entry(true, serde_json::json!([under_save]))).is_ok());
+        let in_area = serde_json::json!({"area": {"area": {"sphere": {"radius": 10}}, "origin": "target_point", "effect": seal}});
+        assert!(SpellEffect::parse(seal_entry(true, serde_json::json!([in_area]))).is_ok());
+        let timed = serde_json::json!({"seal": {"duration": {"minutes": 1}}});
+        assert!(SpellEffect::parse(seal_entry(false, serde_json::json!([timed]))).is_ok(), "a duration frees the spell of concentration");
+
+        assert!(parse_error(seal_entry(false, serde_json::json!([seal]))).contains("needs concentration: true"));
+
+        let bad_duration = serde_json::json!({"seal": {"duration": "until_end_of_next_turn"}});
+        assert!(parse_error(seal_entry(true, serde_json::json!([bad_duration]))).contains("use rounds, minutes, hours or days"));
+
+        let mut delayed = seal_entry(true, serde_json::json!([]));
+        delayed["delayed"] = serde_json::json!([{"delay": "until_end_of_next_turn", "trigger": "always", "effect": seal}]);
+        assert!(parse_error(delayed).contains("a seal belongs in effects, not a delayed effect"));
+
+        let in_zone = serde_json::json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": seal}});
+        assert!(parse_error(seal_entry(true, serde_json::json!([in_zone]))).contains("only at the top of a spell's effects"));
+
+        let on_end = serde_json::json!({"timed_modifier": {"change": {"subtract_dice": "1d4"}, "duration": {"concentration": null}, "source_ability": "glass-cell",
+            "target": {"attack_rolls": null}, "on_end": [seal]}});
+        assert!(parse_error(seal_entry(true, serde_json::json!([on_end]))).contains("only at the top of a spell's effects"));
     }
 
     fn parse_error(entry: serde_json::Value) -> String {
