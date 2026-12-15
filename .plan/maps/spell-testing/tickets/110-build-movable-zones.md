@@ -3,9 +3,9 @@ id: 110
 title: Build movable zones
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -22,24 +22,8 @@ Build the `move: with_caster` key from 096: allowed only on a placed zone (`targ
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built. A zone's new `move: with_caster` key (JSON `move`) is allowed only on a placed zone (`target_point`); the loader refuses it on an aura. In batch, `move_zones` (batch.rs) runs at the start of the caster's turn before its action: for each movable zone it holds, from the caster's second turn of the spell on and only while the caster can move (`walk_speed` above 0 and `can_act`), `tactics::zone_repick` re-runs the cast's area pick (opponents by threat and the zone effect's expected damage up to the area's size-class count, then allies in melee with them unless the zone spares the caster's side), ties keeping current members. The engine's `zone::repick` applies it: a dropped member leaves under 080's leave rule and keeps any until-the-spell-ends condition, a newcomer joins and fires `enter` under the once-per-turn record, a kept member fires nothing, and a roster change logs one `zone_move` event. Live mode adds no command (`zone enter|leave` moves a zone). ADR 0025 "Movable zones", CONTEXT.md "Movable zone", and one bullet in `spell-intake.md` (the skill had no zone section). Not a regen ticket. 901 lib tests pass; council round 1 APPROVE (claude 8, gemini 8, gpt skipped); six minor problems declined (report: ../assets/110-build-movable-zones-report.md). PR 48.
 
-## Handoff
+Known limits: the re-pick picks each movable zone of one cast on its own, not once per cast (for the Celestial build); the pick is retaken per newcomer for a zone with both `move` and `pick`, so a newcomer downed mid-pass can let another opponent in (no shipped entry combines them); the batch planner values a zone cast at nothing until ticket 086, so no batch fight exercises `move_zones` and it is covered by engine and tactics tests only.
 
-Branch t3/movable-zones-auto-mode, last build commit 4f76a1e. Audit round so far: 0 (no council run yet). Tag wfm-spell-testing-110-1797223462.
-
-Done (4 commits, 868 lib tests pass):
-- effect.rs: ZoneMove enum, ZoneEffect.move_ (JSON key "move"), loader refuses it off a placed zone; spell.rs test.
-- engine/zone.rs: movable() (source_turn >= 2, walk_speed > 0, can_act) and repick() (drop = zone_leave, keeps held conditions; join = zone_enter + fire Enter under once-per-turn; one zone_move line on change); pub wrappers movable_zones, repick_zone in engine.rs.
-- tactics.rs: zone_repick() (area_plan's pick, ties keep current members via ranked_opponents_keeping); batch.rs: move_zones() at start of take_turn.
-- Tests in engine/tests/zones.rs. Docs: ADR 0025 "Movable zones" section, CONTEXT.md "Movable zone", spell-intake.md bullet (the skill had no zone section, so one bullet added).
-
-Left, in order:
-1. Optional: add a batch.rs test for move_zones; run nice -n 19 cargo clippy -p bench-core and cargo fmt --check (match repo style).
-2. Council audit (council-audit skill), up to 5 rounds, judge against the ticket Question and map Notes.
-3. Write decision report to .plan/maps/spell-testing/assets/110-build-movable-zones-report.md (no unslop), commit.
-4. Push branch (no force), open PR against wayfinder/spell-testing-master. No CI.
-5. Run Timing close (wf-time.py close --slug spell-testing --ticket 110 ...), fill ## Resolution, delete this Handoff section, commit, return DONE with Decisions line and Surfaced.
-
-Decisions to record: pick lives in tactics (engine has no threat); re-pick per zone, not per cast (known limit); zone_move log kind; no mid-turn move.
-Files to read first: bench-core/src/engine/zone.rs (movable, repick), bench-core/src/tactics.rs (zone_repick), bench-core/src/batch.rs (move_zones).
+Timing: wall 18m, active 16m, user 0s, wait 1m, blocked 0s | implement 14m, audit 3m (1 round) | tools 112 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 141k | cost $3.61 sonnet-5-5 + $0.01 haiku-5-5
