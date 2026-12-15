@@ -266,3 +266,37 @@ fn an_aura_reads_nobody_across_a_seal() {
     let (after, fill) = zone::read_aura(&state, &state.zones[0]);
     assert!(!after.contains(&"ogre".to_string()) && !fill.contains(&"ogre".to_string()));
 }
+
+fn placed_zone(state: &mut EncounterState) {
+    state.zones.push(crate::encounter::ZoneInstance {
+        id: "zone-1".into(),
+        spell_id: "storm".into(),
+        source: "wizard".into(),
+        level: 3,
+        zone: serde_json::from_value(serde_json::json!({"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["enter"],
+            "effect": {"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": false, "damage": [{"dice": "1d6", "type": "cold"}]}}})).unwrap(),
+        concentration: true,
+        members: vec![],
+        fill: vec![],
+        added: vec![],
+        removed: vec![],
+        started_round: 1,
+        rounds_left: None,
+        by_source: false,
+        cast: 1,
+        source_turn: 1,
+    });
+}
+
+#[test]
+fn a_zone_does_not_fire_on_a_creature_across_a_seal_and_it_cannot_join() {
+    let mut state = party();
+    placed_zone(&mut state);
+    put(&mut state, &cast_seal(None, None, 2), &["ogre"]);
+    let err = zone::command(&mut state, "zone-1", "ogre", true).unwrap_err();
+    assert!(matches!(err, EngineError::Illegal(m) if m.contains("sealed off")));
+    let mut stream = Stream::from_state(state.rng.clone());
+    let mut events = vec![];
+    zone::fire(&mut state, &mut stream, "zone-1", "ogre", crate::effect::ZoneMoment::Enter, &mut events).unwrap();
+    assert!(events.is_empty());
+}

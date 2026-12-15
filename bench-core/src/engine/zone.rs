@@ -218,7 +218,7 @@ fn pick_of(state: &EncounterState, zone_id: &str) -> Option<Vec<String>> {
 }
 
 /// Act on `creature` for one moment of the zone `zone_id`, unless the zone's spell already acted on it this turn.
-fn fire(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, creature: &str, moment: ZoneMoment, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+pub(super) fn fire(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, creature: &str, moment: ZoneMoment, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let pick = state.zones.iter().find(|z| z.id == zone_id).and_then(|z| pick_list(state, z));
     fire_picked(state, stream, zone_id, creature, moment, pick.as_deref(), events)
 }
@@ -226,7 +226,7 @@ fn fire(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, creature
 /// `fire` with the pick already taken: `None` means the zone has no pick.
 fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, creature: &str, moment: ZoneMoment, pick: Option<&[String]>, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let Some(zone) = state.zones.iter().find(|z| z.id == zone_id).cloned() else { return Ok(()) };
-    if !zone.zone.on.contains(&moment) || !active(state, creature) || pick.is_some_and(|p| !p.iter().any(|id| id == creature)) {
+    if !zone.zone.on.contains(&moment) || !active(state, creature) || seal::across(state, &zone.source, creature) || pick.is_some_and(|p| !p.iter().any(|id| id == creature)) {
         return Ok(());
     }
     if let Some(n) = zone.zone.hold {
@@ -582,6 +582,9 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
         }
         if state.combatants[i].end_state != EndState::Active {
             return Err(EngineError::Illegal(format!("{creature} cannot be affected: it is down")));
+        }
+        if let Some(why) = group.iter().find_map(|&n| seal::refusal(state, &state.zones[n].source, creature)) {
+            return Err(EngineError::Illegal(why));
         }
     } else if !group.iter().any(|&n| is_member(&state.zones[n], creature)) {
         return Err(EngineError::Illegal(format!("{creature} is not in {}", zone_name(&state.zones[group[0]]))));
