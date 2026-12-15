@@ -6,13 +6,13 @@
   "interval": "the mean lift plus and minus 1.96 standard errors of the per-fight paired differences, over every panel fight in the row",
   "fingerprints": {
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
-    "party": "f1c6861a6c26ee7a47943ff63ed951d0603dad62c447bf2acaa4e875dac8d7f1",
+    "party": "29ecf9f127682a0d29db74e002d02693857ccebb99521692ee1790a079dcaba0",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 15,
-    "policy": "4908e56dc8fbebd3211b1a98601191d6",
-    "engine_version": "0.1.81",
-    "effects": "2b0b081a66a1a292bcf798be806e2b4a0b4ab7ee40dc54c55c798b881bb471b5",
-    "panel": "5c1821c50306915412b129cbd7f0a20534c8d40ef08409a2561751ad6ba5728a",
+    "policy_version": 16,
+    "policy": "435acfe8b4068bd70437939b8e7c6026",
+    "engine_version": "0.1.83",
+    "effects": "46a91351391ce8e5e91125b528f2cb6bb1c7e2ea5bc60df9766194c25911c211",
+    "panel": "578e6d3bfe067a5d0166081a716610ae2aff7354115e6b8dbd16108caf5bcf43",
     "fights": 100
   },
   "spells": [
@@ -209,9 +209,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 39,
+          "casts": 32,
           "countered": 0,
-          "damage_per_cast": 16.23,
+          "damage_per_cast": 15.88,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -222,12 +222,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0133,
-            "low": -0.0373,
-            "high": 0.0107,
+            "mean": -0.0167,
+            "low": -0.0455,
+            "high": 0.0122,
             "fights": 600
           },
           "single_lift": {
@@ -237,20 +237,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.02,
-            "low": -0.0533,
-            "high": 0.0133,
+            "mean": -0.0267,
+            "low": -0.0728,
+            "high": 0.0195,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0133,
-            "low": -0.0107,
-            "high": 0.0373,
+            "mean": 0.0167,
+            "low": -0.0122,
+            "high": 0.0455,
             "fights": 600
           },
-          "casts": 105,
+          "casts": 106,
           "countered": 0,
-          "damage_per_cast": 18.88,
+          "damage_per_cast": 19.38,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -303,9 +303,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0133,
-            "low": -0.0264,
-            "high": -0.0003,
+            "mean": -0.0117,
+            "low": -0.0243,
+            "high": 0.001,
             "fights": 600
           },
           "single_lift": {
@@ -315,20 +315,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0267,
-            "low": -0.0527,
-            "high": -0.0007,
+            "mean": -0.0233,
+            "low": -0.0485,
+            "high": 0.0019,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0133,
-            "low": 0.0003,
-            "high": 0.0264,
+            "mean": 0.0117,
+            "low": -0.001,
+            "high": 0.0243,
             "fights": 600
           },
-          "casts": 60,
+          "casts": 62,
           "countered": 0,
-          "damage_per_cast": 21.05,
+          "damage_per_cast": 21.44,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -424,7 +424,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "never_cast",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -550,9 +550,9 @@
           "control_win_rate": 0.6083,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
+            "mean": -0.0017,
+            "low": -0.0049,
+            "high": 0.0016,
             "fights": 600
           },
           "single_lift": {
@@ -562,20 +562,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
+            "mean": -0.0033,
+            "low": -0.0099,
+            "high": 0.0032,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
+            "mean": 0.0017,
+            "low": -0.0016,
+            "high": 0.0049,
             "fights": 600
           },
-          "casts": 45,
+          "casts": 52,
           "countered": 0,
-          "damage_per_cast": 17.42,
+          "damage_per_cast": 20.17,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -617,6 +617,52 @@
           "control_spell_level": 9,
           "status": "not_measured",
           "reason": "the engine does not apply its upcast clause: The damage of the Grasping Hand increases by 2d6 for each spell slot level above 5",
+          "members": [],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "id": "arcane-sword",
+      "name": "Arcane Sword",
+      "level": 7,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 13,
+          "cast_level": 7,
+          "control_spell_level": 7,
+          "status": "measured",
+          "control_win_rate": 0.635,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0083,
+            "low": -0.0051,
+            "high": 0.0218,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0167,
+            "low": -0.005,
+            "high": 0.0383,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0,
+            "low": -0.016,
+            "high": 0.016,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0083,
+            "low": -0.0218,
+            "high": 0.0051,
+            "fights": 600
+          },
+          "casts": 58,
+          "countered": 0,
+          "damage_per_cast": 24.17,
+          "healing_per_cast": 0.0,
           "members": [],
           "notes": []
         }
@@ -839,12 +885,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.005,
-            "low": -0.0106,
-            "high": 0.0006,
+            "mean": -0.0017,
+            "low": -0.0073,
+            "high": 0.004,
             "fights": 600
           },
           "single_lift": {
@@ -854,18 +900,18 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.01,
-            "low": -0.0213,
-            "high": 0.0013,
+            "mean": -0.0033,
+            "low": -0.0147,
+            "high": 0.008,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.005,
-            "low": -0.0006,
-            "high": 0.0106,
+            "mean": 0.0017,
+            "low": -0.004,
+            "high": 0.0073,
             "fights": 600
           },
-          "casts": 8,
+          "casts": 9,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
@@ -891,38 +937,11 @@
           "party_level": 17,
           "cast_level": 9,
           "control_spell_level": 9,
-          "status": "measured",
+          "status": "never_cast",
           "control_win_rate": 0.6,
           "control_in_band": true,
-          "win_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 300
-          },
-          "group_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 300
-          },
-          "casualty_change": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "casts": 1,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 4.0,
           "members": [],
           "notes": []
         }
@@ -1022,15 +1041,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0,
-            "low": -0.0046,
-            "high": 0.0046,
+            "mean": 0.01,
+            "low": 0.002,
+            "high": 0.018,
             "fights": 600
           },
           "single_lift": {
-            "mean": -0.0033,
-            "low": -0.0099,
-            "high": 0.0032,
+            "mean": 0.0167,
+            "low": 0.0022,
+            "high": 0.0312,
             "fights": 300
           },
           "group_lift": {
@@ -1040,16 +1059,16 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0,
-            "low": -0.0046,
-            "high": 0.0046,
+            "mean": -0.01,
+            "low": -0.018,
+            "high": -0.002,
             "fights": 600
           },
-          "casts": 39,
+          "casts": 73,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 2.03,
+          "ids_per_cast": 1.53,
           "members": [],
           "notes": []
         },
@@ -1059,12 +1078,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.055,
-            "low": 0.0362,
-            "high": 0.0738,
+            "mean": 0.0917,
+            "low": 0.0681,
+            "high": 0.1152,
             "fights": 600
           },
           "single_lift": {
@@ -1074,22 +1093,22 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.1067,
-            "low": 0.0717,
-            "high": 0.1417,
+            "mean": 0.18,
+            "low": 0.1365,
+            "high": 0.2235,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.055,
-            "low": -0.0738,
-            "high": -0.0362,
+            "mean": -0.0917,
+            "low": -0.1152,
+            "high": -0.0681,
             "fights": 600
           },
-          "casts": 84,
+          "casts": 134,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 3.58,
+          "ids_per_cast": 3.71,
           "members": [],
           "notes": []
         },
@@ -1125,11 +1144,11 @@
             "high": 0.0023,
             "fights": 600
           },
-          "casts": 59,
+          "casts": 57,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 2.8,
+          "ids_per_cast": 2.77,
           "members": [],
           "notes": []
         },
@@ -1165,11 +1184,11 @@
             "high": -0.0353,
             "fights": 600
           },
-          "casts": 88,
+          "casts": 87,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 3.88,
+          "ids_per_cast": 3.9,
           "members": [],
           "notes": []
         }
@@ -1232,9 +1251,9 @@
             "high": -0.0027,
             "fights": 600
           },
-          "casts": 254,
+          "casts": 253,
           "countered": 0,
-          "damage_per_cast": 57.37,
+          "damage_per_cast": 57.34,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -1456,15 +1475,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0333,
-            "low": -0.0036,
-            "high": 0.0702,
+            "mean": 0.0267,
+            "low": -0.0082,
+            "high": 0.0615,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.07,
-            "low": -0.0033,
-            "high": 0.1433,
+            "mean": 0.0567,
+            "low": -0.0126,
+            "high": 0.1259,
             "fights": 300
           },
           "group_lift": {
@@ -1474,12 +1493,12 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0333,
-            "low": -0.0702,
-            "high": 0.0036,
+            "mean": -0.0267,
+            "low": -0.0615,
+            "high": 0.0082,
             "fights": 600
           },
-          "casts": 297,
+          "casts": 268,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
@@ -1493,12 +1512,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0217,
-            "low": -0.0168,
-            "high": 0.0602,
+            "mean": 0.015,
+            "low": -0.0244,
+            "high": 0.0544,
             "fights": 600
           },
           "single_lift": {
@@ -1508,18 +1527,18 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0767,
-            "low": -0.1155,
-            "high": -0.0378,
+            "mean": -0.09,
+            "low": -0.1317,
+            "high": -0.0483,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0217,
-            "low": -0.0602,
-            "high": 0.0168,
+            "mean": -0.015,
+            "low": -0.0544,
+            "high": 0.0244,
             "fights": 600
           },
-          "casts": 372,
+          "casts": 388,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
@@ -1576,9 +1595,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0133,
-            "low": -0.0264,
-            "high": 0.0531,
+            "mean": 0.0117,
+            "low": -0.028,
+            "high": 0.0513,
             "fights": 600
           },
           "single_lift": {
@@ -1588,15 +1607,15 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0033,
-            "low": -0.0544,
-            "high": 0.0478,
+            "mean": -0.0067,
+            "low": -0.0574,
+            "high": 0.044,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0133,
-            "low": -0.0531,
-            "high": 0.0264,
+            "mean": -0.0117,
+            "low": -0.0513,
+            "high": 0.028,
             "fights": 600
           },
           "casts": 430,
@@ -1703,15 +1722,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0017,
-            "low": -0.0118,
-            "high": 0.0151,
+            "mean": -0.0033,
+            "low": -0.0156,
+            "high": 0.0089,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.01,
-            "low": -0.0153,
-            "high": 0.0353,
+            "mean": 0.0,
+            "low": -0.0227,
+            "high": 0.0227,
             "fights": 300
           },
           "group_lift": {
@@ -1721,14 +1740,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0017,
-            "low": -0.0151,
-            "high": 0.0118,
+            "mean": 0.0033,
+            "low": -0.0089,
+            "high": 0.0156,
             "fights": 600
           },
-          "casts": 177,
+          "casts": 143,
           "countered": 0,
-          "damage_per_cast": 35.43,
+          "damage_per_cast": 35.87,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -1740,12 +1759,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0267,
-            "low": -0.0497,
-            "high": -0.0036,
+            "mean": -0.03,
+            "low": -0.058,
+            "high": -0.002,
             "fights": 600
           },
           "single_lift": {
@@ -1755,20 +1774,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.02,
-            "low": -0.0533,
-            "high": 0.0133,
+            "mean": -0.0267,
+            "low": -0.0728,
+            "high": 0.0195,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0267,
-            "low": 0.0036,
-            "high": 0.0497,
+            "mean": 0.03,
+            "low": 0.002,
+            "high": 0.058,
             "fights": 600
           },
-          "casts": 152,
+          "casts": 150,
           "countered": 0,
-          "damage_per_cast": 32.82,
+          "damage_per_cast": 31.9,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -1846,9 +1865,9 @@
             "high": 0.0192,
             "fights": 600
           },
-          "casts": 30,
+          "casts": 32,
           "countered": 0,
-          "damage_per_cast": 45.67,
+          "damage_per_cast": 44.47,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -1986,7 +2005,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "never_cast",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -2301,7 +2320,7 @@
           },
           "casts": 48,
           "countered": 0,
-          "damage_per_cast": 45.5,
+          "damage_per_cast": 45.83,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -2312,12 +2331,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0033,
-            "low": -0.0137,
-            "high": 0.007,
+            "mean": -0.0067,
+            "low": -0.018,
+            "high": 0.0046,
             "fights": 600
           },
           "single_lift": {
@@ -2327,20 +2346,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0033,
-            "low": -0.008,
-            "high": 0.0147,
+            "mean": -0.0033,
+            "low": -0.018,
+            "high": 0.0113,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0033,
-            "low": -0.007,
-            "high": 0.0137,
+            "mean": 0.0067,
+            "low": -0.0046,
+            "high": 0.018,
             "fights": 600
           },
-          "casts": 46,
+          "casts": 64,
           "countered": 0,
-          "damage_per_cast": 51.59,
+          "damage_per_cast": 52.36,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -2377,9 +2396,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 52,
+          "casts": 51,
           "countered": 0,
-          "damage_per_cast": 109.87,
+          "damage_per_cast": 110.82,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -2416,9 +2435,9 @@
             "high": 0.008,
             "fights": 600
           },
-          "casts": 115,
+          "casts": 113,
           "countered": 0,
-          "damage_per_cast": 62.15,
+          "damage_per_cast": 62.98,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -2439,15 +2458,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.06,
-            "low": 0.0254,
-            "high": 0.0946,
+            "mean": 0.055,
+            "low": 0.0218,
+            "high": 0.0882,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0367,
-            "low": 0.0029,
-            "high": 0.0704,
+            "mean": 0.0267,
+            "low": -0.0009,
+            "high": 0.0543,
             "fights": 300
           },
           "group_lift": {
@@ -2457,16 +2476,16 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.06,
-            "low": -0.0946,
-            "high": -0.0254,
+            "mean": -0.055,
+            "low": -0.0882,
+            "high": -0.0218,
             "fights": 600
           },
-          "casts": 488,
+          "casts": 441,
           "countered": 0,
-          "damage_per_cast": 101.72,
+          "damage_per_cast": 109.31,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 2.84,
+          "ids_per_cast": 3.03,
           "members": [],
           "notes": []
         },
@@ -2476,12 +2495,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0083,
-            "low": -0.0265,
-            "high": 0.0099,
+            "mean": -0.0117,
+            "low": -0.0359,
+            "high": 0.0126,
             "fights": 600
           },
           "single_lift": {
@@ -2491,22 +2510,22 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.02,
-            "low": -0.0533,
-            "high": 0.0133,
+            "mean": -0.0267,
+            "low": -0.0728,
+            "high": 0.0195,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0083,
-            "low": -0.0099,
-            "high": 0.0265,
+            "mean": 0.0117,
+            "low": -0.0126,
+            "high": 0.0359,
             "fights": 600
           },
-          "casts": 451,
-          "countered": 172,
-          "damage_per_cast": 83.97,
+          "casts": 325,
+          "countered": 0,
+          "damage_per_cast": 142.56,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 3.69,
+          "ids_per_cast": 3.68,
           "members": [],
           "notes": []
         },
@@ -2560,8 +2579,8 @@
           "control_in_band": true,
           "win_lift": {
             "mean": -0.0267,
-            "low": -0.0492,
-            "high": -0.0041,
+            "low": -0.0487,
+            "high": -0.0046,
             "fights": 600
           },
           "single_lift": {
@@ -2572,19 +2591,19 @@
           },
           "group_lift": {
             "mean": -0.0533,
-            "low": -0.0983,
-            "high": -0.0084,
+            "low": -0.0973,
+            "high": -0.0094,
             "fights": 300
           },
           "casualty_change": {
             "mean": 0.0267,
-            "low": 0.0041,
-            "high": 0.0492,
+            "low": 0.0046,
+            "high": 0.0487,
             "fights": 600
           },
-          "casts": 194,
+          "casts": 193,
           "countered": 0,
-          "damage_per_cast": 150.85,
+          "damage_per_cast": 150.84,
           "healing_per_cast": 0.0,
           "ids_per_cast": 4.0,
           "members": [],
@@ -2696,7 +2715,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.0017,
@@ -2982,7 +3001,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.0017,
@@ -3133,7 +3152,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -3159,9 +3178,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 41,
+          "casts": 31,
           "countered": 0,
-          "damage_per_cast": 12.17,
+          "damage_per_cast": 12.87,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3198,9 +3217,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 33,
+          "casts": 22,
           "countered": 0,
-          "damage_per_cast": 15.58,
+          "damage_per_cast": 14.45,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3221,15 +3240,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0017,
-            "low": -0.0103,
-            "high": 0.007,
+            "mean": -0.0033,
+            "low": -0.0079,
+            "high": 0.0013,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0033,
-            "low": -0.0113,
-            "high": 0.018,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 300
           },
           "group_lift": {
@@ -3239,14 +3258,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.007,
-            "high": 0.0103,
+            "mean": 0.0033,
+            "low": -0.0013,
+            "high": 0.0079,
             "fights": 600
           },
-          "casts": 86,
+          "casts": 40,
           "countered": 0,
-          "damage_per_cast": 43.9,
+          "damage_per_cast": 64.8,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3257,12 +3276,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0017,
-            "low": -0.0231,
-            "high": 0.0198,
+            "mean": 0.0017,
+            "low": -0.0255,
+            "high": 0.0288,
             "fights": 600
           },
           "single_lift": {
@@ -3272,20 +3291,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.01,
-            "low": -0.0264,
-            "high": 0.0464,
+            "mean": 0.0167,
+            "low": -0.0327,
+            "high": 0.066,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.0198,
-            "high": 0.0231,
+            "mean": -0.0017,
+            "low": -0.0288,
+            "high": 0.0255,
             "fights": 600
           },
-          "casts": 202,
-          "countered": 79,
-          "damage_per_cast": 57.66,
+          "casts": 141,
+          "countered": 0,
+          "damage_per_cast": 109.23,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3322,9 +3341,9 @@
             "high": -0.0081,
             "fights": 600
           },
-          "casts": 148,
+          "casts": 147,
           "countered": 0,
-          "damage_per_cast": 163.93,
+          "damage_per_cast": 163.9,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3586,7 +3605,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "never_cast",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -3674,32 +3693,32 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0367,
-            "low": -0.0732,
-            "high": -0.0001,
+            "mean": -0.0483,
+            "low": -0.0847,
+            "high": -0.012,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0067,
-            "low": -0.0267,
-            "high": 0.04,
+            "mean": -0.0033,
+            "low": -0.0333,
+            "high": 0.0267,
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.08,
-            "low": -0.1448,
-            "high": -0.0152,
+            "mean": -0.0933,
+            "low": -0.1592,
+            "high": -0.0274,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0367,
-            "low": 0.0001,
-            "high": 0.0732,
+            "mean": 0.0483,
+            "low": 0.012,
+            "high": 0.0847,
             "fights": 600
           },
-          "casts": 434,
+          "casts": 402,
           "countered": 0,
-          "damage_per_cast": 112.25,
+          "damage_per_cast": 118.99,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3710,12 +3729,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0033,
-            "low": -0.0163,
-            "high": 0.0229,
+            "mean": 0.0067,
+            "low": -0.0191,
+            "high": 0.0324,
             "fights": 600
           },
           "single_lift": {
@@ -3725,20 +3744,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.01,
-            "low": -0.0264,
-            "high": 0.0464,
+            "mean": 0.0167,
+            "low": -0.0327,
+            "high": 0.066,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0033,
-            "low": -0.0229,
-            "high": 0.0163,
+            "mean": -0.0067,
+            "low": -0.0324,
+            "high": 0.0191,
             "fights": 600
           },
-          "casts": 199,
-          "countered": 79,
-          "damage_per_cast": 58.94,
+          "casts": 138,
+          "countered": 0,
+          "damage_per_cast": 112.21,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3775,9 +3794,9 @@
             "high": 0.0192,
             "fights": 600
           },
-          "casts": 73,
+          "casts": 72,
           "countered": 0,
-          "damage_per_cast": 158.82,
+          "damage_per_cast": 158.6,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -3792,8 +3811,8 @@
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0317,
-            "low": 0.0035,
-            "high": 0.0599,
+            "low": 0.0038,
+            "high": 0.0595,
             "fights": 600
           },
           "single_lift": {
@@ -3804,19 +3823,182 @@
           },
           "group_lift": {
             "mean": 0.0633,
-            "low": 0.0071,
-            "high": 0.1196,
+            "low": 0.0079,
+            "high": 0.1188,
             "fights": 300
           },
           "casualty_change": {
             "mean": -0.03,
-            "low": -0.058,
-            "high": -0.002,
+            "low": -0.0576,
+            "high": -0.0024,
             "fights": 600
           },
           "casts": 270,
           "countered": 0,
           "damage_per_cast": 195.63,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": []
+        }
+      ]
+    },
+    {
+      "id": "conjure-fey",
+      "name": "Conjure Fey",
+      "level": 6,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 11,
+          "cast_level": 6,
+          "control_spell_level": 6,
+          "status": "measured",
+          "control_win_rate": 0.595,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0,
+            "low": -0.0065,
+            "high": 0.0065,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0067,
+            "low": -0.0026,
+            "high": 0.0159,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": -0.0067,
+            "low": -0.0159,
+            "high": 0.0026,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": 0.0,
+            "low": -0.0065,
+            "high": 0.0065,
+            "fights": 600
+          },
+          "casts": 60,
+          "countered": 0,
+          "damage_per_cast": 13.62,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": []
+        },
+        {
+          "kind": "upcast",
+          "party_level": 13,
+          "cast_level": 7,
+          "control_spell_level": 7,
+          "status": "measured",
+          "control_win_rate": 0.635,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0483,
+            "low": 0.0207,
+            "high": 0.076,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.08,
+            "low": 0.0276,
+            "high": 0.1324,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0167,
+            "low": -0.0005,
+            "high": 0.0339,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0483,
+            "low": -0.076,
+            "high": -0.0207,
+            "fights": 600
+          },
+          "casts": 298,
+          "countered": 0,
+          "damage_per_cast": 31.22,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": []
+        },
+        {
+          "kind": "upcast",
+          "party_level": 15,
+          "cast_level": 8,
+          "control_spell_level": 8,
+          "status": "measured",
+          "control_win_rate": 0.5783,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.025,
+            "low": -0.0103,
+            "high": 0.0603,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.05,
+            "low": -0.0206,
+            "high": 0.1206,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.025,
+            "low": -0.0603,
+            "high": 0.0103,
+            "fights": 600
+          },
+          "casts": 316,
+          "countered": 0,
+          "damage_per_cast": 26.41,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": []
+        },
+        {
+          "kind": "upcast",
+          "party_level": 17,
+          "cast_level": 9,
+          "control_spell_level": 9,
+          "status": "measured",
+          "control_win_rate": 0.6,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0183,
+            "low": 0.0002,
+            "high": 0.0365,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0267,
+            "low": 0.0007,
+            "high": 0.0527,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.01,
+            "low": -0.0153,
+            "high": 0.0353,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0183,
+            "low": -0.0365,
+            "high": -0.0002,
+            "fights": 600
+          },
+          "casts": 154,
+          "countered": 0,
+          "damage_per_cast": 50.75,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -4054,15 +4236,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1267,
-            "low": 0.0899,
-            "high": 0.1634,
+            "mean": 0.1383,
+            "low": 0.1023,
+            "high": 0.1744,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.11,
-            "low": 0.0571,
-            "high": 0.1629,
+            "mean": 0.1333,
+            "low": 0.0824,
+            "high": 0.1843,
             "fights": 300
           },
           "group_lift": {
@@ -4072,15 +4254,15 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1267,
-            "low": -0.1634,
-            "high": -0.0899,
+            "mean": -0.1383,
+            "low": -0.1744,
+            "high": -0.1023,
             "fights": 600
           },
-          "casts": 797,
+          "casts": 789,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 38.99,
+          "healing_per_cast": 38.7,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -4091,12 +4273,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0783,
-            "low": 0.042,
-            "high": 0.1146,
+            "mean": 0.0883,
+            "low": 0.0477,
+            "high": 0.1289,
             "fights": 600
           },
           "single_lift": {
@@ -4106,21 +4288,21 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0667,
-            "low": 0.022,
-            "high": 0.1114,
+            "mean": 0.0867,
+            "low": 0.029,
+            "high": 0.1444,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0783,
-            "low": -0.1146,
-            "high": -0.042,
+            "mean": -0.0883,
+            "low": -0.1289,
+            "high": -0.0477,
             "fights": 600
           },
-          "casts": 913,
-          "countered": 18,
+          "casts": 968,
+          "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 36.62,
+          "healing_per_cast": 36.18,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -4197,10 +4379,10 @@
             "high": -0.0019,
             "fights": 600
           },
-          "casts": 1603,
+          "casts": 1601,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 31.38,
+          "healing_per_cast": 31.41,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -4261,15 +4443,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0067,
-            "low": -0.015,
-            "high": 0.0283,
+            "mean": 0.0133,
+            "low": -0.0068,
+            "high": 0.0335,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.02,
-            "low": -0.0224,
-            "high": 0.0624,
+            "mean": 0.0333,
+            "low": -0.0057,
+            "high": 0.0724,
             "fights": 300
           },
           "group_lift": {
@@ -4279,14 +4461,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0067,
-            "low": -0.0283,
-            "high": 0.015,
+            "mean": -0.0133,
+            "low": -0.0335,
+            "high": 0.0068,
             "fights": 600
           },
-          "casts": 282,
+          "casts": 261,
           "countered": 0,
-          "damage_per_cast": 39.67,
+          "damage_per_cast": 42.89,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -4298,12 +4480,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0033,
-            "low": -0.0248,
-            "high": 0.0315,
+            "low": -0.0287,
+            "high": 0.0354,
             "fights": 600
           },
           "single_lift": {
@@ -4314,19 +4496,19 @@
           },
           "group_lift": {
             "mean": 0.0133,
-            "low": -0.0373,
-            "high": 0.064,
+            "low": -0.0459,
+            "high": 0.0726,
             "fights": 300
           },
           "casualty_change": {
             "mean": -0.0033,
-            "low": -0.0315,
-            "high": 0.0248,
+            "low": -0.0354,
+            "high": 0.0287,
             "fights": 600
           },
-          "casts": 264,
-          "countered": 2,
-          "damage_per_cast": 47.52,
+          "casts": 274,
+          "countered": 0,
+          "damage_per_cast": 48.16,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -4542,7 +4724,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "never_cast",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -4648,12 +4830,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.005,
-            "low": -0.0325,
-            "high": 0.0225,
+            "mean": -0.0083,
+            "low": -0.0402,
+            "high": 0.0235,
             "fights": 600
           },
           "single_lift": {
@@ -4663,20 +4845,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0233,
-            "low": -0.0572,
-            "high": 0.0106,
+            "mean": -0.03,
+            "low": -0.0766,
+            "high": 0.0166,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.005,
-            "low": -0.0225,
-            "high": 0.0325,
+            "mean": 0.0083,
+            "low": -0.0235,
+            "high": 0.0402,
             "fights": 600
           },
-          "casts": 182,
+          "casts": 186,
           "countered": 0,
-          "damage_per_cast": 46.34,
+          "damage_per_cast": 45.97,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -4773,7 +4955,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -4799,9 +4981,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 33,
+          "casts": 19,
           "countered": 0,
-          "damage_per_cast": 11.67,
+          "damage_per_cast": 11.74,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -4838,9 +5020,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 18,
+          "casts": 11,
           "countered": 0,
-          "damage_per_cast": 8.61,
+          "damage_per_cast": 5.91,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -4858,12 +5040,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0067,
-            "low": -0.0293,
-            "high": 0.016,
+            "mean": -0.005,
+            "low": -0.0309,
+            "high": 0.0209,
             "fights": 600
           },
           "single_lift": {
@@ -4873,20 +5055,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.01,
-            "low": -0.0427,
-            "high": 0.0227,
+            "mean": -0.0067,
+            "low": -0.048,
+            "high": 0.0347,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0067,
-            "low": -0.016,
-            "high": 0.0293,
+            "mean": 0.005,
+            "low": -0.0209,
+            "high": 0.0309,
             "fights": 600
           },
-          "casts": 86,
+          "casts": 112,
           "countered": 0,
-          "damage_per_cast": 79.83,
+          "damage_per_cast": 96.74,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5024,15 +5206,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0,
-            "low": -0.0227,
-            "high": 0.0227,
+            "mean": 0.0033,
+            "low": -0.0157,
+            "high": 0.0224,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0133,
-            "low": -0.0225,
-            "high": 0.0491,
+            "mean": 0.02,
+            "low": -0.0061,
+            "high": 0.0461,
             "fights": 300
           },
           "group_lift": {
@@ -5042,14 +5224,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0,
-            "low": -0.0227,
-            "high": 0.0227,
+            "mean": -0.0033,
+            "low": -0.0224,
+            "high": 0.0157,
             "fights": 600
           },
-          "casts": 313,
+          "casts": 234,
           "countered": 0,
-          "damage_per_cast": 51.8,
+          "damage_per_cast": 59.97,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5060,12 +5242,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.005,
-            "low": -0.0174,
-            "high": 0.0274,
+            "mean": 0.0017,
+            "low": -0.027,
+            "high": 0.0304,
             "fights": 600
           },
           "single_lift": {
@@ -5075,20 +5257,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.01,
-            "low": -0.0214,
-            "high": 0.0414,
+            "mean": 0.0033,
+            "low": -0.0443,
+            "high": 0.051,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.005,
-            "low": -0.0274,
-            "high": 0.0174,
+            "mean": -0.0017,
+            "low": -0.0304,
+            "high": 0.027,
             "fights": 600
           },
-          "casts": 114,
+          "casts": 126,
           "countered": 0,
-          "damage_per_cast": 90.13,
+          "damage_per_cast": 100.25,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5125,9 +5307,9 @@
             "high": -0.0041,
             "fights": 600
           },
-          "casts": 91,
+          "casts": 90,
           "countered": 0,
-          "damage_per_cast": 258.86,
+          "damage_per_cast": 260.19,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5142,8 +5324,8 @@
           "control_in_band": true,
           "win_lift": {
             "mean": -0.015,
-            "low": -0.0354,
-            "high": 0.0054,
+            "low": -0.0349,
+            "high": 0.0049,
             "fights": 600
           },
           "single_lift": {
@@ -5154,19 +5336,19 @@
           },
           "group_lift": {
             "mean": -0.03,
-            "low": -0.0707,
-            "high": 0.0107,
+            "low": -0.0697,
+            "high": 0.0097,
             "fights": 300
           },
           "casualty_change": {
             "mean": 0.015,
-            "low": -0.0054,
-            "high": 0.0354,
+            "low": -0.0049,
+            "high": 0.0349,
             "fights": 600
           },
-          "casts": 144,
+          "casts": 143,
           "countered": 0,
-          "damage_per_cast": 139.06,
+          "damage_per_cast": 139.43,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5226,15 +5408,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0067,
-            "low": -0.0079,
-            "high": 0.0213,
+            "mean": 0.0,
+            "low": -0.0113,
+            "high": 0.0113,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0167,
-            "low": -0.0102,
-            "high": 0.0436,
+            "mean": 0.0033,
+            "low": -0.0163,
+            "high": 0.023,
             "fights": 300
           },
           "group_lift": {
@@ -5244,14 +5426,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0067,
-            "low": -0.0213,
-            "high": 0.0079,
+            "mean": 0.0,
+            "low": -0.0113,
+            "high": 0.0113,
             "fights": 600
           },
-          "casts": 195,
+          "casts": 148,
           "countered": 0,
-          "damage_per_cast": 49.49,
+          "damage_per_cast": 54.82,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5262,12 +5444,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.005,
-            "low": -0.0183,
-            "high": 0.0283,
+            "mean": 0.0083,
+            "low": -0.0203,
+            "high": 0.037,
             "fights": 600
           },
           "single_lift": {
@@ -5277,20 +5459,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0167,
-            "low": -0.0493,
-            "high": 0.016,
+            "mean": -0.01,
+            "low": -0.0567,
+            "high": 0.0367,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.005,
-            "low": -0.0283,
-            "high": 0.0183,
+            "mean": -0.0083,
+            "low": -0.037,
+            "high": 0.0203,
             "fights": 600
           },
-          "casts": 132,
-          "countered": 5,
-          "damage_per_cast": 60.73,
+          "casts": 140,
+          "countered": 0,
+          "damage_per_cast": 66.36,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5327,9 +5509,9 @@
             "high": 0.0177,
             "fights": 600
           },
-          "casts": 88,
+          "casts": 87,
           "countered": 0,
-          "damage_per_cast": 128.53,
+          "damage_per_cast": 129.2,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5344,8 +5526,8 @@
           "control_in_band": true,
           "win_lift": {
             "mean": 0.005,
-            "low": -0.0174,
-            "high": 0.0274,
+            "low": -0.0169,
+            "high": 0.0269,
             "fights": 600
           },
           "single_lift": {
@@ -5356,19 +5538,19 @@
           },
           "group_lift": {
             "mean": 0.0067,
-            "low": -0.0367,
-            "high": 0.0501,
+            "low": -0.0357,
+            "high": 0.0491,
             "fights": 300
           },
           "casualty_change": {
             "mean": -0.005,
-            "low": -0.0274,
-            "high": 0.0174,
+            "low": -0.0269,
+            "high": 0.0169,
             "fights": 600
           },
-          "casts": 160,
+          "casts": 159,
           "countered": 0,
-          "damage_per_cast": 101.41,
+          "damage_per_cast": 101.6,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5438,7 +5620,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "never_cast",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -5527,9 +5709,9 @@
             "high": 0.0079,
             "fights": 600
           },
-          "casts": 36,
+          "casts": 37,
           "countered": 0,
-          "damage_per_cast": 67.19,
+          "damage_per_cast": 69.78,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5540,12 +5722,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0067,
-            "low": -0.0046,
-            "high": 0.018,
+            "mean": 0.0017,
+            "low": -0.0126,
+            "high": 0.0159,
             "fights": 600
           },
           "single_lift": {
@@ -5555,20 +5737,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0167,
-            "low": -0.0029,
-            "high": 0.0362,
+            "mean": 0.0067,
+            "low": -0.0195,
+            "high": 0.0328,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0067,
-            "low": -0.018,
-            "high": 0.0046,
+            "mean": -0.0017,
+            "low": -0.0159,
+            "high": 0.0126,
             "fights": 600
           },
-          "casts": 118,
+          "casts": 167,
           "countered": 0,
-          "damage_per_cast": 82.84,
+          "damage_per_cast": 100.99,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5621,9 +5803,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.01,
-            "low": -0.0038,
-            "high": 0.0238,
+            "mean": 0.0083,
+            "low": -0.0051,
+            "high": 0.0218,
             "fights": 600
           },
           "single_lift": {
@@ -5633,20 +5815,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.02,
-            "low": -0.0077,
-            "high": 0.0477,
+            "mean": 0.0167,
+            "low": -0.0102,
+            "high": 0.0436,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.01,
-            "low": -0.0238,
-            "high": 0.0038,
+            "mean": -0.0083,
+            "low": -0.0218,
+            "high": 0.0051,
             "fights": 600
           },
-          "casts": 154,
+          "casts": 151,
           "countered": 0,
-          "damage_per_cast": 130.27,
+          "damage_per_cast": 130.15,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -5995,9 +6177,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 28,
+          "casts": 26,
           "countered": 0,
-          "damage_per_cast": 24.29,
+          "damage_per_cast": 24.88,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -6008,12 +6190,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0067,
-            "low": -0.018,
-            "high": 0.0046,
+            "mean": -0.0167,
+            "low": -0.0357,
+            "high": 0.0024,
             "fights": 600
           },
           "single_lift": {
@@ -6023,20 +6205,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0033,
-            "low": -0.0099,
-            "high": 0.0032,
+            "mean": -0.0233,
+            "low": -0.0546,
+            "high": 0.0079,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0067,
-            "low": -0.0046,
-            "high": 0.018,
+            "mean": 0.0167,
+            "low": -0.0024,
+            "high": 0.0357,
             "fights": 600
           },
-          "casts": 32,
+          "casts": 51,
           "countered": 0,
-          "damage_per_cast": 24.25,
+          "damage_per_cast": 27.47,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -6073,9 +6255,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 7,
+          "casts": 6,
           "countered": 0,
-          "damage_per_cast": 59.0,
+          "damage_per_cast": 62.33,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -6112,9 +6294,9 @@
             "high": 0.0026,
             "fights": 600
           },
-          "casts": 50,
+          "casts": 51,
           "countered": 0,
-          "damage_per_cast": 33.6,
+          "damage_per_cast": 32.75,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -6135,15 +6317,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0033,
-            "low": -0.0105,
-            "high": 0.0172,
+            "mean": -0.0067,
+            "low": -0.017,
+            "high": 0.0037,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0133,
-            "low": -0.0128,
-            "high": 0.0395,
+            "mean": -0.0067,
+            "low": -0.0252,
+            "high": 0.0118,
             "fights": 300
           },
           "group_lift": {
@@ -6153,14 +6335,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0033,
-            "low": -0.0172,
-            "high": 0.0105,
+            "mean": 0.0067,
+            "low": -0.0037,
+            "high": 0.017,
             "fights": 600
           },
-          "casts": 180,
+          "casts": 150,
           "countered": 0,
-          "damage_per_cast": 39.06,
+          "damage_per_cast": 39.45,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -6229,30 +6411,30 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1567,
-            "low": 0.1103,
-            "high": 0.203,
+            "mean": 0.175,
+            "low": 0.1301,
+            "high": 0.2199,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.1833,
-            "low": 0.1132,
-            "high": 0.2535,
+            "mean": 0.2233,
+            "low": 0.1579,
+            "high": 0.2888,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.13,
-            "low": 0.0693,
-            "high": 0.1907,
+            "mean": 0.1267,
+            "low": 0.0656,
+            "high": 0.1878,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1567,
-            "low": -0.203,
-            "high": -0.1103,
+            "mean": -0.175,
+            "low": -0.2199,
+            "high": -0.1301,
             "fights": 600
           },
-          "casts": 574,
+          "casts": 547,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 70.0,
@@ -6266,12 +6448,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1283,
-            "low": 0.0822,
-            "high": 0.1745,
+            "mean": 0.105,
+            "low": 0.0578,
+            "high": 0.1522,
             "fights": 600
           },
           "single_lift": {
@@ -6281,21 +6463,21 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.1333,
-            "low": 0.0703,
-            "high": 0.1963,
+            "mean": 0.0867,
+            "low": 0.0207,
+            "high": 0.1527,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1283,
-            "low": -0.1745,
-            "high": -0.0822,
+            "mean": -0.105,
+            "low": -0.1522,
+            "high": -0.0578,
             "fights": 600
           },
-          "casts": 608,
-          "countered": 5,
+          "casts": 603,
+          "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 74.13,
+          "healing_per_cast": 74.73,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -6332,10 +6514,10 @@
             "high": -0.0567,
             "fights": 600
           },
-          "casts": 639,
+          "casts": 638,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 78.76,
+          "healing_per_cast": 78.78,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -6596,15 +6778,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1317,
-            "low": 0.088,
-            "high": 0.1754,
+            "mean": 0.1367,
+            "low": 0.0937,
+            "high": 0.1796,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.05,
-            "low": -0.0122,
-            "high": 0.1122,
+            "mean": 0.06,
+            "low": -0.0003,
+            "high": 0.1203,
             "fights": 300
           },
           "group_lift": {
@@ -6614,15 +6796,15 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1317,
-            "low": -0.1754,
-            "high": -0.088,
+            "mean": -0.1367,
+            "low": -0.1796,
+            "high": -0.0937,
             "fights": 600
           },
-          "casts": 581,
+          "casts": 574,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 33.0,
+          "healing_per_cast": 32.81,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -6633,12 +6815,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1267,
-            "low": 0.0848,
-            "high": 0.1686,
+            "mean": 0.1333,
+            "low": 0.0913,
+            "high": 0.1754,
             "fights": 600
           },
           "single_lift": {
@@ -6648,21 +6830,21 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.1767,
-            "low": 0.119,
-            "high": 0.2343,
+            "mean": 0.19,
+            "low": 0.1321,
+            "high": 0.2479,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1267,
-            "low": -0.1686,
-            "high": -0.0848,
+            "mean": -0.1333,
+            "low": -0.1754,
+            "high": -0.0913,
             "fights": 600
           },
-          "casts": 631,
-          "countered": 1,
+          "casts": 653,
+          "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 34.77,
+          "healing_per_cast": 34.17,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -6676,9 +6858,9 @@
           "control_win_rate": 0.5783,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1333,
-            "low": 0.0908,
-            "high": 0.1759,
+            "mean": 0.1317,
+            "low": 0.089,
+            "high": 0.1744,
             "fights": 600
           },
           "single_lift": {
@@ -6688,21 +6870,21 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.16,
-            "low": 0.1028,
-            "high": 0.2172,
+            "mean": 0.1567,
+            "low": 0.099,
+            "high": 0.2143,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1333,
-            "low": -0.1759,
-            "high": -0.0908,
+            "mean": -0.1317,
+            "low": -0.1744,
+            "high": -0.089,
             "fights": 600
           },
-          "casts": 711,
+          "casts": 713,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 37.06,
+          "healing_per_cast": 36.97,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -6716,9 +6898,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1167,
-            "low": 0.0738,
-            "high": 0.1595,
+            "mean": 0.1183,
+            "low": 0.0756,
+            "high": 0.161,
             "fights": 600
           },
           "single_lift": {
@@ -6728,21 +6910,21 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.18,
-            "low": 0.1185,
-            "high": 0.2415,
+            "mean": 0.1833,
+            "low": 0.1223,
+            "high": 0.2443,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.115,
-            "low": -0.1578,
-            "high": -0.0722,
+            "mean": -0.1167,
+            "low": -0.1593,
+            "high": -0.0741,
             "fights": 600
           },
-          "casts": 881,
+          "casts": 882,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 35.7,
+          "healing_per_cast": 35.68,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": []
@@ -6980,15 +7162,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0,
-            "low": -0.0046,
-            "high": 0.0046,
+            "mean": 0.0083,
+            "low": 0.0011,
+            "high": 0.0156,
             "fights": 600
           },
           "single_lift": {
-            "mean": -0.0033,
-            "low": -0.0099,
-            "high": 0.0032,
+            "mean": 0.0133,
+            "low": 0.0003,
+            "high": 0.0263,
             "fights": 300
           },
           "group_lift": {
@@ -6998,16 +7180,16 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0,
-            "low": -0.0046,
-            "high": 0.0046,
+            "mean": -0.0083,
+            "low": -0.0156,
+            "high": -0.0011,
             "fights": 600
           },
-          "casts": 31,
+          "casts": 68,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 3.0,
+          "ids_per_cast": 1.91,
           "members": [],
           "notes": []
         },
@@ -7017,12 +7199,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.005,
-            "low": -0.0077,
-            "high": 0.0177,
+            "mean": 0.035,
+            "low": 0.0182,
+            "high": 0.0518,
             "fights": 600
           },
           "single_lift": {
@@ -7032,22 +7214,22 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.01,
-            "low": -0.0153,
-            "high": 0.0353,
+            "mean": 0.07,
+            "low": 0.0369,
+            "high": 0.1031,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.005,
-            "low": -0.0177,
-            "high": 0.0077,
+            "mean": -0.035,
+            "low": -0.0518,
+            "high": -0.0182,
             "fights": 600
           },
-          "casts": 66,
+          "casts": 105,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 3.94,
+          "ids_per_cast": 3.98,
           "members": [],
           "notes": []
         },
@@ -7083,11 +7265,11 @@
             "high": 0.0047,
             "fights": 600
           },
-          "casts": 51,
+          "casts": 50,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 3.45,
+          "ids_per_cast": 3.44,
           "members": [],
           "notes": []
         },
@@ -7100,9 +7282,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0283,
-            "low": 0.0086,
-            "high": 0.0481,
+            "mean": 0.0267,
+            "low": 0.0072,
+            "high": 0.0462,
             "fights": 600
           },
           "single_lift": {
@@ -7112,22 +7294,22 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0567,
-            "low": 0.0174,
-            "high": 0.096,
+            "mean": 0.0533,
+            "low": 0.0145,
+            "high": 0.0921,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.03,
-            "low": -0.05,
-            "high": -0.01,
+            "mean": -0.0283,
+            "low": -0.0481,
+            "high": -0.0086,
             "fights": 600
           },
-          "casts": 126,
+          "casts": 119,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
-          "ids_per_cast": 3.83,
+          "ids_per_cast": 3.78,
           "members": [],
           "notes": []
         }
@@ -7197,7 +7379,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -7223,7 +7405,7 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 2,
+          "casts": 1,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
@@ -7442,38 +7624,11 @@
           "party_level": 13,
           "cast_level": 7,
           "control_spell_level": 7,
-          "status": "measured",
-          "control_win_rate": 0.665,
+          "status": "never_cast",
+          "control_win_rate": 0.635,
           "control_in_band": true,
-          "win_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 300
-          },
-          "group_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 300
-          },
-          "casualty_change": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "casts": 1,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 2.0,
           "members": [],
           "notes": []
         },
@@ -7816,7 +7971,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "never_cast",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -7894,9 +8049,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 4,
+          "casts": 3,
           "countered": 0,
-          "damage_per_cast": 29.75,
+          "damage_per_cast": 25.67,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -7995,15 +8150,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0033,
-            "low": -0.0105,
-            "high": 0.0172,
+            "mean": -0.0083,
+            "low": -0.0201,
+            "high": 0.0034,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0133,
-            "low": -0.0111,
-            "high": 0.0378,
+            "mean": -0.01,
+            "low": -0.0296,
+            "high": 0.0096,
             "fights": 300
           },
           "group_lift": {
@@ -8013,14 +8168,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0033,
-            "low": -0.0172,
-            "high": 0.0105,
+            "mean": 0.0083,
+            "low": -0.0034,
+            "high": 0.0201,
             "fights": 600
           },
-          "casts": 89,
+          "casts": 58,
           "countered": 0,
-          "damage_per_cast": 28.53,
+          "damage_per_cast": 29.36,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -8031,12 +8186,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0033,
-            "low": -0.0152,
-            "high": 0.0218,
+            "mean": -0.0017,
+            "low": -0.0272,
+            "high": 0.0239,
             "fights": 600
           },
           "single_lift": {
@@ -8046,20 +8201,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0067,
-            "low": -0.028,
-            "high": 0.0413,
+            "mean": -0.0033,
+            "low": -0.0527,
+            "high": 0.0461,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0033,
-            "low": -0.0218,
-            "high": 0.0152,
+            "mean": 0.0017,
+            "low": -0.0239,
+            "high": 0.0272,
             "fights": 600
           },
-          "casts": 120,
+          "casts": 132,
           "countered": 0,
-          "damage_per_cast": 84.86,
+          "damage_per_cast": 96.96,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -8096,9 +8251,9 @@
             "high": 0.0015,
             "fights": 600
           },
-          "casts": 61,
+          "casts": 60,
           "countered": 0,
-          "damage_per_cast": 68.9,
+          "damage_per_cast": 66.78,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -8112,9 +8267,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0083,
-            "low": -0.0282,
-            "high": 0.0115,
+            "mean": -0.0067,
+            "low": -0.0263,
+            "high": 0.0129,
             "fights": 600
           },
           "single_lift": {
@@ -8124,20 +8279,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0167,
-            "low": -0.0564,
-            "high": 0.0231,
+            "mean": -0.0133,
+            "low": -0.0526,
+            "high": 0.0259,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0083,
-            "low": -0.0115,
-            "high": 0.0282,
+            "mean": 0.0067,
+            "low": -0.0129,
+            "high": 0.0263,
             "fights": 600
           },
-          "casts": 158,
+          "casts": 157,
           "countered": 0,
-          "damage_per_cast": 137.26,
+          "damage_per_cast": 137.93,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -8358,15 +8513,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0,
-            "low": -0.016,
-            "high": 0.016,
+            "mean": -0.0017,
+            "low": -0.0143,
+            "high": 0.011,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0067,
-            "low": -0.024,
-            "high": 0.0374,
+            "mean": 0.0033,
+            "low": -0.0203,
+            "high": 0.0269,
             "fights": 300
           },
           "group_lift": {
@@ -8376,14 +8531,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0,
-            "low": -0.016,
-            "high": 0.016,
+            "mean": 0.0017,
+            "low": -0.011,
+            "high": 0.0143,
             "fights": 600
           },
-          "casts": 158,
+          "casts": 117,
           "countered": 0,
-          "damage_per_cast": 29.99,
+          "damage_per_cast": 30.97,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -8395,12 +8550,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.015,
-            "low": -0.0343,
-            "high": 0.0043,
+            "mean": -0.0183,
+            "low": -0.0434,
+            "high": 0.0067,
             "fights": 600
           },
           "single_lift": {
@@ -8410,20 +8565,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.02,
-            "low": -0.0533,
-            "high": 0.0133,
+            "mean": -0.0267,
+            "low": -0.0728,
+            "high": 0.0195,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.015,
-            "low": -0.0043,
-            "high": 0.0343,
+            "mean": 0.0183,
+            "low": -0.0067,
+            "high": 0.0434,
             "fights": 600
           },
-          "casts": 82,
+          "casts": 76,
           "countered": 0,
-          "damage_per_cast": 34.76,
+          "damage_per_cast": 33.12,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -8501,9 +8656,9 @@
             "high": 0.0192,
             "fights": 600
           },
-          "casts": 28,
+          "casts": 30,
           "countered": 0,
-          "damage_per_cast": 45.18,
+          "damage_per_cast": 44.2,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -8587,7 +8742,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "never_cast",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -8793,15 +8948,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.005,
-            "low": -0.0309,
-            "high": 0.0209,
+            "mean": -0.0017,
+            "low": -0.0246,
+            "high": 0.0212,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0133,
-            "low": -0.0225,
-            "high": 0.0491,
+            "mean": 0.02,
+            "low": -0.0061,
+            "high": 0.0461,
             "fights": 300
           },
           "group_lift": {
@@ -8811,14 +8966,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.005,
-            "low": -0.0209,
-            "high": 0.0309,
+            "mean": 0.0017,
+            "low": -0.0212,
+            "high": 0.0246,
             "fights": 600
           },
-          "casts": 347,
+          "casts": 274,
           "countered": 0,
-          "damage_per_cast": 77.64,
+          "damage_per_cast": 91.3,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -8829,12 +8984,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0017,
-            "low": -0.0187,
-            "high": 0.0153,
+            "mean": 0.0017,
+            "low": -0.0226,
+            "high": 0.0259,
             "fights": 600
           },
           "single_lift": {
@@ -8844,20 +8999,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0067,
-            "low": -0.04,
-            "high": 0.0267,
+            "mean": 0.0,
+            "low": -0.0481,
+            "high": 0.0481,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.0153,
-            "high": 0.0187,
+            "mean": -0.0017,
+            "low": -0.0259,
+            "high": 0.0226,
             "fights": 600
           },
-          "casts": 109,
+          "casts": 134,
           "countered": 0,
-          "damage_per_cast": 94.6,
+          "damage_per_cast": 111.84,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -8894,9 +9049,9 @@
             "high": 0.0078,
             "fights": 600
           },
-          "casts": 166,
+          "casts": 165,
           "countered": 0,
-          "damage_per_cast": 150.74,
+          "damage_per_cast": 150.81,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -8910,9 +9065,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0133,
-            "low": -0.0369,
-            "high": 0.0102,
+            "mean": -0.015,
+            "low": -0.0379,
+            "high": 0.0079,
             "fights": 600
           },
           "single_lift": {
@@ -8922,20 +9077,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0267,
-            "low": -0.0738,
-            "high": 0.0204,
+            "mean": -0.03,
+            "low": -0.0757,
+            "high": 0.0157,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0133,
-            "low": -0.0102,
-            "high": 0.0369,
+            "mean": 0.015,
+            "low": -0.0079,
+            "high": 0.0379,
             "fights": 600
           },
           "casts": 147,
           "countered": 0,
-          "damage_per_cast": 180.14,
+          "damage_per_cast": 179.24,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -9156,15 +9311,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0167,
-            "low": -0.0034,
-            "high": 0.0368,
+            "mean": 0.005,
+            "low": -0.0107,
+            "high": 0.0207,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.04,
-            "low": 0.001,
-            "high": 0.079,
+            "mean": 0.0167,
+            "low": -0.0133,
+            "high": 0.0466,
             "fights": 300
           },
           "group_lift": {
@@ -9174,14 +9329,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0167,
-            "low": -0.0368,
-            "high": 0.0034,
+            "mean": -0.005,
+            "low": -0.0207,
+            "high": 0.0107,
             "fights": 600
           },
-          "casts": 234,
+          "casts": 163,
           "countered": 0,
-          "damage_per_cast": 27.88,
+          "damage_per_cast": 27.79,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -9193,12 +9348,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.005,
-            "low": -0.0274,
-            "high": 0.0174,
+            "mean": 0.0,
+            "low": -0.0217,
+            "high": 0.0217,
             "fights": 600
           },
           "single_lift": {
@@ -9208,20 +9363,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0133,
-            "low": -0.044,
-            "high": 0.0173,
+            "mean": -0.0033,
+            "low": -0.0319,
+            "high": 0.0252,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.005,
-            "low": -0.0174,
-            "high": 0.0274,
+            "mean": 0.0,
+            "low": -0.0217,
+            "high": 0.0217,
             "fights": 600
           },
-          "casts": 76,
+          "casts": 87,
           "countered": 0,
-          "damage_per_cast": 30.88,
+          "damage_per_cast": 30.71,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -9299,9 +9454,9 @@
             "high": 0.0205,
             "fights": 600
           },
-          "casts": 66,
+          "casts": 64,
           "countered": 0,
-          "damage_per_cast": 39.65,
+          "damage_per_cast": 39.66,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -9363,15 +9518,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1117,
-            "low": 0.073,
-            "high": 0.1503,
+            "mean": 0.115,
+            "low": 0.0754,
+            "high": 0.1546,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.1433,
-            "low": 0.0823,
-            "high": 0.2043,
+            "mean": 0.15,
+            "low": 0.0865,
+            "high": 0.2135,
             "fights": 300
           },
           "group_lift": {
@@ -9381,16 +9536,16 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1117,
-            "low": -0.1503,
-            "high": -0.073,
+            "mean": -0.115,
+            "low": -0.1546,
+            "high": -0.0754,
             "fights": 600
           },
-          "casts": 1239,
+          "casts": 1203,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 91.89,
-          "ids_per_cast": 3.16,
+          "healing_per_cast": 90.47,
+          "ids_per_cast": 3.1,
           "members": [],
           "notes": []
         },
@@ -9400,12 +9555,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0683,
-            "low": 0.0322,
-            "high": 0.1045,
+            "mean": 0.07,
+            "low": 0.0309,
+            "high": 0.1091,
             "fights": 600
           },
           "single_lift": {
@@ -9415,22 +9570,22 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0567,
-            "low": 0.0113,
-            "high": 0.102,
+            "mean": 0.06,
+            "low": 0.0057,
+            "high": 0.1143,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0683,
-            "low": -0.1045,
-            "high": -0.0322,
+            "mean": -0.07,
+            "low": -0.1091,
+            "high": -0.0309,
             "fights": 600
           },
-          "casts": 1155,
-          "countered": 12,
+          "casts": 1192,
+          "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 83.79,
-          "ids_per_cast": 2.73,
+          "healing_per_cast": 85.43,
+          "ids_per_cast": 2.77,
           "members": [],
           "notes": []
         },
@@ -9466,10 +9621,10 @@
             "high": -0.0611,
             "fights": 600
           },
-          "casts": 1216,
+          "casts": 1219,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 90.35,
+          "healing_per_cast": 90.32,
           "ids_per_cast": 2.85,
           "members": [],
           "notes": []
@@ -9483,9 +9638,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0433,
-            "low": 0.0077,
-            "high": 0.079,
+            "mean": 0.045,
+            "low": 0.0092,
+            "high": 0.0808,
             "fights": 600
           },
           "single_lift": {
@@ -9495,21 +9650,21 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0433,
-            "low": -0.0041,
-            "high": 0.0907,
+            "mean": 0.0467,
+            "low": -0.0011,
+            "high": 0.0945,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0433,
-            "low": -0.079,
-            "high": -0.0077,
+            "mean": -0.045,
+            "low": -0.0808,
+            "high": -0.0092,
             "fights": 600
           },
-          "casts": 1424,
+          "casts": 1425,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 73.33,
+          "healing_per_cast": 73.26,
           "ids_per_cast": 2.3,
           "members": [],
           "notes": []
@@ -9670,15 +9825,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1417,
-            "low": 0.0999,
-            "high": 0.1834,
+            "mean": 0.1433,
+            "low": 0.101,
+            "high": 0.1857,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.1133,
-            "low": 0.0562,
-            "high": 0.1704,
+            "mean": 0.1167,
+            "low": 0.0578,
+            "high": 0.1755,
             "fights": 300
           },
           "group_lift": {
@@ -9688,16 +9843,16 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1417,
-            "low": -0.1834,
-            "high": -0.0999,
+            "mean": -0.1433,
+            "low": -0.1857,
+            "high": -0.101,
             "fights": 600
           },
-          "casts": 1177,
+          "casts": 1183,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 36.87,
-          "ids_per_cast": 2.71,
+          "healing_per_cast": 35.29,
+          "ids_per_cast": 2.62,
           "members": [],
           "notes": []
         },
@@ -9707,12 +9862,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1,
-            "low": 0.0586,
-            "high": 0.1414,
+            "mean": 0.1017,
+            "low": 0.0592,
+            "high": 0.1441,
             "fights": 600
           },
           "single_lift": {
@@ -9722,22 +9877,22 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.1333,
-            "low": 0.0783,
-            "high": 0.1883,
+            "mean": 0.1367,
+            "low": 0.0784,
+            "high": 0.195,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1,
-            "low": -0.1414,
-            "high": -0.0586,
+            "mean": -0.1017,
+            "low": -0.1441,
+            "high": -0.0592,
             "fights": 600
           },
-          "casts": 1222,
-          "countered": 2,
+          "casts": 1225,
+          "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 30.37,
-          "ids_per_cast": 2.12,
+          "healing_per_cast": 31.83,
+          "ids_per_cast": 2.2,
           "members": [],
           "notes": []
         },
@@ -9773,11 +9928,11 @@
             "high": -0.0921,
             "fights": 600
           },
-          "casts": 1489,
+          "casts": 1488,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 32.59,
-          "ids_per_cast": 2.21,
+          "healing_per_cast": 32.63,
+          "ids_per_cast": 2.22,
           "members": [],
           "notes": []
         },
@@ -9791,8 +9946,8 @@
           "control_in_band": true,
           "win_lift": {
             "mean": 0.1,
-            "low": 0.0566,
-            "high": 0.1434,
+            "low": 0.0564,
+            "high": 0.1436,
             "fights": 600
           },
           "single_lift": {
@@ -9803,21 +9958,21 @@
           },
           "group_lift": {
             "mean": 0.1633,
-            "low": 0.1023,
-            "high": 0.2244,
+            "low": 0.1016,
+            "high": 0.2251,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.1,
-            "low": -0.1434,
-            "high": -0.0566,
+            "mean": -0.0983,
+            "low": -0.1419,
+            "high": -0.0548,
             "fights": 600
           },
-          "casts": 1902,
+          "casts": 1901,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 25.47,
-          "ids_per_cast": 1.82,
+          "healing_per_cast": 25.44,
+          "ids_per_cast": 1.81,
           "members": [],
           "notes": []
         }
@@ -10136,9 +10291,9 @@
             "high": 0.0106,
             "fights": 600
           },
-          "casts": 35,
+          "casts": 30,
           "countered": 0,
-          "damage_per_cast": 27.49,
+          "damage_per_cast": 29.03,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -10150,12 +10305,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.01,
-            "low": -0.0285,
-            "high": 0.0085,
+            "mean": -0.005,
+            "low": -0.0226,
+            "high": 0.0126,
             "fights": 600
           },
           "single_lift": {
@@ -10165,20 +10320,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0133,
-            "low": -0.044,
-            "high": 0.0173,
+            "mean": -0.0033,
+            "low": -0.0319,
+            "high": 0.0252,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.01,
-            "low": -0.0085,
-            "high": 0.0285,
+            "mean": 0.005,
+            "low": -0.0126,
+            "high": 0.0226,
             "fights": 600
           },
-          "casts": 19,
+          "casts": 20,
           "countered": 0,
-          "damage_per_cast": 29.42,
+          "damage_per_cast": 29.25,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -10216,9 +10371,9 @@
             "high": 0.0079,
             "fights": 600
           },
-          "casts": 26,
+          "casts": 25,
           "countered": 0,
-          "damage_per_cast": 37.42,
+          "damage_per_cast": 37.56,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -10256,9 +10411,9 @@
             "high": 0.0143,
             "fights": 600
           },
-          "casts": 17,
+          "casts": 16,
           "countered": 0,
-          "damage_per_cast": 37.24,
+          "damage_per_cast": 36.88,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -10421,7 +10576,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -10447,9 +10602,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 18,
+          "casts": 8,
           "countered": 0,
-          "damage_per_cast": 15.39,
+          "damage_per_cast": 18.5,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -10486,9 +10641,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 22,
+          "casts": 14,
           "countered": 0,
-          "damage_per_cast": 15.36,
+          "damage_per_cast": 14.43,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -10673,12 +10828,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0017,
-            "low": -0.025,
-            "high": 0.0217,
+            "mean": 0.0017,
+            "low": -0.0274,
+            "high": 0.0307,
             "fights": 600
           },
           "single_lift": {
@@ -10688,20 +10843,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0067,
-            "low": -0.04,
-            "high": 0.0267,
+            "mean": 0.0,
+            "low": -0.0481,
+            "high": 0.0481,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.0217,
-            "high": 0.025,
+            "mean": -0.0017,
+            "low": -0.0307,
+            "high": 0.0274,
             "fights": 600
           },
-          "casts": 119,
+          "casts": 144,
           "countered": 0,
-          "damage_per_cast": 88.98,
+          "damage_per_cast": 106.01,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -10834,7 +10989,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -10860,9 +11015,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 24,
+          "casts": 18,
           "countered": 0,
-          "damage_per_cast": 9.71,
+          "damage_per_cast": 8.22,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -10899,9 +11054,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 13,
+          "casts": 7,
           "countered": 0,
-          "damage_per_cast": 5.54,
+          "damage_per_cast": 3.0,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -10982,7 +11137,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "never_cast",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -11105,18 +11260,18 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0017,
-            "low": -0.0049,
-            "high": 0.0016,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 600
           },
           "single_lift": {
-            "mean": -0.0033,
-            "low": -0.0099,
-            "high": 0.0032,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 300
           },
           "group_lift": {
@@ -11126,14 +11281,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.0016,
-            "high": 0.0049,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 600
           },
-          "casts": 23,
+          "casts": 18,
           "countered": 0,
-          "damage_per_cast": 7.91,
+          "damage_per_cast": 7.22,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -11171,9 +11326,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 21,
+          "casts": 16,
           "countered": 0,
-          "damage_per_cast": 12.57,
+          "damage_per_cast": 13.38,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -11371,15 +11526,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0133,
-            "low": -0.0073,
-            "high": 0.034,
+            "mean": 0.0067,
+            "low": -0.0093,
+            "high": 0.0227,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0333,
-            "low": -0.0068,
-            "high": 0.0735,
+            "mean": 0.02,
+            "low": -0.0106,
+            "high": 0.0506,
             "fights": 300
           },
           "group_lift": {
@@ -11389,14 +11544,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0133,
-            "low": -0.034,
-            "high": 0.0073,
+            "mean": -0.0067,
+            "low": -0.0227,
+            "high": 0.0093,
             "fights": 600
           },
-          "casts": 262,
+          "casts": 172,
           "countered": 0,
-          "damage_per_cast": 32.36,
+          "damage_per_cast": 33.22,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -11407,12 +11562,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0033,
-            "low": -0.0202,
-            "high": 0.0269,
+            "mean": 0.0,
+            "low": -0.0285,
+            "high": 0.0285,
             "fights": 600
           },
           "single_lift": {
@@ -11422,20 +11577,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0233,
-            "low": -0.0559,
-            "high": 0.0093,
+            "mean": -0.03,
+            "low": -0.0757,
+            "high": 0.0157,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0033,
-            "low": -0.0269,
-            "high": 0.0202,
+            "mean": 0.0,
+            "low": -0.0285,
+            "high": 0.0285,
             "fights": 600
           },
-          "casts": 135,
+          "casts": 140,
           "countered": 0,
-          "damage_per_cast": 41.84,
+          "damage_per_cast": 43.79,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -11735,7 +11890,7 @@
           },
           "casts": 140,
           "countered": 0,
-          "damage_per_cast": 84.92,
+          "damage_per_cast": 84.97,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -11746,12 +11901,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
+            "low": -0.0046,
+            "high": 0.0046,
             "fights": 600
           },
           "single_lift": {
@@ -11762,19 +11917,19 @@
           },
           "group_lift": {
             "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
+            "low": -0.0093,
+            "high": 0.0093,
             "fights": 300
           },
           "casualty_change": {
             "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
+            "low": -0.0046,
+            "high": 0.0046,
             "fights": 600
           },
-          "casts": 45,
+          "casts": 65,
           "countered": 0,
-          "damage_per_cast": 57.13,
+          "damage_per_cast": 59.12,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -11811,9 +11966,9 @@
             "high": 0.0079,
             "fights": 600
           },
-          "casts": 38,
+          "casts": 37,
           "countered": 0,
-          "damage_per_cast": 63.13,
+          "damage_per_cast": 63.16,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -11827,9 +11982,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0033,
-            "low": -0.007,
-            "high": 0.0137,
+            "mean": 0.0,
+            "low": -0.0103,
+            "high": 0.0103,
             "fights": 600
           },
           "single_lift": {
@@ -11839,20 +11994,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0067,
-            "low": -0.014,
-            "high": 0.0273,
+            "mean": 0.0,
+            "low": -0.0207,
+            "high": 0.0207,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0033,
-            "low": -0.0137,
-            "high": 0.007,
+            "mean": 0.0,
+            "low": -0.0103,
+            "high": 0.0103,
             "fights": 600
           },
           "casts": 127,
           "countered": 0,
-          "damage_per_cast": 65.69,
+          "damage_per_cast": 65.54,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12043,7 +12198,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -12069,9 +12224,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 34,
+          "casts": 24,
           "countered": 0,
-          "damage_per_cast": 10.53,
+          "damage_per_cast": 9.83,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12108,9 +12263,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 18,
+          "casts": 13,
           "countered": 0,
-          "damage_per_cast": 13.28,
+          "damage_per_cast": 11.23,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12246,7 +12401,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "never_cast",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -12435,12 +12590,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0167,
-            "low": -0.0326,
-            "high": -0.0007,
+            "mean": -0.0367,
+            "low": -0.0596,
+            "high": -0.0137,
             "fights": 600
           },
           "single_lift": {
@@ -12450,18 +12605,18 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.0333,
-            "low": -0.0652,
-            "high": -0.0015,
+            "mean": -0.0733,
+            "low": -0.1189,
+            "high": -0.0278,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0167,
-            "low": 0.0007,
-            "high": 0.0326,
+            "mean": 0.0367,
+            "low": 0.0137,
+            "high": 0.0596,
             "fights": 600
           },
-          "casts": 75,
+          "casts": 154,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
@@ -12477,9 +12632,9 @@
           "control_win_rate": 0.5783,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.005,
-            "low": -0.0254,
-            "high": 0.0154,
+            "mean": -0.0033,
+            "low": -0.0235,
+            "high": 0.0168,
             "fights": 600
           },
           "single_lift": {
@@ -12489,18 +12644,18 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": -0.01,
-            "low": -0.0509,
-            "high": 0.0309,
+            "mean": -0.0067,
+            "low": -0.047,
+            "high": 0.0337,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.005,
-            "low": -0.0154,
-            "high": 0.0254,
+            "mean": 0.0033,
+            "low": -0.0168,
+            "high": 0.0235,
             "fights": 600
           },
-          "casts": 97,
+          "casts": 95,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
@@ -12517,8 +12672,8 @@
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0167,
-            "low": -0.0045,
-            "high": 0.0378,
+            "low": -0.005,
+            "high": 0.0383,
             "fights": 600
           },
           "single_lift": {
@@ -12529,17 +12684,17 @@
           },
           "group_lift": {
             "mean": 0.0333,
-            "low": -0.0089,
-            "high": 0.0756,
+            "low": -0.0099,
+            "high": 0.0766,
             "fights": 300
           },
           "casualty_change": {
             "mean": -0.015,
-            "low": -0.0359,
-            "high": 0.0059,
+            "low": -0.0364,
+            "high": 0.0064,
             "fights": 600
           },
-          "casts": 150,
+          "casts": 149,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
@@ -12562,32 +12717,32 @@
           "control_win_rate": 0.62,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.095,
-            "low": 0.0529,
-            "high": 0.1371,
+            "mean": 0.125,
+            "low": 0.0822,
+            "high": 0.1678,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0867,
-            "low": 0.0297,
-            "high": 0.1436,
+            "mean": 0.0933,
+            "low": 0.035,
+            "high": 0.1516,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.1033,
-            "low": 0.0413,
-            "high": 0.1653,
+            "mean": 0.1567,
+            "low": 0.094,
+            "high": 0.2193,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0917,
-            "low": -0.1338,
-            "high": -0.0495,
+            "mean": -0.125,
+            "low": -0.1676,
+            "high": -0.0824,
             "fights": 600
           },
-          "casts": 984,
+          "casts": 722,
           "countered": 0,
-          "damage_per_cast": 3.33,
+          "damage_per_cast": 8.94,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12601,32 +12756,32 @@
           "control_win_rate": 0.6133,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.05,
-            "low": 0.0088,
-            "high": 0.0912,
+            "mean": 0.0767,
+            "low": 0.0358,
+            "high": 0.1176,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0467,
-            "low": -0.0166,
-            "high": 0.1099,
+            "mean": 0.0833,
+            "low": 0.0196,
+            "high": 0.1471,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0533,
-            "low": 0.0005,
-            "high": 0.1062,
+            "mean": 0.07,
+            "low": 0.0187,
+            "high": 0.1213,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0517,
-            "low": -0.0929,
-            "high": -0.0104,
+            "mean": -0.075,
+            "low": -0.116,
+            "high": -0.034,
             "fights": 600
           },
-          "casts": 991,
+          "casts": 838,
           "countered": 0,
-          "damage_per_cast": 5.83,
+          "damage_per_cast": 10.72,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12641,8 +12796,8 @@
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0333,
-            "low": -0.0055,
-            "high": 0.0722,
+            "low": -0.0053,
+            "high": 0.0719,
             "fights": 600
           },
           "single_lift": {
@@ -12653,19 +12808,19 @@
           },
           "group_lift": {
             "mean": 0.06,
-            "low": 0.0057,
-            "high": 0.1143,
+            "low": 0.0065,
+            "high": 0.1135,
             "fights": 300
           },
           "casualty_change": {
             "mean": -0.0283,
-            "low": -0.0674,
-            "high": 0.0107,
+            "low": -0.0671,
+            "high": 0.0104,
             "fights": 600
           },
           "casts": 497,
           "countered": 0,
-          "damage_per_cast": 8.43,
+          "damage_per_cast": 9.32,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12679,9 +12834,9 @@
           "control_win_rate": 0.6083,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0383,
-            "low": 0.008,
-            "high": 0.0687,
+            "mean": 0.0533,
+            "low": 0.0233,
+            "high": 0.0834,
             "fights": 600
           },
           "single_lift": {
@@ -12691,20 +12846,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.06,
-            "low": 0.0152,
-            "high": 0.1048,
+            "mean": 0.09,
+            "low": 0.0463,
+            "high": 0.1337,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0367,
-            "low": -0.0679,
-            "high": -0.0054,
+            "mean": -0.05,
+            "low": -0.0808,
+            "high": -0.0192,
             "fights": 600
           },
           "casts": 407,
           "countered": 0,
-          "damage_per_cast": 12.85,
+          "damage_per_cast": 16.95,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12718,32 +12873,32 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0367,
-            "low": 0.0022,
-            "high": 0.0711,
+            "mean": 0.0533,
+            "low": 0.0175,
+            "high": 0.0892,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0433,
-            "low": 0.0049,
-            "high": 0.0817,
+            "mean": 0.06,
+            "low": 0.0202,
+            "high": 0.0998,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.03,
-            "low": -0.0273,
-            "high": 0.0873,
+            "mean": 0.0467,
+            "low": -0.0131,
+            "high": 0.1064,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0367,
-            "low": -0.0711,
-            "high": -0.0022,
+            "mean": -0.0517,
+            "low": -0.0877,
+            "high": -0.0156,
             "fights": 600
           },
-          "casts": 445,
+          "casts": 466,
           "countered": 0,
-          "damage_per_cast": 14.69,
+          "damage_per_cast": 19.01,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12754,35 +12909,35 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0567,
-            "low": 0.0205,
-            "high": 0.0928,
+            "mean": 0.1183,
+            "low": 0.0827,
+            "high": 0.1539,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0367,
-            "low": 0.0005,
-            "high": 0.0729,
+            "mean": 0.0433,
+            "low": 0.0072,
+            "high": 0.0794,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0767,
-            "low": 0.0142,
-            "high": 0.1392,
+            "mean": 0.1933,
+            "low": 0.1331,
+            "high": 0.2536,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0567,
-            "low": -0.0928,
-            "high": -0.0205,
+            "mean": -0.1183,
+            "low": -0.1539,
+            "high": -0.0827,
             "fights": 600
           },
-          "casts": 399,
+          "casts": 398,
           "countered": 0,
-          "damage_per_cast": 20.67,
+          "damage_per_cast": 35.75,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12796,32 +12951,32 @@
           "control_win_rate": 0.5783,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.045,
-            "low": 0.0083,
-            "high": 0.0817,
+            "mean": 0.0633,
+            "low": 0.0276,
+            "high": 0.0991,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.04,
-            "low": 0.0057,
-            "high": 0.0743,
+            "mean": 0.0433,
+            "low": 0.0072,
+            "high": 0.0794,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.05,
-            "low": -0.0149,
-            "high": 0.1149,
+            "mean": 0.0833,
+            "low": 0.0216,
+            "high": 0.145,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0483,
-            "low": -0.0853,
-            "high": -0.0114,
+            "mean": -0.065,
+            "low": -0.1009,
+            "high": -0.0291,
             "fights": 600
           },
           "casts": 434,
           "countered": 0,
-          "damage_per_cast": 22.71,
+          "damage_per_cast": 30.64,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12835,32 +12990,32 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0567,
-            "low": 0.0211,
-            "high": 0.0922,
+            "mean": 0.0783,
+            "low": 0.042,
+            "high": 0.1146,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.03,
-            "low": -0.0184,
-            "high": 0.0784,
+            "mean": 0.0333,
+            "low": -0.0146,
+            "high": 0.0813,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0833,
-            "low": 0.0314,
-            "high": 0.1352,
+            "mean": 0.1233,
+            "low": 0.0692,
+            "high": 0.1775,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0567,
-            "low": -0.0922,
-            "high": -0.0211,
+            "mean": -0.0767,
+            "low": -0.1128,
+            "high": -0.0405,
             "fights": 600
           },
           "casts": 493,
           "countered": 0,
-          "damage_per_cast": 25.48,
+          "damage_per_cast": 37.78,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12956,7 +13111,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -12982,9 +13137,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 22,
+          "casts": 17,
           "countered": 0,
-          "damage_per_cast": 9.59,
+          "damage_per_cast": 7.76,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13021,9 +13176,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 13,
+          "casts": 7,
           "countered": 0,
-          "damage_per_cast": 5.54,
+          "damage_per_cast": 3.0,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13069,7 +13224,7 @@
           },
           "casts": 42,
           "countered": 0,
-          "damage_per_cast": 61.55,
+          "damage_per_cast": 62.98,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13153,7 +13308,7 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "never_cast",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
@@ -13371,15 +13526,15 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0083,
-            "low": -0.0176,
-            "high": 0.0343,
+            "mean": 0.01,
+            "low": -0.014,
+            "high": 0.034,
             "fights": 600
           },
           "single_lift": {
-            "mean": -0.0033,
-            "low": -0.0333,
-            "high": 0.0267,
+            "mean": 0.0,
+            "low": -0.0227,
+            "high": 0.0227,
             "fights": 300
           },
           "group_lift": {
@@ -13389,14 +13544,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0083,
-            "low": -0.0343,
-            "high": 0.0176,
+            "mean": -0.01,
+            "low": -0.034,
+            "high": 0.014,
             "fights": 600
           },
-          "casts": 265,
+          "casts": 217,
           "countered": 0,
-          "damage_per_cast": 84.15,
+          "damage_per_cast": 97.83,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13407,12 +13562,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0017,
-            "low": -0.0049,
-            "high": 0.0016,
+            "mean": -0.0067,
+            "low": -0.0132,
+            "high": -0.0001,
             "fights": 600
           },
           "single_lift": {
@@ -13422,20 +13577,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
+            "mean": -0.01,
+            "low": -0.0213,
+            "high": 0.0013,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.0016,
-            "high": 0.0049,
+            "mean": 0.0067,
+            "low": 0.0001,
+            "high": 0.0132,
             "fights": 600
           },
-          "casts": 55,
+          "casts": 112,
           "countered": 0,
-          "damage_per_cast": 41.93,
+          "damage_per_cast": 75.58,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13472,9 +13627,9 @@
             "high": 0.0092,
             "fights": 600
           },
-          "casts": 58,
+          "casts": 57,
           "countered": 0,
-          "damage_per_cast": 77.69,
+          "damage_per_cast": 77.18,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13488,9 +13643,9 @@
           "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0,
-            "low": -0.0153,
-            "high": 0.0153,
+            "mean": 0.0017,
+            "low": -0.014,
+            "high": 0.0173,
             "fights": 600
           },
           "single_lift": {
@@ -13500,20 +13655,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0,
-            "low": -0.0307,
-            "high": 0.0307,
+            "mean": 0.0033,
+            "low": -0.028,
+            "high": 0.0347,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0,
-            "low": -0.016,
-            "high": 0.016,
+            "mean": -0.0017,
+            "low": -0.0173,
+            "high": 0.014,
             "fights": 600
           },
           "casts": 165,
           "countered": 0,
-          "damage_per_cast": 112.62,
+          "damage_per_cast": 113.1,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13628,18 +13783,18 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.6467,
+          "control_win_rate": 0.6533,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.0017,
-            "low": -0.0049,
-            "high": 0.0016,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 600
           },
           "single_lift": {
-            "mean": -0.0033,
-            "low": -0.0099,
-            "high": 0.0032,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 300
           },
           "group_lift": {
@@ -13649,14 +13804,14 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.0016,
-            "high": 0.0049,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 600
           },
-          "casts": 16,
+          "casts": 12,
           "countered": 0,
-          "damage_per_cast": 6.31,
+          "damage_per_cast": 6.25,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -13694,9 +13849,9 @@
             "high": 0.0,
             "fights": 600
           },
-          "casts": 3,
+          "casts": 1,
           "countered": 0,
-          "damage_per_cast": 5.33,
+          "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
@@ -13796,32 +13951,32 @@
           "control_win_rate": 0.595,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0133,
-            "low": -0.0166,
-            "high": 0.0433,
+            "mean": 0.01,
+            "low": -0.0185,
+            "high": 0.0385,
             "fights": 600
           },
           "single_lift": {
-            "mean": 0.0233,
-            "low": -0.0164,
-            "high": 0.0631,
+            "mean": 0.0133,
+            "low": -0.0225,
+            "high": 0.0491,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0033,
-            "low": -0.0415,
-            "high": 0.0482,
+            "mean": 0.0067,
+            "low": -0.0377,
+            "high": 0.051,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0133,
-            "low": -0.0433,
-            "high": 0.0166,
+            "mean": -0.01,
+            "low": -0.0385,
+            "high": 0.0185,
             "fights": 600
           },
-          "casts": 390,
+          "casts": 345,
           "countered": 0,
-          "damage_per_cast": 60.59,
+          "damage_per_cast": 65.29,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13832,12 +13987,12 @@
           "cast_level": 7,
           "control_spell_level": 7,
           "status": "measured",
-          "control_win_rate": 0.665,
+          "control_win_rate": 0.635,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.025,
-            "low": -0.004,
-            "high": 0.054,
+            "mean": 0.0317,
+            "low": -0.0024,
+            "high": 0.0657,
             "fights": 600
           },
           "single_lift": {
@@ -13847,20 +14002,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0367,
-            "low": -0.008,
-            "high": 0.0813,
+            "mean": 0.05,
+            "low": -0.0071,
+            "high": 0.1071,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.025,
-            "low": -0.054,
-            "high": 0.004,
+            "mean": -0.0317,
+            "low": -0.0657,
+            "high": 0.0024,
             "fights": 600
           },
-          "casts": 222,
-          "countered": 18,
-          "damage_per_cast": 68.41,
+          "casts": 228,
+          "countered": 0,
+          "damage_per_cast": 81.2,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -13874,9 +14029,9 @@
           "control_win_rate": 0.5783,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0317,
-            "low": 0.008,
-            "high": 0.0553,
+            "mean": 0.03,
+            "low": 0.0061,
+            "high": 0.0539,
             "fights": 600
           },
           "single_lift": {
@@ -13886,20 +14041,20 @@
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.08,
-            "low": 0.0407,
-            "high": 0.1193,
+            "mean": 0.0767,
+            "low": 0.0367,
+            "high": 0.1166,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.0317,
-            "low": -0.0553,
-            "high": -0.008,
+            "mean": -0.03,
+            "low": -0.0539,
+            "high": -0.0061,
             "fights": 600
           },
-          "casts": 216,
+          "casts": 215,
           "countered": 0,
-          "damage_per_cast": 109.3,
+          "damage_per_cast": 109.0,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
