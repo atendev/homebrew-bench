@@ -74,6 +74,14 @@ pub enum Command {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         condition: Option<crate::stat_block::Condition>,
     },
+    /// Put a creature into a zone or take it out (ADR 0025). `enter` fires the zone's `enter` moment. On an
+    /// aura the change holds until the creature or the bearer next changes band or engagement.
+    Zone {
+        /// A zone id, or the spell's id when only one of its zones is up.
+        zone: String,
+        creature: String,
+        enter: bool,
+    },
     /// End the active turn. Legendary actions listed here resolve in order
     /// between the end of this turn and the start of the next.
     EndTurn {
@@ -128,6 +136,7 @@ impl Command {
             Command::Move { .. } => "move",
             Command::Disengage { .. } => "disengage",
             Command::Escape { .. } => "escape",
+            Command::Zone { .. } => "zone",
             Command::Respond { .. } => "respond",
             Command::EndTurn { .. } => "end-turn",
             Command::End { .. } => "end",
@@ -409,6 +418,8 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         active_modifiers: vec![],
         standing_assumptions: vec![],
         pending_delayed: vec![],
+        zones: vec![],
+        zone_fired: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
         command_history: vec![],
         pending: None,
@@ -713,6 +724,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
         }
         Command::Disengage { actor, extra } => run_engine(state, Held::new(StepRequest::Disengage { actor_id: actor.clone(), extra: *extra })),
         Command::Escape { actor, condition } => run_engine(state, Held::new(StepRequest::Escape { actor_id: actor.clone(), condition: *condition })),
+        Command::Zone { zone, creature, enter } => run_engine(state, Held::new(StepRequest::Zone { zone: zone.clone(), creature_id: creature.clone(), enter: *enter })),
         Command::EndTurn { legendary } => run_engine(state, Held::new(StepRequest::EndTurn { legendary: legendary.clone() })),
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),
         Command::End { reason } => {
@@ -1222,6 +1234,12 @@ fn add_combatant(
     applied.items[0].0.player_dice = face.is_some();
     applied.items[0].0.roll = Some(natural);
     applied.items[0].0.total = Some(total);
+    if let Some(other) = engaged_with {
+        for event in engine::zone_engagement_changed(state, &[id.as_str(), other])? {
+            let line = event_line(state, &event).tagged(&assumption_tag(state, &event));
+            applied.items.push((event, line));
+        }
+    }
     Ok(applied)
 }
 
@@ -2016,6 +2034,45 @@ mod tests {
         execute(&mut state, Command::Undo).unwrap();
         execute(&mut state, Command::Undo).unwrap();
         assert!(!state.combatants.iter().find(|c| c.id == STRIKER).unwrap().action_economy.disengaged);
+        assert!(replay(&state).matches);
+    }
+
+    #[test]
+    fn the_zone_command_and_a_joining_creature_fire_enter_and_undo_and_replay() {
+        let mut spec = caster_spec();
+        spec.homebrew_spells = vec![crate::spell::SpellEffect::parse(serde_json::json!({
+            "id": "guardians", "name": "Guardians", "source": "homebrew", "pasted_source": "Guardians.",
+            "level": 3, "casting_time": "action", "concentration": true,
+            "effects": [{"zone": {"area": {"emanation": {"radius": 15}}, "origin": "self_", "on": ["enter"], "spares": "chosen",
+                "effect": {"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": false,
+                    "damage": [{"dice": "3d8", "type": "radiant"}]}}}}],
+        }))
+        .unwrap()];
+        spec.entrants[0].stat_block.actions.push(
+            serde_json::from_value(serde_json::json!({"id": "guardians", "name": "Guardians", "effects": [{"cast": {"spell_id": "guardians", "slot_level": 3, "upcast": false}}]})).unwrap(),
+        );
+        let (mut state, _) = start(spec).unwrap();
+        turn_of(&mut state, CASTER);
+        execute(&mut state, Command::Action { actor: CASTER.into(), action: "guardians".into(), targets: vec![], slot: Some(3), extra: false }).unwrap();
+        assert_eq!(state.zones.len(), 1);
+        let zone = |creature: &str, enter: bool| Command::Zone { zone: "guardians".into(), creature: creature.into(), enter };
+        let hp = |state: &EncounterState| state.combatants.iter().find(|c| c.id == GOBLIN).unwrap().hp;
+        let before = hp(&state);
+        let out = execute(&mut state, zone(GOBLIN, true)).unwrap();
+        let got = lines(&out);
+        assert!(got.iter().any(|l| l.contains("goblin-warrior enters the zone")), "{got:?}");
+        assert!(hp(&state) < before, "enter fired: {got:?}");
+        let out = execute(&mut state, zone(GOBLIN, false)).unwrap();
+        assert!(lines(&out).iter().any(|l| l.contains("goblin-warrior leaves the zone")));
+        assert!(execute(&mut state, zone(GOBLIN, false)).is_err(), "not a member any more");
+        let late = block("fixtures/goblin-warrior.json");
+        let add = Command::Add { stat_block: Box::new(late), side: "monsters".into(), band: None, engaged_with: Some(CASTER.into()) };
+        let out = execute(&mut state, add).unwrap();
+        let got = lines(&out);
+        assert!(got.iter().any(|l| l.contains("enter for goblin-warrior-2")), "a creature added in melee fires enter: {got:?}");
+        assert!(replay(&state).matches);
+        execute(&mut state, Command::Undo).unwrap();
+        assert!(!state.combatants.iter().any(|c| c.id == "goblin-warrior-2"));
         assert!(replay(&state).matches);
     }
 

@@ -154,6 +154,31 @@ pub enum Area {
     Cylinder { radius: u32, height: u32 },
 }
 
+impl Area {
+    /// The size in feet the area classes read: a cone's or cube's size, a line's length, else a radius.
+    pub fn feet(&self) -> u32 {
+        match self {
+            Area::Cone { size } | Area::Cube { size } => *size,
+            Area::Line { length, .. } => *length,
+            Area::Emanation { radius } | Area::Sphere { radius } | Area::Cylinder { radius, .. } => *radius,
+        }
+    }
+
+    /// How many creatures an area of this size holds in a melee: small 2, medium 3, large 4.
+    pub fn size_class_count(&self) -> usize {
+        let (small, medium) = match self {
+            Area::Cone { .. } => (15, 30),
+            Area::Line { .. } => (30, 90),
+            Area::Emanation { .. } | Area::Sphere { .. } | Area::Cylinder { .. } | Area::Cube { .. } => (10, 20),
+        };
+        match self.feet() {
+            f if f <= small => 2,
+            f if f <= medium => 3,
+            _ => 4,
+        }
+    }
+}
+
 /// The encounter's lighting, and the lighting a roll modifier needs.
 /// `unspecified` (formerly `normal`) means no lighting was stated and turns on no roll modifier.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -720,6 +745,66 @@ pub struct AreaEffect {
     pub target_count: Option<u32>,
 }
 
+/// A moment a zone acts on one of its members (ADR 0025).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ZoneMoment {
+    /// The creatures in the zone when the spell is cast.
+    Appear,
+    /// A creature becomes a member.
+    Enter,
+    /// A member's own turn starts.
+    StartTurn,
+    /// A member's own turn ends.
+    EndTurn,
+}
+
+impl ZoneMoment {
+    pub fn word(self) -> &'static str {
+        match self {
+            ZoneMoment::Appear => "appear",
+            ZoneMoment::Enter => "enter",
+            ZoneMoment::StartTurn => "start_turn",
+            ZoneMoment::EndTurn => "end_turn",
+        }
+    }
+}
+
+/// Who a zone leaves alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ZoneSpares {
+    /// The caster picks who is affected, so the caster's side is unaffected.
+    Chosen,
+}
+
+/// Where a zone sits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ZoneOrigin {
+    /// An aura: it moves with its bearer, the caster, and reads its members from engagement.
+    #[serde(rename = "self_")]
+    Self_,
+    /// A placed zone: it keeps the roster the cast picked.
+    TargetPoint,
+}
+
+/// A spell's area that stays for the spell's duration and acts on its members at listed moments
+/// (ADR 0025). Only a top-level effect of a spell.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ZoneEffect {
+    pub area: Area,
+    pub origin: ZoneOrigin,
+    pub on: Vec<ZoneMoment>,
+    pub effect: Box<Effect>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spares: Option<ZoneSpares>,
+    /// How long the zone lasts. Absent, it lasts while the caster concentrates, and the spell
+    /// needs `concentration: true`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<Duration>,
+}
+
 /// One effect in the closed vocabulary.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -739,6 +824,7 @@ pub enum Effect {
     UseAction(UseAction),
     Cast(Cast),
     Area(AreaEffect),
+    Zone(ZoneEffect),
     /// The creature never provokes an Opportunity Attack by moving (Flyby, Agile).
     NoProvoke,
     /// The creature sees Invisible creatures (a "sees invisible creatures" trait).
@@ -765,6 +851,7 @@ impl Effect {
         match self {
             Effect::Attack(_) | Effect::SavingThrow(_) | Effect::MoveThenAttack(_) | Effect::CounterSpell(_) => true,
             Effect::Area(a) => a.effect.rolls_against_target(),
+            Effect::Zone(z) => z.effect.rolls_against_target(),
             Effect::TimedModifier(m) => m.on_end.iter().any(Effect::rolls_against_target),
             _ => false,
         }
@@ -786,6 +873,7 @@ impl Effect {
             Effect::Attack(a) => in_list("on_hit", &a.on_hit),
             Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
             Effect::Area(a) => a.effect.roll_modifier_path().map(|rest| format!(".effect{rest}")),
+            Effect::Zone(z) => z.effect.roll_modifier_path().map(|rest| format!(".effect{rest}")),
             Effect::TimedModifier(m) => in_list("on_end", &m.on_end),
             _ => None,
         }
@@ -810,13 +898,38 @@ impl Effect {
             Effect::Attack(a) => in_list("on_hit", &a.on_hit),
             Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
             Effect::Area(a) => a.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
+            Effect::Zone(z) => z.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
             _ => None,
         }
     }
 
     /// Whether the effect resolves against its own count of targets, whatever the spell's cap.
     pub fn has_own_target_count(&self) -> bool {
-        matches!(self, Effect::Attack(_) | Effect::Area(_))
+        matches!(self, Effect::Attack(_) | Effect::Area(_) | Effect::Zone(_))
+    }
+
+    /// Refuses a zone anywhere but the top level of a spell's `effects`, an empty `on`, and a zone
+    /// that holds a zone or an area (ADR 0025). `top` is true only for a spell's own effect list.
+    pub fn check_zones(&self, top: bool) -> Result<(), String> {
+        match self {
+            Effect::Zone(z) => {
+                if !top {
+                    return Err("a zone is only a top-level effect of a spell".into());
+                }
+                if z.on.is_empty() {
+                    return Err("a zone needs at least one moment in on".into());
+                }
+                if matches!(*z.effect, Effect::Zone(_) | Effect::Area(_)) {
+                    return Err("a zone's effect may not be an area or another zone".into());
+                }
+                z.effect.check_zones(false)
+            }
+            Effect::Area(a) => a.effect.check_zones(false),
+            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(|e| e.check_zones(false)),
+            Effect::Attack(a) => a.on_hit.iter().try_for_each(|e| e.check_zones(false)),
+            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(|e| e.check_zones(false)),
+            _ => Ok(()),
+        }
     }
 
     /// Refuses a die change on a target the engine rolls no d20 for, here or nested in an
@@ -830,6 +943,7 @@ impl Effect {
             Effect::Attack(a) => a.on_hit.iter().try_for_each(Effect::check_dice),
             Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(Effect::check_dice),
             Effect::Area(a) => a.effect.check_dice(),
+            Effect::Zone(z) => z.effect.check_dice(),
             _ => Ok(()),
         }
     }
@@ -860,6 +974,7 @@ impl Effect {
             Effect::Attack(a) => all(&a.on_hit, false),
             Effect::SavingThrow(s) => all(&s.on_failure, true),
             Effect::Area(a) => a.effect.check_repeat_dc(),
+            Effect::Zone(z) => z.effect.check_repeat_dc(),
             _ => Ok(()),
         }
     }
@@ -872,6 +987,7 @@ impl Effect {
             Effect::Attack(a) => a.on_hit.iter().any(Effect::holds_triggering_attack),
             Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::holds_triggering_attack),
             Effect::Area(a) => a.effect.holds_triggering_attack(),
+            Effect::Zone(z) => z.effect.holds_triggering_attack(),
             _ => false,
         }
     }

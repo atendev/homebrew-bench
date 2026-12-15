@@ -1,0 +1,31 @@
+# Zones: a spell's area that stays and acts at listed moments
+
+An Area resolves once, at cast. A spell such as Spirit Guardians or Black Tentacles keeps its area for the spell's duration and hurts the creatures in it as turns go by. The `zone` effect variant models that, built from ticket 080's decision.
+
+`{"zone": {"area": <Area>, "origin": "self_" | "target_point", "on": [<moments>], "effect": <effect>, "spares": "chosen"?, "duration": <duration>?}}`
+
+- **Scope.** The variant is a top-level entry in a spell's `effects`. The loader refuses it anywhere else, even under an attack's `on_hit`, a save's `on_failure` or a modifier's `on_end`, a `duration` that is not rounds, minutes, hours or days, an empty `on`, and an inner effect that is itself a zone or an Area. Upcast `extra_dice` looks inside a zone as it does inside an Area. A stat block may not carry one: a zone belongs to a spell entry, and a stat block cast reaches it through `cast`.
+- **Moments.** `appear` covers the creatures in the zone at cast. `enter` covers a creature becoming a member. `start_turn` and `end_turn` cover a member's own turn. There is no `exit`.
+- **Once per turn.** One record keys on creature, spell and initiative turn of any creature. Two copies of the same spell share it, as the 2024 combining rule says. A foe can take `enter` on the caster's turn and `end_turn` on its own. A second firing in one turn logs `zone_skip`. Homebrew text that allows more is flagged at intake and reads as once per turn.
+- **Spares.** `spares: chosen` leaves the caster's side unaffected, as Spirit Guardians' designation does. Without it, allies count.
+- **Aura reading.** At each check every opponent engaged with the bearer is a member. For a radius of 10 feet or more, and only while the bearer's band to that opposing side is `engaged` or `near`, the aura fills from opponents in melee with the bearer's side, in initiative order. At `far` there is no fill. Unless `spares: chosen`, allies engaged with a member fill next. A 5-foot aura reads no fill. One cap covers the reading: the Area's size-class count (small 2, medium 3, large 4), engaged opponents first and never dropped, then fill opponents, then allies. The engine recomputes after every move, forced move, teleport, engagement change and `zone` command. A creature that becomes engaged with the bearer fires `enter`, whichever of them moved. A fill member never fires `enter`.
+- **Placed zone roster.** Set at cast: in live mode the DM names it, in batch it is the area pick with the allies it catches. A member leaves when it moves, is force-moved or teleported, or dies. In batch no creature joins after the cast. Leaving does not end a condition held "until the spell ends".
+- **Endings.** A zone ends with its spell: when concentration ends (a concentration spell's zone always ends with it, whether or not it also has a `duration`), when its round duration runs out (counted on the caster's turns with `settings.round_durations`, else on the round clock), or, for an aura, when the bearer dies. A placed zone without concentration outlives a downed caster. A `zone_end` line says why.
+- **Live and batch.** Moments fire by themselves at turn start and end. `bench zone enter|leave <zone> <creature>` adds or removes one creature on either kind, and `enter` fires the trigger. On an aura, a creature added or removed by hand reverts to the engagement reading when it or the bearer next changes band or engagement. `bench add --engaged-with` fires an aura's `enter`. Batch reads only the engagement, as Area does under ADR 0003. Log lines: `zone` (begins), `zone_enter`, `zone_leave`, `zone_skip`, `zone_end`.
+- **Schema.** The JSON schemas are derived from the types, so `bench schema spell` and `bench schema monster` show `zone` with no committed file to regenerate.
+
+## Known limits
+
+- In batch no foe walks into a placed zone and a member never leaves on its own, so repeat damage reads low and high at once. No net is claimed.
+- A melee member stays in a zone even when the creature it is engaged with stands outside the area. The fill reading is coarse.
+- A zone that runs out by its own `duration` while its spell still holds concentration releases no condition tied to that concentration; the condition ends when the caster stops concentrating.
+- A zone lasting minutes, hours or days has no clock unless `settings.long_durations` is on, so it holds until concentration ends or the encounter does.
+- A creature that escapes a placed zone's condition does not walk out, so it saves again at the next `end_turn`.
+- The planner reads no zone yet: no shipped entry carries one, so no baseline moves. Planning and the first entries come in later tickets.
+
+## Considered options
+
+- **A key on Area.** Rejected: an Area always resolves at cast, and an aura does not.
+- **Engaged-only aura members.** Rejected: a 15-foot aura would read as 5 feet.
+- **ADR 0017's "anywhere" reading.** Rejected: it reaches the whole encounter.
+- **A fixed cast roster for an aura.** Rejected: it loses "moves with you".
