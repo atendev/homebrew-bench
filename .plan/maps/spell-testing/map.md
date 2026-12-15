@@ -115,6 +115,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Confusion random behavior](tickets/083-confusion-random-behavior.md): Confusion uses a closed-data behavior table modifier (`nothing`/`move_away`/`attack_random`/`normal`) plus a `bonus_actions` block and the existing `reactions` block under one repeat save; the engine rolls the table die at turn start in both modes and refuses commands outside the rolled behavior; batch values it at 0.70. Build: 097.
 - [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md): Eight plain save-damage spells modelled with the existing vocabulary (Flame Strike, Circle of Death, Fire Storm as one 20-foot cube, Harm, Freezing Sphere, Blight, Inflict Wounds on SRD 5.2.1 rules, Thunderwave); four left out for missing vocabulary; engine 0.1.78, baseline regenerated once.
 - [Build escape by action](tickets/085-build-escape-by-action.md): a condition effect's `escape: {check, dc}` lets a creature spend its action on a check to end its own condition; live `escape` command and `bench escape`; the batch takes the escape only when condition factor x next-round plan x check chance x zone pass chance beats the best plan; zone pass chance is a 1.0 stub until Build zones (084) lands; no version bump, no regen.
+- [Build zones](tickets/084-build-zones.md): `zone` effect variant built (aura and placed zone, five moments, once-per-turn record, live `bench zone enter|leave`); concentration zones always end with concentration; ADR 0025; engine stays 0.1.78; no schema or baseline moved.
 
 ## Not yet specified
 
@@ -132,15 +133,20 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
-- [Build zones](tickets/084-build-zones.md)
+- [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md)
+- [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md)
+- [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md)
 - [Build summoned combatants](tickets/091-build-summoned-combatants.md)
 - [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
 - [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md)
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
+- [Build caster-turn zone moments](tickets/100-build-caster-turn-zone-moments.md)
 - [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md)
 - [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md)
 - [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
 - [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md)
+- [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md)
+- [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md)
 
 ## Build tickets
 
@@ -199,7 +205,7 @@ Blocking in brackets.
 - [Build plain save-damage spells](tickets/077-build-plain-save-damage-spells.md) (closed)
 - [Build save-or-suck condition spells](tickets/078-build-save-or-suck-condition-spells.md)
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md)
-- [Build zones](tickets/084-build-zones.md)
+- [Build zones](tickets/084-build-zones.md) (closed)
 - [Build escape by action](tickets/085-build-escape-by-action.md) (closed)
 - [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md) (blocked by 084)
 - [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (blocked by 086)
@@ -218,6 +224,7 @@ Blocking in brackets.
 - [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md) (blocked by 086)
 - [Skill: barrier and terrain spells at intake](tickets/103-skill-barrier-and-terrain-spells-at-intake.md) (blocked by 098, 100, 102)
 - [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md) (blocked by 084)
+- [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md)
 
 ### Grilling tickets
 
