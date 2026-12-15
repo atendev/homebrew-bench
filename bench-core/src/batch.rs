@@ -2674,6 +2674,52 @@ mod tests {
     }
 
     #[test]
+    fn a_caster_casts_a_summon_spell_over_nothing_and_its_summon_joins_the_fight() {
+        let mut monster = fixture("ogre");
+        let mut wolf = fixture("ogre");
+        wolf.id = "wolf".into();
+        wolf.name = "Wolf".into();
+        monster.actions = vec![serde_json::from_value(serde_json::json!({"id": "rite", "name": "rite", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "pack", "slot_level": null, "upcast": false}}]})).unwrap()];
+        let spell: crate::spell::SpellEffect = serde_json::from_value(serde_json::json!({"id": "pack", "name": "pack", "level": 0, "casting_time": "action",
+            "concentration": false, "source": "homebrew", "pasted_source": "x",
+            "effects": [{"summon": {"count": 1, "command": "free", "stat_block": wolf}}]})).unwrap();
+        let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+        entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
+        let start = StartSpec {
+            id: "t".into(),
+            origin_directory: String::new(),
+            entrants,
+            seed: 1,
+            surprised: vec![],
+            individual_initiative: true,
+            pc_dice: PcDice::Engine,
+            lighting: Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
+            delayed_effects: true,
+            homebrew_spells: vec![spell],
+            pre_casts: vec![],
+        };
+        let (mut state, _) = live::start(start).unwrap();
+        let ogre = state.combatants.iter().find(|c| c.side_id == MONSTER_SIDE).unwrap().id.clone();
+        state.active_turn = Some(ogre.clone());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
+        let log = log.finish().unwrap();
+        assert!(log.contains("summons 1,"), "{log}");
+        let wolf = state.combatants.iter().find(|c| c.summon.is_some()).expect("the summon joined");
+        assert_eq!(wolf.side_id, MONSTER_SIDE);
+    }
+
+    #[test]
     fn an_uncommanded_summon_dodges_and_a_commanded_one_attacks() {
         let (state, log) = bound_summon_turn(false);
         assert!(log.contains("Dodges: not commanded"), "{log}");
