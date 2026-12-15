@@ -66,4 +66,17 @@ Evidence the main thread read:
 
 ## Audit
 
-Filled in after the council.
+- Mode: council-audit auto mode with two seats, claude (haiku) and gemini (gemini-4-neon). The gpt seat was skipped because Copilot had 18 credits left, which is not above the 20 needed.
+- Round 1: claude DISAPPROVE 7, gemini DISAPPROVE 7.
+  - Fixed, claude seat: the optional reroll was always taken without disclosure. It is now disclosed with a reason.
+  - Fixed, gemini seat:
+    - The `type` change is now described as a widening, not an optional field.
+    - `exploded` is serialized only on exploding entries.
+    - A load-refusal test for a `cap` below 1 is added.
+    - The engine version bump is recorded.
+  - Rebutted, claude seat: the surfaced build ticket has no number. The master numbers and creates tickets.
+  - Declined, claude seat: the HITL ticket was closed on model decisions. Auto mode was ordered by the master and is disclosed.
+- Round 2: claude APPROVE 8, gemini APPROVE 10. **APPROVE.**
+  - Declined (minor, claude seat): "ADR 0005 and the cast card state the rule" is in the present tense. The Docs section makes those edits build deliverables, so the bullet is the build's spec.
+  - Declined (minor, claude seat): live play has no engine path to decline an explosion. Declining only lowers the caster's own damage, and the agent can adjust in the rare narrative case.
+- Gate: wayfinder-runner step 5, run as the master ordered: commit without asking. The master merges.

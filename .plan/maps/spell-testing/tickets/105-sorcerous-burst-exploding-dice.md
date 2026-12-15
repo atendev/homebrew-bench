@@ -75,3 +75,5 @@ Why it is worth it:
 **Surfaced.**
 - Build exploding dice, chosen damage type and Sorcerous Burst (task, regen; blocked by this ticket).
 - Chromatic Orb leap on matching dice (grilling).
+
+Timing: wall 8m, active 6m, user 0s, wait 2m, blocked 0s | setup 2m, grill 2m, audit 4m (2 rounds) | tools 63 (7 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 142k | cost $2.71 opus-5-5 + $0.12 sonnet-5-5 + $0.01 haiku-5-5
