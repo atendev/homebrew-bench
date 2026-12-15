@@ -923,7 +923,7 @@ fn decided(state: &EncounterState) -> Option<Outcome> {
             .combatants
             .iter()
             .filter(|c| (c.side_id == PARTY_SIDE) == side_is_party)
-            .any(|c| c.end_state == EndState::Active)
+            .any(|c| c.end_state == EndState::Active && c.summon.is_none())
     };
     match (standing(true), standing(false)) {
         (true, false) => Some(Outcome::PartyWin),
@@ -1093,8 +1093,12 @@ fn legendary_window(state: &mut EncounterState, constants: &PolicyConstants, log
 /// What each combatant is called in a plan-failure warning: (id, label, role-keyed). A
 /// party member whose stat block id names a role no other member names is its
 /// capitalized role; everyone else, the monster included, is its name.
+fn heal_amount(message: &str) -> i32 {
+    message.rsplit_once(" regains ").and_then(|(_, rest)| rest.strip_suffix(" HP")).and_then(|n| n.parse::<i32>().ok()).unwrap_or(0)
+}
+
 fn failure_labels(state: &EncounterState) -> Vec<(String, String, bool)> {
-    let role_of = |c: &crate::encounter::Combatant| (c.side_id == PARTY_SIDE).then(|| crate::party::role_rank(&c.stat_block_id)).flatten();
+    let role_of = |c: &crate::encounter::Combatant| (c.side_id == PARTY_SIDE && c.summon.is_none()).then(|| crate::party::role_rank(&c.stat_block_id)).flatten();
     state
         .combatants
         .iter()
@@ -1219,6 +1223,16 @@ impl Log {
                 continue;
             }
             let Some(actor) = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE)) else { continue };
+            let summoned = state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).filter(|l| !l.spell_id.is_empty());
+            if let Some(link) = summoned {
+                let tally = self.casts.entry(link.spell_id.clone()).or_default();
+                match e.kind.as_str() {
+                    "damage" => tally.damage += e.damage.unwrap_or(0),
+                    "heal" => tally.healing += heal_amount(&e.message),
+                    _ => {}
+                }
+                continue;
+            }
             if e.kind == "cast" {
                 current = e.message.rsplit_once(" casts ").map(|(_, spell)| (actor, spell));
                 if let Some((_, spell)) = current {
@@ -1233,10 +1247,7 @@ impl Log {
             let tally = self.casts.entry(spell.to_string()).or_default();
             match e.kind.as_str() {
                 "damage" => tally.damage += e.damage.unwrap_or(0),
-                "heal" => {
-                    let amount = e.message.rsplit_once(" regains ").and_then(|(_, rest)| rest.strip_suffix(" HP")).and_then(|n| n.parse::<i32>().ok());
-                    tally.healing += amount.unwrap_or(0);
-                }
+                "heal" => tally.healing += heal_amount(&e.message),
                 _ => {}
             }
         }
