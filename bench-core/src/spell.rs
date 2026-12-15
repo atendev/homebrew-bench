@@ -1561,6 +1561,18 @@ mod tests {
     }
 
     #[test]
+    fn a_zone_with_a_zero_valued_duration_is_refused_at_load() {
+        for unit in ["rounds", "minutes", "hours", "days"] {
+            let mut zero = zone_body();
+            zero["duration"] = serde_json::json!({ unit: 0 });
+            assert!(parse_error(zone_entry(false, zero)).contains("duration must be 1 or more"), "{unit}");
+            let mut one = zone_body();
+            one["duration"] = serde_json::json!({ unit: 1 });
+            SpellEffect::parse(zone_entry(false, one)).unwrap();
+        }
+    }
+
+    #[test]
     fn a_held_zone_loads_only_on_a_placed_zone_that_can_apply_a_condition() {
         let spell = SpellEffect::parse(zone_entry(true, placed_hold())).unwrap();
         let Effect::Zone(z) = &spell.effects[0] else { panic!("a zone") };
