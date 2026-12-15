@@ -673,3 +673,23 @@ fn a_repick_never_takes_the_casters_side_and_obeys_the_once_per_turn_record() {
     assert_eq!(fired(&again, "ogre2", "enter"), 0, "ogre2 was already affected by pack this turn");
     assert!(again.iter().any(|e| e.kind == "zone_skip" && e.message.contains("ogre2")), "{again:?}");
 }
+
+#[test]
+fn the_planner_re_picks_a_movable_zone_by_the_area_pick_and_spares_the_casters_side() {
+    let constants = crate::tactics::PolicyConstants::default();
+    let mut state = arena(pack());
+    act(&mut state, "mage", "pack", &["ogre2"]).unwrap();
+    to_caster_turn(&mut state);
+    let id = state.zones[0].id.clone();
+    assert_eq!(movable_zones(&state, "mage"), vec![id.clone()]);
+    let mut picked = crate::tactics::zone_repick(&state, &id, &constants).unwrap();
+    picked.sort();
+    assert_eq!(picked, vec!["ogre1".to_string(), "ogre2".to_string()], "both opponents fit a size class 4 area, and the ally is spared");
+    let events = repick_zone(&mut state, &id, &picked).unwrap();
+    assert_eq!(fired(&events, "ogre1", "enter"), 1, "{events:?}");
+    assert_eq!(fired(&events, "ogre2", "enter"), 0, "{events:?}");
+    let down = index_of(&state, "ogre1").unwrap();
+    state.combatants[down].end_state = EndState::Dead;
+    let after = crate::tactics::zone_repick(&state, &id, &constants).unwrap();
+    assert_eq!(after, vec!["ogre2".to_string()], "a dead creature is not picked");
+}
