@@ -58,6 +58,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Lift rows and control runs carry fingerprints](tickets/014-lift-rows-and-control-runs-carry-fingerprints.md): lift rows carry `fingerprint` and `provenance`, and the spell table is version 2 with no table-level `fingerprints`. Staleness is per row, the panel is stamped per level, and `generate` leaves a stale level out instead of refusing the table. Control runs are keyed `RowKey::Control` rows. Hidden `bench baseline stamp-spells` stamps without fighting and prints each stamp. All 453 lift rows stay unstamped, so the two spell freshness tests stay red until 018.
 - [Test tiers: what leaves cargo test](tickets/003-test-tiers.md): the drift checks move to `bench baseline verify --rows`, and the whole-table freshness asserts leave `cargo test`. Structural checks, one ogre level 2 canary cell (skipped and printed when its row is stale) and the `missing_spells` check on current rows stay. `bench baseline check` exits non-zero on stale rows and blocks batch merges. Difficulty bands become an `#[ignore]` slow tier. No ADR. [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md) has the corrected scope.
 - [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md): `bench batch` honors `--threads` for monsters (default `min(cores, 4)`, thread count kept out of every output), and spell tests reuse stored control rows from a `controls` section of `spell-lift.json` when the fingerprint, the stored fight count and the assumptions allow it, else the control runs live with one summary line. Hidden `--live-control` forces live runs. Confirms 021 and 020. ADR 0020 as-built wording agreed for 020.
+- [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md): `generate --spells --panel <path>` reads the panel from disk, so a fresh panel needs no rebuild. Default input and output paths are found by walking up from the current directory to a checkout (`data/baseline`). Outside one, the generators fail naming the path they expected and write nothing. `status` and `check` take `--tables <dir>`, and shipped commands keep reading the embedded tables (ADR 0013). No number moved.
 
 ## Not yet specified
 
@@ -83,7 +84,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md)
+- [Release-only regen entry point](tickets/011-release-only-regen-entry-point.md)
+- [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md)
+- [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
 - [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)

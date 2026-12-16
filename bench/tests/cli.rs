@@ -739,6 +739,39 @@ fn baseline_check_with_spells_compares_the_embedded_spell_table() {
 fn baseline_generate_spells_refuses_a_seed_and_a_missing_panel_is_named() {
     let bench = Bench::new();
     assert_eq!(bench.err(&["baseline", "generate", "--spells", "--seed", "3"]), "invalid_argument");
+    let (code, json) = bench.run(&["baseline", "generate", "--spells", "--panel", "no-such-panel.json", "--out", "out.json"]);
+    assert_ne!(code, 0);
+    assert_eq!(json["error"]["code"], "not_found");
+    assert!(json["error"]["message"].as_str().unwrap().contains("no-such-panel.json"), "{json:#}");
+    assert_eq!(bench.err(&["baseline", "generate", "--panel", "p.json"]), "invalid_argument");
+}
+
+#[test]
+fn baseline_generators_outside_a_checkout_name_the_path_they_expected_and_write_nothing() {
+    let bench = Bench::new();
+    for args in [&["baseline", "generate", "--spells"][..], &["baseline", "generate"], &["baseline", "panel"]] {
+        let (code, json) = bench.run(args);
+        assert_ne!(code, 0, "{args:?}");
+        assert_eq!(json["error"]["code"], "not_found", "{args:?}: {json:#}");
+        let message = json["error"]["message"].as_str().unwrap();
+        assert!(message.contains(bench.cwd.join("data/baseline").to_str().unwrap()), "{args:?}: {message}");
+    }
+    assert!(!bench.cwd.join("data").exists(), "nothing is written relative to the current directory");
+}
+
+#[test]
+fn baseline_status_reads_the_committed_tables_from_a_folder_when_given_one() {
+    let bench = Bench::new();
+    let tables = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/baseline");
+    let on_disk = bench.ok(&["baseline", "status", "--spells", "--tables", tables.to_str().unwrap()]);
+    let embedded = bench.ok(&["baseline", "status", "--spells"]);
+    assert_eq!(on_disk, embedded, "the committed files are the embedded ones");
+
+    let empty = bench.cwd.join("empty-tables");
+    std::fs::create_dir_all(&empty).unwrap();
+    let (code, json) = bench.run(&["baseline", "status", "--tables", empty.to_str().unwrap()]);
+    assert_ne!(code, 0, "a missing table is an error, not a report: {json:#}");
+    assert!(json["error"]["message"].as_str().unwrap().contains("spell-panel.json"), "{json:#}");
 }
 
 #[test]
