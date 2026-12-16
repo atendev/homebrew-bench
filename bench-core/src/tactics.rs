@@ -798,21 +798,24 @@ impl<'a> Ctx<'a> {
     }
 
     /// Casting a concentration spell would end one whose conditions still hold an opponent,
-    /// or whose concentration modifiers are still on a combatant (a Haste on an ally).
+    /// or whose concentration modifiers are still on a combatant (a Haste on an ally). An
+    /// instance on a creature at 0 HP or gone from the encounter holds nothing, so the caster
+    /// may recast (ADR 0031).
     fn breaks_own_concentration(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> bool {
         let concentration = ability.effects.iter().any(|e| match e {
             Effect::Cast(c) => engine::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
             _ => false,
         });
         let own = Some(actor.id.as_str());
+        let standing = |id: Option<&str>| id.and_then(|id| self.combatant(id)).is_some_and(|c| c.hp > 0);
         let holds_modifier = self
             .state
             .active_modifiers
             .iter()
-            .any(|m| m.source.as_deref() == own && m.remaining.held_by_concentration());
+            .any(|m| m.source.as_deref() == own && m.remaining.held_by_concentration() && standing(m.bearer()));
         concentration
             && actor.concentration.is_some()
-            && (holds_modifier || self.opponents(actor).any(|o| o.conditions.iter().any(|c| c.source.as_deref() == own)))
+            && (holds_modifier || self.opponents(actor).any(|o| o.hp > 0 && o.conditions.iter().any(|c| c.source.as_deref() == own)))
     }
 
     /// Expected damage per round the best plan of a commanded summon deals, from `state`.
@@ -4766,6 +4769,44 @@ mod tests {
             assert!(!recast, "{duration:?}");
         }
         assert!(recast_after_holding(|_| {}), "with nothing held the caster may cast");
+    }
+
+    #[test]
+    fn a_concentration_spell_sitting_only_on_downed_or_gone_creatures_may_be_recast() {
+        let held_on = |down: &str, hp: i32, gone: bool| {
+            recast_after_holding(|state| {
+                state.active_modifiers = hasted_by("standard-caster-05", down);
+                if gone {
+                    state.combatants.retain(|c| c.id != down);
+                } else {
+                    state.combatants.iter_mut().find(|c| c.id == down).unwrap().hp = hp;
+                }
+            })
+        };
+        assert!(!held_on("standard-striker-05", 10, false), "a haste on a living ally still refuses the recast");
+        assert!(held_on("standard-striker-05", 0, false), "a haste on a creature at 0 HP no longer holds the caster");
+        assert!(held_on("standard-striker-05", 10, true), "nor does one on a creature gone from the encounter");
+    }
+
+    #[test]
+    fn one_live_instance_among_dead_ones_still_refuses_the_recast() {
+        let recast = recast_after_holding(|state| {
+            state.active_modifiers = hasted_by("standard-caster-05", "standard-striker-05");
+            let mut living = hasted_by("standard-caster-05", "squire");
+            state.active_modifiers.append(&mut living);
+            state.combatants.iter_mut().find(|c| c.id == "standard-striker-05").unwrap().hp = 0;
+        });
+        assert!(!recast);
+    }
+
+    #[test]
+    fn a_condition_on_an_opponent_at_zero_hit_points_no_longer_holds_the_caster() {
+        let recast = recast_after_holding(|state| {
+            let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
+            ogre.hp = 0;
+            ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+        });
+        assert!(recast);
     }
 
     #[test]
