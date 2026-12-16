@@ -225,7 +225,7 @@ A number in every row fingerprint, raised by hand when a change to the engine ca
 _Avoid_: Engine version, baseline version, policy epoch
 
 **Spell closure**:
-The spell entries a row's fights can cast: those of the fixture, of the party at the row's level and of any tested spell, followed through summons. Editing a spell stales only the rows whose closure holds it.
+The spell entries a row's fights can cast: those of every fixture in them, of the party at the row's level and of any tested spell, followed through summons and anything a spell grants. Editing a spell stales only the rows whose closure holds it.
 _Avoid_: Spell dependencies
 
 **Canary**:
