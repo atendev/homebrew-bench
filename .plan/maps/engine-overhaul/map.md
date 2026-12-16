@@ -50,6 +50,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Shrink the slow simulation tests](tickets/006-shrink-the-slow-simulation-tests.md): lib tests 122.7 s to 15.2 s and cli tests 61.0 s to 3.6 s in debug at 4 threads. No test runs more than 20 fights. Numbers in `assets/timings.md`.
 - [Checkpoint journal and atomic writes](tickets/009-checkpoint-journal-and-atomic-writes.md): a generator run keeps a journal at `<out>.journal.jsonl` and writes its output by atomic rename. `--discard-journal` starts clean. `--threads` defaults to `min(cores, 4)`.
 - [Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md): incremental stays on for dev and test (edit build 22 s to 5.5 s) and `line-tables-only` is kept. Dependency opt-level 2 is rejected. A new `fast` profile builds an edit in about 5 s with curve rows byte-identical to `release`. `scripts/clean-target.sh` and `vb` default to `fast`. Numbers in `assets/timings.md`.
+- [Row keys, spell closure and row fingerprints](tickets/012-row-keys-spell-closure-and-row-fingerprints.md): `row_fingerprint.rs` gives each row a fingerprint over its fixture, party, spell closure (followed through summons, delayed effects and grants), policy, rules epoch (`RULES_EPOCH` = 1), knobs and panel members. The crate version is not an input. No data file or number changed, and a knob-enumeration test guards the inputs.
 
 ## Not yet specified
 
@@ -75,7 +76,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Row keys, spell closure and row fingerprints](tickets/012-row-keys-spell-closure-and-row-fingerprints.md)
 - [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md)
 - [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
