@@ -284,6 +284,10 @@ _Avoid_: Bonus damage, extra attack
 A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark). It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
 _Avoid_: Curse, brand
 
+**Repeat-save damage**:
+The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read with `settings.repeat_saves`. A `repeat_damage` event is logged per failed group (ADR 0032).
+_Avoid_: Ongoing damage, DoT
+
 **Zone**:
 An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`, and on the caster's turn `source_start_turn`, `source_end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.
 _Avoid_: Persistent area, field

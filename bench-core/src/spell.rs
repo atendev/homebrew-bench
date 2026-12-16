@@ -1388,7 +1388,7 @@ mod tests {
         assert_eq!((book["shield-of-faith"].level, book["shield-of-faith"].casting_time), (1, CastingTime::BonusAction));
         assert_eq!(modifiers("blur"), ["AttacksAgainst Disadvantage Actor"]);
         assert_eq!(book["blur"].level, 2);
-        assert_eq!(modifiers("holy-aura"), ["SavingThrows { ability: None } Advantage Target", "AttacksAgainst Disadvantage Target"]);
+        assert_eq!(modifiers("holy-aura"), ["SavingThrows { ability: None } Advantage Actor", "AttacksAgainst Disadvantage Actor"]);
         assert_eq!((book["holy-aura"].level, book["holy-aura"].target_count), (8, None));
         for id in ["shield-of-faith", "blur", "holy-aura"] {
             assert!(book[id].concentration, "{id}");

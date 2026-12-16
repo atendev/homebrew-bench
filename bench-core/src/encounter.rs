@@ -439,6 +439,26 @@ pub struct ZoneFired {
     pub spell_id: String,
 }
 
+/// The repeat-save damage a failed save left on a bearer (ADR 0032), keyed by the repeat-save group it
+/// rides on: the bearer, the source, the `source_ability`, the save ability and the stored DC. Dealt
+/// once each time that group's repeat save fails, and dropped once the group has no instance left.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct RepeatDamage {
+    pub bearer: String,
+    pub source: String,
+    pub source_ability: String,
+    pub ability: crate::stat_block::Ability,
+    pub dc: i32,
+    pub damage: Vec<crate::effect::Damage>,
+}
+
+impl RepeatDamage {
+    /// Whether this record rides on the repeat-save group of `bearer` named by the rest.
+    pub fn is_group(&self, bearer: &str, source: Option<&str>, source_ability: &str, ability: crate::stat_block::Ability, dc: Option<i32>) -> bool {
+        self.bearer == bearer && source == Some(self.source.as_str()) && self.source_ability == source_ability && self.ability == ability && dc == Some(self.dc)
+    }
+}
+
 /// Full encounter state stored in `~/.bench/encounters/<id>.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EncounterState {
@@ -466,6 +486,8 @@ pub struct EncounterState {
     /// Who a spell's zones have acted on this initiative turn; cleared when the active turn changes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zone_fired: Vec<ZoneFired>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub repeat_damage: Vec<RepeatDamage>,
     /// Homebrew spell entries copied in at creation, so replay and the tamper check don't read the file.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::spell::checked_homebrew")]
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
@@ -823,6 +845,7 @@ mod tests {
             pending_delayed: vec![],
             zones: vec![],
             zone_fired: vec![],
+            repeat_damage: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
