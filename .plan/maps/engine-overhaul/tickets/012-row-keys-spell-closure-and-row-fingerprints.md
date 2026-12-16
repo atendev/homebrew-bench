@@ -1,0 +1,41 @@
+---
+id: 012
+title: Row keys, spell closure and row fingerprints
+type: task
+mode: AFK
+status: open
+blocked_by: [001]
+claimed: false
+---
+
+## Question
+
+Build the recipe that says what one row of reference data depends on, as a pure module with no file-format change yet. A row is a curve cell (fixture x party level), a panel cell (fixture x level x shape), a control run (party level x control spell level x member x shape) or a lift row (spell x party level x cast level). Follow ADR 0033 wherever it differs from this ticket.
+
+## Done when
+
+- [ ] A test shows: editing one fixture changes the fingerprints of exactly that fixture's 20 curve cells and its panel cells, and nothing else.
+- [ ] A test shows: editing one spell entry changes the fingerprints of that spell's lift rows and of the cells whose spell closure holds it, and nothing else. The closure follows summon templates.
+- [ ] The crate version is not an input. A test or the type signature proves a version bump changes no fingerprint.
+- [ ] The same inputs give the same fingerprint whatever the JSON key order.
+- [ ] No table, file or CLI output changes. All existing tests pass except the two known red.
+
+## Notes
+
+- Skills: `tdd`, `codebase-design`, `deslop`.
+- Sources: A1 (parts a and b), Q1 (the recipe), A5 (the epoch), missing test (g) in the architecture audit. Conflicts C1, C2 and C16 in [merge notes](../assets/merge-notes.md).
+- A row fingerprint covers the row's real inputs only:
+  - the canonical hash of the fixture;
+  - the party blocks at that level (the control party for panel, control and lift rows);
+  - the spell closure: the effects entries of every spell the fixture, the party at that level or the tested spell can cast, followed through summons;
+  - the policy id, version and constants;
+  - the rules epoch, per ADR 0033;
+  - seed, fights, max rounds, lighting and copies;
+  - for a lift row: its six panel members and its control key.
+- Files to read: `baseline.rs:33-42` (`Fingerprints`), `:130-164` (`fixture_set_hash`, `fingerprints_for`), `:375-378` (`fixture_seed`), `spell_panel.rs:115-119, 188, 195`, `effect.rs:1255-1273` (`casts_in`, reuse it as is), `lib.rs:38` (`ENGINE_VERSION`).
+- Today the curve's stamp ignores the effects file although 23 fixtures and the party's caster cast spells. The closure fixes that gap.
+- Keep whole-file `Fingerprints` working. Tickets 013 and 014 replace it.
+- Baseline: moves no numbers. No regen.
+
+## Resolution
+

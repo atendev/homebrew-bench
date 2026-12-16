@@ -1,0 +1,36 @@
+---
+id: 014
+title: Lift rows and control runs carry fingerprints
+type: task
+mode: AFK
+status: open
+blocked_by: [008, 013]
+claimed: false
+---
+
+## Question
+
+Do for the spell side what ticket 013 did for the curve. Lift rows and control runs get row fingerprints, the spell table's stale check becomes per row, and generation stops refusing the whole table when the panel's stamp moved.
+
+## Done when
+
+- [ ] `data/baseline/spell-lift.json` and `spell-panel.json` are in the new format. A `jq` diff that ignores fingerprint fields is empty.
+- [ ] A lift row is stale only when one of its own inputs changed: its spell entry or closure, its six panel members, its control, the party at its level, the policy, the epoch or the fight settings. Tests cover the effects branch and the members branch, and the claim that key order does not change the effects hash.
+- [ ] A panel regen that picks the same members stales no lift row (test). The whole-table refusal at `spell_baseline.rs:104` is gone.
+- [ ] `calibration.rs:52`, `:100` and `cli.rs:726` are rewritten onto the per-row check with the same meaning. The two that are red today stay red for the same reason: the spell rows really are stale.
+
+## Notes
+
+- Skills: `tdd`, `deslop`, `verify-homebrew-bench`.
+- Sources: A1, A3 (controls as keyed rows), Q1, the fragile and missing test lists of both audits.
+- Files: `spell_baseline.rs:20-32, 56-58, 71-85, 103-151`, `spell_panel.rs:113-125, 188`, `spell_lift.rs:567-602`, `calibration.rs:52, 100`, `cli.rs:726`.
+- Backfill rule (ADR 0033, point 5):
+  - `spell-panel.json`'s stamp is current on `main`. Stamp the panel as one unit for now. [Panel cells as stored rows](019-panel-cells-as-stored-rows.md) splits it into cells.
+  - `spell-lift.json`'s stamp is stale. Leave every lift row unstamped, which reads as stale. [First incremental regen turns main green](018-first-incremental-regen-turns-main-green.md) decides row by row.
+- Add the dev-only command that stamps named rows from current inputs without simulating. Ticket 018 uses it. It is the per-row form of a hand-edited stamp, so it must print what it stamped and why.
+- Control runs are keyed rows in memory here. Storing them is ticket 020.
+- Do not weaken the two red tests. They turn green in ticket 018.
+- Baseline: formats change. No number moves. No regen.
+
+## Resolution
+
