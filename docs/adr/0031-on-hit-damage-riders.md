@@ -15,7 +15,7 @@ Ticket 133 of the spell-testing map ([Build on-hit damage riders](../../.plan/ma
 
 - The mark's value counts hits against the top-priority opponent only (the first of `ranked_opponents`), so a caster whose Action spreads over several targets reads a mark low.
 - A Hex or Hunter's Mark never moves after its target drops. The caster recasts under the recast rule, which costs a Bonus Action and a slot, so the pair reads low. Moving a mark reuses the repeat grant (ADR 0030) and is a follow-up build (ticket 094's follow-up).
-- The policy values a `melee_weapon` rider by whether the attack has a reach, not by where the plan stands, so a thrown weapon at range that also has a reach reads as melee. No shipped entry uses `weapon` or `melee_weapon`, so no baseline reads it.
+- The policy values a `melee_weapon` rider by whether the attack has a reach, not by where the plan stands, so a thrown weapon at range that also has a reach reads as melee. No shipped entry uses `weapon` or `melee_weapon`, so no baseline reads it, but a homebrew entry that uses `melee_weapon` on a thrown weapon with a reach would be valued as melee.
 - Divine Smite is not built here. It needs the own-hit window and stays a later build.
 
 ## Considered options

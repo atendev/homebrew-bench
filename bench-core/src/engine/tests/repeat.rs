@@ -151,7 +151,7 @@ fn a_repeat_is_a_spell_attack_so_a_weapon_rider_skips_it() {
             state.active_modifiers.push(rider(filter));
             state.rng = crate::rng::RngState::new(seed);
             let events = act(&mut state, "mage", "repeat", &["ogre2"]).unwrap();
-            hits += events.iter().filter(|e| e.kind == "attack" && e.message.contains("(hit") || e.message.contains("critical")).count();
+            hits += events.iter().filter(|e| e.kind == "attack" && (e.message.contains("(hit") || e.message.contains("critical"))).count();
             riders += events.iter().filter(|e| e.kind == "rider").count();
         }
         (hits, riders)
