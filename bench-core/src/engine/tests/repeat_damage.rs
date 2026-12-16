@@ -113,13 +113,14 @@ fn without_repeat_saves_the_key_is_ignored() {
 #[test]
 fn a_save_whose_condition_never_landed_leaves_no_record() {
     let mut state = repeater(true);
-    state.combatants[0].conditions.push(sourced(Condition::Stunned, None));
+    let id = state.combatants[0].stat_block_id.clone();
+    state.stat_blocks.iter_mut().find(|s| s.id == id).unwrap().stat_block.condition_immunities.push(Condition::Frightened);
     let mut effect = weird("weird", 40, "3d1");
     if let Effect::SavingThrow(s) = &mut effect {
-        s.on_failure.clear();
-        s.on_failure.push(fx(serde_json::json!({"condition": {"condition": "poisoned", "duration": "permanent"}})));
+        s.on_failure.truncate(1);
     }
     cast(&mut state, effect);
+    assert!(state.combatants[0].conditions.is_empty());
     assert!(state.repeat_damage.is_empty());
 }
 
