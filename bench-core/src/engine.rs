@@ -4203,6 +4203,7 @@ mod tests {
     mod delayed_effects;
     mod escape;
     mod repeat;
+    mod repeat_damage;
     mod riders;
     mod source_durations;
     mod summon;
