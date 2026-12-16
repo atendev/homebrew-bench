@@ -21,7 +21,7 @@ Engine 0.1.83, batch policy v16, ADR 0030. Gate used: wayfinder-runner's (the re
 
 148 of 430 spell-lift rows differ in some field (status, win lift, casualty change, casts, damage per cast, control win rate); 5 are new (Arcane Sword, Conjure Fey). The curve and panel moved with the party. The panel kept its shape but two of 18 shape-levels changed members: level 11 single (adult-white-dragon replaced by iron-golem) and level 13 group (mage replaced by giant-ape). Of the 295 rows measured in both tables, 77 moved their win lift, with a mean absolute move of 0.0078 and a maximum of 0.0616 (Spiritual Weapon at level 13, cast level 7). Moves concentrate at party levels 11 and 13 (58 of 77), where the new panel members and the new Conjure Fey and Arcane Sword casts enter the standard party. One row moves outside its old interval: Hideous Laughter at level 13, cast level 7. Two rows went from measured to `never_cast` (Bane 17/9, Hold Person 13/7); each had one cast in 600 fights before.
 
-Every moved row, old to new with its interval, casts, damage per cast and casualty change, is in [094-moved-rows.md](094-moved-rows.md) (153 rows: 148 moved, 5 new). The four spells' rows (old to new, win lift with casts and damage per cast):
+Every moved row, old to new with its interval, casts, damage per cast and casualty change, is in [094-moved-rows.md](094-moved-rows.md) (153 rows: 148 of the 430 shared rows moved, plus 5 new). The four spells' rows (old to new, win lift with casts and damage per cast):
 
 | Spell | Row | Party level | Cast level | Old | New |
 |---|---|---|---|---|---|

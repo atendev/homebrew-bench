@@ -1,6 +1,6 @@
 # 094 moved spell-lift rows (old at the base 8a9a544 baseline, new at 0.1.83)
 
-Rows moved: 153 of 435; new rows: 5.
+Rows listed: 153. That is 148 of the 430 rows in both tables that moved, plus 5 new rows (Arcane Sword and Conjure Fey); the new table has 435 rows.
 
 | Spell | Kind | Party | Cast | Old | New |
 |---|---|---|---|---|---|
