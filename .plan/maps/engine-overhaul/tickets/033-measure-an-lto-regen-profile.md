@@ -1,0 +1,30 @@
+---
+id: 033
+title: Measure an LTO regen profile
+type: task
+mode: AFK
+status: open
+blocked_by: [011, 018]
+claimed: false
+---
+
+## Question
+
+Regeneration runs the plain `release` profile. Would link-time optimization and one codegen unit make fights faster? Neither audit measured it. Measure, and keep the profile only if it pays.
+
+## Done when
+
+- [ ] A table in `assets/timings.md`: build time and the three 1-fight passes for `release`, for `lto = "thin"`, and for `lto = "fat"` with `codegen-units = 1`.
+- [ ] Rows are byte-identical across all the profiles tried.
+- [ ] If the best profile cuts total pass time by 10% or more, it is added as `[profile.regen]` and `scripts/regen.sh` uses it. Otherwise nothing is added and the Resolution says so.
+
+## Notes
+
+- Skills: `verify-homebrew-bench`.
+- Sources: Q5 ("a `regen` profile is the runtime auditor's call"), quality audit section 6 item 7 ("not measured"). Added by the merge agent as a ticket.
+- Files: `Cargo.toml` (`[profile.dist]` already sets `lto = "thin"` for shipped binaries), `scripts/regen.sh`.
+- The regen profile may build slowly. It is built once per regen, not per edit.
+- Baseline: moves no numbers. No regen.
+
+## Resolution
+

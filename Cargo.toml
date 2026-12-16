@@ -12,7 +12,7 @@ rust-version = "1.80"
 
 [workspace.dependencies]
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
 schemars = "0.8"
 clap = { version = "4.5", features = ["derive"] }
 rand = "0.8"
@@ -49,7 +49,17 @@ pr-run-mode = "plan"
 inherits = "release"
 lto = "thin"
 
-# Builds are fast without the incremental cache, which otherwise grows
-# to tens of GB in target/.
+# The incremental cache stays on: an edit build takes about 5 s instead of
+# 22 s. target/ grows because cargo never deletes the unit folders of dead
+# fingerprints (and incremental adds its own per-hash folders), so
+# scripts/clean-target.sh caps each profile folder at 4 GB.
+# line-tables-only keeps backtrace line numbers and shrinks target/ by 18%.
 [profile.dev]
-incremental = false
+debug = "line-tables-only"
+
+# Release code with an incremental cache, for trying a change: an edit build
+# takes about 5 s instead of 30 to 80 s. `release` stays non-incremental and is
+# the profile for regeneration and final timings.
+[profile.fast]
+inherits = "release"
+incremental = true

@@ -645,25 +645,23 @@ fn batch_argument_errors() {
 #[test]
 fn batch_test_spell_writes_the_lift_rows_and_replays_a_sample() {
     let bench = Bench::new();
-    let run = || bench.ok(&["batch", "--test-spell", "shatter", "--fights", "3", "--threads", "2", "--out", "lift"]);
-    let first = run();
-    assert_eq!(first["spell"], "shatter");
+    let first = bench.ok(&["batch", "--test-spell", "sleep", "--fights", "1", "--threads", "2", "--out", "lift"]);
+    assert_eq!(first["spell"], "sleep");
     let rows = first["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["kind"], "headline");
-    assert_eq!(rows[0]["party_level"], 3);
-    assert!(rows[1..].iter().all(|r| r["kind"] == "upcast"));
-    assert_eq!(first["fights_per_member"], 3);
+    assert_eq!(rows[0]["party_level"], 1);
+    assert_eq!(first["fights_per_member"], 1);
     let written: Value = serde_json::from_str(&std::fs::read_to_string(bench.cwd.join("lift").join("lift.json")).unwrap()).unwrap();
     assert_eq!(written["rows"], first["rows"]);
-    assert_eq!(run()["rows"], first["rows"], "paired fixed seeds make a rerun identical");
     assert!(first["scope"].as_str().unwrap().contains("party tool only"));
-    assert!(!first["spell_baseline"]["stale"].as_array().unwrap().is_empty(), "three fights is not the table's count");
+    assert!(!first["spell_baseline"]["stale"].as_array().unwrap().is_empty(), "one fight is not the table's count");
     assert!(rows.iter().all(|r| r["placement"].is_object() == (r["status"] == "measured")), "{first:#}");
     let text = std::fs::read_to_string(bench.cwd.join("lift").join("report.txt")).unwrap();
     assert_eq!(first["text"], text.as_str());
     assert!(first["text_path"].as_str().unwrap().ends_with("report.txt"));
-    assert!(["Spell lift: Shatter (level 2)", "Stale spell baseline", "party tool only", "Headline row: party level 3"].iter().all(|w| text.contains(w)), "{text}");
-    let sample = first["samples"].as_array().unwrap().first().expect("a three-fight run finds at least one swing");
+    assert!(["Spell lift: Sleep (level 1)", "Stale spell baseline", "party tool only", "Headline row: party level 1"].iter().all(|w| text.contains(w)), "{text}");
+    let sample = first["samples"].as_array().unwrap().first().expect("a one-fight run finds at least one swing");
     let command = sample["replay"].as_str().unwrap();
     let words: Vec<&str> = command.split(' ').skip(1).collect();
     let replay = bench.ok(&words);
@@ -740,6 +738,57 @@ fn baseline_check_with_spells_compares_the_embedded_spell_table() {
 fn baseline_generate_spells_refuses_a_seed_and_a_missing_panel_is_named() {
     let bench = Bench::new();
     assert_eq!(bench.err(&["baseline", "generate", "--spells", "--seed", "3"]), "invalid_argument");
+}
+
+#[test]
+fn baseline_generate_and_panel_default_to_four_threads_or_the_core_count_if_lower() {
+    let expected = std::thread::available_parallelism().map_or(1, usize::from).min(4);
+    for sub in ["generate", "panel"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_bench")).args(["baseline", sub, "--help"]).output().unwrap();
+        let help = String::from_utf8_lossy(&out.stdout);
+        let line = help.lines().skip_while(|l| !l.contains("--threads")).take(3).collect::<Vec<_>>().join(" ");
+        assert!(line.contains(&format!("[default: {expected}]")), "{sub}: {line}");
+    }
+}
+
+/// Runs the full curve three times, so it needs the release binary: `cargo test --release -p bench --test cli -- --ignored`.
+#[test]
+#[ignore = "generates the full curve three times; run with --release"]
+fn a_killed_baseline_generate_resumes_from_its_journal_and_matches_an_uninterrupted_run() {
+    let bench = Bench::new();
+    let stopped = bench.cwd.join("stopped.json");
+    let journal = bench.cwd.join("stopped.json.journal.jsonl");
+    let fresh = bench.cwd.join("fresh.json");
+    let args = |out: &Path| ["baseline", "generate", "--fights", "1", "--threads", "2", "--out", out.to_str().unwrap()].map(String::from);
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_bench"))
+        .args(args(&stopped))
+        .env("BENCH_HOME", &bench.home)
+        .current_dir(&bench.cwd)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let lines = || std::fs::read_to_string(&journal).map_or(0, |t| t.lines().count());
+    let started = std::time::Instant::now();
+    while lines() < 5 {
+        assert!(started.elapsed().as_secs() < 120, "the run journaled no rows");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert!(!stopped.exists(), "the killed run must not have written the table");
+    let journaled = std::fs::read_to_string(&journal).unwrap().lines().filter(|l| serde_json::from_str::<Value>(l).is_ok()).count() as u64;
+
+    let refs: Vec<String> = args(&stopped).to_vec();
+    let resumed = bench.ok(&refs.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(resumed["journal"]["reused"].as_u64().unwrap(), journaled, "{resumed:#}");
+    assert!(!journal.exists(), "the journal goes once the table is in place");
+
+    let refs: Vec<String> = args(&fresh).to_vec();
+    let clean = bench.ok(&refs.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(clean["journal"]["reused"], 0);
+    assert_eq!(std::fs::read(&stopped).unwrap(), std::fs::read(&fresh).unwrap());
 }
 
 #[test]

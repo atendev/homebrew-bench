@@ -1,0 +1,32 @@
+---
+id: 064
+title: Reaction decider behind a rules-owned interface
+type: task
+mode: AFK
+status: open
+blocked_by: [042, 048]
+claimed: false
+---
+
+## Question
+
+The rules side calls the policy: the engine asks a reaction decider, and the decider forwards to `tactics::decide_reaction`. That makes a cycle (encounter to reaction to tactics to engine) and blocks any crate split. Make the decider an interface the rules side owns, with two adapters: the policy in batch, the prompt in live.
+
+## Done when
+
+- [ ] The engine, `encounter.rs` and the reaction types import nothing from `tactics`. A grep proves it.
+- [ ] `reaction.rs` is gone: its eight public types live with the engine, and the decider is the new interface.
+- [ ] Equality pass on all three tables.
+- [ ] Live saves load and replay as before. The verification skill's live journey passes, including a reaction window.
+
+## Notes
+
+- Skills: `tdd`, `codebase-design`, `deslop`, `verify-homebrew-bench`.
+- Sources: A8 (first pre-move), A12 (`reaction.rs`), the seam survey in the architecture audit.
+- Sites at 1177f6e: `encounter.rs:520` holds `Reactions` with `ReactionDecider::Policy(PolicyConstants)`; `reaction.rs:88, 101` call `tactics::decide_reaction`; `engine.rs:2477-2479` calls the decider.
+- Watch the save format. `EncounterState` is serialized and it holds the decider today. A trait object cannot be serialized, so keep a serializable tag in the state and resolve the adapter at run time. Committed saves must still load.
+- The decider must be asked at the same points with the same inputs, so RNG use does not shift.
+- Baseline: moves no numbers. No regen.
+
+## Resolution
+

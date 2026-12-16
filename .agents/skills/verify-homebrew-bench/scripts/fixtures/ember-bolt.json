@@ -1,0 +1,1 @@
+{"id":"ember-bolt","name":"Ember Bolt","source":"homebrew","pasted_source":"Ember Bolt. 1st-level evocation. Ranged spell attack, 1d6 fire.","level":1,"casting_time":"action","concentration":false,"effects":[{"attack":{"modifier":0,"target_count":1,"damage":[{"dice":"1d6","type":"fire"}]}}]}

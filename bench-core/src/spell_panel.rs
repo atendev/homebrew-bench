@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::baseline::{self, Excluded, Fingerprints};
 use crate::batch::{self, BatchError, BatchSpec, Party};
 use crate::effect::Lighting;
+use crate::journal::Journal;
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, StatBlock};
 
@@ -31,7 +32,7 @@ pub const PER_SHAPE: usize = 3;
 pub const GROUP_COPIES: u32 = 4;
 
 /// How many copies of a fixture a panel fight fields.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Shape {
     Single,
@@ -295,6 +296,18 @@ fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: &Job, book:
 /// beats too often alone as groups, and select the panel. `progress` gets `(done, total, label)`
 /// as each fixture and shape finishes, counted per pass.
 pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<SpellPanel, BatchError> {
+    generate_journaled(spec, progress, None)
+}
+
+impl GenerateSpec<'_> {
+    /// What a journaled row of this run must have been computed from.
+    pub fn journal_digest(&self) -> String {
+        baseline::hash_json(&("panel", baseline::fingerprints_for(self.party, &Default::default()), effects_hash(), &self.levels, self.base_seed, self.fights, self.max_rounds))
+    }
+}
+
+/// `generate`, journaling each finished fixture and shape and reusing those already in `journal`.
+pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<SpellPanel, BatchError> {
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
     let mut controls = BTreeMap::new();
     for &level in &spec.levels {
@@ -307,14 +320,14 @@ pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sy
     excluded.sort_by(|a, b| a.id.cmp(&b.id));
 
     let alone: Vec<Job> = spec.levels.iter().flat_map(|&l| rated.iter().map(move |b| Job::new(l, b, Shape::Single))).collect();
-    let singles = baseline::run_parallel(&alone, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress)?;
+    let singles = baseline::run_journaled(&alone, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "single")?;
     let too_easy: Vec<Job> = alone
         .iter()
         .zip(&singles)
         .filter(|(_, (_, m))| m.win_rate > BAND.1 + 1e-9)
         .map(|(j, _)| Job::new(j.level, j.block, Shape::Group))
         .collect();
-    let groups = baseline::run_parallel(&too_easy, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress)?;
+    let groups = baseline::run_journaled(&too_easy, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "group")?;
 
     let at = |all: &[(u8, Member)], level: u8| all.iter().filter(|(l, _)| *l == level).map(|(_, m)| m.clone()).collect::<Vec<_>>();
     let levels: Vec<PanelLevel> = spec.levels.iter().map(|&l| select(l, &at(&singles, l), &at(&groups, l))).collect();

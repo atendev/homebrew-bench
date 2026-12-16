@@ -1,0 +1,191 @@
+# Map: homebrew-bench engine overhaul
+
+## Destination
+
+Every fix from the two engine audits has landed on `main`, fight outcomes are unchanged unless a ticket says otherwise, and a build, a test run and a baseline regeneration each take far less time than today. The before and after times are measured and written to `assets/timings.md`.
+
+## Notes
+
+- **This map carries the work itself.** Wayfinder maps normally plan and stop. This one holds build tickets (`type: task`, `mode: AFK`) that change code, next to the grilling tickets that settle decisions. One ticket per session.
+- **Sources.** Two audits of `main` at 1177f6e (engine 0.1.86, policy v18): [code quality](assets/audit-code-quality.md), findings Q1 to Q16, and [architecture](assets/audit-architecture.md), candidates A1 to A12. [Merge notes](assets/merge-notes.md) map every Q and A id to its ticket, list each conflict between the reports and how it was settled, and give the time estimates per phase.
+- **Domain.** Vocabulary lives in `CONTEXT.md`. Decisions live in `docs/adr/`. The ones this map touches most: 0011 (baseline curve and staleness), 0020 (spell lift, spell panel, spell baseline), 0013 (embedded reference data), 0012 (batch tactics policy), 0007 (seeds and replay), 0002 and 0005 (saves and settings).
+- **Skills every session uses.**
+  - `verify-homebrew-bench`: prove a change through the real release binary, and pick the test tier. It lives at `.agents/skills/verify-homebrew-bench/`.
+  - `homebrew-bench`: how a user drives `bench`. Keep its docs true when a command changes (`cargo test -p bench --test skill` checks them).
+  - `tdd` for every build ticket. `deslop` after the code is written and before the audit. Its base is `wayfinder/engine-overhaul-master`.
+  - `domain-modeling` for any ADR or `CONTEXT.md` change. Grilling tickets use `grilling` and `domain-modeling`.
+- **CPU rules. No exceptions.**
+  - Prefix every cargo command with `nice -n 19`. Build jobs stay at 6 and test threads at 4 (`.cargo/config.toml`). Pass `--threads 4` or lower to `bench`.
+  - One heavy job at a time on the machine. Wrap every cargo build, cargo test and bench run over a few seconds in `flock target/.heavy-job.lock` (`vb run --heavy` does it). That lock is per checkout, so children in separate worktrees do not share it until [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md) lands. Until then also check `uptime` and wait while the 1-minute load is above 20.
+  - Drive the release binary only: `target/release/bench`. Never `cargo run` and never `target/debug/bench`. Debug simulation is about 9x slower.
+  - Detach anything long with `nohup`. The harness kills background commands at 2 hours. Never start a full regen to check something.
+  - The master runs at most one ticket that regenerates data at a time.
+- **Branches and batches.** The master works on `wayfinder/engine-overhaul-master`, cut from `main`. Children work in worktrees cut from its latest commit, up to three per batch. Only the master merges, once per batch. Every build ticket runs the audit loop from the user's rules (up to five rounds). The old map `spell-testing` set these conventions.
+- **Batch rule for shared files.** Before picking a batch, read each candidate's Files line. Two tickets that edit the same file do not share a batch, unless both only add code in different functions. A pure-move ticket never shares a batch with a ticket that edits the file it moves. Where the overlap is known, `blocked_by` already forces the order.
+- **Main is red on purpose.** Two tests fail because `data/baseline/spell-lift.json` is stale (engine stamp 0.1.85, holy-aura effects fingerprint): `committed_spell_baseline_is_current_and_covers_every_srd_spell_row` and `baseline_check_with_spells_compares_the_embedded_spell_table`. Every other failure is real. [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md) is the ticket that fixes them, by regenerating only the stale rows. No ticket runs a full regen to fix them, and no ticket weakens them.
+- **Never hand-edit stamps or fingerprints** in `data/baseline/`. A stale row is fixed by regenerating it.
+- **Version hold.** Today the crate version is the engine stamp, so a version bump stales all three tables. Keep `[workspace.package] version` at 0.1.86 until [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md) closes. After that the version is out of every fingerprint and a bump is free. The master decides on a bump at each batch merge that changes the CLI or shipped behavior.
+- **Outcomes do not move.** No ticket in this map changes fight outcomes on purpose. The standard proof is the **equality pass**: generate the tables at `--fights 1 --threads 4` into a scratch folder with the release binary before and after the change, and compare the rows byte for byte. At the audit the three passes cost 19 s (curve), 28 s (panel) and 68 s (spells) of one core. A ticket says which tables to compare. If a row moves, stop. Either fix the change, or surface a new ticket that names the rule change, bumps the rules epoch and budgets the regen.
+- **Canary.** After [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md) lands, `bench baseline verify --sample N` re-simulates committed rows and demands bit equality. Tickets that say "canary" run it on a small sample.
+- **Line numbers.** Every `file:line` in a ticket is from commit 1177f6e. Files drift as tickets land. Resolve a range to function names first: `git show 1177f6e:bench-core/src/engine.rs | sed -n '767,1058p' | grep -n 'fn '`.
+- **Small reads.** `engine.rs` has 9,978 lines and `tactics.rs` has 6,503. Never read a giant file whole. Read the ranges a ticket names, and find the rest with `grep -n`.
+- **Pure moves.** Decomposition tickets copy the `engine/zone.rs` pattern: a root `foo.rs` plus children `foo/x.rs` that start with `use super::*;`. Moved functions become `pub(super)` and the root re-imports them. `pub use` keeps outside paths. Move text with a script that cuts line ranges. Do not retype it. A move commit holds no other edit, so `git diff --color-moved=zebra` shows only moved blocks, `mod` lines and visibility words.
+- **Target cleanup.** Once `scripts/clean-target.sh` exists ([Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md)), the master runs `scripts/clean-target.sh --all-worktrees --yes` at each batch merge. It never runs while a child is building.
+- **Reports and timings.** Each child writes `assets/<ticket-file>-report.md`. Any ticket that measures time appends its numbers, with the command and conditions, to `assets/timings.md`.
+- **Surfaced tickets.** The master tells the user about every new ticket a child surfaces before adding it.
+- **Relation to the `spell-testing` map.** That map has about 35 open tickets and each one triggers a regen. Do not edit it from here. Run one master at a time in this repo, and have the other map's master merge `main` before its next batch.
+  - Phase 1 lands before any of them. After it, each of those tickets regenerates only its own spell's rows.
+  - Phase 2 (cheaper fights) may interleave with them, batch by batch.
+  - Phase 3 (pure moves of the giant files) needs quiet windows. No spell-testing child may be in flight while a file it edits is being moved. Run one file's move tickets back to back. The five old worktree branches (`t3/build-sealed-off-enclosures*`, `t3/zone-damage-healing-spell-credit`) must be rebased or restarted after their files move.
+  - Phase 4 (seams) may interleave, batch by batch. Land [One effect-tree walker](tickets/057-one-effect-tree-walker.md) before spell-testing tickets that add effect variants, because it cuts that work from eleven edits to one.
+  - Phase 5 (hooks and crates) needs quiet windows again.
+  - Phase 6 (tests) may interleave freely.
+
+## Decisions so far
+
+<!-- one line per closed ticket, linking the ticket -->
+
+- [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md): one rules epoch replaces the crate version in per-row fingerprints. Spell edits stale rows whose spell closure holds the spell. Committed rows are adopted only on bit-for-bit differential evidence. A report is stale only by the rows it reads. Recorded in ADR 0033.
+- [Incremental compile cache](tickets/002-incremental-compile-cache.md): incremental on for dev, test and a new `fast` profile, off for `release` and `dist`. Stale per-hash unit folders cause the `target/` growth, so `scripts/clean-target.sh` caps each profile at 4 GB and removes idle worktrees. No ADR.
+- [Shrink the slow simulation tests](tickets/006-shrink-the-slow-simulation-tests.md): lib tests 122.7 s to 15.2 s and cli tests 61.0 s to 3.6 s in debug at 4 threads. No test runs more than 20 fights. Numbers in `assets/timings.md`.
+- [Checkpoint journal and atomic writes](tickets/009-checkpoint-journal-and-atomic-writes.md): a generator run keeps a journal at `<out>.journal.jsonl` and writes its output by atomic rename. `--discard-journal` starts clean. `--threads` defaults to `min(cores, 4)`.
+- [Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md): incremental stays on for dev and test (edit build 22 s to 5.5 s) and `line-tables-only` is kept. Dependency opt-level 2 is rejected. A new `fast` profile builds an edit in about 5 s with curve rows byte-identical to `release`. `scripts/clean-target.sh` and `vb` default to `fast`. Numbers in `assets/timings.md`.
+- [Row keys, spell closure and row fingerprints](tickets/012-row-keys-spell-closure-and-row-fingerprints.md): `row_fingerprint.rs` gives each row a fingerprint over its fixture, party, spell closure (followed through summons, delayed effects and grants), policy, rules epoch (`RULES_EPOCH` = 1), knobs and panel members. The crate version is not an input. No data file or number changed, and a knob-enumeration test guards the inputs.
+
+## Not yet specified
+
+- Per-worktree `target/` folders. Every child pays a clean build (about 70 s) and, with incremental on, about 456 MB. Sharing dependency artifacts across worktrees is unexamined. Sharpen after [Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md) measures real disk use.
+- A faster linker for the test and CLI links. Neither audit measured link time, and installing one is a system change.
+- Where the batch-only side channels on `EncounterState` (`player_dice.picks`, `retarget_downed`, `encounter.rs:542-544`) should live. The architecture audit names them and proposes no fix. Sharpen after [batch.rs: fight loop, log and assumptions behind three interfaces](tickets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces.md).
+- The long tail of tests that call private helpers such as `index_of` (72 call sites). Which become test-support lookups and which stay is unclear until [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md) lands.
+- Exact float equality on policy scores (31 tests). Whether to assert the choice, an ordering or a tolerance is unclear until [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md) starts.
+- Fewer curve fights. Only if [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md) says yes. It moves numbers and needs an ADR 0011 amendment, a full curve regen and a calibration check.
+- Where the full canary runs before a release. The release workflow is cargo-dist on GitHub, and a run of 25 minutes or more there is a cost decision.
+
+## Out of scope
+
+- New spells, new effect vocabulary and new rules. The `spell-testing` map owns them.
+- Changing fight outcomes on purpose, including the difficulty band thresholds and the spell panel's 40 to 80% band.
+- The behavior of the `zone_pass_chance` stub (`tactics.rs:310-312`). Spell-testing ticket 108 wires it. This map only corrects its comment.
+- Making every `Stream::from_state` site commit the RNG the way `on_stream` does. It can shift fight results, so it is a rules change, not cleanup.
+- Optimized builds (opt-level 1) for the whole test suite. Measured: the run drops to 23 s but every edit build takes 3.4x longer.
+- Rewriting the Python import and scaffold scripts in `scripts/`. They only have to keep parsing the data files.
+- Release packaging beyond keeping the reference data embedded in the shipped binary (ADR 0013).
+
+## Frontier
+
+Open, unblocked, unclaimed tickets, in pick order.
+
+- [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md)
+- [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md)
+- [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
+- [Test tiers: what leaves cargo test](tickets/003-test-tiers.md)
+- [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
+
+## Build tickets
+
+Blocking in brackets. Grilling tickets are marked and listed again at the end.
+
+### Phase 1: fast loop (build, test, regen)
+
+- [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md) (grilling)
+- [Incremental compile cache](tickets/002-incremental-compile-cache.md) (grilling)
+- [Test tiers: what leaves cargo test](tickets/003-test-tiers.md) (grilling)
+- [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md) (grilling)
+- [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
+- [Shrink the slow simulation tests](tickets/006-shrink-the-slow-simulation-tests.md)
+- [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md)
+- [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md)
+- [Checkpoint journal and atomic writes](tickets/009-checkpoint-journal-and-atomic-writes.md)
+- [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md) (blocked by 009)
+- [Release-only regen entry point](tickets/011-release-only-regen-entry-point.md) (blocked by 010)
+- [Row keys, spell closure and row fingerprints](tickets/012-row-keys-spell-closure-and-row-fingerprints.md) (blocked by 001)
+- [Curve cells carry fingerprints and status names stale rows](tickets/013-curve-cells-carry-fingerprints.md) (blocked by 009, 012)
+- [Lift rows and control runs carry fingerprints](tickets/014-lift-rows-and-control-runs-carry-fingerprints.md) (blocked by 008, 013)
+- [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md) (blocked by 010, 014)
+- [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md) (blocked by 010, 014)
+- [Generator CLI: selectors, dry run and one job pool](tickets/017-generator-cli-selectors-dry-run-and-one-job-pool.md) (blocked by 016)
+- [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md) (blocked by 011, 015, 017)
+- [Panel cells as stored rows](tickets/019-panel-cells-as-stored-rows.md) (blocked by 018)
+- [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md) (blocked by 004, 018)
+- [Monster batch honors --threads](tickets/021-monster-batch-honors-threads.md) (blocked by 004, 017)
+- [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md) (blocked by 018)
+- [Fixtures, party and effects behind a reference-data interface](tickets/023-reference-data-interface-for-fixtures-party-and-effects.md) (blocked by 022)
+- [Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md) (blocked by 002)
+- [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md) (blocked by 003, 018)
+- [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md) (blocked by 018)
+- [Measure phase 1](tickets/027-measure-phase-1.md) (blocked by 023, 024, 025, 026)
+
+### Phase 2: cheaper fights
+
+- [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md) (grilling, blocked by 018)
+- [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (grilling, blocked by 018)
+- [Batch-loop waste: lazy log lines, clones and parses](tickets/030-batch-loop-waste.md) (blocked by 007, 018)
+- [Prepared encounter template per matchup](tickets/031-prepared-encounter-template-per-matchup.md) (blocked by 030)
+- [Lookahead clones in the engine and the policy](tickets/032-lookahead-clones-in-the-engine-and-the-policy.md) (blocked by 018)
+- [Measure an LTO regen profile](tickets/033-measure-an-lto-regen-profile.md) (blocked by 011, 018)
+- [Panel early rejection](tickets/034-panel-early-rejection.md) (blocked by 019, 028)
+- [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md) (blocked by 029, 049)
+- [Policy valuation cache and hot maps](tickets/036-policy-valuation-cache-and-hot-maps.md) (blocked by 035)
+
+### Phase 3: decompose the giant files
+
+- [engine.rs: move the inline tests into topic files](tickets/037-engine-move-the-inline-tests-into-topic-files.md) (blocked by 025, 032)
+- [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md) (blocked by 037)
+- [engine.rs: concentration, summon, repeat-save and duration modules](tickets/039-engine-concentration-summon-repeat-save-and-duration-modules.md) (blocked by 038)
+- [engine.rs: reaction and movement modules](tickets/040-engine-reaction-and-movement-modules.md) (blocked by 039)
+- [engine.rs: cast, resolve and attack modules](tickets/041-engine-cast-resolve-and-attack-modules.md) (blocked by 040)
+- [engine.rs: action and turn modules](tickets/042-engine-action-and-turn-modules.md) (blocked by 041)
+- [Engine: one helper per repeated step](tickets/043-engine-one-helper-per-repeated-step.md) (blocked by 042)
+- [Engine: split the long functions](tickets/044-engine-split-the-long-functions.md) (blocked by 043)
+- [tactics.rs: tests, constants and read helpers out](tickets/045-tactics-tests-constants-and-read-helpers-out.md) (blocked by 025, 032)
+- [tactics.rs: value, threat and reaction modules](tickets/046-tactics-value-threat-and-reaction-modules.md) (blocked by 045)
+- [tactics.rs: area, heal and buff modules](tickets/047-tactics-area-heal-and-buff-modules.md) (blocked by 046)
+- [tactics.rs: summon, zone and plan modules](tickets/048-tactics-summon-zone-and-plan-modules.md) (blocked by 047)
+- [Policy: one score formula, one cast look-through, one area pick](tickets/049-policy-one-score-formula-one-cast-look-through-one-area-pick.md) (blocked by 048)
+- [live.rs: tests, log lines, roster and command types out](tickets/050-live-tests-log-lines-roster-and-command-types-out.md) (blocked by 007, 025)
+- [live.rs: prompt, history, override and start modules](tickets/051-live-prompt-history-override-and-start-modules.md) (blocked by 050)
+- [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md) (blocked by 025, 031)
+- [batch.rs: fight loop, log and assumptions behind three interfaces](tickets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces.md) (blocked by 052)
+- [main.rs: one file per command group](tickets/054-main-one-file-per-command-group.md) (blocked by 021, 022, 025)
+- [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md) (blocked by 020, 025)
+
+### Phase 4: seams
+
+- [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md) (grilling, blocked by 018)
+- [One effect-tree walker](tickets/057-one-effect-tree-walker.md) (blocked by 039)
+- [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md) (optional, blocked by 001, 018, 057)
+- [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md) (blocked by 042, 048, 053)
+- [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md) (blocked by 051, 053, 054)
+- [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md) (blocked by 042, 056, 060)
+- [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md) (blocked by 042, 049, 053)
+- [Fold spell_baseline into the lift generator and collapse the digest wrappers](tickets/063-fold-spell-baseline-and-collapse-the-digest-wrappers.md) (blocked by 051, 055)
+- [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md) (blocked by 042, 048)
+- [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md) (blocked by 042, 048)
+- [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md) (blocked by 062, 064)
+
+### Phase 5: hooks and crates
+
+- [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md) (blocked by 044, 057)
+- [Feature hooks for casts and damage, and policy feature gates](tickets/068-feature-hooks-for-casts-and-damage.md) (blocked by 049, 067)
+- [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (grilling, blocked by 027)
+- [Crate split: rules and policy](tickets/070-crate-split-rules-and-policy.md) (blocked by 023, 053, 063, 064, 065, 066, 068, 069)
+- [Crate split: sim and live](tickets/071-crate-split-sim-and-live.md) (blocked by 070)
+
+### Phase 6: tests
+
+- [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md) (blocked by 023, 037, 045, 050, 052)
+- [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md) (blocked by 054)
+- [Determinism checks replace golden outcome strings](tickets/074-determinism-checks-replace-golden-outcome-strings.md) (blocked by 072)
+- [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md) (blocked by 059, 072)
+- [Engine tests go through step](tickets/076-engine-tests-go-through-step.md) (blocked by 044, 072)
+- [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md) (blocked by 049, 072)
+- [Batch, live and lift tests go through their interfaces](tickets/078-batch-live-and-lift-tests-go-through-their-interfaces.md) (blocked by 051, 053, 063, 072)
+- [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md) (blocked by 072)
+- [Cover the untested branches](tickets/080-cover-the-untested-branches.md) (blocked by 072)
+- [Close out: measure again and reconcile the docs](tickets/081-close-out-measure-again-and-reconcile-the-docs.md) (blocked by 027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080)
+
+### Grilling tickets
+
+- Open: [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md), [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md) (blocked by 018), [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (blocked by 018), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md) (blocked by 018), [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
+- Closed: [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md)
