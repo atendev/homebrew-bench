@@ -67,3 +67,15 @@ Tickets whose scope changes:
 - [Per-feature rules epochs](058-per-feature-rules-epochs.md): stays optional. It is taken up only on phase 1's measurements, and it also covers splitting the policy version by feature.
 
 Surfaced tickets: none.
+
+## Handoff
+
+Branch `t3/regeneration-policy-reference-data`. Context hit the 150k limit before audit round 2.
+
+Done: grilling (3 rounds, every answer settled), ADR 0033, ADR 0011/0012/0020 notes, CONTEXT.md terms, Resolution above, and the decision report at `assets/001-regeneration-policy-adr-0033-report.md`. Council round 1 (auto, two-seat; gpt skipped, Copilot credits 18): claude APPROVE 8 (4 minor: 3 fixed, 1 rebutted), gemini DISAPPROVE 7 (2 blocking, 4 minor: all fixed in b44c431).
+
+Left, in order:
+1. Council round 2, the next round of five. Dispatch gemini (dissenter) and claude (its approval went stale after the fixes) together, with the changed hunks `git diff 27e34fc..b44c431`. Give claude its rebuttal: the 19/28/68 s timings come from map.md's "Outcomes do not move" note, and "1.5 million fights" comes from this ticket's question.
+2. On APPROVE, add round 2 to the report's Audit section, set `status: closed` and `claimed: false`, delete this section, run the Timing close, commit, push and return DONE.
+
+Read first: `docs/adr/0033-row-fingerprints-and-the-rules-epoch.md` and the report.
