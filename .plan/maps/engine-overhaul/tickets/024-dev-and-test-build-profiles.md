@@ -38,3 +38,17 @@ Every engine edit costs 20.6 s before a test runs and 32.7 s before the release 
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/dev-test-build-profiles-auto-mode`, base `32baab1`. Build done, deslopped, council round 1 APPROVE (claude haiku 8, gemini-4-neon 8, gpt sat out: Copilot 18 credits). 1 audit round used. Minor problems declined: claude's three (cap decision at real 4 GB not exercised, day-of-use size is the master's, atime reasoning is ticket 002's); gemini's one was fixed in timings.md wording.
+
+Done: `Cargo.toml` (incremental on, `debug = "line-tables-only"`, `[profile.fast]`), `scripts/clean-target.sh` (dry run on main shows debug 5.5 GB over cap, lock guard tested, first `--yes` run on own worktree), `vb` with `VB_PROFILE` (default fast), `AGENTS.md` and `verify-homebrew-bench/SKILL.md`, `assets/timings.md` section 024, curve equality (fast and release byte-identical), decision report `assets/024-dev-and-test-build-profiles-report.md`.
+
+Left, in order:
+1. Write `## Resolution` in this ticket (choices: incremental on 4x edit gain; line-tables-only kept; deps opt-level 2 rejected; fast profile; clean-target.sh; vb default fast), set `status: closed`, drop this Handoff section.
+2. Run `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug engine-overhaul --ticket 024 --name 'Dev and test build profiles' --ticket-file .plan/maps/engine-overhaul/tickets/024-dev-and-test-build-profiles.md`.
+3. Commit (no co-author clause; descriptor style), push without force, open a PR against `wayfinder/engine-overhaul-master` and link it if the repo uses PRs. Skip CI.
+4. Return DONE with Decisions line: "[Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md): incremental stays on for dev and test (edit build 22 s to 5.5 s), `line-tables-only` kept, dependency opt-level 2 rejected, `fast` profile added (edit build about 5 s), `scripts/clean-target.sh` and `vb` default to fast. Numbers in `assets/timings.md`." Surfaced: none. Master adds: size of `target/` after a day.
+
+Read first: ticket 002 Resolution, `assets/timings.md` (024 section), the report.
