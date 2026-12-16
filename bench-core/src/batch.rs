@@ -1172,6 +1172,11 @@ struct Log {
     plan_ids: Option<(String, u32)>,
 }
 
+/// The event kinds a zone's effect resolution emits after its `zone` event. `tally_casts` keeps crediting the zone's spell through them, up to a second `save`: a firing resolves against one creature, so a second save is another spell's.
+const ZONE_EFFECT_KINDS: [&str; 18] = [
+    "save", "damage", "heal", "condition", "condition_kept", "no_effect", "rider", "temp_hp", "modifier", "forced_move", "dies", "unconscious", "concentration", "repeat_save", "summon", "area", "revive", "destabilize",
+];
+
 impl Log {
     fn new(enabled: bool) -> Self {
         Self { lines: enabled.then(Vec::new), failures: Vec::new(), casts: BTreeMap::new(), plan_ids: None }
@@ -1237,10 +1242,26 @@ impl Log {
     }
 
     /// Count each party cast, and credit it with the damage and healing its caster's events show before the next cast.
+    /// A zone's firing credits the spell that cast the zone, wherever it falls.
     /// A countered cast is marked and credited with nothing.
     fn tally_casts(&mut self, state: &EncounterState, events: &[EngineEvent]) {
         let mut current: Option<(&str, &str)> = None;
+        let mut zone: Option<(&str, &str)> = None;
+        let mut saved = false;
         for e in events {
+            if let Some((source, spell)) = zone {
+                let second_save = e.kind == "save" && std::mem::replace(&mut saved, true);
+                if !second_save && e.actor_id.as_deref() == Some(source) && ZONE_EFFECT_KINDS.contains(&e.kind.as_str()) {
+                    let tally = self.casts.entry(spell.to_string()).or_default();
+                    match e.kind.as_str() {
+                        "damage" => tally.damage += e.damage.unwrap_or(0),
+                        "heal" => tally.healing += heal_amount(&e.message),
+                        _ => {}
+                    }
+                    continue;
+                }
+                zone = None;
+            }
             if e.kind == "spell_countered" {
                 if let Some((_, spell)) = current.filter(|(caster, _)| e.target_id.as_deref() == Some(*caster)) {
                     self.casts.entry(spell.to_string()).or_default().countered += 1;
@@ -1249,6 +1270,11 @@ impl Log {
                 continue;
             }
             let Some(actor) = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE)) else { continue };
+            if e.kind == "zone" {
+                zone = e.message.strip_prefix("ZONE ").and_then(|rest| rest.split_once(" (")).map(|(spell, _)| (actor, spell));
+                saved = false;
+                continue;
+            }
             let summoned = state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).filter(|l| !l.spell_id.is_empty());
             if let Some(link) = summoned {
                 let tally = self.casts.entry(link.spell_id.clone()).or_default();
@@ -2871,6 +2897,88 @@ mod tests {
         log.tally_casts(&state, &events);
         let tally = &log.casts["spiritual-weapon"];
         assert_eq!((tally.casts, tally.damage), (0, 9));
+    }
+
+    fn zone_event(kind: &str, actor: &str, message: &str, damage: Option<i32>) -> EngineEvent {
+        EngineEvent {
+            kind: kind.into(),
+            message: message.into(),
+            actor_id: Some(actor.into()),
+            target_id: None,
+            roll: None,
+            total: None,
+            damage,
+            player_dice: false,
+        }
+    }
+
+    #[test]
+    fn a_zones_damage_and_healing_credit_the_spell_that_cast_it_with_no_new_cast() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let caster = summon_owner(&state, PARTY_SIDE);
+        let events = vec![
+            zone_event("end_turn", "ogre1", "ogre1 ends its turn", None),
+            zone_event("zone", &caster, "ZONE spirit-guardians (zone-1): end_turn for ogre1", None),
+            zone_event("save", &caster, "ogre1 fails the save", None),
+            zone_event("damage", &caster, "ogre1 takes 8 damage", Some(8)),
+            zone_event("zone", &caster, "ZONE spirit-guardians (zone-1): end_turn for ogre2", None),
+            zone_event("heal", &caster, "Cleric regains 3 HP", None),
+            zone_event("damage", &caster, "ogre2 takes 5 damage", Some(5)),
+        ];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        let tally = &log.casts["spirit-guardians"];
+        assert_eq!((tally.casts, tally.damage, tally.healing), (0, 13, 3));
+        assert_eq!(log.casts.len(), 1);
+    }
+
+    #[test]
+    fn a_zones_credit_ends_at_the_next_event_that_is_not_the_zones_own_effect() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let caster = summon_owner(&state, PARTY_SIDE);
+        let events = vec![
+            zone_event("cast", &caster, "Cleric casts bless", None),
+            zone_event("zone", &caster, "ZONE spirit-guardians (zone-1): start_turn for ogre1", None),
+            zone_event("damage", &caster, "ogre1 takes 8 damage", Some(8)),
+            zone_event("start_turn", "ogre1", "ogre1 starts its turn", None),
+            zone_event("damage", &caster, "ogre1 takes 2 damage", Some(2)),
+            zone_event("zone", &caster, "ZONE spirit-guardians (zone-1): start_turn for ogre2", None),
+            zone_event("damage", &caster, "ogre2 takes 4 damage", Some(4)),
+            zone_event("attack", &caster, "Cleric attacks ogre2", None),
+            zone_event("damage", &caster, "Cleric hits ogre2", Some(6)),
+        ];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        assert_eq!(log.casts["spirit-guardians"].damage, 12, "the next turn event and the caster's attack end the span");
+        assert_eq!(log.casts["bless"].damage, 8, "damage after the span falls back to the caster's own cast");
+    }
+
+    #[test]
+    fn a_second_save_after_a_zone_firing_is_another_spells_and_ends_the_credit() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let caster = summon_owner(&state, PARTY_SIDE);
+        let events = vec![
+            zone_event("cast", &caster, "Cleric casts thunderwave", None),
+            zone_event("zone", &caster, "ZONE spirit-guardians (zone-1): enter for ogre1", None),
+            zone_event("save", &caster, "ogre1 fails the save", None),
+            zone_event("damage", &caster, "ogre1 takes 8 damage", Some(8)),
+            zone_event("save", &caster, "ogre2 fails the save", None),
+            zone_event("damage", &caster, "ogre2 takes 6 damage", Some(6)),
+        ];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        assert_eq!(log.casts["spirit-guardians"].damage, 8);
+        assert_eq!(log.casts["thunderwave"].damage, 6, "the pushing spell keeps the rest of its own damage");
+    }
+
+    #[test]
+    fn a_zone_a_monster_bears_credits_no_party_spell() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let monster = state.combatants.iter().find(|c| c.side_id != PARTY_SIDE).unwrap().id.clone();
+        let events = vec![zone_event("zone", &monster, "ZONE spirit-guardians (zone-1): end_turn for Cleric", None), zone_event("damage", &monster, "Cleric takes 8 damage", Some(8))];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        assert!(log.casts.is_empty());
     }
 
     #[test]
