@@ -31,3 +31,5 @@ Built the repeat grant: engine 0.1.83, policy v16, ADR 0030, CONTEXT term "Repea
 - **Council**: auto, two seats (GPT out of quota). Claude seat round 1 DISAPPROVE 7 (moved rows incomplete, fixed), round 2 DISAPPROVE 6 (count mismatch, fixed), round 3 APPROVE 8; Gemini seat round 1 APPROVE 8, round 4 confirming APPROVE 8. Three minor problems declined (see report).
 - **Surfaced**: none.
 - Report: [094 report](../assets/094-build-repeat-spell-attacks-report.md).
+
+Timing: wall 5m, active 5m, user 0s, wait 0s, blocked 0s | implement 5m | tools 45 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 159k | cost $1.82 sonnet-5-5
