@@ -3,9 +3,9 @@ id: 132
 title: Skill: zones in live mode and batch reports
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -19,22 +19,6 @@ Extend the homebrew-bench skill so a zone spell is run in live mode (`bench zone
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Zone spells are now covered in live mode and batch reports, docs only. `live-mode.md` has a "Zone spells" section: cast (aura takes no target, placed zone takes the roster, take the zone id from the `ZONE ... begins` line since `digest` lists no zones), moments fire by themselves (including ask-mode dice prompts for a PC caster), an aura's members move with `bench move`, `bench zone enter|leave` for what the engine did not see (it already drops a placed member on a move, forced move or teleport), endings read from `zone_end`, and agent clauses applied by judgment. `spell-batch.md` has a "Zone spell" entry under Reading a row: per-cast figure counts only the cast step (Spirit Guardians reads 0.0, a placed zone with `appear` reads 13.3, lift still measured), members, once per turn, never-cast causes (no DECISION line for an unchosen plan), and what the engine leaves out. `spell-zones.md` points to both. `while` and `actions: none` are not documented. Report: ../assets/132-skill-zones-in-live-mode-and-batch-reports-report.md.
 
-## Handoff
-
-Branch t3/skill-zones-live-batch-reports, SHA 05f049b (docs only; claim stays on this ticket). Audit round 1 of 5 used.
-
-Done:
-- live-mode.md: new "Zone spells" section (cast, automatic moments, aura by engagement, `bench zone enter|leave`, endings, agent clauses).
-- spell-batch.md: "Zone spell" entry in Reading a row (per-cast figure counts only the cast step: Spirit Guardians reads 0.0, a placed zone with appear read 13.3; roster limits; once per turn; never-cast causes; clauses left out).
-- spell-zones.md: pointer to both. Probed with a built bench 0.1.83 in the scratchpad (cast, zone enter/leave, move-fires-enter, placed zone roster, batch of spirit-guardians and a placed zone).
-
-Council round 1 (claude seat only returned; gemini cancelled at handoff, gpt out of credits): claude DISAPPROVE 6. Its 3 blocking items say endings (live-mode step 5), turn moments (step 2) and never-cast strings (spell-batch) are unevidenced, because the seat read only the named files. Evidence to rebut with: docs/adr/0025-zones.md (Moments, Endings, Caster-turn moments), docs/adr/0028-zone-planning.md, bench-core/src/engine/zone.rs (zone_end at line 325), bench-core/src/tactics.rs ~924-950 (note strings). Minor 4 (per-cast scope inferred) is backed by the two batch runs above. Minor 5 fixed in 05f049b.
-
-Left, in order:
-1. New two-seat council (claude + gemini; `delegate_task` needs runtimeMode auto-accept-edits). Name the ADR files, zone.rs, tactics.rs and the batch run results in each brief so seats can verify.
-2. Fix what survives, up to round 5.
-3. Write the decision report to assets/132-skill-zones-in-live-mode-and-batch-reports-report.md, commit, run wf-time close, record Resolution, delete this section, push, open PR to wayfinder/spell-testing-master.
-
-Read first: live-mode.md "Zone spells", spell-batch.md "Zone spell" bullet, the ADRs. Diff: git diff 9891746 HEAD -- .agents
+Timing: wall 12m, active 11m, user 0s, wait 1m, blocked 0s | implement 5m, audit 5m (2 rounds), fix 1m | tools 121 (14 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $3.47 sonnet-5-5 + $0.03 haiku-5-5
