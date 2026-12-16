@@ -77,6 +77,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md)
+- [Curve cells carry fingerprints and status names stale rows](tickets/013-curve-cells-carry-fingerprints.md)
+- [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md)
 - [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Test tiers: what leaves cargo test](tickets/003-test-tiers.md)
@@ -115,6 +117,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md) (blocked by 003, 018)
 - [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md) (blocked by 018)
 - [Measure phase 1](tickets/027-measure-phase-1.md) (blocked by 023, 024, 025, 026)
+- [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md) (blocked by 013)
 
 ### Phase 2: cheaper fights
 
