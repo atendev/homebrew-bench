@@ -108,8 +108,9 @@ fn a_zone_event_names_its_spell_first_and_its_effect_events_follow_under_the_cas
     let events = end_turn(&mut state);
     let at = events.iter().position(|e| e.kind == "zone").unwrap();
     assert!(events[at].message.starts_with("ZONE guardians ("), "batch stats read the spell from this prefix: {events:?}");
-    let next: Vec<_> = events[at + 1..].iter().take_while(|e| e.kind != "start_turn").collect();
-    assert!(next.iter().any(|e| e.kind == "damage" && e.actor_id.as_deref() == Some("mage")), "{events:?}");
+    assert_eq!(events[at].actor_id.as_deref(), Some("mage"));
+    let after: Vec<(&str, Option<&str>)> = events[at + 1..].iter().take_while(|e| e.kind != "start_turn").map(|e| (e.kind.as_str(), e.actor_id.as_deref())).collect();
+    assert_eq!(after, vec![("save", Some("mage")), ("damage", Some("mage"))], "the whole firing sits under the caster's id: {events:?}");
 }
 
 #[test]

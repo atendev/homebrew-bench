@@ -220,6 +220,17 @@ mod tests {
     }
 
     #[test]
+    fn a_real_zone_cast_is_credited_with_its_damage_per_cast() {
+        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let mut generate_spec = spec(&party, &panel, &["spirit-guardians"]);
+        generate_spec.fights = 6;
+        let table = generate(&generate_spec, &|_, _, _| {}).unwrap();
+        let spirit = table.spell("spirit-guardians").unwrap();
+        let damage: Vec<f64> = spirit.rows.iter().filter(|r| r.status == RowStatus::Measured).filter_map(|r| r.damage_per_cast).collect();
+        assert!(!damage.is_empty() && damage.iter().any(|d| *d > 0.0), "zone firings credit the casting spell: {damage:?}");
+    }
+
+    #[test]
     fn a_table_round_trips_through_json_and_a_row_matches_a_direct_run() {
         let (panel, party) = (panel(), batch::standard_party().unwrap());
         let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
