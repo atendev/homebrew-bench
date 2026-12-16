@@ -6,7 +6,6 @@ use serde_json::{json, Value};
 use super::*;
 use crate::baseline::embedded_fixtures;
 use crate::batch::standard_party;
-use crate::spell_lift::RowPlan;
 
 const SOURCE: &str = include_str!("../row_fingerprint.rs");
 
@@ -301,7 +300,7 @@ fn text_oracle(world: &World, spell: &str) -> BTreeSet<RowKey> {
             mentions(&blocks, spell)
         })
     };
-    let mut swapped_casts = |tested: &SpellEffect, level: u8, csl: u8, cast_level: Option<u8>| -> bool {
+    let swapped_casts = |tested: &SpellEffect, level: u8, csl: u8, cast_level: Option<u8>| -> bool {
         let blocks: Vec<StatBlock> = world.party[&level].iter().map(|m| if spell_panel::is_caster(m) { spell_panel::without_spell_level(m, csl, &book) } else { m.clone() }).collect();
         mentions(&swap_party(&Party::from([(level, blocks)]), tested, cast_level), spell)
     };

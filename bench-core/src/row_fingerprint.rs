@@ -295,7 +295,7 @@ impl<'a> Rows<'a> {
                     .ok_or_else(|| not_found(format!("`{spell}` has no row at party level {party_level} cast at {cast_level:?}")))?;
                 let level = self.panel_level(*party_level)?;
                 let control = self.control(*party_level, plan.control_spell_level)?;
-                let swapped = side(swap_party(&Party::from([(*party_level, control.blocks.clone())]), part.entry, *cast_level).remove(party_level).unwrap_or_default());
+                let swapped = side(swap_party(&Party::from([(*party_level, control.blocks.clone())]), part.entry, *cast_level).remove(party_level).expect("swap_party keeps every level"));
                 let mut members = BTreeSet::new();
                 for m in level.single.iter().chain(&level.group) {
                     members.extend(self.fixture(&m.id)?.casts.iter().cloned());
