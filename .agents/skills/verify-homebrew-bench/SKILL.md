@@ -115,7 +115,7 @@ Build the test binaries first: `flock target/.heavy-job.lock nice -n 19 cargo te
 | Calibration | `cargo test -p bench-core --test calibration` | committed baseline data regenerates exactly, and its stamps are current | about 37 s, 1 expected failure |
 | Full | `cargo test --no-fail-fast` | everything | about 65 s, 2 expected failures |
 
-No test is skipped. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights, 20 fights at most (a panel member costs two fights, one control and one with the spell), so they fit in the fast tiers. Calibration is now the slow tier; it waits for the canary.
+No test is skipped. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Calibration is now the slow tier; it waits for the canary.
 
 **Expected failures on main right now.** Both come from the stale `data/baseline/spell-lift.json`, not from a behaviour change:
 

@@ -1005,7 +1005,6 @@ mod tests {
         let party = batch::standard_party().unwrap();
         let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
         for level in &mut panel.levels {
-            level.single.truncate(6);
             level.group.truncate(2);
         }
         let table = spell_baseline::embedded().expect("a committed spell baseline").unwrap();
