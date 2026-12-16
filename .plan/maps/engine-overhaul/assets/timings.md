@@ -87,3 +87,14 @@ Edit build of the optimized CLI: 55.7 to 86.0 s on `release` against 4.2 to 6.0 
 | after, real / user | 22.0 s / 15.0 s | 21.9 s / 14.8 s | 16.3 s / 13.2 s |
 
 Best of three, user CPU: 19.3 s before and 13.2 s after, 32% less. Median, user CPU: 21.5 s before and 14.8 s after, 31% less. A first unloaded pass after the change took 18.4 s real, against 19.2 s at the audit. Equality pass at `--fights 1`, curve (`--threads 1` and `--threads 4`), panel and spells: `cmp` reports every file identical between the two binaries.
+
+## Ticket 008: run each control once per generator run
+
+`bench baseline generate --spells --fights 1 --threads 1 --out <scratch>`, release binaries built from 8f2df56 (before) and from this branch (after), seed default, run under `flock target/.heavy-job.lock` while two sibling children built (load average about 9). Wall time is inflated by lock waits, so user CPU time is the figure to read.
+
+| Run | Wall | User CPU |
+|---|---|---|
+| Before | 1m19.7s | 1m11.7s |
+| After | 0m57.2s | 0m43.3s |
+
+User CPU fell by 40% (expected about 45%; the audit's quiet-machine figure for before was 67.7 s). An earlier pair, run on a busier machine, gave 2m13.6s before and 0m53.6s after wall. Both spell-lift.json files are byte-identical in both pairs, and `bench batch --test-spell bane --fights 2 --threads 2` gives identical stdout.
