@@ -51,6 +51,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Checkpoint journal and atomic writes](tickets/009-checkpoint-journal-and-atomic-writes.md): a generator run keeps a journal at `<out>.journal.jsonl` and writes its output by atomic rename. `--discard-journal` starts clean. `--threads` defaults to `min(cores, 4)`.
 - [Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md): incremental stays on for dev and test (edit build 22 s to 5.5 s) and `line-tables-only` is kept. Dependency opt-level 2 is rejected. A new `fast` profile builds an edit in about 5 s with curve rows byte-identical to `release`. `scripts/clean-target.sh` and `vb` default to `fast`. Numbers in `assets/timings.md`.
 - [Row keys, spell closure and row fingerprints](tickets/012-row-keys-spell-closure-and-row-fingerprints.md): `row_fingerprint.rs` gives each row a fingerprint over its fixture, party, spell closure (followed through summons, delayed effects and grants), policy, rules epoch (`RULES_EPOCH` = 1), knobs and panel members. The crate version is not an input. No data file or number changed, and a knob-enumeration test guards the inputs.
+- [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md): a batch fight calls `encounter::build` (`setup` plus a direct initiative step) instead of `live::start`. All three tables are byte-identical. User CPU for `baseline generate --fights 1 --threads 1` fell from 19.3 s to 13.2 s. Numbers in `assets/timings.md`.
+- [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md): a lazy `ControlCache`, shared across spells, computes each control once per run, and `run_shared` skips discarded sample replays. Spell rows are byte-identical. User CPU for the spells pass fell from 71.7 s to 43.3 s. Numbers in `assets/timings.md`.
+- [Curve cells carry fingerprints and status names stale rows](tickets/013-curve-cells-carry-fingerprints.md): each `curve.json` cell carries a row fingerprint, adopted from 7b0bfff on differential evidence (6,820 rows, none exposed). A row is stale when its fingerprint differs from its inputs, and a version bump stales nothing. `baseline status` is typed, with `rows {total, stale}` and `stale_rows`. `baseline check` now takes about 127 ms, up from 60 ms.
 
 ## Not yet specified
 
@@ -77,6 +80,10 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md)
+- [Lift rows and control runs carry fingerprints](tickets/014-lift-rows-and-control-runs-carry-fingerprints.md)
+- [Stale reasons stay in the file, per row](tickets/083-stale-reasons-stay-in-the-file-per-row.md)
+- [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
+- [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Test tiers: what leaves cargo test](tickets/003-test-tiers.md)
 - [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
@@ -100,7 +107,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Curve cells carry fingerprints and status names stale rows](tickets/013-curve-cells-carry-fingerprints.md) (blocked by 009, 012)
 - [Lift rows and control runs carry fingerprints](tickets/014-lift-rows-and-control-runs-carry-fingerprints.md) (blocked by 008, 013)
 - [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md) (blocked by 010, 014)
-- [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md) (blocked by 010, 014)
+- [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md) (blocked by 010, 014, 083)
 - [Generator CLI: selectors, dry run and one job pool](tickets/017-generator-cli-selectors-dry-run-and-one-job-pool.md) (blocked by 016)
 - [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md) (blocked by 011, 015, 017)
 - [Panel cells as stored rows](tickets/019-panel-cells-as-stored-rows.md) (blocked by 018)
@@ -113,6 +120,8 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md) (blocked by 018)
 - [Measure phase 1](tickets/027-measure-phase-1.md) (blocked by 023, 024, 025, 026)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md) (blocked by 013)
+- [Stale reasons stay in the file, per row](tickets/083-stale-reasons-stay-in-the-file-per-row.md) (blocked by 013)
+- [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md) (blocked by 013)
 
 ### Phase 2: cheaper fights
 
