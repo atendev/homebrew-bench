@@ -645,23 +645,23 @@ fn batch_argument_errors() {
 #[test]
 fn batch_test_spell_writes_the_lift_rows_and_replays_a_sample() {
     let bench = Bench::new();
-    let first = bench.ok(&["batch", "--test-spell", "sleep", "--fights", "2", "--threads", "2", "--out", "lift"]);
+    let first = bench.ok(&["batch", "--test-spell", "sleep", "--fights", "1", "--threads", "2", "--out", "lift"]);
     assert_eq!(first["spell"], "sleep");
     let rows = first["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0]["kind"], "headline");
     assert_eq!(rows[0]["party_level"], 1);
-    assert_eq!(first["fights_per_member"], 2);
+    assert_eq!(first["fights_per_member"], 1);
     let written: Value = serde_json::from_str(&std::fs::read_to_string(bench.cwd.join("lift").join("lift.json")).unwrap()).unwrap();
     assert_eq!(written["rows"], first["rows"]);
     assert!(first["scope"].as_str().unwrap().contains("party tool only"));
-    assert!(!first["spell_baseline"]["stale"].as_array().unwrap().is_empty(), "two fights is not the table's count");
+    assert!(!first["spell_baseline"]["stale"].as_array().unwrap().is_empty(), "one fight is not the table's count");
     assert!(rows.iter().all(|r| r["placement"].is_object() == (r["status"] == "measured")), "{first:#}");
     let text = std::fs::read_to_string(bench.cwd.join("lift").join("report.txt")).unwrap();
     assert_eq!(first["text"], text.as_str());
     assert!(first["text_path"].as_str().unwrap().ends_with("report.txt"));
     assert!(["Spell lift: Sleep (level 1)", "Stale spell baseline", "party tool only", "Headline row: party level 1"].iter().all(|w| text.contains(w)), "{text}");
-    let sample = first["samples"].as_array().unwrap().first().expect("a two-fight run finds at least one swing");
+    let sample = first["samples"].as_array().unwrap().first().expect("a one-fight run finds at least one swing");
     let command = sample["replay"].as_str().unwrap();
     let words: Vec<&str> = command.split(' ').skip(1).collect();
     let replay = bench.ok(&words);

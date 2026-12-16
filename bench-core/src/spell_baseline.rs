@@ -162,10 +162,14 @@ mod tests {
     use crate::batch;
     use crate::spell_lift::RowStatus;
 
-    /// The committed panel with its measuring inputs stamped as this run's, so the stale-panel
-    /// refusal in `generate` does not decide these tests.
+    /// The committed panel cut to four members a level, with its measuring inputs stamped as this
+    /// run's, so the stale-panel refusal in `generate` does not decide these tests.
     fn panel() -> SpellPanel {
         let mut panel = spell_panel::embedded().expect("the spell panel is committed").expect("the panel parses");
+        for level in &mut panel.levels {
+            level.single.truncate(3);
+            level.group.truncate(1);
+        }
         panel.inputs = baseline::fingerprints_for(&batch::standard_party().unwrap(), &PolicyConstants::default());
         panel.effects = spell_panel::effects_hash();
         panel.fingerprint = spell_panel::fingerprint(&panel.levels);

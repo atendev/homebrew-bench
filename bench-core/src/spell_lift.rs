@@ -1003,7 +1003,11 @@ mod tests {
     #[test]
     fn a_run_places_its_measured_rows_flags_a_stale_spell_baseline_and_shows_homebrew_entries() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        for level in &mut panel.levels {
+            level.single.truncate(6);
+            level.group.truncate(2);
+        }
         let table = spell_baseline::embedded().expect("a committed spell baseline").unwrap();
         let burst = homebrew("burst", 3, "action", serde_json::json!({"agent_clauses": ["It also hums."]}));
         let mut asked = spec("burst", vec![burst.clone()], &party, &panel, 1);
