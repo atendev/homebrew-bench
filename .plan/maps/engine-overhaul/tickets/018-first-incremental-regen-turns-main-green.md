@@ -24,6 +24,7 @@ claimed: false
 
 - Skills: `verify-homebrew-bench`, `homebrew-bench`. One heavy job at a time.
 - Sources: the brief for this map, Q1 ("the two red tests need a real regen"), A1 (backfill). The differential probe is added by the merge agent. Follow ADR 0033's adoption rule where it differs.
+- From [Lift rows and control runs carry fingerprints](014-lift-rows-and-control-runs-carry-fingerprints.md): `stamp-spells --lift` stamps by whole spell. Add stamping of individual rows by party and cast level. Include the cross-level headline rows that `spell_report::reads_like` reads when a spell falls outside its own level's range in the rows a placement reads (`reads` in `spell_lift.rs`).
 - Steps:
   1. Find the commit that last regenerated the spell table. The audit names 7b0bfff (policy v18, engine 0.1.85); confirm with `git log --oneline -- data/baseline/spell-lift.json`. Later commits on that file only edited stamps.
   2. Build that commit in a scratch folder: `git archive <sha>` into scratch, with its own target dir (about 43 s).
