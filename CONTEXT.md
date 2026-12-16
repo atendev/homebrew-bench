@@ -212,6 +212,34 @@ _Avoid_: Spell score, spell result
 The committed spell lift of every modeled SRD spell at each party level and cast level, which a homebrew spell is placed against. It is reference data, like the baseline curve.
 _Avoid_: Spell curve, spell table
 
+**Row**:
+One unit of committed reference data that goes stale and is regenerated on its own: a curve cell (one fixture at one party level), a panel cell, a control run or a lift row.
+_Avoid_: Entry, record
+
+**Row fingerprint**:
+A hash of exactly the inputs one row was computed from. A row is stale when its fingerprint differs from the one its inputs give now.
+_Avoid_: Stamp, version stamp
+
+**Rules epoch**:
+A number in every row fingerprint, raised by hand when a change to the engine can move fight outcomes. Raising it makes every row stale. Release versions are not part of it.
+_Avoid_: Engine version, baseline version, policy epoch
+
+**Spell closure**:
+The spell entries a row's fights can cast: those of every fixture in them, of the party at the row's level and of any tested spell, followed through summons and anything a spell grants. Editing a spell stales only the rows whose closure holds it.
+_Avoid_: Spell dependencies
+
+**Canary**:
+A check that re-simulates a sample of committed rows and demands identical results. It detects a behavior change that skipped its rules epoch or policy version bump. It never decides which rows to regenerate.
+_Avoid_: Drift test, smoke test
+
+**Full rebuild**:
+Regenerating every row of the reference data, whatever its fingerprint says. It follows a rules epoch or policy version bump.
+_Avoid_: Full regen, clean regen
+
+**Row journal**:
+The local, uncommitted log of rows a generation run has finished, kept so a killed run resumes. The committed reference data stays the only source of truth.
+_Avoid_: Cache, checkpoint file
+
 **Placement**:
 A tested spell's standing in one lift row among the SRD spells of its level: its percentile by mean lift and its nearest spells by name, each read above, level with or below it. Two spells are level with each other when their lift intervals overlap. Placement ranks a spell and never passes or fails it.
 _Avoid_: Grade, rating, pass mark
