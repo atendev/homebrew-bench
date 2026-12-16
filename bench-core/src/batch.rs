@@ -949,7 +949,8 @@ fn uncommanded_summon(state: &EncounterState, actor: &str) -> bool {
 
 fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
     move_zones(state, actor, constants, log, damage);
-    for section in [Section::Action, Section::Bonus, Section::Extra] {
+    let order = if tactics::bonus_marks_first(state, actor, constants) { [Section::Bonus, Section::Action, Section::Extra] } else { [Section::Action, Section::Bonus, Section::Extra] };
+    for section in order {
         if decided(state).is_some() {
             return;
         }
@@ -1868,7 +1869,7 @@ mod tests {
         let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
         assert_eq!(logs, again);
         let all = logs.join("\n");
-        assert!(all.contains("Policy: homebrew-bench.tactics v16 ("));
+        assert!(all.contains("Policy: homebrew-bench.tactics v17 ("));
         assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
         let html = run(&s).unwrap().html;
         assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));
@@ -2555,6 +2556,54 @@ mod tests {
         assert!(log.contains("DECISION assassin action: escape restrained"), "{log}");
         assert!(log.contains("assassin succeeds to escape restrained"), "{log}");
         assert!(state.combatants[0].conditions.is_empty());
+    }
+
+    fn hexing_ogre_turn() -> (EncounterState, String) {
+        let mut monster = fixture("ogre");
+        monster.bonus_actions.push(serde_json::from_value(serde_json::json!({"id": "curse", "name": "curse", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "hex", "slot_level": 1, "upcast": false}}]})).unwrap());
+        let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+        entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
+        let start = StartSpec {
+            id: "t".into(),
+            origin_directory: String::new(),
+            entrants,
+            seed: 1,
+            surprised: vec![],
+            individual_initiative: true,
+            pc_dice: PcDice::Engine,
+            lighting: Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
+            delayed_effects: true,
+            homebrew_spells: vec![],
+            pre_casts: vec![],
+        };
+        let (mut state, _) = live::start(start).unwrap();
+        let ogre = state.combatants[0].id.clone();
+        state.active_turn = Some(ogre.clone());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
+        (state, log.finish().unwrap())
+    }
+
+    #[test]
+    fn a_bonus_plan_that_casts_a_mark_runs_before_the_action_and_its_hit_carries_the_rider() {
+        let (state, log) = hexing_ogre_turn();
+        let bonus = log.find("DECISION ogre bonus action: curse").unwrap_or_else(|| panic!("no mark cast:\n{log}"));
+        let action = log.find("DECISION ogre action:").unwrap();
+        assert!(bonus < action, "the mark is cast first:\n{log}");
+        assert!(state.active_modifiers.iter().any(|m| m.source_ability.as_deref() == Some("hex")), "{log}");
+        let attack = log.find("Ogre attacks").unwrap();
+        assert!(log.contains(" Necrotic damage to Ogre's hit on "), "the hit carries the mark's rider:\n{log}");
+        assert!(attack > bonus);
     }
 
     fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState, Result<(), String>) {

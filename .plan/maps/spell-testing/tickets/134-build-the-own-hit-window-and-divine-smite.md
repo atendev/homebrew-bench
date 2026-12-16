@@ -4,7 +4,7 @@ title: Build the own-hit window and Divine Smite
 type: task
 mode: AFK
 status: open
-blocked_by: [133]
+blocked_by: []
 claimed: false
 ---
 

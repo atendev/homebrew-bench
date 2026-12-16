@@ -4,7 +4,7 @@ title: Move a Hex or Hunter's Mark mark
 type: task
 mode: AFK
 status: open
-blocked_by: [133]
+blocked_by: []
 claimed: false
 ---
 

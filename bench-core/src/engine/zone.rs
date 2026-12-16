@@ -256,7 +256,7 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
     events.push(event("zone", format!("ZONE {}: {} for {creature}", zone_name(&zone), moment.word()), &zone.source, creature));
     let held: Vec<(usize, usize)> = state.combatants.iter().enumerate().find(|(_, c)| c.id == creature).map(|(i, c)| vec![(i, c.conditions.len())]).unwrap_or_default();
     let mark = events.len();
-    resolve_effect(state, stream, &zone.source, (*zone.zone.effect).clone(), &[creature.to_string()], events)?;
+    resolve_spell_effect(state, stream, &zone.source, (*zone.zone.effect).clone(), &[creature.to_string()], events)?;
     for &(i, before) in &held {
         if zone.zone.hold.is_some() {
             for condition in &mut state.combatants[i].conditions[before..] {

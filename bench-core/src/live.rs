@@ -433,6 +433,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         player_dice: PlayerDice::default(),
         reactions: Default::default(),
         rolled: vec![],
+        by_spell: false,
     };
     let mut applied = Applied::none();
     let pc_dice = match spec.pc_dice {

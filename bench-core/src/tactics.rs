@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::spell::DelayTrigger;
-use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
+use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand};
 use crate::engine::{self, can_act, Within};
 use crate::reaction::{ReactionAnswer, ReactionWindow, WindowTrigger};
@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 16;
+pub const POLICY_VERSION: u32 = 17;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -261,6 +261,26 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     pick_best(block, &ctx.book, abilities, candidates)
 }
 
+/// Whether the actor's best Bonus plan casts a mark (Hex, Hunter's Mark), which the turn takes
+/// before its Action so the Action's hits carry the rider (ADR 0031). Every other turn keeps
+/// the order Action, Bonus, Extra.
+pub fn bonus_marks_first(state: &EncounterState, actor_id: &str, constants: &PolicyConstants) -> bool {
+    let ctx = Ctx::new(state, constants, Some(Section::Bonus));
+    let Some(block) = ctx.combatant(actor_id).and_then(|a| ctx.block(a)) else { return false };
+    let casts_mark = |ability: &AbilityEntry| {
+        ability.effects.iter().any(|e| match e {
+            Effect::Cast(c) => engine::bound_cast_effects(block, &ctx.book, c).is_some_and(|(fx, _)| {
+                fx.iter().any(|e| matches!(e, Effect::TimedModifier(m) if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. })))
+            }),
+            _ => false,
+        })
+    };
+    if !block.bonus_actions.iter().any(casts_mark) {
+        return false;
+    }
+    choose(state, actor_id, Section::Bonus, constants).is_some_and(|plan| block.bonus_actions.iter().any(|a| a.id == plan.action_id && casts_mark(a)))
+}
+
 /// An escape chosen over the best plan for the action.
 #[derive(Debug, Clone)]
 pub struct EscapePlan {
@@ -475,6 +495,9 @@ enum Rolls {
     Attacks(AttackFilter),
     Saves(Option<crate::stat_block::Ability>),
     AreaSaves,
+    /// The damage a rider of `average` (already after the target's resistance) adds on each
+    /// attack roll `filter` matches, crit-weighted; `by_spell` once the roll sits inside a cast.
+    Rider { filter: AttackFilter, average: f64, by_spell: bool },
 }
 
 #[derive(Debug, Clone, Default)]
@@ -724,6 +747,17 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// Rounds `target` is expected to stand against the actor's side: its hit points over the
+    /// damage the side's able combatants deal per round, or [`BUFF_HORIZON`] when the side deals none.
+    fn rounds_to_drop(&self, actor: &Combatant, target: &Combatant) -> f64 {
+        let damage: f64 = self.allies(actor).filter(|a| can_act(a)).map(|a| self.damage_threat(a)).sum();
+        if damage > 0.0 {
+            hit_points(target) / damage
+        } else {
+            f64::from(BUFF_HORIZON)
+        }
+    }
+
     /// Whether `bearer`'s next turn, walking the initiative order on from the actor's, comes
     /// before every able opponent's. Never for the actor itself or an actor outside the order.
     fn acts_before_opponents(&self, actor: &Combatant, bearer: &Combatant) -> bool {
@@ -798,21 +832,24 @@ impl<'a> Ctx<'a> {
     }
 
     /// Casting a concentration spell would end one whose conditions still hold an opponent,
-    /// or whose concentration modifiers are still on a combatant (a Haste on an ally).
+    /// or whose concentration modifiers are still on a combatant (a Haste on an ally). An
+    /// instance on a creature at 0 HP or gone from the encounter holds nothing, so the caster
+    /// may recast (ADR 0031).
     fn breaks_own_concentration(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> bool {
         let concentration = ability.effects.iter().any(|e| match e {
             Effect::Cast(c) => engine::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
             _ => false,
         });
         let own = Some(actor.id.as_str());
+        let standing = |id: Option<&str>| id.and_then(|id| self.combatant(id)).is_some_and(|c| c.hp > 0);
         let holds_modifier = self
             .state
             .active_modifiers
             .iter()
-            .any(|m| m.source.as_deref() == own && m.remaining.held_by_concentration());
+            .any(|m| m.source.as_deref() == own && m.remaining.held_by_concentration() && standing(m.bearer()));
         concentration
             && actor.concentration.is_some()
-            && (holds_modifier || self.opponents(actor).any(|o| o.conditions.iter().any(|c| c.source.as_deref() == own)))
+            && (holds_modifier || self.opponents(actor).any(|o| o.hp > 0 && o.conditions.iter().any(|c| c.source.as_deref() == own)))
     }
 
     /// Expected damage per round the best plan of a commanded summon deals, from `state`.
@@ -1453,11 +1490,14 @@ impl<'a> Ctx<'a> {
                 && concentration
                 && can_act(bearer)
                 && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if engine::STOPS_ACTING.contains(&c.condition)));
-            let term = self.modifier_term(bearer, m, opposed);
+            let term = self.modifier_term(actor, bearer, m, opposed);
             if term.is_none() && !lethargic {
                 continue;
             }
-            let h = cap.min(*outlook.rounds_left.get_or_init(|| self.rounds_left(actor)));
+            let mut h = cap.min(*outlook.rounds_left.get_or_init(|| self.rounds_left(actor)));
+            if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
+                h = h.min(self.rounds_to_drop(actor, bearer));
+            }
             let k = if concentration { *outlook.keep.get_or_init(|| self.concentration_keep(actor)) } else { 1.0 };
             let rounds = weighted_rounds(h, k, !opposed && self.acts_before_opponents(actor, bearer));
             if (k < 1.0 || h < cap) && out.horizon.is_none() {
@@ -1483,7 +1523,7 @@ impl<'a> Ctx<'a> {
     /// What one modifier is worth per round on `bearer` (ADR 0012), or `None` when it scores
     /// nothing there. A helpful change counts only on the actor's side and a harmful one only on
     /// an `opposed` bearer.
-    fn modifier_term(&self, bearer: &Combatant, m: &TimedModifier, opposed: bool) -> Option<Term> {
+    fn modifier_term(&self, actor: &Combatant, bearer: &Combatant, m: &TimedModifier, opposed: bool) -> Option<Term> {
         let attacks = || self.incoming_rolls(bearer, Rolls::Attacks(AttackFilter::Any)).0;
         let saves = |ability: Option<crate::stat_block::Ability>| self.incoming_rolls(bearer, Rolls::Saves(ability)).0;
         let saves_note = |word: String, ability: &Option<crate::stat_block::Ability>, saves: f64| match ability {
@@ -1532,6 +1572,10 @@ impl<'a> Ctx<'a> {
                 let d = attacks();
                 term(Value { survival: d * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attacks against {d:.1} attack damage"))
             }
+            (ModifierTarget::ExtraDamage { dice, damage_type, from: RiderFrom::Source, attack }, _, true) => {
+                let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack)?;
+                term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
+            }
             (ModifierTarget::ExtraAction { only }, _, false) => {
                 Some(Term { value: Value { damage: self.extra_action_value(bearer, only), ..Default::default() }, extra_action: true, note: None })
             }
@@ -1572,6 +1616,30 @@ impl<'a> Ctx<'a> {
             .filter(|a| !a.effects.is_empty() && engine::extra_action_allows(only, a) && engine::ability_ready(self.state, &bearer.id, a))
             .map(|a| self.ability_value(bearer, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)))
             .fold(0.0, f64::max)
+    }
+
+    /// What a mark of `dice` adds per round when `actor` attacks `target` with its best Action
+    /// (ADR 0031): the rider's average after the target's resistance, crit-weighted, times the
+    /// expected hits per round. `None` when `target` isn't the opponent that Action goes at, or
+    /// the Action lands no matching hit. The second number is the expected matching hits.
+    fn mark_per_round(&self, actor: &Combatant, target: &Combatant, dice: &str, damage_type: crate::stat_block::DamageType, filter: AttackFilter) -> Option<(f64, f64)> {
+        let block = self.block(actor)?;
+        let target_block = self.block(target)?;
+        if self.ranked_opponents(actor, None).first().map(|t| t.id.as_str()) != Some(target.id.as_str()) {
+            return None;
+        }
+        let best = block
+            .actions
+            .iter()
+            .filter(|a| !a.effects.is_empty() && engine::ability_ready(self.state, &actor.id, a))
+            .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)), a))
+            .fold(None, |best: Option<(f64, &AbilityEntry)>, c| if best.map_or(true, |b| c.0 > b.0 + 1e-9) { Some(c) } else { best })?
+            .1;
+        let average = adjusted(target_block, damage_type, dice_average(dice));
+        let kind = Rolls::Rider { filter, average, by_spell: false };
+        let per_round = self.roll_value(actor, block, &best.effects, target, kind, 0).0;
+        let hits = if average > 0.0 { per_round / average } else { 0.0 };
+        (per_round > 0.0).then_some((per_round, hits))
     }
 
     fn heal_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>) -> Option<Plan> {
@@ -2187,6 +2255,11 @@ impl<'a> Ctx<'a> {
                     let expected = self.effect_value(actor, block, effect, target, depth, Footing::default()).0.damage;
                     add((expected, self.hit_average(actor, a, target)), 1.0);
                 }
+                Effect::Attack(a) if matches!(kind, Rolls::Rider { filter, by_spell, .. } if filter.matches_roll(a, by_spell, a.reach.is_some())) => {
+                    let (Rolls::Rider { average, .. }, Some(target_block)) = (kind, self.block(target)) else { continue };
+                    let (p_hit, p_crit) = self.hit_chance(actor, target, target_block, a, Footing::default());
+                    add(((p_hit + p_crit) * average, 0.0), 1.0);
+                }
                 Effect::SavingThrow(save) if matches!(kind, Rolls::Saves(ability) if ability.map_or(true, |a| a == save.ability)) => {
                     add((self.effect_value(actor, block, effect, target, depth, Footing::default()).0.damage, 0.0), 1.0);
                 }
@@ -2198,7 +2271,11 @@ impl<'a> Ctx<'a> {
                 Effect::MoveThenAttack(m) => add(nested(&m.attack_id), 1.0),
                 Effect::Cast(c) => {
                     if let Some((fx, _)) = engine::bound_cast_effects(block, &self.book, c) {
-                        add(self.roll_value(actor, block, &fx, target, kind, depth + 1), 1.0);
+                        let inside = match kind {
+                            Rolls::Rider { filter, average, .. } => Rolls::Rider { filter, average, by_spell: true },
+                            other => other,
+                        };
+                        add(self.roll_value(actor, block, &fx, target, inside, depth + 1), 1.0);
                     }
                 }
                 Effect::Multiattack(m) => {
@@ -3070,6 +3147,7 @@ mod tests {
             player_dice: Default::default(),
             reactions: Default::default(),
             rolled: vec![],
+        by_spell: false,
         }
     }
 
@@ -4266,8 +4344,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_15() {
-        assert_eq!(POLICY_VERSION, 16);
+    fn the_fingerprint_carries_policy_version_17() {
+        assert_eq!(POLICY_VERSION, 17);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -4765,6 +4843,108 @@ mod tests {
             assert!(!recast, "{duration:?}");
         }
         assert!(recast_after_holding(|_| {}), "with nothing held the caster may cast");
+    }
+
+    #[test]
+    fn a_concentration_spell_sitting_only_on_downed_or_gone_creatures_may_be_recast() {
+        let held_on = |down: &str, hp: i32, gone: bool| {
+            recast_after_holding(|state| {
+                state.active_modifiers = hasted_by("standard-caster-05", down);
+                if gone {
+                    state.combatants.retain(|c| c.id != down);
+                } else {
+                    state.combatants.iter_mut().find(|c| c.id == down).unwrap().hp = hp;
+                }
+            })
+        };
+        assert!(!held_on("standard-striker-05", 10, false), "a haste on a living ally still refuses the recast");
+        assert!(held_on("standard-striker-05", 0, false), "a haste on a creature at 0 HP no longer holds the caster");
+        assert!(held_on("standard-striker-05", 10, true), "nor does one on a creature gone from the encounter");
+    }
+
+    #[test]
+    fn one_live_instance_among_dead_ones_still_refuses_the_recast() {
+        let recast = recast_after_holding(|state| {
+            state.active_modifiers = hasted_by("standard-caster-05", "standard-striker-05");
+            let mut living = hasted_by("standard-caster-05", "squire");
+            state.active_modifiers.append(&mut living);
+            state.combatants.iter_mut().find(|c| c.id == "standard-striker-05").unwrap().hp = 0;
+        });
+        assert!(!recast);
+    }
+
+    #[test]
+    fn a_condition_on_an_opponent_at_zero_hit_points_no_longer_holds_the_caster() {
+        let recast = recast_after_holding(|state| {
+            let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
+            ogre.hp = 0;
+            ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+        });
+        assert!(recast);
+    }
+
+    fn mark_of(dice: &str, damage_type: &str, attack: &str) -> TimedModifier {
+        debuff("hex", serde_json::json!({"extra_damage": {"dice": dice, "type": damage_type, "from": "source", "attack": attack}}), serde_json::json!("none"))
+    }
+
+    /// `haste_fight` where the caster's one Action is a dagger and the brute has `brute_hp`.
+    fn marking_fight(brute_hp: i32) -> EncounterState {
+        let mut state = haste_fight(5, brute_hp);
+        snapshot(&mut state, "caster").actions = vec![melee("dagger", 5, "1d4")];
+        state
+    }
+
+    #[test]
+    fn a_mark_is_the_riders_crit_weighted_average_times_the_expected_hits_over_the_horizon() {
+        let state = marking_fight(300);
+        let value = value_on(&state, "brute", &[mark_of("1d6", "necrotic", "any")]);
+        let per_round = (0.70 + 0.05) * 3.5;
+        let (h, k) = (f64::from(BUFF_HORIZON).min(rounds_left(&state, "caster")), keep(&state));
+        assert!((value.damage - per_round * weighted_rounds(h, k, false)).abs() < 1e-9, "{value:?}");
+        assert!(value.notes.iter().any(|n| n.starts_with("mark of 1d6 Necrotic")), "{value:?}");
+    }
+
+    #[test]
+    fn a_mark_is_cut_to_the_rounds_the_target_survives_and_read_after_resistance() {
+        let mut state = marking_fight(300);
+        state.combatants.iter_mut().find(|c| c.id == "brute").unwrap().hp = 10;
+        let constants = PolicyConstants::default();
+        let drop = ctx(&state, &constants).rounds_to_drop(ctx(&state, &constants).combatant("caster").unwrap(), ctx(&state, &constants).combatant("brute").unwrap());
+        assert!(drop < 1.0, "{drop}");
+        let short = value_on(&state, "brute", &[mark_of("1d6", "necrotic", "any")]);
+        let (_, h, k) = short.horizon.unwrap();
+        assert!((h - drop).abs() < 1e-9 && k <= 1.0, "{short:?}");
+        let mut resistant = marking_fight(300);
+        snapshot(&mut resistant, "brute").damage_resistances = vec![crate::stat_block::DamageType::Necrotic];
+        let plain = value_on(&marking_fight(300), "brute", &[mark_of("1d6", "necrotic", "any")]).damage;
+        let resisted = value_on(&resistant, "brute", &[mark_of("1d6", "necrotic", "any")]).damage;
+        assert!(resisted > 0.0 && (resisted - plain / 2.0).abs() < 1e-9, "{resisted} {plain}");
+    }
+
+    #[test]
+    fn a_mark_scores_nothing_on_a_creature_the_action_doesnt_attack_or_with_no_matching_hit() {
+        let mut state = marking_fight(300);
+        let mut second = block("second", 300, 12);
+        second.actions.push(melee("claw", 5, "2d6"));
+        state.stat_blocks.push(crate::encounter::StatBlockSnapshot::from_stat_block("second".into(), second));
+        state.combatants.push(fighter("second", "monsters", 300));
+        let marks = [mark_of("1d6", "necrotic", "any")];
+        let (a, b) = (value_on(&state, "brute", &marks).damage, value_on(&state, "second", &marks).damage);
+        assert!((a > 0.0) != (b > 0.0), "only the opponent the Action goes at carries the mark: {a} {b}");
+        let none = value_on(&marking_fight(300), "brute", &[mark_of("1d6", "necrotic", "ranged")]);
+        assert_eq!(none.damage, 0.0, "a dagger never matches a ranged filter: {none:?}");
+    }
+
+    #[test]
+    fn a_weapon_mark_ignores_the_attack_a_spell_makes_and_counts_the_one_a_dagger_makes() {
+        let mut spell = marking_fight(300);
+        snapshot(&mut spell, "caster").actions = vec![entry(serde_json::json!({"id": "fire-bolt", "name": "fire-bolt", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "fire-bolt", "slot_level": null, "upcast": false}}]}))];
+        let weapon = [mark_of("1d6", "necrotic", "weapon")];
+        let any = [mark_of("1d6", "necrotic", "any")];
+        assert_eq!(value_on(&spell, "brute", &weapon).damage, 0.0, "Fire Bolt is a spell attack");
+        assert!(value_on(&spell, "brute", &any).damage > 0.0, "an any-mark fires on Fire Bolt");
+        assert!(value_on(&marking_fight(300), "brute", &weapon).damage > 0.0, "a dagger is a weapon attack");
     }
 
     #[test]

@@ -4,7 +4,7 @@ title: Build split casts and cantrip tier scaling
 type: task
 mode: AFK
 status: open
-blocked_by: [133]
+blocked_by: []
 claimed: false
 ---
 

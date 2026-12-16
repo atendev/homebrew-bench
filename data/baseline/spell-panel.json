@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "578e6d3bfe067a5d0166081a716610ae2aff7354115e6b8dbd16108caf5bcf43",
+  "fingerprint": "36956df729b3cf1b0f1e685387f0f57614b452a2ff2d957deb4266ba0865589e",
   "base_seed": 20261111,
   "fights": 100,
   "max_rounds": 20,
@@ -13,11 +13,11 @@
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
     "party": "29ecf9f127682a0d29db74e002d02693857ccebb99521692ee1790a079dcaba0",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 16,
-    "policy": "435acfe8b4068bd70437939b8e7c6026",
-    "engine_version": "0.1.83"
+    "policy_version": 17,
+    "policy": "1a78f499189a04f391de4b6904efa1f7",
+    "engine_version": "0.1.84"
   },
-  "effects": "46a91351391ce8e5e91125b528f2cb6bb1c7e2ea5bc60df9766194c25911c211",
+  "effects": "71bccf27865854a742a8717a51cc68ddc3390b7c206203de968aab1f1d37c78b",
   "excluded": [],
   "levels": [
     {
@@ -377,9 +377,9 @@
           "copies": 1,
           "seed": 5477537749974696660,
           "fights": 100,
-          "wins": 63,
-          "deaths": 37,
-          "win_rate": 0.63
+          "wins": 64,
+          "deaths": 36,
+          "win_rate": 0.64
         },
         {
           "id": "iron-golem",
@@ -447,9 +447,9 @@
           "copies": 1,
           "seed": 8731332738711075629,
           "fights": 100,
-          "wins": 63,
-          "deaths": 37,
-          "win_rate": 0.63
+          "wins": 58,
+          "deaths": 42,
+          "win_rate": 0.58
         },
         {
           "id": "adult-silver-dragon",
@@ -491,9 +491,9 @@
           "copies": 4,
           "seed": 8669087673254423249,
           "fights": 100,
-          "wins": 59,
-          "deaths": 41,
-          "win_rate": 0.59
+          "wins": 56,
+          "deaths": 44,
+          "win_rate": 0.56
         },
         {
           "id": "giant-ape",
@@ -501,9 +501,9 @@
           "copies": 4,
           "seed": 6350301327179051406,
           "fights": 100,
-          "wins": 53,
-          "deaths": 47,
-          "win_rate": 0.53
+          "wins": 54,
+          "deaths": 46,
+          "win_rate": 0.54
         }
       ],
       "spellcasting_fixture": "adult-silver-dragon"
@@ -618,16 +618,6 @@
       ],
       "group": [
         {
-          "id": "vampire-vampire",
-          "cr": 13.0,
-          "copies": 4,
-          "seed": 6253202548623571754,
-          "fights": 100,
-          "wins": 60,
-          "deaths": 39,
-          "win_rate": 0.6
-        },
-        {
           "id": "young-bronze-dragon",
           "cr": 8.0,
           "copies": 4,
@@ -636,6 +626,16 @@
           "wins": 65,
           "deaths": 35,
           "win_rate": 0.65
+        },
+        {
+          "id": "vampire-vampire",
+          "cr": 13.0,
+          "copies": 4,
+          "seed": 6253202548623571754,
+          "fights": 100,
+          "wins": 53,
+          "deaths": 46,
+          "win_rate": 0.53
         },
         {
           "id": "stone-golem",
