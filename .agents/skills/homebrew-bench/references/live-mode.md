@@ -74,6 +74,24 @@ Read `digest.active_turn` after every command. For each turn:
 
 When the user asks to take a turn back, run `bench undo`; it reverts one command and restores its dice. For anything larger, use an override with a reason.
 
+## Zone spells
+
+A spell entry with a `zone` effect leaves an area that acts again after the cast. How it is written is in [spell-zones.md](spell-zones.md). Cast it with `bench action` like any spell, then run it as below.
+
+1. **Cast.** An aura (`origin: self_`) takes no target id. A placed zone (`target_point`) takes one or more: the creatures you rule are inside it at the cast (ask the user for a PC's cast). The cast card says which (`bench spell <id> --caster <actor>`). The log prints the cast, then each agent clause, then `ZONE <spell> (<zone id>) begins: an aura around <caster>` or `a placed zone from <caster>`, followed by `members <ids>` or `members none`. Take the zone id and the roster from that line, because `digest` lists no zones. A zone with an `appear` moment fires it at once for every member, and the lines follow.
+2. **Let the moments fire.** Do not run them by hand. `enter` fires when a creature joins, `start_turn` and `end_turn` at the member's own turn, `source_start_turn` and `source_end_turn` at the caster's turn. Each prints `ZONE <spell> (<id>): <moment> for <creature>`, then the save and damage lines. A creature the zone already affected this turn logs `zone_skip` and takes nothing, and a held zone logs `zone_hold`. A zone whose caster is a PC asks for the zone's dice in ask mode, on the command that fires it (a move, a `zone` command or an `end-turn`), as a `PROMPT <caster>: enter 3 d8 faces`. Answer it with `bench respond <faces>`, or `--decline` to roll them; no other command runs until you do.
+3. **Move an aura's members by moving them.** An aura's members are the opponents engaged with its bearer, plus the fill the engine reads. `bench move <creature> engaged --target <bearer>` fires `enter` by itself when it makes the creature a member, and a move away takes it out. The engine reads no distance inside an aura, so a creature you rule is inside the radius without being engaged is added by hand (step 4).
+4. **Put a creature in or out by hand.** `bench zone enter|leave <zone> <creature>` takes `zone-1` or the spell's id, the id only while one cast's zones are up. It acts on every zone that cast put up.
+   - A creature walks into a placed zone, or you rule it so: `bench zone enter`. It logs `zone_enter` and fires `enter`.
+   - It walks out, is forced out, teleports or you move the zone off it: `bench zone leave`. It logs `zone_leave` and fires nothing. A condition that lasts until the spell ends stays.
+   - On a zone with `move: "with_caster"` there is no command to move it: after the caster moves it, `bench zone leave` each creature left behind and `bench zone enter` each one it now covers, one command per creature.
+   - On an aura, the change holds until that creature or the bearer next changes band or engagement, and then the engine reads engagement again.
+   - The engine refuses a `leave` for a creature that is not a member, an `enter` for a downed creature, and an `enter` for a creature on a side the zone spares (`<zone> spares <creature>'s side`). A spell id that names zones of two casts is refused: use a zone id. A creature already a member can be entered again, but its `enter` still obeys once per turn and logs `zone_skip`.
+5. **Watch it end.** A concentration zone ends with the caster's concentration, and `zone_end` says why: `ZONE <spell> (<id>) ends: <reason>`. A zone with a round `duration` ends when it runs out. An aura ends when its bearer dies. A placed zone with no concentration outlives a downed caster.
+6. **Read the clauses.** The engine reads no Speed, terrain or obscurement in an area. Apply every `agent_clause` the cast printed, and every intake flag on the entry, as agent judgment under the next section: halved Speed (give `bench move --feet` the halved distance), Difficult Terrain, Heavily Obscured, a drifting zone (move it yourself with step 4), and a trigger with no moment such as leaving, moving within N feet or taking damage. Say what you applied.
+
+`bench undo` takes back a zone command like any other.
+
 ## What the engine leaves to you
 
 Each of these is agent judgment. Label it, then record it through `bench roll <dice> --reason "<why>"` for the dice and `bench override <path> <value> --reason "<why>"` for the result.
