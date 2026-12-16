@@ -3,9 +3,9 @@ id: 012
 title: Row keys, spell closure and row fingerprints
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [001]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -43,22 +43,8 @@ The closure follows summons and granted spells, and covers every fixture. Lift a
 
 ## Resolution
 
+Built `bench-core/src/row_fingerprint.rs`: `RowKey` (curve, panel, control, lift), `Recipe`, `Rows` (keys, parts, fingerprint), `RULES_EPOCH` (1) and the `KNOBS` list. A row fingerprint hashes the fixture, the party blocks at the level (control party for panel, control and lift rows), the spell closure followed through summons, delayed effects and grants, the policy id, version and whole constants struct, the rules epoch, the knobs, and for lift and control rows the level's panel members. The crate version is not an input and no field carries it. Whole-file `Fingerprints` still works; nothing writes or reads a file, and no number moved.
 
-## Handoff
+Tests: 14 in `row_fingerprint/tests.rs`, all pass (bench-core lib 1018 pass; only the two known-red tests fail). Audit: council APPROVE in round 2 (claude 8, gemini 8, gpt skipped). Decision report: [012 report](../assets/012-row-keys-spell-closure-and-row-fingerprints-report.md).
 
-Branch `t3/row-keys-spell-closure-fingerprints-1` (cut from `t3/row-keys-spell-closure-fingerprints` at 992a601). Work commit ec6ca15 plus this handoff commit. Audit round 0 (no council yet). Context hit 134k at the first checkpoint, so the thread handed off before deslop.
-
-Done:
-- `bench-core/src/row_fingerprint.rs` compiles. Closure hash is now memoized by root set (`closures` mutex map), which halved the time per fingerprint set.
-- `row_fingerprint/tests.rs`: 14 tests, all pass. They cover: one fixture edit moves exactly 20 curve and 18 panel cells; a panel member edit also moves its control runs and the lift rows at its levels; panel numbers that keep membership move nothing; synthetic summon chain (outer summons a creature that casts inner) gives the exact changed sets for inner, outer and unrelated edits; adding a spell a fixture already casts; real spells (guiding-bolt, mind-spike, fireball, magic-missile) checked against a text oracle over serialized inputs; no version in the source; reversed JSON key order; the knob enumeration (struct fields parsed from source vs `KNOBS`, one probe per input part); rules epoch and constants move every row; fingerprints unique; unknown keys error; every `spell_id` in embedded data is found by `casts_in`.
-- Mutation checks: ignoring summons and ignoring party casts in the curve each fail a test.
-- `cargo test -p bench-core --lib`: 1018 pass, 0 fail. The full set takes about 17 s for the module in debug.
-
-Left, in order:
-1. Run `cargo test -p bench-core` integration tests and `cargo test -p bench --lib` once (two known red allowed). Run `cargo clippy -p bench-core` if the repo uses it.
-2. `deslop` on the diff against `wayfinder/engine-overhaul-master`.
-3. Council audit (rounds 1 to 5). Brief the seats on the Done-when checklist, ADR 0033, and this note: closure follows summons through `casts_in` (SRD has no summon spells that cast, so the synthetic test covers it).
-4. Decision report at `.plan/maps/engine-overhaul/assets/012-row-keys-spell-closure-and-row-fingerprints-report.md` (skip unslop), the `wf-time.py close`, delete this Handoff section and write the Resolution, commit, push without force, open a PR against `wayfinder/engine-overhaul-master` if the repo uses PRs, return DONE.
-5. Do not touch `run_parallel` (baseline.rs) or `write_reference` (bench/src/main.rs).
-
-Read first: `bench-core/src/row_fingerprint.rs`, then `row_fingerprint/tests.rs` only by grep -n.
+Timing: wall 48m, active 46m, user 0s, wait 1m, blocked 0s | setup 3m, implement 37m, audit 5m (1 round), handoff 1m | tools 121 (5 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 155k | cost $4.53 sonnet-5-5 + $0.02 haiku-5-5
