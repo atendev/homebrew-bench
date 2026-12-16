@@ -4,7 +4,7 @@ title: Build Conjure Minor Elementals
 type: task
 mode: AFK
 status: open
-blocked_by: [079]
+blocked_by: [133]
 claimed: false
 ---
 
@@ -15,6 +15,7 @@ Build the Conjure Minor Elementals entry from 096. It is not a zone: it is a 079
 ## Notes
 
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
+- Blocked by [133 Build on-hit damage riders](133-build-on-hit-damage-riders.md) (from 125): it builds the `from: bearer` rider; this ticket adds its own `within` gate.
 - Source: [096 Conjure spells as zones](096-conjure-spells-as-zones.md) (decision and build list in its Resolution) (report: ../assets/096-conjure-spells-as-zones-report.md, Surfaced).
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 

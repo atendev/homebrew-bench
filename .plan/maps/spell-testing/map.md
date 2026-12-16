@@ -126,10 +126,19 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build self and ally buffs and damage riders](tickets/079-build-self-and-ally-buffs-and-damage-riders.md): Shield of Faith, Blur and Holy Aura are modeled with a new `attacks_against` modifier target (advantage/disadvantage only; ADR 0027, engine 0.1.80); Hex, Hunter's Mark, Divine Smite, Stoneskin, Enlarge/Reduce and Vampiric Touch stay out and are pinned absent by a test, surfaced as 125 to 128.
 - [Reject zero-valued zone durations at load](tickets/109-reject-zero-valued-zone-durations-at-load.md): `check_zones` refuses zone duration 0 in all four units (rounds, minutes, hours, days); load-time only, no engine bump, no regen. Report: [109 report](assets/109-reject-zero-valued-zone-durations-at-load-report.md).
 - [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md): zone cast = `appear` value + net trigger value per round over the buff horizon (opponents minus allies), weighted by the chance concentration holds; auras project at `near` and are worth 0 at `far`; no recast and no stacked concentration zone; Spirit Guardians halves Speed as an agent clause; policy v15, engine 0.1.81, ADR 0028. Report: [086 report](assets/086-build-zone-planning-and-spirit-guardians-report.md).
+- [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md): Repeat grant built: a spell entry flag `repeat: true` (concentration spells with only `attack` and `saving_throw` effects) arms a `RepeatGrant` at the end of the cast turn, and the Bonus Action `repeat` replays the effects at the cast level with no slot; batch scores it as an attack plan and credits the cast with `repeat_gain`. Spiritual Weapon and Arcane Hand move to the flag, `arcane-sword` and `conjure-fey` are added; policy v16, engine 0.1.83, ADR 0030; baselines regenerated once, 148 of 430 spell-lift rows moved. Report: [094 report](assets/094-build-repeat-spell-attacks-report.md).
+- [Add an end-to-end batch test of the movable-zone re-pick](tickets/124-add-an-end-to-end-batch-test-of-the-movable-zone-re-pick.md): Two `replay_fight` tests in `bench-core/tests/movable_zone_repick.rs` show the re-pick runs at the caster's turn start, never on the cast turn, and logs `zone_move` only on a roster change; the keep-current tie-break is pinned by a unit test. No engine defect found. Report: [124 report](assets/124-add-an-end-to-end-batch-test-of-the-movable-zone-re-pick-report.md).
+- [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md): Zone intake text lives in a new `references/spell-zones.md` of the homebrew-bench skill, covering zone versus area, entry keys, the moments table, `spares`, `pick`, `turns`, `escape` and one flag table for what stays an agent clause; it says nothing about `while` or `actions: none` (087 is not built). Live mode and batch reports are left to 132. Report: [089 report](assets/089-skill-zone-spells-at-intake-report.md).
+- [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md): A damage rider is a timed modifier, `ExtraDamage { dice, type, from, attack }` (`from: source` is a mark, `from: bearer` rides the attacker's hits), which fires on attack-roll hits and doubles on a crit. Divine Smite is an own-hit window: a spell entry with `trigger: hit_with_attack_roll` opens to the attacker after its hit stands and before damage; batch smites when the value beats the resource cost. Builds 133 to 135, with 136 for the other SRD on-hit spells. Report: [125 report](assets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite-report.md).
+- [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md): Model Eldritch Blast exactly, one attack roll per beam, with two new vocabulary keys: `per_tier` cantrip scaling (steps at caster levels 1, 5, 11, 17) and `split: true` casts, where effect i resolves against its own target id (1 id or exactly N). Scorching Ray and Magic Missile become split casts; batch spreads a split plan greedily. Build: 137. Report: [104 report](assets/104-eldritch-blast-multi-beam-targeting-report.md).
+- [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md): Add `Damage.explode` (cap `spellcasting_modifier` or N, max-face trigger, chained, shared per damage roll) and widen `Damage.type` to `{"choose": [types]}` (one choice per cast, set by `--damage-type` live, picked by the planner in batch); schema_version stays 1. Sorcerous Burst is modelled with both. Chromatic Orb's leap goes to 139; build: 138. Report: [105 report](assets/105-sorcerous-burst-exploding-dice-report.md).
+- [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md): Yes: `repeat_damage: [Damage]` on a saving throw, dealt once per failed repeat-save group at the end of the bearer's turn, with `extra_dice` upcast reaching it; the planner adds average repeat damage times the sum of p^k over the horizon. Weird, Phantasmal Killer and Conjure Elemental depend on it. Builds: 141 and 142; ticket 115 is covered. Report: [106 report](assets/106-weird-fear-plus-repeating-damage-report.md).
+- [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md): No: growth does not join the vocabulary. Delayed Blast Fireball is a level-7 `concentration: true` sphere with one growth step folded in (13d6), and ADR 0005 gains a "Folded mechanics" rule that homebrew intake may follow only for a spell matching the pattern exactly. Build: 140. Report: [107 report](assets/107-delayed-blast-fireball-growth-report.md).
 
 ## Not yet specified
 
 - Caster-directed control spells (Dominate Beast, Compulsion, Command): the caster picks the target's action, unlike Confusion's random table. Surfaced by [083](tickets/083-confusion-random-behavior.md); state it sharply once [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md) lands.
+- Damage that grows while a spell is held; revisit when folding one growth step cannot price a homebrew spell's hold (a live held bead belongs with it). Source: [107](tickets/107-delayed-blast-fireball-growth.md).
 
 ## Out of scope
 
@@ -143,21 +152,14 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md)
 - [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md)
-- [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md)
 - [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md)
 - [SRD summon entries](tickets/093-srd-summon-entries.md)
-- [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
 - [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md)
-- [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md)
-- [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md)
-- [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md)
-- [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md)
 - [Wire the zone save chance into zone pass chance](tickets/108-wire-the-zone-save-chance-into-zone-pass-chance.md)
 - [Build Earthquake and Storm of Vengeance](tickets/101-build-earthquake-and-storm-of-vengeance.md)
 - [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md)
-- [Build Conjure Minor Elementals](tickets/114-build-conjure-minor-elementals.md)
 - [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md)
 - [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md)
 - [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md)
@@ -166,13 +168,18 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Irresistible Dance repeat save costs an action](tickets/121-irresistible-dance-repeat-save-costs-an-action.md)
 - [Hideous Laughter damage-triggered repeat save](tickets/122-hideous-laughter-damage-triggered-repeat-save.md)
 - [Sunbeam later Lines each turn](tickets/123-sunbeam-later-lines-each-turn.md)
-- [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md)
 - [Build the Stoneskin temporary resistance modifier](tickets/126-build-the-stoneskin-temporary-resistance-modifier.md)
 - [Build Enlarge/Reduce: read damage_rolls and model size](tickets/127-build-enlarge-reduce-read-damage-rolls-and-model-size.md)
 - [Foresight reuses attacks_against](tickets/129-foresight-reuses-attacks-against.md)
-- [Add an end-to-end batch test of the movable-zone re-pick](tickets/124-add-an-end-to-end-batch-test-of-the-movable-zone-re-pick.md)
 - [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md)
 - [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md)
+- [Build Vampiric Touch lifesteal](tickets/128-build-vampiric-touch-lifesteal.md)
+- [Skill: zones in live mode and batch reports](tickets/132-skill-zones-in-live-mode-and-batch-reports.md)
+- [Build on-hit damage riders](tickets/133-build-on-hit-damage-riders.md)
+- [Build exploding dice, chosen damage type and Sorcerous Burst](tickets/138-build-exploding-dice-chosen-damage-type-and-sorcerous-burst.md)
+- [Chromatic Orb leap on matching dice](tickets/139-chromatic-orb-leap-on-matching-dice.md)
+- [Build Delayed Blast Fireball as a folded 13d6 sphere](tickets/140-build-delayed-blast-fireball-as-a-folded-13d6-sphere.md)
+- [Build repeat-save damage](tickets/141-build-repeat-save-damage.md)
 
 ## Build tickets
 
@@ -236,11 +243,11 @@ Blocking in brackets.
 - [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md) (closed)
 - [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (blocked by 086)
 - [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md) (blocked by 086)
-- [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md) (blocked by 084, 085)
+- [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md) (closed)
 - [Build summoned combatants](tickets/091-build-summoned-combatants.md) (closed)
 - [Batch policy for summons](tickets/092-batch-policy-for-summons.md) (closed)
 - [SRD summon entries](tickets/093-srd-summon-entries.md) (blocked by 091, 092)
-- [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md)
+- [Build repeat spell attacks](tickets/094-build-repeat-spell-attacks.md) (closed)
 - [Skill: summon spells](tickets/095-skill-summon-spells.md) (blocked by 091, 092, 093, 094)
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
 - [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md) (blocked by 084, 091)
@@ -254,9 +261,9 @@ Blocking in brackets.
 - [Build movable zones](tickets/110-build-movable-zones.md) (closed)
 - [Build held and ally-only zones](tickets/111-build-held-and-ally-only-zones.md) (closed)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md) (blocked by 110, 111, 086)
-- [Build Conjure Elemental](tickets/113-build-conjure-elemental.md) (blocked by 111, 086, 106)
-- [Build Conjure Minor Elementals](tickets/114-build-conjure-minor-elementals.md) (blocked by 079)
-- [Phantasmal Killer repeating damage](tickets/115-phantasmal-killer-repeating-damage.md) (blocked by 106)
+- [Build Conjure Elemental](tickets/113-build-conjure-elemental.md) (blocked by 111, 086, 141)
+- [Build Conjure Minor Elementals](tickets/114-build-conjure-minor-elementals.md) (blocked by 133)
+- [Phantasmal Killer repeating damage](tickets/115-phantasmal-killer-repeating-damage.md) (closed)
 - [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md)
 - [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md)
 - [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md)
@@ -265,16 +272,27 @@ Blocking in brackets.
 - [Irresistible Dance repeat save costs an action](tickets/121-irresistible-dance-repeat-save-costs-an-action.md)
 - [Hideous Laughter damage-triggered repeat save](tickets/122-hideous-laughter-damage-triggered-repeat-save.md)
 - [Sunbeam later Lines each turn](tickets/123-sunbeam-later-lines-each-turn.md)
-- [Add an end-to-end batch test of the movable-zone re-pick](tickets/124-add-an-end-to-end-batch-test-of-the-movable-zone-re-pick.md) (blocked by 086)
-- [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md)
+- [Add an end-to-end batch test of the movable-zone re-pick](tickets/124-add-an-end-to-end-batch-test-of-the-movable-zone-re-pick.md) (closed)
+- [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md) (closed)
 - [Build the Stoneskin temporary resistance modifier](tickets/126-build-the-stoneskin-temporary-resistance-modifier.md)
 - [Build Enlarge/Reduce: read damage_rolls and model size](tickets/127-build-enlarge-reduce-read-damage-rolls-and-model-size.md)
 - [Build Vampiric Touch lifesteal](tickets/128-build-vampiric-touch-lifesteal.md) (blocked by 094)
 - [Foresight reuses attacks_against](tickets/129-foresight-reuses-attacks-against.md)
 - [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md)
 - [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md) (blocked by 086)
+- [Skill: zones in live mode and batch reports](tickets/132-skill-zones-in-live-mode-and-batch-reports.md)
+- [Build on-hit damage riders](tickets/133-build-on-hit-damage-riders.md)
+- [Build the own-hit window and Divine Smite](tickets/134-build-the-own-hit-window-and-divine-smite.md) (blocked by 133)
+- [Move a Hex or Hunter's Mark mark](tickets/135-move-a-hex-or-hunters-mark-mark.md) (blocked by 133)
+- [Other SRD on-hit spells: Divine Favor, Searing Smite, Shining Smite, Ensnaring Strike](tickets/136-other-srd-on-hit-spells.md) (blocked by 134)
+- [Build split casts and cantrip tier scaling](tickets/137-build-split-casts-and-cantrip-tier-scaling.md) (blocked by 133)
+- [Build exploding dice, chosen damage type and Sorcerous Burst](tickets/138-build-exploding-dice-chosen-damage-type-and-sorcerous-burst.md)
+- [Chromatic Orb leap on matching dice](tickets/139-chromatic-orb-leap-on-matching-dice.md)
+- [Build Delayed Blast Fireball as a folded 13d6 sphere](tickets/140-build-delayed-blast-fireball-as-a-folded-13d6-sphere.md)
+- [Build repeat-save damage](tickets/141-build-repeat-save-damage.md)
+- [Build Weird and Phantasmal Killer entries](tickets/142-build-weird-and-phantasmal-killer-entries.md) (blocked by 141)
 
 ### Grilling tickets
 
-- Open: [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md) (blocked by 084), [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md), [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md), [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md), [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md), [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md)
-- Closed: [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md), [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md), [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md), [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md), [Confusion random behavior](tickets/083-confusion-random-behavior.md), [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md), [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)
+- Open: [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md) (blocked by 084), [Other SRD on-hit spells: Divine Favor, Searing Smite, Shining Smite, Ensnaring Strike](tickets/136-other-srd-on-hit-spells.md) (blocked by 134), [Chromatic Orb leap on matching dice](tickets/139-chromatic-orb-leap-on-matching-dice.md)
+- Closed: [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md), [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md), [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md), [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md), [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md), [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md), [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md), [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md), [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md), [Confusion random behavior](tickets/083-confusion-random-behavior.md), [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md), [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)

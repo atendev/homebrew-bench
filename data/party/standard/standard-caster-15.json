@@ -304,7 +304,6 @@
     },
     {
       "agent_clauses": [
-        "As a Bonus Action on later turns, the caster can move the hand 60 feet and repeat the attack (Clenched Fist) or grapple/push (Grasping Hand).",
         "The hand is an object with AC 20 and Hit Points equal to the caster's maximum."
       ],
       "desc": "Level 5 spell. Cast Arcane Hand.",

@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 15;
+pub const POLICY_VERSION: u32 = 16;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -256,6 +256,7 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     }
     if section == Section::Bonus {
         candidates.extend(ctx.command_plan(actor));
+        candidates.extend(ctx.repeat_plan(actor, block));
     }
     pick_best(block, &ctx.book, abilities, candidates)
 }
@@ -984,26 +985,85 @@ impl<'a> Ctx<'a> {
         })
     }
 
-    /// The summons `actor` holds through its current concentration, and what a new
-    /// concentration cast would lose: their expected damage per round over the buff horizon.
-    fn dismissal_cost(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> (f64, usize) {
+    /// What a new concentration cast would lose: the summons `actor` holds through its current
+    /// concentration and the repeat it holds, as their expected damage per round over the buff
+    /// horizon. The second value names what is lost, empty when nothing is.
+    fn dismissal_cost(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> (f64, String) {
         let casts_concentration = ability.effects.iter().any(|e| match e {
             Effect::Cast(c) => engine::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
             _ => false,
         });
-        let Some(spell) = actor.concentration.as_deref().filter(|_| casts_concentration) else { return (0.0, 0) };
+        let Some(spell) = actor.concentration.as_deref().filter(|_| casts_concentration) else { return (0.0, String::new()) };
         let held: Vec<&Combatant> = self
             .state
             .combatants
             .iter()
             .filter(|c| c.end_state == EndState::Active && c.summon.as_ref().is_some_and(|l| l.summoner == actor.id && l.spell_id == spell))
             .collect();
-        if held.is_empty() {
-            return (0.0, 0);
+        let mut lost = 0.0;
+        let mut named = Vec::new();
+        if !held.is_empty() {
+            let (rounds, _, _) = self.summon_rounds(actor, true);
+            lost += held.iter().map(|c| self.commanded_damage_of(c)).sum::<f64>() * rounds;
+            named.push(format!("{} summons", held.len()));
         }
-        let (rounds, _, _) = self.summon_rounds(actor, true);
-        let per_round: f64 = held.iter().map(|c| self.commanded_damage_of(c)).sum();
-        (per_round * rounds, held.len())
+        if let Some(per_round) = self.repeat_value(actor, block, engine::repeat_ability(self.state, &actor.id)) {
+            lost += per_round * self.repeat_rounds(actor);
+            named.push("its repeat".to_string());
+        }
+        (lost, named.join(" and "))
+    }
+
+    /// Rounds a repeat counts over: the buff horizon cut to the rounds the fight has left, weighted
+    /// by the chance the caster keeps concentration. A repeat comes on a later turn, so each one
+    /// has stood a round of opposition first.
+    fn repeat_rounds(&self, actor: &Combatant) -> f64 {
+        let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
+        weighted_rounds(h, self.concentration_keep(actor), false)
+    }
+
+    /// The best plan's score parts for one use of a repeat `ability`, with no engagement or move
+    /// (the entity goes to its target). `None` with no ability or nothing worth doing.
+    fn repeat_value(&self, actor: &Combatant, block: &StatBlock, ability: Option<AbilityEntry>) -> Option<f64> {
+        let plan = self.plan_for_inner(actor, block, &ability?, Section::Bonus)?;
+        let w = &self.constants.weights;
+        Some(w.expected_damage * plan.expected_damage + w.control * plan.control + w.survival * plan.survival)
+    }
+
+    /// The Bonus Action a repeating spell grants, scored as any attack plan is and taken when it
+    /// beats every other Bonus Action plan (ADR 0030). Not on the cast turn.
+    fn repeat_plan(&self, actor: &Combatant, block: &StatBlock) -> Option<Plan> {
+        let grant = actor.repeat.as_ref().filter(|g| g.armed)?;
+        let ability = engine::repeat_ability(self.state, &actor.id)?;
+        let mut plan = self.plan_for_inner(actor, block, &ability, Section::Bonus)?;
+        plan.reason = format!("repeats {}: {}", grant.spell_id, plan.reason);
+        Some(plan)
+    }
+
+    /// The value a cast of a repeating spell adds: its repeat's score per round over the buff horizon.
+    fn repeat_gain(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> Option<(f64, String)> {
+        let mut gain = 0.0;
+        let mut spells = Vec::new();
+        for effect in &ability.effects {
+            let Effect::Cast(cast) = effect else { continue };
+            let Some(spell) = self.book.get(&cast.spell_id).filter(|s| s.repeat) else { continue };
+            let level = engine::cast_level(spell, cast).ok()?;
+            let bound = engine::cast_effects(spell, level, Some(block)).ok()?.effects;
+            let repeat = AbilityEntry {
+                id: "repeat".into(),
+                name: spell.name.clone(),
+                desc: None,
+                kind: crate::stat_block::AbilityKind::Modeled,
+                effects: bound,
+                agent_clauses: vec![],
+                default_resolution: None,
+                usage: None,
+                trigger: None,
+            };
+            gain += self.repeat_value(actor, block, Some(repeat))? * self.repeat_rounds(actor);
+            spells.push(spell.id.clone());
+        }
+        (gain > 0.0).then(|| (gain, spells.join(", ")))
     }
 
     /// `summon`'s expected damage per round if it were commanded now, on a fresh turn.
@@ -1081,7 +1141,11 @@ impl<'a> Ctx<'a> {
         if lost > 0.0 {
             plan.survival -= lost;
             plan.score -= self.constants.weights.survival * lost;
-            plan.reason.push_str(&format!("; dismisses {held} summons (-{lost:.1})"));
+            plan.reason.push_str(&format!("; dismisses {held} (-{lost:.1})"));
+        }
+        if let Some((gain, spell)) = self.repeat_gain(actor, block, ability) {
+            plan.score += gain;
+            plan.reason.push_str(&format!("; {spell} repeats on later turns (+{gain:.1})"));
         }
         Some(plan)
     }
@@ -1114,8 +1178,9 @@ impl<'a> Ctx<'a> {
         if let Some((area, effect)) = prose_area(ability) {
             return self.area_plan(actor, block, ability, section, resource, &area, &effect, true);
         }
-        let melee = needs_engaged(block, &self.book, &ability.effects, 0);
-        let ranged = has_ranged_attack(block, &self.book, &ability.effects, 0);
+        let repeating = ability.id == "repeat";
+        let melee = !repeating && needs_engaged(block, &self.book, &ability.effects, 0);
+        let ranged = !repeating && has_ranged_attack(block, &self.book, &ability.effects, 0);
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, Footing::default()).0.damage;
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         let barred = self.type_barred(block, ability);
@@ -2962,6 +3027,7 @@ mod tests {
             end_state: EndState::Active,
             death_saves: Default::default(),
             summon: None,
+            repeat: None,
         }
     }
 
@@ -4201,7 +4267,7 @@ mod tests {
 
     #[test]
     fn the_fingerprint_carries_policy_version_15() {
-        assert_eq!(POLICY_VERSION, 15);
+        assert_eq!(POLICY_VERSION, 16);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -5924,6 +5990,68 @@ mod tests {
         hold_wolf(&mut state, "pack", crate::summon::SummonCommand::Free, true);
         state.combatants.iter_mut().find(|c| c.id == "cleric").unwrap().concentration = Some("pack".into());
         assert!(!cast_plan(&state).reason.contains("dismisses"));
+    }
+
+    fn blade_spell(state: &mut EncounterState, repeat: bool) {
+        state.homebrew_spells.push(serde_json::from_value(serde_json::json!({"id": "blade", "name": "Blade", "level": 2, "casting_time": "action",
+            "concentration": true, "repeat": repeat, "source": "homebrew", "pasted_source": "x", "target_count": 1,
+            "effects": [{"attack": {"modifier": 5, "reach": 5, "target_count": 1, "damage": [{"dice": "2d8", "type": "force", "magical": true}]}}]})).unwrap());
+    }
+
+    fn hold_grant(state: &mut EncounterState, armed: bool) {
+        let cleric = state.combatants.iter_mut().find(|c| c.id == "cleric").unwrap();
+        cleric.concentration = Some("blade".into());
+        cleric.repeat = Some(crate::encounter::RepeatGrant { spell_id: "blade".into(), level: 2, armed });
+    }
+
+    #[test]
+    fn a_repeat_cast_is_valued_as_its_cast_turn_effects_plus_the_repeat_over_the_buff_horizon() {
+        let mut plain = filler("blade", Some(2), &[("a", 30)], 2);
+        blade_spell(&mut plain, false);
+        let mut repeating = filler("blade", Some(2), &[("a", 30)], 2);
+        blade_spell(&mut repeating, true);
+        let (plain, repeating) = (cast_plan(&plain), cast_plan(&repeating));
+        assert!(!plain.reason.contains("repeats"), "{}", plain.reason);
+        assert!(repeating.reason.contains("blade repeats on later turns"), "{}", repeating.reason);
+        assert!(repeating.score > plain.score, "{} vs {}", repeating.score, plain.score);
+    }
+
+    #[test]
+    fn the_repeat_bonus_action_is_planned_only_on_a_later_turn_with_no_move() {
+        let mut state = filler("blade", Some(2), &[("a", 30)], 2);
+        blade_spell(&mut state, true);
+        hold_grant(&mut state, false);
+        assert!(choose(&state, "cleric", Section::Bonus, &PolicyConstants::default()).is_none(), "never on the cast turn");
+        hold_grant(&mut state, true);
+        let plan = choose(&state, "cleric", Section::Bonus, &PolicyConstants::default()).expect("the repeat is planned");
+        assert_eq!(plan.action_id, "repeat");
+        assert_eq!(plan.section, Section::Bonus);
+        assert!(plan.movement.is_empty(), "no engagement check, no move");
+        assert!(plan.expected_damage > 0.0 && plan.reason.starts_with("repeats blade"), "{}", plan.reason);
+    }
+
+    #[test]
+    fn a_better_bonus_plan_beats_the_repeat() {
+        let mut state = filler("blade", Some(2), &[("a", 30)], 2);
+        blade_spell(&mut state, true);
+        hold_grant(&mut state, true);
+        let repeat = choose(&state, "cleric", Section::Bonus, &PolicyConstants::default()).unwrap();
+        snapshot(&mut state, "cleric").bonus_actions.push(melee("slam", 30, "10d10"));
+        let plan = choose(&state, "cleric", Section::Bonus, &PolicyConstants::default()).unwrap();
+        assert_eq!(plan.action_id, "slam", "{}", plan.reason);
+        assert!(plan.score > repeat.score);
+    }
+
+    #[test]
+    fn a_new_concentration_cast_counts_the_repeat_it_would_end_as_lost() {
+        let mut state = filler("pack", Some(2), &[("a", 30)], 2);
+        summon_spell(&mut state, "pack", 4, "free", true);
+        blade_spell(&mut state, true);
+        let clean = cast_plan(&state);
+        hold_grant(&mut state, true);
+        let again = cast_plan(&state);
+        assert!(again.reason.contains("dismisses its repeat"), "{}", again.reason);
+        assert!(again.score < clean.score, "{} vs {}", again.score, clean.score);
     }
 
     fn guardians_state(foes: usize) -> EncounterState {

@@ -3,8 +3,8 @@ id: 115
 title: Phantasmal Killer repeating damage
 type: grilling
 mode: HITL
-status: open
-blocked_by: [106]
+status: closed
+blocked_by: []
 claimed: false
 ---
 
@@ -19,4 +19,4 @@ Is damage on a failed repeat save, as Phantasmal Killer deals it each turn, wort
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Covered by 106 and ticket 141/142.

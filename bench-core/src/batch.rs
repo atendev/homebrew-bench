@@ -1258,6 +1258,10 @@ impl Log {
                 }
                 continue;
             }
+            if e.kind == "repeat" {
+                current = e.message.rsplit_once(" repeats ").map(|(_, spell)| (actor, spell));
+                continue;
+            }
             if e.kind == "cast" {
                 current = e.message.rsplit_once(" casts ").map(|(_, spell)| (actor, spell));
                 if let Some((_, spell)) = current {
@@ -1864,7 +1868,7 @@ mod tests {
         let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
         assert_eq!(logs, again);
         let all = logs.join("\n");
-        assert!(all.contains("Policy: homebrew-bench.tactics v15 ("));
+        assert!(all.contains("Policy: homebrew-bench.tactics v16 ("));
         assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
         let html = run(&s).unwrap().html;
         assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));
@@ -2797,6 +2801,27 @@ mod tests {
         let tally = &log.casts["conjure_animals"];
         assert_eq!((tally.casts, tally.damage, tally.healing), (1, 11, 3));
         assert_eq!(log.casts.len(), 1);
+    }
+
+    #[test]
+    fn a_repeats_damage_credits_the_spell_that_made_the_grant_with_no_new_cast() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let caster = summon_owner(&state, PARTY_SIDE);
+        let event = |kind: &str, message: &str, damage: Option<i32>| EngineEvent {
+            kind: kind.into(),
+            message: message.into(),
+            actor_id: Some(caster.clone()),
+            target_id: None,
+            roll: None,
+            total: None,
+            damage,
+            player_dice: false,
+        };
+        let events = vec![event("repeat", "Cleric repeats spiritual-weapon", None), event("damage", "Cleric hits Ogre", Some(9))];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        let tally = &log.casts["spiritual-weapon"];
+        assert_eq!((tally.casts, tally.damage), (0, 9));
     }
 
     #[test]

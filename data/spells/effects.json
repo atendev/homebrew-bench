@@ -111,7 +111,6 @@
   },
   "arcane-hand": {
     "agent_clauses": [
-      "As a Bonus Action on later turns, the caster can move the hand 60 feet and repeat the attack (Clenched Fist) or grapple/push (Grasping Hand).",
       "The hand is an object with AC 20 and Hit Points equal to the caster's maximum."
     ],
     "casting_time": "action",
@@ -135,6 +134,7 @@
     "id": "arcane-hand",
     "level": 5,
     "name": "Arcane Hand",
+    "repeat": true,
     "scaling": [
       {
         "effect_index": 0,
@@ -147,6 +147,31 @@
     ],
     "source": "SRD 5.2.1",
     "upcast_clause": "The damage of the Grasping Hand increases by 2d6 for each spell slot level above 5."
+  },
+  "arcane-sword": {
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "attack": {
+          "damage": [
+            {
+              "dice": "4d12",
+              "magical": true,
+              "type": "force"
+            }
+          ],
+          "modifier": 0,
+          "reach": 5,
+          "target_count": 1
+        }
+      }
+    ],
+    "id": "arcane-sword",
+    "level": 7,
+    "name": "Arcane Sword",
+    "repeat": true,
+    "source": "SRD 5.2.1"
   },
   "aura-of-life": {
     "agent_clauses": [
@@ -847,6 +872,50 @@
         "per_slot": {
           "extra_dice": {
             "dice": "1d8"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
+  "conjure-fey": {
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "attack": {
+          "damage": [
+            {
+              "dice": "3d12",
+              "magical": true,
+              "type": "psychic"
+            }
+          ],
+          "modifier": 0,
+          "reach": 5,
+          "target_count": 1,
+          "on_hit": [
+            {
+              "condition": {
+                "condition": "frightened",
+                "duration": "until_end_of_next_turn",
+                "source_ability": "conjure-fey"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "conjure-fey",
+    "level": 6,
+    "name": "Conjure Fey",
+    "repeat": true,
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d12"
           }
         }
       }
@@ -3358,9 +3427,6 @@
     "source": "SRD 5.2.1"
   },
   "spiritual-weapon": {
-    "agent_clauses": [
-      "As a Bonus Action on later turns, the caster can move the force up to 20 feet and repeat the attack."
-    ],
     "casting_time": "bonus_action",
     "concentration": true,
     "effects": [
@@ -3383,6 +3449,7 @@
     "id": "spiritual-weapon",
     "level": 2,
     "name": "Spiritual Weapon",
+    "repeat": true,
     "scaling": [
       {
         "effect_index": 0,
