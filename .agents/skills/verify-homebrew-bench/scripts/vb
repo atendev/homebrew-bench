@@ -1,0 +1,294 @@
+#!/usr/bin/env bash
+# vb: verify homebrew-bench through the real release `bench` CLI with evidence capture.
+# Run `vb help` for usage.
+set -euo pipefail
+
+VB_SELF="$(readlink -f "$0")"
+SKILL_DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+REPO="$(cd "$SKILL_DIR/../../.." && pwd)"
+BIN="${VB_BENCH:-$REPO/target/release/bench}"
+LOCK="$REPO/target/.heavy-job.lock"
+VERIFY_ROOT="$REPO/.bench/verify"
+MAX_LOAD="${VB_MAX_LOAD:-20}"
+
+die() { echo "vb: $*" >&2; exit 2; }
+
+usage() {
+  cat <<'EOF'
+vb: drive the release `bench` CLI in an isolated run folder and keep the evidence.
+
+  vb build                 Rebuild target/release/bench if any source or data file is newer (nice, flock).
+  vb doctor                Read-only health check. Exit 0 when nothing blocks a drive.
+  vb new [label]           Start a run: .bench/verify/<run-id>/ with evidence/ and scratch/{home,cwd}.
+                           Prints the run id and makes it current (VB_RUN=<run-id> overrides).
+  vb run [--heavy] [--expect-exit N] <step> -- <bench args...>
+                           Run `bench <args>` in scratch/cwd with BENCH_HOME=scratch/home.
+                           Saves evidence/NN-<step>.{cmd,out,err,exit}. Fails if the exit code differs
+                           from --expect-exit (default 0). --heavy waits for the shared CPU lock.
+  vb sh <step> -- '<shell command>'
+                           Run one shell string in scratch/cwd with the same evidence capture. It sees
+                           $BENCH (the binary), BENCH_HOME, $VB (this script), $VB_REPO (the repo root).
+                           A non-zero exit fails the step. Use it to write inputs, diff logs, test files.
+  vb check <step> '<jq filter>' [note]
+                           jq -e the step's stdout. Records PASS or FAIL in evidence/checks.tsv.
+  vb out <step>            Print the path of the step's latest saved stdout.
+  vb keep <path>           Copy a file from scratch/cwd (or an absolute path) into evidence/kept/.
+  vb cwd                   Print the run's scratch working directory.
+  vb clean                 Delete scratch/ (home and cwd). Writes evidence/summary.txt. Keeps evidence/.
+  vb fixture <name>        Print the path of a shipped input file (scripts/fixtures/<name>).
+EOF
+}
+
+load1() { cut -d' ' -f1 /proc/loadavg; }
+
+wait_for_load() {
+  while awk -v l="$(load1)" -v m="$MAX_LOAD" 'BEGIN{exit !(l>m)}'; do
+    echo "vb: load $(load1) is above $MAX_LOAD, waiting 30 s" >&2
+    sleep 30
+  done
+}
+
+run_id() {
+  local id="${VB_RUN:-}"
+  [ -n "$id" ] || { [ -f "$VERIFY_ROOT/.current" ] && id="$(cat "$VERIFY_ROOT/.current")"; }
+  [ -n "$id" ] || die "no current run; start one with: vb new <label>"
+  [ -d "$VERIFY_ROOT/$id" ] || die "run $id does not exist under $VERIFY_ROOT"
+  echo "$id"
+}
+
+run_dir() { echo "$VERIFY_ROOT/$(run_id)"; }
+
+stale_sources() {
+  find "$REPO/bench/src" "$REPO/bench-core/src" "$REPO/bench-core/build.rs" "$REPO/data" \
+    "$REPO/Cargo.toml" "$REPO/Cargo.lock" "$REPO/bench/Cargo.toml" "$REPO/bench-core/Cargo.toml" \
+    -type f -newer "$BIN" 2>/dev/null
+}
+
+cmd_build() {
+  if [ -x "$BIN" ] && [ -z "$(stale_sources | head -1)" ]; then
+    echo "vb: $BIN is current ($("$BIN" --version))"
+    return 0
+  fi
+  wait_for_load
+  echo "vb: building release bench (about 33 s after one edit, 43 s clean)"
+  (cd "$REPO" && flock "$LOCK" nice -n 19 cargo build --release -p bench)
+  echo "vb: built $("$BIN" --version)"
+}
+
+cmd_doctor() {
+  local fail=0 tmp
+  report() { printf '%-5s %s\n' "$1" "$2"; [ "$1" != FAIL ] || fail=1; }
+
+  if [ ! -x "$BIN" ]; then
+    report FAIL "no binary at $BIN; run: vb build"
+    return 1
+  fi
+  local want have
+  want="$(awk '/^\[workspace.package\]/{p=1;next} /^\[/{p=0} p&&/^version/{gsub(/"/,"",$3);print $3;exit}' "$REPO/Cargo.toml")"
+  have="$("$BIN" --version | awk '{print $2}')"
+  [ "$want" = "$have" ] && report OK "version $have matches Cargo.toml" \
+    || report FAIL "binary is $have but Cargo.toml says $want; run: vb build"
+
+  local stale
+  stale="$(stale_sources | sed "s|$REPO/||" | head -5)"
+  [ -z "$stale" ] && report OK "binary is newer than bench/src, bench-core/src, build.rs, data/, Cargo files" \
+    || report FAIL "binary is older than: $(echo "$stale" | tr '\n' ' '); run: vb build"
+
+  local f
+  for f in data/baseline/curve.json data/baseline/spell-panel.json data/baseline/spell-lift.json \
+    data/spells/effects.json data/party/standard-spells.json; do
+    [ -s "$REPO/$f" ] && report OK "$f present" || report FAIL "$f missing"
+  done
+
+  tmp="$(mktemp -d)"
+  local status fixtures
+  status="$(cd "$tmp" && BENCH_HOME="$tmp/home" "$BIN" baseline status --spells)"
+  fixtures="$(cd "$tmp" && BENCH_HOME="$tmp/home" "$BIN" fixture list | jq '.data.count')"
+  rm -rf "$tmp"
+
+  local on_disk
+  on_disk="$(find "$REPO/data/fixtures" -maxdepth 1 -name '*.json' | wc -l)"
+  [ "$fixtures" = "$on_disk" ] && report OK "bench fixture list shows $fixtures, data/fixtures has $on_disk" \
+    || report FAIL "bench fixture list shows $fixtures but data/fixtures has $on_disk (stale embed? run: vb build)"
+
+  local which key current reasons
+  for which in "curve:.data" "spell panel:.data.spell_panel" "spell baseline:.data.spell_baseline"; do
+    key="${which#*:}"
+    current="$(jq -r "$key.current" <<<"$status")"
+    reasons="$(jq -c "$key.reasons" <<<"$status")"
+    if [ "$current" = true ]; then
+      report OK "baseline status: ${which%%:*} current"
+    else
+      report WARN "baseline status: ${which%%:*} STALE $reasons"
+    fi
+  done
+  local known='["the engine is 0.1.86 and the spell baseline used 0.1.85","the spell effects file changed"]'
+  if [ "$(jq -c '.data.spell_baseline.reasons' <<<"$status")" = "$known" ]; then
+    report NOTE "spell baseline staleness is the known one on main (2 tests fail on purpose; see SKILL.md)"
+  fi
+
+  if [ -z "$(git -C "$REPO" status --short data/baseline)" ]; then
+    report OK "git: data/baseline is clean"
+  else
+    report WARN "git: data/baseline has uncommitted changes: $(git -C "$REPO" status --short data/baseline | tr '\n' ' ')"
+  fi
+
+  local busy
+  busy="$(pgrep -af 'bench baseline (generate|panel)' | grep -v pgrep || true)"
+  [ -z "$busy" ] && report OK "no bench baseline generate or panel running" \
+    || report WARN "a baseline job is running, leave it alone and do not add another: $busy"
+
+  local l
+  l="$(load1)"
+  awk -v l="$l" -v m="$MAX_LOAD" 'BEGIN{exit !(l<=m)}' && report OK "load $l is at or below $MAX_LOAD" \
+    || report FAIL "load $l is above $MAX_LOAD; wait before heavy runs"
+
+  local on_path
+  on_path="$(command -v bench || true)"
+  [ "$on_path" = "$BIN" ] || report NOTE "bench on PATH is '${on_path:-none}'; vb always uses $BIN"
+
+  return "$fail"
+}
+
+cmd_new() {
+  local label="${1:-run}" id dir
+  id="$(date +%Y%m%d-%H%M%S)-$label"
+  dir="$VERIFY_ROOT/$id"
+  mkdir -p "$dir/evidence" "$dir/scratch/home" "$dir/scratch/cwd"
+  printf 'step\tresult\tfilter\tnote\n' >"$dir/evidence/checks.tsv"
+  {
+    echo "run: $id"
+    echo "started: $(date -Is)"
+    echo "git: $(git -C "$REPO" rev-parse --short HEAD) $(git -C "$REPO" status --short | wc -l) dirty paths"
+    echo "binary: $BIN ($("$BIN" --version 2>/dev/null || echo missing))"
+  } >"$dir/evidence/run.txt"
+  echo "$id" >"$VERIFY_ROOT/.current"
+  echo "$id"
+}
+
+next_index() {
+  local n
+  n="$(find "$1" -maxdepth 1 -name '*.cmd' | wc -l)"
+  printf '%02d' "$((n + 1))"
+}
+
+capture() {
+  local step="$1"; shift
+  local expect="$1"; shift
+  local heavy="$1"; shift
+  local dir ev idx base code start end
+  dir="$(run_dir)"
+  ev="$dir/evidence"
+  [ -d "$dir/scratch/cwd" ] || die "scratch was cleaned; start a new run with: vb new <label>"
+  idx="$(next_index "$ev")"
+  base="$ev/$idx-$step"
+  printf '%q ' "$@" >"$base.cmd"; echo >>"$base.cmd"
+  local lock=()
+  [ "$heavy" = 1 ] && { wait_for_load; lock=(flock "$LOCK"); }
+  start="$(date +%s%N)"
+  set +e
+  (cd "$dir/scratch/cwd" && BENCH_HOME="$dir/scratch/home" BENCH="$BIN" VB="$VB_SELF" VB_EVIDENCE="$ev" VB_REPO="$REPO" "${lock[@]}" nice -n 19 "$@") >"$base.out" 2>"$base.err"
+  code=$?
+  set -e
+  end="$(date +%s%N)"
+  echo "$code" >"$base.exit"
+  echo "$(( (end - start) / 1000000 )) ms" >"$base.time"
+  local line
+  line="$(jq -r 'if type=="object" and has("status") then "status=\(.status)" + (if .error then " error=\(.error.code): \(.error.message)" else "" end) else empty end' "$base.out" 2>/dev/null | head -c 300 || true)"
+  echo "vb: [$idx-$step] exit $code ($(cat "$base.time")) ${line}"
+  if [ "$code" != "$expect" ]; then
+    echo "vb: expected exit $expect; stderr tail:" >&2
+    tail -5 "$base.err" >&2
+    printf '%s\tFAIL\texit==%s\tgot %s\n' "$step" "$expect" "$code" >>"$ev/checks.tsv"
+    return 1
+  fi
+  printf '%s\tPASS\texit==%s\t\n' "$step" "$expect" >>"$ev/checks.tsv"
+}
+
+cmd_run() {
+  local expect=0 heavy=0 step=""
+  while [ $# -gt 0 ] && [ "$1" != "--" ]; do
+    case "$1" in
+      --expect-exit) expect="$2"; shift 2 ;;
+      --heavy) heavy=1; shift ;;
+      *) [ -z "$step" ] || die "unexpected '$1' before --"; step="$1"; shift ;;
+    esac
+  done
+  [ -n "$step" ] && [ "${1:-}" = "--" ] || die "usage: vb run [--heavy] [--expect-exit N] <step> -- <bench args...>"
+  shift
+  [ -x "$BIN" ] || die "no binary at $BIN; run: vb build"
+  capture "$step" "$expect" "$heavy" "$BIN" "$@"
+}
+
+cmd_sh() {
+  local step="${1:?step name}"; shift
+  [ "${1:-}" = "--" ] || die "usage: vb sh <step> -- <shell command>"
+  shift
+  capture "$step" 0 0 bash -c "$*"
+}
+
+cmd_check() {
+  local step="${1:?step name}" filter="${2:?jq filter}" note="${3:-}"
+  local ev out
+  ev="$(run_dir)/evidence"
+  out="$(cmd_out "$step")"
+  if jq -e "$filter" "$out" >/dev/null 2>&1; then
+    printf '%s\tPASS\t%s\t%s\n' "$step" "$filter" "$note" >>"$ev/checks.tsv"
+    echo "vb: PASS $step: $filter"
+  else
+    printf '%s\tFAIL\t%s\t%s\n' "$step" "$filter" "$note" >>"$ev/checks.tsv"
+    echo "vb: FAIL $step: $filter" >&2
+    return 1
+  fi
+}
+
+cmd_out() {
+  local out
+  out="$(find "$(run_dir)/evidence" -maxdepth 1 -name "*-${1:?step name}.out" | sort | tail -1)"
+  [ -n "$out" ] || die "no evidence for step $1"
+  echo "$out"
+}
+
+cmd_keep() {
+  local src="${1:?path}" dir
+  dir="$(run_dir)"
+  case "$src" in /*) ;; *) src="$dir/scratch/cwd/$src" ;; esac
+  [ -e "$src" ] || die "nothing at $src"
+  mkdir -p "$dir/evidence/kept"
+  cp -r "$src" "$dir/evidence/kept/"
+  echo "vb: kept $(basename "$src")"
+}
+
+cmd_clean() {
+  local dir ev pass failc
+  dir="$(run_dir)"
+  ev="$dir/evidence"
+  rm -rf "$dir/scratch"
+  pass="$(awk -F'\t' 'NR>1 && $2=="PASS"' "$ev/checks.tsv" | wc -l)"
+  failc="$(awk -F'\t' 'NR>1 && $2=="FAIL"' "$ev/checks.tsv" | wc -l)"
+  {
+    cat "$ev/run.txt"
+    echo "cleaned: $(date -Is)"
+    echo "checks: $pass pass, $failc fail"
+    awk -F'\t' 'NR>1 && $2=="FAIL" {print "  FAIL " $1 ": " $3 " " $4}' "$ev/checks.tsv"
+  } >"$ev/summary.txt"
+  [ "$(cat "$VERIFY_ROOT/.current" 2>/dev/null)" = "$(basename "$dir")" ] && rm -f "$VERIFY_ROOT/.current"
+  cat "$ev/summary.txt"
+  echo "evidence: $ev"
+}
+
+case "${1:-help}" in
+  build) shift; cmd_build "$@" ;;
+  doctor) shift; cmd_doctor "$@" ;;
+  new) shift; cmd_new "$@" ;;
+  run) shift; cmd_run "$@" ;;
+  sh) shift; cmd_sh "$@" ;;
+  check) shift; cmd_check "$@" ;;
+  out) shift; cmd_out "$@" ;;
+  keep) shift; cmd_keep "$@" ;;
+  cwd) echo "$(run_dir)/scratch/cwd" ;;
+  clean) shift; cmd_clean "$@" ;;
+  fixture) shift; f="$SKILL_DIR/scripts/fixtures/${1:?name}"; [ -e "$f" ] || die "no fixture $1"; echo "$f" ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 2 ;;
+esac
