@@ -716,6 +716,7 @@ fn batch_compares_against_the_embedded_curve_outside_the_repo() {
     assert!(out["srd"]["xp"] == 450);
     let status = bench.ok(&["baseline", "status"]);
     assert!(status["reasons"].as_array().unwrap().is_empty(), "the embedded curve is stale: {status:#}");
+    assert_eq!(status["rows"]["stale"], 0, "the embedded curve has stale rows: {status:#}");
     let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
     assert!(html.contains("Claimed-CR verdict"));
 }

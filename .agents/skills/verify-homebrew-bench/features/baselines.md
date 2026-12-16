@@ -6,7 +6,7 @@ The committed reference tables in `data/baseline/` (`curve.json`, `spell-panel.j
 
 - `baseline-status` reports `current` and `reasons` for the curve, the spell panel and the spell baseline.
 - `baseline-generate` writes a curve table to `--out` with fingerprints and cell counts.
-- `baseline-fingerprints` a fresh table's fingerprints equal the committed ones when the curve is current.
+- `baseline-fingerprints` a fresh table's `inputs` equal the committed ones (bar `engine_version` and `adopted_from`) when the curve is current. Row fingerprints also carry the fight count, so a 1-fight table differs there.
 - `baseline-safe` verification never changes `data/baseline/`.
 - `baseline-refusals` `--seed` is refused with `--spells`.
 
@@ -25,7 +25,7 @@ Preconditions:
 - **Status.** `$V run bl-status -- baseline status --spells`, then `$V check bl-status '.status=="ok" and .data.current==true and .data.spell_panel.current==true'`. PASS.
 - **Known stale spell table.** `$V check bl-status '.data.spell_baseline.current==false and (.data.spell_baseline.reasons|length)==2' 'known stale spell table on main'`. PASS on main today. After the spell table is regenerated, check `.data.spell_baseline.current==true` instead.
 - **Tiny curve regen into scratch.** `$V run --heavy bl-regen -- baseline generate --fights 1 --threads 4 --out out/curve.json`, then `$V check bl-regen '.status=="ok" and .data.fixtures==341 and (.data.path|endswith("out/curve.json"))'`. PASS in about 5 s.
-- **Fingerprints match.** `$V sh bl-fingerprints -- 'diff <(jq -S .fingerprints out/curve.json) <(jq -S .fingerprints "$VB_REPO/data/baseline/curve.json") && echo "scratch fingerprints match committed curve"'`. Exit 0. A diff here with a current curve means the committed stamps and the engine disagree.
+- **Fingerprints match.** `$V sh bl-fingerprints -- 'diff <(jq -S '.inputs | del(.engine_version, .adopted_from)' out/curve.json) <(jq -S '.inputs | del(.engine_version, .adopted_from)' "$VB_REPO/data/baseline/curve.json") && echo "scratch inputs match committed curve"'`. Exit 0. A diff here with a current curve means the committed stamps and the engine disagree.
 - **Repo untouched.** `$V sh bl-untouched -- 'test -z "$(git -C "$VB_REPO" status --short data/baseline)" && echo "data/baseline untouched"'`. Exit 0.
 - **Refusal.** `$V run bl-spells-seed --expect-exit 1 -- baseline generate --spells --seed 3 --out out/x.json`, then `$V check bl-spells-seed '.error.code=="invalid_argument"'`. PASS.
 

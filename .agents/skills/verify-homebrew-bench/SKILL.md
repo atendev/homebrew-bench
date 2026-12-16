@@ -132,7 +132,7 @@ A change needs a regen when, after `$V build`, `$V doctor` shows a table STALE t
 
 Do not regenerate inside a verification run. A full regen is about 3 CPU-hours (about 46 min wall at 4 threads), and a background job is killed at 2 hours. Each finished row is journaled to `<out>.journal.jsonl`, so a killed run resumes when you start the same command again (`--discard-journal` starts clean). Report the stale table and its reasons to the user or the parent agent instead. If a regen is approved, it runs from the repo root under `nohup` and the lock, with `--threads 4`, in this order: `baseline generate` (curve) and `baseline panel`, rebuild, `baseline generate --spells` (it reads the embedded panel and refuses a stale one), rebuild. A regenerated table only takes effect after a rebuild.
 
-The baselines journey proves the generator itself without touching the committed files: a 1-fight curve into `out/curve.json` whose fingerprints must equal the committed ones.
+The baselines journey proves the generator itself without touching the committed files: a 1-fight curve into `out/curve.json` whose `inputs` must equal the committed ones, bar `engine_version` and `adopted_from`.
 
 ## Helpers
 
