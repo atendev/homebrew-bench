@@ -261,6 +261,26 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     pick_best(block, &ctx.book, abilities, candidates)
 }
 
+/// Whether the actor's best Bonus plan casts a mark (Hex, Hunter's Mark), which the turn takes
+/// before its Action so the Action's hits carry the rider (ADR 0031). Every other turn keeps
+/// the order Action, Bonus, Extra.
+pub fn bonus_marks_first(state: &EncounterState, actor_id: &str, constants: &PolicyConstants) -> bool {
+    let ctx = Ctx::new(state, constants, Some(Section::Bonus));
+    let Some(block) = ctx.combatant(actor_id).and_then(|a| ctx.block(a)) else { return false };
+    let casts_mark = |ability: &AbilityEntry| {
+        ability.effects.iter().any(|e| match e {
+            Effect::Cast(c) => engine::bound_cast_effects(block, &ctx.book, c).is_some_and(|(fx, _)| {
+                fx.iter().any(|e| matches!(e, Effect::TimedModifier(m) if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. })))
+            }),
+            _ => false,
+        })
+    };
+    if !block.bonus_actions.iter().any(casts_mark) {
+        return false;
+    }
+    choose(state, actor_id, Section::Bonus, constants).is_some_and(|plan| block.bonus_actions.iter().any(|a| a.id == plan.action_id && casts_mark(a)))
+}
+
 /// An escape chosen over the best plan for the action.
 #[derive(Debug, Clone)]
 pub struct EscapePlan {
