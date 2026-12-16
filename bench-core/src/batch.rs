@@ -1172,7 +1172,7 @@ struct Log {
     plan_ids: Option<(String, u32)>,
 }
 
-/// The event kinds a zone's effect resolution emits after its `zone` event. `tally_casts` keeps crediting the zone's spell through them.
+/// The event kinds a zone's effect resolution emits after its `zone` event. `tally_casts` keeps crediting the zone's spell through them, up to a second `save`: a firing resolves against one creature, so a second save is another spell's.
 const ZONE_EFFECT_KINDS: [&str; 18] = [
     "save", "damage", "heal", "condition", "condition_kept", "no_effect", "rider", "temp_hp", "modifier", "forced_move", "dies", "unconscious", "concentration", "repeat_save", "summon", "area", "revive", "destabilize",
 ];
@@ -1247,9 +1247,11 @@ impl Log {
     fn tally_casts(&mut self, state: &EncounterState, events: &[EngineEvent]) {
         let mut current: Option<(&str, &str)> = None;
         let mut zone: Option<(&str, &str)> = None;
+        let mut saved = false;
         for e in events {
             if let Some((source, spell)) = zone {
-                if e.actor_id.as_deref() == Some(source) && ZONE_EFFECT_KINDS.contains(&e.kind.as_str()) {
+                let second_save = e.kind == "save" && std::mem::replace(&mut saved, true);
+                if !second_save && e.actor_id.as_deref() == Some(source) && ZONE_EFFECT_KINDS.contains(&e.kind.as_str()) {
                     let tally = self.casts.entry(spell.to_string()).or_default();
                     match e.kind.as_str() {
                         "damage" => tally.damage += e.damage.unwrap_or(0),
@@ -1270,6 +1272,7 @@ impl Log {
             let Some(actor) = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE)) else { continue };
             if e.kind == "zone" {
                 zone = e.message.strip_prefix("ZONE ").and_then(|rest| rest.split_once(" (")).map(|(spell, _)| (actor, spell));
+                saved = false;
                 continue;
             }
             let summoned = state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).filter(|l| !l.spell_id.is_empty());
@@ -2948,6 +2951,24 @@ mod tests {
         log.tally_casts(&state, &events);
         assert_eq!(log.casts["spirit-guardians"].damage, 12, "the next turn event and the caster's attack end the span");
         assert_eq!(log.casts["bless"].damage, 8, "damage after the span falls back to the caster's own cast");
+    }
+
+    #[test]
+    fn a_second_save_after_a_zone_firing_is_another_spells_and_ends_the_credit() {
+        let state = fight_with_a_summon(PARTY_SIDE);
+        let caster = summon_owner(&state, PARTY_SIDE);
+        let events = vec![
+            zone_event("cast", &caster, "Cleric casts thunderwave", None),
+            zone_event("zone", &caster, "ZONE spirit-guardians (zone-1): enter for ogre1", None),
+            zone_event("save", &caster, "ogre1 fails the save", None),
+            zone_event("damage", &caster, "ogre1 takes 8 damage", Some(8)),
+            zone_event("save", &caster, "ogre2 fails the save", None),
+            zone_event("damage", &caster, "ogre2 takes 6 damage", Some(6)),
+        ];
+        let mut log = Log::new(false);
+        log.tally_casts(&state, &events);
+        assert_eq!(log.casts["spirit-guardians"].damage, 8);
+        assert_eq!(log.casts["thunderwave"].damage, 6, "the pushing spell keeps the rest of its own damage");
     }
 
     #[test]
