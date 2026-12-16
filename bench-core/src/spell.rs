@@ -1398,7 +1398,7 @@ mod tests {
     #[test]
     fn spells_that_need_an_on_hit_rider_a_resistance_or_lifesteal_have_no_entry_yet() {
         let book = catalog().unwrap();
-        for id in ["hex", "hunters-mark", "divine-smite", "stoneskin", "enlarge-reduce", "vampiric-touch"] {
+        for id in ["divine-smite", "stoneskin", "enlarge-reduce", "vampiric-touch"] {
             assert!(!book.contains_key(id), "{id} has an entry; drop it from this list when its vocabulary lands");
         }
     }

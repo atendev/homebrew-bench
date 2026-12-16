@@ -1775,6 +1775,54 @@
     "name": "Heroes' Feast",
     "source": "SRD 5.2.1"
   },
+  "hex": {
+    "agent_clauses": [
+      "Choose one ability when you cast Hex; the target has Disadvantage on ability checks with it. The engine fixes Strength because escape checks read it.",
+      "If the target drops to 0 Hit Points before the spell ends, you can take a Bonus Action on a later turn to curse a new creature."
+    ],
+    "casting_time": "bonus_action",
+    "concentration": true,
+    "effects": [
+      {
+        "timed_modifier": {
+          "change": "none",
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "hex",
+          "target": {
+            "extra_damage": {
+              "dice": "1d6",
+              "type": "necrotic",
+              "from": "source",
+              "attack": "any"
+            }
+          }
+        }
+      },
+      {
+        "timed_modifier": {
+          "change": "disadvantage",
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "hex",
+          "target": {
+            "ability_checks": {
+              "ability": "str"
+            }
+          }
+        }
+      }
+    ],
+    "id": "hex",
+    "level": 1,
+    "name": "Hex",
+    "notes": "The rider is a mark on the target (ADR 0031). The ability choice is fixed to Strength, so the batch reads the spell slightly low or high by what the caster would pick. Moving the curse to a new creature is not modeled yet (ticket 094's repeat grant); until it lands the planner recasts only when the marked creature is down or gone, which reads low.",
+    "source": "SRD 5.2.1",
+    "target_count": 1,
+    "upcast_clause": "Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3-4 (up to 8 hours), or 5+ (24 hours)."
+  },
   "hideous-laughter": {
     "agent_clauses": [
       "The target laughs uncontrollably if it can laugh, and it cannot end the Prone condition on itself.",
@@ -1968,6 +2016,40 @@
     "level": 8,
     "name": "Holy Aura",
     "source": "SRD 5.2.1"
+  },
+  "hunters-mark": {
+    "agent_clauses": [
+      "You also have Advantage on any Wisdom (Perception or Survival) check you make to find the target.",
+      "If the target drops to 0 Hit Points before the spell ends, you can take a Bonus Action to move the mark to a new creature you can see within range."
+    ],
+    "casting_time": "bonus_action",
+    "concentration": true,
+    "effects": [
+      {
+        "timed_modifier": {
+          "change": "none",
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "hunters-mark",
+          "target": {
+            "extra_damage": {
+              "dice": "1d6",
+              "type": "force",
+              "from": "source",
+              "attack": "any"
+            }
+          }
+        }
+      }
+    ],
+    "id": "hunters-mark",
+    "level": 1,
+    "name": "Hunter's Mark",
+    "notes": "The rider is a mark on the target (ADR 0031). Moving the mark to a new creature is not modeled yet (ticket 094's repeat grant); until it lands the planner recasts only when the marked creature is down or gone, which reads low.",
+    "source": "SRD 5.2.1",
+    "target_count": 1,
+    "upcast_clause": "Your Concentration can last longer with a spell slot of level 3-4 (up to 8 hours) or 5+ (up to 24 hours)."
   },
   "hypnotic-pattern": {
     "agent_clauses": [
