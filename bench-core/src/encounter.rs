@@ -452,6 +452,13 @@ pub struct RepeatDamage {
     pub damage: Vec<crate::effect::Damage>,
 }
 
+impl RepeatDamage {
+    /// Whether this record rides on the repeat-save group of `bearer` named by the rest.
+    pub fn is_group(&self, bearer: &str, source: Option<&str>, source_ability: &str, ability: crate::stat_block::Ability, dc: Option<i32>) -> bool {
+        self.bearer == bearer && source == Some(self.source.as_str()) && self.source_ability == source_ability && self.ability == ability && dc == Some(self.dc)
+    }
+}
+
 /// Full encounter state stored in `~/.bench/encounters/<id>.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EncounterState {
