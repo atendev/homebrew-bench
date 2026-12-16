@@ -419,7 +419,7 @@ fn resolve_action(
     }
     let was_reacting = state.reactions.reacting;
     let was_origin = state.reactions.origin.replace(action_id.to_string());
-    let was_spell = std::mem::replace(&mut state.by_spell, false);
+    let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
     state.reactions.reacting |= section == ActionSection::Reaction;
     for effect in effects {
         if matches!(effect, Effect::Disengage) {
@@ -746,6 +746,22 @@ fn hit_riders(state: &EncounterState, actor_id: &str, target_id: &str, attack: &
     let mut riders = carried(target_id, RiderFrom::Source, true);
     riders.extend(carried(actor_id, RiderFrom::Bearer, false));
     riders
+}
+
+/// Resolves one effect a spell makes outside its cast turn (a zone moment, a delayed effect), so
+/// an attack roll inside it counts as a spell's (`weapon` riders skip it, ADR 0031).
+fn resolve_spell_effect(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    effect: Effect,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let was_spell = std::mem::replace(&mut state.by_spell, true);
+    let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, events);
+    state.by_spell = was_spell;
+    resolved
 }
 
 fn resolve_effect(

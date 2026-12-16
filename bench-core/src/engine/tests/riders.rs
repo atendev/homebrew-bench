@@ -159,3 +159,41 @@ fn hex_cast_through_the_engine_rides_on_the_casters_fire_bolt_but_a_weapon_mark_
     assert_eq!(riders.len(), 1, "only the any-mark fires on a spell attack: {riders:?}");
     assert!(riders[0].contains("necrotic") || riders[0].contains("Necrotic"), "{riders:?}");
 }
+
+#[test]
+fn an_attack_a_spell_makes_outside_its_cast_never_carries_a_weapon_rider() {
+    let mut state = duel(|_, c| {
+        c[1].hp = 500;
+        c[1].max_hp = 500;
+        c[0].engagement.push("goblin".into());
+        c[1].engagement.push("fighter".into());
+    });
+    state.active_modifiers.push(borne("goblin", "fighter", Some("hex"), rider("1d1", DamageType::Necrotic, RiderFrom::Source, AttackFilter::Weapon), ModifierChange::None));
+    let mut events = vec![];
+    resolve_spell_effect(&mut state, &mut Stream::from_seed(1), "fighter", Effect::Attack(attack_roll(None, Some((120, 120)))), &["goblin".to_string()], &mut events).unwrap();
+    assert!(events.iter().any(|e| e.kind == "attack"));
+    assert!(!events.iter().any(|e| e.kind == "rider"), "a weapon rider fired on a spell's attack");
+    assert!(!state.by_spell, "the spell flag is put back");
+}
+
+#[test]
+fn a_save_that_deals_damage_never_carries_a_rider() {
+    let mut state = duel(|_, c| {
+        c[1].hp = 500;
+        c[1].max_hp = 500;
+    });
+    state.active_modifiers.push(hex("fighter", "goblin"));
+    let save: Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "dex", "dc": 40, "half_on_success": false, "no_damage_on_success": false,
+        "damage": [{"dice": "1d4", "modifier": 0, "type": "fire"}], "on_failure": []}}))
+    .unwrap();
+    let mut events = vec![];
+    resolve_effect(&mut state, &mut Stream::from_seed(1), "fighter", save, &["goblin".to_string()], &mut events).unwrap();
+    assert!(state.combatants[1].hp < 500, "the save hurt the goblin");
+    assert!(!events.iter().any(|e| e.kind == "rider"), "a save carried a rider");
+}
+
+#[test]
+fn a_hit_on_a_creature_at_zero_hit_points_still_carries_the_rider() {
+    let (riders, _, _) = swing(vec![hex("fighter", "goblin")], attack_roll(Some(5), None), false, 1, |_, c| c[1].hp = 0);
+    assert_eq!(riders.len(), 1, "{riders:?}");
+}

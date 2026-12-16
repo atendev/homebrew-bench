@@ -2602,7 +2602,7 @@ mod tests {
         assert!(bonus < action, "the mark is cast first:\n{log}");
         assert!(state.active_modifiers.iter().any(|m| m.source_ability.as_deref() == Some("hex")), "{log}");
         let attack = log.find("Ogre attacks").unwrap();
-        assert!(log.contains("Necrotic") || log.contains("necrotic"), "the hit carries the mark's rider:\n{log}");
+        assert!(log.contains(" Necrotic damage to Ogre's hit on "), "the hit carries the mark's rider:\n{log}");
         assert!(attack > bonus);
     }
 
