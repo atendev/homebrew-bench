@@ -2,11 +2,14 @@
 //!
 //! Every graduated SRD fixture fights the standard party at levels 1 to 20
 //! under the batch tactics policy. Per-fixture results are committed in
-//! `data/baseline/curve.json` together with per-`(CR, level)` cells and the
-//! fingerprints of the inputs that produced them. A report compares a monster
-//! against these cells and warns when its own inputs differ from the baseline's.
+//! `data/baseline/curve.json` together with per-`(CR, level)` cells. Every
+//! fixture cell carries the row fingerprint of the inputs that produced it
+//! (ADR 0033), so a row is stale on its own. A report compares a monster
+//! against the cells and warns when the rows it reads are stale or its own
+//! inputs differ from the baseline's.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
@@ -18,6 +21,8 @@ use crate::encounter::StandingAssumption;
 use crate::effect::Lighting;
 use crate::batch::{self, Band, BatchError, BatchSpec, Cell, Party, Spread};
 use crate::journal::Journal;
+use crate::row_fingerprint::{Knobs, Parts, Recipe, RowKey, Rows, RULES_EPOCH};
+use crate::spell::{SpellBook, SpellEffect};
 use crate::stat_block::StatBlock;
 use crate::tactics::{self, PolicyConstants};
 
@@ -56,6 +61,50 @@ impl From<&Spread> for Range3 {
     }
 }
 
+/// How a committed row got its numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Provenance {
+    /// Fought by the engine that wrote its fingerprint, at the committed fight count.
+    Generated,
+    /// Fought by an earlier engine. A differential run against that engine showed the row unchanged under the current inputs (ADR 0033).
+    Adopted,
+}
+
+/// The inputs the committed rows were stamped under. File-level facts only name which input moved
+/// when a row goes stale; staleness itself is each row's fingerprint. `engine_version` is
+/// provenance and never read for staleness.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CurveInputs {
+    pub rules_epoch: u32,
+    pub policy_id: String,
+    pub policy_version: u32,
+    pub policy: String,
+    /// Hash of the whole party table.
+    pub party: String,
+    /// Hash of the party's blocks at each level.
+    pub party_levels: BTreeMap<u8, String>,
+    pub engine_version: String,
+    /// The commit whose engine fought rows that are `adopted`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adopted_from: Option<String>,
+}
+
+impl CurveInputs {
+    pub fn now(party: &Party, constants: &PolicyConstants) -> Self {
+        Self {
+            rules_epoch: RULES_EPOCH,
+            policy_id: tactics::POLICY_ID.into(),
+            policy_version: tactics::POLICY_VERSION,
+            policy: tactics::fingerprint(constants),
+            party: party_hash(party),
+            party_levels: party.iter().map(|(&level, blocks)| (level, hash_json(blocks))).collect(),
+            engine_version: crate::ENGINE_VERSION.into(),
+            adopted_from: None,
+        }
+    }
+}
+
 /// One fixture at one party level.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FixtureCell {
@@ -66,12 +115,17 @@ pub struct FixtureCell {
     pub stalemates: u32,
     pub rounds_median: f64,
     pub dpr_median: f64,
+    /// The row fingerprint of the inputs this cell was fought from.
+    pub fingerprint: String,
+    pub provenance: Provenance,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FixtureRow {
     pub id: String,
     pub cr: f64,
+    /// Hash of the fixture's stat block, so a stale row can say its fixture changed.
+    pub fixture: String,
     /// Spell ids the fixture casts that the effects file lacks; those casts do nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub missing_spells: Vec<String>,
@@ -115,9 +169,10 @@ pub struct Baseline {
     pub fights_per_cell: u32,
     pub max_rounds: u32,
     pub party: String,
-    pub fingerprints: Fingerprints,
+    pub inputs: CurveInputs,
     pub excluded: Vec<Excluded>,
     pub fixtures: Vec<FixtureRow>,
+    /// Pooled CR cells, rebuilt from `fixtures` by `build_cells` and never edited.
     pub cells: Vec<CrCell>,
 }
 
@@ -197,10 +252,185 @@ impl Baseline {
         self.cells.iter().find(|c| same_cr(c.cr, cr) && c.level == level)
     }
 
-    /// Ways the inputs of a run differ from the ones this baseline was computed from.
-    pub fn stale_reasons(&self, run: &Fingerprints) -> Vec<String> {
-        stale_reasons(&self.fingerprints, run, &self.party, "curve")
+    /// Ways the party or policy of a run differ from the ones the curve was fought with. Whether the
+    /// committed rows themselves are current is `row_status`.
+    pub fn run_input_reasons(&self, run: &Fingerprints) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.inputs.party != run.party {
+            out.push(format!("the party differs from the `{}` party the curve was computed against", self.party));
+        }
+        if self.inputs.policy_id != run.policy_id || self.inputs.policy_version != run.policy_version {
+            out.push(format!(
+                "the tactics policy is {} v{} and the curve used {} v{}",
+                run.policy_id, run.policy_version, self.inputs.policy_id, self.inputs.policy_version
+            ));
+        } else if self.inputs.policy != run.policy {
+            out.push("the tactics policy constants differ from the curve's".to_string());
+        }
+        out
     }
+
+    /// Every committed row against the fingerprint its inputs give now, for the rows at `levels`
+    /// (all of them when `None`). A missing row and a row nothing asks for now both count as stale.
+    pub fn row_status(&self, now: &CurveNow, levels: Option<&[u8]>) -> RowStatus {
+        let wanted = |level: u8| levels.is_none_or(|l| l.contains(&level));
+        let committed: BTreeMap<(&str, u8), (&FixtureRow, &FixtureCell)> =
+            self.fixtures.iter().flat_map(|f| f.cells.iter().filter(|c| wanted(c.level)).map(move |c| ((f.id.as_str(), c.level), (f, c)))).collect();
+        let keys: Vec<RowKey> = now.rows.keys().into_iter().filter(|k| matches!(k, RowKey::Curve { party_level, .. } if wanted(*party_level))).collect();
+        let mut stale = Vec::new();
+        for key in &keys {
+            let RowKey::Curve { fixture, party_level } = key else { continue };
+            let Some((row, cell)) = committed.get(&(fixture.as_str(), *party_level)) else {
+                stale.push(StaleRow { row: key.to_string(), reasons: vec!["the curve has no committed row".into()], key: key.clone() });
+                continue;
+            };
+            let parts = now.rows.parts(key).expect("every listed row has parts");
+            if cell.fingerprint != hash_json(&parts) {
+                stale.push(StaleRow { row: key.to_string(), reasons: self.moved_inputs(row, *party_level, &parts, now), key: key.clone() });
+            }
+        }
+        let asked: std::collections::BTreeSet<(&str, u8)> = keys.iter().filter_map(|k| if let RowKey::Curve { fixture, party_level } = k { Some((fixture.as_str(), *party_level)) } else { None }).collect();
+        let mut extra = 0;
+        for &(fixture, party_level) in committed.keys().filter(|k| !asked.contains(*k)) {
+            extra += 1;
+            let key = RowKey::Curve { fixture: fixture.into(), party_level };
+            stale.push(StaleRow { row: key.to_string(), reasons: vec!["nothing asks for this row now: its fixture is gone or has no challenge rating".into()], key });
+        }
+        RowStatus { total: keys.len() + extra, stale }
+    }
+
+    /// Which inputs of one stale row moved, as far as the file's own facts can tell. What is left is
+    /// the spell closure: the one input the file does not record.
+    fn moved_inputs(&self, row: &FixtureRow, level: u8, parts: &Parts, now: &CurveNow) -> Vec<String> {
+        let mut out = Vec::new();
+        if self.inputs.rules_epoch != parts.rules_epoch {
+            out.push(format!("the rules epoch is {} and the row was stamped at {}", parts.rules_epoch, self.inputs.rules_epoch));
+        }
+        if self.inputs.policy != parts.policy {
+            out.push("the tactics policy or its constants changed".to_string());
+        }
+        if parts.fixture.as_deref() != Some(row.fixture.as_str()) {
+            out.push("the fixture changed".to_string());
+        }
+        if self.inputs.party_levels.get(&level) != Some(&parts.party) {
+            out.push(format!("the party at level {level} changed"));
+        }
+        if (self.base_seed, self.fights_per_cell, self.max_rounds) != (now.base_seed, now.fights, now.max_rounds) {
+            out.push("the generation knobs (seed, fights or max rounds) changed".to_string());
+        }
+        if out.is_empty() {
+            out.push("a spell the row's fights can cast changed".to_string());
+        }
+        out
+    }
+}
+
+/// A committed curve row whose fingerprint is not the one its inputs give now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StaleRow {
+    #[serde(skip)]
+    pub key: RowKey,
+    /// The row's name, for example `curve ogre level 5`.
+    pub row: String,
+    pub reasons: Vec<String>,
+}
+
+/// How many curve rows were checked and which of them are stale.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RowStatus {
+    pub total: usize,
+    pub stale: Vec<StaleRow>,
+}
+
+impl RowStatus {
+    /// One warning line for a report, or `None` when every row it reads is current (ADR 0033).
+    pub fn summary(&self, subject: &str) -> Option<String> {
+        let first = self.stale.first()?;
+        let mut out = format!("{} of {} curve rows {subject} are stale", self.stale.len(), self.total);
+        let _ = write!(out, " ({}): ", first.reasons.join(", "));
+        out.push_str(&self.stale.iter().take(3).map(|r| r.row.as_str()).collect::<Vec<_>>().join(", "));
+        if self.stale.len() > 3 {
+            out.push_str(", and others");
+        }
+        Some(out)
+    }
+}
+
+/// What the curve's rows should be stamped with from the inputs in hand now.
+pub struct CurveNow<'a> {
+    rows: Rows<'a>,
+    inputs: CurveInputs,
+    base_seed: u64,
+    fights: u32,
+    max_rounds: u32,
+}
+
+impl<'a> CurveNow<'a> {
+    pub fn new(fixtures: &'a [StatBlock], party: &'a Party, spells: &'a [SpellEffect], constants: &'a PolicyConstants, base_seed: u64, fights: u32, max_rounds: u32) -> Self {
+        let knobs = Knobs { fights, max_rounds, lighting: Lighting::Unspecified };
+        let recipe = Recipe {
+            fixtures,
+            party,
+            spells,
+            constants,
+            panel_levels: &[],
+            rules_epoch: RULES_EPOCH,
+            curve_base_seed: base_seed,
+            panel_base_seed: 0,
+            curve: knobs,
+            panel: knobs,
+            lift: knobs,
+        };
+        Self { rows: Rows::new(recipe), inputs: CurveInputs::now(party, constants), base_seed, fights, max_rounds }
+    }
+
+    pub fn inputs(&self) -> &CurveInputs {
+        &self.inputs
+    }
+
+    pub fn fingerprint(&self, fixture: &str, party_level: u8) -> Result<String, BatchError> {
+        self.rows.fingerprint(&RowKey::Curve { fixture: fixture.into(), party_level })
+    }
+
+    /// Every curve row the inputs give, with its fingerprint.
+    pub fn fingerprints(&self) -> BTreeMap<RowKey, String> {
+        self.rows
+            .keys()
+            .into_iter()
+            .filter(|k| matches!(k, RowKey::Curve { .. }))
+            .map(|k| {
+                let fingerprint = self.rows.fingerprint(&k).expect("every listed row has a fingerprint");
+                (k, fingerprint)
+            })
+            .collect()
+    }
+}
+
+struct EmbeddedInputs {
+    fixtures: Vec<StatBlock>,
+    party: Party,
+    spells: Vec<SpellEffect>,
+    constants: PolicyConstants,
+}
+
+/// The curve's rows stamped from the embedded fixtures, party and spells at the default knobs.
+pub fn current_curve() -> &'static CurveNow<'static> {
+    static INPUTS: OnceLock<EmbeddedInputs> = OnceLock::new();
+    static NOW: OnceLock<CurveNow<'static>> = OnceLock::new();
+    NOW.get_or_init(|| {
+        let inputs = INPUTS.get_or_init(|| EmbeddedInputs {
+            fixtures: embedded_fixtures().expect("embedded fixtures parse"),
+            party: batch::standard_party().expect("the embedded standard party parses"),
+            spells: embedded_spells(),
+            constants: PolicyConstants::default(),
+        });
+        CurveNow::new(&inputs.fixtures, &inputs.party, &inputs.spells, &inputs.constants, DEFAULT_BASE_SEED, batch::DEFAULT_FIGHTS, batch::DEFAULT_MAX_ROUNDS)
+    })
+}
+
+/// The SRD effects entries, as the engine reads them.
+pub fn embedded_spells() -> Vec<SpellEffect> {
+    SpellBook::srd().expect("the embedded effects file parses").srd_entries().into_iter().cloned().collect()
 }
 
 /// Ways `run` differs from `base`, the inputs of committed reference data called `what`.
