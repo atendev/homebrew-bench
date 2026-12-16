@@ -102,6 +102,17 @@ fn an_aura_reads_the_engaged_opponents_and_spares_the_casters_side() {
 }
 
 #[test]
+fn a_zone_event_names_its_spell_first_and_its_effect_events_follow_under_the_casters_id() {
+    let mut state = guarded();
+    end_turn(&mut state);
+    let events = end_turn(&mut state);
+    let at = events.iter().position(|e| e.kind == "zone").unwrap();
+    assert!(events[at].message.starts_with("ZONE guardians ("), "batch stats read the spell from this prefix: {events:?}");
+    let next: Vec<_> = events[at + 1..].iter().take_while(|e| e.kind != "start_turn").collect();
+    assert!(next.iter().any(|e| e.kind == "damage" && e.actor_id.as_deref() == Some("mage")), "{events:?}");
+}
+
+#[test]
 fn a_member_takes_the_end_turn_trigger_on_its_own_turn_only() {
     let mut state = guarded();
     end_turn(&mut state);
