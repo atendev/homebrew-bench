@@ -1,9 +1,12 @@
 //! Encounter state model.
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::effect::{Duration, Resources};
+use crate::engine::{self, InitiativeOptions, StepRequest};
+use crate::live::{LiveError, StartSpec};
+use crate::ENGINE_VERSION;
 use crate::rng::RngState;
 use crate::stat_block::{Condition, StatBlock};
 
@@ -735,6 +738,175 @@ pub(crate) fn new_combatant(id: String, name: String, block: &StatBlock, side_id
         death_saves: block.death_saves.clone(),
         summon: None,
         repeat: None,
+    }
+}
+
+/// An encounter before initiative is rolled, shared by `live::start` and `build`.
+pub(crate) struct Setup {
+    pub state: EncounterState,
+    pub surprised: Vec<String>,
+    pub warnings: Vec<String>,
+}
+
+pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
+    if spec.entrants.is_empty() {
+        return Err(LiveError::Invalid("an encounter needs at least one combatant".into()));
+    }
+    crate::spell::check_homebrew_list(&spec.homebrew_spells).map_err(LiveError::Invalid)?;
+    let book = crate::spell::SpellBook::new(&spec.homebrew_spells).map_err(|e| LiveError::Invalid(e.into()))?;
+    let mut warnings: Vec<String> = Vec::new();
+    for entrant in &spec.entrants {
+        let block = &entrant.stat_block;
+        crate::stat_block::check_live_casts(block, &book).map_err(LiveError::Invalid)?;
+        for (ability, spell_id) in crate::stat_block::unknown_casts(block, &book) {
+            let warning = format!(
+                "{}: {ability} casts {spell_id}, which neither the SRD nor a --spell file supplies, so a cast of it is an unmodeled_cast that does nothing",
+                block.id
+            );
+            if !warnings.contains(&warning) {
+                warnings.push(warning);
+            }
+        }
+    }
+    for d in &spec.pre_casts {
+        let Some(spell) = book.get(&d.spell_id) else { continue };
+        let level = d.slot_level.unwrap_or(spell.level);
+        if !crate::pre_cast::lasts(spell, level) {
+            warnings.push(format!(
+                "--pre-cast {}:{}: nothing it does lasts into the fight by itself, so it only spends the slot; resolve anything else by hand",
+                d.caster, d.spell_id
+            ));
+        }
+    }
+    let mut snapshots: Vec<StatBlockSnapshot> = Vec::new();
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for entrant in &spec.entrants {
+        *counts.entry(entrant.stat_block.id.clone()).or_default() += 1;
+        add_snapshot(&mut snapshots, &entrant.stat_block).map_err(LiveError::Invalid)?;
+    }
+    let mut taken: HashSet<String> = counts.iter().filter(|(_, &n)| n == 1).map(|(id, _)| id.clone()).collect();
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut sides: Vec<Side> = Vec::new();
+    let mut combatants = Vec::new();
+    let mut bands = Vec::new();
+    for entrant in &spec.entrants {
+        if entrant.band == RangeBand::Engaged {
+            return Err(LiveError::Invalid("starting bands are near or far; engage with `bench move`".into()));
+        }
+        let block = &entrant.stat_block;
+        let (id, name) = if counts[&block.id] > 1 {
+            let n = seen.entry(block.id.clone()).or_default();
+            *n += 1;
+            while taken.contains(&format!("{}-{n}", block.id)) {
+                *n += 1;
+            }
+            let id = format!("{}-{n}", block.id);
+            taken.insert(id.clone());
+            (id, format!("{} {n}", block.name))
+        } else {
+            (block.id.clone(), block.name.clone())
+        };
+        if !sides.iter().any(|s| s.id == entrant.side) {
+            sides.push(side(&entrant.side));
+        }
+        combatants.push(new_combatant(id, name, block, &entrant.side));
+        bands.push(entrant.band);
+    }
+    for i in 0..combatants.len() {
+        for j in 0..combatants.len() {
+            if combatants[i].side_id != combatants[j].side_id {
+                let band = farther(bands[i], bands[j]);
+                let other = combatants[j].id.clone();
+                combatants[i].ranges.insert(other, band);
+            }
+        }
+    }
+    let mut surprised = Vec::new();
+    for name in &spec.surprised {
+        let matched: Vec<String> = combatants
+            .iter()
+            .filter(|c| &c.id == name || &c.side_id == name)
+            .map(|c| c.id.clone())
+            .collect();
+        if matched.is_empty() {
+            return Err(LiveError::NotFound(format!("surprised `{name}` is neither a combatant nor a side")));
+        }
+        surprised.extend(matched);
+    }
+
+    let state = EncounterState {
+        id: spec.id.clone(),
+        engine_version: ENGINE_VERSION.into(),
+        origin_directory: spec.origin_directory.clone(),
+        stat_blocks: snapshots,
+        sides,
+        combatants,
+        round: 0,
+        initiative_order: vec![],
+        active_turn: None,
+        active_effects: vec![],
+        active_modifiers: vec![],
+        standing_assumptions: vec![],
+        pending_delayed: vec![],
+        zones: vec![],
+        zone_fired: vec![],
+        repeat_damage: vec![],
+        homebrew_spells: spec.homebrew_spells.clone(),
+        command_history: vec![],
+        pending: None,
+        rng: RngState::new(spec.seed),
+        initiative_rolls: HashMap::new(),
+        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves, end_of_turn_repeat_saves: spec.end_of_turn_repeat_saves, delayed_effects: spec.delayed_effects },
+        ended: None,
+        initial_snapshot: None,
+        log: vec![],
+        tamper_hash: String::new(),
+        player_dice: PlayerDice::default(),
+        reactions: Default::default(),
+        rolled: vec![],
+        by_spell: false,
+    };
+    Ok(Setup { state, surprised, warnings })
+}
+
+/// Build an encounter and roll initiative, with no log, hashes or replay snapshot.
+pub fn build(spec: &StartSpec) -> Result<EncounterState, LiveError> {
+    if spec.pc_dice == PcDice::Ask {
+        return Err(LiveError::Invalid("build rolls every die itself; use live::start to ask for player dice".into()));
+    }
+    let Setup { mut state, surprised, .. } = setup(spec)?;
+    engine::step(
+        &mut state,
+        StepRequest::RollInitiative(InitiativeOptions {
+            individual: spec.individual_initiative,
+            surprised,
+            pre_casts: spec.pre_casts.clone(),
+        }),
+    )?;
+    state.player_dice = PlayerDice::default();
+    state.reactions = Default::default();
+    Ok(state)
+}
+
+pub(crate) fn side(id: &str) -> Side {
+    let name = match id {
+        PARTY_SIDE => "Party".to_string(),
+        "monsters" => "Monsters".to_string(),
+        other => other.to_string(),
+    };
+    Side { id: id.into(), name }
+}
+
+fn farther(a: RangeBand, b: RangeBand) -> RangeBand {
+    let rank = |band| match band {
+        RangeBand::Engaged => 0,
+        RangeBand::Near => 1,
+        RangeBand::Far => 2,
+    };
+    if rank(a) >= rank(b) {
+        a
+    } else {
+        b
     }
 }
 
