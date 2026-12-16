@@ -1119,6 +1119,7 @@ fn resolve_save(
             bind_escape_dc(&mut effect, save.dc);
             resolve_effect(state, stream, actor_id, effect, &[target_id.to_string()], events)?;
         }
+        record_repeat_damage(state, actor_id, target_id, save);
         for damage in save.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
             let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
             let amount = adjust_damage(state, &target, amount, damage.damage_type);
@@ -1143,6 +1144,36 @@ fn resolve_save(
         }
     }
     Ok(())
+}
+
+/// Leaves the save's `repeat_damage` on `target_id` for its repeat-save group (ADR 0032), replacing an
+/// earlier record of the same group. Nothing is left without `settings.repeat_saves` or when no instance
+/// of the group landed.
+fn record_repeat_damage(state: &mut EncounterState, actor_id: &str, target_id: &str, save: &crate::effect::SavingThrow) {
+    if !state.settings.repeat_saves || save.repeat_damage.is_empty() {
+        return;
+    }
+    let Ok((ability, name)) = save.repeat_group() else { return };
+    let Ok(i) = index_of(state, target_id) else { return };
+    let same = |duration: &Duration, source: &Option<String>, source_ability: &Option<String>| {
+        matches!(duration, Duration::UntilSave { ability: a, dc: Some(dc), .. } if *a == ability && *dc == save.dc)
+            && source.as_deref() == Some(actor_id)
+            && source_ability.as_deref() == Some(name)
+    };
+    let landed = state.combatants[i].conditions.iter().any(|c| same(&c.duration, &c.source, &c.source_ability))
+        || state.active_modifiers.iter().any(|m| m.bearer() == Some(target_id) && same(&m.remaining, &m.source, &m.source_ability));
+    if !landed {
+        return;
+    }
+    state.repeat_damage.retain(|r| !r.is_group(target_id, Some(actor_id), name, ability, Some(save.dc)));
+    state.repeat_damage.push(crate::encounter::RepeatDamage {
+        bearer: target_id.into(),
+        source: actor_id.into(),
+        source_ability: name.into(),
+        ability,
+        dc: save.dc,
+        damage: save.repeat_damage.clone(),
+    });
 }
 
 fn resolve_multiattack_steps(
@@ -1676,7 +1707,11 @@ fn add_dice(
     };
     match effect {
         Effect::Attack(a) => pick(&mut a.damage),
-        Effect::SavingThrow(s) => pick(&mut s.damage),
+        Effect::SavingThrow(s) => {
+            let landing = pick(&mut s.damage);
+            let repeat = pick(&mut s.repeat_damage);
+            landing.or(repeat)
+        }
         Effect::Damage(d) => {
             d.dice = grow_dice(&d.dice, dice, times)?;
             Some(())
@@ -3179,6 +3214,7 @@ fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
 
     let mut stream = Stream::from_state(state.rng.clone());
     let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
+    let mut failed: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
     for group in groups {
         let saved = roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)?;
         let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
@@ -3186,6 +3222,8 @@ fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
         if saved {
             conditions_over.extend(group.conditions);
             modifiers_over.extend(group.modifiers);
+        } else if let Some((source, name)) = group.shared {
+            failed.push((source, name, group.ability, group.dc));
         }
     }
     let mut idx = 0;
@@ -3199,8 +3237,38 @@ fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: 
         if modifiers_over.contains(&idx) { ended.push(modifier) } else { kept.push(modifier) }
     }
     state.active_modifiers = kept;
+    deal_repeat_damage(state, &mut stream, combatant_id, &failed, events)?;
     state.rng = stream.state();
     Ok(ended)
+}
+
+/// The repeat-save damage of each failed group, in group order (ADR 0032). Records of this bearer whose
+/// group did not fail are dropped. A bearer that is down, or goes down on an earlier group, takes none.
+fn deal_repeat_damage(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    bearer: &str,
+    failed: &[(Option<String>, String, Ability, Option<i32>)],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let held = |r: &crate::encounter::RepeatDamage| failed.iter().any(|(source, name, ability, dc)| r.is_group(bearer, source.as_deref(), name, *ability, *dc));
+    state.repeat_damage.retain(|r| r.bearer != bearer || held(r));
+    for (source, name, ability, dc) in failed {
+        let Some(record) = state.repeat_damage.iter().find(|r| r.is_group(bearer, source.as_deref(), name, *ability, *dc)).cloned() else { continue };
+        let i = index_of(state, bearer)?;
+        if state.combatants[i].end_state != EndState::Active {
+            return Ok(());
+        }
+        let target = state.combatants[i].clone();
+        events.push(event("repeat_damage", format!("{bearer} takes repeat-save damage from {name}"), &record.source, bearer));
+        for damage in record.damage.iter().filter(|d| damage_applies(&target, &record.source, d)) {
+            let amount = roll_dice(state, stream, &record.source, &damage.dice)? as i32 + damage.modifier;
+            let amount = adjust_damage(state, &target, amount, damage.damage_type);
+            let marked = state.player_dice.all_entered_since(&record.source);
+            apply_damage(state, stream, bearer, amount, Some(&record.source), marked, false, events)?;
+        }
+    }
+    Ok(())
 }
 
 fn reset_cooldowns(state: &mut EncounterState, combatant_id: &str) {
@@ -4135,6 +4203,7 @@ mod tests {
     mod delayed_effects;
     mod escape;
     mod repeat;
+    mod repeat_damage;
     mod riders;
     mod source_durations;
     mod summon;
@@ -4233,6 +4302,7 @@ mod tests {
             pending_delayed: vec![],
             zones: vec![],
             zone_fired: vec![],
+            repeat_damage: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -5051,6 +5121,7 @@ mod tests {
             creature_type_exclude: None,
             damage,
             on_failure: vec![],
+            repeat_damage: vec![],
         };
         let goblin = state.stat_blocks.iter_mut().find(|s| s.id == "goblin").unwrap();
         goblin.stat_block.actions[0].effects = vec![Effect::SavingThrow(save)];
@@ -6459,6 +6530,7 @@ mod tests {
             creature_type_exclude: None,
             damage: vec![],
             on_failure: vec![],
+            repeat_damage: vec![],
         }
     }
 
