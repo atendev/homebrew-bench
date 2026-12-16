@@ -71,8 +71,9 @@ pub enum Provenance {
     Adopted,
 }
 
-/// The inputs the committed rows were stamped under. File-level facts only name which input moved
-/// when a row goes stale; staleness itself is each row's fingerprint. `engine_version` is
+/// The newest inputs the curve was stamped under, and the party and policy a run is compared with.
+/// Staleness is each row's fingerprint and its reasons come from the row's own `CellInputs`, so a
+/// file of rows from different moments still names the right input for each. `engine_version` is
 /// provenance and never read for staleness.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CurveInputs {
@@ -105,6 +106,19 @@ impl CurveInputs {
     }
 }
 
+/// The facts one committed cell was stamped under, kept on the cell so a stale row can name the
+/// input that moved for it alone. The cell's own `fights` and its row's `fixture` hash are the
+/// other two pieces. The file's `inputs` block names only the newest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CellInputs {
+    pub rules_epoch: u32,
+    pub policy: String,
+    /// Hash of the party's blocks at this cell's level.
+    pub party: String,
+    pub base_seed: u64,
+    pub max_rounds: u32,
+}
+
 /// One fixture at one party level.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FixtureCell {
@@ -118,6 +132,7 @@ pub struct FixtureCell {
     /// The row fingerprint of the inputs this cell was fought from.
     pub fingerprint: String,
     pub provenance: Provenance,
+    pub inputs: CellInputs,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -292,7 +307,7 @@ impl Baseline {
             };
             let parts = now.rows.parts(key).expect("every listed row has parts");
             if cell.fingerprint != hash_json(&parts) {
-                stale.push(StaleRow { row: key.to_string(), reasons: self.moved_inputs(row, *party_level, &parts, now), key: key.clone() });
+                stale.push(StaleRow { row: key.to_string(), reasons: Self::moved_inputs(row, cell, &parts, now), key: key.clone() });
             }
         }
         let asked: std::collections::BTreeSet<(&str, u8)> = keys.iter().filter_map(|k| if let RowKey::Curve { fixture, party_level } = k { Some((fixture.as_str(), *party_level)) } else { None }).collect();
@@ -305,23 +320,24 @@ impl Baseline {
         RowStatus { total: keys.len() + extra, stale }
     }
 
-    /// Which inputs of one stale row moved, as far as the file's own facts can tell. What is left is
-    /// the spell closure: the one input the file does not record.
-    fn moved_inputs(&self, row: &FixtureRow, level: u8, parts: &Parts, now: &CurveNow) -> Vec<String> {
+    /// Which inputs of one stale row moved, as far as the row's own stamp can tell. What is left is
+    /// the spell closure: the one input the row does not record.
+    fn moved_inputs(row: &FixtureRow, cell: &FixtureCell, parts: &Parts, now: &CurveNow) -> Vec<String> {
+        let stamped = &cell.inputs;
         let mut out = Vec::new();
-        if self.inputs.rules_epoch != parts.rules_epoch {
-            out.push(format!("the rules epoch is {} and the row was stamped at {}", parts.rules_epoch, self.inputs.rules_epoch));
+        if stamped.rules_epoch != parts.rules_epoch {
+            out.push(format!("the rules epoch is {} and the row was stamped at {}", parts.rules_epoch, stamped.rules_epoch));
         }
-        if self.inputs.policy != parts.policy {
+        if stamped.policy != parts.policy {
             out.push("the tactics policy or its constants changed".to_string());
         }
         if parts.fixture.as_deref() != Some(row.fixture.as_str()) {
             out.push("the fixture changed".to_string());
         }
-        if self.inputs.party_levels.get(&level) != Some(&parts.party) {
-            out.push(format!("the party at level {level} changed"));
+        if stamped.party != parts.party {
+            out.push(format!("the party at level {} changed", cell.level));
         }
-        if (self.base_seed, self.fights_per_cell, self.max_rounds) != (now.base_seed, now.fights, now.max_rounds) {
+        if (stamped.base_seed, cell.fights, stamped.max_rounds) != (now.base_seed, now.fights, now.max_rounds) {
             out.push("the generation knobs (seed, fights or max rounds) changed".to_string());
         }
         if out.is_empty() {
@@ -405,6 +421,17 @@ impl<'a> CurveNow<'a> {
 
     pub fn inputs(&self) -> &CurveInputs {
         &self.inputs
+    }
+
+    /// The facts a cell at `party_level` is stamped under when fought from these inputs.
+    pub fn cell_inputs(&self, party_level: u8) -> CellInputs {
+        CellInputs {
+            rules_epoch: self.inputs.rules_epoch,
+            policy: self.inputs.policy.clone(),
+            party: self.inputs.party_levels.get(&party_level).expect("the party has every level a cell is stamped at").clone(),
+            base_seed: self.base_seed,
+            max_rounds: self.max_rounds,
+        }
     }
 
     pub fn fingerprint(&self, fixture: &str, party_level: u8) -> Result<String, BatchError> {
@@ -687,6 +714,7 @@ fn run_fixture(spec: &GenerateSpec, now: &CurveNow, block: &StatBlock) -> Result
                 dpr_median: c.monster_dpr.median,
                 fingerprint: now.fingerprint(&block.id, level)?,
                 provenance: Provenance::Generated,
+                inputs: now.cell_inputs(level),
             })
         })
         .collect::<Result<Vec<_>, BatchError>>()?;
@@ -874,6 +902,7 @@ mod tests {
                 dpr_median: rounds * 2.0,
                 fingerprint: String::new(),
                 provenance: Provenance::Generated,
+                inputs: CellInputs { rules_epoch: 1, policy: String::new(), party: String::new(), base_seed: 1, max_rounds: 20 },
             }],
         }
     }
@@ -1009,7 +1038,7 @@ mod tests {
                 row.fixture = hash_json(block);
                 row.cells = party
                     .keys()
-                    .map(|&level| FixtureCell { level, fingerprint: now.fingerprint(&block.id, level).unwrap(), ..row_cell() })
+                    .map(|&level| FixtureCell { level, fights: 10, fingerprint: now.fingerprint(&block.id, level).unwrap(), inputs: now.cell_inputs(level), ..row_cell() })
                     .collect();
                 row
             })
@@ -1055,6 +1084,34 @@ mod tests {
     }
 
     #[test]
+    fn each_row_names_the_input_that_moved_for_it() {
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let fixtures = rated(2);
+        let early = CurveNow::at_epoch(RULES_EPOCH, &fixtures, &party, &spells, &constants, 1, 10, 20);
+        let mut committed = stamped(&early, &fixtures, &party);
+        let later = CurveNow::at_epoch(RULES_EPOCH + 1, &fixtures, &party, &spells, &constants, 1, 10, 20);
+        let restamped = stamped(&later, &fixtures, &party);
+        committed.fixtures[1] = restamped.fixtures[1].clone();
+        let mut edited = party.clone();
+        edited.get_mut(&5).unwrap()[0].name.push('!');
+        let edited_now = CurveNow::at_epoch(RULES_EPOCH + 1, &fixtures, &edited, &spells, &constants, 1, 10, 20);
+        let cell = committed.fixtures[0].cells.iter_mut().find(|c| c.level == 5).unwrap();
+        cell.inputs = edited_now.cell_inputs(5);
+        cell.fingerprint = edited_now.fingerprint(&fixtures[0].id, 5).unwrap();
+        committed.inputs = later.inputs().clone();
+
+        let status = committed.row_status(&later, None);
+        let reasons = |name: &str| status.stale.iter().find(|r| r.row == name).map(|r| r.reasons.clone());
+        let epoch = format!("the rules epoch is {} and the row was stamped at {}", RULES_EPOCH + 1, RULES_EPOCH);
+        assert_eq!(reasons(&format!("curve {} level 1", fixtures[0].id)), Some(vec![epoch.clone()]));
+        assert_eq!(reasons(&format!("curve {} level 5", fixtures[0].id)), Some(vec!["the party at level 5 changed".to_string()]));
+        assert_eq!(status.stale.len(), party.len());
+        assert_eq!(reasons(&format!("curve {} level 1", fixtures[1].id)), None);
+        let summary = status.summary("read").unwrap();
+        assert!(summary.contains(&epoch) && summary.contains("the party at level 5 changed"), "{summary}");
+    }
+
+    #[test]
     fn a_version_bump_stales_nothing() {
         let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
         let fixtures = rated(2);
@@ -1097,6 +1154,7 @@ mod tests {
             .flat_map(|f| f.cells.iter().map(move |c| (RowKey::Curve { fixture: f.id.clone(), party_level: c.level }, c.fingerprint.clone())))
             .collect();
         assert_eq!(stamped, now.fingerprints());
+        assert!(committed.fixtures.iter().all(|f| f.cells.iter().all(|c| c.inputs == now.cell_inputs(c.level))));
         let rebuilt = serde_json::to_value(build_cells(&committed.fixtures)).unwrap();
         assert_eq!(serde_json::to_value(&committed.cells).unwrap(), rebuilt);
     }
