@@ -76,10 +76,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md)
-- [Curve cells carry fingerprints and status names stale rows](tickets/013-curve-cells-carry-fingerprints.md)
 - [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md)
-- [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Test tiers: what leaves cargo test](tickets/003-test-tiers.md)
 - [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
@@ -96,8 +93,6 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md) (grilling)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Shrink the slow simulation tests](tickets/006-shrink-the-slow-simulation-tests.md)
-- [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md)
-- [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md)
 - [Checkpoint journal and atomic writes](tickets/009-checkpoint-journal-and-atomic-writes.md)
 - [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md) (blocked by 009)
 - [Release-only regen entry point](tickets/011-release-only-regen-entry-point.md) (blocked by 010)
