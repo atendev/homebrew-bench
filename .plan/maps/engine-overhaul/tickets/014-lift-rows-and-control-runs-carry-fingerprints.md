@@ -3,7 +3,7 @@ id: 014
 title: Lift rows and control runs carry fingerprints
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [008, 013]
 claimed: true
 ---
@@ -38,19 +38,6 @@ The same adoption rule for the panel. Generation refuses one level, when a panel
 
 ## Resolution
 
+Resolved. Lift rows carry a row fingerprint (`Row.fingerprint`, `provenance`); the spell table is version 2 with no table-level `fingerprints`. Staleness is per row: `row_status`, `read_status` (the peer rows a placement reads) and `table_status`. Control runs are keyed `RowKey::Control` rows in `ControlCache`. The panel is stamped per level (`PanelLevel.fingerprint`); `generate` leaves a stale level out (`left_out`) instead of refusing the table, and `bench baseline status` and `--test-spell` name stale levels and rows. `calibration.rs` and `cli.rs` checks now use the per-row status. Hidden `bench baseline stamp-spells [--panel] [--lift <spell>] --because <why>` stamps without fighting and prints each stamp. Committed lift rows stay unstamped (453 of 453), so the two spell freshness tests stay red until [First incremental regen turns main green](018-first-incremental-regen-turns-main-green.md). `jq` diffs of both data files, ignoring fingerprint, provenance and version, are empty. Council: APPROVE, round 3, claude 8, gemini 9, gpt skipped. Report: `assets/014-lift-rows-and-control-runs-carry-fingerprints-report.md`.
 
-## Handoff
-
-Branch `t3/lift-rows-control-fingerprints-2` (handoff 2). Audit rounds used: 0. Code is built, tests green except the two ticket-expected red ones.
-
-**Done (committed):** all code, panel stamped via `bench baseline stamp-spells --panel` (hidden, last arm of `run_baseline`; logic is `spell_baseline::stamp_files`), `spell-lift.json` rewritten to version 2 with no top-level `fingerprints` and rows left unstamped, calibration.rs:52/:100 and cli.rs:726 rewritten onto per-row checks, `a_spell_regenerates_to_its_committed_rows` ignores `fingerprint`/`provenance`, new tests in `bench-core/tests/spell_row_fingerprints.rs` (effects, members, key order, same-members regen, control keys) plus rewritten `spell_baseline` unit tests. `cargo test --workspace` result: only `committed_spell_baseline_is_current_and_covers_every_srd_spell_row` (calibration.rs) and `baseline_check_with_spells_compares_the_embedded_spell_table` (cli.rs) fail, both because 453 of 453 lift rows are unstamped (expected; they go green in ticket 018). The `jq` diff of `spell-panel.json` ignoring level `fingerprint` is empty.
-
-**Design notes for the audit:** panel level is the unit (`PanelLevel.fingerprint`); `baseline_use` takes `SpellRowStatus` of peer rows a placement reads (`SpellBaseline::peer_keys`, `read_rows_status`); `table_status` for the whole table; `stale_panel_levels` for the run warning.
-
-**Left, in order:**
-1. `deslop` on the diff against `wayfinder/engine-overhaul-master` (50fe082).
-2. Check ADR/doc mentions of `fingerprints`/`SpellFingerprints` (`grep -rn SpellFingerprints docs .agents`) and `SKILL.md`/README text on `baseline check --spells` output; update if stale. Check `--test-spell` report counts stale rows (done via `baseline_use`).
-3. Council audit (`council-audit`), up to five rounds; judge against `## Done when`.
-4. Write `assets/014-lift-rows-and-control-runs-carry-fingerprints-report.md` (no unslop), run `wf-time.py close`, fill `## Resolution`, delete this section, commit, push without force, return DONE with the Decisions line.
-
-Read first: `git diff --stat 50fe082`, `bench-core/src/spell_baseline.rs`.
+Timing: wall 32m, active 30m, user 0s, wait 58s, blocked 0s | setup 6m, implement 16m, audit 8m (2 rounds) | tools 136 (7 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 162k | cost $4.67 sonnet-5-5 + $0.02 haiku-5-5
