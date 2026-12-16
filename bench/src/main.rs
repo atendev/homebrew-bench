@@ -1244,7 +1244,8 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 None => PanelStatus { reasons: vec!["no spell panel was embedded at build time".into()], ..PanelStatus::default() },
                 Some(loaded) => {
                     let loaded = loaded.map_err(batch_error)?;
-                    let reasons = loaded.stale_reasons(&current);
+                    let mut reasons = loaded.stale_reasons(&current);
+                    reasons.extend(spell_baseline::stale_panel_levels(&loaded, &party).map_err(batch_error)?.into_iter().map(|(level, why)| format!("party level {level}: {why}")));
                     PanelStatus {
                         embedded: true,
                         current: reasons.is_empty(),

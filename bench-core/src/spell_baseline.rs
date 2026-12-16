@@ -276,10 +276,10 @@ pub fn read_rows_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel
     Ok(table.read_status(&rows(&fixtures, party, &spells, &constants, panel, fights, max_rounds), reads))
 }
 
-/// Every committed row of `table` against the inputs in hand, at the table's own fights and rounds.
+/// Every committed row of `table` against the inputs a regen would use now, at the default fights and rounds.
 pub fn table_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel) -> Result<SpellRowStatus, BatchError> {
     let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
-    Ok(table.row_status(&rows(&fixtures, party, &spells, &constants, panel, table.fights_per_member, table.max_rounds)))
+    Ok(table.row_status(&rows(&fixtures, party, &spells, &constants, panel, crate::batch::DEFAULT_FIGHTS, crate::batch::DEFAULT_MAX_ROUNDS)))
 }
 
 fn panel_side<'a>(panel: &'a SpellPanel, fixtures: &'a [StatBlock], party: &'a Party, spells: &'a [SpellEffect], constants: &'a PolicyConstants) -> Rows<'a> {
