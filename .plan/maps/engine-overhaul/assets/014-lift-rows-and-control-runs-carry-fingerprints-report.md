@@ -19,3 +19,7 @@ Docs check: ADR 0020 line 25 still describes the old table-level stamp, as histo
 Tests: `cargo test --workspace` passes except `committed_spell_baseline_is_current_and_covers_every_srd_spell_row` and `baseline_check_with_spells_compares_the_embedded_spell_table`, red because every lift row is unstamped (ticket 018).
 
 The edit test allows level-17 lift rows of other spells, because a level-17 panel member casts `meteor-swarm`.
+
+## Audit round 1
+
+- Claude seat: DISAPPROVE 7. Blocking: no jq diff shown for `spell-lift.json`. Rebutted with evidence: `jq -S 'del(.version,.fingerprints)'` on the master file and `jq -S 'del(.version)|.spells|=map(.rows|=map(del(.fingerprint,.provenance)))'` on this one give identical md5 (85639b9d...). Fixed minor: `journal_digest` now includes the party levels left out, so a journal cannot be reused after a level goes stale. Minor declined: the key-order test reparses reversed JSON; the hash is over the parsed entry, so the claim under test is that a reparse gives the same row fingerprints.

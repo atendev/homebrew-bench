@@ -199,7 +199,8 @@ impl GenerateSpec<'_> {
             .filter(|k| matches!(k, RowKey::Lift { .. }))
             .map(|k| (k.to_string(), rows.fingerprint(&k).ok()))
             .collect();
-        Ok(baseline::hash_json(&("spells", stamps)))
+        let left_out: Vec<u8> = self.panel.stale_levels(&panel_side(self.panel, &fixtures, self.party, &spells, &constants)).into_iter().map(|(level, _)| level).collect();
+        Ok(baseline::hash_json(&("spells", stamps, left_out)))
     }
 }
 
