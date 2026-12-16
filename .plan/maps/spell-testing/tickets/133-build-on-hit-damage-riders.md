@@ -24,18 +24,19 @@ Build 125's builds B1 to B3 vocabulary: the `extra_damage` timed-modifier rider 
 
 ## Handoff
 
-Branch `t3/build-on-hit-damage-riders-2` (from `37c5d18`), SHA: see `git log -1`. Handoff 2 of this ticket (a third would be too big). Audit rounds used: 0 (no council yet). The 125 Resolution is in `125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md`; read it in ranges.
+Branch `t3/build-on-hit-damage-riders-3` (from `17d0ecc`), SHA: see `git log -1`. Handoff 3 of this ticket. The build, docs, regen and tests are done; only the audit tail and the paperwork are left. Full `nice -n 19 cargo test --no-fail-fast` passes (986 bench-core tests, baselines current). Audit rounds used: 1 (claude/haiku 7, gemini 7, gpt skipped: Copilot credits 18).
 
-**Done (handoff 1 + this run, 6 commits past 9891746)**
-- Handoff 1: `extra_damage` rider, `weapon`/`melee_weapon` filters, `by_spell` flag, `hit_riders` in `engine.rs`, Hex and Hunter's Mark entries in `data/spells/effects.json`, 10 tests in `engine/tests/riders.rs`.
-- `tactics.rs`: recast rule in `breaks_own_concentration` (modifier/condition on a creature at 0 HP or gone no longer holds; 3 tests); `Rolls::Rider`, `mark_per_round`, `rounds_to_drop` and the `modifier_term` arm for `from: source` marks (4 tests); `bonus_marks_first` (tactics.rs, above `EscapePlan`) used by `take_turn` in `batch.rs`.
-- `batch.rs` test `a_bonus_plan_that_casts_a_mark_runs_before_the_action_and_its_hit_carries_the_rider`; `riders.rs` test `hex_cast_through_the_engine_rides_on_the_casters_fire_bolt_but_a_weapon_mark_does_not`.
-- Not yet run: the full `nice -n 19 cargo test` after the tactics changes (only filtered runs). Run it first; three `spell_baseline` tests fail until the regen.
+**Done this thread:** policy 17, engine 0.1.84, CHANGELOG, ADR 0012 amendment, ADR 0031, CONTEXT terms "damage rider" and "mark", one regen (curve, panel, spell lift; 166 of 435 old spell-lift rows moved, none by more than 0.05 win lift; hex and hunters-mark rows new), then the round 1 fix commit.
+
+**Round 1 ledger** (brief at `assets/133-audit-brief.md`; both seats got the full diff against b8ca2ff)
+1. blocking, claude+gemini: the repeat path set `by_spell` false, so a `weapon` rider fired on a repeated spell attack. Also zone moments and delayed effects. FIXED: `resolve_spell_effect` helper (engine.rs, used by zone.rs and delayed.rs) and `replace(&mut state.by_spell, repeated.is_some())` at engine.rs:422; tests `a_repeat_is_a_spell_attack_so_a_weapon_rider_skips_it` (fails without the fix) and `an_attack_a_spell_makes_outside_its_cast_never_carries_a_weapon_rider`.
+2. minor, gemini: no test for a save or a 0-HP hit. FIXED: two tests in riders.rs.
+3. minor, claude+gemini: policy passes `a.reach.is_some()` as `engaged` (tactics.rs ~2258). REBUTTED/documented: known bias in ADR 0031; no shipped entry uses `weapon`/`melee_weapon`.
+4. minor, claude: `AttackFilter::matches` ignores by_spell. DECLINED: no caller sets `weapon`; one seat.
+5. minor, claude: weak Necrotic assertion in batch.rs. FIXED.
 
 **Left, in order**
-1. `POLICY_VERSION` 16 -> 17 (tactics.rs:23); pinned test `the_fingerprint_carries_policy_version_15` (~4347, asserts 16) -> 17 and rename; engine 0.1.83 -> 0.1.84 in `Cargo.toml` (and `Cargo.lock` if it lists bench-core), `CHANGELOG.md` line 7 style entry.
-2. Amend ADR 0012 (policy v17: mark valuation, mark-before-Action, recast rule); write ADR 0031 "On-hit damage riders" (`docs/adr/`, highest is 0030); CONTEXT.md terms "damage rider" and "mark". Code comments already cite ADR 0031.
-3. One regen at the end (`nice -n 19`, `--threads 4`): curve, panel, spell baseline (`data/baseline/*.json` show engine_version 0.1.83). See `.agents/skills/homebrew-bench/SKILL.md` for the commands.
-4. Council audit (`council-audit`), judging against the 125 Resolution and the ticket. Then the decision report `assets/133-build-on-hit-damage-riders-report.md` (no unslop), Timing close, resolution in the ticket (delete this section), commit, push without force, PR against `wayfinder/spell-testing-master` if the repo uses PRs, return DONE.
-
-**Known bias to record in ADR 0031:** the mark's value counts hits against the top-priority opponent only (`ranked_opponents` first), and a Hex never moves after its target drops (ticket 094 follow-up).
+1. Round 2 council (claude `haiku` + gemini `gemini-4-neon`, `runtimeMode: auto-accept-edits`, file-read-only brief; cancel gemini after 10 min). Give each the round 1 reply, its ledger rows and the fix hunks: `git diff 17d0ecc..HEAD -- bench-core docs` (write it to an untracked `.audit-133-r2.diff` in the worktree and delete it after). Both seats must drop problem 1.
+2. Decision report `assets/133-build-on-hit-damage-riders-report.md` (no unslop): decisions (vocabulary per 125, the `by_spell` flag in `EncounterState`, `resolve_spell_effect`, mark valuation top-opponent only, version numbers 0.1.84/ADR 0031/policy 17 chosen by the master), audit verdicts, declined minors.
+3. `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug spell-testing --ticket 133 --name 'Build on-hit damage riders' --ticket-file <this file>`, then write the resolution (delete this section), commit, push without force, PR against `wayfinder/spell-testing-master` if the repo uses PRs, return DONE.
+4. Surfaced follow-ups to return: "Move a Hex or Hunter's Mark mark after its target drops" (blocked by 094 closed, this ticket); "Value a mark across every target the Action plan hits" (the top-opponent-only bias).
