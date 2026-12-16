@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 16;
+pub const POLICY_VERSION: u32 = 17;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -4344,8 +4344,8 @@ mod tests {
     }
 
     #[test]
-    fn the_fingerprint_carries_policy_version_15() {
-        assert_eq!(POLICY_VERSION, 16);
+    fn the_fingerprint_carries_policy_version_17() {
+        assert_eq!(POLICY_VERSION, 17);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
