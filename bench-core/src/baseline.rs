@@ -351,9 +351,17 @@ pub struct RowStatus {
 impl RowStatus {
     /// One warning line for a report, or `None` when every row it reads is current (ADR 0033).
     pub fn summary(&self, subject: &str) -> Option<String> {
-        let first = self.stale.first()?;
+        if self.stale.is_empty() {
+            return None;
+        }
+        let mut reasons: Vec<&str> = Vec::new();
+        for reason in self.stale.iter().flat_map(|r| &r.reasons) {
+            if !reasons.contains(&reason.as_str()) {
+                reasons.push(reason);
+            }
+        }
         let mut out = format!("{} of {} curve rows {subject} are stale", self.stale.len(), self.total);
-        let _ = write!(out, " ({}): ", first.reasons.join(", "));
+        let _ = write!(out, " ({}): ", reasons.join(", "));
         out.push_str(&self.stale.iter().take(3).map(|r| r.row.as_str()).collect::<Vec<_>>().join(", "));
         if self.stale.len() > 3 {
             out.push_str(", and others");

@@ -3,9 +3,9 @@ id: 013
 title: Curve cells carry fingerprints and status names stale rows
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [009, 012]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -14,11 +14,11 @@ Put the row fingerprint on every committed curve cell, replace the whole-file st
 
 ## Done when
 
-- [ ] `data/baseline/curve.json` carries a fingerprint per cell, in the shape ADR 0033 fixes. Its result fields are unchanged: a `jq` diff that ignores the fingerprint fields is empty.
-- [ ] `bench baseline status` reports, per table, the count of stale rows and names them, through a typed status report. The existing `current` fields still answer, so the verification skill's doctor keeps working.
-- [ ] A test builds a small table, changes one row's input, and sees exactly that row reported stale. Another shows a version bump stales nothing.
-- [ ] The pooled CR cells are rebuilt from rows at assembly and equal `build_cells(fixtures)`.
-- [ ] `calibration.rs:40`, `:218` and `cli.rs:712` are rewritten onto the per-row check with the same meaning. They still pass.
+- [x] `data/baseline/curve.json` carries a fingerprint per cell, in the shape ADR 0033 fixes. Its result fields are unchanged: a `jq` diff that ignores the fingerprint fields is empty.
+- [x] `bench baseline status` reports, per table, the count of stale rows and names them, through a typed status report. The existing `current` fields still answer, so the verification skill's doctor keeps working.
+- [x] A test builds a small table, changes one row's input, and sees exactly that row reported stale. Another shows a version bump stales nothing.
+- [x] The pooled CR cells are rebuilt from rows at assembly and equal `build_cells(fixtures)`.
+- [x] `calibration.rs:40`, `:218` and `cli.rs:712` are rewritten onto the per-row check with the same meaning. They still pass.
 
 ## Notes
 
@@ -38,17 +38,10 @@ Put the row fingerprint on every committed curve cell, replace the whole-file st
 
 ## Resolution
 
+Every committed curve cell now carries its row fingerprint, a `provenance` (`fought` or `adopted`) and its fixture hash; the file's `inputs` (epoch, policy, per-level party hashes, knobs, `adopted_from`, `engine_version`) only name which input moved. A row is stale when its fingerprint differs from the one its inputs give now; the engine version is provenance and stales nothing. Pooled CR cells are rebuilt from rows by `Baseline::assemble` and equal `build_cells`. `bench baseline status` is a typed report (`CurveStatus`, `PanelStatus`, `SpellStatus`, `RowCounts`) with `rows {total, stale}` and `stale_rows`; the `current` fields still answer. `calibration.rs` and `cli.rs:712` run on the per-row check.
 
-## Handoff
+Stamped by adoption, not regeneration: a hidden `bench baseline stamp-curve` adopted all 6820 rows from 7b0bfff (none exposed to a spell change). Differential evidence: curves generated at `--fights 1` by the 7b0bfff binary and by this branch have identical rows (341 fixtures, 6820 cells); engine, tactics, effect, fixtures and party are byte-identical since 7b0bfff. No number moved, no regen.
 
-Branch t3/curve-cell-fingerprints-stale-rows-1 (from 21719b5, fork point 8f2df56), wip commit on top. Audit round 0. Tag wfm-engine-overhaul-013-1797425852. Second attempt; context hit 130k.
+Tests: 18 baseline unit tests pass; workspace green except the two known spell-table failures (ticket 008). `baseline check` takes 127 ms on the fast build (60 ms before), because it hashes all 6820 rows; surfaced. Audit: council APPROVE in round 2 (claude 9, gemini 9, gpt skipped). Decision report: [013 report](../assets/013-curve-cells-carry-fingerprints-report.md).
 
-**Done and verified:** `baseline.rs` finished (compare uses `run_input_reasons` + `row_status`; `run_fixture` stamps fingerprint/provenance/fixture; `CurveNow::at_epoch` is pub; `curve_journal_digest(&CurveNow)` keys by row name; `Baseline::assemble`). 18 baseline unit tests pass (fixture edit stales only its rows, party edit at one level stales exactly one row, engine version bump stales nothing, epoch bump stales all and orphans the journal, committed curve stamped from current inputs and cells equal build_cells). Hidden `bench baseline stamp-curve --old-effects --adopted-from --engine-version` added in `bench/src/main.rs` and RUN on `data/baseline/curve.json` (341 fixtures, 6820 rows adopted, none exposed; jq diff ignoring new fields identical, cells identical; refusal path checked with a mutated fireball). Status is typed structs (`CurveStatus`, `PanelStatus`, `SpellStatus`, `RowCounts`), curve `rows {total, stale}`, `stale_rows`. `calibration.rs` (:40, :218, regen test ignores `provenance`) and `cli.rs:712` rewritten. verify skill docs updated (`inputs` instead of `fingerprints`). Full `cargo test --workspace --no-fail-fast` green except two PRE-EXISTING spell-table failures (`baseline_check_with_spells_compares_the_embedded_spell_table`, `committed_spell_baseline_is_current...`: engine 0.1.86 vs spell table 0.1.85 and effects file changed; ticket 008 territory, not mine). `baseline check` timing: 127 ms fast build (old binary 7b0bfff: 60 ms). Cause: `current_curve()` hashes all 6820 rows; mention in report, optional speedup.
-
-**Left, in order:**
-1. Differential evidence (step 6 old plan): old release binary is built at `/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-66f0189a-c9490f6475960054/d6084199-b549-4d49-8c2b-447c36870f16/scratchpad/old/target/release/bench`. Build `nice -n 19 flock target/.heavy-job.lock cargo build --release -p bench` (or use target/fast/bench, identical rows), run `baseline generate --fights 1 --threads 4 --out <scratch>/new.json --discard-journal` with the new binary and the old one `--out old.json`; compare rows ignoring `fingerprint`, `provenance`, `fixture`, `inputs`/`fingerprints`. Also record: non-test source since 7b0bfff only batch.rs `tally_casts`, spell_*/baseline/journal plumbing, row_fingerprint.rs; engine.rs, tactics.rs, effect.rs, data/fixtures, data/party byte-identical (verify with `git diff 7b0bfff HEAD --stat -- <paths>`).
-2. deslop vs 8f2df56, run unit tests again, council audit (<=5 rounds, diff vs 8f2df56), decision report to `assets/013-curve-cells-carry-fingerprints-report.md`, Timing close, resolution in this ticket (delete this section), commit (no co-author trailer), push no force, no PR.
-
-**Surfaced candidates:** ticket 016 must move file-level stale reasons (epoch, policy, per-level party hashes in `inputs`) per row for mixed-epoch rows. `baseline check` doubled to ~127 ms (maybe memoize or only hash rows asked).
-
-**Read first:** `bench-core/src/baseline.rs` (tests from `fn run_fingerprints`), `bench/src/main.rs` (`CurveStatus`, `stamp_curve`), `git diff 8f2df56 --stat`.
+Timing: wall 27m, active 25m, user 0s, wait 0s, blocked 0s | implement 18m, audit 6m (2 rounds), handoff 30s | tools 122 (4 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 155k | cost $4.34 sonnet-5-5 + $0.01 haiku-5-5
