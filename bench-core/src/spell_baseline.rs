@@ -127,6 +127,7 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
     if !spec.only.is_empty() {
         entries.retain(|s| spec.only.contains(&s.id));
     }
+    let controls = spell_lift::ControlCache::default();
     let spells = baseline::run_journaled(
         &entries,
         spec.threads,
@@ -146,7 +147,7 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
                 invocation: None,
                 baseline: None,
             };
-            let report = spell_lift::run(&lift, &|_, _, _| {})?;
+            let report = spell_lift::run_shared(&lift, &controls, false, &|_, _, _| {})?;
             let rows = report.rows.into_iter().map(|row| Row { members: vec![], ..row }).collect();
             Ok(SpellRows { id: s.id.clone(), name: s.name.clone(), level: s.level, rows })
         },

@@ -14,9 +14,9 @@ use crate::baseline::{self, Baseline, Comparison};
 use crate::effect::{Effect, Lighting};
 use crate::pre_cast::{self, PreCast};
 
-use crate::encounter::{EncounterState, EndState, PcDice, RangeBand, StandingAssumption, PARTY_SIDE};
+use crate::encounter::{self, EncounterState, EndState, PcDice, RangeBand, StandingAssumption, PARTY_SIDE};
 use crate::engine::{self, EngineEvent, StepRequest};
-use crate::live::{self, Entrant, StartSpec};
+use crate::live::{Entrant, StartSpec};
 use crate::reaction::ReactionDecider;
 use crate::rng::derive_fight_seed;
 use crate::spell::SpellEffect;
@@ -838,7 +838,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         entrants.push(Entrant { stat_block: pc.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near });
     }
     let id = format!("{}-level-{level}-fight-{index}", spec.monster.id);
-    let (mut state, _) = live::start(StartSpec {
+    let mut state = encounter::build(&StartSpec {
         id,
         origin_directory: String::new(),
         entrants,
@@ -861,8 +861,6 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
     })
     .map_err(|e| BatchError::Invalid(e.to_string()))?;
     state.reactions.decider = ReactionDecider::Policy(constants.clone());
-    state.log.clear();
-    state.initial_snapshot = None;
     state.player_dice.retarget_downed = true;
     let mut log = Log::new(with_log);
     log.header(spec, constants, level, index, seed);
@@ -1800,6 +1798,7 @@ fn thousands(n: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::live;
 
     fn fixture(id: &str) -> StatBlock {
         serde_json::from_str(crate::embedded::fixture_json(id).unwrap()).unwrap()
