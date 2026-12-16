@@ -48,4 +48,6 @@ Spiritual Weapon's damage per cast rises as it should (3.33 to 8.94 at level 3),
 
 ## Declined minor problems
 
+- `repeat_value` carries the one-shot kill term of `plan_for_inner`, which `repeat_gain` and `dismissal_cost` multiply over the buff horizon (Gemini, minor). Declined: a repeat that can kill a target can do so again on the next target, and the same shape prices summons; the horizon is already cut by the concentration-keep weight.
+- `dismissal_cost` adds a weight-scaled repeat value that `plan_for` scales by `weights.survival` again (Gemini, minor). Declined: no effect at the default weight of 1.0, and `weights.survival` is a policy override that a spell run does not set.
 - `repeat_gain` returns no gain when a cast-level lookup fails (`.ok()?`), instead of surfacing an error. Declined, minor, one seat: the planner only plans casts the engine accepts, and the sibling gain functions follow the same shape.
