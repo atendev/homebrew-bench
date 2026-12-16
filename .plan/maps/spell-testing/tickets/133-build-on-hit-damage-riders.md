@@ -24,23 +24,18 @@ Build 125's builds B1 to B3 vocabulary: the `extra_damage` timed-modifier rider 
 
 ## Handoff
 
-Branch `t3/build-on-hit-damage-riders`, SHA after this commit (see `git log -1`). Handoff 1 of this ticket. Audit rounds used: 0 (no council yet). Read the 125 Resolution and its research assets first, in small ranges.
+Branch `t3/build-on-hit-damage-riders-2` (from `37c5d18`), SHA: see `git log -1`. Handoff 2 of this ticket (a third would be too big). Audit rounds used: 0 (no council yet). The 125 Resolution is in `125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md`; read it in ranges.
 
-**Done (2 commits)**
-- `effect.rs`: `AttackFilter::{Weapon, MeleeWeapon}` with `matches_roll(attack, by_spell, engaged)`; `ModifierTarget::ExtraDamage {dice, type, from: RiderFrom(source|bearer), attack}`; `check_die_target` refuses any change but `none`; `holds_for_ally` true for `from: bearer`; `pre_cast.rs` `harmful` marks `from: source` as harmful.
-- `encounter.rs`: transient `by_spell` flag on `EncounterState`; `engine.rs` sets it in `cast_spell` and clears it in `resolve_action`.
-- `engine.rs`: `hit_riders` rolls marks then bearer riders inside the `Effect::Attack` hit arm, crit-doubled, `adjust_damage` per type, "rider" events. `add_dice` grows a rider's dice (extra_dice). `spell.rs` test `sizes` reads rider dice.
-- Tests in `bench-core/src/engine/tests/riders.rs` (13 pass).
-- `data/spells/effects.json`: `hex` and `hunters-mark` entries (bonus_action, concentration, 1d6 mark; Hex adds Disadvantage on Strength checks). Absence test in `spell.rs` now lists only the other five.
+**Done (handoff 1 + this run, 6 commits past 9891746)**
+- Handoff 1: `extra_damage` rider, `weapon`/`melee_weapon` filters, `by_spell` flag, `hit_riders` in `engine.rs`, Hex and Hunter's Mark entries in `data/spells/effects.json`, 10 tests in `engine/tests/riders.rs`.
+- `tactics.rs`: recast rule in `breaks_own_concentration` (modifier/condition on a creature at 0 HP or gone no longer holds; 3 tests); `Rolls::Rider`, `mark_per_round`, `rounds_to_drop` and the `modifier_term` arm for `from: source` marks (4 tests); `bonus_marks_first` (tactics.rs, above `EscapePlan`) used by `take_turn` in `batch.rs`.
+- `batch.rs` test `a_bonus_plan_that_casts_a_mark_runs_before_the_action_and_its_hit_carries_the_rider`; `riders.rs` test `hex_cast_through_the_engine_rides_on_the_casters_fire_bolt_but_a_weapon_mark_does_not`.
+- Not yet run: the full `nice -n 19 cargo test` after the tactics changes (only filtered runs). Run it first; three `spell_baseline` tests fail until the regen.
 
 **Left, in order**
-1. Test that a spell attack through `cast_spell` (Fire Bolt) never matches `weapon` and Hex entry cast end to end.
-2. `tactics.rs` batch valuation of a mark: rider average (crit-weighted, after resistance) x caster's expected hits per round on the Action plan's target x min(horizon, rounds target survives) x concentration keep; slot cost via `resource_cost`.
-3. Mark-before-Action: a Bonus plan that casts a mark runs before the Action (`take_turn`, batch.rs ~950).
-4. Recast rule: `breaks_own_concentration` (tactics.rs ~801) lets the planner recast when every instance it holds sits on a creature at 0 HP or gone. General for all concentration spells.
-5. `POLICY_VERSION` 16 -> 17 (tactics.rs:23, pinned test ~4204); engine 0.1.83 -> 0.1.84 (Cargo.toml, CHANGELOG); amend ADR 0012.
-6. ADR 0031 "On-hit damage riders"; CONTEXT terms "damage rider" and "mark".
-7. Regen once at the end: curve, panel, spell baseline (`--threads 4`, `nice -n 19`). Three `spell_baseline` tests fail until then.
-8. Council audit, decision report to `assets/133-build-on-hit-damage-riders-report.md`, Timing close, resolution, PR if used.
+1. `POLICY_VERSION` 16 -> 17 (tactics.rs:23); pinned test `the_fingerprint_carries_policy_version_15` (~4347, asserts 16) -> 17 and rename; engine 0.1.83 -> 0.1.84 in `Cargo.toml` (and `Cargo.lock` if it lists bench-core), `CHANGELOG.md` line 7 style entry.
+2. Amend ADR 0012 (policy v17: mark valuation, mark-before-Action, recast rule); write ADR 0031 "On-hit damage riders" (`docs/adr/`, highest is 0030); CONTEXT.md terms "damage rider" and "mark". Code comments already cite ADR 0031.
+3. One regen at the end (`nice -n 19`, `--threads 4`): curve, panel, spell baseline (`data/baseline/*.json` show engine_version 0.1.83). See `.agents/skills/homebrew-bench/SKILL.md` for the commands.
+4. Council audit (`council-audit`), judging against the 125 Resolution and the ticket. Then the decision report `assets/133-build-on-hit-damage-riders-report.md` (no unslop), Timing close, resolution in the ticket (delete this section), commit, push without force, PR against `wayfinder/spell-testing-master` if the repo uses PRs, return DONE.
 
-**Split hint if a second handoff comes:** items 2-4 and 5 (batch valuation) as one build, items 6-7 (docs, regen) as another.
+**Known bias to record in ADR 0031:** the mark's value counts hits against the top-priority opponent only (`ranked_opponents` first), and a Hex never moves after its target drops (ticket 094 follow-up).
