@@ -602,6 +602,10 @@ mod tests {
             Effect::Damage(d) => vec![(Some(d.damage_type), die_size(&d.dice))],
             Effect::Heal(h) => h.dice.iter().map(|d| (None, die_size(d))).collect(),
             Effect::TempHp(t) => vec![(None, die_size(&t.dice))],
+            Effect::TimedModifier(m) => match &m.target {
+                crate::effect::ModifierTarget::ExtraDamage { dice, damage_type, .. } => vec![(Some(*damage_type), die_size(dice))],
+                _ => vec![],
+            },
             Effect::Area(a) => sizes(&a.effect),
             Effect::Zone(z) => sizes(&z.effect),
             _ => vec![],

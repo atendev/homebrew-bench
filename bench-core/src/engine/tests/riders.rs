@@ -1,0 +1,133 @@
+//! Damage riders: marks and bearer riders on an attack roll's hit (ADR 0031).
+use super::*;
+use crate::effect::{AttackFilter, RiderFrom};
+
+fn rider(dice: &str, damage_type: DamageType, from: RiderFrom, attack: AttackFilter) -> ModifierTarget {
+    ModifierTarget::ExtraDamage { dice: dice.into(), damage_type, from, attack }
+}
+
+fn attack_roll(reach: Option<u32>, range: Option<(u32, u32)>) -> Attack {
+    Attack { modifier: 100, reach, range, target_count: 1, damage: vec![], on_hit: vec![] }
+}
+
+/// A duel with a tough goblin, the fighter hitting it with `attack` under `seed`. Returns the log
+/// messages of the rider events and whether the roll was a natural 20.
+fn swing(modifiers: Vec<ActiveModifier>, attack: Attack, by_spell: bool, seed: u64, setup: impl FnOnce(&mut Vec<StatBlock>, &mut Vec<Combatant>)) -> (Vec<String>, bool, EncounterState) {
+    let mut state = duel(|b, c| {
+        c[1].hp = 500;
+        c[1].max_hp = 500;
+        c[0].engagement.push("goblin".into());
+        c[1].engagement.push("fighter".into());
+        setup(b, c);
+    });
+    state.active_modifiers.extend(modifiers);
+    state.by_spell = by_spell;
+    let mut events = vec![];
+    resolve_effect(&mut state, &mut Stream::from_seed(seed), "fighter", Effect::Attack(attack), &["goblin".to_string()], &mut events).unwrap();
+    let natural_20 = events.iter().any(|e| e.kind == "attack" && e.roll == Some(20));
+    let riders = events.iter().filter(|e| e.kind == "rider").map(|e| e.message.clone()).collect();
+    (riders, natural_20, state)
+}
+
+fn hex(from: &str, on: &str) -> ActiveModifier {
+    borne(on, from, Some("hex"), rider("1d1", DamageType::Necrotic, RiderFrom::Source, AttackFilter::Any), ModifierChange::None)
+}
+
+#[test]
+fn a_mark_fires_when_its_source_hits_the_marked_creature() {
+    let (riders, _, state) = swing(vec![hex("fighter", "goblin")], attack_roll(Some(5), None), false, 1, |_, _| {});
+    assert_eq!(riders.len(), 1, "{riders:?}");
+    assert_eq!(state.combatants[1].hp, 499);
+}
+
+#[test]
+fn a_mark_does_not_fire_for_a_hit_by_anyone_but_its_source() {
+    let (riders, _, _) = swing(vec![hex("goblin", "goblin")], attack_roll(Some(5), None), false, 1, |_, _| {});
+    assert!(riders.is_empty(), "{riders:?}");
+    let (riders, _, _) = swing(vec![hex("fighter", "fighter")], attack_roll(Some(5), None), false, 1, |_, _| {});
+    assert!(riders.is_empty(), "a mark on the attacker is not on the target: {riders:?}");
+}
+
+#[test]
+fn a_mark_never_fires_on_a_miss_or_a_save() {
+    let mut miss = attack_roll(Some(5), None);
+    miss.modifier = -100;
+    let (riders, _, state) = swing(vec![hex("fighter", "goblin")], miss, false, 1, |_, _| {});
+    assert!(riders.is_empty());
+    assert_eq!(state.combatants[1].hp, 500);
+}
+
+#[test]
+fn a_rider_doubles_its_dice_on_a_critical_hit() {
+    let mut seen = (false, false);
+    for seed in 0..200 {
+        let (riders, critical, _) = swing(vec![hex("fighter", "goblin")], attack_roll(Some(5), None), false, seed, |_, _| {});
+        if riders.is_empty() {
+            continue;
+        }
+        let expect = if critical { " adds 2 " } else { " adds 1 " };
+        assert!(riders[0].contains(expect), "seed {seed}: {}", riders[0]);
+        if critical { seen.0 = true } else { seen.1 = true }
+    }
+    assert_eq!(seen, (true, true), "both a critical and an ordinary hit were checked");
+}
+
+#[test]
+fn a_rider_goes_through_the_targets_resistance_on_its_own_type() {
+    let marks = || vec![borne("goblin", "fighter", Some("hex"), rider("4d1", DamageType::Necrotic, RiderFrom::Source, AttackFilter::Any), ModifierChange::None)];
+    let (_, _, state) = swing(marks(), attack_roll(Some(5), None), false, 3, |b, _| b[1].damage_resistances.push(DamageType::Necrotic));
+    assert_eq!(state.combatants[1].hp, 500 - 2, "4 halves to 2 (a critical hit would roll 8 and halve to 4)");
+}
+
+#[test]
+fn marks_roll_before_riders_the_attacker_carries() {
+    let favor = borne("fighter", "fighter", Some("favor"), rider("1d1", DamageType::Radiant, RiderFrom::Bearer, AttackFilter::Any), ModifierChange::None);
+    let (riders, _, _) = swing(vec![favor, hex("fighter", "goblin")], attack_roll(Some(5), None), false, 1, |_, _| {});
+    assert_eq!(riders.len(), 2);
+    assert!(riders[0].starts_with("hex") && riders[1].starts_with("favor"), "{riders:?}");
+}
+
+#[test]
+fn a_weapon_rider_skips_a_spell_attack_and_an_any_rider_does_not() {
+    let weapon = |filter| borne("goblin", "fighter", Some("hex"), rider("1d1", DamageType::Necrotic, RiderFrom::Source, filter), ModifierChange::None);
+    let bolt = || attack_roll(None, Some((120, 120)));
+    assert!(swing(vec![weapon(AttackFilter::Weapon)], bolt(), true, 1, |_, _| {}).0.is_empty());
+    assert_eq!(swing(vec![weapon(AttackFilter::Any)], bolt(), true, 1, |_, _| {}).0.len(), 1);
+    assert_eq!(swing(vec![weapon(AttackFilter::Weapon)], bolt(), false, 1, |_, _| {}).0.len(), 1);
+}
+
+#[test]
+fn the_attack_filters_tell_weapons_from_spells_and_thrown_from_melee() {
+    let dagger = attack_roll(Some(5), Some((20, 60)));
+    let unarmed = attack_roll(Some(5), None);
+    let fire_bolt = attack_roll(None, Some((120, 120)));
+    let grasp = attack_roll(Some(5), None);
+    let (melee, any_weapon) = (AttackFilter::MeleeWeapon, AttackFilter::Weapon);
+    assert!(melee.matches_roll(&dagger, false, true), "a dagger at an engaged target");
+    assert!(!melee.matches_roll(&dagger, false, false), "a thrown dagger at range");
+    assert!(any_weapon.matches_roll(&dagger, false, false), "a thrown dagger is still a weapon attack");
+    assert!(melee.matches_roll(&unarmed, false, true) && any_weapon.matches_roll(&unarmed, false, true));
+    assert!(!any_weapon.matches_roll(&fire_bolt, true, false) && !melee.matches_roll(&fire_bolt, true, false));
+    assert!(!any_weapon.matches_roll(&grasp, true, true) && !melee.matches_roll(&grasp, true, true), "a melee spell attack");
+}
+
+#[test]
+fn upcast_dice_reach_a_riders_dice() {
+    let mut effect = fx(serde_json::json!({"timed_modifier": {
+        "target": {"extra_damage": {"dice": "1d6", "type": "force", "from": "source"}}, "change": "none", "duration": "concentration"}}));
+    assert!(add_dice(&mut effect, "1d6", None, 2).is_some());
+    let Effect::TimedModifier(m) = &effect else { panic!() };
+    assert!(matches!(&m.target, ModifierTarget::ExtraDamage { dice, .. } if dice == "3d6"));
+    assert!(add_dice(&mut effect, "1d6", Some(DamageType::Fire), 1).is_none(), "a different type finds no dice to grow");
+    assert!(add_dice(&mut effect, "1d8", None, 1).is_none(), "a different die size cannot grow");
+}
+
+#[test]
+fn a_rider_takes_only_the_change_none() {
+    let bad = serde_json::json!({"timed_modifier": {
+        "target": {"extra_damage": {"dice": "1d6", "type": "force", "from": "source"}}, "change": {"add": 2}, "duration": "concentration"}});
+    assert!(serde_json::from_value::<Effect>(bad).unwrap().check_dice().is_err());
+    let bad_dice = serde_json::json!({"timed_modifier": {
+        "target": {"extra_damage": {"dice": "lots", "type": "force", "from": "source"}}, "change": "none", "duration": "concentration"}});
+    assert!(serde_json::from_value::<Effect>(bad_dice).is_err());
+}

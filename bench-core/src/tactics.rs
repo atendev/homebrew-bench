@@ -3070,6 +3070,7 @@ mod tests {
             player_dice: Default::default(),
             reactions: Default::default(),
             rolled: vec![],
+        by_spell: false,
         }
     }
 

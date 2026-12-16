@@ -51,15 +51,30 @@ pub enum AttackFilter {
     Any,
     Melee,
     Ranged,
+    /// An attack roll that no spell makes: a weapon, an unarmed strike or a natural attack.
+    Weapon,
+    /// A weapon attack that is a melee roll against its target (a dagger at an engaged target,
+    /// an unarmed strike, a claw), not one thrown from range.
+    MeleeWeapon,
 }
 
 impl AttackFilter {
     /// Whether an attack roll made with `attack` matches the filter.
     pub fn matches(self, attack: &Attack) -> bool {
+        self.matches_roll(attack, false, attack.reach.is_some())
+    }
+
+    /// Whether the attack roll matches, knowing what the roll is: `by_spell` when a spell makes
+    /// it (Fire Bolt, Shocking Grasp), and `engaged` when the target is within 5 feet. Only
+    /// `weapon` and `melee_weapon` read them; `melee_weapon` reads the roll as the close-combat
+    /// rule does (`Attack::is_ranged`), so a thrown dagger at range matches `weapon` only.
+    pub fn matches_roll(self, attack: &Attack, by_spell: bool, engaged: bool) -> bool {
         match self {
             AttackFilter::Any => true,
             AttackFilter::Melee => attack.range.is_none(),
             AttackFilter::Ranged => attack.range.is_some(),
+            AttackFilter::Weapon => !by_spell,
+            AttackFilter::MeleeWeapon => !by_spell && !attack.is_ranged(engaged),
         }
     }
 }
@@ -498,6 +513,36 @@ pub enum ModifierTarget {
     /// is `advantage` or `disadvantage`; every attack on the bearer reads it, and the bearer's own
     /// attacks do not.
     AttacksAgainst,
+    /// A damage rider (ADR 0031): `dice` of `type` damage added to a hit, rolled with the hit and
+    /// doubled on a critical hit. Its change is `none`. With `from: source` it sits on a marked
+    /// creature and fires when the modifier's source hits it (Hex, Hunter's Mark); with
+    /// `from: bearer` it sits on the attacker and fires on each of the attacker's hits. Only an
+    /// attack roll that `attack` matches carries it; saves and areas never do.
+    ExtraDamage {
+        #[serde(deserialize_with = "dice_expression")]
+        dice: String,
+        #[serde(rename = "type")]
+        damage_type: DamageType,
+        from: RiderFrom,
+        #[serde(default = "RiderFrom::any_attack")]
+        attack: AttackFilter,
+    },
+}
+
+/// Whose hits a damage rider rides on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RiderFrom {
+    /// A mark on the bearer: it fires when the modifier's source hits the bearer.
+    Source,
+    /// A rider on the bearer: it fires on each of the bearer's hits.
+    Bearer,
+}
+
+impl RiderFrom {
+    fn any_attack() -> AttackFilter {
+        AttackFilter::Any
+    }
 }
 
 /// What an extra action may be spent on.
@@ -592,6 +637,9 @@ impl ModifierTarget {
 pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Result<(), String> {
     if *target == ModifierTarget::AttacksAgainst && !matches!(change, ModifierChange::Advantage | ModifierChange::Disadvantage) {
         return Err("attacks_against takes only advantage or disadvantage".into());
+    }
+    if matches!(target, ModifierTarget::ExtraDamage { .. }) && !matches!(change, ModifierChange::None) {
+        return Err("extra_damage takes only the change none".into());
     }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
@@ -916,7 +964,10 @@ impl Effect {
                 ModifierChange::Add(n) => *n > 0,
                 ModifierChange::Set(n) => *n > 0 && matches!(m.target, ModifierTarget::ArmorClass),
                 ModifierChange::Disadvantage | ModifierChange::Halve | ModifierChange::SubtractDice(_) => false,
-                ModifierChange::None => matches!(m.target, ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible),
+                ModifierChange::None => matches!(
+                    m.target,
+                    ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { from: RiderFrom::Bearer, .. }
+                ),
                 ModifierChange::Advantage | ModifierChange::Double | ModifierChange::AddDice(_) => true,
             },
             _ => false,
