@@ -3134,6 +3134,7 @@ mod tests {
             pending_delayed: vec![],
             zones: vec![],
             zone_fired: vec![],
+            repeat_damage: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,

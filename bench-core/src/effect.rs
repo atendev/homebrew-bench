@@ -276,6 +276,8 @@ pub struct SavingThrow {
     pub dc: i32,
     pub half_on_success: bool,
     pub no_damage_on_success: bool,
+    /// Unused by the engine and refused when written: a repeat save is a direct `until_save` duration on
+    /// an `on_failure` element (ADR 0005). Kept so the 124 fixtures that spell it `null` still parse.
     pub repeat_save: Option<RepeatSave>,
     pub two_stage: Option<TwoStage>,
     #[serde(default)]
@@ -287,6 +289,20 @@ pub struct SavingThrow {
     pub damage: Vec<Damage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_failure: Vec<Effect>,
+    /// Repeat-save damage (ADR 0032): dealt once to the bearer each time its repeat save fails, at the
+    /// repeat-save moment, after the group's save has been rolled. It needs a direct `until_save` element
+    /// in `on_failure` with no `dc` of its own, all of one save ability and one `source_ability`, and is
+    /// read with `settings.repeat_saves`. An upcast `extra_dice` reaches it when the die size matches.
+    #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "non_empty_repeat_damage")]
+    pub repeat_damage: Vec<Damage>,
+}
+
+fn non_empty_repeat_damage<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<Damage>, D::Error> {
+    let damage = Vec::<Damage>::deserialize(deserializer)?;
+    if damage.is_empty() {
+        return Err(serde::de::Error::custom("repeat_damage needs at least one damage entry; leave the key out for none"));
+    }
+    Ok(damage)
 }
 
 impl SavingThrow {
@@ -300,6 +316,50 @@ impl SavingThrow {
             creature_type.split(|c: char| !c.is_alphanumeric()).any(|word| ban.iter().any(|t| t.eq_ignore_ascii_case(word)))
         });
         allowed && !excluded
+    }
+}
+
+impl SavingThrow {
+    /// The save ability and `source_ability` of the direct `until_save` elements of `on_failure` that
+    /// take this save's DC: the one repeat-save group `repeat_damage` rides on. Refuses a save that has
+    /// none, or whose elements mix abilities, lack a `source_ability` or mix them.
+    pub fn repeat_group(&self) -> Result<(Ability, &str), String> {
+        let mut found: Vec<(Ability, Option<&str>)> = Vec::new();
+        for effect in &self.on_failure {
+            let (duration, source_ability) = match effect {
+                Effect::Condition(c) => (&c.duration, c.source_ability.as_deref()),
+                Effect::TimedModifier(m) => (&m.duration, m.source_ability.as_deref()),
+                _ => continue,
+            };
+            if let Duration::UntilSave { ability, dc, .. } = duration {
+                if dc.is_some() {
+                    return Err("repeat_damage needs its until_save elements to take the save's DC; drop the dc written on them".into());
+                }
+                found.push((*ability, source_ability));
+            }
+        }
+        let Some(&(ability, Some(name))) = found.first() else {
+            return Err(if found.is_empty() {
+                "repeat_damage needs a direct until_save condition or timed_modifier in the same on_failure, so there is a repeat save to deal it on".into()
+            } else {
+                "repeat_damage needs a source_ability on its until_save elements, so one repeat save covers them".into()
+            });
+        };
+        if found.iter().any(|&(a, n)| a != ability || n != Some(name)) {
+            return Err("repeat_damage needs every until_save element of the same on_failure to use one save ability and one source_ability".into());
+        }
+        Ok((ability, name))
+    }
+
+    /// Refuses `repeat_damage` with no repeat-save group to ride on, and a written `repeat_save`.
+    fn check_repeat_damage(&self) -> Result<(), String> {
+        if self.repeat_save.is_some() {
+            return Err("repeat_save is not read; use an until_save duration on an on_failure element".into());
+        }
+        if self.repeat_damage.is_empty() {
+            return Ok(());
+        }
+        self.repeat_group().map(|_| ())
     }
 }
 
@@ -1166,7 +1226,10 @@ impl Effect {
                 all(&m.on_end, false)
             }
             Effect::Attack(a) => all(&a.on_hit, false),
-            Effect::SavingThrow(s) => all(&s.on_failure, true),
+            Effect::SavingThrow(s) => {
+                s.check_repeat_damage()?;
+                all(&s.on_failure, true)
+            }
             Effect::Area(a) => a.effect.check_repeat_dc(),
             Effect::Zone(z) => z.effect.check_repeat_dc(),
             _ => Ok(()),

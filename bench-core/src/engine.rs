@@ -4233,6 +4233,7 @@ mod tests {
             pending_delayed: vec![],
             zones: vec![],
             zone_fired: vec![],
+            repeat_damage: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
@@ -5051,6 +5052,7 @@ mod tests {
             creature_type_exclude: None,
             damage,
             on_failure: vec![],
+            repeat_damage: vec![],
         };
         let goblin = state.stat_blocks.iter_mut().find(|s| s.id == "goblin").unwrap();
         goblin.stat_block.actions[0].effects = vec![Effect::SavingThrow(save)];
@@ -6459,6 +6461,7 @@ mod tests {
             creature_type_exclude: None,
             damage: vec![],
             on_failure: vec![],
+            repeat_damage: vec![],
         }
     }
 

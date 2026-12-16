@@ -420,6 +420,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
         pending_delayed: vec![],
         zones: vec![],
         zone_fired: vec![],
+        repeat_damage: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
         command_history: vec![],
         pending: None,
