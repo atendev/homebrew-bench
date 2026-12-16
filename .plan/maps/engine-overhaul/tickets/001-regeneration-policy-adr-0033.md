@@ -3,9 +3,9 @@ id: 001
 title: Regeneration policy for reference data (ADR 0033)
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -23,10 +23,10 @@ Staleness is one stamp per file today, and the stamp includes the crate version.
 
 ## Done when
 
-- [ ] `docs/adr/0033-*.md` records the answers to points 1 to 8, written with `domain-modeling`.
-- [ ] ADR 0011's staleness sentence and ADR 0020's "Spell baseline" paragraphs point to ADR 0033. ADR 0012's fingerprint sentence and ADR 0013 are checked and noted.
-- [ ] `CONTEXT.md` has the new terms the session settles on (candidates: row fingerprint, rules epoch, spell closure, canary, full rebuild, row journal).
-- [ ] The Resolution lists every ticket whose scope the answers change (012 to 020 and 058).
+- [x] `docs/adr/0033-*.md` records the answers to points 1 to 8, written with `domain-modeling`.
+- [x] ADR 0011's staleness sentence and ADR 0020's "Spell baseline" paragraphs point to ADR 0033. ADR 0012's fingerprint sentence and ADR 0013 are checked and noted.
+- [x] `CONTEXT.md` has the new terms the session settles on (candidates: row fingerprint, rules epoch, spell closure, canary, full rebuild, row journal).
+- [x] The Resolution lists every ticket whose scope the answers change (012 to 020 and 058).
 
 ## Notes
 
@@ -37,7 +37,6 @@ Staleness is one stamp per file today, and the stamp includes the crate version.
 - No code in this ticket. The agent never answers for the user.
 
 ## Resolution
-
 
 Resolved in auto mode. The main thread wrote three rounds of questions with recommendations, and a grilling subagent decided them. Recorded in [ADR 0033](../../../../docs/adr/0033-row-fingerprints-and-the-rules-epoch.md).
 
@@ -68,14 +67,4 @@ Tickets whose scope changes:
 
 Surfaced tickets: none.
 
-## Handoff
-
-Branch `t3/regeneration-policy-reference-data`. Context hit the 150k limit before audit round 2.
-
-Done: grilling (3 rounds, every answer settled), ADR 0033, ADR 0011/0012/0020 notes, CONTEXT.md terms, Resolution above, and the decision report at `assets/001-regeneration-policy-adr-0033-report.md`. Council round 1 (auto, two-seat; gpt skipped, Copilot credits 18): claude APPROVE 8 (4 minor: 3 fixed, 1 rebutted), gemini DISAPPROVE 7 (2 blocking, 4 minor: all fixed in b44c431).
-
-Left, in order:
-1. Council round 2, the next round of five. Dispatch gemini (dissenter) and claude (its approval went stale after the fixes) together, with the changed hunks `git diff 27e34fc..b44c431`. Give claude its rebuttal: the 19/28/68 s timings come from map.md's "Outcomes do not move" note, and "1.5 million fights" comes from this ticket's question.
-2. On APPROVE, add round 2 to the report's Audit section, set `status: closed` and `claimed: false`, delete this section, run the Timing close, commit, push and return DONE.
-
-Read first: `docs/adr/0033-row-fingerprints-and-the-rules-epoch.md` and the report.
+Timing: wall 11m, active 8m, user 0s, wait 2m, blocked 0s | grill 3m, audit 6m (2 rounds) | tools 74 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 149k | cost $3.78 opus-5-5 + $0.18 sonnet-5-5 + $0.02 haiku-5-5
