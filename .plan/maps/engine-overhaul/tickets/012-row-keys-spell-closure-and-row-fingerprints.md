@@ -43,3 +43,20 @@ The closure follows summons and granted spells, and covers every fixture. Lift a
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/row-keys-spell-closure-fingerprints`. Audit round 0 (no council yet). Code has NOT been compiled yet.
+
+Done:
+- `bench-core/src/row_fingerprint.rs` written: `RULES_EPOCH`, `RowKey` (Curve/Panel/Control/Lift, Display), `Knobs`, `Recipe`, `Parts`, `Rows::{new, parts, fingerprint, keys}`, spell closure via `casts_in` (follows summons and delayed effects), `Use` enum and `KNOBS` table of every generation-spec field (Input / Key / NotAnInput).
+- `pub mod row_fingerprint;` in lib.rs; `Shape` in spell_panel.rs gained `PartialOrd, Ord, Hash`.
+- `bench-core/src/row_fingerprint/tests.rs` is an empty placeholder.
+
+Left, in order:
+1. `nice -n 19 cargo check -p bench-core` (flock target/.heavy-job.lock), fix compile errors.
+2. Write tests in `row_fingerprint/tests.rs` (tdd): world from `baseline::embedded_fixtures()`, `batch::standard_party()`, SRD spells (`SpellBook::srd().srd_entries()` cloned), `spell_panel::embedded()` levels. Tests: (a) edit a non-panel-member fixture -> exactly its 20 curve + 18 panel cells change (ADR 0033: a panel member's edit also stales control runs and lift rows at its levels; test that too); (b) spell edit: synthetic extra spells with a summon template that casts an inner spell (use serde_json::from_value, not parse), extra fixture casting the outer one; edit inner/outer/unrelated and assert exact changed sets (lift rows of the spell plus cells whose closure holds it); real-data check with guiding-bolt via text oracle; (c) source of row_fingerprint.rs contains no `ENGINE_VERSION`/`CARGO_PKG_VERSION`; (d) key order: re-serialize fixtures, spells and party with reversed key order, parse, same fingerprints; (e) knob test: parse struct fields of the five specs from source with include_str! and compare to `KNOBS`; each `Use::Input` where-string has a probe that changes a sample fingerprint; all `keys()` fingerprints are unique; rules_epoch and constants change everything; (f) guard that every `"spell_id"` object in embedded data is found by `casts_in`.
+3. Do not touch `run_parallel` (baseline.rs) or `write_reference` (bench/src/main.rs) (ticket 009).
+4. deslop vs `wayfinder/engine-overhaul-master`, council audit, report in `assets/012-row-keys-spell-closure-and-row-fingerprints-report.md`, timing close, commit, push.
+
+Read first: `bench-core/src/row_fingerprint.rs`, ADR 0033.

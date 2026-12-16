@@ -23,6 +23,7 @@ pub mod pre_cast;
 pub mod paths;
 pub mod reaction;
 pub mod rng;
+pub mod row_fingerprint;
 pub mod schema;
 pub mod spell;
 pub mod spell_baseline;

@@ -31,7 +31,7 @@ pub const PER_SHAPE: usize = 3;
 pub const GROUP_COPIES: u32 = 4;
 
 /// How many copies of a fixture a panel fight fields.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Shape {
     Single,
