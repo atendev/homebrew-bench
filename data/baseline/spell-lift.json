@@ -10,7 +10,7 @@
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 17,
     "policy": "1a78f499189a04f391de4b6904efa1f7",
-    "engine_version": "0.1.84",
+    "engine_version": "0.1.86",
     "effects": "71bccf27865854a742a8717a51cc68ddc3390b7c206203de968aab1f1d37c78b",
     "panel": "36956df729b3cf1b0f1e685387f0f57614b452a2ff2d957deb4266ba0865589e",
     "fights": 100
@@ -12716,7 +12716,7 @@
           },
           "casts": 516,
           "countered": 0,
-          "damage_per_cast": 0.0,
+          "damage_per_cast": 27.72,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12755,7 +12755,7 @@
           },
           "casts": 66,
           "countered": 0,
-          "damage_per_cast": 0.0,
+          "damage_per_cast": 32.36,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12794,7 +12794,7 @@
           },
           "casts": 83,
           "countered": 0,
-          "damage_per_cast": 0.0,
+          "damage_per_cast": 109.58,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12833,7 +12833,7 @@
           },
           "casts": 121,
           "countered": 0,
-          "damage_per_cast": 0.0,
+          "damage_per_cast": 35.98,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12872,7 +12872,7 @@
           },
           "casts": 154,
           "countered": 0,
-          "damage_per_cast": 0.0,
+          "damage_per_cast": 38.33,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12911,7 +12911,7 @@
           },
           "casts": 95,
           "countered": 0,
-          "damage_per_cast": 0.0,
+          "damage_per_cast": 112.64,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
@@ -12950,7 +12950,7 @@
           },
           "casts": 149,
           "countered": 0,
-          "damage_per_cast": 0.0,
+          "damage_per_cast": 97.55,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": []
