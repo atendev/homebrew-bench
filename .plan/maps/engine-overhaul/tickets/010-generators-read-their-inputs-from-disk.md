@@ -3,9 +3,8 @@ id: 010
 title: Generators read their inputs from disk
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [009]
-claimed: true
 ---
 
 ## Question
@@ -31,3 +30,6 @@ claimed: true
 
 ## Resolution
 
+Timing: wall 4m, active 4m, user 0s, wait 17s, blocked 0s | implement 1m, audit 2m (2 rounds) | tools 35 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 102k | cost $0.93 sonnet-5-5 + $0.01 haiku-5-5
+
+Done. `generate --spells --panel <path>` reads the panel from disk (default `data/baseline/spell-panel.json` in the checkout found by walking up from the current directory); `generate`, `generate --spells` and `panel` fail outside a checkout with an error naming the expected path and write nothing. `status`/`check` take `--tables <dir>` to read the committed tables from disk; shipped commands still read the embedded ones (ADR 0013). The help text no longer says to rebuild, and the verify skill's regen order drops the rebuild between panel and spell lift. CLI tests cover the missing panel, the outside-a-checkout path and `--tables`. Scratch run: `generate --spells --panel <copy> --fights 1 --out <scratch>` gave 116 spells with no rebuild. Council: APPROVE round 2 (claude 8, gemini 9). Report: [assets/010-generators-read-their-inputs-from-disk-report.md](../assets/010-generators-read-their-inputs-from-disk-report.md).

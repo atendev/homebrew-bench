@@ -449,12 +449,15 @@ enum PartyAction {
 
 #[derive(Subcommand)]
 enum BaselineAction {
-    /// Compare the embedded baseline's input fingerprints with the ones this binary computes now.
+    /// Compare the embedded baseline's input fingerprints with the ones this binary computes now, or with the committed tables in `--tables`.
     #[command(alias = "check")]
     Status {
-        /// Also compare the embedded spell lift table's fingerprints.
+        /// Also compare the spell lift table's fingerprints.
         #[arg(long)]
         spells: bool,
+        /// Read `curve.json`, `spell-panel.json` and `spell-lift.json` from this folder, such as `data/baseline` in a checkout, instead of the copies embedded in this binary.
+        #[arg(long)]
+        tables: Option<PathBuf>,
     },
     /// Dev only: stamp a curve written before row fingerprints with the fingerprints its rows have now, without fighting. Refuses rows the spell changes since then reach.
     #[command(hide = true)]
@@ -475,14 +478,17 @@ enum BaselineAction {
         #[arg(long, default_value_t = 1)]
         rules_epoch: u32,
     },
-    /// Fight every embedded fixture against the standard party and write the curve, or with `--spells` fight every modeled SRD spell against the spell panel and write the spell lift table. Rebuild `bench` after changing `data/` first.
+    /// Fight every embedded fixture against the standard party and write the curve, or with `--spells` fight every modeled SRD spell against the spell panel and write the spell lift table. The spell panel is read from disk, so a fresh panel needs no rebuild.
     Generate {
-        /// Where to write it; defaults to `data/baseline/curve.json`, or `data/baseline/spell-lift.json` with `--spells`.
+        /// Where to write it; defaults to `data/baseline/curve.json`, or `data/baseline/spell-lift.json` with `--spells`, in the checkout the current directory is in.
         #[arg(long)]
         out: Option<PathBuf>,
-        /// Write the spell lift table instead of the curve. It reads the embedded spell panel, so regenerate that first when it is stale.
+        /// Write the spell lift table instead of the curve.
         #[arg(long)]
         spells: bool,
+        /// With `--spells`, the spell panel to fight against; defaults to `data/baseline/spell-panel.json` in the checkout the current directory is in.
+        #[arg(long)]
+        panel: Option<PathBuf>,
         /// Fights per fixture and party level, or per panel member with `--spells`.
         #[arg(long, default_value_t = batch::DEFAULT_FIGHTS)]
         fights: u32,
@@ -496,11 +502,11 @@ enum BaselineAction {
         #[arg(long)]
         discard_journal: bool,
     },
-    /// Fight every embedded fixture against the control party at each spell lift level and write the spell panel. Rebuild `bench` after changing `data/` first.
+    /// Fight every embedded fixture against the control party at each spell lift level and write the spell panel.
     Panel {
-        /// Where to write the panel.
-        #[arg(long, default_value = "data/baseline/spell-panel.json")]
-        out: PathBuf,
+        /// Where to write the panel; defaults to `data/baseline/spell-panel.json` in the checkout the current directory is in.
+        #[arg(long)]
+        out: Option<PathBuf>,
         /// Fights per fixture, shape and party level.
         #[arg(long, default_value_t = batch::DEFAULT_FIGHTS)]
         fights: u32,
@@ -1238,9 +1244,10 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
     let party = batch::standard_party().map_err(batch_error)?;
     let current = baseline::fingerprints_for(&party, &Default::default());
     match action {
-        BaselineAction::Status { spells } => {
-            let spell_baseline = spells.then(|| spell_baseline_status(&party)).transpose()?;
-            let panel = match spell_panel::embedded() {
+        BaselineAction::Status { spells, tables } => {
+            let tables = tables.as_deref();
+            let spell_baseline = spells.then(|| spell_baseline_status(&party, tables)).transpose()?;
+            let panel = match table_source("spell-panel.json", tables, spell_panel::embedded) {
                 None => PanelStatus { reasons: vec!["no spell panel was embedded at build time".into()], ..PanelStatus::default() },
                 Some(loaded) => {
                     let loaded = loaded.map_err(batch_error)?;
@@ -1255,7 +1262,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                     }
                 }
             };
-            let Some(loaded) = baseline::embedded() else {
+            let Some(loaded) = table_source("curve.json", tables, baseline::embedded) else {
                 let status = CurveStatus { reasons: vec!["no baseline was embedded at build time".into()], spell_panel: panel, spell_baseline, ..CurveStatus::default() };
                 return ok(to_value(&status)?);
             };
@@ -1281,6 +1288,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
         }
         BaselineAction::StampCurve { old_effects, curve, adopted_from, engine_version, rules_epoch } => stamp_curve(&party, &old_effects, &curve, &adopted_from, &engine_version, rules_epoch),
         BaselineAction::Panel { out, fights, seed, threads, discard_journal } => {
+            let out = checkout_default(out, "spell-panel.json")?;
             let spec = spell_panel::GenerateSpec {
                 fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
                 party_name: "standard".into(),
@@ -1308,15 +1316,12 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "journal": journal,
             }))
         }
-        BaselineAction::Generate { out, spells: true, fights, seed, threads, discard_journal } => {
+        BaselineAction::Generate { out, spells: true, panel, fights, seed, threads, discard_journal } => {
             if seed.is_some() {
                 return Err(CodedError::new(ErrorCode::InvalidArgument, "--seed has no effect with --spells: the panel's seeds are fixed"));
             }
-            let out = out.unwrap_or_else(|| PathBuf::from("data/baseline/spell-lift.json"));
-            let panel = match spell_panel::embedded() {
-                Some(panel) => panel.map_err(batch_error)?,
-                None => return Err(CodedError::new(ErrorCode::NotFound, "this build embeds no spell panel; generate one with `bench baseline panel`")),
-            };
+            let out = checkout_default(out, "spell-lift.json")?;
+            let panel = read_panel(&checkout_default(panel, "spell-panel.json")?)?;
             let spec = spell_baseline::GenerateSpec {
                 party_name: "standard".into(),
                 party: &party,
@@ -1342,8 +1347,8 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "journal": journal,
             }))
         }
-        BaselineAction::Generate { out, spells: false, fights, seed, threads, discard_journal } => {
-            let out = out.unwrap_or_else(|| PathBuf::from("data/baseline/curve.json"));
+        BaselineAction::Generate { out, spells: false, panel: None, fights, seed, threads, discard_journal } => {
+            let out = checkout_default(out, "curve.json")?;
             let spec = baseline::GenerateSpec {
                 fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
                 party_name: "standard".into(),
@@ -1367,6 +1372,9 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "journal": journal,
             }))
         }
+        BaselineAction::Generate { spells: false, panel: Some(_), .. } => {
+            Err(CodedError::new(ErrorCode::InvalidArgument, "--panel has no effect without --spells: the curve does not read the spell panel"))
+        }
         BaselineAction::StampSpells { panel, lift, because, panel_file, lift_file } => {
             let lines = spell_baseline::stamp_files(&panel_file, &lift_file, panel, &lift, &because, &party).map_err(batch_error)?;
             Ok(lines.join("\n"))
@@ -1374,16 +1382,56 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
     }
 }
 
-/// The embedded spell lift table, row by row, against the inputs this binary would generate each row from now.
-fn spell_baseline_status(party: &batch::Party) -> Result<SpellStatus, CodedError> {
-    let Some(panel) = spell_panel::embedded() else {
+/// `given`, or `data/baseline/<file>` in the checkout the current directory is in. Outside a checkout it
+/// is an error that names the path it looked for, so a generator never writes `data/baseline/` into an unrelated folder.
+fn checkout_default(given: Option<PathBuf>, file: &str) -> Result<PathBuf, CodedError> {
+    if let Some(path) = given {
+        return Ok(path);
+    }
+    let cwd = std::env::current_dir().map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot read the current directory: {e}")))?;
+    let found = cwd.ancestors().map(|dir| dir.join("data/baseline")).find(|dir| dir.is_dir());
+    match found {
+        Some(dir) => Ok(dir.join(file)),
+        None => Err(CodedError::new(
+            ErrorCode::NotFound,
+            format!("not inside a homebrew-bench checkout: expected {}; pass an explicit path or run from the checkout", cwd.join("data/baseline").join(file).display()),
+        )),
+    }
+}
+
+fn read_panel(path: &std::path::Path) -> Result<spell_panel::SpellPanel, CodedError> {
+    let text = std::fs::read_to_string(path).map_err(|e| {
+        let code = if e.kind() == std::io::ErrorKind::NotFound { ErrorCode::NotFound } else { ErrorCode::Internal };
+        CodedError::new(code, format!("cannot read the spell panel {}: {e}; generate one with `bench baseline panel`", path.display()))
+    })?;
+    serde_json::from_str(&text).map_err(|e| CodedError::new(ErrorCode::InvalidArgument, format!("spell panel {} is invalid: {e}", path.display())))
+}
+
+/// One committed table: `file` in `tables` when given, otherwise the copy embedded in this binary.
+fn table_source<T: serde::de::DeserializeOwned>(
+    file: &str,
+    tables: Option<&std::path::Path>,
+    embedded: fn() -> Option<Result<T, BatchError>>,
+) -> Option<Result<T, BatchError>> {
+    let Some(dir) = tables else { return embedded() };
+    let path = dir.join(file);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) => return Some(Err(BatchError::Invalid(format!("cannot read {}: {e}", path.display())))),
+    };
+    Some(serde_json::from_str(&text).map_err(|e| BatchError::Invalid(format!("{} is invalid: {e}", path.display()))))
+}
+
+/// The spell lift table, row by row, against the inputs this binary would generate each row from now.
+fn spell_baseline_status(party: &batch::Party, tables: Option<&std::path::Path>) -> Result<SpellStatus, CodedError> {
+    let Some(panel) = table_source("spell-panel.json", tables, spell_panel::embedded) else {
         return Ok(SpellStatus {
             reasons: vec!["no spell panel was embedded at build time, so there is nothing to compute the spell baseline from".into()],
             ..SpellStatus::default()
         });
     };
     let panel = panel.map_err(batch_error)?;
-    let Some(table) = spell_baseline::embedded() else {
+    let Some(table) = table_source("spell-lift.json", tables, spell_baseline::embedded) else {
         return Ok(SpellStatus { reasons: vec!["no spell baseline was embedded at build time".into()], ..SpellStatus::default() });
     };
     let table = table.map_err(batch_error)?;
