@@ -37,3 +37,5 @@ The policy logs its reason, target, resource use, movement and area assumptions.
 - Policy constants and scoring weights are part of the standing-assumption surface and must be included in logs and baseline fingerprints.
 - The policy is intentionally an encounter optimizer, not a model of intelligent long-term resource management.
 - More complex tactics, including multi-monster coordination and future encounter resource planning, require a new policy decision rather than silent changes to this one.
+
+Repeat-save damage (policy v18, ticket 141; the vocabulary is ADR 0032). A failed save with `repeat_damage` adds its average damage after the target's resistance, times the sum of p^k over the buff horizon cut to the rounds left, times the chance the first save fails. p is the chance a repeat save fails, times the chance concentration holds when the direct `until_save` is tied to concentration. Without `settings.repeat_saves` it adds nothing.

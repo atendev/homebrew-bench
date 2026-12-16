@@ -20,7 +20,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
 /// Policy version. Bump it whenever scoring changes, so baselines go stale.
-pub const POLICY_VERSION: u32 = 17;
+pub const POLICY_VERSION: u32 = 18;
 
 /// Value of one AC point against one round of incoming attack-roll damage. A
 /// d20 lands in an n-point band 5n% of the time, near 0.1n of the expected
@@ -1917,6 +1917,7 @@ impl<'a> Ctx<'a> {
                     v.add(self.effect_value(actor, block, fail, target, depth + 1, footing).0.scaled(p_fail));
                 }
                 v.add(self.rider_value(actor, &save.on_failure, target, depth + 1).scaled(p_fail));
+                v.damage += self.repeat_damage_value(actor, target, target_block, save) * p_fail;
                 v
             }
             Effect::Damage(d) => {
@@ -1965,6 +1966,34 @@ impl<'a> Ctx<'a> {
             Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
         };
         (value, vec![])
+    }
+
+    /// What a failed save's `repeat_damage` adds if the target fails: its average damage times
+    /// `Σ_{k=1..H} p^k` over the buff horizon `H`, `p` being the chance a repeat save fails and, for a
+    /// concentration-tied repeat save, the actor keeps concentration (ADR 0032). 0 without `repeat_saves`.
+    fn repeat_damage_value(&self, actor: &Combatant, target: &Combatant, target_block: &StatBlock, save: &crate::effect::SavingThrow) -> f64 {
+        if !self.state.settings.repeat_saves || save.repeat_damage.is_empty() {
+            return 0.0;
+        }
+        let each: f64 = save
+            .repeat_damage
+            .iter()
+            .filter(|d| damage_applies(target, &actor.id, d))
+            .map(|d| adjusted(target_block, d.damage_type, dice_average(&d.dice) + f64::from(d.modifier)))
+            .sum();
+        let ability = save.repeat_group().map_or(save.ability, |(ability, _)| ability);
+        let tied = save.on_failure.iter().any(|e| {
+            let duration = match e {
+                Effect::Condition(c) => &c.duration,
+                Effect::TimedModifier(m) => &m.duration,
+                _ => return false,
+            };
+            matches!(duration, Duration::UntilSave { concentration: true, .. })
+        });
+        let keep = if tied { self.concentration_keep(actor) } else { 1.0 };
+        let p = (1.0 - self.save_success(target, ability, save.dc)) * keep;
+        let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
+        each * weighted_rounds(h, p, false)
     }
 
     /// The chances `attack` by `actor` hits `target` and crits it.
@@ -4346,7 +4375,7 @@ mod tests {
 
     #[test]
     fn the_fingerprint_carries_policy_version_17() {
-        assert_eq!(POLICY_VERSION, 17);
+        assert_eq!(POLICY_VERSION, 18);
         let constants = PolicyConstants::default();
         let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
         assert_ne!(fingerprint(&constants), v3);
@@ -5628,6 +5657,26 @@ mod tests {
         snapshot(&mut state, "caster").actions.push(entry(serde_json::json!({"id": "scorch", "name": "scorch", "kind": "modeled", "effects": [{"saving_throw": {
             "ability": "dex", "dc": 13, "half_on_success": true, "no_damage_on_success": false, "damage": [{"dice": "6d6", "type": "fire"}]}}]})));
         state
+    }
+
+    fn dread(concentration: bool) -> Effect {
+        serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "wis", "dc": 15, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+            "on_failure": [{"condition": {"condition": "frightened", "duration": {"until_save": {"ability": "wis", "concentration": concentration}}, "source_ability": "dread"}}],
+            "repeat_damage": [{"dice": "2d6", "type": "force"}]}}))
+        .unwrap()
+    }
+
+    #[test]
+    fn repeat_damage_is_its_average_times_the_chance_sum_over_the_horizon_and_needs_repeat_saves() {
+        let mut state = haste_fight(25, 300);
+        let off = rider_on(&state, &dread(false)).damage;
+        state.settings.repeat_saves = true;
+        let constants = PolicyConstants::default();
+        let p = 1.0 - ctx(&state, &constants).save_success(ctx(&state, &constants).combatant("brute").unwrap(), crate::stat_block::Ability::Wis, 15);
+        let on = rider_on(&state, &dread(false)).damage;
+        assert_eq!(off, 0.0);
+        assert!((on - 7.0 * (p + p.powi(2)) * p).abs() < 1e-9, "{on} {p}");
+        assert!(rider_on(&state, &dread(true)).damage < on, "concentration keep cuts the tied value");
     }
 
     fn rider_on(state: &EncounterState, effect: &Effect) -> Value {
