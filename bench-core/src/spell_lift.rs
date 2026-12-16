@@ -6,6 +6,9 @@
 //! per-fight differences in winning and in losing a party member. Rows follow the spell: one
 //! headline row, one per upcast level, or four cantrip rows.
 
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, OnceLock};
+
 use serde::{Deserialize, Serialize};
 
 use crate::baseline;
@@ -352,7 +355,7 @@ impl LiftSpec<'_> {
     }
 
     /// One member's fights in one row: the control party, or with the tested spell swapped on.
-    fn batch_spec(&self, plan: &RowPlan, member: &Member, shape: Shape, spell: &SpellEffect, swapped: bool) -> Result<BatchSpec, BatchError> {
+    fn batch_spec(&self, plan: &RowPlan, member: &Member, spell: &SpellEffect, swapped: bool) -> Result<BatchSpec, BatchError> {
         let fixture = Self::fixture(member)?;
         let book = SpellBook::new(&self.homebrew).map_err(|e| BatchError::Invalid(e.into()))?;
         let one = Party::from([(
@@ -392,10 +395,48 @@ impl LiftSpec<'_> {
 }
 
 /// One member's fights with the control party (`swapped` false) or with the spell on the caster.
-fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape, swapped: bool) -> Result<Vec<FightRecord>, BatchError> {
+fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, swapped: bool) -> Result<Vec<FightRecord>, BatchError> {
     let spell = spec.spell()?;
-    let run = spec.batch_spec(plan, member, shape, &spell, swapped)?;
+    let run = spec.batch_spec(plan, member, &spell, swapped)?;
     Ok(batch::run_fights(&run)?.iter().map(|r| record(r, &spell.id)).collect())
+}
+
+/// What a control run depends on. It never depends on the tested spell.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct ControlKey {
+    party_level: u8,
+    control_spell_level: u8,
+    member: String,
+    shape: Shape,
+    seed: u64,
+    fights: u32,
+    max_rounds: u32,
+}
+
+type SharedControl = Arc<OnceLock<Result<Arc<Vec<FightRecord>>, BatchError>>>;
+
+/// Control fights shared across lift runs. Each distinct control is simulated once, by whichever
+/// run asks first; the rest wait for it. Valid only for specs that agree on party, panel, fights,
+/// max rounds, lighting and standing assumptions.
+#[derive(Default)]
+pub struct ControlCache {
+    slots: Mutex<BTreeMap<ControlKey, SharedControl>>,
+}
+
+impl ControlCache {
+    fn control(&self, spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape) -> Result<Arc<Vec<FightRecord>>, BatchError> {
+        let key = ControlKey {
+            party_level: plan.party_level,
+            control_spell_level: plan.control_spell_level,
+            member: member.id.clone(),
+            shape,
+            seed: member.seed,
+            fights: spec.fights,
+            max_rounds: spec.max_rounds,
+        };
+        let slot = Arc::clone(self.slots.lock().expect("control cache lock").entry(key).or_default());
+        slot.get_or_init(|| member_fights(spec, plan, member, false).map(Arc::new)).clone()
+    }
 }
 
 /// Replays one spell fight of a row by its global index, with its full log.
@@ -406,7 +447,7 @@ pub fn replay_fight(spec: &LiftSpec, party_level: u8, member_id: &str, shape: Sh
     let level = spec.panel.level(party_level).ok_or_else(|| BatchError::NotFound(format!("the spell panel has no party level {party_level}")))?;
     let pool = if shape == Shape::Single { &level.single } else { &level.group };
     let member = pool.iter().find(|m| m.id == member_id).ok_or_else(|| BatchError::NotFound(format!("the panel at party level {party_level} has no {} member `{member_id}`", shape.word())))?;
-    let run = spec.batch_spec(&plan, member, shape, &spell, true)?;
+    let run = spec.batch_spec(&plan, member, &spell, true)?;
     batch::replay_fight(&run, index)
 }
 
@@ -434,7 +475,7 @@ fn member_lift(member: &Member, shape: Shape, control: &[FightRecord], spell: &[
 struct Paired {
     member: Member,
     shape: Shape,
-    control: Vec<FightRecord>,
+    control: Arc<Vec<FightRecord>>,
     spell: Vec<FightRecord>,
 }
 
@@ -451,7 +492,7 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
             .flat_map(|p| p.control.iter().zip(&p.spell).map(|(c, s)| as_number(select(s)) - as_number(select(c))))
             .collect()
     };
-    let all_control: Vec<&FightRecord> = pairs.iter().flat_map(|p| &p.control).collect();
+    let all_control: Vec<&FightRecord> = pairs.iter().flat_map(|p| p.control.iter()).collect();
     let control_win_rate = rate(all_control.iter().filter(|f| f.win).count(), all_control.len());
     let casts: u32 = pairs.iter().flat_map(|p| &p.spell).map(|f| f.casts).sum();
     let members = pairs.iter().map(|p| member_lift(&p.member, p.shape, &p.control, &p.spell)).collect();
@@ -565,6 +606,12 @@ fn check_assumptions(spec: &LiftSpec) -> Result<(crate::tactics::PolicyConstants
 /// Run every row of the tested spell against the panel. `progress` gets `(done, total, label)` as
 /// each panel member finishes.
 pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<LiftReport, BatchError> {
+    run_shared(spec, &ControlCache::default(), true, progress)
+}
+
+/// `run` with control fights taken from `controls`. With `keep_logs` false it skips the logged
+/// replay of each row's sample fight, for callers that keep rows only.
+pub fn run_shared(spec: &LiftSpec, controls: &ControlCache, keep_logs: bool, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<LiftReport, BatchError> {
     if spec.fights == 0 || spec.max_rounds == 0 {
         return Err(BatchError::Invalid("fights and max rounds must be at least 1".into()));
     }
@@ -594,8 +641,8 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
             Ok(Paired {
                 member: j.member.clone(),
                 shape: j.shape,
-                control: member_fights(spec, &j.plan, j.member, j.shape, false)?,
-                spell: member_fights(spec, &j.plan, j.member, j.shape, true)?,
+                control: controls.control(spec, &j.plan, j.member, j.shape)?,
+                spell: member_fights(spec, &j.plan, j.member, true)?,
             })
         },
         progress,
@@ -609,7 +656,7 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
         let pairs: Vec<&Paired> = jobs.iter().zip(&done).filter(|(j, _)| j.row == i).map(|(_, d)| d).collect();
         let measured = measured_row(*plan, &pairs, row_notes(&spell, plan));
         let row = Row { pre_cast: pre_cast_label(&spell), ids_per_cast: measured.ids_per_cast.filter(|_| spell.target_count.is_some()), ..measured };
-        if row.status == RowStatus::Measured {
+        if keep_logs && row.status == RowStatus::Measured {
             let swing = pairs.iter().find_map(|p| p.control.iter().zip(&p.spell).find(|(c, s)| !c.win && s.win).map(|(_, s)| (p, s.index)));
             if let Some((p, index)) = swing {
                 let result = replay_fight(spec, plan.party_level, &p.member.id, p.shape, index)?;
@@ -828,7 +875,7 @@ mod tests {
     }
 
     fn pair(shape: Shape, control: Vec<FightRecord>, spell: Vec<FightRecord>) -> Paired {
-        Paired { member: Member { id: "ogre".into(), cr: 2.0, copies: shape.copies(), seed: 1, spellcaster: false, fights: 4, wins: 2, deaths: 0, win_rate: 0.5 }, shape, control, spell }
+        Paired { member: Member { id: "ogre".into(), cr: 2.0, copies: shape.copies(), seed: 1, spellcaster: false, fights: 4, wins: 2, deaths: 0, win_rate: 0.5 }, shape, control: Arc::new(control), spell }
     }
 
     const PLAN: RowPlan = RowPlan { kind: RowKind::Headline, party_level: 5, cast_level: Some(3), control_spell_level: 3 };
@@ -901,9 +948,9 @@ mod tests {
         }));
         let plan = plan_rows(&ward).into_iter().find(|p| p.party_level == 5).unwrap();
         let spec = spec("ward", vec![ward.clone()], &party, &panel, 6);
-        let fights = member_fights(&spec, &plan, member, Shape::Single, true).unwrap();
+        let fights = member_fights(&spec, &plan, member, true).unwrap();
         assert!(fights.iter().all(|f| f.casts == 1 && f.healing == 0), "{fights:?}");
-        let control = member_fights(&spec, &plan, member, Shape::Single, false).unwrap();
+        let control = member_fights(&spec, &plan, member, false).unwrap();
         assert!(control.iter().all(|f| f.casts == 0));
         let log = replay_fight(&spec, 5, &member.id, Shape::Single, 4 * 6).unwrap().log.unwrap();
         let at = |needle: &str| log.find(needle).unwrap_or_else(|| panic!("no `{needle}` in\n{log}"));
@@ -920,12 +967,28 @@ mod tests {
         let member = &level.single[0];
         let plan = |s: &SpellEffect| plan_rows(s).into_iter().find(|p| p.party_level == 5).unwrap();
         let (fireball, other) = (srd("fireball"), homebrew("ember-lance", 3, "action", serde_json::json!({})));
-        let a = member_fights(&spec("fireball", vec![], &party, &panel, 6), &plan(&fireball), member, Shape::Single, false).unwrap();
-        let b = member_fights(&spec("ember-lance", vec![other.clone()], &party, &panel, 6), &plan(&other), member, Shape::Single, false).unwrap();
+        let a = member_fights(&spec("fireball", vec![], &party, &panel, 6), &plan(&fireball), member, false).unwrap();
+        let b = member_fights(&spec("ember-lance", vec![other.clone()], &party, &panel, 6), &plan(&other), member, false).unwrap();
         assert_eq!(a, b, "the control fights do not depend on the tested spell");
-        let spell = member_fights(&spec("fireball", vec![], &party, &panel, 6), &plan(&fireball), member, Shape::Single, true).unwrap();
+        let spell = member_fights(&spec("fireball", vec![], &party, &panel, 6), &plan(&fireball), member, true).unwrap();
         assert_eq!(a.iter().map(|f| (f.index, f.seed)).collect::<Vec<_>>(), spell.iter().map(|f| (f.index, f.seed)).collect::<Vec<_>>());
         assert!(a.iter().all(|f| f.casts == 0));
+    }
+
+    #[test]
+    fn a_row_computed_with_a_shared_control_equals_the_row_with_its_own() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let own_cache = ControlCache::default();
+        let own = run_shared(&spec("bane", vec![], &party, &panel, 2), &own_cache, false, &|_, _, _| {}).unwrap();
+        let shared = ControlCache::default();
+        run_shared(&spec("fireball", vec![], &party, &panel, 2), &shared, false, &|_, _, _| {}).unwrap();
+        let after_fireball = shared.slots.lock().unwrap().len();
+        let warm = run_shared(&spec("bane", vec![], &party, &panel, 2), &shared, false, &|_, _, _| {}).unwrap();
+        let added = shared.slots.lock().unwrap().len() - after_fireball;
+        assert!(added < own_cache.slots.lock().unwrap().len(), "bane reused none of fireball's controls");
+        assert_eq!(serde_json::to_string(&own.rows).unwrap(), serde_json::to_string(&warm.rows).unwrap());
+        assert!(warm.samples.is_empty() && warm.logs.is_empty());
     }
 
     #[test]
@@ -935,7 +998,7 @@ mod tests {
         let shatter = srd("shatter");
         let plan = plan_rows(&shatter).into_iter().find(|p| p.party_level == 3).unwrap();
         let level = panel.level(3).unwrap();
-        let fights = member_fights(&spec("shatter", vec![], &party, &panel, 8), &plan, &level.group[0], Shape::Group, true).unwrap();
+        let fights = member_fights(&spec("shatter", vec![], &party, &panel, 8), &plan, &level.group[0], true).unwrap();
         assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "{fights:?}");
         assert!(fights.iter().all(|f| f.healing == 0));
     }
@@ -947,7 +1010,7 @@ mod tests {
         let spirit = srd("spirit-guardians");
         let plan = plan_rows(&spirit).into_iter().find(|p| p.party_level == 5).unwrap();
         let member = &panel.level(5).unwrap().single[0];
-        let fights = member_fights(&spec("spirit-guardians", vec![], &party, &panel, 2), &plan, member, Shape::Single, true).unwrap();
+        let fights = member_fights(&spec("spirit-guardians", vec![], &party, &panel, 2), &plan, member, true).unwrap();
         assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "zone firings credit the casting spell: {fights:?}");
     }
 

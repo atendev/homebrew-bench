@@ -74,3 +74,14 @@ Edit build of the optimized CLI: 55.7 to 86.0 s on `release` against 4.2 to 6.0 
 | `release` | 233 MB | 17 MB | 100 MB | 6.0 MB |
 
   The binaries at the top of `fast` and `release` stayed. Freed 1.3 GB (apparent). The size after a day of use is still open for the master to add at the next batch merge.
+
+## Ticket 008: run each control once per generator run
+
+`bench baseline generate --spells --fights 1 --threads 1 --out <scratch>`, release binaries built from 8f2df56 (before) and from this branch (after), seed default, run under `flock target/.heavy-job.lock` while two sibling children built (load average about 9). Wall time is inflated by lock waits, so user CPU time is the figure to read.
+
+| Run | Wall | User CPU |
+|---|---|---|
+| Before | 1m19.7s | 1m11.7s |
+| After | 0m57.2s | 0m43.3s |
+
+User CPU fell by 40% (expected about 45%; the audit's quiet-machine figure for before was 67.7 s). An earlier pair, run on a busier machine, gave 2m13.6s before and 0m53.6s after wall. Both spell-lift.json files are byte-identical in both pairs, and `bench batch --test-spell bane --fights 2 --threads 2` gives identical stdout.
