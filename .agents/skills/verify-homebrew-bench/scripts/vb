@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# vb: verify homebrew-bench through the real release `bench` CLI with evidence capture.
+# vb: verify homebrew-bench through the real `bench` CLI (fast or release profile) with evidence capture.
 # Run `vb help` for usage.
 set -euo pipefail
 
 VB_SELF="$(readlink -f "$0")"
 SKILL_DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 REPO="$(cd "$SKILL_DIR/../../.." && pwd)"
-BIN="${VB_BENCH:-$REPO/target/release/bench}"
+PROFILE="${VB_PROFILE:-fast}"
+BIN="${VB_BENCH:-$REPO/target/$PROFILE/bench}"
 LOCK="$REPO/target/.heavy-job.lock"
 VERIFY_ROOT="$REPO/.bench/verify"
 MAX_LOAD="${VB_MAX_LOAD:-20}"
@@ -15,9 +16,10 @@ die() { echo "vb: $*" >&2; exit 2; }
 
 usage() {
   cat <<'EOF'
-vb: drive the release `bench` CLI in an isolated run folder and keep the evidence.
+vb: drive the `bench` CLI in an isolated run folder and keep the evidence.
+Profile: `fast` (default, incremental) to try a change; VB_PROFILE=release for regeneration and final timings.
 
-  vb build                 Rebuild target/release/bench if any source or data file is newer (nice, flock).
+  vb build                 Rebuild target/$VB_PROFILE/bench (default fast) if any source or data file is newer (nice, flock).
   vb doctor                Read-only health check. Exit 0 when nothing blocks a drive.
   vb new [label]           Start a run: .bench/verify/<run-id>/ with evidence/ and scratch/{home,cwd}.
                            Prints the run id and makes it current (VB_RUN=<run-id> overrides).
@@ -70,8 +72,8 @@ cmd_build() {
     return 0
   fi
   wait_for_load
-  echo "vb: building release bench (about 33 s after one edit, 43 s clean)"
-  (cd "$REPO" && flock "$LOCK" nice -n 19 cargo build --release -p bench)
+  echo "vb: building $PROFILE bench"
+  (cd "$REPO" && flock "$LOCK" nice -n 19 cargo build --profile "$PROFILE" -p bench)
   echo "vb: built $("$BIN" --version)"
 }
 

@@ -15,7 +15,7 @@ V=.agents/skills/verify-homebrew-bench/scripts/vb
 
 ## Rules
 
-- **Release binary only.** `target/release/bench`. Never `cargo run` and never `target/debug/bench`: debug simulation is about 9x slower.
+- **Optimized binary only.** Use `target/fast/bench` to try a change (the `fast` profile: release code, incremental, rebuilds in seconds) and `target/release/bench` for regeneration and final timings (`VB_PROFILE=release`). `fast` and `release` give byte-identical rows on the curve equality pass. Never `cargo run` and never `target/debug/bench`: debug simulation is about 9x slower.
 - **Isolation.** Never drive against the user's `~/.bench` or the repo's working directory. `vb run` sets `BENCH_HOME=<run>/scratch/home` and runs in `<run>/scratch/cwd`, so encounters, the index, reports and `./.bench/house-rules/` all stay inside the run. Pass `--out` to every `batch` and `baseline generate`.
 - **CPU.** Prefix cargo with `nice -n 19`. `.cargo/config.toml` caps build jobs at 6 and test threads at 4; do not raise them. Pass `--threads 4` or lower to bench. Wrap every cargo build or test, and every bench run over a few seconds, in `flock target/.heavy-job.lock` (`vb run --heavy` does this). Check `uptime` first and wait while the 1-minute load is above 20 (`vb` waits for you).
 - **Small runs.** `--fights 20` or fewer and one level for journeys. Never start a full baseline regen to verify something (see Baselines).
@@ -23,13 +23,13 @@ V=.agents/skills/verify-homebrew-bench/scripts/vb
 
 ## 1. Launch
 
-`bench` is a one-shot CLI: there is no server. Launch means the release binary exists and is current.
+`bench` is a one-shot CLI: there is no server. Launch means the `fast` binary exists and is current (`VB_PROFILE=release $V build` for the release one).
 
 ```bash
 $V build
 ```
 
-It prints `... is current (bench 0.1.86)` when nothing under `bench/src`, `bench-core/src`, `bench-core/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock target/.heavy-job.lock nice -n 19 cargo build --release -p bench` (about 33 s after one edit, 43 s clean). Everything under `data/` is embedded at compile time, so a data edit also needs this rebuild before the binary sees it.
+It prints `... is current (bench 0.1.86)` when nothing under `bench/src`, `bench-core/src`, `bench-core/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock target/.heavy-job.lock nice -n 19 cargo build --profile fast -p bench` (about 5 s after one edit, about 54 s clean). Everything under `data/` is embedded at compile time, so a data edit also needs this rebuild before the binary sees it.
 
 ## 2. Doctor
 
@@ -104,7 +104,7 @@ It deletes `<run>/scratch/` (the run's `BENCH_HOME`, working directory, reports,
 
 ## 6. Test tiers
 
-Build the test binaries first: `flock target/.heavy-job.lock nice -n 19 cargo test --no-run` (about 20 s after an edit, 29 s clean, 0.1 s when current). Run times below are for the run after that build, measured on this machine with 4 test threads. Cargo stops at the first failing test binary unless you pass `--no-fail-fast`.
+Build the test binaries first: `flock target/.heavy-job.lock nice -n 19 cargo test --no-run` (dev and test build incrementally: for `-p bench-core --lib` about 6 s after an edit, 31 s clean, 0.1 s when current). Run times below are for the run after that build, measured on this machine with 4 test threads. Cargo stops at the first failing test binary unless you pass `--no-fail-fast`.
 
 | Tier | Command (prefix each with `flock target/.heavy-job.lock nice -n 19`) | Proves | Run time |
 |---|---|---|---|

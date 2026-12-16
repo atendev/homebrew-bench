@@ -3,7 +3,7 @@ id: 024
 title: Dev and test build profiles
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [002]
 claimed: true
 ---
@@ -38,3 +38,17 @@ Every engine edit costs 20.6 s before a test runs and 32.7 s before the release 
 
 ## Resolution
 
+Decided in auto mode: council round 1 approved (claude 8, gemini 8, gpt sat out on quota, 3 minor problems declined). Full record: [decision report](../assets/024-dev-and-test-build-profiles-report.md). Numbers: [timings.md](../assets/timings.md), section 024.
+
+**Choices.**
+- **Incremental on for `dev` and `test`.** Edit build 22 s to 5.5 s, a 4x gain, so the 2x gate on cargo 1.100.1 passes and [Incremental compile cache](002-incremental-compile-cache.md) stays closed.
+- **`debug = "line-tables-only"` kept.** Clean build 3 to 10% faster, edit builds and test runs equal within noise, `target/` 18% smaller.
+- **Dependency `opt-level = 2` rejected.** Edit build 4 to 5x slower, clean build 3x slower, no sign of a faster test run.
+- **`[profile.fast]`** (`inherits = "release"`, `incremental = true`). Edit build of the CLI 4.2 to 6.0 s against 55.7 to 86.0 s on `release` at the same load. `release` stays non-incremental as the regeneration profile.
+- **Curve equality.** `fast` and `release` give byte-identical rows (1,664,300 bytes, sha256 `53731e9e...560e`). No regen.
+- **`scripts/clean-target.sh`** follows the rule from ticket 002, measures disk usage (`du -sB1`) because ZFS compression inflates apparent size, and guards both `.cargo-*lock` and `.heavy-job.lock`. Dry run on the main checkout names `debug` at 5.5 GB, over the 4 GB cap, and lists `debug/build` (5.5 GB) and `debug/incremental` for deletion. First `--yes` run, on this worktree with `--cap-gb 0`: `debug` 258 MB to 19 KB, `fast` 221 MB to 5.9 MB, `release` 100 MB to 6.0 MB (`du -sh`).
+- **`scripts/vb`** defaults to `fast`, with `VB_PROFILE=release` for regeneration. `AGENTS.md` and the verification skill name `fast` for trying a change and `release` for regeneration.
+
+**Left open.** The size of `target/` after a day of use goes into `timings.md` at the next batch merge. Test timings were measured with `-p bench-core --lib`, not the whole workspace.
+
+Timing: wall 42m, active 40m, user 0s, wait 1m, blocked 0s | implement 37m, audit 3m (1 round) | tools 73 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $2.54 sonnet-5-5 + $0.01 haiku-5-5

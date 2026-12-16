@@ -11,3 +11,66 @@ Debug test binaries, 4 test threads, built first with `cargo test --no-run`, mac
 | Full run | `nice -n 19 cargo test --no-fail-fast` | about 178 s (SKILL.md figure) | about 65 s of test time (cli 3.6, lib 15.2, calibration 41.1, rest under 5); 88 s wall with an incremental build |
 
 Fights in the rewritten tests, counting a control fight and a spell fight for each panel member as two (a panel level has 3 single and 3 group members): zone credit 2; whole spell-lift run 12 plus one replay; merged spell baseline 16 (a generate run and a direct run, each on a panel cut to 4 members); burst warning 20 (two runs of 5 members); cli 12 plus one replay. Only the two known reds fail: `baseline_check_with_spells_compares_the_embedded_spell_table`, `committed_spell_baseline_is_current_and_covers_every_srd_spell_row`.
+
+## 024 Dev and test build profiles
+
+cargo 1.100.1 (2026-11-05), release-style builds with the `bench` bin. The machine was shared with two other build children, so each cell carries the 1-minute load average (`uptime`) at the start of the run. Runs at load above 10 were repeated once (the `repeat` rows), except the `opt-level = 2` row, which was rejected on its edit build alone: 26.1 s at load 8.9 against 5 to 6 s, so a repeat could not change the call. Each setting was built in its own `target/m-<name>/` folder with `--config` overrides, in the order below.
+
+- Test build = `nice -n 19 cargo test -p bench-core --lib --no-run`. Test run = `nice -n 19 cargo test -p bench-core --lib` after that build (1,004 tests, 4 threads).
+- Edit build = append `#[allow(dead_code)] fn timing_probe_N() -> u32 { N }` to `bench-core/src/engine.rs`, then rebuild. Restore build = revert that edit and rebuild.
+- Fast and release builds = `cargo build --profile fast -p bench` and `cargo build --release -p bench`, same edit.
+- Every command ran under `flock target/.heavy-job.lock`.
+
+### Test builds (dev profile), seconds
+
+| Setting | Clean build | Edit builds | Restore build | Test run | `target/m-*` size |
+|---|---|---|---|---|---|
+| Old: `incremental = false`, full debuginfo | 27.6 (load 3.4) | 38.9 (3.7), 23.6 (7.9), 20.8 (9.1); repeat 20.7 (8.9), 23.7 (7.7) | 40.4 (8.5); repeat 27.3 (7.7) | 94.3 (5.6, load spiked to 48 during the run); repeat 26.6 (8.4) | 141 MB |
+| Incremental on | 72.4 (19.1); repeat 35.4 (7.5), 50.4 (5.7) | 6.3 (12.6), 5.4 (12.1), 5.1 (11.0); repeat 6.0 (7.4), 4.8 (7.5) | 5.0 (10.7); repeat 4.7 (7.2) | 19.8 (11.5); repeat 14.0 (6.9) | 316 MB |
+| Incremental on + `debug = "line-tables-only"` | 55.5 (12.1); repeat 31.9 (5.9), 48.5 (6.0) | 9.3 (10.9), 6.7 (10.9), 6.6 (10.3); repeat 6.1 (6.6), 5.1 (6.5) | 8.9 (10.3); repeat 4.8 (6.3) | 23.0 (10.9); repeat 15.8 (6.0) | 258 MB |
+| Incremental on + line tables + `[profile.dev.package."*"] opt-level = 2` | 182.8 (10.9) | 22.6 (18.2), 25.5 (12.1), 26.1 (8.9) | 17.9 (16.4) | 37.4 (18.9) | 260 MB |
+
+Reading the table:
+- **Incremental: edit build 22 s to 5.5 s, a 4x gain** (old edit builds 20.7 to 23.7 s at load 7 to 9, the 38.9 s first edit at load 3.7 was a cold one; incremental 4.8 to 6.3 s). The 2x gate passes, so [Incremental compile cache](../tickets/002-incremental-compile-cache.md) stands. The ticket's 20.6 s to 5.6 s expectation holds on cargo 1.100.1.
+- **Test run**: 14.0 s with incremental against 26.6 s without. The two runs sat at different load (6.9 against 8.4), so read it as no regression, not a gain.
+- **`line-tables-only` kept.** The clean build is 3 to 10% faster (31.9 against 35.4 s, 48.5 against 50.4 s, back-to-back at load 5.7 to 6.0), edit builds and test runs match within noise (5.1 to 6.7 against 4.8 to 6.3 s), and `target/` is 18% smaller (258 against 316 MB). Backtraces keep file and line.
+- **Dependencies at `opt-level = 2` rejected.** The edit build is 4 to 5x slower (22.6 to 26.1 s against 5 to 6 s), the clean build is 3x slower, and its test run (37.4 s at load 18.9, not comparable with the 14 to 23 s runs at load 6 to 11) gives no sign of a gain.
+
+### Release-style builds, seconds
+
+| Profile | Clean build | Edit builds | `target/m-*` size |
+|---|---|---|---|
+| `fast` (`inherits = "release"`, `incremental = true`) | 87.3 (16.5); as landed 53.9 (7.6) | 6.0 (9.7), 4.5 (10.0), 4.4 (10.9); repeat 4.2 (7.1), 4.7 (6.7) | 111 MB |
+| `release` | 106.1 (10.5); as landed 89.8 (8.0) | 86.0 (10.0), 75.2 (6.0), 65.4 (11.7); repeat 82.4 (6.5), 55.7 (7.9) | 100 MB |
+
+Edit build of the optimized CLI: 55.7 to 86.0 s on `release` against 4.2 to 6.0 s on `fast`, 12x or more. The audit measured 32.7 s for the release edit on a quiet machine, so the ratio against a quiet release build is nearer 7x; the absolute `fast` figure matches the audit's 3.8 to 4 s.
+
+### As landed (Cargo.toml edited, no `--config`)
+
+| Run | Seconds (load) |
+|---|---|
+| Test build, clean | 30.6 (7.5) |
+| Test build after an engine edit | 10.5 (6.3, first edit after the clean build), 6.9 (7.1) |
+| Restore build | 5.2 (7.5) |
+| Test run, 1,004 tests | 14.6 (7.6) |
+| `fast` clean build | 53.9 (7.6) |
+| `release` clean build | 89.8 (8.0) |
+| Folder sizes after those builds (`du -sh`) | debug 258 MB, fast 221 MB, release 100 MB |
+
+### `fast` and `release` give byte-identical curve rows
+
+`bench baseline generate --out <scratch>/curve-<profile>.json --fights 1 --threads 4`, one run with each binary (built from the same clean commit), seed default. Both files are 1,664,300 bytes with sha256 `53731e9ecd8a288da62a95808311c18a02328cb631fdd6e5432efff9b873560e`, and `cmp` reports them identical. The `fast` run took 9 s (load 6.7) and the `release` run took 5 s (load 7.6). `data/baseline/` stayed clean.
+
+### `scripts/clean-target.sh`
+
+- Dry run on the main checkout (`/home/aten/projects/homebrew-bench`, read-only): `debug` 5.5 GB, **over the 4 GB cap**, planned deletions `debug/build` (5.5 GB) and `debug/incremental` (8.5 KB); `release` 132 MB, within the cap. Idle worktrees were all under 3 days or had no `target/`.
+- Lock guard checked: with `flock target/debug/.cargo-lock` held, `--yes` printed `SKIPPED: build in progress` and deleted nothing.
+- First `--yes` run, on this worktree only (the other children were building, so no other checkout was touched), forced with `--cap-gb 0` because no profile folder was near 4 GB. Sizes are the script's first version (apparent bytes); the script now reports disk usage like `du -sh`, shown in the second column set.
+
+| Profile folder | Before (script, bytes) | After (script, bytes) | Before (`du -sh`) | After (`du -sh`) |
+|---|---|---|---|---|
+| `debug` | 594 MB | 0 B | 258 MB | 19 KB |
+| `fast` | 470 MB | 17 MB | 221 MB | 5.9 MB |
+| `release` | 233 MB | 17 MB | 100 MB | 6.0 MB |
+
+  The binaries at the top of `fast` and `release` stayed. Freed 1.3 GB (apparent). The size after a day of use is still open for the master to add at the next batch merge.
