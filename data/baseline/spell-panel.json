@@ -87,7 +87,8 @@
           "win_rate": 0.62
         }
       ],
-      "spellcasting_fixture": null
+      "spellcasting_fixture": null,
+      "fingerprint": "224671040e00597bccd818a1b370230b0b8175447d083b7976e7444560e82031"
     },
     {
       "party_level": 3,
@@ -156,7 +157,8 @@
           "win_rate": 0.65
         }
       ],
-      "spellcasting_fixture": null
+      "spellcasting_fixture": null,
+      "fingerprint": "5e849eefd0cf50eb9d58bb3ff0d5d16fd7437023c9f33f53a2a9a437f9fbaedf"
     },
     {
       "party_level": 5,
@@ -225,7 +227,8 @@
           "win_rate": 0.62
         }
       ],
-      "spellcasting_fixture": null
+      "spellcasting_fixture": null,
+      "fingerprint": "d8743257417f103e7f8872444739c5a53bf66acca5fd1613739c4a19bae8d833"
     },
     {
       "party_level": 7,
@@ -295,7 +298,8 @@
           "win_rate": 0.62
         }
       ],
-      "spellcasting_fixture": "archmage"
+      "spellcasting_fixture": "archmage",
+      "fingerprint": "7b14454410b2860c61f58b80a2cd821bb8efe6a46aa45887dd39c67dac17ebf8"
     },
     {
       "party_level": 9,
@@ -365,7 +369,8 @@
           "win_rate": 0.61
         }
       ],
-      "spellcasting_fixture": "adult-blue-dragon"
+      "spellcasting_fixture": "adult-blue-dragon",
+      "fingerprint": "4ef0a85a8584683a3064343d83cf2cfc8035e2999de3cabfe600a693ba75b1a3"
     },
     {
       "party_level": 11,
@@ -435,7 +440,8 @@
           "win_rate": 0.58
         }
       ],
-      "spellcasting_fixture": "adult-green-dragon"
+      "spellcasting_fixture": "adult-green-dragon",
+      "fingerprint": "391724f9489e8d34ec122330282849582fcaa06d510f5497a91c2ec9083dbbb6"
     },
     {
       "party_level": 13,
@@ -506,7 +512,8 @@
           "win_rate": 0.54
         }
       ],
-      "spellcasting_fixture": "adult-silver-dragon"
+      "spellcasting_fixture": "adult-silver-dragon",
+      "fingerprint": "1c2f3c17f667b35434ba7d292ee64c6ea4bc49d914d0193ff0d73afd8299bd13"
     },
     {
       "party_level": 15,
@@ -576,7 +583,8 @@
           "win_rate": 0.56
         }
       ],
-      "spellcasting_fixture": "adult-gold-dragon"
+      "spellcasting_fixture": "adult-gold-dragon",
+      "fingerprint": "371e5b4452c7ad6a91e8566e39f01660e07098092d49907ea43b976b6ab734c1"
     },
     {
       "party_level": 17,
@@ -648,7 +656,8 @@
           "win_rate": 0.52
         }
       ],
-      "spellcasting_fixture": "ancient-black-dragon"
+      "spellcasting_fixture": "ancient-black-dragon",
+      "fingerprint": "09002e97df75f33838181eb87a333d324a49573363adbad8eda3e1459b55c088"
     }
   ]
 }

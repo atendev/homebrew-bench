@@ -1,20 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "fights_per_member": 100,
   "max_rounds": 20,
   "party": "standard",
   "interval": "the mean lift plus and minus 1.96 standard errors of the per-fight paired differences, over every panel fight in the row",
-  "fingerprints": {
-    "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
-    "party": "29ecf9f127682a0d29db74e002d02693857ccebb99521692ee1790a079dcaba0",
-    "policy_id": "homebrew-bench.tactics",
-    "policy_version": 18,
-    "policy": "9172daf72760d77b61812465a613a67f",
-    "engine_version": "0.1.85",
-    "effects": "71bccf27865854a742a8717a51cc68ddc3390b7c206203de968aab1f1d37c78b",
-    "panel": "36956df729b3cf1b0f1e685387f0f57614b452a2ff2d957deb4266ba0865589e",
-    "fights": 100
-  },
   "spells": [
     {
       "id": "acid-arrow",
