@@ -32,5 +32,9 @@ Put the row fingerprint on every committed curve cell, replace the whole-file st
 - Keep `bench batch` start-up cheap: `baseline check` took 58 ms at the audit. Record the new time.
 - Baseline: the file gains fingerprints. No number moves. No regen.
 
+## Scope change from ADR 0033 (ticket 001)
+
+"Stamp the committed curve without re-running it" becomes adoption on differential evidence against the curve's last generation commit (7b0bfff, from git history). Rows exposed to a rule or data change since then are regenerated. Rows record provenance. Add a version-bump test that stales nothing. The monster batch report counts stale rows among those it reads.
+
 ## Resolution
 

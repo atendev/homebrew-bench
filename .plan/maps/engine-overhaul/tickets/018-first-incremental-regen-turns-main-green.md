@@ -34,5 +34,9 @@ claimed: false
 - If the probe shows most rows moved, stop and report. That would mean a full spell regen, which is the user's call.
 - Baseline: regenerates the stale spell rows. The curve and the panel are untouched.
 
+## Scope change from ADR 0033 (ticket 001)
+
+Its differential run is the one adoption procedure for all three tables. Exposure lists come from a mechanical walk, and rows of undetermined exposure are regenerated.
+
 ## Resolution
 

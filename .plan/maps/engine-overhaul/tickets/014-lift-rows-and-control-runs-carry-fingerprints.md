@@ -32,5 +32,9 @@ Do for the spell side what ticket 013 did for the curve. Lift rows and control r
 - Do not weaken the two red tests. They turn green in ticket 018.
 - Baseline: formats change. No number moves. No regen.
 
+## Scope change from ADR 0033 (ticket 001)
+
+The same adoption rule for the panel. Generation refuses one level, when a panel cell deciding its membership is stale, not the whole table on the panel stamp. The `--test-spell` report counts stale rows among those it reads.
+
 ## Resolution
 

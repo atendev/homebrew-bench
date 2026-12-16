@@ -37,5 +37,9 @@ Build the recipe that says what one row of reference data depends on, as a pure 
 - Keep whole-file `Fingerprints` working. Tickets 013 and 014 replace it.
 - Baseline: moves no numbers. No regen.
 
+## Scope change from ADR 0033 (ticket 001)
+
+The closure follows summons and granted spells, and covers every fixture. Lift and control fingerprints cover their level's panel members. Constants are hashed from the whole struct. Add the knob-enumeration test: every generation knob is in the fingerprint or on an explicit "not an input" list.
+
 ## Resolution
 

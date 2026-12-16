@@ -29,5 +29,9 @@ Reusing rows is only safe if a behavior change that skipped its epoch bump gets 
 - This replaces the exact-regen tests in `calibration.rs` (`:76`, `:124`, `:148`). [Drift checks move from cargo test to the canary](025-drift-checks-move-to-the-canary.md) removes them.
 - Baseline: reads only. No number moves.
 
+## Scope change from ADR 0033 (ticket 001)
+
+The failure message names the three causes (changed code, fingerprint gap, nondeterminism) and forbids hand edits. A failing nondeterminism run is kept as evidence. It runs on a larger sample after adoption.
+
 ## Resolution
 

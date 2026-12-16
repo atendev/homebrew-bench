@@ -31,5 +31,9 @@ Store each control's per-fight outcomes in the committed data, so the generator 
 - The four cantrip controls (party levels 1, 5, 11, 17) are not panel measurements. They need their own rows.
 - Baseline: adds control data (7,800 fights, about a minute). No lift number moves.
 
+## Scope change from ADR 0033 (ticket 001)
+
+If it goes ahead, the stored outcomes are rows under ADR 0033.
+
 ## Resolution
 

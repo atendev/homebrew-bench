@@ -30,6 +30,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - **Line numbers.** Every `file:line` in a ticket is from commit 1177f6e. Files drift as tickets land. Resolve a range to function names first: `git show 1177f6e:bench-core/src/engine.rs | sed -n '767,1058p' | grep -n 'fn '`.
 - **Small reads.** `engine.rs` has 9,978 lines and `tactics.rs` has 6,503. Never read a giant file whole. Read the ranges a ticket names, and find the rest with `grep -n`.
 - **Pure moves.** Decomposition tickets copy the `engine/zone.rs` pattern: a root `foo.rs` plus children `foo/x.rs` that start with `use super::*;`. Moved functions become `pub(super)` and the root re-imports them. `pub use` keeps outside paths. Move text with a script that cuts line ranges. Do not retype it. A move commit holds no other edit, so `git diff --color-moved=zebra` shows only moved blocks, `mod` lines and visibility words.
+- **Target cleanup.** Once `scripts/clean-target.sh` exists ([Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md)), the master runs `scripts/clean-target.sh --all-worktrees --yes` at each batch merge. It never runs while a child is building.
 - **Reports and timings.** Each child writes `assets/<ticket-file>-report.md`. Any ticket that measures time appends its numbers, with the command and conditions, to `assets/timings.md`.
 - **Surfaced tickets.** The master tells the user about every new ticket a child surfaces before adding it.
 - **Relation to the `spell-testing` map.** That map has about 35 open tickets and each one triggers a regen. Do not edit it from here. Run one master at a time in this repo, and have the other map's master merge `main` before its next batch.
@@ -43,6 +44,10 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 ## Decisions so far
 
 <!-- one line per closed ticket, linking the ticket -->
+
+- [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md): one rules epoch replaces the crate version in per-row fingerprints. Spell edits stale rows whose spell closure holds the spell. Committed rows are adopted only on bit-for-bit differential evidence. A report is stale only by the rows it reads. Recorded in ADR 0033.
+- [Incremental compile cache](tickets/002-incremental-compile-cache.md): incremental on for dev, test and a new `fast` profile, off for `release` and `dist`. Stale per-hash unit folders cause the `target/` growth, so `scripts/clean-target.sh` caps each profile at 4 GB and removes idle worktrees. No ADR.
+- [Shrink the slow simulation tests](tickets/006-shrink-the-slow-simulation-tests.md): lib tests 122.7 s to 15.2 s and cli tests 61.0 s to 3.6 s in debug at 4 threads. No test runs more than 20 fights. Numbers in `assets/timings.md`.
 
 ## Not yet specified
 
@@ -68,9 +73,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md)
-- [Incremental compile cache](tickets/002-incremental-compile-cache.md)
-- [Shrink the slow simulation tests](tickets/006-shrink-the-slow-simulation-tests.md)
+- [Row keys, spell closure and row fingerprints](tickets/012-row-keys-spell-closure-and-row-fingerprints.md)
+- [Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md)
 - [Checkpoint journal and atomic writes](tickets/009-checkpoint-journal-and-atomic-writes.md)
 - [Run each control once per generator run](tickets/008-run-each-control-once-per-generator-run.md)
 - [Batch fight setup without live bookkeeping](tickets/007-batch-fight-setup-without-live-bookkeeping.md)
@@ -183,5 +187,5 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 
 ### Grilling tickets
 
-- Open: [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md), [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md) (blocked by 018), [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (blocked by 018), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md) (blocked by 018), [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
-- Closed: none
+- Open: [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md), [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md) (blocked by 018), [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (blocked by 018), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md) (blocked by 018), [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
+- Closed: [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md)

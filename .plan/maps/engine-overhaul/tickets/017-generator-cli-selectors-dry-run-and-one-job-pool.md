@@ -29,5 +29,9 @@ The CLI cannot regenerate one monster, one spell or one level, and it cannot say
 - The pool is the same one [Monster batch honors --threads](021-monster-batch-honors-threads.md) will use.
 - Baseline: moves no numbers. No regen.
 
+## Scope change from ADR 0033 (ticket 001)
+
+Unchanged. The ADR 0033 provenance and evidence rules apply to rows it writes.
+
 ## Resolution
 

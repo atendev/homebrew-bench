@@ -28,5 +28,9 @@ The panel measures 3,069 single cells and about 2,500 group cells (about 43 CPU-
 - This replaces the single panel-unit fingerprint from ticket 014.
 - Baseline: one panel pass. Members and lift rows must not move.
 
+## Scope change from ADR 0033 (ticket 001)
+
+A cell's numbers changing without a membership change stales no lift row.
+
 ## Resolution
 

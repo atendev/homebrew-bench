@@ -29,5 +29,9 @@ With one rules epoch, a behavior change in one feature re-runs every row. Give e
 - Policy changes are not covered by this table. The policy version stays one number unless ADR 0033 says otherwise.
 - Baseline: fingerprints are re-stamped. No number moves. No regen.
 
+## Scope change from ADR 0033 (ticket 001)
+
+Stays optional. It is taken up only on phase 1's measurements, and it also covers splitting the policy version by feature.
+
 ## Resolution
 

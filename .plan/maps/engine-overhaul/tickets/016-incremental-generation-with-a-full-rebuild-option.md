@@ -31,5 +31,9 @@ Give the reference data one generation interface in bench-core: plan the rows, c
 - Keep assembly in id order.
 - Baseline: moves no numbers. No regen. The first real incremental run is ticket 018.
 
+## Scope change from ADR 0033 (ticket 001)
+
+`--full` is the response to an epoch or policy bump. A partial regen never repairs a canary failure caused by changed code.
+
 ## Resolution
 
