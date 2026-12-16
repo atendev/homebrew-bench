@@ -3,7 +3,7 @@ id: 024
 title: Dev and test build profiles
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [002]
 claimed: true
 ---
@@ -38,17 +38,17 @@ Every engine edit costs 20.6 s before a test runs and 32.7 s before the release 
 
 ## Resolution
 
+Decided in auto mode: council round 1 approved (claude 8, gemini 8, gpt sat out on quota, 3 minor problems declined). Full record: [decision report](../assets/024-dev-and-test-build-profiles-report.md). Numbers: [timings.md](../assets/timings.md), section 024.
 
-## Handoff
+**Choices.**
+- **Incremental on for `dev` and `test`.** Edit build 22 s to 5.5 s, a 4x gain, so the 2x gate on cargo 1.100.1 passes and [Incremental compile cache](002-incremental-compile-cache.md) stays closed.
+- **`debug = "line-tables-only"` kept.** Clean build 3 to 10% faster, edit builds and test runs equal within noise, `target/` 18% smaller.
+- **Dependency `opt-level = 2` rejected.** Edit build 4 to 5x slower, clean build 3x slower, no sign of a faster test run.
+- **`[profile.fast]`** (`inherits = "release"`, `incremental = true`). Edit build of the CLI 4.2 to 6.0 s against 55.7 to 86.0 s on `release` at the same load. `release` stays non-incremental as the regeneration profile.
+- **Curve equality.** `fast` and `release` give byte-identical rows (1,664,300 bytes, sha256 `53731e9e...560e`). No regen.
+- **`scripts/clean-target.sh`** follows the rule from ticket 002, measures disk usage (`du -sB1`) because ZFS compression inflates apparent size, and guards both `.cargo-*lock` and `.heavy-job.lock`. Dry run on the main checkout names `debug` at 5.5 GB, over the 4 GB cap, and lists `debug/build` (5.5 GB) and `debug/incremental` for deletion. First `--yes` run, on this worktree with `--cap-gb 0`: `debug` 258 MB to 19 KB, `fast` 221 MB to 5.9 MB, `release` 100 MB to 6.0 MB (`du -sh`).
+- **`scripts/vb`** defaults to `fast`, with `VB_PROFILE=release` for regeneration. `AGENTS.md` and the verification skill name `fast` for trying a change and `release` for regeneration.
 
-Branch `t3/dev-test-build-profiles-auto-mode`, base `32baab1`. Build done, deslopped, council round 1 APPROVE (claude haiku 8, gemini-4-neon 8, gpt sat out: Copilot 18 credits). 1 audit round used. Minor problems declined: claude's three (cap decision at real 4 GB not exercised, day-of-use size is the master's, atime reasoning is ticket 002's); gemini's one was fixed in timings.md wording.
+**Left open.** The size of `target/` after a day of use goes into `timings.md` at the next batch merge. Test timings were measured with `-p bench-core --lib`, not the whole workspace.
 
-Done: `Cargo.toml` (incremental on, `debug = "line-tables-only"`, `[profile.fast]`), `scripts/clean-target.sh` (dry run on main shows debug 5.5 GB over cap, lock guard tested, first `--yes` run on own worktree), `vb` with `VB_PROFILE` (default fast), `AGENTS.md` and `verify-homebrew-bench/SKILL.md`, `assets/timings.md` section 024, curve equality (fast and release byte-identical), decision report `assets/024-dev-and-test-build-profiles-report.md`.
-
-Left, in order:
-1. Write `## Resolution` in this ticket (choices: incremental on 4x edit gain; line-tables-only kept; deps opt-level 2 rejected; fast profile; clean-target.sh; vb default fast), set `status: closed`, drop this Handoff section.
-2. Run `python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug engine-overhaul --ticket 024 --name 'Dev and test build profiles' --ticket-file .plan/maps/engine-overhaul/tickets/024-dev-and-test-build-profiles.md`.
-3. Commit (no co-author clause; descriptor style), push without force, open a PR against `wayfinder/engine-overhaul-master` and link it if the repo uses PRs. Skip CI.
-4. Return DONE with Decisions line: "[Dev and test build profiles](tickets/024-dev-and-test-build-profiles.md): incremental stays on for dev and test (edit build 22 s to 5.5 s), `line-tables-only` kept, dependency opt-level 2 rejected, `fast` profile added (edit build about 5 s), `scripts/clean-target.sh` and `vb` default to fast. Numbers in `assets/timings.md`." Surfaced: none. Master adds: size of `target/` after a day.
-
-Read first: ticket 002 Resolution, `assets/timings.md` (024 section), the report.
+Timing: wall 42m, active 40m, user 0s, wait 1m, blocked 0s | implement 37m, audit 3m (1 round) | tools 73 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 156k | cost $2.54 sonnet-5-5 + $0.01 haiku-5-5
