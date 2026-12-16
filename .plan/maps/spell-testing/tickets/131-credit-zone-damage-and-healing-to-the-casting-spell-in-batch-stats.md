@@ -3,9 +3,9 @@ id: 131
 title: Credit zone damage and healing to the casting spell in batch stats
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [086]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -20,16 +20,6 @@ Make `tally_casts` in `bench-core/src/batch.rs` credit a zone's damage and heali
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Done. `tally_casts` (`bench-core/src/batch.rs`) now credits a party zone's damage and healing to the spell that cast it. A `zone` event (message `ZONE <spell> (`) opens a credit span; following same-actor events in `ZONE_EFFECT_KINDS` credit that spell; the span ends at any other event or at a second `save` (a firing resolves against one creature, so a second save is another spell's, e.g. a forced-move push). `casts` still counts real casts, so `damage_per_cast` divides all firings by casts. A monster-borne zone credits nothing. Engine 0.1.86, no policy bump; CHANGELOG and ADR 0020's per-cast note updated. Tests: 4 in `batch.rs`, an engine pin in `engine/tests/zones.rs`, and an e2e in `spell_baseline.rs`. Baseline regenerated once: the 7 spirit-guardians spell-lift rows moved `damage_per_cast` 0.0 to 27.72, 32.36, 109.58, 35.98, 38.33, 112.64, 97.55; no other row moved; curve and panel moved only `engine_version`. Full `cargo test --no-fail-fast`: 1069 pass. Council: 3 rounds, claude 8, gemini 9, GPT skipped (Copilot credits 18); 1 minor declined. Report: ../assets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats-report.md.
 
-## Handoff
-
-Branch `t3/zone-damage-healing-spell-credit`, wfm tag `wfm-spell-testing-131-1797386584`. Audit rounds used: 2 (two-seat: claude + gemini; GPT skipped, Copilot credits 18).
-
-**Done (committed):** `tally_casts` in `bench-core/src/batch.rs` opens a credit span at a party `zone` event (spell parsed from `ZONE <spell> (`), credits following same-actor events in `ZONE_EFFECT_KINDS`, ends at any other event or a second `save`. Engine 0.1.86 (Cargo.toml + Cargo.lock), CHANGELOG entry, ADR 0020 per-cast note. Tests: 4 in batch.rs (`a_zone*`, `a_second_save*`), engine pin `a_zone_event_names_its_spell_first...` in `engine/tests/zones.rs`, e2e `a_real_zone_cast_is_credited_with_its_damage_per_cast` in `spell_baseline.rs` (NOT yet run: needs regenerated panel). Draft report: `assets/131-...-report.md` (audit column says "pending audit"; fill in).
-
-**Regen running in background** (nohup, started 03:50Z, one run only, do NOT start another): script `/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-8a5a8c98-316eb56623162a95/294dd9f4-fb3b-4c6a-aa7a-b0f38ffb46cc/scratchpad/regen.sh`, log `.../scratchpad/regen.log` (same dir). Steps: curve, rebuild, panel, rebuild, spells; ends with `REGEN DONE`. It writes `data/baseline/*.json` in this checkout. Check `pgrep -f scratchpad/regen.sh`; if it died, run the steps by hand from the script.
-
-**Left, in order:** 1) wait for REGEN DONE; 2) `nice -n 19 cargo test --no-fail-fast`, all must pass, including the e2e test; confirm spirit-guardians rows now have damage_per_cast > 0 and list which other spell-lift rows moved; 3) audit round 3: gemini (dissenter) and claude on the changed hunks since 9f5b17b plus the e2e result. Gemini round 2: DISAPPROVE 7, blocking = e2e test unrun (fix by running it), minor = forced-move `enter` span (fixed by the second-save end). Claude round 2: APPROVE 8, minor unrun test. Round 1 claude minor (CHANGELOG says regenerated) declined: true once baselines commit. 4) commit baselines, fill the report's audit column, record resolution + Decisions line (do not touch map.md), run the timing close, remove this Handoff section, push without force, open PR against `wayfinder/spell-testing-master` and link it, return DONE.
-
-**Read first:** `bench-core/src/batch.rs` lines 1175-1300 (`tally_casts`), `bench-core/src/spell_baseline.rs` ~line 223.
+Timing: wall 3h01m, active 2h58m, user 0s, wait 2m, blocked 0s | implement 2h42m, audit 15m (3 rounds), fix 2m | tools 122 (10 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $3.48 sonnet-5-5 + $0.02 haiku-5-5
