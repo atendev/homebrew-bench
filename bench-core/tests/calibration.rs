@@ -39,10 +39,8 @@ fn spec(id: &str, levels: Vec<u8>, fights: u32) -> BatchSpec {
 #[test]
 fn committed_curve_matches_the_inputs_it_was_generated_from() {
     let curve = committed();
-    let party = batch::standard_party().unwrap();
-    let now = baseline::fingerprints_for(&party, &PolicyConstants::default());
-    let stale = curve.stale_reasons(&now);
-    assert!(stale.is_empty(), "regenerate with `bench baseline generate`: {stale:?}");
+    let rows = curve.row_status(baseline::current_curve(), None);
+    assert!(rows.stale.is_empty(), "regenerate the stale rows with `bench baseline generate`: {:?}", rows.summary("committed"));
     assert_eq!(curve.fixtures.len() + curve.excluded.len(), embedded::FIXTURES.len());
     assert_eq!(serde_json::to_value(&curve.cells).unwrap(), serde_json::to_value(baseline::build_cells(&curve.fixtures)).unwrap());
     assert_eq!(curve.fights_per_cell, 100);
@@ -162,7 +160,14 @@ fn a_fixture_regenerates_to_its_committed_row() {
     )
     .unwrap();
     let committed_row = curve.fixtures.iter().find(|f| f.id == "ogre").unwrap();
-    assert_eq!(serde_json::to_value(&again.fixtures[0]).unwrap(), serde_json::to_value(committed_row).unwrap());
+    let without_provenance = |row: &baseline::FixtureRow| {
+        let mut value = serde_json::to_value(row).unwrap();
+        for cell in value["cells"].as_array_mut().unwrap() {
+            cell.as_object_mut().unwrap().remove("provenance");
+        }
+        value
+    };
+    assert_eq!(without_provenance(&again.fixtures[0]), without_provenance(committed_row));
 }
 
 #[test]
@@ -222,6 +227,7 @@ fn a_batch_with_the_curve_states_a_verdict_and_flags_a_changed_party() {
     let comparison = report.summary.comparison.as_ref().unwrap();
     assert!(!comparison.verdict.is_empty() && comparison.basis.starts_with("Basis: "));
     assert!(comparison.stale.is_empty(), "{:?}", comparison.stale);
+    assert!(committed().row_status(baseline::current_curve(), Some(&[2])).stale.is_empty());
     assert!(report.html.contains("Claimed-CR verdict") && report.html.contains("Encounter budget at level 2"));
     s.party.get_mut(&2).unwrap().pop();
     let stale = batch::run(&s).unwrap();

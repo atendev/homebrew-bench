@@ -456,6 +456,25 @@ enum BaselineAction {
         #[arg(long)]
         spells: bool,
     },
+    /// Dev only: stamp a curve written before row fingerprints with the fingerprints its rows have now, without fighting. Refuses rows the spell changes since then reach.
+    #[command(hide = true)]
+    StampCurve {
+        /// The effects file the legacy curve was fought under.
+        #[arg(long)]
+        old_effects: PathBuf,
+        /// The legacy curve to stamp, in place.
+        #[arg(long, default_value = "data/baseline/curve.json")]
+        curve: PathBuf,
+        /// The commit whose engine fought the legacy curve.
+        #[arg(long)]
+        adopted_from: String,
+        /// The crate version of that engine.
+        #[arg(long)]
+        engine_version: String,
+        /// The rules epoch the legacy curve was fought under.
+        #[arg(long, default_value_t = 1)]
+        rules_epoch: u32,
+    },
     /// Fight every embedded fixture against the standard party and write the curve, or with `--spells` fight every modeled SRD spell against the spell panel and write the spell lift table. Rebuild `bench` after changing `data/` first.
     Generate {
         /// Where to write it; defaults to `data/baseline/curve.json`, or `data/baseline/spell-lift.json` with `--spells`.
@@ -1204,45 +1223,44 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
         BaselineAction::Status { spells } => {
             let spell_baseline = spells.then(|| spell_baseline_status(&party)).transpose()?;
             let panel = match spell_panel::embedded() {
-                None => serde_json::json!({ "embedded": false, "current": false, "reasons": ["no spell panel was embedded at build time"] }),
+                None => PanelStatus { reasons: vec!["no spell panel was embedded at build time".into()], ..PanelStatus::default() },
                 Some(loaded) => {
                     let loaded = loaded.map_err(batch_error)?;
                     let reasons = loaded.stale_reasons(&current);
-                    serde_json::json!({
-                        "embedded": true,
-                        "current": reasons.is_empty(),
-                        "reasons": reasons,
-                        "fingerprint": loaded.fingerprint,
-                        "levels": loaded.levels.iter().map(|l| l.party_level).collect::<Vec<_>>(),
-                    })
+                    PanelStatus {
+                        embedded: true,
+                        current: reasons.is_empty(),
+                        reasons,
+                        fingerprint: Some(loaded.fingerprint),
+                        levels: Some(loaded.levels.iter().map(|l| l.party_level).collect()),
+                    }
                 }
             };
             let Some(loaded) = baseline::embedded() else {
-                let mut out = serde_json::json!({ "embedded": false, "current": false, "reasons": ["no baseline was embedded at build time"], "spell_panel": panel });
-                if let Some(table) = spell_baseline {
-                    out["spell_baseline"] = table;
-                }
-                return ok(out);
+                let status = CurveStatus { reasons: vec!["no baseline was embedded at build time".into()], spell_panel: panel, spell_baseline, ..CurveStatus::default() };
+                return ok(to_value(&status)?);
             };
             let loaded = loaded.map_err(batch_error)?;
-            let reasons = loaded.stale_reasons(&current);
-            let mut out = serde_json::json!({
-                "embedded": true,
-                "current": reasons.is_empty(),
-                "reasons": reasons,
-                "fights_per_cell": loaded.fights_per_cell,
-                "fixtures": loaded.fixtures.len(),
-                "excluded": loaded.excluded,
-                "cells": loaded.cells.len(),
-                "committed": loaded.fingerprints,
-                "computed_now": current,
-                "spell_panel": panel,
-            });
-            if let Some(table) = spell_baseline {
-                out["spell_baseline"] = table;
-            }
-            ok(out)
+            let now = baseline::current_curve();
+            let rows = loaded.row_status(now, None);
+            let status = CurveStatus {
+                embedded: true,
+                current: rows.stale.is_empty(),
+                reasons: rows.summary("committed").into_iter().collect(),
+                fights_per_cell: Some(loaded.fights_per_cell),
+                fixtures: Some(loaded.fixtures.len()),
+                excluded: Some(&loaded.excluded),
+                cells: Some(loaded.cells.len()),
+                rows: Some(RowCounts { total: rows.total, stale: rows.stale.len() }),
+                stale_rows: &rows.stale,
+                committed: Some(&loaded.inputs),
+                computed_now: Some(now.inputs()),
+                spell_panel: panel,
+                spell_baseline,
+            };
+            ok(to_value(&status)?)
         }
+        BaselineAction::StampCurve { old_effects, curve, adopted_from, engine_version, rules_epoch } => stamp_curve(&party, &old_effects, &curve, &adopted_from, &engine_version, rules_epoch),
         BaselineAction::Panel { out, fights, seed, threads, discard_journal } => {
             let spec = spell_panel::GenerateSpec {
                 fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
@@ -1326,7 +1344,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "excluded": curve.excluded,
                 "cells": curve.cells.len(),
                 "thin_cells": curve.cells.iter().filter(|c| c.thin).count(),
-                "fingerprints": curve.fingerprints,
+                "inputs": curve.inputs,
                 "journal": journal,
             }))
         }
@@ -1334,27 +1352,150 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
 }
 
 /// The embedded spell lift table against the inputs this binary would generate it from now.
-fn spell_baseline_status(party: &batch::Party) -> Result<Value, CodedError> {
+fn spell_baseline_status(party: &batch::Party) -> Result<SpellStatus, CodedError> {
     let Some(panel) = spell_panel::embedded() else {
-        return Ok(serde_json::json!({ "embedded": false, "current": false, "reasons": ["no spell panel was embedded at build time, so there is nothing to compute the spell baseline from"] }));
+        return Ok(SpellStatus {
+            reasons: vec!["no spell panel was embedded at build time, so there is nothing to compute the spell baseline from".into()],
+            ..SpellStatus::default()
+        });
     };
     let panel = panel.map_err(batch_error)?;
     let now = spell_baseline::fingerprints_for(party, &Default::default(), &panel, batch::DEFAULT_FIGHTS);
     let Some(table) = spell_baseline::embedded() else {
-        return Ok(serde_json::json!({ "embedded": false, "current": false, "reasons": ["no spell baseline was embedded at build time"], "computed_now": now }));
+        return Ok(SpellStatus { reasons: vec!["no spell baseline was embedded at build time".into()], computed_now: Some(now), ..SpellStatus::default() });
     };
     let table = table.map_err(batch_error)?;
     let reasons = table.stale_reasons(&now);
-    Ok(serde_json::json!({
-        "embedded": true,
-        "current": reasons.is_empty(),
-        "reasons": reasons,
-        "fights_per_member": table.fights_per_member,
-        "spells": table.spells.len(),
-        "rows": table.spells.iter().map(|s| s.rows.len()).sum::<usize>(),
-        "committed": table.fingerprints,
-        "computed_now": now,
-    }))
+    Ok(SpellStatus {
+        embedded: true,
+        current: reasons.is_empty(),
+        reasons,
+        fights_per_member: Some(table.fights_per_member),
+        spells: Some(table.spells.len()),
+        rows: Some(table.spells.iter().map(|s| s.rows.len()).sum()),
+        committed: Some(table.fingerprints),
+        computed_now: Some(now),
+    })
+}
+
+fn to_value(status: &impl Serialize) -> Result<Value, CodedError> {
+    serde_json::to_value(status).map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot serialize the status: {e}")))
+}
+
+#[derive(Default, Serialize)]
+struct PanelStatus {
+    embedded: bool,
+    current: bool,
+    reasons: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fingerprint: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    levels: Option<Vec<u8>>,
+}
+
+#[derive(Default, Serialize)]
+struct SpellStatus {
+    embedded: bool,
+    current: bool,
+    reasons: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fights_per_member: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spells: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rows: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    committed: Option<spell_baseline::SpellFingerprints>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    computed_now: Option<spell_baseline::SpellFingerprints>,
+}
+
+#[derive(Serialize)]
+struct RowCounts {
+    total: usize,
+    stale: usize,
+}
+
+/// `bench baseline status`: the curve row by row, the spell panel and spell table by file.
+#[derive(Default, Serialize)]
+struct CurveStatus<'a> {
+    embedded: bool,
+    current: bool,
+    reasons: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fights_per_cell: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fixtures: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    excluded: Option<&'a [baseline::Excluded]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cells: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rows: Option<RowCounts>,
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    stale_rows: &'a [baseline::StaleRow],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    committed: Option<&'a baseline::CurveInputs>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    computed_now: Option<&'a baseline::CurveInputs>,
+    spell_panel: PanelStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    spell_baseline: Option<SpellStatus>,
+}
+
+/// Adopt a legacy curve under the row fingerprints (ADR 0033, scope change). A row is adopted only when
+/// the effects entries it can reach are the same under the old effects file and the current one.
+fn stamp_curve(party: &batch::Party, old_effects: &std::path::Path, curve: &std::path::Path, adopted_from: &str, engine_version: &str, rules_epoch: u32) -> Result<String, CodedError> {
+    let internal = |what: String| CodedError::new(ErrorCode::Internal, what);
+    let read = |path: &std::path::Path| -> Result<Value, CodedError> {
+        let text = std::fs::read_to_string(path).map_err(|e| internal(format!("cannot read {}: {e}", path.display())))?;
+        serde_json::from_str(&text).map_err(|e| internal(format!("{} is not json: {e}", path.display())))
+    };
+    let old_spells: Vec<SpellEffect> = read(old_effects)?
+        .as_object()
+        .ok_or_else(|| internal("the old effects file is not an object".into()))?
+        .iter()
+        .map(|(id, entry)| SpellEffect::parse(entry.clone()).map_err(|e| internal(format!("old spell {id}: {e}"))))
+        .collect::<Result<_, _>>()?;
+    let mut legacy = read(curve)?;
+    let fixtures = baseline::embedded_fixtures().map_err(batch_error)?;
+    let constants = Default::default();
+    let base_seed = legacy["base_seed"].as_u64().ok_or_else(|| internal("the curve has no base_seed".into()))?;
+    let fights = legacy["fights_per_cell"].as_u64().ok_or_else(|| internal("the curve has no fights_per_cell".into()))? as u32;
+    let max_rounds = legacy["max_rounds"].as_u64().ok_or_else(|| internal("the curve has no max_rounds".into()))? as u32;
+    let current_spells = baseline::embedded_spells();
+    let now = baseline::CurveNow::new(&fixtures, party, &current_spells, &constants, base_seed, fights, max_rounds);
+    let before = baseline::CurveNow::at_epoch(rules_epoch, &fixtures, party, &old_spells, &constants, base_seed, fights, max_rounds);
+    let by_id: std::collections::BTreeMap<&str, &StatBlock> = fixtures.iter().map(|b| (b.id.as_str(), b)).collect();
+    let mut exposed = Vec::new();
+    for row in legacy["fixtures"].as_array_mut().ok_or_else(|| internal("the curve has no fixtures".into()))? {
+        let id = row["id"].as_str().ok_or_else(|| internal("a curve row has no id".into()))?.to_string();
+        let block = by_id.get(id.as_str()).ok_or_else(|| internal(format!("fixture `{id}` is no longer embedded; regenerate it")))?;
+        row["fixture"] = Value::String(baseline::hash_json(block));
+        for cell in row["cells"].as_array_mut().ok_or_else(|| internal(format!("row `{id}` has no cells")))? {
+            let level = cell["level"].as_u64().ok_or_else(|| internal(format!("a cell of `{id}` has no level")))? as u8;
+            let (then, current) = (before.fingerprint(&id, level).map_err(batch_error)?, now.fingerprint(&id, level).map_err(batch_error)?);
+            if then != current {
+                exposed.push(format!("{id} level {level}"));
+            }
+            cell["fingerprint"] = Value::String(current);
+            cell["provenance"] = Value::String("adopted".into());
+        }
+    }
+    if !exposed.is_empty() {
+        return Err(internal(format!("{} rows are exposed to a change since the curve was fought and must be regenerated, not adopted: {}{}", exposed.len(), exposed.iter().take(10).cloned().collect::<Vec<_>>().join(", "), if exposed.len() > 10 { ", and others" } else { "" })));
+    }
+    let inputs = baseline::CurveInputs { engine_version: engine_version.into(), adopted_from: Some(adopted_from.into()), ..now.inputs().clone() };
+    let fixtures: Vec<baseline::FixtureRow> = serde_json::from_value(legacy["fixtures"].take()).map_err(|e| internal(format!("the stamped rows do not parse: {e}")))?;
+    let excluded = serde_json::from_value(legacy["excluded"].take()).map_err(|e| internal(format!("excluded does not parse: {e}")))?;
+    let party_name = legacy["party"].as_str().unwrap_or("standard").to_string();
+    let stamped = baseline::Baseline::assemble(base_seed, fights, max_rounds, party_name, inputs, excluded, fixtures);
+    let unchanged = serde_json::to_value(&stamped.cells).ok() == Some(legacy["cells"].take());
+    if !unchanged {
+        return Err(internal("the pooled cells rebuilt from the rows differ from the legacy file's; nothing written".into()));
+    }
+    write_reference(curve, &stamped, "curve")?;
+    ok(serde_json::json!({ "path": curve.display().to_string(), "rows": stamped.fixtures.iter().map(|f| f.cells.len()).sum::<usize>(), "adopted": stamped.fixtures.len() }))
 }
 
 fn run_schema(action: SchemaAction) -> Result<String, CodedError> {
