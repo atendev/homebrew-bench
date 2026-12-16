@@ -867,3 +867,20 @@ fn a_repick_of_an_ally_only_zone_keeps_its_own_side_and_the_planner_keeps_the_ro
     let constants = crate::tactics::PolicyConstants::default();
     assert_eq!(crate::tactics::zone_repick(&state, &id, &constants).unwrap(), vec!["pc".to_string()]);
 }
+
+#[test]
+fn a_tied_ranking_keeps_the_creature_already_in_the_movable_zone() {
+    let mut constants = crate::tactics::PolicyConstants::default();
+    constants.area_counts.large = 1;
+    let mut state = arena(pack());
+    act(&mut state, "mage", "pack", &["ogre2"]).unwrap();
+    to_caster_turn(&mut state);
+    let id = state.zones[0].id.clone();
+    let hurt = index_of(&state, "ogre2").unwrap();
+    let other = index_of(&state, "ogre1").unwrap();
+    state.combatants[other].hp = state.combatants[hurt].hp;
+    assert_eq!(members(&state), vec!["ogre2".to_string()]);
+    assert_eq!(crate::tactics::zone_repick(&state, &id, &constants).unwrap(), vec!["ogre2".to_string()], "equal rank keeps the member over the lower id");
+    state.combatants[other].hp -= 1;
+    assert_eq!(crate::tactics::zone_repick(&state, &id, &constants).unwrap(), vec!["ogre1".to_string()], "a lower hit-point fraction outranks the member");
+}
