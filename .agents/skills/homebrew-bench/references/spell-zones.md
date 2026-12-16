@@ -2,6 +2,8 @@
 
 Read this from step 2 of [spell-intake.md](spell-intake.md) when the pasted spell leaves an area that stays and acts again, or an aura that follows its caster. It adds to the four intake steps and replaces none of them. Run `bench schema spell` first: the zone and escape keys below are what it lists, and a sentence it has no key for is an agent clause.
 
+To run a zone in a fight, see Zone spells in [live-mode.md](live-mode.md). To read one in a spell batch report, see Zone spell under Reading a row in [spell-batch.md](spell-batch.md).
+
 ## Is it a zone?
 
 - **Zone.** The text hurts or controls creatures at a moment after the cast: "when a creature enters", "ends its turn there", "at the start of each of your turns". The area stays, or moves with the caster.
