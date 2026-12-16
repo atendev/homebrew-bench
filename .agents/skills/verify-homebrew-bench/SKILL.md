@@ -109,13 +109,13 @@ Build the test binaries first: `flock target/.heavy-job.lock nice -n 19 cargo te
 | Tier | Command (prefix each with `flock target/.heavy-job.lock nice -n 19`) | Proves | Run time |
 |---|---|---|---|
 | Skill docs | `cargo test -p bench --test skill` | every command and flag in `.agents/skills/homebrew-bench/` exists in the CLI catalog; frontmatter, links and the `.claude` symlink | under 1 s |
-| Core fast | `cargo test -p bench-core --lib -- --skip a_real_zone_cast_is_credited --skip a_whole_run_returns_one_row --skip generate_gives_each_spell_its_rows --skip a_run_places_its_measured_rows` | 1,001 engine, tactics, live, batch, spell and store unit tests | 13.9 s |
+| Core fast | `cargo test -p bench-core --lib` | 1,004 engine, tactics, live, batch, spell and store unit tests | about 15 s |
 | One module | `cargo test -p bench-core --lib engine::` (or `tactics::`, `live::`, `batch::`, `spell_lift::`) | the module you touched | seconds |
-| CLI | `cargo test -p bench --test cli -- --skip batch_test_spell_writes_the_lift_rows` | the envelope, exit codes and CLI journeys through the debug binary | 3.2 s, 1 expected failure |
+| CLI | `cargo test -p bench --test cli` | the envelope, exit codes and CLI journeys through the debug binary | about 4 s, 1 expected failure |
 | Calibration | `cargo test -p bench-core --test calibration` | committed baseline data regenerates exactly, and its stamps are current | about 37 s, 1 expected failure |
-| Full | `cargo test --no-fail-fast` | everything, including the slow simulation tests | about 178 s, 2 expected failures |
+| Full | `cargo test --no-fail-fast` | everything | about 60 s, 2 expected failures |
 
-The four skipped core tests and the skipped CLI test are slow end-to-end simulations (31 to 89 s each, mostly spell lift and spell baseline runs). The spell-lift journey covers the same user path in under a second with the release binary. Run them through the full tier before merging a change to `spell_lift.rs`, `spell_baseline.rs` or zone damage credit.
+No test is skipped. The spell lift, spell baseline and zone credit tests each run one row or one panel member with 1 to 2 fights, 24 fights at most, so they fit in the fast tiers. Calibration is now the slow tier; it waits for the canary.
 
 **Expected failures on main right now.** Both come from the stale `data/baseline/spell-lift.json`, not from a behaviour change:
 
