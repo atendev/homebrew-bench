@@ -104,6 +104,10 @@ _Avoid_: Caster duration
 A part of a spell that happens after the cast, such as Acid Arrow's later acid or Ice Knife's explosion. It has a trigger (always, a hit, or a failed save), met per target, and a clock: at once, at the end of the target's next turn, or when the source starts its Nth turn. With `settings.delayed_effects` on, the engine queues one per target that met the trigger and fires it on its clock. A countered cast queues nothing, ending the source's concentration drops what that spell queued, and a dead target drops a timed one.
 _Avoid_: Lingering damage, damage over time (nothing repeats), rider
 
+**Repeat grant**:
+What a repeating spell (`repeat: true`) gives its caster while the spell lasts: from the caster's next turn on, a Bonus Action that replays the entry's attack and saving-throw effects at the cast level, with the same scaling and target cap, no engagement check and no slot. It ends with concentration. Its damage and control credit the cast (ADR 0030).
+_Avoid_: Repeat save (a different thing), recast, follow-up attack
+
 **Repeat save**:
 The save a creature rolls to end a condition or modifier that lasts until a save. With `settings.end_of_turn_repeat_saves` on, it rolls at the end of the creature's own turn, after what expires there; saves from before that setting roll it at the start of the turn. A creature that is down at that moment rolls nothing. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier. With `until_save.concentration`, the effect also ends when its caster loses concentration, whichever comes first.
 _Avoid_: Recurring save, escape roll

@@ -6,11 +6,11 @@
   "party": "standard",
   "fingerprints": {
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
-    "party": "f1c6861a6c26ee7a47943ff63ed951d0603dad62c447bf2acaa4e875dac8d7f1",
+    "party": "29ecf9f127682a0d29db74e002d02693857ccebb99521692ee1790a079dcaba0",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 15,
-    "policy": "4908e56dc8fbebd3211b1a98601191d6",
-    "engine_version": "0.1.81"
+    "policy_version": 16,
+    "policy": "435acfe8b4068bd70437939b8e7c6026",
+    "engine_version": "0.1.83"
   },
   "excluded": [],
   "fixtures": [
@@ -109,7 +109,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 17.83
+          "dpr_median": 17.58
         },
         {
           "level": 11,
@@ -127,7 +127,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 16.42
+          "dpr_median": 17.0
         },
         {
           "level": 13,
@@ -361,7 +361,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 39.5
+          "dpr_median": 40.5
         },
         {
           "level": 18,
@@ -379,7 +379,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 43.0
+          "dpr_median": 42.42
         },
         {
           "level": 20,
@@ -388,7 +388,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 37.75
+          "dpr_median": 37.42
         }
       ]
     },
@@ -529,7 +529,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 37.63
+          "dpr_median": 37.83
         },
         {
           "level": 16,
@@ -547,7 +547,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 32.5
+          "dpr_median": 32.75
         },
         {
           "level": 18,
@@ -565,7 +565,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 30.83
+          "dpr_median": 30.58
         },
         {
           "level": 20,
@@ -718,7 +718,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 47.75
+          "dpr_median": 48.25
         },
         {
           "level": 16,
@@ -763,7 +763,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 49.58
+          "dpr_median": 49.83
         }
       ]
     },
@@ -925,7 +925,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 66.5
+          "dpr_median": 70.0
         },
         {
           "level": 18,
@@ -934,7 +934,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 73.0
+          "dpr_median": 71.75
         },
         {
           "level": 19,
@@ -1105,7 +1105,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 46.33
+          "dpr_median": 46.17
         },
         {
           "level": 17,
@@ -1303,7 +1303,7 @@
           "deaths": 6,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 106.0
+          "dpr_median": 105.25
         },
         {
           "level": 18,
@@ -1321,7 +1321,7 @@
           "deaths": 4,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 119.58
+          "dpr_median": 119.18
         },
         {
           "level": 20,
@@ -1483,7 +1483,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 100.33
+          "dpr_median": 99.83
         },
         {
           "level": 17,
@@ -1492,7 +1492,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 93.63
+          "dpr_median": 96.0
         },
         {
           "level": 18,
@@ -1501,7 +1501,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 103.17
+          "dpr_median": 103.67
         },
         {
           "level": 19,
@@ -1510,7 +1510,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 96.5
+          "dpr_median": 98.0
         },
         {
           "level": 20,
@@ -1519,7 +1519,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 100.25
+          "dpr_median": 98.83
         }
       ]
     },
@@ -1678,7 +1678,7 @@
           "deaths": 4,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 106.5
+          "dpr_median": 107.17
         },
         {
           "level": 18,
@@ -1867,7 +1867,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 101.5
+          "dpr_median": 102.13
         },
         {
           "level": 18,
@@ -1876,7 +1876,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 100.0
+          "dpr_median": 101.25
         },
         {
           "level": 19,
@@ -1885,7 +1885,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 98.25
+          "dpr_median": 97.58
         },
         {
           "level": 20,
@@ -1894,7 +1894,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 100.33
+          "dpr_median": 101.33
         }
       ]
     },
@@ -1983,41 +1983,41 @@
           "wins": 31,
           "deaths": 69,
           "stalemates": 0,
-          "rounds_median": 5.5,
-          "dpr_median": 85.93
+          "rounds_median": 6.0,
+          "dpr_median": 85.68
         },
         {
           "level": 10,
           "fights": 100,
-          "wins": 48,
-          "deaths": 52,
+          "wins": 46,
+          "deaths": 54,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 85.4
+          "dpr_median": 86.5
         },
         {
           "level": 11,
           "fights": 100,
-          "wins": 66,
-          "deaths": 34,
+          "wins": 65,
+          "deaths": 35,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 88.25
+          "dpr_median": 88.55
         },
         {
           "level": 12,
           "fights": 100,
-          "wins": 84,
-          "deaths": 16,
+          "wins": 85,
+          "deaths": 15,
           "stalemates": 0,
           "rounds_median": 4.5,
-          "dpr_median": 92.98
+          "dpr_median": 92.25
         },
         {
           "level": 13,
           "fights": 100,
-          "wins": 95,
-          "deaths": 5,
+          "wins": 94,
+          "deaths": 6,
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 91.35
@@ -2028,7 +2028,7 @@
           "wins": 98,
           "deaths": 2,
           "stalemates": 0,
-          "rounds_median": 3.5,
+          "rounds_median": 4.0,
           "dpr_median": 92.88
         },
         {
@@ -2038,7 +2038,7 @@
           "deaths": 1,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 105.83
+          "dpr_median": 106.92
         },
         {
           "level": 16,
@@ -2047,7 +2047,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 95.0
+          "dpr_median": 93.42
         },
         {
           "level": 17,
@@ -2065,7 +2065,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 99.92
+          "dpr_median": 99.17
         },
         {
           "level": 19,
@@ -2074,7 +2074,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 101.25
+          "dpr_median": 101.5
         },
         {
           "level": 20,
@@ -2083,7 +2083,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 92.25
+          "dpr_median": 91.75
         }
       ]
     },
@@ -2181,8 +2181,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.5,
-          "dpr_median": 12.17
+          "rounds_median": 2.0,
+          "dpr_median": 12.42
         },
         {
           "level": 11,
@@ -2191,7 +2191,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.42
+          "dpr_median": 12.17
         },
         {
           "level": 12,
@@ -2200,7 +2200,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 13.0
+          "dpr_median": 14.0
         },
         {
           "level": 13,
@@ -2218,7 +2218,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.25
+          "dpr_median": 10.5
         },
         {
           "level": 15,
@@ -4336,7 +4336,7 @@
           "deaths": 4,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 133.71
+          "dpr_median": 135.28
         },
         {
           "level": 20,
@@ -4345,7 +4345,7 @@
           "deaths": 4,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 143.07
+          "dpr_median": 144.45
         }
       ]
     },
@@ -4996,7 +4996,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.25
+          "dpr_median": 4.0
         },
         {
           "level": 10,
@@ -5566,7 +5566,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.75
+          "dpr_median": 9.25
         },
         {
           "level": 11,
@@ -5575,7 +5575,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.75
+          "dpr_median": 7.0
         },
         {
           "level": 12,
@@ -5797,7 +5797,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 49.0
+          "dpr_median": 49.33
         },
         {
           "level": 16,
@@ -5815,7 +5815,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 42.75
+          "dpr_median": 42.25
         },
         {
           "level": 18,
@@ -5833,7 +5833,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 32.75
+          "dpr_median": 33.0
         },
         {
           "level": 20,
@@ -5842,7 +5842,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 42.42
+          "dpr_median": 43.0
         }
       ]
     },
@@ -5950,8 +5950,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 3.0,
-          "dpr_median": 30.58
+          "rounds_median": 2.5,
+          "dpr_median": 30.83
         },
         {
           "level": 12,
@@ -5960,7 +5960,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 31.0
+          "dpr_median": 31.5
         },
         {
           "level": 13,
@@ -5978,7 +5978,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 27.75
+          "dpr_median": 28.0
         },
         {
           "level": 15,
@@ -7610,8 +7610,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.0,
-          "dpr_median": 2.25
+          "rounds_median": 2.0,
+          "dpr_median": 2.75
         },
         {
           "level": 10,
@@ -7801,7 +7801,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.75
+          "dpr_median": 10.25
         },
         {
           "level": 10,
@@ -7810,7 +7810,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.42
+          "dpr_median": 11.88
         },
         {
           "level": 11,
@@ -7819,7 +7819,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.0
+          "dpr_median": 8.17
         },
         {
           "level": 12,
@@ -7837,7 +7837,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.0
+          "dpr_median": 6.25
         },
         {
           "level": 14,
@@ -7873,7 +7873,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 5.25
+          "dpr_median": 5.75
         },
         {
           "level": 18,
@@ -8372,7 +8372,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 3.25
+          "dpr_median": 3.5
         },
         {
           "level": 11,
@@ -8615,7 +8615,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 36.29
+          "dpr_median": 36.42
         },
         {
           "level": 17,
@@ -8642,7 +8642,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 24.5
+          "dpr_median": 25.0
         },
         {
           "level": 20,
@@ -8651,7 +8651,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 21.5
+          "dpr_median": 23.0
         }
       ]
     },
@@ -9860,7 +9860,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 2.92
+          "dpr_median": 1.17
         },
         {
           "level": 10,
@@ -9869,7 +9869,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.25
+          "dpr_median": 4.0
         },
         {
           "level": 11,
@@ -9914,7 +9914,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 4.25
+          "dpr_median": 1.75
         },
         {
           "level": 16,
@@ -10274,7 +10274,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 24.25
+          "dpr_median": 23.83
         },
         {
           "level": 14,
@@ -10292,7 +10292,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 24.42
+          "dpr_median": 24.17
         },
         {
           "level": 16,
@@ -10301,7 +10301,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.75
+          "dpr_median": 24.0
         },
         {
           "level": 17,
@@ -10310,7 +10310,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.17
+          "dpr_median": 23.5
         },
         {
           "level": 18,
@@ -10319,7 +10319,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 26.0
+          "dpr_median": 27.25
         },
         {
           "level": 19,
@@ -10328,7 +10328,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 26.0
+          "dpr_median": 26.5
         },
         {
           "level": 20,
@@ -11002,7 +11002,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.5,
+          "rounds_median": 1.0,
           "dpr_median": 7.0
         },
         {
@@ -11363,7 +11363,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 9.42
+          "dpr_median": 9.5
         },
         {
           "level": 10,
@@ -11381,7 +11381,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.0
+          "dpr_median": 6.75
         },
         {
           "level": 12,
@@ -11933,7 +11933,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 8.0
+          "dpr_median": 8.25
         },
         {
           "level": 11,
@@ -11942,7 +11942,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.75
+          "dpr_median": 5.0
         },
         {
           "level": 12,
@@ -12123,7 +12123,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 13.33
+          "dpr_median": 13.25
         },
         {
           "level": 11,
@@ -12132,7 +12132,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.67
+          "dpr_median": 11.0
         },
         {
           "level": 12,
@@ -12141,7 +12141,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.25
+          "dpr_median": 8.83
         },
         {
           "level": 13,
@@ -12168,7 +12168,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.25
+          "dpr_median": 11.5
         },
         {
           "level": 16,
@@ -12683,7 +12683,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 7.0
+          "dpr_median": 8.46
         },
         {
           "level": 10,
@@ -12692,7 +12692,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 8.0
+          "dpr_median": 8.83
         },
         {
           "level": 11,
@@ -12701,7 +12701,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.0
+          "dpr_median": 6.83
         },
         {
           "level": 12,
@@ -12710,7 +12710,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.67
+          "dpr_median": 6.5
         },
         {
           "level": 13,
@@ -12881,7 +12881,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.25
+          "dpr_median": 8.0
         },
         {
           "level": 11,
@@ -12899,7 +12899,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.25
+          "dpr_median": 9.42
         },
         {
           "level": 13,
@@ -12926,7 +12926,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 2.0
+          "dpr_median": 0.0
         },
         {
           "level": 16,
@@ -13091,7 +13091,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 30.25
+          "dpr_median": 30.0
         },
         {
           "level": 13,
@@ -13100,7 +13100,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 27.42
+          "dpr_median": 27.5
         },
         {
           "level": 14,
@@ -14013,7 +14013,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.0
+          "dpr_median": 5.25
         },
         {
           "level": 11,
@@ -14031,7 +14031,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.58
+          "dpr_median": 4.25
         },
         {
           "level": 13,
@@ -14058,7 +14058,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.0
+          "dpr_median": 3.25
         },
         {
           "level": 16,
@@ -15960,7 +15960,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.0
+          "dpr_median": 21.83
         },
         {
           "level": 19,
@@ -16065,7 +16065,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 5.75
+          "dpr_median": 6.25
         },
         {
           "level": 10,
@@ -16083,7 +16083,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 5.0
+          "dpr_median": 5.75
         },
         {
           "level": 12,
@@ -16092,7 +16092,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.75
+          "dpr_median": 0.0
         },
         {
           "level": 13,
@@ -16522,7 +16522,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 98.2
+          "dpr_median": 98.68
         },
         {
           "level": 19,
@@ -16531,7 +16531,7 @@
           "deaths": 1,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 93.25
+          "dpr_median": 95.92
         },
         {
           "level": 20,
@@ -16540,7 +16540,7 @@
           "deaths": 1,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 99.42
+          "dpr_median": 99.67
         }
       ]
     },
@@ -16822,7 +16822,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 15.88
+          "dpr_median": 15.9
         },
         {
           "level": 11,
@@ -16831,7 +16831,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 14.13
+          "dpr_median": 14.0
         },
         {
           "level": 12,
@@ -16840,7 +16840,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 15.75
+          "dpr_median": 15.5
         },
         {
           "level": 13,
@@ -16849,7 +16849,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 14.42
+          "dpr_median": 14.58
         },
         {
           "level": 14,
@@ -16858,7 +16858,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 15.0
+          "dpr_median": 15.75
         },
         {
           "level": 15,
@@ -16867,7 +16867,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 14.17
+          "dpr_median": 14.5
         },
         {
           "level": 16,
@@ -17755,7 +17755,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 13.0
+          "dpr_median": 13.17
         },
         {
           "level": 11,
@@ -17773,7 +17773,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.92
+          "dpr_median": 11.5
         },
         {
           "level": 13,
@@ -17791,7 +17791,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.0
+          "dpr_median": 8.25
         },
         {
           "level": 15,
@@ -17800,7 +17800,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.0
+          "dpr_median": 8.25
         },
         {
           "level": 16,
@@ -18004,7 +18004,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 35.0
+          "dpr_median": 35.5
         },
         {
           "level": 18,
@@ -18130,7 +18130,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.25
+          "dpr_median": 18.0
         },
         {
           "level": 11,
@@ -18525,7 +18525,7 @@
           "wins": 99,
           "deaths": 1,
           "stalemates": 0,
-          "rounds_median": 4.5,
+          "rounds_median": 4.0,
           "dpr_median": 36.38
         },
         {
@@ -18544,7 +18544,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 34.79
+          "dpr_median": 35.29
         },
         {
           "level": 15,
@@ -18571,7 +18571,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 39.08
+          "dpr_median": 39.58
         },
         {
           "level": 18,
@@ -18878,7 +18878,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.75
+          "dpr_median": 9.0
         },
         {
           "level": 10,
@@ -18887,7 +18887,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.5
+          "dpr_median": 8.75
         },
         {
           "level": 11,
@@ -19067,7 +19067,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 7.17
+          "dpr_median": 7.5
         },
         {
           "level": 10,
@@ -19094,7 +19094,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.5
+          "dpr_median": 5.17
         },
         {
           "level": 13,
@@ -19121,7 +19121,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.25
+          "dpr_median": 5.5
         },
         {
           "level": 16,
@@ -19283,7 +19283,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 30.27
+          "dpr_median": 30.33
         },
         {
           "level": 13,
@@ -19346,7 +19346,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 25.5
+          "dpr_median": 26.83
         },
         {
           "level": 20,
@@ -19355,7 +19355,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 28.25
+          "dpr_median": 28.75
         }
       ]
     },
@@ -19442,7 +19442,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 10.83
+          "dpr_median": 10.33
         },
         {
           "level": 10,
@@ -19451,7 +19451,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 13.5
+          "dpr_median": 11.5
         },
         {
           "level": 11,
@@ -19460,7 +19460,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.17
+          "dpr_median": 7.0
         },
         {
           "level": 12,
@@ -19487,7 +19487,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.5
+          "dpr_median": 7.75
         },
         {
           "level": 15,
@@ -20021,7 +20021,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 22.0
+          "dpr_median": 21.53
         },
         {
           "level": 12,
@@ -20039,7 +20039,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 17.0
+          "dpr_median": 16.75
         },
         {
           "level": 14,
@@ -20048,7 +20048,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.25
+          "dpr_median": 18.75
         },
         {
           "level": 15,
@@ -20057,7 +20057,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 21.75
+          "dpr_median": 20.75
         },
         {
           "level": 16,
@@ -20189,7 +20189,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 3.5
+          "dpr_median": 3.25
         },
         {
           "level": 10,
@@ -20198,7 +20198,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 3.0
+          "dpr_median": 2.75
         },
         {
           "level": 11,
@@ -20386,7 +20386,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.0,
+          "rounds_median": 2.0,
           "dpr_median": 0.0
         },
         {
@@ -20756,7 +20756,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.75
+          "dpr_median": 9.75
         },
         {
           "level": 10,
@@ -20765,7 +20765,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.25
+          "dpr_median": 0.0
         },
         {
           "level": 11,
@@ -20774,7 +20774,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.0
+          "dpr_median": 0.0
         },
         {
           "level": 12,
@@ -21152,7 +21152,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.58
+          "dpr_median": 24.08
         },
         {
           "level": 12,
@@ -21233,7 +21233,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 18.75
+          "dpr_median": 19.0
         }
       ]
     },
@@ -22072,8 +22072,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.5,
-          "dpr_median": 4.75
+          "rounds_median": 1.0,
+          "dpr_median": 5.0
         },
         {
           "level": 10,
@@ -24513,7 +24513,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.0
+          "dpr_median": 4.75
         },
         {
           "level": 10,
@@ -24522,7 +24522,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.0
+          "dpr_median": 6.0
         },
         {
           "level": 11,
@@ -24531,7 +24531,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 0.83
+          "dpr_median": 1.25
         },
         {
           "level": 12,
@@ -24942,7 +24942,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 0.0
+          "dpr_median": 4.25
         },
         {
           "level": 16,
@@ -26602,7 +26602,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 25.13
+          "dpr_median": 25.29
         },
         {
           "level": 13,
@@ -26611,7 +26611,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 26.75
+          "dpr_median": 27.25
         },
         {
           "level": 14,
@@ -26620,7 +26620,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 25.17
+          "dpr_median": 25.67
         },
         {
           "level": 15,
@@ -26638,7 +26638,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 22.5
+          "dpr_median": 23.17
         },
         {
           "level": 17,
@@ -26656,7 +26656,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.75
+          "dpr_median": 18.0
         },
         {
           "level": 19,
@@ -26674,7 +26674,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.75
+          "dpr_median": 18.25
         }
       ]
     },
@@ -26763,8 +26763,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
-          "dpr_median": 12.0
+          "rounds_median": 3.0,
+          "dpr_median": 12.63
         },
         {
           "level": 10,
@@ -26773,7 +26773,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.58
+          "dpr_median": 13.17
         },
         {
           "level": 11,
@@ -26782,7 +26782,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.0
+          "dpr_median": 12.17
         },
         {
           "level": 12,
@@ -26791,7 +26791,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.0
+          "dpr_median": 9.5
         },
         {
           "level": 13,
@@ -26809,7 +26809,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.0
+          "dpr_median": 10.25
         },
         {
           "level": 15,
@@ -27896,7 +27896,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 16.5
+          "dpr_median": 16.75
         },
         {
           "level": 10,
@@ -27905,7 +27905,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.0
+          "dpr_median": 17.5
         },
         {
           "level": 11,
@@ -27923,7 +27923,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 13.25
+          "dpr_median": 16.0
         },
         {
           "level": 13,
@@ -27932,7 +27932,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 13.0
+          "dpr_median": 14.0
         },
         {
           "level": 14,
@@ -27950,7 +27950,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 13.5
+          "dpr_median": 13.75
         },
         {
           "level": 16,
@@ -28085,7 +28085,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 17.5
+          "dpr_median": 18.0
         },
         {
           "level": 10,
@@ -28103,7 +28103,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.75
+          "dpr_median": 12.5
         },
         {
           "level": 12,
@@ -28139,7 +28139,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.75
+          "dpr_median": 12.0
         },
         {
           "level": 16,
@@ -28148,7 +28148,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.0
+          "dpr_median": 10.5
         },
         {
           "level": 17,
@@ -28460,7 +28460,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 13.67
+          "dpr_median": 13.42
         },
         {
           "level": 10,
@@ -28646,7 +28646,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.58
+          "dpr_median": 6.83
         },
         {
           "level": 10,
@@ -28700,7 +28700,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 1.75
+          "dpr_median": 0.0
         },
         {
           "level": 16,
@@ -29023,8 +29023,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.5,
-          "dpr_median": 1.25
+          "rounds_median": 1.0,
+          "dpr_median": 0.0
         },
         {
           "level": 10,
@@ -29033,7 +29033,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.5
+          "dpr_median": 3.25
         },
         {
           "level": 11,
@@ -29600,7 +29600,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.5
+          "dpr_median": 6.75
         },
         {
           "level": 12,
@@ -29627,7 +29627,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 5.17
+          "dpr_median": 4.75
         },
         {
           "level": 15,
@@ -29834,7 +29834,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 38.17
+          "dpr_median": 38.5
         },
         {
           "level": 17,
@@ -29969,7 +29969,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.33
+          "dpr_median": 5.04
         },
         {
           "level": 11,
@@ -29978,7 +29978,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.17
+          "dpr_median": 4.0
         },
         {
           "level": 12,
@@ -30527,7 +30527,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.75
+          "dpr_median": 13.25
         },
         {
           "level": 11,
@@ -30536,7 +30536,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 9.92
+          "dpr_median": 9.25
         },
         {
           "level": 12,
@@ -30554,7 +30554,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 4.25
+          "dpr_median": 0.0
         },
         {
           "level": 14,
@@ -30712,7 +30712,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 4.5,
+          "rounds_median": 4.0,
           "dpr_median": 22.72
         },
         {
@@ -30722,7 +30722,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 19.0
+          "dpr_median": 19.48
         },
         {
           "level": 12,
@@ -30731,7 +30731,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 21.75
+          "dpr_median": 21.42
         },
         {
           "level": 13,
@@ -30740,7 +30740,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.25
+          "dpr_median": 18.58
         },
         {
           "level": 14,
@@ -30749,7 +30749,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 17.25
+          "dpr_median": 17.5
         },
         {
           "level": 15,
@@ -30758,7 +30758,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 17.25
+          "dpr_median": 16.83
         },
         {
           "level": 16,
@@ -30767,7 +30767,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 20.25
+          "dpr_median": 20.5
         },
         {
           "level": 17,
@@ -30785,7 +30785,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 15.5
+          "dpr_median": 16.0
         },
         {
           "level": 19,
@@ -30794,7 +30794,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.0
+          "dpr_median": 10.75
         },
         {
           "level": 20,
@@ -30893,7 +30893,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.5,
+          "rounds_median": 3.0,
           "dpr_median": 12.0
         },
         {
@@ -30903,7 +30903,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 13.33
+          "dpr_median": 13.83
         },
         {
           "level": 11,
@@ -30912,7 +30912,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.5,
-          "dpr_median": 2.25
+          "dpr_median": 5.42
         },
         {
           "level": 12,
@@ -31461,7 +31461,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.5
+          "dpr_median": 5.0
         },
         {
           "level": 11,
@@ -32089,7 +32089,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.5,
-          "dpr_median": 37.0
+          "dpr_median": 37.25
         },
         {
           "level": 18,
@@ -32098,7 +32098,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 38.25
+          "dpr_median": 38.5
         },
         {
           "level": 19,
@@ -32107,7 +32107,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 37.25
+          "dpr_median": 37.92
         },
         {
           "level": 20,
@@ -32116,7 +32116,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 35.83
+          "dpr_median": 35.75
         }
       ]
     },
@@ -32410,7 +32410,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 22.83
+          "dpr_median": 23.17
         },
         {
           "level": 12,
@@ -32419,7 +32419,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 22.75
+          "dpr_median": 22.17
         },
         {
           "level": 13,
@@ -33329,7 +33329,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.0
+          "dpr_median": 11.5
         },
         {
           "level": 10,
@@ -33338,7 +33338,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 14.5
+          "dpr_median": 14.75
         },
         {
           "level": 11,
@@ -33365,7 +33365,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 7.25
+          "dpr_median": 9.75
         },
         {
           "level": 14,
@@ -33536,7 +33536,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.83
+          "dpr_median": 12.0
         },
         {
           "level": 12,
@@ -33545,7 +33545,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 13.42
+          "dpr_median": 13.17
         },
         {
           "level": 13,
@@ -33563,7 +33563,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.83
+          "dpr_median": 12.0
         },
         {
           "level": 15,
@@ -34076,7 +34076,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.0
+          "dpr_median": 8.5
         },
         {
           "level": 10,
@@ -34085,7 +34085,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.75
+          "dpr_median": 3.25
         },
         {
           "level": 11,
@@ -34262,7 +34262,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.5
+          "dpr_median": 6.25
         },
         {
           "level": 10,
@@ -34271,7 +34271,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 2.25
+          "dpr_median": 0.0
         },
         {
           "level": 11,
@@ -35761,7 +35761,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.83
+          "dpr_median": 12.67
         },
         {
           "level": 10,
@@ -35778,7 +35778,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
+          "rounds_median": 1.0,
           "dpr_median": 13.88
         },
         {
@@ -35805,7 +35805,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
+          "rounds_median": 1.5,
           "dpr_median": 12.0
         },
         {
@@ -35814,8 +35814,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
-          "dpr_median": 14.25
+          "rounds_median": 1.5,
+          "dpr_median": 14.0
         },
         {
           "level": 16,
@@ -35824,7 +35824,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 15.0
+          "dpr_median": 16.0
         },
         {
           "level": 17,
@@ -36511,7 +36511,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.25
+          "dpr_median": 4.5
         },
         {
           "level": 10,
@@ -36538,7 +36538,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 4.75
+          "dpr_median": 4.5
         },
         {
           "level": 13,
@@ -36547,7 +36547,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.5
+          "dpr_median": 4.0
         },
         {
           "level": 14,
@@ -36556,7 +36556,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 1.0
+          "dpr_median": 2.25
         },
         {
           "level": 15,
@@ -37075,7 +37075,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 15.5
+          "dpr_median": 15.75
         },
         {
           "level": 10,
@@ -37083,8 +37083,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 3.0,
-          "dpr_median": 13.42
+          "rounds_median": 2.0,
+          "dpr_median": 13.5
         },
         {
           "level": 11,
@@ -37093,7 +37093,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.67
+          "dpr_median": 11.5
         },
         {
           "level": 12,
@@ -37102,7 +37102,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.42
+          "dpr_median": 11.25
         },
         {
           "level": 13,
@@ -37129,7 +37129,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.58
+          "dpr_median": 10.75
         },
         {
           "level": 16,
@@ -37138,7 +37138,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.25
+          "dpr_median": 9.75
         },
         {
           "level": 17,
@@ -37651,7 +37651,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.0,
+          "rounds_median": 2.0,
           "dpr_median": 0.0
         },
         {
@@ -37832,7 +37832,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.75
+          "dpr_median": 0.0
         },
         {
           "level": 10,
@@ -37841,7 +37841,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.0
+          "dpr_median": 7.5
         },
         {
           "level": 11,
@@ -38586,7 +38586,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 22.33
+          "dpr_median": 22.17
         },
         {
           "level": 10,
@@ -38811,7 +38811,7 @@
           "deaths": 4,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 60.33
+          "dpr_median": 59.83
         },
         {
           "level": 14,
@@ -38847,7 +38847,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 48.25
+          "dpr_median": 49.75
         },
         {
           "level": 18,
@@ -38865,7 +38865,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 49.25
+          "dpr_median": 50.5
         },
         {
           "level": 20,
@@ -39156,7 +39156,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.25
+          "dpr_median": 0.0
         },
         {
           "level": 11,
@@ -40098,7 +40098,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.83
+          "dpr_median": 12.17
         },
         {
           "level": 12,
@@ -40107,7 +40107,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.75
+          "dpr_median": 9.42
         },
         {
           "level": 13,
@@ -40125,7 +40125,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.0
+          "dpr_median": 10.75
         },
         {
           "level": 15,
@@ -40143,7 +40143,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.5
+          "dpr_median": 11.0
         },
         {
           "level": 17,
@@ -40280,7 +40280,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 11.42
+          "dpr_median": 11.17
         },
         {
           "level": 11,
@@ -40298,7 +40298,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 7.58
+          "dpr_median": 7.83
         },
         {
           "level": 13,
@@ -40642,7 +40642,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
+          "rounds_median": 1.0,
           "dpr_median": 6.5
         },
         {
@@ -41850,7 +41850,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 8.0
+          "dpr_median": 9.75
         },
         {
           "level": 19,
@@ -41868,7 +41868,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 0.0
+          "dpr_median": 5.5
         }
       ]
     },
@@ -42144,7 +42144,7 @@
           "deaths": 15,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 53.92
+          "dpr_median": 54.22
         },
         {
           "level": 10,
@@ -42153,7 +42153,7 @@
           "deaths": 1,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 56.05
+          "dpr_median": 57.43
         },
         {
           "level": 11,
@@ -42162,7 +42162,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 55.08
+          "dpr_median": 56.87
         },
         {
           "level": 12,
@@ -42171,7 +42171,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 56.6
+          "dpr_median": 55.7
         },
         {
           "level": 13,
@@ -42180,7 +42180,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 52.75
+          "dpr_median": 53.17
         },
         {
           "level": 14,
@@ -42215,8 +42215,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.5,
-          "dpr_median": 47.92
+          "rounds_median": 2.0,
+          "dpr_median": 47.75
         },
         {
           "level": 18,
@@ -42516,7 +42516,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.5
+          "dpr_median": 4.25
         },
         {
           "level": 10,
@@ -42525,7 +42525,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 4.0
+          "dpr_median": 3.5
         },
         {
           "level": 11,
@@ -44089,7 +44089,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 43.75
+          "dpr_median": 44.0
         },
         {
           "level": 18,
@@ -44116,7 +44116,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 39.58
+          "dpr_median": 39.83
         }
       ]
     },
@@ -44584,7 +44584,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 21.17
+          "dpr_median": 21.5
         },
         {
           "level": 11,
@@ -44593,7 +44593,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 14.75
+          "dpr_median": 15.0
         },
         {
           "level": 12,
@@ -44602,7 +44602,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 17.25
+          "dpr_median": 17.75
         },
         {
           "level": 13,
@@ -44611,7 +44611,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 15.25
+          "dpr_median": 15.5
         },
         {
           "level": 14,
@@ -44629,7 +44629,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 17.25
+          "dpr_median": 17.75
         },
         {
           "level": 16,
@@ -44968,7 +44968,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 15.75
+          "dpr_median": 16.38
         },
         {
           "level": 12,
@@ -44977,7 +44977,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 15.63
+          "dpr_median": 16.63
         },
         {
           "level": 13,
@@ -44985,7 +44985,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 3.0,
+          "rounds_median": 2.0,
           "dpr_median": 15.75
         },
         {
@@ -44995,7 +44995,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 16.38
+          "dpr_median": 16.5
         },
         {
           "level": 15,
@@ -45577,7 +45577,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 34.33
+          "dpr_median": 33.92
         },
         {
           "level": 17,
@@ -45586,7 +45586,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 29.13
+          "dpr_median": 29.38
         },
         {
           "level": 18,
@@ -45595,7 +45595,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 28.75
+          "dpr_median": 29.25
         },
         {
           "level": 19,
@@ -45604,7 +45604,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 27.5
+          "dpr_median": 27.75
         },
         {
           "level": 20,
@@ -45739,7 +45739,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.5,
-          "dpr_median": 6.75
+          "dpr_median": 7.5
         },
         {
           "level": 14,
@@ -46078,7 +46078,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.25
+          "dpr_median": 3.75
         },
         {
           "level": 10,
@@ -46526,7 +46526,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 6.0
+          "dpr_median": 6.5
         },
         {
           "level": 18,
@@ -47963,7 +47963,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 13.5
+          "dpr_median": 13.0
         },
         {
           "level": 11,
@@ -47981,7 +47981,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.33
+          "dpr_median": 10.58
         },
         {
           "level": 13,
@@ -48326,7 +48326,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 12.5
+          "dpr_median": 12.0
         },
         {
           "level": 10,
@@ -48335,7 +48335,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 14.5
+          "dpr_median": 15.67
         },
         {
           "level": 11,
@@ -48344,7 +48344,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 0.0
+          "dpr_median": 2.75
         },
         {
           "level": 12,
@@ -49089,7 +49089,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 39.1
+          "dpr_median": 39.0
         },
         {
           "level": 11,
@@ -49107,7 +49107,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 36.29
+          "dpr_median": 36.67
         },
         {
           "level": 13,
@@ -49124,8 +49124,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.5,
-          "dpr_median": 44.83
+          "rounds_median": 2.0,
+          "dpr_median": 45.5
         },
         {
           "level": 15,
@@ -49134,7 +49134,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 38.17
+          "dpr_median": 38.83
         },
         {
           "level": 16,
@@ -49143,7 +49143,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 33.5
+          "dpr_median": 33.58
         },
         {
           "level": 17,
@@ -49283,29 +49283,29 @@
         {
           "level": 11,
           "fights": 100,
-          "wins": 80,
-          "deaths": 20,
+          "wins": 79,
+          "deaths": 21,
           "stalemates": 0,
-          "rounds_median": 4.0,
-          "dpr_median": 114.38
+          "rounds_median": 5.0,
+          "dpr_median": 114.57
         },
         {
           "level": 12,
           "fights": 100,
-          "wins": 86,
-          "deaths": 14,
+          "wins": 88,
+          "deaths": 12,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 115.08
+          "dpr_median": 113.67
         },
         {
           "level": 13,
           "fights": 100,
-          "wins": 94,
-          "deaths": 6,
+          "wins": 95,
+          "deaths": 5,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 113.0
+          "dpr_median": 112.9
         },
         {
           "level": 14,
@@ -49314,7 +49314,7 @@
           "deaths": 3,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 114.73
+          "dpr_median": 116.0
         },
         {
           "level": 15,
@@ -49323,7 +49323,7 @@
           "deaths": 2,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 115.33
+          "dpr_median": 115.5
         },
         {
           "level": 16,
@@ -49332,7 +49332,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 113.38
+          "dpr_median": 117.42
         },
         {
           "level": 17,
@@ -49350,7 +49350,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 78.75
+          "dpr_median": 77.0
         },
         {
           "level": 19,
@@ -49854,7 +49854,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 23.96
+          "dpr_median": 24.96
         },
         {
           "level": 13,
@@ -49863,7 +49863,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 24.08
+          "dpr_median": 23.33
         },
         {
           "level": 14,
@@ -49890,7 +49890,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.75
+          "dpr_median": 23.25
         },
         {
           "level": 17,
@@ -49917,7 +49917,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 18.75
+          "dpr_median": 18.5
         },
         {
           "level": 20,
@@ -50781,7 +50781,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 20.58
+          "dpr_median": 20.42
         },
         {
           "level": 11,
@@ -50790,7 +50790,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.17
+          "dpr_median": 18.83
         },
         {
           "level": 12,
@@ -50994,7 +50994,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 22.0
+          "dpr_median": 22.13
         },
         {
           "level": 14,
@@ -51237,7 +51237,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 37.75
+          "dpr_median": 37.5
         },
         {
           "level": 20,
@@ -51333,7 +51333,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.83
+          "dpr_median": 9.58
         },
         {
           "level": 10,
@@ -51396,7 +51396,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 3.25
+          "dpr_median": 2.5
         },
         {
           "level": 17,
@@ -53430,7 +53430,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 5.25
+          "dpr_median": 5.75
         },
         {
           "level": 12,
@@ -53607,7 +53607,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 16.42
+          "dpr_median": 16.29
         },
         {
           "level": 11,
@@ -53616,7 +53616,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 15.75
+          "dpr_median": 16.0
         },
         {
           "level": 12,
@@ -53652,7 +53652,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.0
+          "dpr_median": 12.75
         },
         {
           "level": 16,
@@ -53796,7 +53796,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 15.42
+          "dpr_median": 15.0
         },
         {
           "level": 11,
@@ -53805,7 +53805,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.5
+          "dpr_median": 9.75
         },
         {
           "level": 12,
@@ -54562,7 +54562,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 4.5
+          "dpr_median": 4.0
         },
         {
           "level": 13,
@@ -54724,7 +54724,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 11.5
+          "dpr_median": 11.17
         },
         {
           "level": 10,
@@ -54733,7 +54733,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 12.29
+          "dpr_median": 12.9
         },
         {
           "level": 11,
@@ -54751,7 +54751,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 9.83
+          "dpr_median": 9.67
         },
         {
           "level": 13,
@@ -54760,7 +54760,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 11.75
+          "dpr_median": 11.5
         },
         {
           "level": 14,
@@ -54769,7 +54769,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 9.33
+          "dpr_median": 9.0
         },
         {
           "level": 15,
@@ -54787,7 +54787,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 8.25
+          "dpr_median": 8.75
         },
         {
           "level": 17,
@@ -54796,7 +54796,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.58
+          "dpr_median": 9.83
         },
         {
           "level": 18,
@@ -54914,7 +54914,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 5.5
+          "dpr_median": 5.75
         },
         {
           "level": 10,
@@ -55162,7 +55162,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 3.0,
+          "rounds_median": 2.0,
           "dpr_median": 0.0
         },
         {
@@ -55300,7 +55300,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.25
+          "dpr_median": 9.75
         },
         {
           "level": 11,
@@ -55318,7 +55318,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.75
+          "dpr_median": 10.5
         },
         {
           "level": 13,
@@ -55345,7 +55345,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 6.0
+          "dpr_median": 6.25
         },
         {
           "level": 16,
@@ -55535,7 +55535,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.25
+          "dpr_median": 23.0
         },
         {
           "level": 16,
@@ -55553,7 +55553,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 19.33
+          "dpr_median": 19.75
         },
         {
           "level": 18,
@@ -56051,7 +56051,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 15.67
+          "dpr_median": 15.83
         },
         {
           "level": 11,
@@ -56069,7 +56069,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 12.0
+          "dpr_median": 11.58
         },
         {
           "level": 13,
@@ -56987,7 +56987,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.0
+          "dpr_median": 4.25
         },
         {
           "level": 11,
@@ -57186,7 +57186,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 10.25
+          "dpr_median": 10.0
         },
         {
           "level": 12,
@@ -57195,7 +57195,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.25
+          "dpr_median": 9.0
         },
         {
           "level": 13,
@@ -57552,7 +57552,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 12.0
+          "dpr_median": 12.17
         },
         {
           "level": 11,
@@ -57561,7 +57561,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.25
+          "dpr_median": 9.0
         },
         {
           "level": 12,
@@ -57570,7 +57570,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.0
+          "dpr_median": 8.25
         },
         {
           "level": 13,
@@ -57588,7 +57588,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.75
+          "dpr_median": 8.0
         },
         {
           "level": 15,
@@ -57606,7 +57606,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.17
+          "dpr_median": 7.0
         },
         {
           "level": 17,
@@ -57738,7 +57738,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 7.08
+          "dpr_median": 7.75
         },
         {
           "level": 11,
@@ -57747,7 +57747,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.42
+          "dpr_median": 9.33
         },
         {
           "level": 12,
@@ -57756,7 +57756,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.5
+          "dpr_median": 8.75
         },
         {
           "level": 13,
@@ -57936,7 +57936,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.0
+          "dpr_median": 8.75
         },
         {
           "level": 12,
@@ -57963,7 +57963,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.5
+          "dpr_median": 6.25
         },
         {
           "level": 15,
@@ -58108,7 +58108,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.75
+          "dpr_median": 6.0
         },
         {
           "level": 10,
@@ -58303,7 +58303,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 1.33
+          "dpr_median": 2.0
         },
         {
           "level": 11,
@@ -58484,7 +58484,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.75
+          "dpr_median": 7.0
         },
         {
           "level": 10,
@@ -58493,7 +58493,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.75
+          "dpr_median": 7.0
         },
         {
           "level": 11,
@@ -58670,7 +58670,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 2.75
+          "dpr_median": 2.25
         },
         {
           "level": 10,
@@ -58678,7 +58678,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
+          "rounds_median": 1.5,
           "dpr_median": 0.0
         },
         {
@@ -59056,7 +59056,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.5,
+          "rounds_median": 1.0,
           "dpr_median": 2.5
         },
         {
@@ -59234,7 +59234,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.0
+          "dpr_median": 5.58
         },
         {
           "level": 10,
@@ -59243,7 +59243,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.0
+          "dpr_median": 5.5
         },
         {
           "level": 11,
@@ -59423,7 +59423,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.5
+          "dpr_median": 7.0
         },
         {
           "level": 10,
@@ -59432,7 +59432,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.0
+          "dpr_median": 5.0
         },
         {
           "level": 11,
@@ -59441,7 +59441,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.75
+          "dpr_median": 4.25
         },
         {
           "level": 12,
@@ -59612,7 +59612,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.58
+          "dpr_median": 7.0
         },
         {
           "level": 10,
@@ -59621,7 +59621,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 7.42
+          "dpr_median": 6.75
         },
         {
           "level": 11,
@@ -59630,7 +59630,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.83
+          "dpr_median": 4.75
         },
         {
           "level": 12,
@@ -59657,7 +59657,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.0
+          "dpr_median": 5.5
         },
         {
           "level": 15,
@@ -59987,7 +59987,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.0
+          "dpr_median": 4.5
         },
         {
           "level": 10,
@@ -59996,7 +59996,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 5.5
+          "dpr_median": 5.25
         },
         {
           "level": 11,
@@ -60185,7 +60185,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.5
+          "dpr_median": 4.25
         },
         {
           "level": 11,
@@ -60551,7 +60551,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 4.75
+          "dpr_median": 4.5
         },
         {
           "level": 10,
@@ -60745,7 +60745,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 1.5,
+          "rounds_median": 2.0,
           "dpr_median": 0.0
         },
         {
@@ -60962,7 +60962,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 9.5
+          "dpr_median": 7.75
         },
         {
           "level": 14,
@@ -60980,7 +60980,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 0.0
+          "dpr_median": 3.25
         },
         {
           "level": 16,
@@ -60989,7 +60989,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 9.0
+          "dpr_median": 8.5
         },
         {
           "level": 17,
@@ -61493,7 +61493,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 6.75
+          "dpr_median": 6.0
         },
         {
           "level": 10,
@@ -61502,7 +61502,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.5
+          "dpr_median": 9.75
         },
         {
           "level": 11,
@@ -61682,7 +61682,7 @@
           "deaths": 1,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 15.25
+          "dpr_median": 15.92
         },
         {
           "level": 10,
@@ -61868,7 +61868,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 11.17
+          "dpr_median": 11.33
         },
         {
           "level": 10,
@@ -61877,7 +61877,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 11.5
+          "dpr_median": 10.5
         },
         {
           "level": 11,
@@ -61886,7 +61886,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 7.17
+          "dpr_median": 7.58
         },
         {
           "level": 12,
@@ -61895,7 +61895,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 9.17
+          "dpr_median": 10.0
         },
         {
           "level": 13,
@@ -61904,7 +61904,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 4.75
+          "dpr_median": 5.5
         },
         {
           "level": 14,
@@ -61913,7 +61913,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 2.5
+          "dpr_median": 3.75
         },
         {
           "level": 15,
@@ -61931,7 +61931,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 4.25
+          "dpr_median": 5.0
         },
         {
           "level": 17,
@@ -62054,7 +62054,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 20.29
+          "dpr_median": 20.5
         },
         {
           "level": 10,
@@ -62063,7 +62063,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 21.67
+          "dpr_median": 22.0
         },
         {
           "level": 11,
@@ -62081,7 +62081,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 22.75
+          "dpr_median": 23.33
         },
         {
           "level": 13,
@@ -62090,7 +62090,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.25
+          "dpr_median": 23.0
         },
         {
           "level": 14,
@@ -62108,7 +62108,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.0
+          "dpr_median": 23.25
         },
         {
           "level": 16,
@@ -62117,7 +62117,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.75
+          "dpr_median": 24.0
         },
         {
           "level": 17,
@@ -62135,7 +62135,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 1.0,
-          "dpr_median": 17.42
+          "dpr_median": 16.67
         },
         {
           "level": 19,
@@ -62276,7 +62276,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 28.5
+          "dpr_median": 29.0
         },
         {
           "level": 14,
@@ -62444,7 +62444,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 17.0
+          "dpr_median": 17.75
         },
         {
           "level": 12,
@@ -62453,7 +62453,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 14.33
+          "dpr_median": 15.17
         },
         {
           "level": 13,
@@ -62489,7 +62489,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 16.5
+          "dpr_median": 16.75
         },
         {
           "level": 17,
@@ -62524,8 +62524,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
-          "dpr_median": 14.5
+          "rounds_median": 1.5,
+          "dpr_median": 15.0
         }
       ]
     },
@@ -62630,7 +62630,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.83
+          "dpr_median": 24.0
         },
         {
           "level": 12,
@@ -62639,7 +62639,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 22.73
+          "dpr_median": 22.9
         },
         {
           "level": 13,
@@ -62648,7 +62648,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 23.17
+          "dpr_median": 23.0
         },
         {
           "level": 14,
@@ -62657,7 +62657,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 21.42
+          "dpr_median": 21.5
         },
         {
           "level": 15,
@@ -62666,7 +62666,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 21.75
+          "dpr_median": 21.0
         },
         {
           "level": 16,
@@ -62675,7 +62675,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 21.67
+          "dpr_median": 21.5
         },
         {
           "level": 17,
@@ -62816,7 +62816,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.42
+          "dpr_median": 18.5
         },
         {
           "level": 12,
@@ -62825,7 +62825,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 19.17
+          "dpr_median": 19.42
         },
         {
           "level": 13,
@@ -62843,7 +62843,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 19.0
+          "dpr_median": 19.25
         },
         {
           "level": 15,
@@ -62852,7 +62852,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 16.25
+          "dpr_median": 16.75
         },
         {
           "level": 16,
@@ -63002,7 +63002,7 @@
           "deaths": 5,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 61.0
+          "dpr_median": 61.54
         },
         {
           "level": 12,
@@ -63011,7 +63011,7 @@
           "deaths": 3,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 62.44
+          "dpr_median": 62.88
         },
         {
           "level": 13,
@@ -63038,7 +63038,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 65.33
+          "dpr_median": 64.67
         },
         {
           "level": 16,
@@ -63047,7 +63047,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 67.58
+          "dpr_median": 68.33
         },
         {
           "level": 17,
@@ -63055,8 +63055,8 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 3.0,
-          "dpr_median": 68.75
+          "rounds_median": 2.0,
+          "dpr_median": 69.67
         },
         {
           "level": 18,
@@ -63073,7 +63073,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.5,
+          "rounds_median": 2.0,
           "dpr_median": 63.67
         },
         {
@@ -63083,7 +63083,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 65.75
+          "dpr_median": 66.5
         }
       ]
     },
@@ -63170,7 +63170,7 @@
           "deaths": 3,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 47.42
+          "dpr_median": 47.5
         },
         {
           "level": 10,
@@ -63187,7 +63187,7 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 3.0,
+          "rounds_median": 2.5,
           "dpr_median": 47.83
         },
         {
@@ -63206,7 +63206,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 49.08
+          "dpr_median": 51.0
         },
         {
           "level": 14,
@@ -63215,7 +63215,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 51.0
+          "dpr_median": 50.5
         },
         {
           "level": 15,
@@ -63383,7 +63383,7 @@
           "deaths": 3,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 59.27
+          "dpr_median": 59.42
         },
         {
           "level": 13,
@@ -63392,7 +63392,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 60.33
+          "dpr_median": 60.17
         },
         {
           "level": 14,
@@ -63428,7 +63428,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 61.58
+          "dpr_median": 62.17
         },
         {
           "level": 18,
@@ -63437,7 +63437,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 64.58
+          "dpr_median": 64.96
         },
         {
           "level": 19,
@@ -63446,7 +63446,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 64.58
+          "dpr_median": 65.75
         },
         {
           "level": 20,
@@ -63455,7 +63455,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 61.58
+          "dpr_median": 61.42
         }
       ]
     },
@@ -63551,7 +63551,7 @@
           "deaths": 5,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 57.25
+          "dpr_median": 57.65
         },
         {
           "level": 11,
@@ -63569,7 +63569,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 56.83
+          "dpr_median": 57.33
         },
         {
           "level": 13,
@@ -63578,7 +63578,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 56.5
+          "dpr_median": 58.0
         },
         {
           "level": 14,
@@ -63587,7 +63587,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 56.17
+          "dpr_median": 55.33
         },
         {
           "level": 15,
@@ -63596,7 +63596,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 64.13
+          "dpr_median": 64.5
         },
         {
           "level": 16,
@@ -63605,7 +63605,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 64.5
+          "dpr_median": 65.0
         },
         {
           "level": 17,
@@ -63623,7 +63623,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 53.25
+          "dpr_median": 52.75
         },
         {
           "level": 19,
@@ -63641,7 +63641,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 56.25
+          "dpr_median": 57.5
         }
       ]
     },
@@ -63737,7 +63737,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 44.17
+          "dpr_median": 43.88
         },
         {
           "level": 11,
@@ -63746,7 +63746,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 45.88
+          "dpr_median": 47.5
         },
         {
           "level": 12,
@@ -63755,7 +63755,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 48.0
+          "dpr_median": 49.38
         },
         {
           "level": 13,
@@ -63773,7 +63773,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 46.75
+          "dpr_median": 46.25
         },
         {
           "level": 15,
@@ -63791,7 +63791,7 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 48.0
+          "dpr_median": 48.25
         },
         {
           "level": 17,
@@ -66741,7 +66741,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 0.0,
-        "p90": 3.5
+        "p90": 4.25
       }
     },
     {
@@ -67240,7 +67240,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 4.75,
+        "median": 4.5,
         "p90": 13.0
       }
     },
@@ -67265,8 +67265,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 5.0,
-        "p90": 12.75
+        "median": 4.25,
+        "p90": 13.0
       }
     },
     {
@@ -67316,7 +67316,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 0.0,
-        "p90": 4.75
+        "p90": 4.5
       }
     },
     {
@@ -67341,7 +67341,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 0.0,
-        "p90": 4.25
+        "p90": 4.0
       }
     },
     {
@@ -67366,7 +67366,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 0.0,
-        "p90": 1.0
+        "p90": 2.25
       }
     },
     {
@@ -67740,8 +67740,8 @@
       },
       "dpr": {
         "p10": 2.75,
-        "median": 7.79,
-        "p90": 11.75
+        "median": 7.5,
+        "p90": 11.5
       }
     },
     {
@@ -67764,9 +67764,9 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 1.33,
-        "median": 7.71,
-        "p90": 14.5
+        "p10": 0.0,
+        "median": 6.88,
+        "p90": 14.75
       }
     },
     {
@@ -67790,8 +67790,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 3.5,
-        "p90": 6.75
+        "median": 2.0,
+        "p90": 7.0
       }
     },
     {
@@ -67841,7 +67841,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 0.0,
-        "p90": 7.25
+        "p90": 8.0
       }
     },
     {
@@ -68235,12 +68235,12 @@
       "band": "low",
       "rounds": {
         "p10": 2.0,
-        "median": 2.5,
+        "median": 3.0,
         "p90": 3.0
       },
       "dpr": {
-        "p10": 6.75,
-        "median": 10.83,
+        "p10": 6.33,
+        "median": 10.75,
         "p90": 13.75
       }
     },
@@ -68266,7 +68266,7 @@
       "dpr": {
         "p10": 6.5,
         "median": 11.5,
-        "p90": 13.5
+        "p90": 13.83
       }
     },
     {
@@ -68289,9 +68289,9 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 2.25,
+        "p10": 4.0,
         "median": 8.5,
-        "p90": 12.0
+        "p90": 12.17
       }
     },
     {
@@ -68315,8 +68315,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 7.58,
-        "p90": 10.92
+        "median": 7.75,
+        "p90": 11.5
       }
     },
     {
@@ -68366,7 +68366,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 5.0,
-        "p90": 10.0
+        "p90": 10.25
       }
     },
     {
@@ -68390,7 +68390,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 3.5,
+        "median": 4.25,
         "p90": 9.25
       }
     },
@@ -68415,7 +68415,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 4.25,
+        "median": 4.75,
         "p90": 9.75
       }
     },
@@ -68441,7 +68441,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 0.0,
-        "p90": 6.0
+        "p90": 6.5
       }
     },
     {
@@ -68740,7 +68740,7 @@
       },
       "dpr": {
         "p10": 13.58,
-        "median": 15.5,
+        "median": 15.92,
         "p90": 31.08
       }
     },
@@ -68764,8 +68764,8 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 13.42,
-        "median": 15.67,
+        "p10": 13.5,
+        "median": 15.83,
         "p90": 32.42
       }
     },
@@ -68789,7 +68789,7 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 11.67,
+        "p10": 11.5,
         "median": 14.33,
         "p90": 24.25
       }
@@ -68840,7 +68840,7 @@
       },
       "dpr": {
         "p10": 8.5,
-        "median": 14.42,
+        "median": 14.58,
         "p90": 23.5
       }
     },
@@ -68914,7 +68914,7 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 9.83,
+        "p10": 9.75,
         "median": 14.0,
         "p90": 25.75
       }
@@ -69011,7 +69011,7 @@
       "rounds": {
         "p10": 1.0,
         "median": 1.0,
-        "p90": 2.0
+        "p90": 1.5
       },
       "dpr": {
         "p10": 0.0,
@@ -69240,7 +69240,7 @@
       },
       "dpr": {
         "p10": 13.29,
-        "median": 18.48,
+        "median": 18.59,
         "p90": 25.38
       }
     },
@@ -69264,8 +69264,8 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 13.5,
-        "median": 18.58,
+        "p10": 13.0,
+        "median": 18.5,
         "p90": 25.63
       }
     },
@@ -69290,8 +69290,8 @@
       },
       "dpr": {
         "p10": 11.0,
-        "median": 18.3,
-        "p90": 23.58
+        "median": 18.67,
+        "p90": 24.08
       }
     },
     {
@@ -69314,8 +69314,8 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 9.75,
-        "median": 20.34,
+        "p10": 9.42,
+        "median": 20.46,
         "p90": 25.17
       }
     },
@@ -69341,7 +69341,7 @@
       "dpr": {
         "p10": 10.0,
         "median": 16.5,
-        "p90": 23.25
+        "p90": 23.17
       }
     },
     {
@@ -69365,7 +69365,7 @@
       },
       "dpr": {
         "p10": 10.0,
-        "median": 18.09,
+        "median": 18.21,
         "p90": 23.5
       }
     },
@@ -69390,8 +69390,8 @@
       },
       "dpr": {
         "p10": 9.0,
-        "median": 15.25,
-        "p90": 23.0
+        "median": 15.5,
+        "p90": 23.25
       }
     },
     {
@@ -69416,7 +69416,7 @@
       "dpr": {
         "p10": 10.0,
         "median": 15.88,
-        "p90": 23.75
+        "p90": 24.0
       }
     },
     {
@@ -69516,7 +69516,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 0.0,
-        "p90": 18.75
+        "p90": 19.0
       }
     },
     {
@@ -69764,7 +69764,7 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 8.25,
+        "p10": 8.0,
         "median": 26.38,
         "p90": 37.88
       }
@@ -69785,13 +69785,13 @@
       "band": "low",
       "rounds": {
         "p10": 1.0,
-        "median": 2.5,
+        "median": 2.25,
         "p90": 3.0
       },
       "dpr": {
         "p10": 6.0,
-        "median": 22.42,
-        "p90": 30.58
+        "median": 22.35,
+        "p90": 30.83
       }
     },
     {
@@ -69814,9 +69814,9 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 9.25,
-        "median": 22.74,
-        "p90": 31.0
+        "p10": 8.83,
+        "median": 22.54,
+        "p90": 31.5
       }
     },
     {
@@ -69840,7 +69840,7 @@
       },
       "dpr": {
         "p10": 4.0,
-        "median": 20.09,
+        "median": 20.25,
         "p90": 29.75
       }
     },
@@ -69866,7 +69866,7 @@
       "dpr": {
         "p10": 4.75,
         "median": 19.63,
-        "p90": 27.75
+        "p90": 28.0
       }
     },
     {
@@ -69889,8 +69889,8 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 2.0,
-        "median": 21.13,
+        "p10": 0.0,
+        "median": 20.63,
         "p90": 30.5
       }
     },
@@ -69915,7 +69915,7 @@
       },
       "dpr": {
         "p10": 3.5,
-        "median": 20.63,
+        "median": 20.75,
         "p90": 29.25
       }
     },
@@ -69991,7 +69991,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 7.25,
-        "p90": 18.75
+        "p90": 18.5
       }
     },
     {
@@ -70239,7 +70239,7 @@
         "p90": 5.0
       },
       "dpr": {
-        "p10": 7.0,
+        "p10": 8.46,
         "median": 31.04,
         "p90": 53.63
       }
@@ -70264,9 +70264,9 @@
         "p90": 5.0
       },
       "dpr": {
-        "p10": 8.0,
+        "p10": 8.83,
         "median": 31.0,
-        "p90": 57.25
+        "p90": 57.65
       }
     },
     {
@@ -70289,7 +70289,7 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 7.0,
+        "p10": 6.83,
         "median": 27.38,
         "p90": 56.33
       }
@@ -70314,9 +70314,9 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 6.67,
-        "median": 26.48,
-        "p90": 56.83
+        "p10": 6.5,
+        "median": 26.56,
+        "p90": 57.33
       }
     },
     {
@@ -70340,8 +70340,8 @@
       },
       "dpr": {
         "p10": 8.0,
-        "median": 27.09,
-        "p90": 56.5
+        "median": 27.38,
+        "p90": 58.0
       }
     },
     {
@@ -70365,8 +70365,8 @@
       },
       "dpr": {
         "p10": 6.0,
-        "median": 26.59,
-        "p90": 56.17
+        "median": 26.67,
+        "p90": 55.33
       }
     },
     {
@@ -70391,7 +70391,7 @@
       "dpr": {
         "p10": 7.0,
         "median": 26.29,
-        "p90": 64.13
+        "p90": 64.5
       }
     },
     {
@@ -70415,8 +70415,8 @@
       },
       "dpr": {
         "p10": 7.0,
-        "median": 26.5,
-        "p90": 64.5
+        "median": 26.63,
+        "p90": 65.0
       }
     },
     {
@@ -70465,8 +70465,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 19.0,
-        "p90": 53.25
+        "median": 18.63,
+        "p90": 52.75
       }
     },
     {
@@ -70515,8 +70515,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 17.38,
-        "p90": 56.25
+        "median": 17.13,
+        "p90": 57.5
       }
     },
     {
@@ -70764,7 +70764,7 @@
         "p90": 6.0
       },
       "dpr": {
-        "p10": 17.83,
+        "p10": 17.58,
         "median": 33.62,
         "p90": 59.33
       }
@@ -70814,9 +70814,9 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 16.42,
+        "p10": 17.0,
         "median": 29.21,
-        "p90": 62.44
+        "p90": 62.88
       }
     },
     {
@@ -70915,8 +70915,8 @@
       },
       "dpr": {
         "p10": 13.5,
-        "median": 31.3,
-        "p90": 67.58
+        "median": 31.46,
+        "p90": 68.33
       }
     },
     {
@@ -70941,7 +70941,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 21.88,
-        "p90": 68.75
+        "p90": 69.67
       }
     },
     {
@@ -70986,12 +70986,12 @@
       "rounds": {
         "p10": 1.0,
         "median": 2.0,
-        "p90": 2.5
+        "p90": 2.0
       },
       "dpr": {
         "p10": 0.0,
         "median": 18.0,
-        "p90": 64.58
+        "p90": 65.75
       }
     },
     {
@@ -71016,7 +71016,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 16.38,
-        "p90": 65.75
+        "p90": 66.5
       }
     },
     {
@@ -71265,7 +71265,7 @@
       },
       "dpr": {
         "p10": 18.4,
-        "median": 39.1,
+        "median": 39.0,
         "p90": 46.5
       }
     },
@@ -71289,7 +71289,7 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 15.75,
+        "p10": 16.38,
         "median": 38.08,
         "p90": 42.9
       }
@@ -71314,8 +71314,8 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 15.63,
-        "median": 36.58,
+        "p10": 16.63,
+        "median": 36.67,
         "p90": 41.29
       }
     },
@@ -71364,9 +71364,9 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 16.38,
+        "p10": 16.5,
         "median": 36.25,
-        "p90": 44.83
+        "p90": 45.5
       }
     },
     {
@@ -71415,7 +71415,7 @@
       },
       "dpr": {
         "p10": 16.0,
-        "median": 34.33,
+        "median": 33.92,
         "p90": 37.17
       }
     },
@@ -71441,7 +71441,7 @@
       "dpr": {
         "p10": 16.5,
         "median": 26.25,
-        "p90": 37.0
+        "p90": 37.25
       }
     },
     {
@@ -71465,8 +71465,8 @@
       },
       "dpr": {
         "p10": 16.0,
-        "median": 28.75,
-        "p90": 38.25
+        "median": 29.25,
+        "p90": 38.5
       }
     },
     {
@@ -71490,7 +71490,7 @@
       },
       "dpr": {
         "p10": 15.0,
-        "median": 27.5,
+        "median": 27.75,
         "p90": 38.58
       }
     },
@@ -71757,7 +71757,7 @@
         "p90": 7.0
       },
       "dpr": {
-        "p10": 11.5,
+        "p10": 11.17,
         "median": 43.83,
         "p90": 61.21
       }
@@ -71773,10 +71773,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1564,
-      "deaths": 138,
-      "win_rate": 0.92,
-      "death_rate": 0.0812,
+      "wins": 1562,
+      "deaths": 140,
+      "win_rate": 0.9188,
+      "death_rate": 0.0824,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -71784,7 +71784,7 @@
         "p90": 6.0
       },
       "dpr": {
-        "p10": 12.29,
+        "p10": 12.9,
         "median": 43.2,
         "p90": 62.63
       }
@@ -71800,10 +71800,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1600,
-      "deaths": 100,
-      "win_rate": 0.9412,
-      "death_rate": 0.0588,
+      "wins": 1599,
+      "deaths": 101,
+      "win_rate": 0.9406,
+      "death_rate": 0.0594,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -71827,10 +71827,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1662,
-      "deaths": 38,
-      "win_rate": 0.9776,
-      "death_rate": 0.0224,
+      "wins": 1663,
+      "deaths": 37,
+      "win_rate": 0.9782,
+      "death_rate": 0.0218,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -71838,7 +71838,7 @@
         "p90": 5.0
       },
       "dpr": {
-        "p10": 9.83,
+        "p10": 9.67,
         "median": 37.04,
         "p90": 53.86
       }
@@ -71854,20 +71854,20 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1689,
-      "deaths": 11,
-      "win_rate": 0.9935,
-      "death_rate": 0.0065,
+      "wins": 1688,
+      "deaths": 12,
+      "win_rate": 0.9929,
+      "death_rate": 0.0071,
       "band": "low",
       "rounds": {
-        "p10": 3.0,
+        "p10": 2.0,
         "median": 3.0,
         "p90": 4.0
       },
       "dpr": {
-        "p10": 11.75,
+        "p10": 11.5,
         "median": 36.17,
-        "p90": 60.33
+        "p90": 59.83
       }
     },
     {
@@ -71887,12 +71887,12 @@
       "death_rate": 0.0035,
       "band": "low",
       "rounds": {
-        "p10": 2.5,
+        "p10": 2.0,
         "median": 3.0,
         "p90": 4.0
       },
       "dpr": {
-        "p10": 9.33,
+        "p10": 9.0,
         "median": 38.33,
         "p90": 56.33
       }
@@ -71946,7 +71946,7 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 8.25,
+        "p10": 8.75,
         "median": 37.0,
         "p90": 53.95
       }
@@ -71973,8 +71973,8 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 9.58,
-        "median": 35.0,
+        "p10": 9.83,
+        "median": 35.5,
         "p90": 51.5
       }
     },
@@ -72028,8 +72028,8 @@
       },
       "dpr": {
         "p10": 8.5,
-        "median": 32.75,
-        "p90": 49.25
+        "median": 33.0,
+        "p90": 50.5
       }
     },
     {
@@ -72056,7 +72056,7 @@
       "dpr": {
         "p10": 3.0,
         "median": 32.75,
-        "p90": 49.58
+        "p90": 49.83
       }
     },
     {
@@ -72275,13 +72275,13 @@
       "band": "high",
       "rounds": {
         "p10": 3.0,
-        "median": 5.75,
+        "median": 6.0,
         "p90": 7.0
       },
       "dpr": {
         "p10": 0.0,
         "median": 53.03,
-        "p90": 85.93
+        "p90": 85.68
       }
     },
     {
@@ -72293,10 +72293,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 729,
-      "deaths": 72,
-      "win_rate": 0.9113,
-      "death_rate": 0.09,
+      "wins": 727,
+      "deaths": 74,
+      "win_rate": 0.9088,
+      "death_rate": 0.0925,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -72306,7 +72306,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 55.04,
-        "p90": 85.4
+        "p90": 86.5
       }
     },
     {
@@ -72318,10 +72318,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 725,
-      "deaths": 75,
-      "win_rate": 0.9063,
-      "death_rate": 0.0938,
+      "wins": 724,
+      "deaths": 76,
+      "win_rate": 0.905,
+      "death_rate": 0.095,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -72331,7 +72331,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 50.08,
-        "p90": 88.25
+        "p90": 88.55
       }
     },
     {
@@ -72343,10 +72343,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 769,
-      "deaths": 31,
-      "win_rate": 0.9613,
-      "death_rate": 0.0388,
+      "wins": 770,
+      "deaths": 30,
+      "win_rate": 0.9625,
+      "death_rate": 0.0375,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -72356,7 +72356,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 48.66,
-        "p90": 92.98
+        "p90": 92.25
       }
     },
     {
@@ -72368,10 +72368,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 791,
-      "deaths": 9,
-      "win_rate": 0.9888,
-      "death_rate": 0.0113,
+      "wins": 790,
+      "deaths": 10,
+      "win_rate": 0.9875,
+      "death_rate": 0.0125,
       "band": "low",
       "rounds": {
         "p10": 3.0,
@@ -72431,7 +72431,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 44.8,
-        "p90": 105.83
+        "p90": 106.92
       }
     },
     {
@@ -72456,7 +72456,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 49.23,
-        "p90": 95.0
+        "p90": 93.42
       }
     },
     {
@@ -72480,7 +72480,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 40.0,
+        "median": 40.13,
         "p90": 97.5
       }
     },
@@ -72506,7 +72506,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 38.69,
-        "p90": 99.92
+        "p90": 99.17
       }
     },
     {
@@ -72530,8 +72530,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 36.67,
-        "p90": 101.25
+        "median": 36.54,
+        "p90": 101.5
       }
     },
     {
@@ -72555,8 +72555,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 38.04,
-        "p90": 92.25
+        "median": 38.17,
+        "p90": 91.75
       }
     },
     {
@@ -72955,7 +72955,7 @@
       },
       "dpr": {
         "p10": 42.75,
-        "median": 46.33,
+        "median": 46.17,
         "p90": 50.0
       }
     },
@@ -72979,7 +72979,7 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 39.5,
+        "p10": 40.5,
         "median": 41.0,
         "p90": 44.0
       }
@@ -73030,7 +73030,7 @@
       },
       "dpr": {
         "p10": 36.0,
-        "median": 43.0,
+        "median": 42.42,
         "p90": 43.83
       }
     },
@@ -73055,7 +73055,7 @@
       },
       "dpr": {
         "p10": 36.0,
-        "median": 37.75,
+        "median": 37.42,
         "p90": 41.33
       }
     },
@@ -73279,7 +73279,7 @@
         "p90": 8.0
       },
       "dpr": {
-        "p10": 22.33,
+        "p10": 22.17,
         "median": 68.59,
         "p90": 96.29
       }
@@ -73456,7 +73456,7 @@
       "dpr": {
         "p10": 14.5,
         "median": 63.39,
-        "p90": 100.33
+        "p90": 99.83
       }
     },
     {
@@ -73480,8 +73480,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 52.0,
-        "p90": 93.63
+        "median": 53.75,
+        "p90": 96.0
       }
     },
     {
@@ -73505,8 +73505,8 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 54.63,
-        "p90": 103.17
+        "median": 54.0,
+        "p90": 103.67
       }
     },
     {
@@ -73531,7 +73531,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 51.75,
-        "p90": 96.5
+        "p90": 98.0
       }
     },
     {
@@ -73556,7 +73556,7 @@
       "dpr": {
         "p10": 0.0,
         "median": 51.25,
-        "p90": 100.25
+        "p90": 98.83
       }
     },
     {
@@ -73929,7 +73929,7 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 37.63,
+        "p10": 37.83,
         "median": 64.04,
         "p90": 93.1
       }
@@ -73975,13 +73975,13 @@
       "band": "low",
       "rounds": {
         "p10": 2.0,
-        "median": 2.5,
+        "median": 2.0,
         "p90": 4.0
       },
       "dpr": {
-        "p10": 32.5,
+        "p10": 32.75,
         "median": 67.63,
-        "p90": 101.5
+        "p90": 102.13
       }
     },
     {
@@ -74006,7 +74006,7 @@
       "dpr": {
         "p10": 32.0,
         "median": 66.2,
-        "p90": 100.0
+        "p90": 101.25
       }
     },
     {
@@ -74029,9 +74029,9 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 30.83,
+        "p10": 30.58,
         "median": 59.3,
-        "p90": 98.25
+        "p90": 97.58
       }
     },
     {
@@ -74056,7 +74056,7 @@
       "dpr": {
         "p10": 28.0,
         "median": 59.63,
-        "p90": 100.33
+        "p90": 101.33
       }
     },
     {
@@ -74318,20 +74318,20 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 121,
-      "deaths": 279,
-      "win_rate": 0.3025,
-      "death_rate": 0.6975,
+      "wins": 120,
+      "deaths": 280,
+      "win_rate": 0.3,
+      "death_rate": 0.7,
       "band": "high",
       "rounds": {
         "p10": 4.0,
-        "median": 4.5,
+        "median": 5.0,
         "p90": 7.0
       },
       "dpr": {
         "p10": 97.07,
         "median": 107.47,
-        "p90": 114.38
+        "p90": 114.57
       }
     },
     {
@@ -74343,10 +74343,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 165,
-      "deaths": 235,
-      "win_rate": 0.4125,
-      "death_rate": 0.5875,
+      "wins": 167,
+      "deaths": 233,
+      "win_rate": 0.4175,
+      "death_rate": 0.5825,
       "band": "high",
       "rounds": {
         "p10": 5.0,
@@ -74355,7 +74355,7 @@
       },
       "dpr": {
         "p10": 91.71,
-        "median": 104.92,
+        "median": 104.21,
         "p90": 117.5
       }
     },
@@ -74368,10 +74368,10 @@
       ],
       "thin": false,
       "fights": 400,
-      "wins": 243,
-      "deaths": 157,
-      "win_rate": 0.6075,
-      "death_rate": 0.3925,
+      "wins": 244,
+      "deaths": 156,
+      "win_rate": 0.61,
+      "death_rate": 0.39,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -74381,7 +74381,7 @@
       "dpr": {
         "p10": 93.93,
         "median": 104.48,
-        "p90": 113.0
+        "p90": 112.9
       }
     },
     {
@@ -74406,7 +74406,7 @@
       "dpr": {
         "p10": 92.95,
         "median": 105.71,
-        "p90": 114.73
+        "p90": 116.0
       }
     },
     {
@@ -74430,7 +74430,7 @@
       },
       "dpr": {
         "p10": 97.34,
-        "median": 107.52,
+        "median": 107.6,
         "p90": 116.67
       }
     },
@@ -74455,7 +74455,7 @@
       },
       "dpr": {
         "p10": 99.21,
-        "median": 106.51,
+        "median": 108.53,
         "p90": 120.37
       }
     },
@@ -74480,8 +74480,8 @@
       },
       "dpr": {
         "p10": 76.0,
-        "median": 98.83,
-        "p90": 106.5
+        "median": 98.46,
+        "p90": 107.17
       }
     },
     {
@@ -74504,8 +74504,8 @@
         "p90": 5.0
       },
       "dpr": {
-        "p10": 78.75,
-        "median": 105.08,
+        "p10": 77.0,
+        "median": 105.32,
         "p90": 120.1
       }
     },
@@ -74530,8 +74530,8 @@
       },
       "dpr": {
         "p10": 75.58,
-        "median": 95.63,
-        "p90": 119.58
+        "median": 96.96,
+        "p90": 119.18
       }
     },
     {
@@ -74555,7 +74555,7 @@
       },
       "dpr": {
         "p10": 75.25,
-        "median": 102.2,
+        "median": 102.32,
         "p90": 125.25
       }
     },
@@ -74829,10 +74829,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 173,
-      "deaths": 328,
-      "win_rate": 0.346,
-      "death_rate": 0.656,
+      "wins": 172,
+      "deaths": 329,
+      "win_rate": 0.344,
+      "death_rate": 0.658,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -74842,7 +74842,7 @@
       "dpr": {
         "p10": 59.59,
         "median": 104.8,
-        "p90": 114.38
+        "p90": 114.57
       }
     },
     {
@@ -74855,10 +74855,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 249,
-      "deaths": 252,
-      "win_rate": 0.498,
-      "death_rate": 0.504,
+      "wins": 251,
+      "deaths": 250,
+      "win_rate": 0.502,
+      "death_rate": 0.5,
       "band": "high",
       "rounds": {
         "p10": 5.0,
@@ -74881,10 +74881,10 @@
       ],
       "thin": false,
       "fights": 500,
-      "wins": 337,
-      "deaths": 163,
-      "win_rate": 0.674,
-      "death_rate": 0.326,
+      "wins": 338,
+      "deaths": 162,
+      "win_rate": 0.676,
+      "death_rate": 0.324,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -74894,7 +74894,7 @@
       "dpr": {
         "p10": 56.06,
         "median": 100.2,
-        "p90": 113.0
+        "p90": 112.9
       }
     },
     {
@@ -74920,7 +74920,7 @@
       "dpr": {
         "p10": 57.21,
         "median": 99.62,
-        "p90": 114.73
+        "p90": 116.0
       }
     },
     {
@@ -74998,7 +74998,7 @@
       "dpr": {
         "p10": 54.0,
         "median": 91.66,
-        "p90": 106.5
+        "p90": 107.17
       }
     },
     {
@@ -75023,7 +75023,7 @@
       },
       "dpr": {
         "p10": 56.88,
-        "median": 98.2,
+        "median": 98.68,
         "p90": 120.1
       }
     },
@@ -75049,8 +75049,8 @@
       },
       "dpr": {
         "p10": 53.83,
-        "median": 93.25,
-        "p90": 119.58
+        "median": 95.92,
+        "p90": 119.18
       }
     },
     {
@@ -75075,7 +75075,7 @@
       },
       "dpr": {
         "p10": 53.67,
-        "median": 99.42,
+        "median": 99.67,
         "p90": 125.25
       }
     },
@@ -75570,7 +75570,7 @@
       "dpr": {
         "p10": 53.83,
         "median": 78.74,
-        "p90": 133.71
+        "p90": 135.28
       }
     },
     {
@@ -75596,7 +75596,7 @@
       "dpr": {
         "p10": 53.67,
         "median": 79.62,
-        "p90": 143.07
+        "p90": 144.45
       }
     },
     {
@@ -76071,7 +76071,7 @@
       "dpr": {
         "p10": 77.15,
         "median": 80.33,
-        "p90": 133.71
+        "p90": 135.28
       }
     },
     {
@@ -76096,7 +76096,7 @@
       "dpr": {
         "p10": 77.3,
         "median": 81.93,
-        "p90": 143.07
+        "p90": 144.45
       }
     },
     {

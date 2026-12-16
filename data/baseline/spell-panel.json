@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "fingerprint": "5c1821c50306915412b129cbd7f0a20534c8d40ef08409a2561751ad6ba5728a",
+  "fingerprint": "578e6d3bfe067a5d0166081a716610ae2aff7354115e6b8dbd16108caf5bcf43",
   "base_seed": 20261111,
   "fights": 100,
   "max_rounds": 20,
@@ -11,13 +11,13 @@
   "party": "standard",
   "inputs": {
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
-    "party": "f1c6861a6c26ee7a47943ff63ed951d0603dad62c447bf2acaa4e875dac8d7f1",
+    "party": "29ecf9f127682a0d29db74e002d02693857ccebb99521692ee1790a079dcaba0",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 15,
-    "policy": "4908e56dc8fbebd3211b1a98601191d6",
-    "engine_version": "0.1.81"
+    "policy_version": 16,
+    "policy": "435acfe8b4068bd70437939b8e7c6026",
+    "engine_version": "0.1.83"
   },
-  "effects": "2b0b081a66a1a292bcf798be806e2b4a0b4ab7ee40dc54c55c798b881bb471b5",
+  "effects": "46a91351391ce8e5e91125b528f2cb6bb1c7e2ea5bc60df9766194c25911c211",
   "excluded": [],
   "levels": [
     {
@@ -372,24 +372,24 @@
       "control_spell_level": 6,
       "single": [
         {
-          "id": "adult-white-dragon",
-          "cr": 13.0,
-          "copies": 1,
-          "seed": 6718503736074855506,
-          "fights": 100,
-          "wins": 66,
-          "deaths": 34,
-          "win_rate": 0.66
-        },
-        {
           "id": "sphinx-of-valor",
           "cr": 17.0,
           "copies": 1,
           "seed": 5477537749974696660,
           "fights": 100,
-          "wins": 66,
-          "deaths": 34,
-          "win_rate": 0.66
+          "wins": 63,
+          "deaths": 37,
+          "win_rate": 0.63
+        },
+        {
+          "id": "iron-golem",
+          "cr": 16.0,
+          "copies": 1,
+          "seed": 18437959623454125229,
+          "fights": 100,
+          "wins": 69,
+          "deaths": 31,
+          "win_rate": 0.69
         },
         {
           "id": "adult-green-dragon",
@@ -491,20 +491,19 @@
           "copies": 4,
           "seed": 8669087673254423249,
           "fights": 100,
-          "wins": 62,
-          "deaths": 38,
-          "win_rate": 0.62
+          "wins": 59,
+          "deaths": 41,
+          "win_rate": 0.59
         },
         {
-          "id": "mage",
-          "cr": 6.0,
+          "id": "giant-ape",
+          "cr": 7.0,
           "copies": 4,
-          "seed": 15538576491003418259,
-          "spellcaster": true,
+          "seed": 6350301327179051406,
           "fights": 100,
-          "wins": 68,
-          "deaths": 32,
-          "win_rate": 0.68
+          "wins": 53,
+          "deaths": 47,
+          "win_rate": 0.53
         }
       ],
       "spellcasting_fixture": "adult-silver-dragon"

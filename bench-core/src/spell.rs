@@ -130,6 +130,10 @@ pub struct SpellEffect {
     pub scaling: Vec<ScalingRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "checked_delayed")]
     pub delayed: Vec<DelayedEffect>,
+    /// While the spell lasts, the caster gets a Bonus Action on its later turns that repeats
+    /// `effects` at the cast level (ADR 0030). Concentration spells only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeat: bool,
     /// Sentences the engine does not model, which the agent resolves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub agent_clauses: Vec<String>,
@@ -157,6 +161,7 @@ impl SpellEffect {
         spell.check_zones()?;
         spell.check_scaling()?;
         spell.check_summons()?;
+        spell.check_repeat()?;
         Ok(spell)
     }
 
@@ -232,6 +237,29 @@ impl SpellEffect {
             return Err(format!("spell {} delayed[{i}] holds a summon; a summon belongs in effects, not a delayed effect", self.id));
         }
         self.effects.iter().try_for_each(Effect::check_summons).map_err(|e| format!("spell {}: {e}", self.id))
+    }
+
+    /// Refuses a `repeat` the engine cannot play: a spell that is not concentration (the engine
+    /// ends a grant only on concentration loss), one with nothing to repeat, a delayed effect,
+    /// or any effect other than an attack or a saving throw.
+    fn check_repeat(&self) -> Result<(), String> {
+        if !self.repeat {
+            return Ok(());
+        }
+        let id = &self.id;
+        if !self.concentration {
+            return Err(format!("spell {id} repeats, so it must be a concentration spell: the engine ends the repeat when concentration ends"));
+        }
+        if self.effects.is_empty() {
+            return Err(format!("spell {id} repeats but has no effects to repeat"));
+        }
+        if !self.delayed.is_empty() {
+            return Err(format!("spell {id} repeats and has delayed effects; a repeat takes attack and saving_throw effects only"));
+        }
+        match self.effects.iter().position(|e| !matches!(e, Effect::Attack(_) | Effect::SavingThrow(_))) {
+            Some(i) => Err(format!("spell {id} effects[{i}] cannot repeat; a repeat takes attack and saving_throw effects only")),
+            None => Ok(()),
+        }
     }
 
     fn check_delayed(&self) -> Result<(), String> {
@@ -1195,6 +1223,40 @@ mod tests {
         assert!(err.contains("at most 10"), "{err}");
         let err = with_effects(homebrew_entry(), summon(serde_json::json!({"calc": "strength"}))).unwrap_err();
         assert!(err.contains("not a cast number"), "{err}");
+    }
+
+    fn repeating_entry(effects: serde_json::Value) -> serde_json::Value {
+        let mut entry = homebrew_entry();
+        entry["concentration"] = true.into();
+        entry["repeat"] = true.into();
+        entry["effects"] = effects;
+        entry
+    }
+
+    fn strike() -> serde_json::Value {
+        serde_json::json!({"attack": {"modifier": 0, "reach": 5, "target_count": 1, "damage": [{"dice": "1d8", "type": "force", "magical": true}]}})
+    }
+
+    #[test]
+    fn a_repeat_takes_a_concentration_spell_of_attacks_and_saves() {
+        let spell = SpellEffect::parse(repeating_entry(serde_json::json!([strike()]))).unwrap();
+        assert!(spell.repeat);
+        assert_ne!(spell.fingerprint(), SpellEffect::parse({ let mut e = repeating_entry(serde_json::json!([strike()])); e["repeat"] = false.into(); e }).unwrap().fingerprint());
+        let off = SpellEffect::parse(homebrew_entry()).unwrap();
+        assert!(!off.repeat && !serde_json::to_string(&off).unwrap().contains("repeat"));
+    }
+
+    #[test]
+    fn a_repeat_is_refused_without_concentration_effects_or_with_other_effects() {
+        let mut entry = repeating_entry(serde_json::json!([strike()]));
+        entry["concentration"] = false.into();
+        assert!(parse_error(entry).contains("concentration"));
+        assert!(parse_error(repeating_entry(serde_json::json!([]))).contains("nothing") || parse_error(repeating_entry(serde_json::json!([]))).contains("no effects"));
+        let err = parse_error(repeating_entry(serde_json::json!([strike(), {"damage": {"dice": "1d4", "type": "acid", "magical": true}}])));
+        assert!(err.contains("effects[1] cannot repeat"), "{err}");
+        let mut delayed = repeating_entry(serde_json::json!([strike()]));
+        delayed["delayed"] = serde_json::json!([{"delay": "until_end_of_next_turn", "trigger": "always", "effect": {"damage": {"dice": "1d4", "type": "acid", "magical": true}}}]);
+        assert!(parse_error(delayed).contains("delayed"));
     }
 
     #[test]
