@@ -3,9 +3,9 @@ id: 012
 title: Row keys, spell closure and row fingerprints
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [001]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -43,3 +43,8 @@ The closure follows summons and granted spells, and covers every fixture. Lift a
 
 ## Resolution
 
+Built `bench-core/src/row_fingerprint.rs`: `RowKey` (curve, panel, control, lift), `Recipe`, `Rows` (keys, parts, fingerprint), `RULES_EPOCH` (1) and the `KNOBS` list. A row fingerprint hashes the fixture, the party blocks at the level (control party for panel, control and lift rows), the spell closure followed through summons, delayed effects and grants, the policy id, version and whole constants struct, the rules epoch, the knobs, and for lift and control rows the level's panel members. The crate version is not an input and no field carries it. Whole-file `Fingerprints` still works; nothing writes or reads a file, and no number moved.
+
+Tests: 14 in `row_fingerprint/tests.rs`, all pass (bench-core lib 1018 pass; only the two known-red tests fail). Audit: council APPROVE in round 2 (claude 8, gemini 8, gpt skipped). Decision report: [012 report](../assets/012-row-keys-spell-closure-and-row-fingerprints-report.md).
+
+Timing: wall 48m, active 46m, user 0s, wait 1m, blocked 0s | setup 3m, implement 37m, audit 5m (1 round), handoff 1m | tools 121 (5 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 155k | cost $4.53 sonnet-5-5 + $0.02 haiku-5-5
