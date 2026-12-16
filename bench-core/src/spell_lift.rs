@@ -941,6 +941,17 @@ mod tests {
     }
 
     #[test]
+    fn a_real_zone_cast_is_credited_with_its_damage_per_cast() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let spirit = srd("spirit-guardians");
+        let plan = plan_rows(&spirit).into_iter().find(|p| p.party_level == 5).unwrap();
+        let member = &panel.level(5).unwrap().single[0];
+        let fights = member_fights(&spec("spirit-guardians", vec![], &party, &panel, 2), &plan, member, Shape::Single, true).unwrap();
+        assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "zone firings credit the casting spell: {fights:?}");
+    }
+
+    #[test]
     fn an_abilities_assumption_is_refused_by_the_run_and_the_replay_before_any_fight() {
         let party = batch::standard_party().unwrap();
         let panel = spell_panel::embedded().expect("a committed panel").unwrap();
@@ -961,19 +972,18 @@ mod tests {
         assert_eq!(report.rows.len(), 1);
         assert_eq!(report.rows[0].status, RowStatus::NotMeasured);
         assert!(report.rows[0].reason.as_deref().unwrap().starts_with("nothing it does lasts"));
-        let bolt = run(&spec("shatter", vec![], &party, &panel, 4), &|_, _, _| {}).unwrap();
-        let headline = &bolt.rows[0];
-        assert_eq!((headline.plan.party_level, headline.plan.kind), (3, RowKind::Headline));
+        let sleep = run(&spec("sleep", vec![], &party, &panel, 1), &|_, _, _| {}).unwrap();
+        assert_eq!(sleep.rows.len(), plan_rows(&srd("sleep")).len());
+        let headline = &sleep.rows[0];
+        assert_eq!((headline.plan.party_level, headline.plan.kind), (1, RowKind::Headline));
         assert!(matches!(headline.status, RowStatus::Measured | RowStatus::NeverCast));
-        assert_eq!(headline.members.len(), panel.level(3).unwrap().single.len() + panel.level(3).unwrap().group.len());
-        assert!(bolt.rows.iter().skip(1).all(|r| r.plan.kind == RowKind::Upcast));
-        if let Some(sample) = bolt.samples.first() {
-            let shape = if sample.shape == Shape::Single { "single" } else { "group" };
-            assert!(sample.replay.contains(&format!("--member {}:{shape} --fight {}", sample.member, sample.index)));
-            let again = replay_fight(&spec("shatter", vec![], &party, &panel, 4), sample.party_level, &sample.member, sample.shape, sample.index).unwrap();
-            assert_eq!(again.seed, sample.seed);
-            assert!(again.log.is_some());
-        }
+        assert_eq!(headline.members.len(), panel.level(1).unwrap().single.len() + panel.level(1).unwrap().group.len());
+        let sample = sleep.samples.first().expect("the sleep run finds a swing");
+        let shape = if sample.shape == Shape::Single { "single" } else { "group" };
+        assert!(sample.replay.contains(&format!("--member {}:{shape} --fight {}", sample.member, sample.index)));
+        let again = replay_fight(&spec("sleep", vec![], &party, &panel, 1), sample.party_level, &sample.member, sample.shape, sample.index).unwrap();
+        assert_eq!(again.seed, sample.seed);
+        assert!(again.log.is_some());
     }
 
     #[test]
@@ -993,10 +1003,13 @@ mod tests {
     #[test]
     fn a_run_places_its_measured_rows_flags_a_stale_spell_baseline_and_shows_homebrew_entries() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        for level in &mut panel.levels {
+            level.group.truncate(2);
+        }
         let table = spell_baseline::embedded().expect("a committed spell baseline").unwrap();
         let burst = homebrew("burst", 3, "action", serde_json::json!({"agent_clauses": ["It also hums."]}));
-        let mut asked = spec("burst", vec![burst.clone()], &party, &panel, 4);
+        let mut asked = spec("burst", vec![burst.clone()], &party, &panel, 1);
         asked.assumptions = vec![StandingAssumption { path: "spells.burst.agent_clauses.0".into(), value: "ignored".into(), reason: "t".into() }];
         asked.baseline = Some(&table);
         let report = run(&asked, &|_, _, _| {}).unwrap();
@@ -1004,7 +1017,7 @@ mod tests {
         assert_eq!(report.homebrew_spells.iter().map(|s| (s.id.as_str(), s.fingerprint.as_str())).collect::<Vec<_>>(), vec![("burst", burst.fingerprint().as_str())]);
         assert!(report.findings.iter().any(|f| f.ability_id == "spells.burst.agent_clauses.0" && f.kind == "ignored"));
         let stale = report.spell_baseline.as_ref().unwrap().stale.join("; ");
-        assert!(stale.contains("this run fights 4 per panel member"), "{stale}");
+        assert!(stale.contains("this run fights 1 per panel member"), "{stale}");
         assert!(report.warnings.iter().any(|w| w.starts_with("Stale spell baseline:")), "{:?}", report.warnings);
         assert!(report.rows.iter().any(|r| r.status == RowStatus::Measured));
         assert!(report.rows.iter().all(|r| r.placement.is_some() == (r.status == RowStatus::Measured)));

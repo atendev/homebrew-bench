@@ -3,9 +3,9 @@ id: 006
 title: Shrink the slow simulation tests
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -37,3 +37,6 @@ Six debug-build simulation tests take 255 s of the 327 s of summed test time. Ea
 
 ## Resolution
 
+The slow simulation tests now run one row at 1 to 2 fights, 20 fights at most (a panel member costs 2: control and spell). Debug, 4 threads: bench-core lib 122.7 s to 15.2 s, cli 61.0 s to 3.6 s, full run about 65 s of test time with only the two known reds failing. The baseline tests build their own fresh panel stamp, so the stale-panel refusal no longer decides them. The zone-credit test moved to `spell_lift.rs`, the two haste tests became constructed-state `take_turn` tests, and `verify-homebrew-bench` section 6 lost its skip lists. Each rewritten test was proven red by a hand-made break. Report: `assets/006-shrink-the-slow-simulation-tests-report.md`; numbers in `assets/timings.md`.
+
+Timing: wall 35m, active 34m, user 0s, wait 0s, blocked 0s | implement 26m, audit 7m (1 round) | tools 111 (9 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 154k | cost $3.51 sonnet-5-5 + $0.02 haiku-5-5

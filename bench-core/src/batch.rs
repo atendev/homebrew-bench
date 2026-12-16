@@ -1931,83 +1931,56 @@ mod tests {
     }
 
     /// An ogre with 400 HP that the standard caster's spells can't hurt or control, so it ranks
-    /// another PC first and the caster hastes in a long fight. With `stomp`, a Recharge 6 area
-    /// catches the caster now and then and can break its concentration.
-    fn hasting_ogre(stomp: bool) -> StatBlock {
+    /// another PC first and the caster hastes.
+    fn hasting_ogre() -> StatBlock {
         use crate::stat_block::{Condition, DamageType};
         let mut ogre = fixture("ogre");
         ogre.hit_points.average = 400;
         ogre.damage_immunities = vec![DamageType::Fire, DamageType::Force, DamageType::Thunder, DamageType::Lightning, DamageType::Cold];
         ogre.condition_immunities = vec![Condition::Charmed, Condition::Incapacitated, Condition::Paralyzed, Condition::Unconscious];
-        if !stomp {
-            return ogre;
-        }
-        ogre.actions.push(
-            serde_json::from_value(serde_json::json!({"id": "stomp", "name": "Stomp", "kind": "modeled", "usage": {"recharge": {"dice": "6"}},
-                "effects": [{"area": {"area": {"sphere": {"radius": 30}}, "origin": "self_", "target_count": 4, "effect": {"saving_throw": {
-                    "ability": "dex", "dc": 13, "damage": [{"dice": "3d6", "type": "bludgeoning"}], "half_on_success": true, "no_damage_on_success": false}}}}]}))
-            .unwrap(),
-        );
         ogre
     }
 
-    /// Level 5 fights against the hasting ogre, with a striker sturdy enough to outlast it.
-    fn hasting_logs(stomp: bool, fights: u32) -> Vec<String> {
-        let mut s = spec(hasting_ogre(stomp), vec![5], fights);
-        for pc in s.party.get_mut(&5).unwrap().iter_mut().filter(|b| b.id == "standard-striker-05") {
-            pc.hit_points.average = 400;
-        }
-        (0..fights).map(|i| replay_fight(&s, fight_index(5, i, fights)).unwrap().log.unwrap()).collect()
+    fn turn_log(state: &mut EncounterState, actor: &str) -> String {
+        state.active_turn = Some(actor.into());
+        let mut log = Log::new(true);
+        let mut damage = 0;
+        take_turn(state, actor, &PolicyConstants::default(), &mut log, &mut damage);
+        log.finish().unwrap()
+    }
+
+    /// The level 5 caster takes its turn against the hasting ogre and hastes the striker.
+    fn striker_hasted_by_the_caster() -> EncounterState {
+        let mut state = level_five_fight(hasting_ogre());
+        let log = turn_log(&mut state, "standard-caster-05");
+        assert!(log.contains("DECISION standard-caster-05 action: haste -> standard-striker-05 | reason: haste on standard-striker-05 (+2 AC"), "{log}");
+        state
     }
 
     #[test]
     fn a_hasted_striker_makes_one_extra_attack_per_turn_and_never_a_multiattack() {
-        let logs = hasting_logs(false, 12);
-        let mut extra_attacks = 0;
-        for log in &logs {
-            let lines: Vec<&str> = log.lines().collect();
-            let mut turn: Option<&str> = None;
-            let mut extras_this_turn = 0;
-            for (i, line) in lines.iter().enumerate() {
-                let Some(decision) = line.trim_start().strip_prefix("DECISION ") else { continue };
-                let actor = decision.split(' ').next().unwrap();
-                if turn != Some(actor) || decision.starts_with(&format!("{actor} action:")) {
-                    turn = Some(actor);
-                    extras_this_turn = 0;
-                }
-                if decision.starts_with(&format!("{actor} extra action:")) {
-                    extras_this_turn += 1;
-                    extra_attacks += 1;
-                    assert_eq!(actor, "standard-striker-05", "{line}");
-                    assert!(decision.starts_with("standard-striker-05 extra action: longbow ") || decision.starts_with("standard-striker-05 extra action: shortsword "), "{line}");
-                    assert_eq!(lines[i + 1].trim(), "standard-striker-05 uses its extra action");
-                    assert!(extras_this_turn <= 1, "two extra actions in one turn: {line}");
-                }
-            }
-        }
-        assert!(extra_attacks > 0, "no extra attack in any fight");
-        assert!(logs.iter().all(|l| !l.contains("extra action: multiattack")));
-        assert!(logs.iter().any(|l| l.contains("DECISION standard-caster-05 action: haste -> standard-striker-05 | reason: haste on standard-striker-05 (+2 AC")));
+        let mut state = striker_hasted_by_the_caster();
+        let log = turn_log(&mut state, "standard-striker-05");
+        let extras: Vec<&str> = log.lines().filter(|l| l.contains("DECISION standard-striker-05 extra action:")).collect();
+        assert_eq!(extras.len(), 1, "{log}");
+        assert!(extras[0].contains("extra action: longbow ") || extras[0].contains("extra action: shortsword "), "{log}");
+        assert!(log.contains("standard-striker-05 uses its extra action"), "{log}");
+        assert!(!log.contains("extra action: multiattack"), "{log}");
     }
 
     #[test]
     fn when_haste_ends_the_striker_loses_its_next_turn() {
-        let logs = hasting_logs(true, 40);
-        let mut ended = 0;
-        for log in &logs {
-            let Some(at) = log.find("haste ends on standard-striker-05") else { continue };
-            ended += 1;
-            if let Some(next) = log[at..].find("DECISION standard-striker-05 ") {
-                let line = log[at + next..].lines().next().unwrap();
-                assert!(line.starts_with("DECISION standard-striker-05 action: no legal plan"), "{line}");
-            }
-        }
-        assert!(ended > 0, "Haste never ended on the striker");
+        let mut state = striker_hasted_by_the_caster();
+        let events = engine::end_concentration(&mut state, &["standard-caster-05".to_string()]).unwrap();
+        assert!(events.iter().any(|e| e.message == "haste ends on standard-striker-05"), "{events:?}");
+        let log = turn_log(&mut state, "standard-striker-05");
+        assert!(log.contains("DECISION standard-striker-05 action: no legal plan"), "{log}");
+        assert!(!log.contains("extra action"), "{log}");
     }
 
     #[test]
     fn a_failed_extra_action_is_reported_as_a_lost_extra_action() {
-        let mut s = spec(hasting_ogre(false), vec![5], 6);
+        let mut s = spec(hasting_ogre(), vec![5], 6);
         for pc in s.party.get_mut(&5).unwrap().iter_mut().filter(|b| b.id == "standard-striker-05") {
             for a in pc.actions.iter_mut() {
                 set_damage_dice(a, "70");
@@ -2691,8 +2664,9 @@ mod tests {
         assert_eq!(line.join(" "), "PartyWin/2/0/0 PartyWin/6/38/1 PartyWin/4/17/0 PartyWin/4/19/0 PartyWin/4/23/0 PartyWin/3/38/0 PartyWin/6/41/0 PartyWin/4/26/0 PartyWin/4/19/0 PartyWin/3/26/0 PartyWin/5/18/0 PartyWin/3/0/0 PartyWin/4/33/0 PartyWin/4/22/0 PartyWin/4/9/0 PartyWin/4/9/0");
     }
 
-    fn fight_with_a_summon(summoned_side: &str) -> EncounterState {
-        let mut entrants = vec![Entrant { stat_block: fixture("ogre"), side: MONSTER_SIDE.into(), band: RangeBand::Near }];
+    /// A fresh live fight of `monster` against the level 5 standard party.
+    fn level_five_fight(monster: StatBlock) -> EncounterState {
+        let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
         entrants.extend(standard_party().unwrap()[&5].iter().map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near }));
         let start = StartSpec {
             id: "t".into(),
@@ -2715,7 +2689,11 @@ mod tests {
             homebrew_spells: vec![],
             pre_casts: vec![],
         };
-        let (mut state, _) = live::start(start).unwrap();
+        live::start(start).unwrap().0
+    }
+
+    fn fight_with_a_summon(summoned_side: &str) -> EncounterState {
+        let mut state = level_five_fight(fixture("ogre"));
         let mut summon = state.combatants.iter().find(|c| c.side_id == summoned_side).unwrap().clone();
         summon.id = "wolf".into();
         summon.name = "Wolf".into();

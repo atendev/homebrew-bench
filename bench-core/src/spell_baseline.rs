@@ -162,8 +162,17 @@ mod tests {
     use crate::batch;
     use crate::spell_lift::RowStatus;
 
+    /// The committed panel cut to its three single members and one group member a level, with its measuring inputs stamped as this
+    /// run's, so the stale-panel refusal in `generate` does not decide these tests.
     fn panel() -> SpellPanel {
-        spell_panel::embedded().expect("the spell panel is committed").expect("the panel parses")
+        let mut panel = spell_panel::embedded().expect("the spell panel is committed").expect("the panel parses");
+        for level in &mut panel.levels {
+            level.group.truncate(1);
+        }
+        panel.inputs = baseline::fingerprints_for(&batch::standard_party().unwrap(), &PolicyConstants::default());
+        panel.effects = spell_panel::effects_hash();
+        panel.fingerprint = spell_panel::fingerprint(&panel.levels);
+        panel
     }
 
     fn spec<'a>(party: &'a Party, panel: &'a SpellPanel, only: &[&str]) -> GenerateSpec<'a> {
@@ -171,7 +180,7 @@ mod tests {
             party_name: "standard".into(),
             party,
             panel,
-            fights: 2,
+            fights: 1,
             max_rounds: batch::DEFAULT_MAX_ROUNDS,
             threads: 2,
             only: only.iter().map(|s| s.to_string()).collect(),
@@ -205,35 +214,19 @@ mod tests {
     }
 
     #[test]
-    fn generate_gives_each_spell_its_rows_without_member_detail() {
+    fn generate_gives_a_spell_its_rows_without_member_detail_and_a_row_matches_a_direct_run() {
         let (panel, party) = (panel(), batch::standard_party().unwrap());
-        let table = generate(&spec(&party, &panel, &["sleep", "magic-missile"]), &|_, _, _| {}).unwrap();
-        assert_eq!(table.spells.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), vec!["magic-missile", "sleep"]);
+        let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        assert_eq!(table.spells.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), vec!["sleep"]);
         let sleep = table.row("sleep", 1, Some(1)).expect("sleep has its headline row");
         assert!(sleep.members.is_empty());
         assert_eq!(sleep.status, RowStatus::Measured);
         assert!(table.row("sleep", 3, Some(2)).is_none(), "sleep has no upcast rule");
-        assert_eq!(table.spell("magic-missile").unwrap().rows.len(), 9, "a spell with an upcast rule keeps one row per cast level");
-        assert_eq!(table.fingerprints, fingerprints_for(&party, &PolicyConstants::default(), &panel, 2));
-        assert!(table.stale_reasons(&fingerprints_for(&party, &PolicyConstants::default(), &panel, 2)).is_empty());
-        assert_eq!(table.fights_per_member, 2);
-    }
-
-    #[test]
-    fn a_real_zone_cast_is_credited_with_its_damage_per_cast() {
-        let (panel, party) = (panel(), batch::standard_party().unwrap());
-        let mut generate_spec = spec(&party, &panel, &["spirit-guardians"]);
-        generate_spec.fights = 6;
-        let table = generate(&generate_spec, &|_, _, _| {}).unwrap();
-        let spirit = table.spell("spirit-guardians").unwrap();
-        let damage: Vec<f64> = spirit.rows.iter().filter(|r| r.status == RowStatus::Measured).filter_map(|r| r.damage_per_cast).collect();
-        assert!(!damage.is_empty() && damage.iter().any(|d| *d > 0.0), "zone firings credit the casting spell: {damage:?}");
-    }
-
-    #[test]
-    fn a_table_round_trips_through_json_and_a_row_matches_a_direct_run() {
-        let (panel, party) = (panel(), batch::standard_party().unwrap());
-        let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        let book = SpellBook::srd().unwrap();
+        assert_eq!(spell_lift::plan_rows(book.get("magic-missile").unwrap()).len(), 9, "a spell with an upcast rule keeps one row per cast level");
+        assert_eq!(table.fingerprints, fingerprints_for(&party, &PolicyConstants::default(), &panel, 1));
+        assert!(table.stale_reasons(&fingerprints_for(&party, &PolicyConstants::default(), &panel, 1)).is_empty());
+        assert_eq!(table.fights_per_member, 1);
         let again: SpellBaseline = serde_json::from_str(&serde_json::to_string(&table).unwrap()).unwrap();
         assert_eq!(serde_json::to_value(&again).unwrap(), serde_json::to_value(&table).unwrap());
         let lift = LiftSpec {
@@ -242,7 +235,7 @@ mod tests {
             party_name: "standard".into(),
             party: &party,
             panel: &panel,
-            fights: 2,
+            fights: 1,
             max_rounds: batch::DEFAULT_MAX_ROUNDS,
             assumptions: vec![],
             lighting: Lighting::Unspecified,
@@ -251,9 +244,8 @@ mod tests {
             baseline: None,
         };
         let direct = spell_lift::run(&lift, &|_, _, _| {}).unwrap();
-        let row = table.row("sleep", 1, Some(1)).unwrap();
-        assert_eq!(row.win_lift, direct.rows[0].win_lift);
-        assert_eq!(row.control_win_rate, direct.rows[0].control_win_rate);
+        assert_eq!(sleep.win_lift, direct.rows[0].win_lift);
+        assert_eq!(sleep.control_win_rate, direct.rows[0].control_win_rate);
     }
 
     #[test]
