@@ -3,7 +3,7 @@ id: 133
 title: Build on-hit damage riders
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -20,4 +20,6 @@ Build 125's builds B1 to B3 vocabulary: the `extra_damage` timed-modifier rider 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built 125's B1 vocabulary: `extra_damage` rider (`from: source` marks, `from: bearer`), crit doubling, `extra_dice` reaching rider dice, `weapon`/`melee_weapon` filters (a `by_spell` flag; repeats, zone moments and delayed effects count as a spell's attack), Hex and Hunter's Mark entries, mark-before-Action, recast rule, mark valuation (top-ranked opponent only). Policy 17, engine 0.1.84, ADR 0031, ADR 0012 amendment, CONTEXT terms, one baseline regen. Council: round 2 claude 8 APPROVE (gemini stalled, cancelled; gpt skipped). Report: [assets/133-build-on-hit-damage-riders-report.md](../assets/133-build-on-hit-damage-riders-report.md). Known biases: mark valuation counts the top opponent only; a mark never moves after its target drops.
+
+Timing: wall 1h22m, active 1h20m, user 0s, wait 45s, blocked 0s | setup 55m, implement 13m, audit 10m (2 rounds) | tools 209 (10 subagent) | limits 0, compactions 0, handoffs 3 | ctx peak 150k | cost $6.74 sonnet-5-5 + $0.02 haiku-5-5

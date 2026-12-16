@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::effect::{
-    recharge_minimum, Attack, ConditionEffect, Duration, Effect, EscapeCheck, EscapeDc, ExtraActionUse, Lighting, ModifierBearer, ModifierChange, ModifierTarget, ReactionTrigger, SpellCaster, RollDisposition, TeleportSubject, Usage,
+    recharge_minimum, Attack, RiderFrom, ConditionEffect, Duration, Effect, EscapeCheck, EscapeDc, ExtraActionUse, Lighting, ModifierBearer, ModifierChange, ModifierTarget, ReactionTrigger, SpellCaster, RollDisposition, TeleportSubject, Usage,
 };
 use crate::encounter::{
     ActionEconomy, ActiveModifier, Combatant, ConditionInstance, EndState, EncounterState,
@@ -419,6 +419,7 @@ fn resolve_action(
     }
     let was_reacting = state.reactions.reacting;
     let was_origin = state.reactions.origin.replace(action_id.to_string());
+    let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
     state.reactions.reacting |= section == ActionSection::Reaction;
     for effect in effects {
         if matches!(effect, Effect::Disengage) {
@@ -429,6 +430,7 @@ fn resolve_action(
         if resolved.is_err() {
             state.reactions.reacting = was_reacting;
             state.reactions.origin = was_origin.clone();
+            state.by_spell = was_spell;
         }
         resolved?;
         if state.pending.is_some() {
@@ -437,6 +439,7 @@ fn resolve_action(
     }
     state.reactions.reacting = was_reacting;
     state.reactions.origin = was_origin;
+    state.by_spell = was_spell;
     state.rng = stream.state();
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {
@@ -715,6 +718,52 @@ fn spend_usage(state: &mut EncounterState, actor_index: usize, action_id: &str, 
     Ok(())
 }
 
+/// A damage rider that a hit carries: the dice, their type, and the ability that made it.
+struct HitRider {
+    dice: String,
+    damage_type: DamageType,
+    name: Option<String>,
+}
+
+/// The damage riders on a hit by `actor_id` on `target_id` (ADR 0031), in the order they roll:
+/// marks the target carries from `actor_id`, then riders `actor_id` carries. Only an attack roll
+/// the rider's filter matches carries one.
+fn hit_riders(state: &EncounterState, actor_id: &str, target_id: &str, attack: &Attack, engaged: bool) -> Vec<HitRider> {
+    let carried = |bearer: &str, wanted: RiderFrom, from_actor: bool| -> Vec<HitRider> {
+        state
+            .modifiers_on(bearer)
+            .filter(|m| !from_actor || m.source.as_deref() == Some(actor_id))
+            .filter_map(|m| match &m.target {
+                ModifierTarget::ExtraDamage { dice, damage_type, from, attack: filter }
+                    if *from == wanted && filter.matches_roll(attack, state.by_spell, engaged) =>
+                {
+                    Some(HitRider { dice: dice.clone(), damage_type: *damage_type, name: m.source_ability.clone() })
+                }
+                _ => None,
+            })
+            .collect()
+    };
+    let mut riders = carried(target_id, RiderFrom::Source, true);
+    riders.extend(carried(actor_id, RiderFrom::Bearer, false));
+    riders
+}
+
+/// Resolves one effect a spell makes outside its cast turn (a zone moment, a delayed effect), so
+/// an attack roll inside it counts as a spell's (`weapon` riders skip it, ADR 0031).
+fn resolve_spell_effect(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    effect: Effect,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let was_spell = std::mem::replace(&mut state.by_spell, true);
+    let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, events);
+    state.by_spell = was_spell;
+    resolved
+}
+
 fn resolve_effect(
     state: &mut EncounterState,
     stream: &mut Stream,
@@ -809,6 +858,17 @@ fn resolve_effect(
                             amount += roll_dice(state, stream, actor_id, &die.dice)? as i32;
                         }
                         damage += adjust_damage(state, &target, amount, die.damage_type);
+                    }
+                    let engaged = Within::Held.reaches(&actor, &target);
+                    for rider in hit_riders(state, actor_id, &target.id, &attack, engaged) {
+                        let mut amount = roll_dice(state, stream, actor_id, &rider.dice)? as i32;
+                        if critical {
+                            amount += roll_dice(state, stream, actor_id, &rider.dice)? as i32;
+                        }
+                        let amount = adjust_damage(state, &target, amount, rider.damage_type);
+                        damage += amount;
+                        let name = rider.name.as_deref().unwrap_or("a damage rider");
+                        events.push(event("rider", format!("{name} adds {amount} {:?} damage to {}'s hit on {}", rider.damage_type, actor.name, target.name), actor_id, &target.id));
                     }
                     let marked = state.player_dice.all_entered_since(actor_id);
                     apply_damage(state, stream, &target.id, damage, Some(actor_id), marked, critical, events)?;
@@ -1296,17 +1356,27 @@ fn commit_cast(
     let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
     let mut rolled = Vec::new();
     let cast = zone::next_cast(state);
+    let was_spell = std::mem::replace(&mut state.by_spell, true);
     for effect in effects {
         let mark = state.rolled.len();
         if let Effect::Zone(zone) = effect {
-            zone::register(state, stream, actor_id, spell, level, cast, zone, target_ids, events)?;
+            let placed = zone::register(state, stream, actor_id, spell, level, cast, zone, target_ids, events);
+            if placed.is_err() {
+                state.by_spell = was_spell;
+            }
+            placed?;
             rolled.push(state.rolled.split_off(mark));
             continue;
         }
         let effect = tag_summon(effect, spell_id);
-        resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
+        let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, events);
+        if resolved.is_err() {
+            state.by_spell = was_spell;
+        }
+        resolved?;
         rolled.push(state.rolled.split_off(mark));
     }
+    state.by_spell = was_spell;
     delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
 }
 
@@ -1622,6 +1692,13 @@ fn add_dice(
             t.dice = grow_dice(&t.dice, dice, times)?;
             Some(())
         }
+        Effect::TimedModifier(m) => match &mut m.target {
+            ModifierTarget::ExtraDamage { dice: rider, damage_type: kind, .. } if damage_type.map_or(true, |t| t == *kind) => {
+                *rider = grow_dice(rider, dice, times)?;
+                Some(())
+            }
+            _ => None,
+        },
         Effect::Area(area) => add_dice(&mut area.effect, dice, damage_type, times),
         Effect::Zone(zone) => add_dice(&mut zone.effect, dice, damage_type, times),
         _ => None,
@@ -4058,6 +4135,7 @@ mod tests {
     mod delayed_effects;
     mod escape;
     mod repeat;
+    mod riders;
     mod source_durations;
     mod summon;
     mod zones;
@@ -4168,6 +4246,7 @@ mod tests {
             player_dice: Default::default(),
             reactions: Default::default(),
             rolled: vec![],
+        by_spell: false,
         };
         state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
         state.active_turn = state.initiative_order.first().cloned();

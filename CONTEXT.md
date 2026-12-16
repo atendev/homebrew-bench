@@ -276,6 +276,14 @@ _Avoid_: Withdraw
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
 _Avoid_: Break free
 
+**Damage rider**:
+A timed modifier that targets `extra_damage` and adds dice of one damage type to a hit with an attack roll. The dice roll with the hit, double on a crit and are taken after resistance. Saves and areas never trigger it (ADR 0031).
+_Avoid_: Bonus damage, extra attack
+
+**Mark**:
+A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark). It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
+_Avoid_: Curse, brand
+
 **Zone**:
 An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`, and on the caster's turn `source_start_turn`, `source_end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.
 _Avoid_: Persistent area, field

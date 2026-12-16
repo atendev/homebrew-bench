@@ -138,3 +138,27 @@ fn a_creature_with_no_grant_has_no_repeat_action() {
     let err = act(&mut state, "mage", "repeat", &["ogre1"]).unwrap_err().to_string();
     assert!(err.contains("not found"), "{err}");
 }
+
+#[test]
+fn a_repeat_is_a_spell_attack_so_a_weapon_rider_skips_it() {
+    use crate::effect::{AttackFilter, RiderFrom};
+    let rider = |filter| borne("ogre2", "mage", Some("hex"), ModifierTarget::ExtraDamage { dice: "1d1".into(), damage_type: DamageType::Necrotic, from: RiderFrom::Source, attack: filter }, ModifierChange::None);
+    let riders_on_hits = |filter: AttackFilter| {
+        let mut hits = 0;
+        let mut riders = 0;
+        for seed in 1..=20 {
+            let mut state = cast_and_return(2);
+            state.active_modifiers.push(rider(filter));
+            state.rng = crate::rng::RngState::new(seed);
+            let events = act(&mut state, "mage", "repeat", &["ogre2"]).unwrap();
+            hits += events.iter().filter(|e| e.kind == "attack" && (e.message.contains("(hit") || e.message.contains("critical"))).count();
+            riders += events.iter().filter(|e| e.kind == "rider").count();
+        }
+        (hits, riders)
+    };
+    let (hits, riders) = riders_on_hits(AttackFilter::Weapon);
+    assert!(hits > 0, "some repeat hits across 20 seeds");
+    assert_eq!(riders, 0, "a weapon rider fired on a repeated spell attack");
+    let (hits, riders) = riders_on_hits(AttackFilter::Any);
+    assert_eq!(riders, hits, "an any rider fires on every repeat hit");
+}

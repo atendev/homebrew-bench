@@ -500,6 +500,11 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub rolled: Vec<Rolled>,
+    /// True while a spell's effects resolve, so an attack roll they make is a spell attack and
+    /// carries no `weapon` rider (ADR 0031). Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub by_spell: bool,
 }
 
 /// Faces the user entered for PC rolls, consumed in draw order while one
@@ -831,6 +836,7 @@ mod tests {
             player_dice: Default::default(),
             reactions: Default::default(),
             rolled: vec![],
+            by_spell: false,
         };
         state.update_tamper_hash();
         let first = state.tamper_hash.clone();

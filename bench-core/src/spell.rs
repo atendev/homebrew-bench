@@ -602,6 +602,10 @@ mod tests {
             Effect::Damage(d) => vec![(Some(d.damage_type), die_size(&d.dice))],
             Effect::Heal(h) => h.dice.iter().map(|d| (None, die_size(d))).collect(),
             Effect::TempHp(t) => vec![(None, die_size(&t.dice))],
+            Effect::TimedModifier(m) => match &m.target {
+                crate::effect::ModifierTarget::ExtraDamage { dice, damage_type, .. } => vec![(Some(*damage_type), die_size(dice))],
+                _ => vec![],
+            },
             Effect::Area(a) => sizes(&a.effect),
             Effect::Zone(z) => sizes(&z.effect),
             _ => vec![],
@@ -1394,7 +1398,7 @@ mod tests {
     #[test]
     fn spells_that_need_an_on_hit_rider_a_resistance_or_lifesteal_have_no_entry_yet() {
         let book = catalog().unwrap();
-        for id in ["hex", "hunters-mark", "divine-smite", "stoneskin", "enlarge-reduce", "vampiric-touch"] {
+        for id in ["divine-smite", "stoneskin", "enlarge-reduce", "vampiric-touch"] {
             assert!(!book.contains_key(id), "{id} has an entry; drop it from this list when its vocabulary lands");
         }
     }
