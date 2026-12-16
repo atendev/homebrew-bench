@@ -46,17 +46,19 @@ The closure follows summons and granted spells, and covers every fixture. Lift a
 
 ## Handoff
 
-Branch `t3/row-keys-spell-closure-fingerprints`. Audit round 0 (no council yet). Code has NOT been compiled yet.
+Branch `t3/row-keys-spell-closure-fingerprints-1` (cut from `t3/row-keys-spell-closure-fingerprints` at 992a601). Work commit ec6ca15 plus this handoff commit. Audit round 0 (no council yet). Context hit 134k at the first checkpoint, so the thread handed off before deslop.
 
 Done:
-- `bench-core/src/row_fingerprint.rs` written: `RULES_EPOCH`, `RowKey` (Curve/Panel/Control/Lift, Display), `Knobs`, `Recipe`, `Parts`, `Rows::{new, parts, fingerprint, keys}`, spell closure via `casts_in` (follows summons and delayed effects), `Use` enum and `KNOBS` table of every generation-spec field (Input / Key / NotAnInput).
-- `pub mod row_fingerprint;` in lib.rs; `Shape` in spell_panel.rs gained `PartialOrd, Ord, Hash`.
-- `bench-core/src/row_fingerprint/tests.rs` is an empty placeholder.
+- `bench-core/src/row_fingerprint.rs` compiles. Closure hash is now memoized by root set (`closures` mutex map), which halved the time per fingerprint set.
+- `row_fingerprint/tests.rs`: 14 tests, all pass. They cover: one fixture edit moves exactly 20 curve and 18 panel cells; a panel member edit also moves its control runs and the lift rows at its levels; panel numbers that keep membership move nothing; synthetic summon chain (outer summons a creature that casts inner) gives the exact changed sets for inner, outer and unrelated edits; adding a spell a fixture already casts; real spells (guiding-bolt, mind-spike, fireball, magic-missile) checked against a text oracle over serialized inputs; no version in the source; reversed JSON key order; the knob enumeration (struct fields parsed from source vs `KNOBS`, one probe per input part); rules epoch and constants move every row; fingerprints unique; unknown keys error; every `spell_id` in embedded data is found by `casts_in`.
+- Mutation checks: ignoring summons and ignoring party casts in the curve each fail a test.
+- `cargo test -p bench-core --lib`: 1018 pass, 0 fail. The full set takes about 17 s for the module in debug.
 
 Left, in order:
-1. `nice -n 19 cargo check -p bench-core` (flock target/.heavy-job.lock), fix compile errors.
-2. Write tests in `row_fingerprint/tests.rs` (tdd): world from `baseline::embedded_fixtures()`, `batch::standard_party()`, SRD spells (`SpellBook::srd().srd_entries()` cloned), `spell_panel::embedded()` levels. Tests: (a) edit a non-panel-member fixture -> exactly its 20 curve + 18 panel cells change (ADR 0033: a panel member's edit also stales control runs and lift rows at its levels; test that too); (b) spell edit: synthetic extra spells with a summon template that casts an inner spell (use serde_json::from_value, not parse), extra fixture casting the outer one; edit inner/outer/unrelated and assert exact changed sets (lift rows of the spell plus cells whose closure holds it); real-data check with guiding-bolt via text oracle; (c) source of row_fingerprint.rs contains no `ENGINE_VERSION`/`CARGO_PKG_VERSION`; (d) key order: re-serialize fixtures, spells and party with reversed key order, parse, same fingerprints; (e) knob test: parse struct fields of the five specs from source with include_str! and compare to `KNOBS`; each `Use::Input` where-string has a probe that changes a sample fingerprint; all `keys()` fingerprints are unique; rules_epoch and constants change everything; (f) guard that every `"spell_id"` object in embedded data is found by `casts_in`.
-3. Do not touch `run_parallel` (baseline.rs) or `write_reference` (bench/src/main.rs) (ticket 009).
-4. deslop vs `wayfinder/engine-overhaul-master`, council audit, report in `assets/012-row-keys-spell-closure-and-row-fingerprints-report.md`, timing close, commit, push.
+1. Run `cargo test -p bench-core` integration tests and `cargo test -p bench --lib` once (two known red allowed). Run `cargo clippy -p bench-core` if the repo uses it.
+2. `deslop` on the diff against `wayfinder/engine-overhaul-master`.
+3. Council audit (rounds 1 to 5). Brief the seats on the Done-when checklist, ADR 0033, and this note: closure follows summons through `casts_in` (SRD has no summon spells that cast, so the synthetic test covers it).
+4. Decision report at `.plan/maps/engine-overhaul/assets/012-row-keys-spell-closure-and-row-fingerprints-report.md` (skip unslop), the `wf-time.py close`, delete this Handoff section and write the Resolution, commit, push without force, open a PR against `wayfinder/engine-overhaul-master` if the repo uses PRs, return DONE.
+5. Do not touch `run_parallel` (baseline.rs) or `write_reference` (bench/src/main.rs).
 
-Read first: `bench-core/src/row_fingerprint.rs`, ADR 0033.
+Read first: `bench-core/src/row_fingerprint.rs`, then `row_fingerprint/tests.rs` only by grep -n.
