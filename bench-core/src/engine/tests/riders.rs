@@ -131,3 +131,31 @@ fn a_rider_takes_only_the_change_none() {
         "target": {"extra_damage": {"dice": "lots", "type": "force", "from": "source"}}, "change": "none", "duration": "concentration"}});
     assert!(serde_json::from_value::<Effect>(bad_dice).is_err());
 }
+
+fn hexer() -> EncounterState {
+    let mut mage = caster_block(5);
+    let cast = |spell: &str, slot: Option<u8>| ability(spell, vec![Effect::Cast(crate::effect::Cast { spell_id: spell.into(), slot_level: slot, upcast: false })], None);
+    mage.bonus_actions.push(cast("hex", Some(1)));
+    mage.actions.push(cast("fire-bolt", None));
+    mage.spell_slots = Some(vec![4, 2]);
+    let mut state = test_encounter(
+        vec![mage, test_stat_block("ogre1", "Ogre", 500, 1)],
+        vec![test_combatant("mage", "mage", 30, "ally"), test_combatant("ogre1", "ogre1", 500, "enemy")],
+    );
+    state.active_turn = Some("mage".into());
+    state
+}
+
+#[test]
+fn hex_cast_through_the_engine_rides_on_the_casters_fire_bolt_but_a_weapon_mark_does_not() {
+    let mut state = hexer();
+    act(&mut state, "mage", "hex", &["ogre1"]).unwrap();
+    assert!(state.active_modifiers.iter().any(|m| m.source.as_deref() == Some("mage") && matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. })));
+    state.active_modifiers.push(borne("ogre1", "mage", Some("hunters-mark"), rider("1d1", DamageType::Force, RiderFrom::Source, AttackFilter::Weapon), ModifierChange::None));
+    let events = act(&mut state, "mage", "fire-bolt", &["ogre1"]).unwrap();
+    let hit = events.iter().any(|e| e.kind == "attack" && e.message.contains("hit"));
+    let riders: Vec<&str> = events.iter().filter(|e| e.kind == "rider").map(|e| e.message.as_str()).collect();
+    assert!(hit, "{events:?}");
+    assert_eq!(riders.len(), 1, "only the any-mark fires on a spell attack: {riders:?}");
+    assert!(riders[0].contains("necrotic") || riders[0].contains("Necrotic"), "{riders:?}");
+}
