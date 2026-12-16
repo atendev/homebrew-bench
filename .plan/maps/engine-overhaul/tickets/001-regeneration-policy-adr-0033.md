@@ -38,3 +38,32 @@ Staleness is one stamp per file today, and the stamp includes the crate version.
 
 ## Resolution
 
+
+Resolved in auto mode. The main thread wrote three rounds of questions with recommendations, and a grilling subagent decided them. Recorded in [ADR 0033](../../../../docs/adr/0033-row-fingerprints-and-the-rules-epoch.md).
+
+1. **One rules epoch** replaces the crate version in every row fingerprint. The per-feature table waits in [Per-feature rules epochs](058-per-feature-rules-epochs.md) until phase 1 measures bump frequency and full-rebuild cost.
+2. **Who bumps it.** The author of an outcome-moving change bumps the epoch, or the policy version for a policy change, in the same commit, and the audit checks it. When the canary fails, the cause decides the fix. Changed code: bump and run a full rebuild, never just the named rows. Fingerprint gap: fix the fingerprint, then regenerate what it stales. Nondeterminism: fix the bug, no regen. Never a hand edit.
+3. **Rows live in the three committed JSON files**, a fingerprint on every row, embedded as today (ADR 0013 holds). The row journal is local and git-ignored.
+4. **Spell edits stale every row whose spell closure holds the spell**, curve included. The brief's "a spell change never re-runs monster curve rows" holds only for spells outside every curve fight's closure (58 of 116 today, and every new spell). The master should correct that wording where the map quotes it.
+5. **Adoption needs evidence for every row in all three tables.** The curve and panel stamps were hand-bumped in d823112, so a current stamp is not evidence. A row is adopted only after a bit-for-bit differential run against the binary at its table's last generation commit. A row exposed to a rule changed since then needs that run at its stored fight count. Otherwise it is regenerated. Exposure comes from a mechanical check. Each row records its provenance.
+6. **Stamp-only changes touch nothing** under `data/baseline/`. The generating engine version may stay as provenance, but staleness never reads it.
+7. **A report is stale only by the rows it reads.** It says how many and why, a missing row counts as stale, and the reading code computes the set.
+8. **The policy version stays one value in every fingerprint.** Constants are hashed from the whole struct.
+
+Also settled: a lift row or control run fingerprints its own level's panel members, not the panel file. Every generation knob is in the fingerprint or on an explicit "not an input" list, and a test enforces that. Assumptions are not a field while reference rows run with none.
+
+ADRs: 0011's staleness sentence and 0020's two "Spell baseline" paragraphs point to 0033. 0012's fingerprint sentence holds, now per row, with a note. 0013 holds unchanged and gets no edit. `CONTEXT.md` gains Row, Row fingerprint, Rules epoch, Spell closure, Canary, Full rebuild and Row journal. "Policy epoch" goes on the avoid list, and "adopted row" is not a term.
+
+Tickets whose scope changes:
+- [Row keys, spell closure and row fingerprints](012-row-keys-spell-closure-and-row-fingerprints.md): the closure follows summons and granted spells. Lift and control fingerprints cover their level's panel members. Constants are hashed from the whole struct. Add the knob-enumeration test.
+- [Curve cells carry fingerprints](013-curve-cells-carry-fingerprints.md): "stamp the committed curve without re-running it" becomes adoption on differential evidence against the curve's last generation commit (7b0bfff, from git history), with exposed rows regenerated. Rows record provenance. Add a version-bump test that stales nothing. The monster batch report counts stale rows among those it reads.
+- [Lift rows and control runs carry fingerprints](014-lift-rows-and-control-runs-carry-fingerprints.md): the same adoption rule for the panel. Generation refuses per level on membership, not on the whole panel stamp. The `--test-spell` report counts stale rows among those it reads.
+- [Canary: bench baseline verify](015-canary-bench-baseline-verify.md): the failure message names the three causes and forbids hand edits. A failing nondeterminism run is kept as evidence. It runs on a larger sample after adoption.
+- [Incremental generation with a full rebuild option](016-incremental-generation-with-a-full-rebuild-option.md): `--full` is the response to an epoch or policy bump, and a partial regen never repairs a canary failure caused by changed code.
+- [Generator CLI: selectors, dry run and one job pool](017-generator-cli-selectors-dry-run-and-one-job-pool.md): unchanged. The ADR 0033 provenance and evidence rules apply to rows it writes.
+- [First incremental regen turns main green](018-first-incremental-regen-turns-main-green.md): its differential run is now the one adoption procedure for all three tables. Exposure lists come from a mechanical walk, and rows of undetermined exposure are regenerated.
+- [Panel cells as stored rows](019-panel-cells-as-stored-rows.md): a cell's numbers changing without a membership change stales no lift row.
+- [Stored control outcomes for spell tests](020-stored-control-outcomes-for-spell-tests.md): if it goes ahead, the stored outcomes are rows under ADR 0033.
+- [Per-feature rules epochs](058-per-feature-rules-epochs.md): stays optional. It is taken up only on phase 1's measurements, and it also covers splitting the policy version by feature.
+
+Surfaced tickets: none.
