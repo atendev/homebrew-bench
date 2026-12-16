@@ -5,7 +5,7 @@
 //! stales exactly the rows it can move. Nothing here reads or writes a file; the tables still carry
 //! whole-file stamps until tickets 013 and 014 put these on every row.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
@@ -137,6 +137,7 @@ pub struct Rows<'a> {
     spells: BTreeMap<&'a str, SpellPart<'a>>,
     party: BTreeMap<u8, Side>,
     controls: Mutex<BTreeMap<(u8, u8), Arc<Side>>>,
+    closures: Mutex<HashMap<Vec<String>, String>>,
 }
 
 fn cast_ids(value: &impl Serialize) -> BTreeSet<String> {
@@ -169,7 +170,7 @@ impl<'a> Rows<'a> {
             .collect();
         let party = recipe.party.iter().map(|(&level, blocks)| (level, side(blocks.clone()))).collect();
         let policy = tactics::fingerprint(recipe.constants);
-        Self { recipe, book, policy, fixtures, spells, party, controls: Mutex::new(BTreeMap::new()) }
+        Self { recipe, book, policy, fixtures, spells, party, controls: Mutex::new(BTreeMap::new()), closures: Mutex::new(HashMap::new()) }
     }
 
     fn fixture(&self, id: &str) -> Result<&Fixture<'a>, BatchError> {
@@ -202,8 +203,12 @@ impl<'a> Rows<'a> {
     /// Hash of the entry of every spell in the closure of `roots`. A spell the file lacks counts as
     /// absent, so adding it changes the hash.
     fn closure_hash<'r>(&self, roots: impl IntoIterator<Item = &'r String>) -> String {
+        let roots: Vec<String> = roots.into_iter().collect::<BTreeSet<_>>().into_iter().cloned().collect();
+        if let Some(hit) = self.closures.lock().expect("lock").get(&roots) {
+            return hit.clone();
+        }
         let mut closure = BTreeSet::new();
-        for id in roots {
+        for id in &roots {
             match self.spells.get(id.as_str()) {
                 Some(part) => closure.extend(part.closure.iter().cloned()),
                 None => {
@@ -212,7 +217,9 @@ impl<'a> Rows<'a> {
             }
         }
         let entries: Vec<(&String, Option<&String>)> = closure.iter().map(|id| (id, self.spells.get(id.as_str()).map(|s| &s.hash))).collect();
-        hash_json(&entries)
+        let hash = hash_json(&entries);
+        self.closures.lock().expect("lock").insert(roots, hash.clone());
+        hash
     }
 
     fn members(&self, level: &PanelLevel) -> Result<Vec<Value>, BatchError> {
