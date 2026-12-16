@@ -1,0 +1,21 @@
+# 014 Lift rows and control runs carry fingerprints: decision report
+
+Branch `t3/lift-rows-control-fingerprints-4`, base `wayfinder/engine-overhaul-master` (00f271e). Task ticket, no grilling and no research subagents.
+
+| # | Question | Options | Choice | Who | Verdict |
+|---|---|---|---|---|---|
+| 1 | What is the unit of staleness for the panel? | one stamp per panel; one per level; one per cell | One fingerprint per `PanelLevel` (hash of every member's cell, single then group, file order). Ticket 019 splits it into cells. | implementer, per ticket Notes backfill rule | see audit |
+| 2 | How does a lift row read stale? | table stamp; per-row fingerprint | `Row.fingerprint` (optional, skipped when empty). A missing stamp reads as stale. Table `version` is 2; top-level `fingerprints` is gone. | implementer | see audit |
+| 3 | What does generation do when a panel level's cells are stale? | refuse the table; leave the level out | Leave the level out, name it in `left_out` and in the `generate` JSON (`left_out_panel_levels`). | implementer, per ticket scope change | see audit |
+| 4 | What does a `--test-spell` run count as stale? | whole table; rows it reads | Only the peer rows a placement reads (`SpellBaseline::peer_keys`, `read_rows_status`), plus stale panel levels it fights (`stale_panel_levels`). | implementer | see audit |
+| 5 | How do control runs get keys? | separate cache key struct; `RowKey::Control` | `ControlCache` is keyed by `RowKey::Control`; `keys()` lists what was asked. Stored control rows stay ticket 020. | implementer | see audit |
+| 6 | How are the committed rows adopted? | regen; stamp in place | Panel stamped as one unit with the hidden `bench baseline stamp-spells --panel`. Lift rows stay unstamped (453 of 453), so the two spell freshness tests stay red until ticket 018. The same command takes `--lift <spell> --because <why>` and prints each stamp. | implementer | see audit |
+| 7 | Does a `jq` diff of the data files stay empty? | n/a | `spell-panel.json` differs only in level `fingerprint`. `spell-lift.json` loses `fingerprints` and gains version 2. | implementer | see audit |
+
+Deslop pass (handoff 3): removed a dummy `SpellRows` built only to get a key (`lift_key` takes the spell id), and a `write!` into a `String` (now `push_str`). The rest of the diff read clean.
+
+Docs check: ADR 0020 line 25 still describes the old table-level stamp, as history ("as built", superseded by ADR 0033); left alone. Skills do not mention the old field.
+
+Tests: `cargo test --workspace` passes except `committed_spell_baseline_is_current_and_covers_every_srd_spell_row` and `baseline_check_with_spells_compares_the_embedded_spell_table`, red because every lift row is unstamped (ticket 018).
+
+The edit test allows level-17 lift rows of other spells, because a level-17 panel member casts `meteor-swarm`.

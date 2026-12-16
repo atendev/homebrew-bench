@@ -6,7 +6,6 @@
 //! fights only its own spell and the control, and reads the SRD rows from this table.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 
@@ -73,7 +72,7 @@ impl SpellRowStatus {
             }
         }
         let mut out = format!("{} of {} spell rows {subject} are stale ({}): ", self.stale.len(), self.total, reasons.join(", "));
-        let _ = write!(out, "{}", self.stale.iter().take(3).map(|r| r.row.as_str()).collect::<Vec<_>>().join(", "));
+        out.push_str(&self.stale.iter().take(3).map(|r| r.row.as_str()).collect::<Vec<_>>().join(", "));
         if self.stale.len() > 3 {
             out.push_str(", and others");
         }
@@ -108,8 +107,8 @@ pub fn rows<'a>(
     })
 }
 
-fn lift_key(spell: &SpellRows, row: &Row) -> RowKey {
-    RowKey::Lift { spell: spell.id.clone(), party_level: row.plan.party_level, cast_level: row.plan.cast_level }
+fn lift_key(spell_id: &str, row: &Row) -> RowKey {
+    RowKey::Lift { spell: spell_id.to_string(), party_level: row.plan.party_level, cast_level: row.plan.cast_level }
 }
 
 impl SpellBaseline {
@@ -123,7 +122,7 @@ impl SpellBaseline {
     }
 
     fn committed(&self) -> BTreeMap<RowKey, &Row> {
-        self.spells.iter().flat_map(|s| s.rows.iter().map(move |r| (lift_key(s, r), r))).collect()
+        self.spells.iter().flat_map(|s| s.rows.iter().map(move |r| (lift_key(&s.id, r), r))).collect()
     }
 
     fn judge(rows: &Rows, key: &RowKey, row: Option<&Row>) -> Option<StaleSpellRow> {
@@ -249,7 +248,7 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
     )?;
     for spell in &mut spells {
         for row in &mut spell.rows {
-            row.fingerprint = Some(now.fingerprint(&lift_key(&SpellRows { id: spell.id.clone(), name: String::new(), level: 0, rows: vec![] }, row))?);
+            row.fingerprint = Some(now.fingerprint(&lift_key(&spell.id, row))?);
             row.provenance = Some(Provenance::Generated);
         }
     }
