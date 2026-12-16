@@ -83,7 +83,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
 - [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
-- [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
 
 ## Build tickets
 
