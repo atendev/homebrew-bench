@@ -199,7 +199,7 @@ impl GenerateSpec<'_> {
             .filter(|k| matches!(k, RowKey::Lift { .. }))
             .map(|k| (k.to_string(), rows.fingerprint(&k).ok()))
             .collect();
-        let left_out: Vec<u8> = self.panel.stale_levels(&panel_side(self.panel, &fixtures, self.party, &spells, &constants)).into_iter().map(|(level, _)| level).collect();
+        let left_out: Vec<u8> = stale_panel_levels(self.panel, self.party)?.into_iter().map(|(level, _)| level).collect();
         Ok(baseline::hash_json(&("spells", stamps, left_out)))
     }
 }
@@ -389,6 +389,8 @@ mod tests {
         let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
         assert!(table.spells[0].rows.iter().all(|r| r.fingerprint.is_some() && r.provenance == Some(Provenance::Generated)));
         assert!(committed_status(&table, &party, &panel, 1).stale.is_empty());
+        let at_default = table_status(&table, &party, &panel).unwrap();
+        assert_eq!(at_default.stale.len(), at_default.total, "a table fought at 1 fight is stale against the default fights a regen uses");
         assert_eq!(committed_status(&table, &party, &panel, 40).stale.len(), table.spells[0].rows.len(), "a different fight count moves every row");
     }
 
