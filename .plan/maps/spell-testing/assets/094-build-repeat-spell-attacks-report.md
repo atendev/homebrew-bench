@@ -10,6 +10,7 @@ Engine 0.1.83, batch policy v16, ADR 0030. Gate used: wayfinder-runner's (the re
 | Where is the grant kept? | a modifier; a zone; a `RepeatGrant {spell_id, level, armed}` on the combatant | the combatant field. `armed` is false on the cast turn, set by `finish_turn`, and set at once by `pre_cast_spell` | implementer | pending |
 | What does the repeat cost and need? | slot and engagement as the cast; none | no slot, no engagement check, no move, the entry's target cap at the cast level | ticket 094 question | pending |
 | How does batch value a repeat? | ignore; price in the policy | `repeat_plan` scores it as an attack plan and takes it when it beats every other Bonus Action plan; a cast adds `repeat_gain` (repeat score times `repeat_rounds`, the buff horizon cut to rounds left, weighted by concentration keep); `dismissal_cost` counts it | implementer | pending |
+| What does the repeat score count? | damage and control only; those plus survival | the same terms as any attack plan: expected damage, control and survival at the policy weights (`repeat_value`), so a repeat is compared with other Bonus Action plans on one scale | implementer | pending |
 | Who gets the damage? | the repeat as its own action; the cast | `tally_casts` credits `repeat` events to the cast | ticket 094 question | pending |
 | Conjure Fey fear duration | exact "until the start of your next turn"; `until_end_of_next_turn` | `until_end_of_next_turn` (the engine has no start-of-turn duration), recorded as an approximation | implementer | pending |
 | Grasping Hand grapple, Spiritual Weapon damage modifier | model both; leave both | left unmodeled, as before; the repeat takes one target in policy | implementer | pending |
@@ -20,7 +21,7 @@ Engine 0.1.83, batch policy v16, ADR 0030. Gate used: wayfinder-runner's (the re
 
 148 of 430 spell-lift rows differ in some field (status, win lift, casualty change, casts, damage per cast, control win rate); 5 are new (Arcane Sword, Conjure Fey). The curve and panel moved with the party. The panel kept its shape but two of 18 shape-levels changed members: level 11 single (adult-white-dragon replaced by iron-golem) and level 13 group (mage replaced by giant-ape). Of the 295 rows measured in both tables, 77 moved their win lift, with a mean absolute move of 0.0078 and a maximum of 0.0616 (Spiritual Weapon at level 13, cast level 7). Moves concentrate at party levels 11 and 13 (58 of 77), where the new panel members and the new Conjure Fey and Arcane Sword casts enter the standard party. One row moves outside its old interval: Hideous Laughter at level 13, cast level 7. Two rows went from measured to `never_cast` (Bane 17/9, Hold Person 13/7); each had one cast in 600 fights before.
 
-The four spells (old to new, win lift with casts and damage per cast):
+Every moved row, old to new with its interval, casts, damage per cast and casualty change, is in [094-moved-rows.md](094-moved-rows.md) (153 rows: 148 moved, 5 new). The four spells' rows (old to new, win lift with casts and damage per cast):
 
 | Spell | Row | Party level | Cast level | Old | New |
 |---|---|---|---|---|---|
@@ -43,8 +44,8 @@ The four spells (old to new, win lift with casts and damage per cast):
 | conjure-fey | upcast | 15 | 8 | - | +0.0250 (316 casts, 26.41/cast) |
 | conjure-fey | upcast | 17 | 9 | - | +0.0183 (154 casts, 50.75/cast) |
 
-Spiritual Weapon's damage per cast rises as it should (3.33 to 8.94 at level 3), its casts fall where the repeat takes the Bonus Action from other plans, and its lift rises at every level but one, which is flat. Arcane Hand stays at zero lift. Arcane Sword and Conjure Fey are new rows.
+Spiritual Weapon's damage per cast rises as it should (3.33 to 8.94 at level 3), its casts fall where the repeat takes the Bonus Action from other plans, and its lift rises at every level but one, which is flat. Arcane Hand's lift stays within noise of zero (headline -0.0017, interval -0.0049 to +0.0016); its upcast rows stay `not_measured`. Arcane Sword and Conjure Fey are new rows.
 
 ## Declined minor problems
 
-None yet.
+- `repeat_gain` returns no gain when a cast-level lookup fails (`.ok()?`), instead of surfacing an error. Declined, minor, one seat: the planner only plans casts the engine accepts, and the sibling gain functions follow the same shape.
