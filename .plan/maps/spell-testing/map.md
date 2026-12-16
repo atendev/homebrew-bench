@@ -139,6 +139,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Chromatic Orb leap on matching dice](tickets/139-chromatic-orb-leap-on-matching-dice.md): Optional `leap {"max": "cast_level" | N}` on attack effects; fires when two or more of the effect's own damage dice match (crit-doubled too); each leap is a new attack and damage on an untargeted opponent, no range field; load refuses leap with explode, split or repeat, a second leap effect, and cast_level on cantrips; the planner uses the exact chain value; schema_version 1, no ADR. Build: 146. Report: [139 report](assets/139-chromatic-orb-leap-on-matching-dice-report.md).
 - [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md): `saving_throw.save_count {successes (default 1), failures, conditions}`: at the failure count the group's instances end and the conditions land; one-group loader rule from 106; no flag, ignored with repeat_saves off; planner DP over (s, f); Flesh to Stone is 3/3 Petrified (concentration), petrifying monsters 1/2; no ADR (ADR 0005 subsection). Builds 147 to 149. Report: [116 report](assets/116-flesh-to-stone-save-count-report.md).
 - [Build on-hit damage riders](tickets/133-build-on-hit-damage-riders.md): 125's B1 vocabulary built: the `extra_damage` rider (`from: source` marks and `from: bearer`), crit doubling, `extra_dice` reaching the rider, `weapon` and `melee_weapon` filters (a `by_spell` flag, so repeats, zone moments and delayed effects count as a spell's attack), Hex and Hunter's Mark entries, mark-before-Action and the recast rule. A mark is valued against the top-ranked opponent only (a known bias, build 150). Policy v17, engine 0.1.84, ADR 0031. Report: [133 report](assets/133-build-on-hit-damage-riders-report.md).
+- [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md): Both holy-aura timed modifiers now carry `bearer: "self"` (SRD range Self); only the effects fingerprint moved, no lift row moved; no engine bump, no ADR. Report: [130 report](assets/130-fix-holy-aura-bearer-to-match-the-srd-range-self-report.md).
+- [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md): `tally_casts` credits a party zone's damage and healing to its casting spell; span opens at the `zone` event (spell parsed from `ZONE <spell> (`) and ends at a non-effect event or a second `save`; engine 0.1.86, no policy bump; the 7 spirit-guardians spell-lift rows moved damage_per_cast from 0.0 to 27.72..112.64. Report: [131 report](assets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats-report.md).
+- [Build repeat-save damage](tickets/141-build-repeat-save-damage.md): `saving_throw.repeat_damage` resolves once per failed group at the repeat-save moment, with live dice, upcast extra_dice and planner valuation; policy v18, engine 0.1.85, ADR 0032; a record left by a condition that ended another way waits for the next repeat save to drop. Report: [141 report](assets/141-build-repeat-save-damage-report.md).
 
 ## Not yet specified
 
@@ -165,6 +168,9 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build Earthquake and Storm of Vengeance](tickets/101-build-earthquake-and-storm-of-vengeance.md)
 - [Build wall zones and Grease](tickets/102-build-wall-zones-and-grease.md)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md)
+- [Build Conjure Elemental](tickets/113-build-conjure-elemental.md)
+- [Build Weird and Phantasmal Killer entries](tickets/142-build-weird-and-phantasmal-killer-entries.md)
+- [Build save counts](tickets/147-build-save-counts.md)
 - [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md)
 - [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md)
 - [Maze Study-action Intelligence escape](tickets/119-maze-study-action-intelligence-escape.md)
@@ -175,11 +181,8 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build the Stoneskin temporary resistance modifier](tickets/126-build-the-stoneskin-temporary-resistance-modifier.md)
 - [Build Enlarge/Reduce: read damage_rolls and model size](tickets/127-build-enlarge-reduce-read-damage-rolls-and-model-size.md)
 - [Foresight reuses attacks_against](tickets/129-foresight-reuses-attacks-against.md)
-- [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md)
-- [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md)
 - [Build exploding dice, chosen damage type and Sorcerous Burst](tickets/138-build-exploding-dice-chosen-damage-type-and-sorcerous-burst.md)
 - [Build Delayed Blast Fireball as a folded 13d6 sphere](tickets/140-build-delayed-blast-fireball-as-a-folded-13d6-sphere.md)
-- [Build repeat-save damage](tickets/141-build-repeat-save-damage.md)
 - [Build action and area repeats](tickets/143-build-action-and-area-repeats.md)
 - [Build Conjure Minor Elementals](tickets/114-build-conjure-minor-elementals.md)
 - [Build the own-hit window and Divine Smite](tickets/134-build-the-own-hit-window-and-divine-smite.md)
@@ -267,7 +270,7 @@ Blocking in brackets.
 - [Build movable zones](tickets/110-build-movable-zones.md) (closed)
 - [Build held and ally-only zones](tickets/111-build-held-and-ally-only-zones.md) (closed)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md) (blocked by 110, 111, 086)
-- [Build Conjure Elemental](tickets/113-build-conjure-elemental.md) (blocked by 111, 086, 141)
+- [Build Conjure Elemental](tickets/113-build-conjure-elemental.md) (blocked by 111, 086)
 - [Build Conjure Minor Elementals](tickets/114-build-conjure-minor-elementals.md)
 - [Phantasmal Killer repeating damage](tickets/115-phantasmal-killer-repeating-damage.md) (closed)
 - [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md) (closed)
@@ -284,8 +287,8 @@ Blocking in brackets.
 - [Build Enlarge/Reduce: read damage_rolls and model size](tickets/127-build-enlarge-reduce-read-damage-rolls-and-model-size.md)
 - [Build Vampiric Touch lifesteal](tickets/128-build-vampiric-touch-lifesteal.md) (blocked by 094, 143)
 - [Foresight reuses attacks_against](tickets/129-foresight-reuses-attacks-against.md)
-- [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md)
-- [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md) (blocked by 086)
+- [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md) (closed)
+- [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md) (closed)
 - [Skill: zones in live mode and batch reports](tickets/132-skill-zones-in-live-mode-and-batch-reports.md) (closed)
 - [Build on-hit damage riders](tickets/133-build-on-hit-damage-riders.md) (closed)
 - [Build the own-hit window and Divine Smite](tickets/134-build-the-own-hit-window-and-divine-smite.md)
@@ -295,13 +298,13 @@ Blocking in brackets.
 - [Build exploding dice, chosen damage type and Sorcerous Burst](tickets/138-build-exploding-dice-chosen-damage-type-and-sorcerous-burst.md)
 - [Chromatic Orb leap on matching dice](tickets/139-chromatic-orb-leap-on-matching-dice.md) (closed)
 - [Build Delayed Blast Fireball as a folded 13d6 sphere](tickets/140-build-delayed-blast-fireball-as-a-folded-13d6-sphere.md)
-- [Build repeat-save damage](tickets/141-build-repeat-save-damage.md)
-- [Build Weird and Phantasmal Killer entries](tickets/142-build-weird-and-phantasmal-killer-entries.md) (blocked by 141)
+- [Build repeat-save damage](tickets/141-build-repeat-save-damage.md) (closed)
+- [Build Weird and Phantasmal Killer entries](tickets/142-build-weird-and-phantasmal-killer-entries.md)
 - [Build action and area repeats](tickets/143-build-action-and-area-repeats.md)
 - [Build granted zone moves](tickets/144-build-granted-zone-moves.md) (blocked by 088)
 - [Skill: spell-granted actions at intake](tickets/145-skill-spell-granted-actions-at-intake.md) (blocked by 143, 144)
 - [Build Chromatic Orb leap](tickets/146-build-chromatic-orb-leap.md) (blocked by 138)
-- [Build save counts](tickets/147-build-save-counts.md) (blocked by 141)
+- [Build save counts](tickets/147-build-save-counts.md)
 - [Build Flesh to Stone entry](tickets/148-build-flesh-to-stone-entry.md) (blocked by 147)
 - [Petrifying monster actions use save counts](tickets/149-petrifying-monster-actions-use-save-counts.md) (blocked by 147)
 - [Value a mark across every target the Action plan hits](tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md)
