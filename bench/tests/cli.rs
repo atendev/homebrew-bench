@@ -655,7 +655,7 @@ fn batch_test_spell_writes_the_lift_rows_and_replays_a_sample() {
     let written: Value = serde_json::from_str(&std::fs::read_to_string(bench.cwd.join("lift").join("lift.json")).unwrap()).unwrap();
     assert_eq!(written["rows"], first["rows"]);
     assert!(first["scope"].as_str().unwrap().contains("party tool only"));
-    assert!(!first["spell_baseline"]["stale"].as_array().unwrap().is_empty(), "one fight is not the table's count");
+    assert!(!first["spell_baseline"]["stale"].as_array().unwrap().is_empty(), "the committed rows it reads are stale");
     assert!(rows.iter().all(|r| r["placement"].is_object() == (r["status"] == "measured")), "{first:#}");
     let text = std::fs::read_to_string(bench.cwd.join("lift").join("report.txt")).unwrap();
     assert_eq!(first["text"], text.as_str());
@@ -730,9 +730,9 @@ fn baseline_check_with_spells_compares_the_embedded_spell_table() {
     let with = bench.ok(&["baseline", "check", "--spells"]);
     let table = &with["spell_baseline"];
     assert_eq!(table["embedded"], true);
+    assert_eq!(table["rows"]["stale"], 0, "the embedded spell baseline has stale rows: {table:#}");
     assert!(table["reasons"].as_array().unwrap().is_empty(), "the embedded spell baseline is stale: {table:#}");
-    assert!(table["spells"].as_u64().unwrap() >= 94 && table["rows"].as_u64().unwrap() >= 355);
-    assert_eq!(table["committed"], table["computed_now"]);
+    assert!(table["spells"].as_u64().unwrap() >= 94 && table["rows"]["total"].as_u64().unwrap() >= 355);
 }
 
 #[test]

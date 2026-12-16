@@ -431,9 +431,9 @@ mod tests {
         let (mut panel, party) = (panel(), batch::standard_party().unwrap());
         let err = generate(&spec(&party, &panel, &["nonesuch"]), &|_, _, _| {}).unwrap_err();
         assert!(err.to_string().contains("nonesuch"), "{err}");
-        panel.levels[0].fingerprint = "stale".into();
-        let left = panel.levels[0].party_level;
-        let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        panel.levels[1].fingerprint = "stale".into();
+        let left = panel.levels[1].party_level;
+        let table = generate(&spec(&party, &panel, &["magic-missile"]), &|_, _, _| {}).unwrap();
         assert_eq!(table.left_out.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![left]);
         assert!(table.spells[0].rows.iter().all(|r| r.plan.party_level != left));
         assert!(!table.spells[0].rows.is_empty());

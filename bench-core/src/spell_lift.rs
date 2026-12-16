@@ -1097,7 +1097,7 @@ mod tests {
         assert_eq!(report.homebrew_spells.iter().map(|s| (s.id.as_str(), s.fingerprint.as_str())).collect::<Vec<_>>(), vec![("burst", burst.fingerprint().as_str())]);
         assert!(report.findings.iter().any(|f| f.ability_id == "spells.burst.agent_clauses.0" && f.kind == "ignored"));
         let stale = report.spell_baseline.as_ref().unwrap().stale.join("; ");
-        assert!(stale.contains("this run fights 1 per panel member"), "{stale}");
+        assert!(stale.contains("spell rows this run places against are stale"), "{stale}");
         assert!(report.warnings.iter().any(|w| w.starts_with("Stale spell baseline:")), "{:?}", report.warnings);
         assert!(report.rows.iter().any(|r| r.status == RowStatus::Measured));
         assert!(report.rows.iter().all(|r| r.placement.is_some() == (r.status == RowStatus::Measured)));

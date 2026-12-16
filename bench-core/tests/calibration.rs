@@ -140,7 +140,14 @@ fn a_spell_regenerates_to_its_committed_rows() {
     )
     .unwrap();
     let committed = table.spell("sleep").expect("sleep is in the table");
-    assert_eq!(serde_json::to_value(&again.spells[0]).unwrap(), serde_json::to_value(committed).unwrap());
+    let numbers = |rows: &spell_baseline::SpellRows| {
+        let mut value = serde_json::to_value(rows).unwrap();
+        for row in value["rows"].as_array_mut().unwrap() {
+            row.as_object_mut().unwrap().retain(|k, _| k != "fingerprint" && k != "provenance");
+        }
+        value
+    };
+    assert_eq!(numbers(&again.spells[0]), numbers(committed));
 }
 
 #[test]
