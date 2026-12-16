@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::batch;
 use crate::effect::Lighting;
 use crate::spell::SpellEffect;
-use crate::spell_baseline::{SpellBaseline, SpellFingerprints};
+use crate::spell_baseline::{SpellBaseline, SpellRowStatus};
 use crate::spell_lift::{headline_party_level, Estimate, LiftReport, LiftSpec, Row, RowKind, RowPlan, RowStatus};
 use crate::spell_panel::BAND;
 
@@ -30,9 +30,9 @@ impl BaselineUse {
     }
 }
 
-/// The table's fingerprints against the run's, plus the run settings the fingerprints don't cover.
-pub fn baseline_use(table: &SpellBaseline, now: &SpellFingerprints, spec: &LiftSpec) -> BaselineUse {
-    let mut stale = table.stale_reasons(now);
+/// Whether the rows a run reads are current, plus the run settings the fingerprints don't cover.
+pub fn baseline_use(table: &SpellBaseline, read: &SpellRowStatus, spec: &LiftSpec) -> BaselineUse {
+    let mut stale: Vec<String> = read.summary("this run places against").into_iter().collect();
     if spec.max_rounds != table.max_rounds {
         stale.push(format!("this run caps a fight at {} rounds and the spell baseline used {}", spec.max_rounds, table.max_rounds));
     }
@@ -433,12 +433,12 @@ mod tests {
             notes: vec![],
             placement: None,
             pre_cast: None,
+            fingerprint: None,
+            provenance: None,
         }
     }
 
     fn table(levels: &[(u8, &[Option<f64>])]) -> SpellBaseline {
-        let party = crate::batch::standard_party().unwrap();
-        let panel = crate::spell_panel::embedded().unwrap().unwrap();
         let spells = levels
             .iter()
             .flat_map(|&(level, means)| {
@@ -456,8 +456,8 @@ mod tests {
             max_rounds: 20,
             party: "standard".into(),
             interval: String::new(),
-            fingerprints: crate::spell_baseline::fingerprints_for(&party, &Default::default(), &panel, 100),
             spells,
+            left_out: vec![],
         }
     }
 
@@ -715,7 +715,7 @@ mod tests {
     }
 
     #[test]
-    fn the_spell_baseline_is_current_only_for_a_run_with_its_fingerprints_and_settings() {
+    fn the_spell_baseline_is_current_only_for_a_run_with_its_rows_and_settings() {
         let t = table(&[(3, &[Some(0.0)])]);
         let party = crate::batch::standard_party().unwrap();
         let panel = crate::spell_panel::embedded().unwrap().unwrap();
@@ -733,12 +733,14 @@ mod tests {
             threads: 1,
             invocation: None,
             baseline: Some(&t),
+            skip_levels: vec![],
         };
-        assert!(baseline_use(&t, &t.fingerprints, &spec).stale.is_empty(), "a spell's own clauses and policy constants are not stale by themselves");
+        let read = SpellRowStatus::default();
+        assert!(baseline_use(&t, &read, &spec).stale.is_empty(), "a spell's own clauses and policy constants are not stale by themselves");
         spec.max_rounds += 1;
         spec.lighting = Lighting::Darkness;
         spec.assumptions.push(assume("abilities.bite.agent_clauses.0"));
-        let stale = baseline_use(&t, &t.fingerprints, &spec).stale.join("; ");
+        let stale = baseline_use(&t, &read, &spec).stale.join("; ");
         assert_has(&stale, &["caps a fight at 21 rounds", "lighting is", "`abilities.bite.agent_clauses.0`"]);
     }
 }

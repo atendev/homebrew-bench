@@ -523,6 +523,8 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
         notes,
         placement: None,
         pre_cast: None,
+        fingerprint: None,
+        provenance: None,
     };
     if casts == 0 {
         return base;
@@ -690,21 +692,25 @@ pub fn run_shared(spec: &LiftSpec, controls: &ControlCache, keep_logs: bool, pro
     if !stale.is_empty() {
         warnings.push(format!("Stale spell panel: {}. The lift below may not hold for this run.", stale.join("; ")));
     }
+    for (level, why) in spell_baseline::stale_panel_levels(spec.panel, spec.party)?.into_iter().filter(|(l, _)| plans.iter().any(|p| p.party_level == *l)) {
+        warnings.push(format!("Stale spell panel at party level {level}: {why}. The lift below may not hold for this run."));
+    }
     if spec.fights < batch::DEFAULT_FIGHTS {
         warnings.push(format!("Thin data: {} fights per panel member, below the 100-fight reference.", spec.fights));
     }
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
-    let used = spec.baseline.map(|table| {
-        let now = spell_baseline::fingerprints_for(spec.party, &constants, spec.panel, spec.fights);
-        let used = spell_report::baseline_use(table, &now, spec);
+    let used = spec.baseline.map(|table| -> Result<_, BatchError> {
+        let reads: Vec<RowKey> = rows.iter().flat_map(|r| table.peer_keys(spell.level, &spell.id, r.plan.party_level, r.plan.cast_level)).collect();
+        let read = spell_baseline::read_rows_status(table, spec.party, spec.panel, spec.fights, spec.max_rounds, &reads)?;
+        let used = spell_report::baseline_use(table, &read, spec);
         if used.is_stale() {
             warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
         }
         for row in &mut rows {
             row.placement = spell_report::place(table, &spell, row);
         }
-        used
-    });
+        Ok(used)
+    }).transpose()?;
     if used.is_none() {
         warnings.push("No spell baseline was supplied; the rows are not placed against SRD spells.".into());
     }
@@ -842,7 +848,7 @@ mod tests {
     }
 
     fn level(spellcasting_fixture: Option<&str>) -> PanelLevel {
-        PanelLevel { party_level: 5, control_spell_level: 3, single: vec![], group: vec![], spellcasting_fixture: spellcasting_fixture.map(String::from) }
+        PanelLevel { party_level: 5, control_spell_level: 3, single: vec![], group: vec![], spellcasting_fixture: spellcasting_fixture.map(String::from), fingerprint: String::new() }
     }
 
     #[test]

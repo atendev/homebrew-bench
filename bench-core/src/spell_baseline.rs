@@ -148,6 +148,17 @@ impl SpellBaseline {
         SpellRowStatus { total: asked.len() + orphans.len(), stale }
     }
 
+    /// The keys of the committed rows of the other spells of `level` at one party and cast level,
+    /// the rows a placement reads.
+    pub fn peer_keys(&self, level: u8, own_id: &str, party_level: u8, cast_level: Option<u8>) -> Vec<RowKey> {
+        let key = |s: &SpellRows| RowKey::Lift { spell: s.id.clone(), party_level, cast_level };
+        self.spells
+            .iter()
+            .filter(|s| s.level == level && s.id != own_id && s.rows.iter().any(|r| r.plan.party_level == party_level && r.plan.cast_level == cast_level))
+            .map(key)
+            .collect()
+    }
+
     /// Only the committed rows named in `reads`.
     pub fn read_status(&self, rows: &Rows, reads: &[RowKey]) -> SpellRowStatus {
         let committed = self.committed();
@@ -253,6 +264,24 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
     })
 }
 
+/// The party levels of `panel` whose cells are not the ones their inputs give now, each with why.
+pub fn stale_panel_levels(panel: &SpellPanel, party: &Party) -> Result<Vec<(u8, String)>, BatchError> {
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    Ok(panel.stale_levels(&panel_side(panel, &fixtures, party, &spells, &constants)))
+}
+
+/// The committed rows named in `reads`, against the fingerprints a run at `fights` and `max_rounds` gives them.
+pub fn read_rows_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel, fights: u32, max_rounds: u32, reads: &[RowKey]) -> Result<SpellRowStatus, BatchError> {
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    Ok(table.read_status(&rows(&fixtures, party, &spells, &constants, panel, fights, max_rounds), reads))
+}
+
+/// Every committed row of `table` against the inputs in hand, at the table's own fights and rounds.
+pub fn table_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel) -> Result<SpellRowStatus, BatchError> {
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    Ok(table.row_status(&rows(&fixtures, party, &spells, &constants, panel, table.fights_per_member, table.max_rounds)))
+}
+
 fn panel_side<'a>(panel: &'a SpellPanel, fixtures: &'a [StatBlock], party: &'a Party, spells: &'a [SpellEffect], constants: &'a PolicyConstants) -> Rows<'a> {
     spell_panel::panel_rows(fixtures, party, spells, constants, panel.base_seed, panel.fights, panel.max_rounds)
 }
@@ -284,6 +313,30 @@ pub fn stamp_panel(panel: &mut SpellPanel, rows: &Rows, because: &str) -> Result
     Ok(out)
 }
 
+/// Dev only. `stamp_panel` and `stamp_rows` on the files at `panel_path` and `table_path`, writing
+/// back whatever changed. Returns the lines they print.
+pub fn stamp_files(panel_path: &std::path::Path, table_path: &std::path::Path, panel: bool, lift_ids: &[String], because: &str, party: &Party) -> Result<Vec<String>, BatchError> {
+    let read = |path: &std::path::Path| std::fs::read_to_string(path).map_err(|e| BatchError::Invalid(format!("cannot read {}: {e}", path.display())));
+    let write = |path: &std::path::Path, text: String| crate::journal::write_atomic(path, (text + "\n").as_bytes()).map_err(|e| BatchError::Invalid(e.to_string()));
+    let parse = |e: serde_json::Error, path: &std::path::Path| BatchError::Invalid(format!("{}: {e}", path.display()));
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let mut out = Vec::new();
+    let mut panel_file: SpellPanel = serde_json::from_str(&read(panel_path)?).map_err(|e| parse(e, panel_path))?;
+    if panel {
+        let reference = panel_file.clone();
+        let side = panel_side(&reference, &fixtures, party, &spells, &constants);
+        out.extend(stamp_panel(&mut panel_file, &side, because)?);
+        write(panel_path, serde_json::to_string_pretty(&panel_file).map_err(|e| BatchError::Invalid(e.to_string()))?)?;
+    }
+    if !lift_ids.is_empty() {
+        let mut table: SpellBaseline = serde_json::from_str(&read(table_path)?).map_err(|e| parse(e, table_path))?;
+        let now = rows(&fixtures, party, &spells, &constants, &panel_file, table.fights_per_member, table.max_rounds);
+        out.extend(stamp_rows(&mut table, &now, lift_ids, because)?);
+        write(table_path, serde_json::to_string_pretty(&table).map_err(|e| BatchError::Invalid(e.to_string()))?)?;
+    }
+    Ok(out)
+}
+
 /// The committed table embedded at build time, if there was one.
 pub fn embedded() -> Option<Result<SpellBaseline, BatchError>> {
     crate::embedded::spell_lift_json()
@@ -296,16 +349,20 @@ mod tests {
     use crate::batch;
     use crate::spell_lift::RowStatus;
 
-    /// The committed panel cut to its three single members and one group member a level, with its measuring inputs stamped as this
-    /// run's, so the stale-panel refusal in `generate` does not decide these tests.
+    /// The committed panel cut to its single members and one group member a level, stamped for the
+    /// cut, so a stale panel level does not decide these tests.
     fn panel() -> SpellPanel {
         let mut panel = spell_panel::embedded().expect("the spell panel is committed").expect("the panel parses");
         for level in &mut panel.levels {
             level.group.truncate(1);
         }
-        panel.inputs = baseline::fingerprints_for(&batch::standard_party().unwrap(), &PolicyConstants::default());
-        panel.effects = spell_panel::effects_hash();
-        panel.fingerprint = spell_panel::fingerprint(&panel.levels);
+        let party = batch::standard_party().unwrap();
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells(), PolicyConstants::default());
+        let side = panel_side(&panel, &fixtures, &party, &spells, &constants);
+        let stamps: Vec<String> = panel.levels.iter().map(|l| spell_panel::level_fingerprint(&side, l).unwrap()).collect();
+        for (level, stamp) in panel.levels.iter_mut().zip(stamps) {
+            level.fingerprint = stamp;
+        }
         panel
     }
 
@@ -321,30 +378,18 @@ mod tests {
         }
     }
 
-    fn table() -> SpellBaseline {
-        let panel = panel();
-        let party = batch::standard_party().unwrap();
-        let fingerprints = fingerprints_for(&party, &PolicyConstants::default(), &panel, 100);
-        SpellBaseline { version: TABLE_VERSION, fights_per_member: 100, max_rounds: 20, party: "standard".into(), interval: INTERVAL_METHOD.into(), fingerprints, spells: vec![] }
+    fn committed_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel, fights: u32) -> SpellRowStatus {
+        let reads: Vec<RowKey> = table.committed().into_keys().collect();
+        read_rows_status(table, party, panel, fights, batch::DEFAULT_MAX_ROUNDS, &reads).unwrap()
     }
 
     #[test]
-    fn a_table_is_current_against_its_own_inputs_and_names_each_input_that_moved() {
-        let table = table();
-        let now = table.fingerprints.clone();
-        assert!(table.stale_reasons(&now).is_empty());
-        let moved = |edit: &dyn Fn(&mut SpellFingerprints)| {
-            let mut run = now.clone();
-            edit(&mut run);
-            table.stale_reasons(&run)
-        };
-        assert_eq!(moved(&|f| f.effects = "other".into()), vec!["the spell effects file changed"]);
-        assert_eq!(moved(&|f| f.panel = "other".into()), vec!["the spell panel differs from the one the spell baseline was computed against"]);
-        assert_eq!(moved(&|f| f.fights = 40), vec!["this run fights 40 per panel member and the spell baseline used 100"]);
-        assert!(moved(&|f| f.inputs.party = "other".into())[0].contains("spell baseline"));
-        assert!(moved(&|f| f.inputs.policy_version += 1)[0].contains("tactics policy"));
-        assert!(moved(&|f| f.inputs.engine_version = "0.0.1".into())[0].contains("the engine is 0.0.1"));
-        assert!(moved(&|f| f.inputs.fixture_set = "other".into())[0].contains("fixture set"));
+    fn generate_stamps_each_row_and_a_row_goes_stale_only_when_its_inputs_move() {
+        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        assert!(table.spells[0].rows.iter().all(|r| r.fingerprint.is_some() && r.provenance == Some(Provenance::Generated)));
+        assert!(committed_status(&table, &party, &panel, 1).stale.is_empty());
+        assert_eq!(committed_status(&table, &party, &panel, 40).stale.len(), table.spells[0].rows.len(), "a different fight count moves every row");
     }
 
     #[test]
@@ -358,8 +403,6 @@ mod tests {
         assert!(table.row("sleep", 3, Some(2)).is_none(), "sleep has no upcast rule");
         let book = SpellBook::srd().unwrap();
         assert_eq!(spell_lift::plan_rows(book.get("magic-missile").unwrap()).len(), 9, "a spell with an upcast rule keeps one row per cast level");
-        assert_eq!(table.fingerprints, fingerprints_for(&party, &PolicyConstants::default(), &panel, 1));
-        assert!(table.stale_reasons(&fingerprints_for(&party, &PolicyConstants::default(), &panel, 1)).is_empty());
         assert_eq!(table.fights_per_member, 1);
         let again: SpellBaseline = serde_json::from_str(&serde_json::to_string(&table).unwrap()).unwrap();
         assert_eq!(serde_json::to_value(&again).unwrap(), serde_json::to_value(&table).unwrap());
@@ -376,6 +419,7 @@ mod tests {
             threads: 1,
             invocation: None,
             baseline: None,
+            skip_levels: vec![],
         };
         let direct = spell_lift::run(&lift, &|_, _, _| {}).unwrap();
         assert_eq!(sleep.win_lift, direct.rows[0].win_lift);
@@ -383,12 +427,15 @@ mod tests {
     }
 
     #[test]
-    fn generate_refuses_a_stale_panel_and_an_unknown_spell() {
+    fn generate_leaves_out_a_stale_panel_level_and_refuses_an_unknown_spell() {
         let (mut panel, party) = (panel(), batch::standard_party().unwrap());
         let err = generate(&spec(&party, &panel, &["nonesuch"]), &|_, _, _| {}).unwrap_err();
         assert!(err.to_string().contains("nonesuch"), "{err}");
-        panel.inputs.engine_version = "0.0.1".into();
-        let err = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap_err();
-        assert!(err.to_string().contains("bench baseline panel"), "{err}");
+        panel.levels[0].fingerprint = "stale".into();
+        let left = panel.levels[0].party_level;
+        let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        assert_eq!(table.left_out.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![left]);
+        assert!(table.spells[0].rows.iter().all(|r| r.plan.party_level != left));
+        assert!(!table.spells[0].rows.is_empty());
     }
 }

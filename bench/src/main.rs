@@ -514,6 +514,23 @@ enum BaselineAction {
         #[arg(long)]
         discard_journal: bool,
     },
+    /// Dev only: stamp the spell panel and named SRD spells' lift rows with the fingerprints their inputs give now, without fighting. Each stamped row is recorded as adopted.
+    #[command(hide = true)]
+    StampSpells {
+        /// Stamp every panel level in place.
+        #[arg(long)]
+        panel: bool,
+        /// An SRD spell id whose lift rows to stamp; repeat for several.
+        #[arg(long = "lift")]
+        lift: Vec<String>,
+        /// Why these rows may be adopted rather than fought, printed with each stamp.
+        #[arg(long)]
+        because: String,
+        #[arg(long, default_value = "data/baseline/spell-panel.json")]
+        panel_file: PathBuf,
+        #[arg(long, default_value = "data/baseline/spell-lift.json")]
+        lift_file: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
@@ -1042,6 +1059,7 @@ fn run_lift(args: BatchArgs) -> Result<String, CodedError> {
             assume_reason: (args.assume_reason != DEFAULT_ASSUME_REASON).then(|| args.assume_reason.clone()),
             spells: args.spell.clone(),
         }),
+        skip_levels: vec![],
     };
     if let Some(index) = args.fight {
         let (Some(row), Some(member)) = (args.row, &args.member) else {
@@ -1307,7 +1325,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 threads,
                 only: vec![],
             };
-            let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
+            let journal = open_journal(&out, spec.journal_digest().map_err(batch_error)?, discard_journal)?;
             let table = spell_baseline::generate_journaled(&spec, &|done, total, id| eprintln!("[{done}/{total}] {id}"), Some(&journal)).map_err(batch_error)?;
             write_reference(&out, &table, "spell baseline")?;
             let journal = finish_journal(journal)?;
@@ -1319,7 +1337,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "measured": rows(spell_lift::RowStatus::Measured),
                 "never_cast": rows(spell_lift::RowStatus::NeverCast),
                 "not_measured": rows(spell_lift::RowStatus::NotMeasured),
-                "fingerprints": table.fingerprints,
+                "left_out_panel_levels": table.left_out,
                 "journal": journal,
             }))
         }
@@ -1348,10 +1366,14 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "journal": journal,
             }))
         }
+        BaselineAction::StampSpells { panel, lift, because, panel_file, lift_file } => {
+            let lines = spell_baseline::stamp_files(&panel_file, &lift_file, panel, &lift, &because, &party).map_err(batch_error)?;
+            Ok(lines.join("\n"))
+        }
     }
 }
 
-/// The embedded spell lift table against the inputs this binary would generate it from now.
+/// The embedded spell lift table, row by row, against the inputs this binary would generate each row from now.
 fn spell_baseline_status(party: &batch::Party) -> Result<SpellStatus, CodedError> {
     let Some(panel) = spell_panel::embedded() else {
         return Ok(SpellStatus {
@@ -1360,21 +1382,19 @@ fn spell_baseline_status(party: &batch::Party) -> Result<SpellStatus, CodedError
         });
     };
     let panel = panel.map_err(batch_error)?;
-    let now = spell_baseline::fingerprints_for(party, &Default::default(), &panel, batch::DEFAULT_FIGHTS);
     let Some(table) = spell_baseline::embedded() else {
-        return Ok(SpellStatus { reasons: vec!["no spell baseline was embedded at build time".into()], computed_now: Some(now), ..SpellStatus::default() });
+        return Ok(SpellStatus { reasons: vec!["no spell baseline was embedded at build time".into()], ..SpellStatus::default() });
     };
     let table = table.map_err(batch_error)?;
-    let reasons = table.stale_reasons(&now);
+    let rows = spell_baseline::table_status(&table, party, &panel).map_err(batch_error)?;
     Ok(SpellStatus {
         embedded: true,
-        current: reasons.is_empty(),
-        reasons,
+        current: rows.stale.is_empty(),
+        reasons: rows.summary("committed").into_iter().collect(),
         fights_per_member: Some(table.fights_per_member),
         spells: Some(table.spells.len()),
-        rows: Some(table.spells.iter().map(|s| s.rows.len()).sum()),
-        committed: Some(table.fingerprints),
-        computed_now: Some(now),
+        rows: Some(RowCounts { total: rows.total, stale: rows.stale.len() }),
+        stale_rows: rows.stale,
     })
 }
 
@@ -1403,11 +1423,9 @@ struct SpellStatus {
     #[serde(skip_serializing_if = "Option::is_none")]
     spells: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    rows: Option<usize>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    committed: Option<spell_baseline::SpellFingerprints>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    computed_now: Option<spell_baseline::SpellFingerprints>,
+    rows: Option<RowCounts>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    stale_rows: Vec<spell_baseline::StaleSpellRow>,
 }
 
 #[derive(Serialize)]
