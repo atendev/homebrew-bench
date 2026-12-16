@@ -3,9 +3,9 @@ id: 090
 title: Actions a spell grants while it lasts
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: [084]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -61,12 +61,4 @@ A **spell-granted action** is an action or Bonus Action that a concentration spe
   3. *Skill: spell-granted actions at intake* (AFK; blocked by 1 and 2). It covers the `repeat` values, area repeats, the `move` values, `moved_into`, the out list above and the intake flags. It extends 095's repeat-grant text and 089's `references/spell-zones.md`.
 - **Fog.** Spells whose cast only readies an attack usable on the cast turn: Produce Flame and Flame Blade. Eyebite's choose-one condition, and its rule that it never targets a creature that saved.
 
-## Handoff
-
-- Branch `t3/spell-lasting-actions-design`, SHA b342bc2 (pushed). Child of wayfinder-master, tag `wfm-spell-testing-090-1797386584`, auto mode.
-- Done: two grilling rounds (sonnet subagent accepted every recommendation with amendments, folded into the Resolution above). Resolution drafted (4060dfe). Round 1 fixes (b342bc2).
-- Council round 1 (two-seat auto: claude + gemini; gpt skipped, Copilot credits 18 <= 20). claude seat: DISAPPROVE 7. (1) blocking: move distance (60/30 ft) unmodeled and not in Known limits. Fixed: a "No move distance" known limit citing 082's no-grid decision. (2) minor: "a placed roster only shrinks" had no evidence. Fixed: cites ADR 0025 "Placed zone roster". gemini seat: no verdict. The first try stalled on a shell-command approval (runtime full-access is refused under the parent's auto mode). The retry, briefed to use file-read tools only, was cancelled at handoff while still running.
-- Last audit round: 1. Next: a new council from round 2. Send the claude seat its two ledger rows with the fixes, and give the gemini seat the full brief, telling it to use file-read tools only with no shell commands.
-- Left in order: council to APPROVE (max round 5), the decision report at `.plan/maps/spell-testing/assets/090-actions-a-spell-grants-while-it-lasts-report.md` (decisions Q1-Q9 and R1-R7 are all in the Resolution; every one was made by the main thread and accepted by the grilling subagent), the Timing close, then set the ticket closed/unclaimed, delete this section, commit, push, open a PR against `wayfinder/spell-testing-master` and return DONE. Leave map.md alone.
-- Read first: this ticket's Resolution, `docs/adr/0030-repeat-spell-attacks.md`, `docs/adr/0025-zones.md` lines 28-36.
-- Brief files for the council (scratch, may be gone): `/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-5f8265f2-0c25d246e190683a/6b19c343-e3a4-4a0b-b55d-1b89208ffdf0/scratchpad/090-brief-r1.md` and `090-context.md`.
+Timing: wall 18m, active 14m, user 0s, wait 3m, blocked 0s | grill 5m, implement 37s, audit 7m (2 rounds), fix 4m | tools 120 (20 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 150k | cost $5.25 opus-5-5 + $0.03 haiku-5-5 + $0.17 sonnet-5-5
