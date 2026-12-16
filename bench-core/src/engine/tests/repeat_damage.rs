@@ -54,7 +54,7 @@ fn a_passed_repeat_save_deals_nothing_and_drops_the_record() {
     soften(&mut state);
     assert_eq!(state.repeat_damage.len(), 1);
     let events = repeat(&mut state);
-    assert_eq!(kinds(&events).contains(&"repeat_damage"), false);
+    assert!(!kinds(&events).contains(&"repeat_damage"));
     assert_eq!((hp(&state), state.repeat_damage.len()), (50, 0));
 }
 
@@ -97,7 +97,7 @@ fn a_bearer_that_is_down_takes_no_repeat_damage() {
     state.combatants[0].end_state = EndState::Unconscious;
     state.combatants[0].hp = 0;
     let events = repeat(&mut state);
-    assert_eq!(events.iter().any(|e| e.kind == "repeat_damage"), false);
+    assert!(!events.iter().any(|e| e.kind == "repeat_damage"));
     assert_eq!(hp(&state), 0);
 }
 
