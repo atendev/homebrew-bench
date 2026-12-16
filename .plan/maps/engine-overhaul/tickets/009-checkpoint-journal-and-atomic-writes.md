@@ -37,3 +37,24 @@ Generation keeps every row in memory and writes once, at the end, with a plain `
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/checkpoint-journal-atomic-writes`, wip commit (see `git log -1`). Council rounds used: 1 (two seats: claude + gemini; gpt skipped, Copilot credits 18).
+
+**Done (all four done-when items built and tested):**
+- `bench-core/src/journal.rs`: `Journal` (open/take/record/finish, torn-line and digest-mismatch handling) and `write_atomic` (temp + fsync + rename); 9 unit tests pass.
+- `baseline::run_journaled` wraps the unchanged `run_parallel` (ids `<phase>/<label>`). `generate_journaled` in baseline (phase `fixture`), spell_panel (`single`, `group`), spell_baseline (`spell`). Each `GenerateSpec::journal_digest()`.
+- CLI (`bench/src/main.rs`): `write_reference` uses `write_atomic`, `--discard-journal`, `default_threads()` = min(cores, 4), JSON output has `journal: {reused, ran}`. `.gitignore` has `*.journal.jsonl` and `data/baseline/*.tmp-*`. `float_roundtrip` on serde_json in workspace `Cargo.toml`. Skill doc `verify-homebrew-bench/SKILL.md` updated.
+- Tests: `bench/tests/cli.rs` has the threads-default test and the `#[ignore]` kill-and-resume test (passes in release, 56 s: `cargo test --release -p bench --test cli -- a_killed --include-ignored`). Lib 1013 pass. Only the two known-red spell baseline tests fail.
+
+**Round 1 verdicts:** claude 8 APPROVE (4 minor: ignore on slow test declined, since it needs the release binary and runs the full curve three times; loose reuse assert FIXED to equality; float_roundtrip evidence rebutted, calibration passes 9/10 with only the known-red test failing; progress line prints found rows at start and reused/ran at end, declined). gemini 7 DISAPPROVE: (1) blocking, `effects_hash()` missing from panel digest: FIXED in the current uncommitted-at-audit state, also added to the curve digest. (2) minor, UTF-8 torn line wiped journal: FIXED (`from_utf8_lossy`, test extended). (3) minor, `open_journal` runs before the stale-panel check and leaves an empty journal file: declined, harmless.
+
+**Left, in order:**
+1. `git diff wayfinder/engine-overhaul-master` hunks since round 1 (spell_panel.rs digest, baseline.rs digest, journal.rs read, cli.rs assert) go to round 2 (gemini first, then claude confirm). Counting continues from round 1.
+2. After APPROVE: write decision report `.plan/maps/engine-overhaul/assets/009-checkpoint-journal-and-atomic-writes-report.md`, close with `wf-time.py close` (slug engine-overhaul, ticket 009), delete this Handoff section, record Resolution in the ticket, commit, push (no force), open PR against `wayfinder/engine-overhaul-master`, link it, return DONE.
+3. Run deslop was done (no edits needed). Heavy jobs: check `uptime` first (load hit 30 once).
+
+**Read first:** `bench-core/src/journal.rs`, `bench-core/src/baseline.rs` (grep `run_journaled`), `bench/src/main.rs` (grep `journal`), scratchpad brief `/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-9df3c28f-854fa43269cdda63/8ad4accf-3c64-461a-88d3-e579f213406e/scratchpad/brief1.md`.
+
+**Surfaced:** none yet.

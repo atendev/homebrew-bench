@@ -130,7 +130,7 @@ Three committed tables in `data/baseline/` are embedded in the binary: `curve.js
 
 A change needs a regen when, after `$V build`, `$V doctor` shows a table STALE that was current before. That happens when you change fight outcomes or stamped inputs: engine or tactics rules, `POLICY_VERSION`, the workspace version, `data/fixtures/`, `data/party/`, or `data/spells/effects.json`.
 
-Do not regenerate inside a verification run. A full regen is about 3 CPU-hours (about 46 min wall at 4 threads), nothing checkpoints, and a background job is killed at 2 hours with nothing saved. Report the stale table and its reasons to the user or the parent agent instead. If a regen is approved, it runs from the repo root under `nohup` and the lock, with `--threads 4`, in this order: `baseline generate` (curve) and `baseline panel`, rebuild, `baseline generate --spells` (it reads the embedded panel and refuses a stale one), rebuild. A regenerated table only takes effect after a rebuild.
+Do not regenerate inside a verification run. A full regen is about 3 CPU-hours (about 46 min wall at 4 threads), and a background job is killed at 2 hours. Each finished row is journaled to `<out>.journal.jsonl`, so a killed run resumes when you start the same command again (`--discard-journal` starts clean). Report the stale table and its reasons to the user or the parent agent instead. If a regen is approved, it runs from the repo root under `nohup` and the lock, with `--threads 4`, in this order: `baseline generate` (curve) and `baseline panel`, rebuild, `baseline generate --spells` (it reads the embedded panel and refuses a stale one), rebuild. A regenerated table only takes effect after a rebuild.
 
 The baselines journey proves the generator itself without touching the committed files: a 1-fight curve into `out/curve.json` whose fingerprints must equal the committed ones.
 
@@ -159,7 +159,7 @@ Step names are reused for lookup: `vb check` and `vb out` read the latest file f
 - `bench start` takes combatants as `[side=]path[@near|far]`. A bare fixture slug works for monsters; party members need a file, so write one with `bench party show --level N` first.
 - `bench end` requires `--reason`.
 - With `--output workspace`, encounters and the index go to `./.bench/` in the scratch cwd; without it they go to `$BENCH_HOME`. Both are inside the run.
-- Monster batch ignores `--threads`; it runs single-threaded. `baseline generate` and `panel` default to every core, so always pass `--threads 4`.
+- Monster batch ignores `--threads`; it runs single-threaded. `baseline generate` and `panel` default to 4 threads, or the core count if lower. Pass `--threads` to go lower.
 - A monster casting a homebrew attack or save spell needs a spellcasting block; `knight` is refused, `mage` works.
 - The batch tactics policy may never cast a homebrew spell (the mage prefers multiattack). To prove a cast, cast it in a live fight.
 - `bench baseline check` still parses as a hidden alias of `status`; the catalog lists only `status`.

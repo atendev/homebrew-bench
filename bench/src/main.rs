@@ -13,6 +13,7 @@ use bench_core::{
     config::{Config, OutputTarget},
     encounter::{EncounterState, PcDice, RangeBand, StandingAssumption, PARTY_SIDE},
     engine::{LegendaryUse, OpportunityAttack},
+    journal::{self, Journal},
     error::{CodedError, ErrorCode},
     live::{self, Command, Entrant, LiveError, StartSpec},
     log, paths,
@@ -469,9 +470,12 @@ enum BaselineAction {
         /// Base seed; each fixture derives its own from it and its id. The spell table takes its seeds from the panel.
         #[arg(long)]
         seed: Option<u64>,
-        /// Worker threads; defaults to the available cores.
+        /// Worker threads; defaults to 4, or the core count if lower.
+        #[arg(long, default_value_t = default_threads())]
+        threads: usize,
+        /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
         #[arg(long)]
-        threads: Option<usize>,
+        discard_journal: bool,
     },
     /// Fight every embedded fixture against the control party at each spell lift level and write the spell panel. Rebuild `bench` after changing `data/` first.
     Panel {
@@ -484,9 +488,12 @@ enum BaselineAction {
         /// Base seed; each member derives its own from it, its id and its shape.
         #[arg(long, default_value_t = spell_panel::DEFAULT_BASE_SEED)]
         seed: u64,
-        /// Worker threads; defaults to the available cores.
+        /// Worker threads; defaults to 4, or the core count if lower.
+        #[arg(long, default_value_t = default_threads())]
+        threads: usize,
+        /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
         #[arg(long)]
-        threads: Option<usize>,
+        discard_journal: bool,
     },
 }
 
@@ -1166,13 +1173,33 @@ fn write_reference<T: Serialize>(out: &std::path::Path, value: &T, what: &str) -
         std::fs::create_dir_all(dir).map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot create {}: {e}", dir.display())))?;
     }
     let text = serde_json::to_string_pretty(value).map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot serialize the {what}: {e}")))?;
-    std::fs::write(out, text + "\n").map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot write {}: {e}", out.display())))
+    journal::write_atomic(out, (text + "\n").as_bytes()).map_err(|e| CodedError::new(ErrorCode::Internal, e.to_string()))
+}
+
+/// Four workers, or every core on a smaller machine.
+fn default_threads() -> usize {
+    std::thread::available_parallelism().map_or(1, usize::from).min(4)
+}
+
+fn open_journal(out: &std::path::Path, digest: String, discard: bool) -> Result<Journal, CodedError> {
+    let journal = Journal::open(out, digest, discard).map_err(batch_error)?;
+    if journal.found() + journal.ignored() > 0 {
+        eprintln!("journal {}: {} rows found, {} ignored", journal::journal_path(out).display(), journal.found(), journal.ignored());
+    }
+    Ok(journal)
+}
+
+/// Delete the journal once the table is renamed into place, and report what it saved.
+fn finish_journal(journal: Journal) -> Result<Value, CodedError> {
+    let (reused, ran) = journal.counts();
+    eprintln!("{reused} rows reused from the journal, {ran} ran");
+    journal.finish().map_err(|e| CodedError::new(ErrorCode::Internal, e.to_string()))?;
+    Ok(serde_json::json!({ "reused": reused, "ran": ran }))
 }
 
 fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
     let party = batch::standard_party().map_err(batch_error)?;
     let current = baseline::fingerprints_for(&party, &Default::default());
-    let threads = |n: Option<usize>| n.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, usize::from));
     match action {
         BaselineAction::Status { spells } => {
             let spell_baseline = spells.then(|| spell_baseline_status(&party)).transpose()?;
@@ -1216,7 +1243,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
             }
             ok(out)
         }
-        BaselineAction::Panel { out, fights, seed, threads: n } => {
+        BaselineAction::Panel { out, fights, seed, threads, discard_journal } => {
             let spec = spell_panel::GenerateSpec {
                 fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
                 party_name: "standard".into(),
@@ -1225,10 +1252,12 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 base_seed: seed,
                 fights,
                 max_rounds: batch::DEFAULT_MAX_ROUNDS,
-                threads: threads(n),
+                threads,
             };
-            let panel = spell_panel::generate(&spec, &|done, total, label| eprintln!("[{done}/{total}] {label}")).map_err(batch_error)?;
+            let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
+            let panel = spell_panel::generate_journaled(&spec, &|done, total, label| eprintln!("[{done}/{total}] {label}"), Some(&journal)).map_err(batch_error)?;
             write_reference(&out, &panel, "spell panel")?;
+            let journal = finish_journal(journal)?;
             let count = |f: fn(&spell_panel::PanelLevel) -> usize| panel.levels.iter().map(f).collect::<Vec<_>>();
             ok(serde_json::json!({
                 "path": out.display().to_string(),
@@ -1239,9 +1268,10 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "no_spellcasting_fixture": panel.levels.iter().filter(|l| l.spellcasting_fixture.is_none()).map(|l| l.party_level).collect::<Vec<_>>(),
                 "excluded": panel.excluded,
                 "inputs": panel.inputs,
+                "journal": journal,
             }))
         }
-        BaselineAction::Generate { out, spells: true, fights, seed, threads: n } => {
+        BaselineAction::Generate { out, spells: true, fights, seed, threads, discard_journal } => {
             if seed.is_some() {
                 return Err(CodedError::new(ErrorCode::InvalidArgument, "--seed has no effect with --spells: the panel's seeds are fixed"));
             }
@@ -1256,11 +1286,13 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 panel: &panel,
                 fights,
                 max_rounds: batch::DEFAULT_MAX_ROUNDS,
-                threads: threads(n),
+                threads,
                 only: vec![],
             };
-            let table = spell_baseline::generate(&spec, &|done, total, id| eprintln!("[{done}/{total}] {id}")).map_err(batch_error)?;
+            let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
+            let table = spell_baseline::generate_journaled(&spec, &|done, total, id| eprintln!("[{done}/{total}] {id}"), Some(&journal)).map_err(batch_error)?;
             write_reference(&out, &table, "spell baseline")?;
+            let journal = finish_journal(journal)?;
             let rows = |status: spell_lift::RowStatus| table.spells.iter().flat_map(|s| &s.rows).filter(|r| r.status == status).count();
             ok(serde_json::json!({
                 "path": out.display().to_string(),
@@ -1270,9 +1302,10 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "never_cast": rows(spell_lift::RowStatus::NeverCast),
                 "not_measured": rows(spell_lift::RowStatus::NotMeasured),
                 "fingerprints": table.fingerprints,
+                "journal": journal,
             }))
         }
-        BaselineAction::Generate { out, spells: false, fights, seed, threads: n } => {
+        BaselineAction::Generate { out, spells: false, fights, seed, threads, discard_journal } => {
             let out = out.unwrap_or_else(|| PathBuf::from("data/baseline/curve.json"));
             let spec = baseline::GenerateSpec {
                 fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
@@ -1281,10 +1314,12 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 base_seed: seed.unwrap_or(baseline::DEFAULT_BASE_SEED),
                 fights,
                 max_rounds: batch::DEFAULT_MAX_ROUNDS,
-                threads: threads(n),
+                threads,
             };
-            let curve = baseline::generate(&spec, &|done, total, id| eprintln!("[{done}/{total}] {id}")).map_err(batch_error)?;
+            let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
+            let curve = baseline::generate_journaled(&spec, &|done, total, id| eprintln!("[{done}/{total}] {id}"), Some(&journal)).map_err(batch_error)?;
             write_reference(&out, &curve, "curve")?;
+            let journal = finish_journal(journal)?;
             ok(serde_json::json!({
                 "path": out.display().to_string(),
                 "fixtures": curve.fixtures.len(),
@@ -1292,6 +1327,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "cells": curve.cells.len(),
                 "thin_cells": curve.cells.iter().filter(|c| c.thin).count(),
                 "fingerprints": curve.fingerprints,
+                "journal": journal,
             }))
         }
     }
