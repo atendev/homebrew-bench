@@ -13,9 +13,9 @@
     "fixture_set": "8db12dc050e0800d5d9fb3e828b0c5feb1aa0a80aa758d98f10ebe334ce0a068",
     "party": "29ecf9f127682a0d29db74e002d02693857ccebb99521692ee1790a079dcaba0",
     "policy_id": "homebrew-bench.tactics",
-    "policy_version": 17,
-    "policy": "1a78f499189a04f391de4b6904efa1f7",
-    "engine_version": "0.1.84"
+    "policy_version": 18,
+    "policy": "9172daf72760d77b61812465a613a67f",
+    "engine_version": "0.1.85"
   },
   "effects": "71bccf27865854a742a8717a51cc68ddc3390b7c206203de968aab1f1d37c78b",
   "excluded": [],
