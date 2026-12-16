@@ -1987,6 +1987,7 @@
     "effects": [
       {
         "timed_modifier": {
+          "bearer": "self",
           "change": "advantage",
           "duration": {
             "concentration": null
@@ -2001,6 +2002,7 @@
       },
       {
         "timed_modifier": {
+          "bearer": "self",
           "change": "disadvantage",
           "duration": {
             "concentration": null
