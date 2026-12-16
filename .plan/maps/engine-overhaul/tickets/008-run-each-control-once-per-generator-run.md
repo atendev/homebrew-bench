@@ -3,7 +3,7 @@ id: 008
 title: Run each control once per generator run
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -36,3 +36,4 @@ A lift row's control run depends on party level, control spell level, panel memb
 
 ## Resolution
 
+Timing: wall 21m, active 21m, user 0s, wait 0s, blocked 0s | implement 12m, audit 8m (1 round) | tools 34 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 108k | cost $1.03 sonnet-5-5 + $0.01 haiku-5-5
