@@ -15,6 +15,7 @@ pub mod embedded;
 pub mod engine;
 pub mod encounter;
 pub mod error;
+pub mod journal;
 pub mod live;
 pub mod log;
 pub mod override_path;

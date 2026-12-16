@@ -741,6 +741,57 @@ fn baseline_generate_spells_refuses_a_seed_and_a_missing_panel_is_named() {
 }
 
 #[test]
+fn baseline_generate_and_panel_default_to_four_threads_or_the_core_count_if_lower() {
+    let expected = std::thread::available_parallelism().map_or(1, usize::from).min(4);
+    for sub in ["generate", "panel"] {
+        let out = Command::new(env!("CARGO_BIN_EXE_bench")).args(["baseline", sub, "--help"]).output().unwrap();
+        let help = String::from_utf8_lossy(&out.stdout);
+        let line = help.lines().skip_while(|l| !l.contains("--threads")).take(3).collect::<Vec<_>>().join(" ");
+        assert!(line.contains(&format!("[default: {expected}]")), "{sub}: {line}");
+    }
+}
+
+/// Runs the full curve three times, so it needs the release binary: `cargo test --release -p bench --test cli -- --ignored`.
+#[test]
+#[ignore = "generates the full curve three times; run with --release"]
+fn a_killed_baseline_generate_resumes_from_its_journal_and_matches_an_uninterrupted_run() {
+    let bench = Bench::new();
+    let stopped = bench.cwd.join("stopped.json");
+    let journal = bench.cwd.join("stopped.json.journal.jsonl");
+    let fresh = bench.cwd.join("fresh.json");
+    let args = |out: &Path| ["baseline", "generate", "--fights", "1", "--threads", "2", "--out", out.to_str().unwrap()].map(String::from);
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_bench"))
+        .args(args(&stopped))
+        .env("BENCH_HOME", &bench.home)
+        .current_dir(&bench.cwd)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let lines = || std::fs::read_to_string(&journal).map_or(0, |t| t.lines().count());
+    let started = std::time::Instant::now();
+    while lines() < 5 {
+        assert!(started.elapsed().as_secs() < 120, "the run journaled no rows");
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert!(!stopped.exists(), "the killed run must not have written the table");
+    let journaled = std::fs::read_to_string(&journal).unwrap().lines().filter(|l| serde_json::from_str::<Value>(l).is_ok()).count() as u64;
+
+    let refs: Vec<String> = args(&stopped).to_vec();
+    let resumed = bench.ok(&refs.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(resumed["journal"]["reused"].as_u64().unwrap(), journaled, "{resumed:#}");
+    assert!(!journal.exists(), "the journal goes once the table is in place");
+
+    let refs: Vec<String> = args(&fresh).to_vec();
+    let clean = bench.ok(&refs.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_eq!(clean["journal"]["reused"], 0);
+    assert_eq!(std::fs::read(&stopped).unwrap(), std::fs::read(&fresh).unwrap());
+}
+
+#[test]
 fn lighting_is_a_start_flag_and_a_misplaced_roll_modifier_fails_at_load() {
     let bench = Bench::new();
     let out = bench.start(&["--lighting", "bright_light"]);

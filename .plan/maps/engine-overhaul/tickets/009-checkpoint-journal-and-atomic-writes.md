@@ -3,9 +3,9 @@ id: 009
 title: Checkpoint journal and atomic writes
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -37,3 +37,8 @@ Generation keeps every row in memory and writes once, at the end, with a plain `
 
 ## Resolution
 
+Built and audited (two-seat council, approved at round 2: claude 8, gemini 9). Each finished row is appended to `<out>.journal.jsonl` and reused on restart when its id and inputs digest match. The final table goes through `write_atomic` (temp, fsync, rename) and the journal is deleted after the rename. `--discard-journal` starts clean. `--threads` defaults to min(cores, 4). No baseline numbers moved.
+
+Decision report: [009 report](../assets/009-checkpoint-journal-and-atomic-writes-report.md). Code in `bench-core/src/journal.rs`, `baseline::run_journaled`, and `bench/src/main.rs`.
+
+Timing: wall 24m, active 22m, user 0s, wait 57s, blocked 0s | implement 16m, audit 4m (2 rounds), fix 1m | tools 71 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 151k | cost $2.55 sonnet-5-5 + $0.02 haiku-5-5

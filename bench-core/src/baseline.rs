@@ -10,12 +10,14 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::encounter::StandingAssumption;
 use crate::effect::Lighting;
 use crate::batch::{self, Band, BatchError, BatchSpec, Cell, Party, Spread};
+use crate::journal::Journal;
 use crate::stat_block::StatBlock;
 use crate::tactics::{self, PolicyConstants};
 
@@ -377,6 +379,7 @@ pub(crate) fn fixture_seed(base: u64, id: &str) -> u64 {
     u64::from_le_bytes(digest[..8].try_into().expect("digest has 32 bytes"))
 }
 
+#[derive(Serialize, Deserialize)]
 enum Done {
     Row(FixtureRow),
     Excluded(Excluded),
@@ -484,10 +487,48 @@ pub(crate) fn run_parallel<T: Sync, R: Send>(
     Ok(done.into_iter().map(|(_, r)| r).collect())
 }
 
+/// `run_parallel` with each finished row journaled under `phase/label` and every row the journal
+/// already holds reused instead of run. Row labels must be unique within a phase.
+pub(crate) fn run_journaled<T: Sync, R: Send + Serialize + DeserializeOwned>(
+    items: &[T],
+    threads: usize,
+    label: impl Fn(&T) -> &str + Sync,
+    work: impl Fn(&T) -> Result<R, BatchError> + Sync,
+    progress: &(dyn Fn(usize, usize, &str) + Sync),
+    journal: Option<&Journal>,
+    phase: &str,
+) -> Result<Vec<R>, BatchError> {
+    let Some(journal) = journal else {
+        return run_parallel(items, threads, label, work, progress);
+    };
+    let row = |item: &T| {
+        let id = format!("{phase}/{}", label(item));
+        if let Some(done) = journal.take(&id) {
+            return Ok(done);
+        }
+        let done = work(item)?;
+        journal.record(&id, &done)?;
+        Ok(done)
+    };
+    run_parallel(items, threads, &label, row, progress)
+}
+
+impl GenerateSpec<'_> {
+    /// What a journaled row of this run must have been computed from.
+    pub fn journal_digest(&self) -> String {
+        hash_json(&("curve", fingerprints_for(self.party, &PolicyConstants::default()), crate::spell_panel::effects_hash(), self.base_seed, self.fights, self.max_rounds))
+    }
+}
+
 /// Run every fixture against the party and build the curve. `progress` gets
 /// `(done, total, fixture id)` as each fixture finishes.
 pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<Baseline, BatchError> {
-    let done = run_parallel(&spec.fixtures, spec.threads, |b| &b.id, |b| run_fixture(spec, b), progress)?;
+    generate_journaled(spec, progress, None)
+}
+
+/// `generate`, journaling each finished fixture and reusing the fixtures already in `journal`.
+pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Baseline, BatchError> {
+    let done = run_journaled(&spec.fixtures, spec.threads, |b| &b.id, |b| run_fixture(spec, b), progress, journal, "fixture")?;
     let mut fixtures = Vec::new();
     let mut excluded = Vec::new();
     for d in done {

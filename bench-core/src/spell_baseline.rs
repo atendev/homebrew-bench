@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::baseline::{self, Fingerprints};
 use crate::batch::{BatchError, Party};
+use crate::journal::Journal;
 use crate::effect::Lighting;
 use crate::spell::SpellBook;
 use crate::spell_lift::{self, LiftSpec, Row, INTERVAL_METHOD};
@@ -101,6 +102,18 @@ pub struct GenerateSpec<'a> {
 /// inputs it will be run with, because every row would then be stale at birth. `progress` gets
 /// `(done, total, spell id)` as each spell finishes.
 pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<SpellBaseline, BatchError> {
+    generate_journaled(spec, progress, None)
+}
+
+impl GenerateSpec<'_> {
+    /// What a journaled row of this run must have been computed from.
+    pub fn journal_digest(&self) -> String {
+        baseline::hash_json(&("spells", fingerprints_for(self.party, &PolicyConstants::default(), self.panel, self.fights), self.max_rounds))
+    }
+}
+
+/// `generate`, journaling each finished spell and reusing those already in `journal`.
+pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<SpellBaseline, BatchError> {
     let now = fingerprints_for(spec.party, &PolicyConstants::default(), spec.panel, spec.fights);
     let stale = spec.panel.stale_reasons(&now.inputs);
     if !stale.is_empty() {
@@ -114,7 +127,7 @@ pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sy
     if !spec.only.is_empty() {
         entries.retain(|s| spec.only.contains(&s.id));
     }
-    let spells = baseline::run_parallel(
+    let spells = baseline::run_journaled(
         &entries,
         spec.threads,
         |s| &s.id,
@@ -138,6 +151,8 @@ pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sy
             Ok(SpellRows { id: s.id.clone(), name: s.name.clone(), level: s.level, rows })
         },
         progress,
+        journal,
+        "spell",
     )?;
     Ok(SpellBaseline {
         version: TABLE_VERSION,
