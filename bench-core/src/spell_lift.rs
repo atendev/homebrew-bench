@@ -16,6 +16,7 @@ use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome,
 use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, Usage};
 use crate::encounter::StandingAssumption;
 use crate::pre_cast::{self, PreCast};
+use crate::row_fingerprint::RowKey;
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
 use crate::spell_baseline::{self, SpellBaseline};
 use crate::spell_panel::{self, Member, PanelLevel, Shape, SpellPanel};
@@ -268,6 +269,12 @@ pub struct Row {
     /// Set on a measured row whose spell was cast before every fight (ADR 0024).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_cast: Option<String>,
+    /// The row fingerprint of the inputs this row was fought from (ADR 0033). A committed row without
+    /// one reads as stale; a report's row never carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<baseline::Provenance>,
 }
 
 fn pre_cast_label(spell: &SpellEffect) -> Option<String> {
@@ -339,6 +346,8 @@ pub struct LiftSpec<'a> {
     pub invocation: Option<batch::Invocation>,
     /// SRD rows to place the spell against; `None` leaves the rows unplaced.
     pub baseline: Option<&'a SpellBaseline>,
+    /// Party levels whose rows are left out, because their panel cells are stale.
+    pub skip_levels: Vec<u8>,
 }
 
 impl LiftSpec<'_> {
@@ -404,10 +413,7 @@ fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, swapped: bool
 /// What a control run depends on. It never depends on the tested spell.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct ControlKey {
-    party_level: u8,
-    control_spell_level: u8,
-    member: String,
-    shape: Shape,
+    row: RowKey,
     seed: u64,
     fights: u32,
     max_rounds: u32,
@@ -424,12 +430,14 @@ pub struct ControlCache {
 }
 
 impl ControlCache {
+    /// The control runs asked for so far, each by its row key.
+    pub fn keys(&self) -> Vec<RowKey> {
+        self.slots.lock().expect("control cache lock").keys().map(|k| k.row.clone()).collect()
+    }
+
     fn control(&self, spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape) -> Result<Arc<Vec<FightRecord>>, BatchError> {
         let key = ControlKey {
-            party_level: plan.party_level,
-            control_spell_level: plan.control_spell_level,
-            member: member.id.clone(),
-            shape,
+            row: RowKey::Control { party_level: plan.party_level, control_spell_level: plan.control_spell_level, member: member.id.clone(), shape },
             seed: member.seed,
             fights: spec.fights,
             max_rounds: spec.max_rounds,
@@ -555,6 +563,8 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         notes: vec![],
         placement: None,
         pre_cast: None,
+        fingerprint: None,
+        provenance: None,
     }
 }
 
@@ -617,7 +627,7 @@ pub fn run_shared(spec: &LiftSpec, controls: &ControlCache, keep_logs: bool, pro
     }
     let spell = spec.spell()?;
     let (constants, resolutions) = check_assumptions(spec)?;
-    let plans = plan_rows(&spell);
+    let plans: Vec<RowPlan> = plan_rows(&spell).into_iter().filter(|p| !spec.skip_levels.contains(&p.party_level)).collect();
     let mut rows: Vec<Option<Row>> = vec![None; plans.len()];
     let mut jobs = Vec::new();
     for (i, plan) in plans.iter().enumerate() {
@@ -934,6 +944,7 @@ mod tests {
             threads: 2,
             invocation: None,
             baseline: None,
+            skip_levels: vec![],
         }
     }
 

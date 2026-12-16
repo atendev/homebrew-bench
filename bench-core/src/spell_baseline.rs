@@ -1,36 +1,27 @@
-//! The committed spell baseline: SRD spell lift at every row (ADR 0020).
+//! The committed spell baseline: SRD spell lift at every row (ADR 0020, ADR 0033).
 //!
 //! Every modeled SRD spell is run through `spell_lift::run` against the committed spell panel, and
-//! its rows are committed in `data/baseline/spell-lift.json` with the fingerprints of the inputs
-//! that produced them. A homebrew run fights only its own spell and the control, and reads the SRD
-//! rows from this table; the table says when its inputs are not the run's.
+//! its rows are committed in `data/baseline/spell-lift.json`. Each row carries the row fingerprint
+//! of the inputs that produced it, and is stale only when its own inputs have moved. A homebrew run
+//! fights only its own spell and the control, and reads the SRD rows from this table.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 use serde::{Deserialize, Serialize};
 
-use crate::baseline::{self, Fingerprints};
+use crate::baseline::{self, Provenance};
 use crate::batch::{BatchError, Party};
-use crate::journal::Journal;
 use crate::effect::Lighting;
-use crate::spell::SpellBook;
+use crate::journal::Journal;
+use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
+use crate::spell::{SpellBook, SpellEffect};
 use crate::spell_lift::{self, LiftSpec, Row, INTERVAL_METHOD};
 use crate::spell_panel::{self, SpellPanel};
+use crate::stat_block::StatBlock;
 use crate::tactics::PolicyConstants;
 
-pub const TABLE_VERSION: u32 = 1;
-
-/// The inputs a spell baseline was computed from: the monster curve's four, plus the effects file,
-/// the panel and the fight count.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SpellFingerprints {
-    #[serde(flatten)]
-    pub inputs: Fingerprints,
-    /// Hash of the spell effects file.
-    pub effects: String,
-    /// Fingerprint of the spell panel's selection.
-    pub panel: String,
-    /// Fights per panel member in every row.
-    pub fights: u32,
-}
+pub const TABLE_VERSION: u32 = 2;
 
 /// One SRD spell's rows. A row's per-member detail is left out of the table.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -49,13 +40,76 @@ pub struct SpellBaseline {
     pub party: String,
     /// How each row's interval is stated.
     pub interval: String,
-    pub fingerprints: SpellFingerprints,
     pub spells: Vec<SpellRows>,
+    /// Party levels `generate` left out because their panel cells were stale, each with why.
+    #[serde(skip)]
+    pub left_out: Vec<(u8, String)>,
 }
 
-/// Fingerprints for a run's inputs. The effects file is always the embedded one.
-pub fn fingerprints_for(party: &Party, constants: &PolicyConstants, panel: &SpellPanel, fights: u32) -> SpellFingerprints {
-    SpellFingerprints { inputs: baseline::fingerprints_for(party, constants), effects: spell_panel::effects_hash(), panel: panel.fingerprint.clone(), fights }
+/// A committed lift row whose fingerprint is not the one its inputs give now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StaleSpellRow {
+    pub row: String,
+    pub reasons: Vec<String>,
+}
+
+/// How many lift rows were checked and which of them are stale.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct SpellRowStatus {
+    pub total: usize,
+    pub stale: Vec<StaleSpellRow>,
+}
+
+impl SpellRowStatus {
+    /// One warning line for a report, or `None` when every row it reads is current (ADR 0033).
+    pub fn summary(&self, subject: &str) -> Option<String> {
+        if self.stale.is_empty() {
+            return None;
+        }
+        let mut reasons: Vec<&str> = Vec::new();
+        for reason in self.stale.iter().flat_map(|r| &r.reasons) {
+            if !reasons.contains(&reason.as_str()) {
+                reasons.push(reason);
+            }
+        }
+        let mut out = format!("{} of {} spell rows {subject} are stale ({}): ", self.stale.len(), self.total, reasons.join(", "));
+        let _ = write!(out, "{}", self.stale.iter().take(3).map(|r| r.row.as_str()).collect::<Vec<_>>().join(", "));
+        if self.stale.len() > 3 {
+            out.push_str(", and others");
+        }
+        Some(out)
+    }
+}
+
+/// The rows of the spell side as the inputs in hand give them: control runs and lift rows at
+/// `fights` and `max_rounds`, the panel at its own seed and knobs.
+pub fn rows<'a>(
+    fixtures: &'a [StatBlock],
+    party: &'a Party,
+    spells: &'a [SpellEffect],
+    constants: &'a PolicyConstants,
+    panel: &'a SpellPanel,
+    fights: u32,
+    max_rounds: u32,
+) -> Rows<'a> {
+    let own = |fights, max_rounds| Knobs { fights, max_rounds, lighting: Lighting::Unspecified };
+    Rows::new(Recipe {
+        fixtures,
+        party,
+        spells,
+        constants,
+        panel_levels: &panel.levels,
+        rules_epoch: RULES_EPOCH,
+        curve_base_seed: baseline::DEFAULT_BASE_SEED,
+        panel_base_seed: panel.base_seed,
+        curve: own(fights, max_rounds),
+        panel: own(panel.fights, panel.max_rounds),
+        lift: own(fights, max_rounds),
+    })
+}
+
+fn lift_key(spell: &SpellRows, row: &Row) -> RowKey {
+    RowKey::Lift { spell: spell.id.clone(), party_level: row.plan.party_level, cast_level: row.plan.cast_level }
 }
 
 impl SpellBaseline {
@@ -68,20 +122,38 @@ impl SpellBaseline {
         self.spell(id)?.rows.iter().find(|r| r.plan.party_level == party_level && r.plan.cast_level == cast_level)
     }
 
-    /// Ways the inputs of a run differ from the ones this table was computed from.
-    pub fn stale_reasons(&self, run: &SpellFingerprints) -> Vec<String> {
-        let base = &self.fingerprints;
-        let mut out = baseline::stale_reasons(&base.inputs, &run.inputs, &self.party, "spell baseline");
-        if base.effects != run.effects {
-            out.push("the spell effects file changed".to_string());
+    fn committed(&self) -> BTreeMap<RowKey, &Row> {
+        self.spells.iter().flat_map(|s| s.rows.iter().map(move |r| (lift_key(s, r), r))).collect()
+    }
+
+    fn judge(rows: &Rows, key: &RowKey, row: Option<&Row>) -> Option<StaleSpellRow> {
+        let stale = |reason: String| Some(StaleSpellRow { row: key.to_string(), reasons: vec![reason] });
+        let Some(row) = row else { return stale("the table has no committed row".into()) };
+        let Some(stamp) = &row.fingerprint else { return stale("the row carries no fingerprint, so it was never checked against its inputs".into()) };
+        match rows.fingerprint(key) {
+            Err(e) => stale(format!("its inputs cannot be read: {e}")),
+            Ok(now) if &now != stamp => stale("an input of the row changed since it was stamped".into()),
+            Ok(_) => None,
         }
-        if base.panel != run.panel {
-            out.push("the spell panel differs from the one the spell baseline was computed against".to_string());
-        }
-        if base.fights != run.fights {
-            out.push(format!("this run fights {} per panel member and the spell baseline used {}", run.fights, base.fights));
-        }
-        out
+    }
+
+    /// Every committed row against the fingerprint its inputs give now. A missing row and a row
+    /// nothing asks for now both count as stale.
+    pub fn row_status(&self, rows: &Rows) -> SpellRowStatus {
+        let committed = self.committed();
+        let asked: BTreeSet<RowKey> = rows.keys().into_iter().filter(|k| matches!(k, RowKey::Lift { .. })).collect();
+        let mut stale: Vec<StaleSpellRow> = asked.iter().filter_map(|key| Self::judge(rows, key, committed.get(key).copied())).collect();
+        let orphans: Vec<&RowKey> = committed.keys().filter(|k| !asked.contains(*k)).collect();
+        stale.extend(orphans.iter().map(|k| StaleSpellRow { row: k.to_string(), reasons: vec!["nothing asks for this row now: its spell is gone or has no row there".into()] }));
+        SpellRowStatus { total: asked.len() + orphans.len(), stale }
+    }
+
+    /// Only the committed rows named in `reads`.
+    pub fn read_status(&self, rows: &Rows, reads: &[RowKey]) -> SpellRowStatus {
+        let committed = self.committed();
+        let reads: BTreeSet<&RowKey> = reads.iter().collect();
+        let stale = reads.iter().filter_map(|key| Self::judge(rows, key, committed.get(*key).copied())).collect();
+        SpellRowStatus { total: reads.len(), stale }
     }
 }
 
@@ -98,27 +170,35 @@ pub struct GenerateSpec<'a> {
     pub only: Vec<String>,
 }
 
-/// Run every modeled SRD spell through the lift runner. Refuses a panel that is stale against the
-/// inputs it will be run with, because every row would then be stale at birth. `progress` gets
+/// Run every modeled SRD spell through the lift runner. A party level whose panel cells are stale
+/// is left out and named in `left_out`, because its rows would be stale at birth. `progress` gets
 /// `(done, total, spell id)` as each spell finishes.
 pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<SpellBaseline, BatchError> {
     generate_journaled(spec, progress, None)
 }
 
 impl GenerateSpec<'_> {
-    /// What a journaled row of this run must have been computed from.
-    pub fn journal_digest(&self) -> String {
-        baseline::hash_json(&("spells", fingerprints_for(self.party, &PolicyConstants::default(), self.panel, self.fights), self.max_rounds))
+    /// What a journaled row of this run must have been computed from: the fingerprint of every row
+    /// it will write.
+    pub fn journal_digest(&self) -> Result<String, BatchError> {
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+        let rows = rows(&fixtures, self.party, &spells, &constants, self.panel, self.fights, self.max_rounds);
+        let stamps: Vec<(String, Option<String>)> = rows
+            .keys()
+            .into_iter()
+            .filter(|k| matches!(k, RowKey::Lift { .. }))
+            .map(|k| (k.to_string(), rows.fingerprint(&k).ok()))
+            .collect();
+        Ok(baseline::hash_json(&("spells", stamps)))
     }
 }
 
 /// `generate`, journaling each finished spell and reusing those already in `journal`.
 pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<SpellBaseline, BatchError> {
-    let now = fingerprints_for(spec.party, &PolicyConstants::default(), spec.panel, spec.fights);
-    let stale = spec.panel.stale_reasons(&now.inputs);
-    if !stale.is_empty() {
-        return Err(BatchError::Invalid(format!("the spell panel is stale ({}); regenerate it with `bench baseline panel` first", stale.join("; "))));
-    }
+    let (fixtures, now_spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let now = rows(&fixtures, spec.party, &now_spells, &constants, spec.panel, spec.fights, spec.max_rounds);
+    let left_out = spec.panel.stale_levels(&panel_side(spec.panel, &fixtures, spec.party, &now_spells, &constants));
+    let skip_levels: Vec<u8> = left_out.iter().map(|(level, _)| *level).collect();
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
     let mut entries = book.srd_entries();
     if let Some(unknown) = spec.only.iter().find(|id| !entries.iter().any(|s| &s.id == *id)) {
@@ -128,7 +208,7 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
         entries.retain(|s| spec.only.contains(&s.id));
     }
     let controls = spell_lift::ControlCache::default();
-    let spells = baseline::run_journaled(
+    let mut spells = baseline::run_journaled(
         &entries,
         spec.threads,
         |s| &s.id,
@@ -146,6 +226,7 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
                 threads: 1,
                 invocation: None,
                 baseline: None,
+                skip_levels: skip_levels.clone(),
             };
             let report = spell_lift::run_shared(&lift, &controls, false, &|_, _, _| {})?;
             let rows = report.rows.into_iter().map(|row| Row { members: vec![], ..row }).collect();
@@ -155,15 +236,52 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
         journal,
         "spell",
     )?;
+    for spell in &mut spells {
+        for row in &mut spell.rows {
+            row.fingerprint = Some(now.fingerprint(&lift_key(&SpellRows { id: spell.id.clone(), name: String::new(), level: 0, rows: vec![] }, row))?);
+            row.provenance = Some(Provenance::Generated);
+        }
+    }
     Ok(SpellBaseline {
         version: TABLE_VERSION,
         fights_per_member: spec.fights,
         max_rounds: spec.max_rounds,
         party: spec.party_name.clone(),
         interval: INTERVAL_METHOD.into(),
-        fingerprints: now,
         spells,
+        left_out,
     })
+}
+
+fn panel_side<'a>(panel: &'a SpellPanel, fixtures: &'a [StatBlock], party: &'a Party, spells: &'a [SpellEffect], constants: &'a PolicyConstants) -> Rows<'a> {
+    spell_panel::panel_rows(fixtures, party, spells, constants, panel.base_seed, panel.fights, panel.max_rounds)
+}
+
+/// Dev only. Give the named SRD spells' committed rows the fingerprints their inputs give now,
+/// without fighting, and record them as adopted. Returns one line per row saying what was stamped
+/// and why, for the command to print.
+pub fn stamp_rows(table: &mut SpellBaseline, rows: &Rows, spell_ids: &[String], because: &str) -> Result<Vec<String>, BatchError> {
+    let mut out = Vec::new();
+    for id in spell_ids {
+        let spell = table.spells.iter_mut().find(|s| &s.id == id).ok_or_else(|| BatchError::NotFound(format!("`{id}` has no rows in the spell baseline")))?;
+        for row in &mut spell.rows {
+            let key = RowKey::Lift { spell: id.clone(), party_level: row.plan.party_level, cast_level: row.plan.cast_level };
+            row.fingerprint = Some(rows.fingerprint(&key)?);
+            row.provenance = Some(Provenance::Adopted);
+            out.push(format!("stamped {key}: adopted without fighting, because {because}"));
+        }
+    }
+    Ok(out)
+}
+
+/// Dev only. Stamp the panel, one level at a time, with the fingerprints its cells have now.
+pub fn stamp_panel(panel: &mut SpellPanel, rows: &Rows, because: &str) -> Result<Vec<String>, BatchError> {
+    let mut out = Vec::new();
+    for level in &mut panel.levels {
+        level.fingerprint = spell_panel::level_fingerprint(rows, level)?;
+        out.push(format!("stamped the panel at party level {}: adopted without fighting, because {because}", level.party_level));
+    }
+    Ok(out)
 }
 
 /// The committed table embedded at build time, if there was one.
