@@ -14,6 +14,7 @@ use crate::baseline::{self, Excluded, Fingerprints};
 use crate::batch::{self, BatchError, BatchSpec, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
+use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, StatBlock};
 
@@ -85,6 +86,11 @@ pub struct PanelLevel {
     /// The single-shape fixture that casts spells, or `None` when no fixture in the band does;
     /// counter spells then read "not measured" at this level.
     pub spellcasting_fixture: Option<String>,
+    /// The row fingerprint of this level's panel cells: every member's cell, in file order. Until
+    /// the cells are stored rows of their own, the level is the unit that goes stale. A level that
+    /// carries none reads as stale.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub fingerprint: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -110,17 +116,67 @@ impl SpellPanel {
         self.levels.iter().find(|l| l.party_level == party_level)
     }
 
-    /// Ways the inputs of a run differ from the ones this panel was measured with.
+    /// Ways the party or policy of a run differ from the ones this panel was measured with. Whether
+    /// the committed cells are current is `stale_levels`.
     pub fn stale_reasons(&self, run: &Fingerprints) -> Vec<String> {
-        let mut out = baseline::stale_reasons(&self.inputs, run, &self.party, "panel");
-        if self.effects != effects_hash() {
-            out.push("the spell effects file changed".to_string());
+        let mut out = Vec::new();
+        if self.inputs.party != run.party {
+            out.push(format!("the party differs from the `{}` party the panel was measured against", self.party));
+        }
+        if self.inputs.policy_id != run.policy_id || self.inputs.policy_version != run.policy_version {
+            out.push(format!("the tactics policy is {} v{} and the panel used {} v{}", run.policy_id, run.policy_version, self.inputs.policy_id, self.inputs.policy_version));
+        } else if self.inputs.policy != run.policy {
+            out.push("the tactics policy constants differ from the panel's".to_string());
         }
         if self.fingerprint != fingerprint(&self.levels) {
             out.push("the panel's members no longer match its fingerprint".to_string());
         }
         out
     }
+
+    /// The party levels whose panel cells are not the ones their inputs give now, each with why.
+    /// `rows` must be built from this panel's own seed and knobs.
+    pub fn stale_levels(&self, rows: &Rows) -> Vec<(u8, String)> {
+        self.levels
+            .iter()
+            .filter_map(|level| match level_fingerprint(rows, level) {
+                Err(e) => Some((level.party_level, format!("its panel cells cannot be keyed: {e}"))),
+                Ok(_) if level.fingerprint.is_empty() => Some((level.party_level, "its panel cells carry no fingerprint".to_string())),
+                Ok(now) if now != level.fingerprint => Some((level.party_level, "an input of its panel cells changed since they were stamped".to_string())),
+                Ok(_) => None,
+            })
+            .collect()
+    }
+}
+
+/// The fingerprint of `level`'s panel cells: each member's cell in file order, single then group.
+pub fn level_fingerprint(rows: &Rows, level: &PanelLevel) -> Result<String, BatchError> {
+    let mut cells = Vec::new();
+    for (shape, pool) in [(Shape::Single, &level.single), (Shape::Group, &level.group)] {
+        for member in pool {
+            let key = RowKey::Panel { fixture: member.id.clone(), party_level: level.party_level, shape };
+            cells.push((shape, member.id.clone(), rows.fingerprint(&key)?));
+        }
+    }
+    Ok(baseline::hash_json(&cells))
+}
+
+/// The panel's rows as the inputs in hand give them, at the panel's own seed and knobs.
+pub fn panel_rows<'a>(fixtures: &'a [StatBlock], party: &'a Party, spells: &'a [crate::spell::SpellEffect], constants: &'a crate::tactics::PolicyConstants, base_seed: u64, fights: u32, max_rounds: u32) -> Rows<'a> {
+    let knobs = Knobs { fights, max_rounds, lighting: Lighting::Unspecified };
+    Rows::new(Recipe {
+        fixtures,
+        party,
+        spells,
+        constants,
+        panel_levels: &[],
+        rules_epoch: RULES_EPOCH,
+        curve_base_seed: baseline::DEFAULT_BASE_SEED,
+        panel_base_seed: base_seed,
+        curve: knobs,
+        panel: knobs,
+        lift: knobs,
+    })
 }
 
 /// The spell level the panel at `party_level` is measured without: the highest the caster has a slot for.
@@ -224,7 +280,7 @@ pub fn select(party_level: u8, singles: &[Member], groups: &[Member]) -> PanelLe
     let spellcasting_fixture = single.iter().find(|m| m.spellcaster).map(|m| m.id.clone());
     let lowest = single.iter().map(|m| m.cr).fold(f64::INFINITY, f64::min);
     let lower: Vec<Member> = groups.iter().filter(|m| m.cr < lowest).cloned().collect();
-    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group: pick(&lower), spellcasting_fixture }
+    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group: pick(&lower), spellcasting_fixture, fingerprint: String::new() }
 }
 
 /// Everything `generate` needs.
@@ -330,7 +386,13 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
     let groups = baseline::run_journaled(&too_easy, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "group")?;
 
     let at = |all: &[(u8, Member)], level: u8| all.iter().filter(|(l, _)| *l == level).map(|(_, m)| m.clone()).collect::<Vec<_>>();
-    let levels: Vec<PanelLevel> = spec.levels.iter().map(|&l| select(l, &at(&singles, l), &at(&groups, l))).collect();
+    let mut levels: Vec<PanelLevel> = spec.levels.iter().map(|&l| select(l, &at(&singles, l), &at(&groups, l))).collect();
+    let spells = baseline::embedded_spells();
+    let constants = Default::default();
+    let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
+    for level in &mut levels {
+        level.fingerprint = level_fingerprint(&rows, level)?;
+    }
     Ok(SpellPanel {
         version: PANEL_VERSION,
         fingerprint: fingerprint(&levels),

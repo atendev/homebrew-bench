@@ -16,6 +16,7 @@ use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome,
 use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, Usage};
 use crate::encounter::StandingAssumption;
 use crate::pre_cast::{self, PreCast};
+use crate::row_fingerprint::RowKey;
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
 use crate::spell_baseline::{self, SpellBaseline};
 use crate::spell_panel::{self, Member, PanelLevel, Shape, SpellPanel};
@@ -268,6 +269,12 @@ pub struct Row {
     /// Set on a measured row whose spell was cast before every fight (ADR 0024).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_cast: Option<String>,
+    /// The row fingerprint of the inputs this row was fought from (ADR 0033). A committed row without
+    /// one reads as stale; a report's row never carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<baseline::Provenance>,
 }
 
 fn pre_cast_label(spell: &SpellEffect) -> Option<String> {
@@ -339,6 +346,8 @@ pub struct LiftSpec<'a> {
     pub invocation: Option<batch::Invocation>,
     /// SRD rows to place the spell against; `None` leaves the rows unplaced.
     pub baseline: Option<&'a SpellBaseline>,
+    /// Party levels whose rows are left out, because their panel cells are stale.
+    pub skip_levels: Vec<u8>,
 }
 
 impl LiftSpec<'_> {
@@ -404,10 +413,7 @@ fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, swapped: bool
 /// What a control run depends on. It never depends on the tested spell.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct ControlKey {
-    party_level: u8,
-    control_spell_level: u8,
-    member: String,
-    shape: Shape,
+    row: RowKey,
     seed: u64,
     fights: u32,
     max_rounds: u32,
@@ -424,12 +430,14 @@ pub struct ControlCache {
 }
 
 impl ControlCache {
+    /// The control runs asked for so far, each by its row key.
+    pub fn keys(&self) -> Vec<RowKey> {
+        self.slots.lock().expect("control cache lock").keys().map(|k| k.row.clone()).collect()
+    }
+
     fn control(&self, spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape) -> Result<Arc<Vec<FightRecord>>, BatchError> {
         let key = ControlKey {
-            party_level: plan.party_level,
-            control_spell_level: plan.control_spell_level,
-            member: member.id.clone(),
-            shape,
+            row: RowKey::Control { party_level: plan.party_level, control_spell_level: plan.control_spell_level, member: member.id.clone(), shape },
             seed: member.seed,
             fights: spec.fights,
             max_rounds: spec.max_rounds,
@@ -515,6 +523,8 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
         notes,
         placement: None,
         pre_cast: None,
+        fingerprint: None,
+        provenance: None,
     };
     if casts == 0 {
         return base;
@@ -555,6 +565,8 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         notes: vec![],
         placement: None,
         pre_cast: None,
+        fingerprint: None,
+        provenance: None,
     }
 }
 
@@ -617,7 +629,7 @@ pub fn run_shared(spec: &LiftSpec, controls: &ControlCache, keep_logs: bool, pro
     }
     let spell = spec.spell()?;
     let (constants, resolutions) = check_assumptions(spec)?;
-    let plans = plan_rows(&spell);
+    let plans: Vec<RowPlan> = plan_rows(&spell).into_iter().filter(|p| !spec.skip_levels.contains(&p.party_level)).collect();
     let mut rows: Vec<Option<Row>> = vec![None; plans.len()];
     let mut jobs = Vec::new();
     for (i, plan) in plans.iter().enumerate() {
@@ -680,21 +692,25 @@ pub fn run_shared(spec: &LiftSpec, controls: &ControlCache, keep_logs: bool, pro
     if !stale.is_empty() {
         warnings.push(format!("Stale spell panel: {}. The lift below may not hold for this run.", stale.join("; ")));
     }
+    for (level, why) in spell_baseline::stale_panel_levels(spec.panel, spec.party)?.into_iter().filter(|(l, _)| plans.iter().any(|p| p.party_level == *l)) {
+        warnings.push(format!("Stale spell panel at party level {level}: {why}. The lift below may not hold for this run."));
+    }
     if spec.fights < batch::DEFAULT_FIGHTS {
         warnings.push(format!("Thin data: {} fights per panel member, below the 100-fight reference.", spec.fights));
     }
     let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
-    let used = spec.baseline.map(|table| {
-        let now = spell_baseline::fingerprints_for(spec.party, &constants, spec.panel, spec.fights);
-        let used = spell_report::baseline_use(table, &now, spec);
+    let used = spec.baseline.map(|table| -> Result<_, BatchError> {
+        let reads: Vec<RowKey> = rows.iter().flat_map(|r| table.peer_keys(spell.level, &spell.id, r.plan.party_level, r.plan.cast_level)).collect();
+        let read = spell_baseline::read_rows_status(table, spec.party, spec.panel, spec.fights, spec.max_rounds, &reads)?;
+        let used = spell_report::baseline_use(table, &read, spec);
         if used.is_stale() {
             warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
         }
         for row in &mut rows {
             row.placement = spell_report::place(table, &spell, row);
         }
-        used
-    });
+        Ok(used)
+    }).transpose()?;
     if used.is_none() {
         warnings.push("No spell baseline was supplied; the rows are not placed against SRD spells.".into());
     }
@@ -832,7 +848,7 @@ mod tests {
     }
 
     fn level(spellcasting_fixture: Option<&str>) -> PanelLevel {
-        PanelLevel { party_level: 5, control_spell_level: 3, single: vec![], group: vec![], spellcasting_fixture: spellcasting_fixture.map(String::from) }
+        PanelLevel { party_level: 5, control_spell_level: 3, single: vec![], group: vec![], spellcasting_fixture: spellcasting_fixture.map(String::from), fingerprint: String::new() }
     }
 
     #[test]
@@ -934,6 +950,7 @@ mod tests {
             threads: 2,
             invocation: None,
             baseline: None,
+            skip_levels: vec![],
         }
     }
 
@@ -1080,7 +1097,7 @@ mod tests {
         assert_eq!(report.homebrew_spells.iter().map(|s| (s.id.as_str(), s.fingerprint.as_str())).collect::<Vec<_>>(), vec![("burst", burst.fingerprint().as_str())]);
         assert!(report.findings.iter().any(|f| f.ability_id == "spells.burst.agent_clauses.0" && f.kind == "ignored"));
         let stale = report.spell_baseline.as_ref().unwrap().stale.join("; ");
-        assert!(stale.contains("this run fights 1 per panel member"), "{stale}");
+        assert!(stale.contains("spell rows this run places against are stale"), "{stale}");
         assert!(report.warnings.iter().any(|w| w.starts_with("Stale spell baseline:")), "{:?}", report.warnings);
         assert!(report.rows.iter().any(|r| r.status == RowStatus::Measured));
         assert!(report.rows.iter().all(|r| r.placement.is_some() == (r.status == RowStatus::Measured)));

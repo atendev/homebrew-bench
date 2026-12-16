@@ -29,6 +29,7 @@ Give the reference data one generation interface in bench-core: plan the rows, c
 - The journal from ticket 009 is the crash safety. A killed full run resumes from it.
 - Aggregates such as `CrCell` are always rebuilt from rows, never merged.
 - Keep assembly in id order.
+- From [Stale reasons stay in the file, per row](083-stale-reasons-stay-in-the-file-per-row.md): a partial per-cell regeneration must restamp the row's fixture hash together with its cells.
 - Baseline: moves no numbers. No regen. The first real incremental run is ticket 018.
 
 ## Scope change from ADR 0033 (ticket 001)

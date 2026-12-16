@@ -399,6 +399,7 @@ pub const KNOBS: &[(&str, Use)] = &[
     ("spell_baseline::GenerateSpec.threads", Use::NotAnInput("fights are seeded per fight, so the worker count cannot change a result")),
     ("spell_baseline::GenerateSpec.only", Use::Key),
     ("spell_lift::LiftSpec.spell_id", Use::Key),
+    ("spell_lift::LiftSpec.skip_levels", Use::Key),
     ("spell_lift::LiftSpec.homebrew", Use::Input(&["spells"])),
     ("spell_lift::LiftSpec.party_name", Use::NotAnInput("a label; the party's blocks are hashed")),
     ("spell_lift::LiftSpec.party", Use::Input(&["party"])),

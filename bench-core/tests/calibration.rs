@@ -54,6 +54,8 @@ fn committed_spell_panel_matches_its_inputs_and_holds_to_the_band() {
     let now = baseline::fingerprints_for(&party, &PolicyConstants::default());
     let stale = panel.stale_reasons(&now);
     assert!(stale.is_empty(), "regenerate with `bench baseline panel`: {stale:?}");
+    let levels = bench_core::spell_baseline::stale_panel_levels(&panel, &party).unwrap();
+    assert!(levels.is_empty(), "regenerate the stale levels with `bench baseline panel`: {levels:?}");
     assert_eq!(panel.levels.iter().map(|l| l.party_level).collect::<Vec<_>>(), spell_panel::PANEL_LEVELS);
     for level in &panel.levels {
         assert!(level.single.len() <= spell_panel::PER_SHAPE && level.group.len() <= spell_panel::PER_SHAPE);
@@ -103,9 +105,8 @@ fn committed_spell_baseline_is_current_and_covers_every_srd_spell_row() {
     let table = spell_baseline::embedded().expect("data/baseline/spell-lift.json is committed").expect("spell baseline parses");
     let panel = spell_panel::embedded().unwrap().unwrap();
     let party = batch::standard_party().unwrap();
-    let now = spell_baseline::fingerprints_for(&party, &PolicyConstants::default(), &panel, table.fights_per_member);
-    let stale = table.stale_reasons(&now);
-    assert!(stale.is_empty(), "regenerate with `bench baseline generate --spells`: {stale:?}");
+    let rows = spell_baseline::table_status(&table, &party, &panel).unwrap();
+    assert!(rows.stale.is_empty(), "regenerate the stale rows with `bench baseline generate --spells`: {:?}", rows.summary("committed"));
     let book = SpellBook::srd().unwrap();
     let entries = book.srd_entries();
     assert_eq!(table.spells.len(), entries.len());
@@ -139,7 +140,14 @@ fn a_spell_regenerates_to_its_committed_rows() {
     )
     .unwrap();
     let committed = table.spell("sleep").expect("sleep is in the table");
-    assert_eq!(serde_json::to_value(&again.spells[0]).unwrap(), serde_json::to_value(committed).unwrap());
+    let numbers = |rows: &spell_baseline::SpellRows| {
+        let mut value = serde_json::to_value(rows).unwrap();
+        for row in value["rows"].as_array_mut().unwrap() {
+            row.as_object_mut().unwrap().retain(|k, _| k != "fingerprint" && k != "provenance");
+        }
+        value
+    };
+    assert_eq!(numbers(&again.spells[0]), numbers(committed));
 }
 
 #[test]

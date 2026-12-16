@@ -3,7 +3,7 @@ id: 014
 title: Lift rows and control runs carry fingerprints
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [008, 013]
 claimed: false
 ---
@@ -38,3 +38,6 @@ The same adoption rule for the panel. Generation refuses one level, when a panel
 
 ## Resolution
 
+Resolved. Lift rows carry a row fingerprint (`Row.fingerprint`, `provenance`); the spell table is version 2 with no table-level `fingerprints`. Staleness is per row: `row_status`, `read_status` (the peer rows a placement reads) and `table_status`. Control runs are keyed `RowKey::Control` rows in `ControlCache`. The panel is stamped per level (`PanelLevel.fingerprint`); `generate` leaves a stale level out (`left_out`) instead of refusing the table, and `bench baseline status` and `--test-spell` name stale levels and rows. `calibration.rs` and `cli.rs` checks now use the per-row status. Hidden `bench baseline stamp-spells [--panel] [--lift <spell>] --because <why>` stamps without fighting and prints each stamp. Committed lift rows stay unstamped (453 of 453), so the two spell freshness tests stay red until [First incremental regen turns main green](018-first-incremental-regen-turns-main-green.md). `jq` diffs of both data files, ignoring fingerprint, provenance and version, are empty. Council: APPROVE, round 3, claude 8, gemini 9, gpt skipped. Report: `assets/014-lift-rows-and-control-runs-carry-fingerprints-report.md`.
+
+Timing: wall 32m, active 30m, user 0s, wait 58s, blocked 0s | setup 6m, implement 16m, audit 8m (2 rounds) | tools 136 (7 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 162k | cost $4.67 sonnet-5-5 + $0.02 haiku-5-5
