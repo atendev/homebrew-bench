@@ -871,21 +871,42 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
 
 /// Build an encounter and roll initiative, with no log, hashes or replay snapshot.
 pub fn build(spec: &StartSpec) -> Result<EncounterState, LiveError> {
+    prepare(spec)?.start(spec.id.clone(), spec.seed)
+}
+
+/// An encounter built once and cloned per fight. It holds everything `build` does before the first
+/// die: `setup` draws nothing, so only `start` touches the seed's stream.
+pub struct Template {
+    state: EncounterState,
+    initiative: InitiativeOptions,
+}
+
+/// Build the part of `build` that does not depend on the fight's id or seed.
+pub fn prepare(spec: &StartSpec) -> Result<Template, LiveError> {
     if spec.pc_dice == PcDice::Ask {
         return Err(LiveError::Invalid("build rolls every die itself; use live::start to ask for player dice".into()));
     }
-    let Setup { mut state, surprised, .. } = setup(spec)?;
-    engine::step(
-        &mut state,
-        StepRequest::RollInitiative(InitiativeOptions {
-            individual: spec.individual_initiative,
-            surprised,
-            pre_casts: spec.pre_casts.clone(),
-        }),
-    )?;
-    state.player_dice = PlayerDice::default();
-    state.reactions = Default::default();
-    Ok(state)
+    let Setup { state, surprised, .. } = setup(spec)?;
+    let initiative = InitiativeOptions { individual: spec.individual_initiative, surprised, pre_casts: spec.pre_casts.clone() };
+    Ok(Template { state, initiative })
+}
+
+impl Template {
+    /// Clone the template under a fight's id and seed and roll its initiative.
+    pub fn start(&self, id: String, seed: u64) -> Result<EncounterState, LiveError> {
+        let mut state = self.state.clone();
+        state.id = id;
+        state.rng = RngState::new(seed);
+        engine::step(&mut state, StepRequest::RollInitiative(self.initiative.clone()))?;
+        state.player_dice = PlayerDice::default();
+        state.reactions = Default::default();
+        Ok(state)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn cursor(&self) -> u64 {
+        self.state.rng.cursor
+    }
 }
 
 pub(crate) fn side(id: &str) -> Side {
