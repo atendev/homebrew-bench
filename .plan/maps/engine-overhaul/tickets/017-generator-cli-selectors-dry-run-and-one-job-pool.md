@@ -41,8 +41,6 @@ Timed on the `fast` build: `generate --spells --spell bane --fights 5` takes 7.0
 
 Tests: five new CLI tests (level selector, spells selector with dry run, fixture selector merge, unit-of-its-own-table errors, curve dry run) plus a fresh `baseline panel --fights 1` run (98 s in debug). `spell_baseline` unit test now checks per-job progress labels. The calibration test `committed_spell_baseline_is_current...` still fails, as the map says until ticket 018.
 
-For the merge of the Canary ticket (015): `bench/src/verify.rs` imports `progress_line` and `refuse_debug_build` from `super`; change that line to `use super::{batch_error, checkout_default, default_threads, ok};` plus `use crate::generate::{progress_line, refuse_debug_build};`. `run_shared`, `ControlCache` and `spell_panel::{Job, measure}` keep their signatures. `bench/src/main.rs` conflicts only on the `mod` lines: keep both. A trial merge with that change passes `cargo check --all-targets`.
-
 Audit: two-seat council, approved at round 2 (claude 8, gemini 9). Report: [decision report](../assets/017-generator-cli-selectors-dry-run-and-one-job-pool-report.md).
 
 Decisions: Selectors are one flag per table, and a flag for another table is an error. `--full` plus a selector reruns only the selected units over the prior. `--dry-run` skips the debug refusal. Spell `would_run` lists panel-member jobs; `reused` counts spells.

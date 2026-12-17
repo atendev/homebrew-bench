@@ -62,6 +62,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Release-only regen entry point](tickets/011-release-only-regen-entry-point.md): `refuse_debug_build(allow_debug, fights)` stops a debug-build regen above 5 fights unless `--allow-debug` is set, and names the release binary. `scripts/regen.sh <generate|panel> [args]` is the only way to start a regen: it builds release under the heavy-job lock, detaches the job, timestamps every progress line, refuses a second job and caps `--threads` at 4. `AGENTS.md` and the verify skill name it. No number moved.
 - [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md): closed as moot. `baseline check` is an alias of `status` and reads all 6,820 rows by design (146 ms on `fast`). The subset path (`compare`) already filters by level before it hashes, and a new test pins that. No speed change and no code change outside the test.
 - [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md): `bench-core/src/regen.rs` is the one generation interface (`Regen {mode, selector, prior}`, `Fate`, `Generated {table, reused, ran}`). The curve, panel and lift generators reuse current rows from the table at `--out`, run only missing or stale units (fixture, panel level, spell), rebuild aggregates from rows, and print how many rows were reused and how many ran. `--full` reruns everything, and its rows are byte-identical to the old binary at `--fights 1`. An unchanged repo runs zero fights. The lift table needs `stamp-spells` first until ticket 018. No number moved.
+- [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md): `bench baseline verify` re-simulates committed curve, panel and lift rows at their stored fight counts and demands bit equality. It exits with code 3 naming every moved row. Flags: `--sample N`, `--seed`, `--table`, `--rows`, `--dry-run`, `--threads`, `--tables`, `--allow-debug`. Logic is in `bench-core/src/verify.rs`, the CLI in `bench/src/verify.rs`. Reads only, no number moved. Timings are in `assets/timings.md`.
+- [Generator CLI: selectors, dry run and one job pool](tickets/017-generator-cli-selectors-dry-run-and-one-job-pool.md): `--fixture`, `--spell` and `--level` select units, one flag per table (a flag for another table is `invalid_argument`). A selected unit reruns and merges into the table at `--out`. `--dry-run` prints `would_run`, `reused`, `fights` and a note, writes nothing and skips the debug-build refusal. The baseline arms live in `bench/src/generate.rs`. One pool runs every spell's panel-member jobs: bane at 5 fights takes 7.0 s on 4 threads against 25.9 s on 1, with byte-identical output. No number moved.
 
 ## Not yet specified
 
@@ -87,6 +89,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
+- [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md)
+- [Monster batch honors --threads](tickets/021-monster-batch-honors-threads.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
 - [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
