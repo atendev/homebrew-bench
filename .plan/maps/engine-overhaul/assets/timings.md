@@ -137,3 +137,14 @@ Release binary, run inside the heavy-job lock, load average about 3. Median of 3
 | `bench batch ogre --fights 100 --levels 5 --seed 7 --threads 1` | 0.253 s | 0.256 s |
 
 Both are inside run-to-run noise (runs spread 0.61 to 0.74 s). No SRD spell summons, so the summon timing uses a throwaway homebrew spell. The ogre fixture is the only monster fight tried, and it triggers few opportunity attacks. Equality pass (`panel`, `curve`, `--spells` at `--fights 1 --threads 4`, base against after): all three files byte-identical (`cmp`).
+
+### 030 batch-loop waste
+
+Curve pass, `bench baseline generate --fights 1 --threads 1 --out <scratch>`, release binary, each run inside the shared heavy-job lock, 1-minute load 1.6 to 4.2 at the start. Base binary built from the branch base, new binary from this change.
+
+| Build | Runs | Wall |
+|---|---|---|
+| base | 21.8 s, 21.1 s, 20.15 s | 21.1 s (median) |
+| new | 21.23 s, 21.14 s, 21.4 s | 21.2 s (median) |
+
+No measurable change: table passes run with logging off and the curve fixtures are parsed once per member, so the removed work is small next to the fights. The gain is for runs that keep logs (`bench batch` with sample logs) and for lift jobs, which parse each panel fixture once per process now.

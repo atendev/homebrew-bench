@@ -879,7 +879,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
             .find(|c| c.side_id == PARTY_SIDE && c.stat_block_id == p.caster_block)
             .map(|c| c.id.clone())
             .ok_or_else(|| BatchError::Invalid(format!("the pre-cast of {} has no caster `{}` in the party", p.spell_id, p.caster_block)))?;
-        log.line(format!("PRE-CAST {caster}: {}", p.spell_id));
+        log.line_with(|| format!("PRE-CAST {caster}: {}", p.spell_id));
         let events = pre_cast::cast(&mut state, &caster, &p.spell_id, p.slot_level, constants).map_err(invalid)?;
         log.events(&state, &events, &mut monster_damage);
         // Everyone is at full health, so a heal's rolled total restored nothing.
@@ -887,7 +887,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
             tally.healing = 0;
         }
     }
-    log.line(format!("INITIATIVE {}", state.initiative_order.join(", ")));
+    log.line_with(|| format!("INITIATIVE {}", state.initiative_order.join(", ")));
     if spec.pre_cast.is_some() {
         let events = engine::open_first_turn(&mut state).map_err(|e| BatchError::Invalid(e.to_string()))?;
         log.events(&state, &events, &mut monster_damage);
@@ -902,7 +902,7 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         }
         if state.round != printed_round {
             printed_round = state.round;
-            log.line(format!("ROUND {}", state.round));
+            log.line_with(|| format!("ROUND {}", state.round));
         }
         let actor = state.active_turn.clone().ok_or_else(|| BatchError::Invalid("fight has no active turn".into()))?;
         take_turn(&mut state, &actor, constants, &mut log, &mut monster_damage);
@@ -971,20 +971,20 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
             let plan = tactics::choose(state, actor, section, constants);
             if section == Section::Action && attempts == 1 {
                 if let Some(escape) = tactics::choose_escape(state, actor, plan.as_ref(), constants) {
-                    log.line(format!("  {}", escape.log_line()));
+                    log.line_with(|| format!("  {}", escape.log_line()));
                     match engine::step_events(state, StepRequest::Escape { actor_id: actor.into(), condition: Some(escape.condition) }) {
                         Ok(events) => {
                             log.events(state, &events, damage);
                             ran = true;
                         }
-                        Err(e) => log.line(format!("  escape failed ({e}); no action taken")),
+                        Err(e) => log.line_with(|| format!("  escape failed ({e}); no action taken")),
                     }
                     break;
                 }
             }
             match plan {
                 Some(plan) => {
-                    log.line(format!("  {}", plan.log_line()));
+                    log.line_with(|| format!("  {}", plan.log_line()));
                     match execute(state, &plan) {
                         Ok(events) => {
                             log.plan_ids = Some((plan.actor_id.clone(), plan.targets.len().max(1) as u32));
@@ -996,12 +996,12 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
                         Err((spent, e)) if attempts < 2 => {
                             log.events(state, &spent, damage);
                             log.plan_failed(state, &plan, &e, during);
-                            log.line(format!("  plan failed ({e}); recomputing from the updated state"));
+                            log.line_with(|| format!("  plan failed ({e}); recomputing from the updated state"));
                         }
                         Err((spent, e)) => {
                             log.events(state, &spent, damage);
                             log.plan_failed(state, &plan, &e, during);
-                            log.line(format!("  plan failed again ({e}); no action taken"));
+                            log.line_with(|| format!("  plan failed again ({e}); no action taken"));
                             break;
                         }
                     }
@@ -1011,13 +1011,13 @@ fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstant
                     let request = StepRequest::Action { actor_id: actor.into(), action_id: "dodge".into(), target_ids: vec![], slot_level: None, extra: false };
                     match engine::step_events(state, request) {
                         Ok(events) => log.events(state, &events, damage),
-                        Err(e) => log.line(format!("  dodge failed ({e}); no action taken")),
+                        Err(e) => log.line_with(|| format!("  dodge failed ({e}); no action taken")),
                     }
                     break;
                 }
                 None if section == Section::Action => {
                     let fallback = tactics::fallback(state, actor, constants);
-                    log.line(format!("  {}", fallback.log_line()));
+                    log.line_with(|| format!("  {}", fallback.log_line()));
                     for m in &fallback.movement {
                         let request = StepRequest::Move { actor_id: actor.into(), target_id: Some(m.target_id.clone()), band: m.band, feet: m.feet, opportunity: vec![], declined: vec![] };
                         if let Ok(events) = engine::step_events(state, request) {
@@ -1105,7 +1105,7 @@ fn legendary_window(state: &mut EncounterState, constants: &PolicyConstants, log
             continue;
         }
         if let Some(plan) = tactics::choose(state, &id, Section::Legendary, constants) {
-            log.line(format!("  {}", plan.log_line()));
+            log.line_with(|| format!("  {}", plan.log_line()));
             match execute(state, &plan) {
                 Ok(events) => log.events(state, &events, damage),
                 Err((_, e)) => {
@@ -1113,7 +1113,7 @@ fn legendary_window(state: &mut EncounterState, constants: &PolicyConstants, log
                     if let Some(f) = log.failures.last_mut() {
                         f.lost = true;
                     }
-                    log.line(format!("  legendary action failed ({e})"));
+                    log.line_with(|| format!("  legendary action failed ({e})"));
                 }
             }
         }
@@ -1215,6 +1215,12 @@ impl Log {
     fn line(&mut self, text: String) {
         if let Some(lines) = &mut self.lines {
             lines.push(text);
+        }
+    }
+
+    fn line_with(&mut self, text: impl FnOnce() -> String) {
+        if let Some(lines) = &mut self.lines {
+            lines.push(text());
         }
     }
 
