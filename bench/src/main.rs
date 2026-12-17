@@ -979,6 +979,7 @@ fn batch_error(err: BatchError) -> CodedError {
         }
         BatchError::Invalid(_) => CodedError::new(ErrorCode::InvalidArgument, err.to_string()),
         BatchError::NotFound(_) => CodedError::new(ErrorCode::NotFound, err.to_string()),
+        BatchError::Io(_) => CodedError::new(ErrorCode::Internal, err.to_string()),
     }
 }
 
@@ -1216,10 +1217,10 @@ fn run_party(action: PartyAction) -> Result<String, CodedError> {
 
 fn write_reference<T: Serialize>(out: &std::path::Path, value: &T, what: &str) -> Result<(), CodedError> {
     if let Some(dir) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
-        std::fs::create_dir_all(dir).map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot create {}: {e}", dir.display())))?;
+        std::fs::create_dir_all(dir).map_err(|e| batch_error(BatchError::Io(format!("cannot create {}: {e}", dir.display()))))?;
     }
     let text = serde_json::to_string_pretty(value).map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot serialize the {what}: {e}")))?;
-    journal::write_atomic(out, (text + "\n").as_bytes()).map_err(|e| CodedError::new(ErrorCode::Internal, e.to_string()))
+    journal::write_atomic(out, (text + "\n").as_bytes()).map_err(batch_error)
 }
 
 /// Four workers, or every core on a smaller machine.

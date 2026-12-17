@@ -54,7 +54,7 @@ fn sibling(path: &Path, suffix: &str) -> PathBuf {
 }
 
 fn io_error(what: &str, path: &Path, e: std::io::Error) -> BatchError {
-    BatchError::Invalid(format!("cannot {what} {}: {e}", path.display()))
+    BatchError::Io(format!("cannot {what} {}: {e}", path.display()))
 }
 
 impl Journal {
@@ -202,6 +202,14 @@ mod tests {
         drop(first);
         let second = Journal::open(&out, "d".into(), true).unwrap();
         assert_eq!(second.found(), 0);
+    }
+
+    #[test]
+    fn a_disk_error_is_an_io_error() {
+        let dir = scratch("io");
+        std::fs::write(dir.join("blocker"), b"").unwrap();
+        let err = Journal::open(&dir.join("blocker").join("curve.json"), "d".into(), false).err().expect("the parent is a file");
+        assert!(matches!(err, BatchError::Io(_)), "{err:?}");
     }
 
     #[test]
