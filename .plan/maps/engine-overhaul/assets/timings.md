@@ -182,3 +182,19 @@ Equality: all nine 1-fight output files (3 passes x 3 repeats) are byte-identica
 ### 019 panel cells
 
 One panel pass to fill the cell store: `scripts/regen.sh panel` (release, `--threads 4`, 100 fights, `nice -n 19`), 3,069 single and 2,535 group fights-of-100 cells, from 08:16:06Z to 08:26:25Z. Wall 10 min 19 s, matching the ticket's 10 min estimate. After this, a fixture edit re-runs only that fixture's cells (up to 9 levels x 2 shapes) instead of the whole panel.
+
+### 025 drift checks to the canary
+
+Debug test binaries built first with `cargo test --no-run`, then `nice -n 19 cargo test --no-fail-fast` (4 test threads), machine load 3 to 4 from other jobs unless noted. Before = master-branch start 8b8a614 in its own worktree and target folder; after = this branch.
+
+| Binary | Before | After |
+|---|---|---|
+| calibration | 15.85 s (10 tests) | 1.7 s (7 tests, 1 ignored); slow tier alone 5.4 s |
+| bench-core lib | 106.2 s (1,052 tests) | 105.1 s; 105.5 s again at load 0.3 |
+| bench cli | 106.6 s (50 tests) | 101.3 s |
+| rest (verify 3.7, spell_row_fingerprints 5.3, install, skill, fixtures, zone) | about 9.5 s | about 9.5 s |
+| Whole `cargo test` | about 240 s of test time | about 215 s |
+
+The ticket's 22 s target is not met, and not because of a test left in this ticket's scope: lib and cli alone take about 105 s each in this checkout (ticket 006 recorded 15.2 s and 3.6 s), the same before and after. The calibration binary fell from 15.85 s to 1.7 s, under the 3 s target.
+
+Release binary, 4 threads, `bench baseline verify`: the three exact rows (`--rows`, 22 rows, 3,300 fights) 2.1 s; `--sample 5 --seed 1` 32.6 s (15 rows, 7,000 fights, load 4.8); `--sample 15 --seed 1` 61.3 s (45 rows, 21,000 fights, load under 1).

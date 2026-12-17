@@ -117,8 +117,8 @@ Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-j
 | Calibration | `cargo test -p bench-core --test calibration` | structural invariants of the committed tables, one canary curve cell (ogre, level 2) that reproduces bit for bit when its row is current, and `missing_spells` for current rows | about 2 s |
 | Slow | `cargo test -p bench-core --test calibration -- --ignored` | the spellcasting fixtures keep their difficulty bands (270 fights). `--profile fast` speeds it up but builds a separate test binary | about 5 s |
 | Freshness | `target/release/bench baseline check --spells` (no `cargo test`) | no committed row is stale; it names the stale rows per table and exits 2 with `stale_baseline` | milliseconds |
-| Drift | `target/release/bench baseline verify --rows ...` and `--sample N` (release binary only) | committed rows reproduce bit for bit | the three exact rows 2 s; `--sample 5` 33 s |
-| Full | `cargo test --no-fail-fast` | everything but the slow tier | see the timings in the 025 report |
+| Drift | `target/release/bench baseline verify --rows ...` and `--sample N` (release binary only) | committed rows reproduce bit for bit | the three exact rows 2 s; `--sample 15` 61 s |
+| Full | `cargo test --no-fail-fast` | everything but the slow tier | about 215 s at 4 threads (lib 105 s, cli 101 s, calibration 1.7 s, the rest 9 s) |
 
 One test is `#[ignore]`d: the slow tier. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Drift is `bench baseline verify` (section 7); nothing in `cargo test` asserts that a whole table is current.
 
@@ -130,7 +130,7 @@ One test is `#[ignore]`d: the slow tier. The spell lift, spell baseline and zone
 2. `bench baseline check --spells` (a blocker)
 3. `cargo test`
 4. the slow tier
-5. `bench baseline verify --sample 15` (about 100 s at 4 threads: 15 rows per table, 6.5 s a row on average, the lift rows dominate)
+5. `bench baseline verify --sample 15` (61 s measured at 4 threads on a quiet machine: 45 rows, 21,000 fights; the budget is about 2 minutes, so N can double)
 
 The slow tier also runs in any ticket that touches tactics or spell rules. The full verify (`bench baseline verify --sample 100000`, every row; it runs for an hour or more) runs before a release.
 

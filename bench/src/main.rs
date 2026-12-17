@@ -1373,7 +1373,7 @@ fn status_outcome(check: bool, status: &CurveStatus) -> Result<String, CodedErro
     if !check || stale.is_empty() {
         return ok(report);
     }
-    let message = format!("stale rows in the {}: regenerate them with the incremental `bench baseline generate`, never by editing stamps", stale.join(", "));
+    let message = format!("stale rows in the {}: regenerate them with the incremental `bench baseline generate` (or `panel`), never by editing stamps", stale.join(", "));
     Err(CodedError::new(ErrorCode::StaleBaseline, message).with_details(report))
 }
 
