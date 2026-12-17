@@ -116,10 +116,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [Shrink the shared-control lib test](tickets/089-shrink-the-shared-control-lib-test.md)
-- [Cut the heavy cli panel tests](tickets/090-cut-the-heavy-cli-panel-tests.md)
 - [Add a test-time guard that lists any test over 10 s](tickets/092-a-test-time-guard.md)
-- [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md)
 
 ## Build tickets
 
