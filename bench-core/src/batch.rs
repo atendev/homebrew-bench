@@ -557,10 +557,16 @@ fn sight_is_uneven(spec: &BatchSpec) -> bool {
     fighters.iter().any(|b| sees_in_dark(b) != sees_in_dark(fighters[0])) || fighters.iter().any(keyed)
 }
 
-/// Run the whole batch.
+/// Run the whole batch on one thread.
 pub fn run(spec: &BatchSpec) -> Result<BatchReport, BatchError> {
+    run_with_threads(spec, 1)
+}
+
+/// Run the whole batch with its fights spread over `threads` workers. Fight seeds are per fight, so
+/// the report and logs are the same at any thread count.
+pub fn run_with_threads(spec: &BatchSpec, threads: usize) -> Result<BatchReport, BatchError> {
     let (constants, resolutions) = prepare(spec)?;
-    let results = play(spec, &constants)?;
+    let results = play(spec, &constants, threads)?;
     let cells: Vec<Cell> = spec
         .levels
         .iter()
@@ -715,18 +721,16 @@ fn level_list(levels: &BTreeSet<u8>) -> String {
 /// Play every fight without building a report or logs.
 pub fn run_fights(spec: &BatchSpec) -> Result<Vec<FightResult>, BatchError> {
     let (constants, _) = prepare(spec)?;
-    play(spec, &constants)
+    play(spec, &constants, 1)
 }
 
-fn play(spec: &BatchSpec, constants: &PolicyConstants) -> Result<Vec<FightResult>, BatchError> {
-    let mut results = Vec::new();
-    for &level in &spec.levels {
-        for i in 0..spec.fights {
-            let index = fight_index(level, i, spec.fights);
-            results.push(fight(spec, constants, level, index, false)?);
-        }
-    }
-    Ok(results)
+fn play(spec: &BatchSpec, constants: &PolicyConstants, threads: usize) -> Result<Vec<FightResult>, BatchError> {
+    let jobs: Vec<(u8, u64)> = spec
+        .levels
+        .iter()
+        .flat_map(|&level| (0..spec.fights).map(move |i| (level, fight_index(level, i, spec.fights))))
+        .collect();
+    baseline::run_parallel(&jobs, threads, |_| "", |&(level, index)| fight(spec, constants, level, index, false), &|_, _, _| {})
 }
 
 /// Replay one fight by its global index, with its full log.
@@ -1868,6 +1872,16 @@ mod tests {
         assert_eq!(fight_index(3, 7, 100), 207);
         assert_eq!(level_of(207, 100), 3);
         assert_eq!(level_of(99, 100), 1);
+    }
+
+    #[test]
+    fn thread_count_changes_neither_report_nor_logs() {
+        let s = spec(fixture("ogre"), vec![1, 2, 3], 5);
+        let one = run_with_threads(&s, 1).unwrap();
+        let four = run_with_threads(&s, 4).unwrap();
+        assert_eq!(one.html, four.html);
+        assert_eq!(one.logs, four.logs);
+        assert_eq!(serde_json::to_string(&one.summary).unwrap(), serde_json::to_string(&four.summary).unwrap());
     }
 
     #[test]

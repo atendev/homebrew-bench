@@ -92,6 +92,11 @@ pub struct PanelLevel {
     /// carries none reads as stale.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub fingerprint: String,
+    /// The row fingerprint of every rated fixture's panel cell at this level, members or not. A new
+    /// or edited fixture outside the members can change who the level selects, so it stales the level
+    /// through this stamp. A level that carries none reads as stale.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pool: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -144,7 +149,12 @@ impl SpellPanel {
                 Err(e) => Some((level.party_level, format!("its panel cells cannot be keyed: {e}"))),
                 Ok(_) if level.fingerprint.is_empty() => Some((level.party_level, "its panel cells carry no fingerprint".to_string())),
                 Ok(now) if now != level.fingerprint => Some((level.party_level, "an input of its panel cells changed since they were stamped".to_string())),
-                Ok(_) => None,
+                Ok(_) if level.pool.is_empty() => Some((level.party_level, "its fixture pool carries no fingerprint".to_string())),
+                Ok(_) => match pool_fingerprint(rows, level.party_level) {
+                    Ok(now) if now == level.pool => None,
+                    Ok(_) => Some((level.party_level, "a fixture it could select from changed since the level was stamped".to_string())),
+                    Err(e) => Some((level.party_level, format!("its fixture pool cannot be keyed: {e}"))),
+                },
             })
             .collect()
     }
@@ -160,6 +170,25 @@ pub fn level_fingerprint(rows: &Rows, level: &PanelLevel) -> Result<String, Batc
         }
     }
     Ok(baseline::hash_json(&cells))
+}
+
+/// The fingerprint of every panel cell the inputs hold at `party_level`: each rated fixture in each
+/// shape, so a fixture outside the level's members moves it.
+pub fn pool_fingerprint(rows: &Rows, party_level: u8) -> Result<String, BatchError> {
+    let mut cells = Vec::new();
+    for key in rows.keys() {
+        if matches!(&key, RowKey::Panel { party_level: l, .. } if *l == party_level) {
+            cells.push((key.to_string(), rows.fingerprint(&key)?));
+        }
+    }
+    Ok(baseline::hash_json(&cells))
+}
+
+/// Stamp `level` with the fingerprints its cells and its fixture pool have now.
+pub fn stamp_level(rows: &Rows, level: &mut PanelLevel) -> Result<(), BatchError> {
+    level.fingerprint = level_fingerprint(rows, level)?;
+    level.pool = pool_fingerprint(rows, level.party_level)?;
+    Ok(())
 }
 
 /// The panel's rows as the inputs in hand give them, at the panel's own seed and knobs.
@@ -281,7 +310,7 @@ pub fn select(party_level: u8, singles: &[Member], groups: &[Member]) -> PanelLe
     let spellcasting_fixture = single.iter().find(|m| m.spellcaster).map(|m| m.id.clone());
     let lowest = single.iter().map(|m| m.cr).fold(f64::INFINITY, f64::min);
     let lower: Vec<Member> = groups.iter().filter(|m| m.cr < lowest).cloned().collect();
-    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group: pick(&lower), spellcasting_fixture, fingerprint: String::new() }
+    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group: pick(&lower), spellcasting_fixture, fingerprint: String::new(), pool: String::new() }
 }
 
 /// Everything `generate` needs.
@@ -368,7 +397,7 @@ impl GenerateSpec<'_> {
 fn committed_level(prior: &SpellPanel, rows: &Rows, spec: &GenerateSpec, level: u8) -> Committed {
     let Some(row) = prior.level(level) else { return Committed::Absent };
     let panel_wide = prior.party == spec.party_name && prior.effects == effects_hash() && (prior.base_seed, prior.fights, prior.max_rounds) == (spec.base_seed, spec.fights, spec.max_rounds);
-    let current = panel_wide && !row.fingerprint.is_empty() && row.control_spell_level == control_spell_level(level) && level_fingerprint(rows, row).is_ok_and(|now| now == row.fingerprint);
+    let current = panel_wide && !row.fingerprint.is_empty() && row.control_spell_level == control_spell_level(level) && level_fingerprint(rows, row).is_ok_and(|now| now == row.fingerprint) && !row.pool.is_empty() && pool_fingerprint(rows, level).is_ok_and(|now| now == row.pool);
     Committed::of(Some(current))
 }
 
@@ -452,7 +481,7 @@ pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progre
             }
             None => {
                 let mut fresh = select(l, &at(&singles, l), &at(&groups, l));
-                fresh.fingerprint = level_fingerprint(&rows, &fresh)?;
+                stamp_level(&rows, &mut fresh)?;
                 ran += members(&fresh);
                 levels.push(fresh);
             }
@@ -677,6 +706,56 @@ mod tests {
         assert_eq!(json(&repaired.table), json(&first.table));
         let one_thread = GenerateSpec { threads: 1, ..spec };
         assert_eq!(json(&generate(&one_thread, &|_, _, _| {}).unwrap()), json(&first.table));
+    }
+
+    fn small_spec<'a>(party: &'a Party, fixtures: &[&str]) -> GenerateSpec<'a> {
+        GenerateSpec { fixtures: fixtures.iter().map(|id| fixture(id)).collect(), party_name: "standard".into(), party, levels: vec![3], base_seed: 3, fights: 10, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 2 }
+    }
+
+    fn selected(table: &SpellPanel) -> Vec<String> {
+        table.levels.iter().flat_map(|l| l.single.iter().chain(&l.group)).map(|m| m.id.clone()).collect()
+    }
+
+    #[test]
+    fn a_fixture_outside_the_members_reruns_the_level_and_a_member_edit_does_too() {
+        let party = batch::standard_party().unwrap();
+        let pool = ["salamander", "elephant", "cloaker", "swarm-of-piranhas", "giant-toad", "bugbear-warrior", "ogre"];
+        let all = generate_journaled(&small_spec(&party, &pool), &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let chosen = selected(&all.table);
+        let added = chosen.first().expect("the pool gives the level a member").clone();
+        let without: Vec<&str> = pool.iter().copied().filter(|id| *id != added).collect();
+        let base = small_spec(&party, &without);
+        let first = generate_journaled(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        assert!(!selected(&first.table).contains(&added));
+        assert!(first.table.levels.iter().all(|l| !l.pool.is_empty()));
+        let prior = Regen::incremental(Some(&first.table));
+
+        let unchanged = generate_journaled(&base, &prior, &|_, _, _| {}, None).unwrap();
+        assert_eq!(unchanged.ran, 0);
+        assert_eq!(unchanged.reused, members(&first.table.levels[0]));
+        assert_eq!(serde_json::to_value(&unchanged.table).unwrap(), serde_json::to_value(&first.table).unwrap());
+
+        let with_new = generate_journaled(&small_spec(&party, &pool), &prior, &|_, _, _| {}, None).unwrap();
+        assert_eq!(with_new.reused, 0, "a new fixture outside the members stales the level");
+        assert!(selected(&with_new.table).contains(&added), "the new fixture is one the level now selects");
+
+        let member = selected(&first.table).into_iter().next().expect("the level kept a member");
+        let mut edited = small_spec(&party, &without);
+        edited.fixtures.iter_mut().filter(|b| b.id == member).for_each(|b| b.hit_points.average += 10);
+        assert_eq!(generate_journaled(&edited, &prior, &|_, _, _| {}, None).unwrap().reused, 0, "an edited member stales the level");
+    }
+
+    #[test]
+    fn a_level_with_no_pool_stamp_reads_as_stale() {
+        let party = batch::standard_party().unwrap();
+        let base = small_spec(&party, &["goblin-warrior", "ogre"]);
+        let first = generate_journaled(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let mut prior = first.table.clone();
+        prior.levels[0].pool.clear();
+        let (spells, constants) = (baseline::embedded_spells(), Default::default());
+        let rows = panel_rows(&base.fixtures, &party, &spells, &constants, base.base_seed, base.fights, base.max_rounds);
+        assert_eq!(prior.stale_levels(&rows).len(), 1);
+        assert!(first.table.stale_levels(&rows).is_empty());
     }
 
     #[test]

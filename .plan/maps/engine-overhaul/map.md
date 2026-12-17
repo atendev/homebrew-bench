@@ -16,13 +16,13 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
   - `domain-modeling` for any ADR or `CONTEXT.md` change. Grilling tickets use `grilling` and `domain-modeling`.
 - **CPU rules. No exceptions.**
   - Prefix every cargo command with `nice -n 19`. Build jobs stay at 6 and test threads at 4 (`.cargo/config.toml`). Pass `--threads 4` or lower to `bench`.
-  - One heavy job at a time on the machine. Wrap every cargo build, cargo test and bench run over a few seconds in `flock target/.heavy-job.lock` (`vb run --heavy` does it). That lock is per checkout, so children in separate worktrees do not share it until [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md) lands. Until then also check `uptime` and wait while the 1-minute load is above 20.
+  - One heavy job at a time on the machine. Wrap every cargo build, cargo test and bench run over a few seconds in `flock "$(git rev-parse --git-common-dir)/heavy-job.lock"` (`vb run --heavy` does it). That lock is shared by every worktree since [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md). Children whose worktree predates it still lock `target/.heavy-job.lock`, so also check `uptime` and wait while the 1-minute load is above 20.
   - Drive the release binary only: `target/release/bench`. Never `cargo run` and never `target/debug/bench`. Debug simulation is about 9x slower.
   - Detach anything long with `nohup`. The harness kills background commands at 2 hours. Never start a full regen to check something.
   - The master runs at most one ticket that regenerates data at a time.
 - **Branches and batches.** The master works on `wayfinder/engine-overhaul-master`, cut from `main`. Children work in worktrees cut from its latest commit, up to three per batch. Only the master merges, once per batch. Every build ticket runs the audit loop from the user's rules (up to five rounds). The old map `spell-testing` set these conventions.
 - **Batch rule for shared files.** Before picking a batch, read each candidate's Files line. Two tickets that edit the same file do not share a batch, unless both only add code in different functions. A pure-move ticket never shares a batch with a ticket that edits the file it moves. Where the overlap is known, `blocked_by` already forces the order.
-- **Main is red on purpose.** Two tests fail because `data/baseline/spell-lift.json` is stale (engine stamp 0.1.85, holy-aura effects fingerprint): `committed_spell_baseline_is_current_and_covers_every_srd_spell_row` and `baseline_check_with_spells_compares_the_embedded_spell_table`. Every other failure is real. [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md) is the ticket that fixes them, by regenerating only the stale rows. No ticket runs a full regen to fix them, and no ticket weakens them.
+- **Main was red on purpose (green since ticket 018).** Two tests fail because `data/baseline/spell-lift.json` is stale (engine stamp 0.1.85, holy-aura effects fingerprint): `committed_spell_baseline_is_current_and_covers_every_srd_spell_row` and `baseline_check_with_spells_compares_the_embedded_spell_table`. Every other failure is real. [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md) is the ticket that fixes them, by regenerating only the stale rows. No ticket runs a full regen to fix them, and no ticket weakens them.
 - **Never hand-edit stamps or fingerprints** in `data/baseline/`. A stale row is fixed by regenerating it.
 - **Version hold.** Today the crate version is the engine stamp, so a version bump stales all three tables. The hold ended when [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md) closed: the version is out of every fingerprint and a bump is free. The master decides on a bump at each batch merge that changes the CLI or shipped behavior.
 - **Outcomes do not move.** No ticket in this map changes fight outcomes on purpose. The standard proof is the **equality pass**: generate the tables at `--fights 1 --threads 4` into a scratch folder with the release binary before and after the change, and compare the rows byte for byte. At the audit the three passes cost 19 s (curve), 28 s (panel) and 68 s (spells) of one core. A ticket says which tables to compare. If a row moves, stop. Either fix the change, or surface a new ticket that names the rule change, bumps the rules epoch and budgets the regen.
@@ -65,6 +65,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md): `bench baseline verify` re-simulates committed curve, panel and lift rows at their stored fight counts and demands bit equality. It exits with code 3 naming every moved row. Flags: `--sample N`, `--seed`, `--table`, `--rows`, `--dry-run`, `--threads`, `--tables`, `--allow-debug`. Logic is in `bench-core/src/verify.rs`, the CLI in `bench/src/verify.rs`. Reads only, no number moved. Timings are in `assets/timings.md`.
 - [Generator CLI: selectors, dry run and one job pool](tickets/017-generator-cli-selectors-dry-run-and-one-job-pool.md): `--fixture`, `--spell` and `--level` select units, one flag per table (a flag for another table is `invalid_argument`). A selected unit reruns and merges into the table at `--out`. `--dry-run` prints `would_run`, `reused`, `fights` and a note, writes nothing and skips the debug-build refusal. The baseline arms live in `bench/src/generate.rs`. One pool runs every spell's panel-member jobs: bane at 5 fights takes 7.0 s on 4 threads against 25.9 s on 1, with byte-identical output. No number moved.
 - [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md): 445 lift rows (114 spells) adopted on a 2-fight differential probe plus a mechanical exposure walk, 8 re-run (holy-aura 1, spirit-guardians 7), `bench baseline status` shows zero stale rows in all three tables, canaries clean, no `--full`. Main is green. Version hold lifted: the crate version is in no fingerprint, so a bump stales nothing. Audit ran single-mode (claude 8); gemini's round-1 DISAPPROVE 6 was never re-checked.
+- [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md): the verification skill (sections 6 and 7, `features/baselines.md`, the doctor) and `AGENTS.md` cover per-row staleness, incremental regen, `RULES_EPOCH`, the canary and `scripts/regen.sh`. The doctor prints stale rows per table. The heavy-job lock is `<git-common-dir>/heavy-job.lock` in `vb` and `clean-target.sh`, shared by every worktree. A selector run needs a copy of the committed table in `--out`, or every other row runs. The spell journal saves finished spells only (surfaced as 086).
+- [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md): each `PanelLevel` stores a `pool` hash of every rated fixture's panel-cell fingerprint, and a level is current only when both `fingerprint` and `pool` match. An empty `pool` reads as stale. Lift and control rows hash members only, so none move. The committed `spell-panel.json` is stamped without fighting.
+- [Monster batch honors --threads](tickets/021-monster-batch-honors-threads.md): `bench batch <monster>` honors `--threads` (default `min(cores, 4)`, thread count in no output). Fights go through the ticket 017 pool (`baseline::run_parallel`), one job per fight, in `bench-core/src/batch.rs`. `--test-spell` shares the flag and default. Output is byte-identical at 4 threads and 1. Ogre at 100 fights per level, `fast` build: 0.82 s at 4 threads, 2.6 s at 1 (in `assets/timings.md`).
 
 ## Not yet specified
 
@@ -90,14 +93,11 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Monster batch honors --threads](tickets/021-monster-batch-honors-threads.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
-- [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md)
 - [Panel cells as stored rows](tickets/019-panel-cells-as-stored-rows.md)
 - [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md)
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
-- [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md)
 - [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
 - [Batch-loop waste: lazy log lines, clones and parses](tickets/030-batch-loop-waste.md)
@@ -141,6 +141,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Stale reasons stay in the file, per row](tickets/083-stale-reasons-stay-in-the-file-per-row.md) (blocked by 013)
 - [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md) (blocked by 013)
 - [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md) (blocked by 016)
+- [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md) (blocked by 082)
 
 ### Phase 2: cheaper fights
 
