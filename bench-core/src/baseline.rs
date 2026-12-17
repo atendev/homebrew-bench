@@ -1112,6 +1112,24 @@ mod tests {
     }
 
     #[test]
+    fn a_subset_check_reads_only_the_levels_it_asks_for() {
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let fixtures = rated(2);
+        let committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
+        let later = CurveNow::at_epoch(RULES_EPOCH + 1, &fixtures, &party, &spells, &constants, 1, 10, 20);
+        let status = committed.row_status(&later, Some(&[5]));
+        assert_eq!(status.total, fixtures.len());
+        assert_eq!(status.stale.len(), fixtures.len());
+        assert!(status.stale.iter().all(|r| r.row.ends_with("level 5")), "{:?}", status.stale);
+
+        let mut edited = party.clone();
+        edited.get_mut(&5).unwrap()[0].name.push('!');
+        let edited_now = now_for(&fixtures, &edited, &spells, &constants);
+        assert!(committed.row_status(&edited_now, Some(&[1])).stale.is_empty());
+        assert_eq!(committed.row_status(&edited_now, Some(&[5])).stale.len(), fixtures.len());
+    }
+
+    #[test]
     fn a_version_bump_stales_nothing() {
         let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
         let fixtures = rated(2);

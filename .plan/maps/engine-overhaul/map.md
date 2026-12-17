@@ -59,6 +59,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Test tiers: what leaves cargo test](tickets/003-test-tiers.md): the drift checks move to `bench baseline verify --rows`, and the whole-table freshness asserts leave `cargo test`. Structural checks, one ogre level 2 canary cell (skipped and printed when its row is stale) and the `missing_spells` check on current rows stay. `bench baseline check` exits non-zero on stale rows and blocks batch merges. Difficulty bands become an `#[ignore]` slow tier. No ADR. [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md) has the corrected scope.
 - [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md): `bench batch` honors `--threads` for monsters (default `min(cores, 4)`, thread count kept out of every output), and spell tests reuse stored control rows from a `controls` section of `spell-lift.json` when the fingerprint, the stored fight count and the assumptions allow it, else the control runs live with one summary line. Hidden `--live-control` forces live runs. Confirms 021 and 020. ADR 0020 as-built wording agreed for 020.
 - [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md): `generate --spells --panel <path>` reads the panel from disk, so a fresh panel needs no rebuild. Default input and output paths are found by walking up from the current directory to a checkout (`data/baseline`). Outside one, the generators fail naming the path they expected and write nothing. `status` and `check` take `--tables <dir>`, and shipped commands keep reading the embedded tables (ADR 0013). No number moved.
+- [Release-only regen entry point](tickets/011-release-only-regen-entry-point.md): `refuse_debug_build(allow_debug, fights)` stops a debug-build regen above 5 fights unless `--allow-debug` is set, and names the release binary. `scripts/regen.sh <generate|panel> [args]` is the only way to start a regen: it builds release under the heavy-job lock, detaches the job, timestamps every progress line, refuses a second job and caps `--threads` at 4. `AGENTS.md` and the verify skill name it. No number moved.
+- [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md): closed as moot. `baseline check` is an alias of `status` and reads all 6,820 rows by design (146 ms on `fast`). The subset path (`compare`) already filters by level before it hashes, and a new test pins that. No speed change and no code change outside the test.
 
 ## Not yet specified
 
@@ -84,11 +86,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Release-only regen entry point](tickets/011-release-only-regen-entry-point.md)
 - [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md)
 - [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
-- [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 
 ## Build tickets

@@ -760,6 +760,25 @@ fn baseline_generators_outside_a_checkout_name_the_path_they_expected_and_write_
 }
 
 #[test]
+fn baseline_generators_refuse_a_debug_build_at_the_default_fight_count_and_write_nothing() {
+    if !cfg!(debug_assertions) {
+        return;
+    }
+    let bench = Bench::new();
+    let out = bench.cwd.join("out.json");
+    let out = out.to_str().unwrap();
+    for sub in [&["baseline", "generate"][..], &["baseline", "panel"]] {
+        let args = [sub, &["--out", out]].concat();
+        let (code, json) = bench.run(&args);
+        assert_ne!(code, 0, "{args:?}");
+        assert_eq!(json["error"]["code"], "invalid_argument", "{args:?}: {json:#}");
+        let message = json["error"]["message"].as_str().unwrap();
+        assert!(message.contains("target/release/bench") && message.contains("--allow-debug"), "{args:?}: {message}");
+    }
+    assert!(!bench.cwd.join("out.json").exists() && !bench.cwd.join("out.json.journal.jsonl").exists());
+}
+
+#[test]
 fn baseline_status_reads_the_committed_tables_from_a_folder_when_given_one() {
     let bench = Bench::new();
     let tables = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/baseline");
