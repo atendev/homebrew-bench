@@ -50,6 +50,8 @@ Exit 0 means nothing blocks a drive. It reports:
 - No `bench baseline generate` or `panel` process is running. If one is, leave it alone and do not start heavy work.
 - Load is at or below 20.
 
+To spot-check the committed tables against the engine: `bench baseline verify --sample N [--seed S] [--table curve|panel|spells]` re-simulates N random committed rows per table at their stored fight count and exits non-zero naming every row that moved; `--rows "curve ogre level 3"` checks named rows and `--dry-run` lists rows and fights first. A curve cell or panel member takes under a second in release; a lift row takes about 6 s. It reads tables from `--tables` (default `data/baseline`) and writes nothing.
+
 ## 3. Drive
 
 Each journey has a recipe file in [features/](features/README.md) with the exact `vb` commands and the JSON fields that prove it. Pick the journeys your change touches; run the monster batch journey for any engine change.

@@ -296,7 +296,7 @@ pub struct GenerateSpec<'a> {
     pub threads: usize,
 }
 
-struct Job<'a> {
+pub(crate) struct Job<'a> {
     level: u8,
     block: &'a StatBlock,
     shape: Shape,
@@ -304,12 +304,12 @@ struct Job<'a> {
 }
 
 impl<'a> Job<'a> {
-    fn new(level: u8, block: &'a StatBlock, shape: Shape) -> Self {
+    pub(crate) fn new(level: u8, block: &'a StatBlock, shape: Shape) -> Self {
         Self { level, block, shape, label: format!("level {level} {} {}", block.id, shape.word()) }
     }
 }
 
-fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: &Job, book: &SpellBook) -> Result<(u8, Member), BatchError> {
+pub(crate) fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: &Job, book: &SpellBook) -> Result<(u8, Member), BatchError> {
     let (_, assumptions) = baseline::ignoring_unresolved(job.block);
     let seed = member_seed(spec.base_seed, &job.block.id, job.shape);
     let run = BatchSpec {

@@ -6,6 +6,8 @@
 use std::path::PathBuf;
 use std::process;
 
+mod verify;
+
 use bench_core::{
     baseline, embedded,
     effect::Lighting,
@@ -459,6 +461,8 @@ enum BaselineAction {
         #[arg(long)]
         tables: Option<PathBuf>,
     },
+    /// Re-simulate committed rows at their stored fight count and fail when any row moved.
+    Verify(verify::VerifyArgs),
     /// Dev only: stamp a curve written before row fingerprints with the fingerprints its rows have now, without fighting. Refuses rows the spell changes since then reach.
     #[command(hide = true)]
     StampCurve {
@@ -1317,6 +1321,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
             };
             ok(to_value(&status)?)
         }
+        BaselineAction::Verify(args) => verify::run(args),
         BaselineAction::StampCurve { old_effects, curve, adopted_from, engine_version, rules_epoch } => stamp_curve(&party, &old_effects, &curve, &adopted_from, &engine_version, rules_epoch),
         BaselineAction::Panel { out, fights, seed, threads, full, discard_journal, allow_debug } => {
             let out = checkout_default(out, "spell-panel.json")?;
