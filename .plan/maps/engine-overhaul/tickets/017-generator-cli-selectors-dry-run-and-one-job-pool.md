@@ -36,3 +36,22 @@ Unchanged. The ADR 0033 provenance and evidence rules apply to rows it writes.
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/generator-cli-selectors-dry-run-pool`, wip commit on top of 0360320. Tag `wfm-engine-overhaul-017-1797425852` (context hit 150k). Audit round: 0 (no council yet).
+
+Done (cargo check passes, tests not confirmed):
+- `regen.rs`: `Selector::unknown`, `Plan {units, reused, fights, note}`.
+- `baseline.rs`, `spell_panel.rs`, `spell_baseline.rs`: `split` helper plus `plan(spec, &regen)`; unknown selector id returns NotFound.
+- `spell_lift.rs`: `run_shared` split into `LiftRun::{prepare, pair, finish, jobs, job_labels, control_keys}`. `spell_baseline::generate_journaled` now pools every spell's panel-member job in one `run_parallel`, journals a spell when its last job lands.
+- `bench/src/generate.rs` (new): `Run` clap args (`--full --discard-journal --allow-debug --dry-run --fixture --spell --level`), `panel`/`spells`/`curve` fns, moved helpers and the debug-refuse test. main.rs arms call these.
+- `bench/tests/cli.rs`: 4 new tests appended (a_level_selector, spells_selector, a_selector, the_curve_dry). A background `cargo test -p bench --test cli -- a_level_selector spells_selector a_selector the_curve_dry` was running: rerun it (debug; the spell test took a while).
+
+Left, in order:
+1. Run those 4 CLI tests plus `cargo test -p bench-core regen baseline spell_` (nice, flock, tail).
+2. Timing: build `fast` (`vb build` or `cargo build --profile fast -p bench`), time `generate --spells --spell bane --fights 5 --threads 4` vs `--threads 1` into scratch copies (`--out` a copy of spell-lift.json, `--panel data/baseline/spell-panel.json`); diff outputs for identity. Record in resolution.
+3. Docs: `.agents/skills/homebrew-bench/SKILL.md` and the command catalog list new flags (grep `--discard-journal`).
+4. deslop vs `wayfinder/engine-overhaul-master`, council audit (rounds start at 1), decision report to `.plan/maps/engine-overhaul/assets/017-...-report.md`, resolution in ticket (delete this section), wf-time close, commit, push.
+
+Files first: bench/src/generate.rs, bench-core/src/spell_baseline.rs (generate_journaled), bench-core/src/spell_lift.rs (LiftRun).
