@@ -183,13 +183,6 @@ pub struct GenerateSpec<'a> {
     pub only: Vec<String>,
 }
 
-/// Run every modeled SRD spell through the lift runner. A party level whose panel cells are stale
-/// is left out and named in `left_out`, because its rows would be stale at birth. `progress` gets
-/// `(done, total, spell id)` as each spell finishes.
-pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<SpellBaseline, BatchError> {
-    Ok(generate_journaled(spec, &Regen::full(), progress, None)?.table)
-}
-
 impl GenerateSpec<'_> {
     /// What a journaled row of this run must have been computed from: the fingerprint of every row
     /// it will write.
@@ -289,7 +282,7 @@ fn lift_spec<'a>(spec: &GenerateSpec<'a>, id: &str, skip_levels: &[u8]) -> LiftS
     }
 }
 
-/// What `generate_journaled` would run under `regen`, without fighting. Each unit is one spell's
+/// What `generate` would run under `regen`, without fighting. Each unit is one spell's
 /// panel-member job, and the fights are those jobs' spell fights and each distinct control run once.
 pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellBaseline>) -> Result<Plan, BatchError> {
     let Split { skip_levels, kept, to_run, .. } = split(spec, regen, &Inputs::read()?)?;
@@ -311,7 +304,7 @@ struct Slot {
 /// Build the table from the spells of `regen.prior` whose rows are current and a lift run for every
 /// spell whose rows are missing or stale. Every panel-member job of every spell that runs goes into one
 /// pool, and a spell is journaled when its last job finishes. `progress` counts those jobs.
-pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellBaseline>, BatchError> {
+pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellBaseline>, BatchError> {
     let inputs = Inputs::read()?;
     let now = inputs.rows(spec);
     let Split { skip_levels, left_out, entries, kept, to_run } = split(spec, regen, &inputs)?;
@@ -516,7 +509,7 @@ mod tests {
     #[test]
     fn generate_stamps_each_row_and_a_row_goes_stale_only_when_its_inputs_move() {
         let (panel, party) = (panel(), batch::standard_party().unwrap());
-        let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        let table = generate(&spec(&party, &panel, &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert!(table.spells[0].rows.iter().all(|r| r.fingerprint.is_some() && r.provenance == Some(Provenance::Generated)));
         assert!(committed_status(&table, &party, &panel, 1).stale.is_empty());
         let at_default = table_status(&table, &party, &panel).unwrap();
@@ -527,7 +520,7 @@ mod tests {
     #[test]
     fn generate_gives_a_spell_its_rows_without_member_detail_and_a_row_matches_a_direct_run() {
         let (panel, party) = (panel(), batch::standard_party().unwrap());
-        let table = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        let table = generate(&spec(&party, &panel, &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(table.spells.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), vec!["sleep"]);
         let sleep = table.row("sleep", 1, Some(1)).expect("sleep has its headline row");
         assert!(sleep.members.is_empty());
@@ -563,9 +556,9 @@ mod tests {
         let (panel, party) = (panel(), batch::standard_party().unwrap());
         let both = spec(&party, &panel, &["sleep", "magic-missile"]);
         let json = |t: &SpellBaseline| serde_json::to_value(t).unwrap();
-        let first = generate_journaled(&both, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let first = generate(&both, &Regen::full(), &|_, _, _| {}, None).unwrap();
         assert_eq!(first.reused, 0);
-        let again = generate_journaled(&both, &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
+        let again = generate(&both, &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
         assert_eq!((again.reused, again.ran), (first.ran, 0));
         assert_eq!(json(&again.table), json(&first.table));
 
@@ -573,13 +566,13 @@ mod tests {
         prior.spells.iter_mut().find(|s| s.id == "sleep").unwrap().rows[0].fingerprint = Some("stale".into());
         let sleep_rows = prior.spell("sleep").unwrap().rows.len();
         let ran_ids = std::sync::Mutex::new(Vec::new());
-        let repaired = generate_journaled(&both, &Regen::incremental(Some(&prior)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
+        let repaired = generate(&both, &Regen::incremental(Some(&prior)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
         let ran_ids = ran_ids.into_inner().unwrap();
         assert!(!ran_ids.is_empty() && ran_ids.iter().all(|label| label.starts_with("sleep: ")), "{ran_ids:?}");
         assert_eq!(repaired.ran, sleep_rows);
         assert_eq!(json(&repaired.table), json(&first.table));
 
-        let alone = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        let alone = generate(&spec(&party, &panel, &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         let as_value = |s: &SpellRows| serde_json::to_value(s).unwrap();
         assert_eq!(as_value(&alone.spells[0]), as_value(first.table.spell("sleep").unwrap()), "a spell run alone gives the row of a full run");
     }
@@ -587,11 +580,11 @@ mod tests {
     #[test]
     fn generate_leaves_out_a_stale_panel_level_and_refuses_an_unknown_spell() {
         let (mut panel, party) = (panel(), batch::standard_party().unwrap());
-        let err = generate(&spec(&party, &panel, &["nonesuch"]), &|_, _, _| {}).unwrap_err();
+        let err = generate(&spec(&party, &panel, &["nonesuch"]), &Regen::full(), &|_, _, _| {}, None).unwrap_err();
         assert!(err.to_string().contains("nonesuch"), "{err}");
         panel.levels[1].fingerprint = "stale".into();
         let left = panel.levels[1].party_level;
-        let table = generate(&spec(&party, &panel, &["magic-missile"]), &|_, _, _| {}).unwrap();
+        let table = generate(&spec(&party, &panel, &["magic-missile"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(table.left_out.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![left]);
         assert!(table.spells[0].rows.iter().all(|r| r.plan.party_level != left));
         assert!(!table.spells[0].rows.is_empty());

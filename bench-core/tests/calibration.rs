@@ -3,6 +3,7 @@
 use bench_core::baseline::{self, Baseline, GenerateSpec};
 use bench_core::batch::{self, Band, BatchSpec};
 use bench_core::embedded;
+use bench_core::regen::Regen;
 use bench_core::engine;
 use bench_core::stat_block::StatBlock;
 use bench_core::tactics::PolicyConstants;
@@ -90,9 +91,12 @@ fn a_panel_member_regenerates_to_its_committed_numbers() {
             max_rounds: panel.max_rounds,
             threads: 1,
         },
+        &Regen::full(),
         &|_, _, _| {},
+        None,
     )
-    .unwrap();
+    .unwrap()
+    .table;
     assert_eq!(again.levels[0].single.first(), Some(committed));
 }
 
@@ -136,9 +140,12 @@ fn a_spell_regenerates_to_its_committed_rows() {
             threads: 1,
             only: vec!["sleep".into()],
         },
+        &Regen::full(),
         &|_, _, _| {},
+        None,
     )
-    .unwrap();
+    .unwrap()
+    .table;
     let committed = table.spell("sleep").expect("sleep is in the table");
     let numbers = |rows: &spell_baseline::SpellRows| {
         let mut value = serde_json::to_value(rows).unwrap();
@@ -164,9 +171,12 @@ fn a_fixture_regenerates_to_its_committed_row() {
             max_rounds: curve.max_rounds,
             threads: 1,
         },
+        &Regen::full(),
         &|_, _, _| {},
+        None,
     )
-    .unwrap();
+    .unwrap()
+    .table;
     let committed_row = curve.fixtures.iter().find(|f| f.id == "ogre").unwrap();
     let without_provenance = |row: &baseline::FixtureRow| {
         let mut value = serde_json::to_value(row).unwrap();
