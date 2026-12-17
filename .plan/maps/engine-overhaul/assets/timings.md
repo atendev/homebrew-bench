@@ -164,3 +164,17 @@ Best of three, summed: plain 68.4 s, thin 67.6 s (-1.2%), fat 66.5 s (-2.9%). Th
 Rows: for each pass, the nine output files (three profiles, three repeats) have one sha256 per pass, so every profile writes byte-identical rows (`sha256sum` then `uniq -c`: curve 9 files, hash 8e997afec841; panel 9 files, 90dcd63989d9; spells 9 files, 054bd8b01803). No `data/baseline/` file was touched.
 
 Verdict: no `[profile.regen]`; `release` stays the regen profile.
+
+### 031 prepared encounter template
+
+Release binaries, base built from 66369b1 and new from this change, each run under `flock heavy-job.lock` (1-minute load 4.6 to 8.8, other children running). `--fights 1 --threads 4`, three repeats, base then new in turn.
+
+| Pass | Base | New |
+|---|---|---|
+| curve (`baseline generate`) | 5.88, 5.77, 5.49 s | 6.78, 5.81, 6.07 s |
+| panel (`baseline panel`) | 55.8, 48.4, 47.3 s | 54.0, 50.2, 49.0 s |
+| spells (`baseline generate --spells`) | 17.1, 17.4, 17.4 s | 16.9, 17.3, 17.2 s |
+
+No change at 1 fight per cell: each template is cloned once, so there is nothing to share. The gain shows with more fights per matchup: `bench batch ogre --levels 1-2 --fights 1000 --seed 7 --threads 1`, base 2.09, 2.03, 2.04 s, new 1.75, 1.70, 1.70 s (about 16% faster).
+
+Equality: all nine 1-fight output files (3 passes x 3 repeats) are byte-identical to the base (`cmp`). `bench batch ogre --levels 5 --fights 20 --seed 1`: `logs/` identical (`diff -r`); `bench batch ogre --seed 1 --fight 80 --fights 20` replay identical. `bench batch --test-spell fireball --fights 5 --threads 1`: whole output folder identical.

@@ -568,7 +568,8 @@ pub fn run(spec: &BatchSpec) -> Result<BatchReport, BatchError> {
 /// the report and logs are the same at any thread count.
 pub fn run_with_threads(spec: &BatchSpec, threads: usize) -> Result<BatchReport, BatchError> {
     let (constants, resolutions) = prepare(spec)?;
-    let results = play(spec, &constants, threads)?;
+    let templates = templates(spec, &spec.levels)?;
+    let results = play(spec, &templates, &constants, threads)?;
     let cells: Vec<Cell> = spec
         .levels
         .iter()
@@ -579,7 +580,7 @@ pub fn run_with_threads(spec: &BatchSpec, threads: usize) -> Result<BatchReport,
     let mut logs = Vec::new();
     for (selection, index) in pick_samples(&results, representative_level) {
         let level = level_of(index, spec.fights);
-        let replayed = fight(spec, &constants, level, index, true)?;
+        let replayed = fight(spec, &templates, &constants, level, index, true)?;
         let file = log_file_name(&spec.monster.id, level, index);
         samples.push(Sample {
             selection: selection.into(),
@@ -723,16 +724,16 @@ fn level_list(levels: &BTreeSet<u8>) -> String {
 /// Play every fight without building a report or logs.
 pub fn run_fights(spec: &BatchSpec) -> Result<Vec<FightResult>, BatchError> {
     let (constants, _) = prepare(spec)?;
-    play(spec, &constants, 1)
+    play(spec, &templates(spec, &spec.levels)?, &constants, 1)
 }
 
-fn play(spec: &BatchSpec, constants: &PolicyConstants, threads: usize) -> Result<Vec<FightResult>, BatchError> {
+fn play(spec: &BatchSpec, templates: &Templates, constants: &PolicyConstants, threads: usize) -> Result<Vec<FightResult>, BatchError> {
     let jobs: Vec<(u8, u64)> = spec
         .levels
         .iter()
         .flat_map(|&level| (0..spec.fights).map(move |i| (level, fight_index(level, i, spec.fights))))
         .collect();
-    baseline::run_parallel(&jobs, threads, |_| "", |&(level, index)| fight(spec, constants, level, index, false), &|_, _, _| {})
+    baseline::run_parallel(&jobs, threads, |_| "", |&(level, index)| fight(spec, templates, constants, level, index, false), &|_, _, _| {})
 }
 
 /// Replay one fight by its global index, with its full log.
@@ -742,7 +743,7 @@ pub fn replay_fight(spec: &BatchSpec, index: u64) -> Result<FightResult, BatchEr
     if !spec.party.contains_key(&level) || index >= 20 * u64::from(spec.fights) {
         return Err(BatchError::NotFound(format!("fight {index} is outside levels 1-20 at {} fights per level", spec.fights)));
     }
-    fight(spec, &constants, level, index, true)
+    fight(spec, &templates(spec, &[level])?, &constants, level, index, true)
 }
 
 fn prepare(spec: &BatchSpec) -> Result<(PolicyConstants, BTreeMap<String, String>), BatchError> {
@@ -835,20 +836,19 @@ fn shell_quote(word: &str) -> String {
     }
 }
 
-fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, with_log: bool) -> Result<FightResult, BatchError> {
-    let seed = derive_fight_seed(spec.master_seed, index);
+/// The fight's encounter at a party level; the id and seed are filled in per fight.
+fn start_spec(spec: &BatchSpec, level: u8) -> StartSpec {
     let mut entrants: Vec<Entrant> = (0..spec.monster_copies)
         .map(|_| Entrant { stat_block: spec.monster.clone(), side: MONSTER_SIDE.into(), band: RangeBand::Near })
         .collect();
     for pc in &spec.party[&level] {
         entrants.push(Entrant { stat_block: pc.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near });
     }
-    let id = format!("{}-level-{level}-fight-{index}", spec.monster.id);
-    let mut state = encounter::build(&StartSpec {
-        id,
+    StartSpec {
+        id: String::new(),
         origin_directory: String::new(),
         entrants,
-        seed,
+        seed: 0,
         surprised: vec![],
         individual_initiative: true,
         pc_dice: PcDice::Engine,
@@ -864,8 +864,27 @@ fn fight(spec: &BatchSpec, constants: &PolicyConstants, level: u8, index: u64, w
         delayed_effects: true,
         homebrew_spells: spec.homebrew_spells.clone(),
         pre_casts: vec![],
-    })
-    .map_err(|e| BatchError::Invalid(e.to_string()))?;
+    }
+}
+
+type Templates = BTreeMap<u8, encounter::Template>;
+
+/// One encounter per party level, built once for every fight of that level.
+fn templates(spec: &BatchSpec, levels: &[u8]) -> Result<Templates, BatchError> {
+    levels
+        .iter()
+        .map(|&level| {
+            let template = encounter::prepare(&start_spec(spec, level))
+            .map_err(|e| BatchError::Invalid(e.to_string()))?;
+            Ok((level, template))
+        })
+        .collect()
+}
+
+fn fight(spec: &BatchSpec, templates: &Templates, constants: &PolicyConstants, level: u8, index: u64, with_log: bool) -> Result<FightResult, BatchError> {
+    let seed = derive_fight_seed(spec.master_seed, index);
+    let id = format!("{}-level-{level}-fight-{index}", spec.monster.id);
+    let mut state = templates[&level].start(id, seed).map_err(|e| BatchError::Invalid(e.to_string()))?;
     state.reactions.decider = ReactionDecider::Policy(constants.clone());
     state.player_dice.retarget_downed = true;
     let mut log = Log::new(with_log);
@@ -1880,6 +1899,21 @@ mod tests {
         assert_eq!(fight_index(3, 7, 100), 207);
         assert_eq!(level_of(207, 100), 3);
         assert_eq!(level_of(99, 100), 1);
+    }
+
+    #[test]
+    fn a_template_draws_nothing_and_starts_like_a_fresh_build() {
+        let mut s = spec(fixture("ogre"), vec![3], 1);
+        s.monster_copies = 2;
+        let templates = templates(&s, &s.levels).unwrap();
+        assert_eq!(templates[&3].cursor(), 0, "building the template drew from the RNG");
+        for index in [0, 7] {
+            let seed = derive_fight_seed(s.master_seed, index);
+            let id = format!("fight-{index}");
+            let started = templates[&3].start(id.clone(), seed).unwrap();
+            let built = encounter::build(&StartSpec { id, seed, ..start_spec(&s, 3) }).unwrap();
+            assert_eq!(serde_json::to_value(&started).unwrap(), serde_json::to_value(&built).unwrap());
+        }
     }
 
     #[test]
