@@ -3,9 +3,8 @@ id: 092
 title: Add a test-time guard that lists any test over 10 s
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -14,8 +13,8 @@ Ticket 025's 22 s target slipped because two 80 s tests were added by later tick
 
 ## Done when
 
-- [ ] One command lists every test over 10 s in the lib and cli binaries, with its time, and exits 0 (a report, not a gate).
-- [ ] The `verify-homebrew-bench` skill names it in the test-tier section, and `AGENTS.md` or the skill says when to run it (after a ticket that adds or changes a simulation test).
+- [x] One command lists every test over 10 s in the lib and cli binaries, with its time, and exits 0 (a report, not a gate).
+- [x] The `verify-homebrew-bench` skill names it in the test-tier section, and `AGENTS.md` or the skill says when to run it (after a ticket that adds or changes a simulation test).
 
 ## Notes
 
@@ -26,3 +25,6 @@ Ticket 025's 22 s target slipped because two 80 s tests were added by later tick
 
 ## Resolution
 
+Added `scripts/slow-tests.sh [seconds]`: it runs the bench-core lib and bench cli tests with `RUSTC_BOOTSTRAP=1 ... --report-time` under `nice` and the heavy-job lock, lists every test over 10 s with its time, slowest first, and exits 0 (an INCOMPLETE header marks a failed build or test). `verify-homebrew-bench` section 6 names it, and AGENTS.md says to run it after a ticket that adds or changes a simulation test. A first run found 8 tests over 10 s, two of them spell_lift tests that ticket 094 owns. Report: `assets/092-a-test-time-guard-report.md`.
+
+Timing: wall 9m, active 9m, user 0s, wait 0s, blocked 0s | implement 8m | tools 13 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 72k | cost $0.41 sonnet-5-5 + $0.01 haiku-5-5

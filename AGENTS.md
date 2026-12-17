@@ -21,3 +21,7 @@ Do not use every core. Prefix cargo commands with `nice -n 19`, for example `nic
 - `fast` for trying a change: `nice -n 19 cargo build --profile fast -p bench` gives `target/fast/bench`, an optimized, incremental build. `vb build` (`.agents/skills/verify-homebrew-bench/scripts/vb`) builds it by default.
 - `release` for regeneration and final timings: `target/release/bench`, non-incremental. `VB_PROFILE=release vb build` builds it. `fast` and `release` give byte-identical rows.
 - `dev` and `test` are incremental. `target/` grows with every fingerprint change, so run `scripts/clean-target.sh` (dry run by default) now and then. It caps each profile folder at 4 GB and skips a checkout while a build holds its lock.
+
+## Slow tests
+
+After a ticket that adds or changes a simulation test, run `scripts/slow-tests.sh`. It lists every lib and cli test over 10 s and exits 0; name any new entry in the ticket (see the `verify-homebrew-bench` skill, section 6).

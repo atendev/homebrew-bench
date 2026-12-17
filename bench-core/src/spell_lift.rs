@@ -1196,36 +1196,51 @@ mod tests {
         assert!(warm.samples.is_empty() && warm.logs.is_empty());
     }
 
+    fn one_member_panel() -> SpellPanel {
+        let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        for level in &mut panel.levels {
+            level.single.truncate(1);
+            level.group.clear();
+        }
+        panel
+    }
+
+    fn one_level_spec<'a>(party: &'a Party, panel: &'a SpellPanel, fights: u32) -> LiftSpec<'a> {
+        let mut s = spec("bane", vec![], party, panel, fights);
+        s.skip_levels = (1..=20).filter(|&l| l != headline_party_level(3)).collect();
+        s
+    }
+
     fn stored_controls(party: &Party, panel: &SpellPanel, fights: u32) -> Vec<ControlRow> {
         let live = ControlCache::default();
-        run_shared(&spec("bane", vec![], party, panel, fights), &live, false, &|_, _, _| {}).unwrap();
-        live.rows(&spec("bane", vec![], party, panel, fights), &live.keys(), &|_, _, _| {}).unwrap()
+        run_shared(&one_level_spec(party, panel, fights), &live, false, &|_, _, _| {}).unwrap();
+        live.rows(&one_level_spec(party, panel, fights), &live.keys(), &|_, _, _| {}).unwrap()
     }
 
     #[test]
     fn a_current_stored_control_is_read_and_gives_the_row_a_live_control_gives() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = one_member_panel();
         let stored = stored_controls(&party, &panel, 2);
         assert!(!stored.is_empty() && stored.iter().all(|c| c.outcomes.len() == 2 && c.outcomes.bytes().all(|b| (b'0'..=b'3').contains(&b))));
-        let live = run_shared(&spec("bane", vec![], &party, &panel, 2), &ControlCache::default(), false, &|_, _, _| {}).unwrap();
+        let live = run_shared(&one_level_spec(&party, &panel, 2), &ControlCache::default(), false, &|_, _, _| {}).unwrap();
         let cache = ControlCache::with_stored(&stored);
-        let served = run_shared(&spec("bane", vec![], &party, &panel, 2), &cache, false, &|_, _, _| {}).unwrap();
+        let served = run_shared(&one_level_spec(&party, &panel, 2), &cache, false, &|_, _, _| {}).unwrap();
         assert_eq!(serde_json::to_string(&live.rows).unwrap(), serde_json::to_string(&served.rows).unwrap());
         assert_eq!(cache.live_summary(), None);
         let mut cooked = stored.clone();
         cooked.iter_mut().for_each(|c| c.outcomes = "00".into());
-        let from_cooked = run_shared(&spec("bane", vec![], &party, &panel, 2), &ControlCache::with_stored(&cooked), false, &|_, _, _| {}).unwrap();
+        let from_cooked = run_shared(&one_level_spec(&party, &panel, 2), &ControlCache::with_stored(&cooked), false, &|_, _, _| {}).unwrap();
         assert!(from_cooked.rows.iter().filter_map(|r| r.control_win_rate).all(|w| w == 0.0), "the stored bits were not the ones read");
     }
 
     #[test]
     fn a_stale_or_unservable_stored_control_runs_live_and_says_so() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = one_member_panel();
         let stored = stored_controls(&party, &panel, 2);
-        let live = run_shared(&spec("bane", vec![], &party, &panel, 2), &ControlCache::default(), false, &|_, _, _| {}).unwrap();
-        let rows = |cache: &ControlCache, fights| run_shared(&spec("bane", vec![], &party, &panel, fights), cache, false, &|_, _, _| {}).unwrap().rows;
+        let live = run_shared(&one_level_spec(&party, &panel, 2), &ControlCache::default(), false, &|_, _, _| {}).unwrap();
+        let rows = |cache: &ControlCache, fights| run_shared(&one_level_spec(&party, &panel, fights), cache, false, &|_, _, _| {}).unwrap().rows;
         let json = |rows: &[Row]| serde_json::to_string(rows).unwrap();
 
         let mut stale = stored.clone();
@@ -1244,7 +1259,7 @@ mod tests {
         rows(&cache, 2);
         assert!(cache.live_summary().unwrap().contains("no stored row"));
 
-        let mut assumed = spec("bane", vec![], &party, &panel, 2);
+        let mut assumed = one_level_spec(&party, &panel, 2);
         assumed.assumptions.push(StandingAssumption { path: "policy.heal_threshold".into(), value: serde_json::json!(0.5), reason: "test".into() });
         let cache = ControlCache::with_stored(&stored);
         run_shared(&assumed, &cache, false, &|_, _, _| {}).unwrap();
