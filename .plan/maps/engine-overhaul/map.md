@@ -76,6 +76,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Prepared encounter template per matchup](tickets/031-prepared-encounter-template-per-matchup.md): `encounter::prepare` builds the pre-initiative state once per party level, and `Template::start` clones it, sets the id and seed, and rolls initiative as before. Nothing draws RNG until `start` (a unit test proves it). All three tables, the ogre logs, one replay and a `--test-spell` run are byte-identical. At 1 fight per cell nothing sped up; at 1,000 fights per level the ogre batch went from 2.04 s to 1.70 s.
 - [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md): closed by ticket 031. Both clone sites it names run once per level now. One block copy per fight remains inside `Template::start`; cutting it needs `Arc`-shared snapshots and is not worth a ticket.
 - [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md): yes to panel early rejection (two-sided 99.9% Wilson interval, checked every 10 fights, nominal-count seeds, the rule is an input to the panel cell fingerprint, the canary replays the k fights a cell ran). The saving is about 23 of 43 CPU-min (a proxy figure), so [Panel early rejection](tickets/034-panel-early-rejection.md) runs a value floor on 019's stored cells first and closes if it saves under 15 CPU-min or 35%. No to curve early stopping: it moves to Out of scope. The ADR 0020 note wording is agreed in the ticket; ADR 0011 stays as written.
+- [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md): every old save stays replayable, with no cut-off. The nine legacy rule booleans become one ordered `RulesVintage` (`settings.rules_vintage`) that keeps the same bool keys on disk, so nothing is lost. A save loads when its engine is not newer than the running one (`loadable(recorded, running)`); a minor or major bump refuses nothing, and a newer engine gives `engine_version_mismatch`. New ADR 0034, plus edits to ADRs 0002, 0005, 0007, 0018 and 0019, `CONTEXT.md` and one `AGENTS.md` line, all owned by [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md) (29 production read sites, 11 save loads). No new ticket. Report: `assets/056-old-live-saves-and-the-legacy-rule-flags-report.md`.
+- [Panel early rejection](tickets/034-panel-early-rejection.md): the value floor passed. The rule keeps 51% of panel fights (286,210 of 560,400) and saves about 20 of the 41 to 43 CPU-min; one panel pass takes 5 min 33 s wall against 10 min 19 s for ticket 019's pass. The 99.9% Wilson check runs every 10 fights. The rule is an input to the panel cell fingerprint, so there is no `RULES_EPOCH` bump; ADR 0020 has a note. The canary now samples every stored cell, not just the members. Members and lift rows are byte-identical, and `verify --table panel --sample 150` reproduces every row. Report: `assets/034-panel-early-rejection-report.md`.
+- [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md): `bench baseline check` is its own gate (exit 2, `stale_baseline`, on any stale row); `status` stays exit 0. The drift re-simulations moved to `verify --rows` (22 rows pass in 2.1 s). One ogre level 2 canary stays in `cargo test`, and the band test is `#[ignore]`d as a slow tier (5.4 s alone). The calibration binary fell from 15.85 s to 1.7 s. The ticket's target of about 22 s for the whole `cargo test` is NOT met: lib (about 105 s) and cli (about 101 s) are unchanged by this ticket, so [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md) was surfaced. The Dryad test runs 1 fight per level (was 2). No engine version bump. Report: `assets/025-drift-checks-move-to-the-canary-report.md`.
 
 ## Not yet specified
 
@@ -103,11 +106,13 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md)
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
-- [Panel early rejection](tickets/034-panel-early-rejection.md)
-- [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
-- [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
+- [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md)
+- [engine.rs: move the inline tests into topic files](tickets/037-engine-move-the-inline-tests-into-topic-files.md)
+- [tactics.rs: tests, constants and read helpers out](tickets/045-tactics-tests-constants-and-read-helpers-out.md)
+- [live.rs: tests, log lines, roster and command types out](tickets/050-live-tests-log-lines-roster-and-command-types-out.md)
+- [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 
 ## Build tickets
@@ -147,6 +152,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md) (blocked by 016)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md) (blocked by 082)
 - [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md)
+- [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md)
 
 ### Phase 2: cheaper fights
 
@@ -219,5 +225,5 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 
 ### Grilling tickets
 
-- Open: [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (blocked by 018), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md) (blocked by 018), [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
-- Closed: [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md), [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
+- Open: [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (blocked by 018), [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
+- Closed: [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md), [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md), [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)

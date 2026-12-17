@@ -1,0 +1,14 @@
+# 034 Panel early rejection: decision report
+
+**Value floor (first, before code).** Ran 028's `028-early-stopping-dp.py` (`cond_dist`, z 3.291, step 10) on the 5,604 stored cells of `data/baseline/spell-panel.json` (3,069 single, 2,535 group; 4,015 all-win, 570 all-loss, 249 in band; no rounds stored, so weighted by fights). Fights kept: 51.0%, so a 49% saving. Measured panel pass (ticket 019 pass, 10 min 19 s wall at 4 threads, about 41 to 43 CPU-min). Expected saving about 20 CPU-min, over both floors (15 CPU-min, 35%). Decision (main thread): build.
+
+**Design.** `batch::FightChunks` plays a fight range of one level with nominal-count fight indices (`fight_index(level, i, 100)`), so a stopped cell's fights are the first fights of the full run. `spell_panel::measure` runs chunks of `CHECK_STEP` = 10 and stops at the first check where `rejects(wins, n)` (Wilson, `REJECT_Z` = 3.291, wholly outside 40 to 80%). Rule (z, step) is hashed into every panel cell's knobs in `row_fingerprint.rs`; no `RULES_EPOCH` bump; curve, control and lift rows keep their hashes.
+Stored cells carry the fights they ran. The stale check is fingerprint based and reads no fight count, so a stopped cell reads current (test). Selection is untouched: a stopped cell's rate is outside the band, so it is never a member, and one stopped above the band still gets its group cell (`win_rate > 0.80`).
+Canary: `verify::rows` now samples every stored cell (it sampled members only, so it never saw a stopped cell). `panel_row` replays with the nominal `panel.fights`; `measure` stops by the rule, and `differences` compares the whole stored member, so a stored k the rule would not stop at is refused (tests: k = 10, 30, 100 on a cell that stops at 20).
+ADR 0020: 028's agreed bullet added after "Fight count and interval, as built".
+
+**Panel pass.** `scripts/regen.sh panel`, release, `--threads 4`, 09:01:32Z to 09:07:05Z: 5,604 cells, 286,210 fights of 560,400 (51.1%, matches the 51.03% computation). Wall 5 min 33 s (was 10 min 19 s), 19.6 CPU-min (process time). Cell fights: 20: 675, 30: 111, 40: 27, 50: 4,096, 60: 81, 70: 43, 80: 63, 90: 21, 100: 487. Members, group members and spellcasting fixtures of all nine levels are byte-identical to the committed panel (md5 of the extracted selection equal). Lift rows untouched. One pass only; no second pass. `bench baseline verify --table panel --sample 150 --seed 11` (7,890 fights, includes stopped cells): all reproduced.
+
+**Audit.** Single mode, Claude seat (haiku). Round 1: DISAPPROVE 7, two blocking, one minor, all from reading limits (comparison path not in the diff; tamper assertion vague). Fixed the assertion to name the `fights` field; rebutted the rest with file evidence and the 4.14e-5 measured edge risk. Round 2 result below.
+
+**Surfaced.** None.

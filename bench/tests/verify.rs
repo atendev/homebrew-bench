@@ -73,8 +73,8 @@ fn a_doctored_panel_member_fails_verify_and_is_named() {
     assert_eq!(scratch.verify(&["--rows", row]).0, 0);
     scratch.edit("spell-panel.json", |t| {
         let level = t["levels"].as_array_mut().unwrap().iter_mut().find(|l| l["party_level"] == 3).unwrap();
-        let member = level["single"].as_array_mut().unwrap().iter_mut().find(|m| m["id"] == "cloaker").unwrap();
-        member["deaths"] = (member["deaths"].as_u64().unwrap() + 1).into();
+        let cell = level["cells"].as_array_mut().unwrap().iter_mut().find(|c| c["id"] == "cloaker" && c["shape"] == "single").unwrap();
+        cell["deaths"] = (cell["deaths"].as_u64().unwrap() + 1).into();
     });
     let (code, json) = scratch.verify(&["--rows", row]);
     assert_ne!(code, 0, "{json:#}");
@@ -92,7 +92,14 @@ fn a_sample_is_the_same_for_the_same_seed_and_a_dry_run_names_rows_and_fights_an
     assert_eq!(a, b);
     assert_ne!(a["data"]["rows"], c["data"]["rows"]);
     assert_eq!(a["data"]["total_rows"], 9, "three rows of each table");
-    assert!(a["data"]["rows"].as_array().unwrap().iter().all(|r| r["fights"] == 100 && r["simulated"].as_u64().unwrap() >= 100), "{a:#}");
+    for r in a["data"]["rows"].as_array().unwrap() {
+        let (fights, simulated) = (r["fights"].as_u64().unwrap(), r["simulated"].as_u64().unwrap());
+        if r["row"].as_str().unwrap().starts_with("panel ") {
+            assert!(0 < fights && fights <= 100 && simulated == fights, "a panel cell replays the fights it stopped at: {a:#}");
+        } else {
+            assert!(fights == 100 && simulated >= 100, "{a:#}");
+        }
+    }
     assert!(a["data"]["total_fights"].as_u64().unwrap() > 0);
     let (_, curve_only) = scratch.verify(&["--sample", "3", "--seed", "9", "--table", "curve", "--dry-run"]);
     assert_eq!(curve_only["data"]["total_rows"], 3);

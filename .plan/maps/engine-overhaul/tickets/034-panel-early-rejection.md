@@ -3,9 +3,8 @@ id: 034
 title: Panel early rejection
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [019, 028]
-claimed: false
 ---
 
 ## Question
@@ -34,3 +33,11 @@ claimed: false
 
 ## Resolution
 
+Built and audited in auto mode (single-mode council, Claude seat, 2 rounds, APPROVE 8). Full record in [the report](../assets/034-panel-early-rejection-report.md).
+
+- **Value floor passed.** 028's computation on the 5,604 stored cells keeps 51.0% of fights (about 20 CPU-min of about 41 to 43), over both floors.
+- **Built as agreed.** Chunks of 10 with nominal-count seeds (`batch::FightChunks`), Wilson z 3.291 rule in `spell_panel`, rule hashed into every panel cell's fingerprint (no `RULES_EPOCH` bump), stored cells carry the fights they ran, ADR 0020 bullet added.
+- **Canary.** It now samples every stored cell, not just members, and replays a stopped cell by the rule; a tampered stop point shows as a `fights` difference.
+- **One panel pass.** 5 min 33 s wall, 19.6 CPU-min, 286,210 of 560,400 fights. Members and lift rows byte-identical to the committed ones; `verify --sample 150` all reproduced.
+
+Timing: wall 42m, active 42m, user 0s, wait 0s, blocked 0s | implement 14m, audit 28m (1 round) | tools 65 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 147k | cost $2.19 sonnet-5-5 + $0.01 haiku-5-5

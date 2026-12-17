@@ -70,10 +70,9 @@ pub fn rows(tables: &Tables, which: &[Table]) -> Vec<Pick> {
     }
     if let (true, Some(panel)) = (which.contains(&Table::Panel), tables.panel) {
         for level in &panel.levels {
-            for (shape, pool) in [(Shape::Single, &level.single), (Shape::Group, &level.group)] {
-                for member in pool {
-                    picks.push(Pick { key: RowKey::Panel { fixture: member.id.clone(), party_level: level.party_level, shape }, fights: member.fights, simulated: u64::from(member.fights) });
-                }
+            for cell in &level.cells {
+                let fights = cell.member.fights;
+                picks.push(Pick { key: RowKey::Panel { fixture: cell.member.id.clone(), party_level: level.party_level, shape: cell.shape }, fights, simulated: u64::from(fights) });
             }
         }
     }
@@ -195,8 +194,7 @@ fn curve_row(curve: &Baseline, party: &Party, fixtures: &[StatBlock], fixture: &
 
 fn panel_row(panel: &SpellPanel, party: &Party, fixtures: &[StatBlock], fixture: &str, level: u8, shape: Shape) -> Result<Vec<String>, BatchError> {
     let at = panel.level(level).ok_or_else(|| BatchError::NotFound(format!("the panel has no party level {level}")))?;
-    let pool = if shape == Shape::Single { &at.single } else { &at.group };
-    let member = pool.iter().find(|m| m.id == fixture).ok_or_else(|| BatchError::NotFound(format!("the panel has no {} `{fixture}` at party level {level}", shape.word())))?;
+    let member = &at.cell(fixture, shape).ok_or_else(|| BatchError::NotFound(format!("the panel has no {} `{fixture}` at party level {level}", shape.word())))?.member;
     let block = fixtures.iter().find(|b| b.id == fixture).ok_or_else(|| invalid(format!("fixture `{fixture}` is no longer embedded")))?;
     let book = SpellBook::srd().map_err(|e| invalid(e.into()))?;
     let members = party.get(&level).ok_or_else(|| BatchError::NotFound(format!("the standard party has no level {level}")))?;
@@ -207,7 +205,7 @@ fn panel_row(panel: &SpellPanel, party: &Party, fixtures: &[StatBlock], fixture:
         party,
         levels: vec![level],
         base_seed: panel.base_seed,
-        fights: member.fights,
+        fights: panel.fights,
         max_rounds: panel.max_rounds,
         threads: 1,
     };
@@ -298,5 +296,21 @@ mod tests {
         assert_eq!(a, sample(&tables, &Table::ALL, 5, 7));
         assert_eq!(a.len(), 5);
         assert_ne!(a, sample(&tables, &Table::ALL, 5, 8));
+    }
+
+    #[test]
+    fn the_canary_replays_a_stopped_cell_and_refuses_one_that_the_rule_would_not_stop_there() {
+        let party = batch::standard_party().unwrap();
+        let fixtures: Vec<StatBlock> = vec![serde_json::from_str(crate::embedded::fixture_json("aboleth").unwrap()).unwrap()];
+        let spec = spell_panel::GenerateSpec { fixtures: fixtures.clone(), party_name: "standard".into(), party: &party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 1 };
+        let mut panel = spell_panel::generate(&spec, &crate::regen::Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        assert_eq!(panel.levels[0].cells[0].member.fights, 20);
+        let picks = rows(&Tables { curve: None, panel: Some(&panel), lift: None }, &[Table::Panel]);
+        assert_eq!(picks.iter().map(|p| (p.key.to_string(), p.simulated)).collect::<Vec<_>>(), vec![("panel aboleth single level 3".to_string(), 20)]);
+        assert_eq!(panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap(), Vec::<String>::new());
+        for cut in [10, 30, 100] {
+            panel.levels[0].cells[0].member.fights = cut;
+            assert!(panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap().iter().any(|d| d.starts_with("fights:")), "stopped at {cut}");
+        }
     }
 }

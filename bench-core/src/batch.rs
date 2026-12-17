@@ -727,6 +727,27 @@ pub fn run_fights(spec: &BatchSpec) -> Result<Vec<FightResult>, BatchError> {
     play(spec, &templates(spec, &spec.levels)?, &constants, 1)
 }
 
+/// One party level's fights, played a range at a time. Each fight keeps the index it has in a run of
+/// `spec.fights`, so ranges of one run give the results of the whole run.
+pub struct FightChunks<'a> {
+    spec: &'a BatchSpec,
+    level: u8,
+    templates: Templates,
+    constants: PolicyConstants,
+}
+
+impl<'a> FightChunks<'a> {
+    pub fn new(spec: &'a BatchSpec) -> Result<Self, BatchError> {
+        let (constants, _) = prepare(spec)?;
+        let level = *spec.levels.first().ok_or_else(|| BatchError::Invalid("a chunked run needs a party level".into()))?;
+        Ok(Self { spec, level, templates: templates(spec, &[level])?, constants })
+    }
+
+    pub fn run(&self, fights: std::ops::Range<u32>) -> Result<Vec<FightResult>, BatchError> {
+        fights.map(|i| fight(self.spec, &self.templates, &self.constants, self.level, fight_index(self.level, i, self.spec.fights), false)).collect()
+    }
+}
+
 fn play(spec: &BatchSpec, templates: &Templates, constants: &PolicyConstants, threads: usize) -> Result<Vec<FightResult>, BatchError> {
     let jobs: Vec<(u8, u64)> = spec
         .levels

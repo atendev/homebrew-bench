@@ -38,6 +38,8 @@ pub enum ErrorCode {
     EngineVersionMismatch,
     /// A `--rule` slug names no house-rule file.
     UnknownHouseRule,
+    /// `bench baseline check` found a committed row whose input fingerprints no longer match.
+    StaleBaseline,
     /// An internal invariant failed.
     Internal,
 }
@@ -58,6 +60,7 @@ impl ErrorCode {
             ErrorCode::EncounterEnded => "encounter_ended",
             ErrorCode::EngineVersionMismatch => "engine_version_mismatch",
             ErrorCode::UnknownHouseRule => "unknown_house_rule",
+            ErrorCode::StaleBaseline => "stale_baseline",
             ErrorCode::Internal => "internal",
         }
     }
@@ -74,7 +77,8 @@ impl ErrorCode {
             ErrorCode::UnmodeledAbilityRefused
             | ErrorCode::IllegalAction
             | ErrorCode::PendingPrompt
-            | ErrorCode::EncounterEnded => 2,
+            | ErrorCode::EncounterEnded
+            | ErrorCode::StaleBaseline => 2,
             ErrorCode::StateTampered | ErrorCode::EngineVersionMismatch | ErrorCode::Internal => 3,
         }
     }
