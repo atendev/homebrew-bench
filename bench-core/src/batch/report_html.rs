@@ -42,8 +42,21 @@ const STYLE: &str = ":root { color-scheme: light; --ink:#18212b; --muted:#5d6873
 
 /// The static report page, in the section order of `docs/prototypes/report-format.html`.
 pub fn render_html(s: &Summary) -> String {
-    let name = esc(&s.monster_name);
     let mut h = String::new();
+    document_head(&mut h, s);
+    headline(&mut h, s);
+    results_by_level(&mut h, s);
+    cr_reference(&mut h, s);
+    findings(&mut h, s);
+    standing_assumptions(&mut h, s);
+    reproducibility(&mut h, s);
+    method(&mut h, s);
+    footer(&mut h);
+    h
+}
+
+fn document_head(h: &mut String, s: &Summary) {
+    let name = esc(&s.monster_name);
     h.push_str(&format!(
         "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Batch report: {name}</title>\n  <style>\n    {STYLE}\n  </style>\n</head>\n<body>\n<main>\n"
     ));
@@ -57,7 +70,9 @@ pub fn render_html(s: &Summary) -> String {
         esc(&s.party),
         s.fights_per_level
     ));
+}
 
+fn headline(h: &mut String, s: &Summary) {
     let rep = s.representative_level.and_then(|l| s.levels.iter().find(|c| c.level == l));
     let claimed = s.claimed_cr.map_or("None".to_string(), cr_word);
     let xp = s.claimed_cr.and_then(srd_xp).map_or("No SRD XP reference".to_string(), |xp| format!("SRD XP reference: {}", thousands(xp)));
@@ -87,7 +102,10 @@ pub fn render_html(s: &Summary) -> String {
         h.push_str(&format!("    <p class=\"warn\">Warning: {}</p>\n", esc(w)));
     }
     h.push_str("  </section>\n\n");
+}
 
+fn results_by_level(h: &mut String, s: &Summary) {
+    let name = esc(&s.monster_name);
     h.push_str(&format!(
         "  <section aria-labelledby=\"levels\">\n    <h2 id=\"levels\">Results by party level</h2>\n    <p>Each row represents {} fights. Median is the primary statistic. Mean follows in parentheses. P10–P90 gives the spread. DPR means total monster damage divided by encounter rounds. Stalemates hit the {}-round cap and count as neither wins nor losses.</p>\n    <div class=\"scroll\">\n      <table>\n        <caption>Results for {name} by party level</caption>\n        <thead><tr><th scope=\"col\">Level</th><th scope=\"col\">Wins</th><th scope=\"col\">Deaths</th><th scope=\"col\">Win rate</th><th scope=\"col\">Rounds</th><th scope=\"col\">Monster DPR</th><th scope=\"col\">Band</th><th scope=\"col\">Flags</th></tr></thead>\n        <tbody>\n",
         s.fights_per_level, s.max_rounds
@@ -108,7 +126,9 @@ pub fn render_html(s: &Summary) -> String {
         ));
     }
     h.push_str("        </tbody>\n      </table>\n    </div>\n  </section>\n\n");
+}
 
+fn cr_reference(h: &mut String, s: &Summary) {
     h.push_str("  <section aria-labelledby=\"cr\">\n    <h2 id=\"cr\">CR comparison and reference facts</h2>\n    <div class=\"two\">\n      <div>\n        <h3 id=\"cr-project\">Project-derived reading</h3>\n        <dl>\n");
     h.push_str("          <dt>Difficulty bands</dt><dd>Low: at least 95% party wins and deaths in under 2% of fights. Moderate: at least 75% wins and deaths in under 15%. High: anything riskier. These are Homebrew Bench calibration thresholds.</dd>\n");
     h.push_str("          <dt>Effective CR</dt><dd>Lowest whole party level reading Low. A monster already Low at level 1 reads around 1 or trivial; one never Low by level 20 reads over 20.</dd>\n");
@@ -148,7 +168,9 @@ pub fn render_html(s: &Summary) -> String {
         ));
     }
     h.push_str("          <dt>SRD anchor</dt><dd>The SRD says a single monster generally presents a low-difficulty challenge for a party of four characters whose level equals its Challenge Rating. The XP budget above is a separate SRD measure, and the two need not agree.</dd>\n        </dl>\n      </div>\n    </div>\n  </section>\n\n");
+}
 
+fn findings(h: &mut String, s: &Summary) {
     h.push_str("  <section aria-labelledby=\"findings\">\n    <h2 id=\"findings\">Wording and coverage findings</h2>\n");
     if s.findings.is_empty() {
         h.push_str("    <p>Every ability is fully modeled.</p>\n");
@@ -172,7 +194,10 @@ pub fn render_html(s: &Summary) -> String {
         h.push_str("    <p class=\"warn\">The verdict remains available, but skipped mechanics qualify it.</p>\n");
     }
     h.push_str("  </section>\n\n");
+}
 
+fn standing_assumptions(h: &mut String, s: &Summary) {
+    let name = esc(&s.monster_name);
     h.push_str("  <section aria-labelledby=\"assumptions\">\n    <h2 id=\"assumptions\">Standing assumptions</h2>\n    <table>\n      <caption>Inputs held constant for every fight</caption>\n      <thead><tr><th scope=\"col\">Input</th><th scope=\"col\">Value</th></tr></thead>\n      <tbody>\n");
     let rows = [
         ("Party", format!("{} party; no magic items", s.party)),
@@ -200,7 +225,9 @@ pub fn render_html(s: &Summary) -> String {
         h.push_str(&format!("        <tr><th scope=\"row\"><code>{}</code></th><td>{} ({})</td></tr>\n", esc(&a.path), esc(&a.value.to_string()), esc(&a.reason)));
     }
     h.push_str("      </tbody>\n    </table>\n  </section>\n\n");
+}
 
+fn reproducibility(h: &mut String, s: &Summary) {
     h.push_str("  <section aria-labelledby=\"repro\">\n    <h2 id=\"repro\">Reproducibility and sampled logs</h2>\n    <p>Samples use the hybrid rule: one representative result, one high-variance result, and one casualty or edge result. Each row carries the fight index, its seed and the command that replays it.</p>\n    <table>\n      <caption>Sampled logs</caption>\n      <thead><tr><th scope=\"col\">Selection</th><th scope=\"col\">Level</th><th scope=\"col\">Fight index</th><th scope=\"col\">Seed</th><th scope=\"col\">Replay</th><th scope=\"col\">Log</th></tr></thead>\n      <tbody>\n");
     for sample in &s.samples {
         h.push_str(&format!(
@@ -209,11 +236,16 @@ pub fn render_html(s: &Summary) -> String {
         ));
     }
     h.push_str("      </tbody>\n    </table>\n  </section>\n\n");
+}
 
+fn method(h: &mut String, s: &Summary) {
+    let name = esc(&s.monster_name);
     h.push_str(&format!(
         "  <section aria-labelledby=\"method\">\n    <h2 id=\"method\">Method and limitations</h2>\n    <p>Every fight is one {name} against the party at one level, played by the deterministic batch tactics policy for both sides with engine-rolled dice. A fight ends when one side is down or at the round cap. When the monster wins, downed PCs count as deaths. Policy v{} values an effect that raises AC, saving throws or attack rolls by the damage it prevents or adds over up to two rounds, no more than the fight is expected to last, weighted by the chance the caster keeps concentration, on the ally it helps most, Haste's extra action as one more attack less a lost turn when lethargy is likely, a push as the melee it denies, and a teleport as the Opportunity Attacks it avoids, spends a Disengage only to step out of melee without provoking, gives other unscored effects no value, reads Advantage, Disadvantage and automatic save failures from the same sources the engine rolls with, values a summon cast as the damage its summons deal per round over the buff horizon (soak and control unvalued) and the command Bonus Action as the damage it frees, takes Shield or Parry only when it turns a hit into a miss and an Opportunity Attack only when it is worth more than the reaction held back, and agent clauses on any stat block are left out. Engine {}.</p>\n  </section>\n\n",
         s.policy.version, esc(&s.engine_version)
     ));
+}
+
+fn footer(h: &mut String) {
     h.push_str("  <footer>\n    <p>This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at <a href=\"https://www.dndbeyond.com/srd\">https://www.dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the <a href=\"https://creativecommons.org/licenses/by/4.0/legalcode\">Creative Commons Attribution 4.0 International License</a>. The SRD-derived material is modified here by reformatting and restructuring into a report. The difficulty bands and results above are Homebrew Bench analysis, not SRD tables.</p>\n  </footer>\n</main>\n</body>\n</html>\n");
-    h
 }
