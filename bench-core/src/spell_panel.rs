@@ -647,7 +647,7 @@ mod tests {
         prior.levels[1].fingerprint = "stale".into();
         let fresh_members = members(&first.table.levels[1]);
         let repaired = generate_journaled(&spec, &Regen::incremental(Some(&prior)), &|_, _, _| {}, None).unwrap();
-        assert_eq!(repaired.ran, fresh_members);
+        assert_eq!((repaired.reused, repaired.ran), (first.ran - fresh_members, fresh_members));
         assert_eq!(json(&repaired.table), json(&first.table));
         let one_thread = GenerateSpec { threads: 1, ..spec };
         assert_eq!(json(&generate(&one_thread, &|_, _, _| {}).unwrap()), json(&first.table));
