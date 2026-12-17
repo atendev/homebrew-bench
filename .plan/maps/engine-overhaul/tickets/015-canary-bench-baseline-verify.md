@@ -48,3 +48,5 @@ Council round 1 (claude + gemini; gpt skipped, Copilot credits 18): claude haiku
 Left, in order: read the gemini reply with task_status; run round 2 on the timings fix (round counter is 1 used); deslop is done by hand (nothing to strip); write report `assets/015-canary-bench-baseline-verify-report.md`; Timing close; delete this section; record resolution in the ticket and the Decisions line; commit; push without force; return DONE.
 
 Read first: `bench-core/src/verify.rs`, `bench/src/verify.rs`.
+
+Gemini round 1 reply (read after the first handoff): APPROVE 8, four minor problems. (1) `--rows` without `--table` loads all three tables, so `Table::of` is unused and a missing unrelated table file fails the run. (2) `--dry-run` overstates fights for unmeasured lift rows. (3) `--sample` is only tested with `--dry-run`. (4) The SKILL.md bullet sits in the `vb preflight` list. All minor; fix (1), (2) and (4) cheaply or decline with a line each. Claude seat's blocking timings problem is fixed, so round 2 needs a claude re-check on that hunk plus a gemini confirm of any fixes.
