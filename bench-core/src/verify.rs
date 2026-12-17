@@ -207,7 +207,7 @@ fn panel_row(panel: &SpellPanel, party: &Party, fixtures: &[StatBlock], fixture:
         party,
         levels: vec![level],
         base_seed: panel.base_seed,
-        fights: member.fights,
+        fights: panel.fights,
         max_rounds: panel.max_rounds,
         threads: 1,
     };
@@ -298,5 +298,21 @@ mod tests {
         assert_eq!(a, sample(&tables, &Table::ALL, 5, 7));
         assert_eq!(a.len(), 5);
         assert_ne!(a, sample(&tables, &Table::ALL, 5, 8));
+    }
+
+    #[test]
+    fn the_canary_replays_a_stopped_cell_and_refuses_one_that_the_rule_would_not_stop_there() {
+        let party = batch::standard_party().unwrap();
+        let fixtures: Vec<StatBlock> = vec![serde_json::from_str(crate::embedded::fixture_json("aboleth").unwrap()).unwrap()];
+        let spec = spell_panel::GenerateSpec { fixtures: fixtures.clone(), party_name: "standard".into(), party: &party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 1 };
+        let mut panel = spell_panel::generate(&spec, &crate::regen::Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        assert_eq!(panel.levels[0].cells[0].member.fights, 20);
+        let stopped = panel.levels[0].cells[0].member.clone();
+        panel.levels[0].single.push(stopped);
+        assert_eq!(panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap(), Vec::<String>::new());
+        for cut in [10, 30, 100] {
+            panel.levels[0].single[0].fights = cut;
+            assert!(!panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap().is_empty(), "stopped at {cut}");
+        }
     }
 }

@@ -269,7 +269,10 @@ impl<'a> Rows<'a> {
                     fixture: Some(f.hash.clone()),
                     party: party.hash.clone(),
                     closure: self.closure_hash(f.casts.iter().chain(&party.casts)),
-                    knobs: Self::knobs(&self.recipe.panel, Some(seed), Some(shape.copies()), Some(*shape), Some(csl)),
+                    knobs: hash_json(&json!({
+                        "knobs": Self::knobs(&self.recipe.panel, Some(seed), Some(shape.copies()), Some(*shape), Some(csl)),
+                        "early_rejection": {"z": spell_panel::REJECT_Z, "step": spell_panel::CHECK_STEP},
+                    })),
                     ..self.base("panel")
                 })
             }
