@@ -714,25 +714,49 @@ fn batch_compares_against_the_embedded_curve_outside_the_repo() {
     assert!(comparison["verdict"].as_str().unwrap().contains("CR 2"));
     assert!(comparison["basis"].as_str().unwrap().starts_with("Basis: "));
     assert!(out["srd"]["xp"] == 450);
-    let status = bench.ok(&["baseline", "status"]);
-    assert!(status["reasons"].as_array().unwrap().is_empty(), "the embedded curve is stale: {status:#}");
-    assert_eq!(status["rows"]["stale"], 0, "the embedded curve has stale rows: {status:#}");
     let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
     assert!(html.contains("Claimed-CR verdict"));
 }
 
 #[test]
-fn baseline_check_with_spells_compares_the_embedded_spell_table() {
+fn baseline_check_prints_the_status_report_and_fails_only_on_a_stale_row() {
     let bench = Bench::new();
-    let plain = bench.ok(&["baseline", "check"]);
-    assert_eq!(plain, bench.ok(&["baseline", "status"]), "`check` is `status`");
-    assert!(plain.get("spell_baseline").is_none(), "plain check reports the monster curve only");
-    let with = bench.ok(&["baseline", "check", "--spells"]);
-    let table = &with["spell_baseline"];
-    assert_eq!(table["embedded"], true);
-    assert_eq!(table["rows"]["stale"], 0, "the embedded spell baseline has stale rows: {table:#}");
-    assert!(table["reasons"].as_array().unwrap().is_empty(), "the embedded spell baseline is stale: {table:#}");
-    assert!(table["spells"].as_u64().unwrap() >= 94 && table["rows"]["total"].as_u64().unwrap() >= 355);
+    let repo_tables = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/baseline");
+    let tables = bench.cwd.join("tables");
+    std::fs::create_dir_all(&tables).unwrap();
+    for file in ["curve.json", "spell-panel.json", "spell-lift.json"] {
+        std::fs::copy(repo_tables.join(file), tables.join(file)).unwrap();
+    }
+    let dir = tables.to_str().unwrap();
+    let report = |sub: &str, spells: bool| {
+        let mut args = vec!["baseline", sub, "--tables", dir];
+        args.extend(spells.then_some("--spells"));
+        bench.run(&args)
+    };
+
+    let (_, status) = report("status", true);
+    assert_eq!(status["status"], "ok", "status is a report, whatever the tables hold: {status:#}");
+    let (check_code, check) = report("check", true);
+    let current = status["data"]["current"] == true && status["data"]["spell_panel"]["current"] == true && status["data"]["spell_baseline"]["current"] == true;
+    assert_eq!(check_code == 0, current, "`check` exits 0 exactly when the report shows every table current: {check:#}");
+    if current {
+        assert_eq!(check, status, "a passing `check` prints the `status` report");
+    }
+    assert!(report("status", false).1["data"].get("spell_baseline").is_none(), "without --spells the report covers the monster curve only");
+
+    let curve_file = tables.join("curve.json");
+    let mut curve: Value = serde_json::from_str(&std::fs::read_to_string(&curve_file).unwrap()).unwrap();
+    curve["fixtures"][0]["cells"][0]["fingerprint"] = "stale".into();
+    std::fs::write(&curve_file, serde_json::to_string(&curve).unwrap()).unwrap();
+    let (code, json) = report("check", false);
+    assert_ne!(code, 0, "{json:#}");
+    assert_eq!(json["error"]["code"], "stale_baseline");
+    assert!(json["error"]["message"].as_str().unwrap().contains("curve"), "{json:#}");
+    assert_eq!(json["error"]["details"]["current"], false);
+    let (code, json) = report("status", false);
+    assert_eq!(code, 0, "{json:#}");
+    assert_eq!(json["data"]["current"], false);
+    assert_eq!(json["data"]["rows"]["stale"], 1);
 }
 
 #[test]

@@ -450,18 +450,22 @@ enum PartyAction {
     },
 }
 
+#[derive(clap::Args)]
+struct StatusArgs {
+    /// Also compare the spell lift table's fingerprints.
+    #[arg(long)]
+    spells: bool,
+    /// Read `curve.json`, `spell-panel.json` and `spell-lift.json` from this folder, such as `data/baseline` in a checkout, instead of the copies embedded in this binary.
+    #[arg(long)]
+    tables: Option<PathBuf>,
+}
+
 #[derive(Subcommand)]
 enum BaselineAction {
-    /// Compare the embedded baseline's input fingerprints with the ones this binary computes now, or with the committed tables in `--tables`.
-    #[command(alias = "check")]
-    Status {
-        /// Also compare the spell lift table's fingerprints.
-        #[arg(long)]
-        spells: bool,
-        /// Read `curve.json`, `spell-panel.json` and `spell-lift.json` from this folder, such as `data/baseline` in a checkout, instead of the copies embedded in this binary.
-        #[arg(long)]
-        tables: Option<PathBuf>,
-    },
+    /// Report the embedded baseline's input fingerprints against the ones this binary computes now, or against the committed tables in `--tables`. Always exits 0 when it can read the tables.
+    Status(StatusArgs),
+    /// The same report as `status`, but exits non-zero with `stale_baseline` when any table has a stale row. No simulation: the gate before a batch merge.
+    Check(StatusArgs),
     /// Re-simulate committed rows at their stored fight count and fail when any row moved.
     Verify(verify::VerifyArgs),
     /// Dev only: stamp a curve written before row fingerprints with the fingerprints its rows have now, without fighting. Refuses rows the spell changes since then reach.
@@ -1231,8 +1235,9 @@ fn default_threads() -> usize {
 fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
     let party = batch::standard_party().map_err(batch_error)?;
     let current = baseline::fingerprints_for(&party, &Default::default());
+    let check = matches!(action, BaselineAction::Check(_));
     match action {
-        BaselineAction::Status { spells, tables } => {
+        BaselineAction::Status(StatusArgs { spells, tables }) | BaselineAction::Check(StatusArgs { spells, tables }) => {
             let tables = tables.as_deref();
             let spell_baseline = spells.then(|| spell_baseline_status(&party, tables)).transpose()?;
             let panel = match table_source("spell-panel.json", tables, spell_panel::embedded) {
@@ -1252,7 +1257,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
             };
             let Some(loaded) = table_source("curve.json", tables, baseline::embedded) else {
                 let status = CurveStatus { reasons: vec!["no baseline was embedded at build time".into()], spell_panel: panel, spell_baseline, ..CurveStatus::default() };
-                return ok(to_value(&status)?);
+                return status_outcome(check, &status);
             };
             let loaded = loaded.map_err(batch_error)?;
             let now = baseline::current_curve();
@@ -1272,7 +1277,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 spell_panel: panel,
                 spell_baseline,
             };
-            ok(to_value(&status)?)
+            status_outcome(check, &status)
         }
         BaselineAction::Verify(args) => verify::run(args),
         BaselineAction::StampCurve { old_effects, curve, adopted_from, engine_version, rules_epoch } => stamp_curve(&party, &old_effects, &curve, &adopted_from, &engine_version, rules_epoch),
@@ -1352,6 +1357,24 @@ fn spell_baseline_status(party: &batch::Party, tables: Option<&std::path::Path>)
         rows: Some(RowCounts { total: rows.total, stale: rows.stale.len() }),
         stale_rows: rows.stale,
     })
+}
+
+/// `status` prints the report. `check` prints it too while every table is current, and fails with it as the error details once one is not.
+fn status_outcome(check: bool, status: &CurveStatus) -> Result<String, CodedError> {
+    let report = to_value(status)?;
+    let stale: Vec<&str> = [
+        ("curve", status.current),
+        ("spell panel", status.spell_panel.current),
+        ("spell baseline", status.spell_baseline.as_ref().is_none_or(|s| s.current)),
+    ]
+    .into_iter()
+    .filter_map(|(table, current)| (!current).then_some(table))
+    .collect();
+    if !check || stale.is_empty() {
+        return ok(report);
+    }
+    let message = format!("stale rows in the {}: regenerate them with the incremental `bench baseline generate`, never by editing stamps", stale.join(", "));
+    Err(CodedError::new(ErrorCode::StaleBaseline, message).with_details(report))
 }
 
 fn to_value(status: &impl Serialize) -> Result<Value, CodedError> {
