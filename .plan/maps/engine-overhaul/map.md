@@ -68,6 +68,10 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md): the verification skill (sections 6 and 7, `features/baselines.md`, the doctor) and `AGENTS.md` cover per-row staleness, incremental regen, `RULES_EPOCH`, the canary and `scripts/regen.sh`. The doctor prints stale rows per table. The heavy-job lock is `<git-common-dir>/heavy-job.lock` in `vb` and `clean-target.sh`, shared by every worktree. A selector run needs a copy of the committed table in `--out`, or every other row runs. The spell journal saves finished spells only (surfaced as 086).
 - [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md): each `PanelLevel` stores a `pool` hash of every rated fixture's panel-cell fingerprint, and a level is current only when both `fingerprint` and `pool` match. An empty `pool` reads as stale. Lift and control rows hash members only, so none move. The committed `spell-panel.json` is stamped without fighting.
 - [Monster batch honors --threads](tickets/021-monster-batch-honors-threads.md): `bench batch <monster>` honors `--threads` (default `min(cores, 4)`, thread count in no output). Fights go through the ticket 017 pool (`baseline::run_parallel`), one job per fight, in `bench-core/src/batch.rs`. `--test-spell` shares the flag and default. Output is byte-identical at 4 threads and 1. Ogre at 100 fights per level, `fast` build: 0.82 s at 4 threads, 2.6 s at 1 (in `assets/timings.md`).
+- [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md): the panel journal digest now includes `RULES_EPOCH`, so a journal written by another engine is discarded (a test changes the epoch). `BatchError::Io(String)` is the one disk-error variant, mapped to `Internal` in `batch_error`, and `Journal::open`, `Journal::record`, `finish_journal` and `write_reference` use it. `generate` takes `regen` and `Option<&Journal>`; the wrappers and the `generate_journaled` functions are gone. The three CLI arms in `bench/src/generate.rs` share one helper, `journaled`, which writes the table before it deletes the journal. Curve, panel and spell tables are byte-identical at `--fights 1 --threads 4 --full`.
+- [Lookahead clones in the engine and the policy](tickets/032-lookahead-clones-in-the-engine-and-the-policy.md): the opportunity-attack check uses a pure `can_spend`, `choose_escape` reuses one scratch state, and `summon_round_damage` and `commanded_damage_of` cache per `Ctx` (a miss still clones once per distinct key). The two legendary clones stay: they are the rollback copy and are taken only when legendary uses are passed. Equality byte-identical on all three tables. Measured speedup: none (summon batch 0.696 s to 0.676 s, ogre batch 0.253 s to 0.256 s, both inside noise).
+- [Batch-loop waste: lazy log lines, clones and parses](tickets/030-batch-loop-waste.md): log lines are built lazily (`Log::line_with`) and `LiftSpec::fixture` parses each fixture once per process. The equality pass, sample logs and a replay are byte-identical. The curve pass at 1 fight on 1 thread went from 21.1 s to 21.2 s (median of three), so no measurable change. The per-fight monster and party block clones stay and moved to [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md).
+- [Measure an LTO regen profile](tickets/033-measure-an-lto-regen-profile.md): no `[profile.regen]` added; `release` stays the regen profile. Fat LTO with one codegen unit cuts the sum of the three 1-fight passes by 8.0% (thin by 5.4%), under the 10% bar, and builds in 176 s against 47 s. Medians: 73.4 s plain, 69.4 s thin, 67.6 s fat. Rows are byte-identical across all three. The panel pass alone swings 45 to 54 s on one binary, more than the gap between profiles.
 
 ## Not yet specified
 
@@ -99,7 +103,10 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
 - [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
+- [Prepared encounter template per matchup](tickets/031-prepared-encounter-template-per-matchup.md)
 - [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md)
+- [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
+- [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 
 ## Build tickets
@@ -138,6 +145,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md) (blocked by 013)
 - [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md) (blocked by 016)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md) (blocked by 082)
+- [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md)
 
 ### Phase 2: cheaper fights
 

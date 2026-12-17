@@ -3,9 +3,8 @@ id: 082
 title: Journal and fingerprint review cleanup
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [013]
-claimed: true
 ---
 
 ## Question
