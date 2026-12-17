@@ -206,3 +206,15 @@ Release binary, 4 threads, `bench baseline verify`: the three exact rows (`--row
 ### 037 engine.rs inline tests into topic files
 
 Timing: wall 8m, active 8m, user 0s, wait 0s, blocked 0s | implement 7m, audit 55s (1 round) | tools 22 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 91k | cost $0.71 sonnet-5-5 + $0.01 haiku-5-5
+
+### 088 why cargo test lib and cli are slow
+
+Research only, no code. Debug test profile, 4 threads, `nice -n 19`, heavy-job lock, load 3 to 4. Details in `088-per-test-times.md`.
+
+| Run | Time |
+|---|---|
+| bench-core lib, 1,056 tests | 106.4 s (one test 80.7 s) |
+| bench cli, 50 tests | 88.0 s (one test 88.0 s) |
+| lib at 49840b2 (ticket 008 merged) | 93.3 s |
+| lib / cli, `--profile fast` | 12.7 s / 42.3 s |
+| lib / cli, one lib test and three cli tests skipped | 38.3 s / 19.5 s |
