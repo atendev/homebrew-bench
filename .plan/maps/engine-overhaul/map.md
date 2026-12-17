@@ -80,6 +80,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Panel early rejection](tickets/034-panel-early-rejection.md): the value floor passed. The rule keeps 51% of panel fights (286,210 of 560,400) and saves about 20 of the 41 to 43 CPU-min; one panel pass takes 5 min 33 s wall against 10 min 19 s for ticket 019's pass. The 99.9% Wilson check runs every 10 fights. The rule is an input to the panel cell fingerprint, so there is no `RULES_EPOCH` bump; ADR 0020 has a note. The canary now samples every stored cell, not just the members. Members and lift rows are byte-identical, and `verify --table panel --sample 150` reproduces every row. Report: `assets/034-panel-early-rejection-report.md`.
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md): `bench baseline check` is its own gate (exit 2, `stale_baseline`, on any stale row); `status` stays exit 0. The drift re-simulations moved to `verify --rows` (22 rows pass in 2.1 s). One ogre level 2 canary stays in `cargo test`, and the band test is `#[ignore]`d as a slow tier (5.4 s alone). The calibration binary fell from 15.85 s to 1.7 s. The ticket's target of about 22 s for the whole `cargo test` is NOT met: lib (about 105 s) and cli (about 101 s) are unchanged by this ticket, so [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md) was surfaced. The Dryad test runs 1 fight per level (was 2). No engine version bump. Report: `assets/025-drift-checks-move-to-the-canary-report.md`.
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md): option 1. `samply` 0.13.1 is installed in `~/.cargo/bin` with `cargo install --locked`, with the user's okay. `perf_event_paranoid` is 2 here, so the first profiling child checks that `samply record` works and asks the user before changing any kernel setting. [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md) now waits only on 049.
+- [engine.rs: move the inline tests into topic files](tickets/037-engine-move-the-inline-tests-into-topic-files.md): done as a pure move. `engine.rs` goes from 10,004 to 4,215 lines. 302 tests moved into 13 topic files under `engine/tests/` (the largest 644 lines); `engine/tests.rs` (1,209 lines) holds the `mod` and `use` lines and the shared helpers. The sorted test names and the pass count (1,056) are identical before and after, and `git diff --color-moved=zebra` shows only moved blocks, `mod` lines and `use` lines. Report: `assets/037-engine-move-the-inline-tests-into-topic-files-report.md`.
+- [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md): two tests added after ticket 006 hold the time, not a profile change. The lib takes 106 s because `spell_lift::tests::a_row_computed_with_a_shared_control_equals_the_row_with_its_own` runs 80.7 s alone (ticket 008); the cli takes 88 s because `a_panel_run_with_no_prior_table_builds_every_level` runs 88 s (ticket 017). Debug cost multiplies it: `--profile fast` gives lib 12.7 s and cli 42.3 s. Skipping those four tests gives lib 38.3 s and cli 19.5 s. New tickets [089](tickets/089-shrink-the-shared-control-lib-test.md), [090](tickets/090-cut-the-heavy-cli-panel-tests.md), [091](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md), [092](tickets/092-a-test-time-guard.md) and [093](tickets/093-research-a-bench-core-test-opt-level.md) carry the fixes. The estimate after 089 to 091 is about 50 s for the whole `cargo test`, and ticket 025's 22 s target also needs 093. Report: `assets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured-report.md`.
+- [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md): built, because ticket 004 said yes. 78 control rows in `spell-lift.json` (a win bit and a casualty bit per fight, ADR 0033 fingerprints) serve a run only when the fingerprint, the stored fight count and the spell-clause-only assumptions match; otherwise the control runs live and prints a warning. `bench batch --test-spell sleep --fights 100 --threads 1` takes 0.96 s stored against 1.44 to 1.61 s with `--live-control`, byte-identical output (about 36% less, not the half the ticket expected). `stamp_rows` leaves controls alone on purpose: a stale control is refreshed by regenerating its 78 rows (about a minute). ADR 0020 has the "as built" note. Report: `assets/020-stored-control-outcomes-for-spell-tests-report.md`.
 
 ## Not yet specified
 
@@ -111,6 +114,12 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [live.rs: tests, log lines, roster and command types out](tickets/050-live-tests-log-lines-roster-and-command-types-out.md)
 - [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
+- [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
+- [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
+- [Shrink the shared-control lib test](tickets/089-shrink-the-shared-control-lib-test.md)
+- [Cut the heavy cli panel tests](tickets/090-cut-the-heavy-cli-panel-tests.md)
+- [Add a test-time guard that lists any test over 10 s](tickets/092-a-test-time-guard.md)
+- [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md)
 
 ## Build tickets
 
@@ -150,6 +159,11 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md) (blocked by 082)
 - [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md)
 - [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md)
+- [Shrink the shared-control lib test](tickets/089-shrink-the-shared-control-lib-test.md) (blocked by 020)
+- [Cut the heavy cli panel tests](tickets/090-cut-the-heavy-cli-panel-tests.md)
+- [Shrink or tier the slow spell_baseline and row_fingerprint tests](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md) (blocked by 089, 020)
+- [Add a test-time guard that lists any test over 10 s](tickets/092-a-test-time-guard.md)
+- [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md)
 
 ### Phase 2: cheaper fights
 
