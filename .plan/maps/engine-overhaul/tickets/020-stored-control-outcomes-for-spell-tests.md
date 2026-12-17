@@ -3,9 +3,8 @@ id: 020
 title: Stored control outcomes for spell tests
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [004, 018]
-claimed: true
 ---
 
 ## Question
@@ -16,11 +15,11 @@ Store each control's per-fight outcomes in the committed data, so the generator 
 
 ## Done when
 
-- [ ] The 13 controls x 6 members x 100 fights are stored as rows with fingerprints: per fight, a win bit and a casualty bit.
-- [ ] `bench batch --test-spell sleep --fights 100` gives identical output with stored controls and with a forced live control. Timed: about half the 2.2 s the audit measured on one thread.
-- [ ] A stale stored control, or a fight count the stored data cannot serve, falls back to running the control and prints a warning (test).
-- [ ] A regen after a change to one spell runs zero control fights.
-- [ ] ADR 0020 has the "as built" note agreed in ticket 004.
+- [x] The 13 controls x 6 members x 100 fights are stored as rows with fingerprints: per fight, a win bit and a casualty bit.
+- [x] `bench batch --test-spell sleep --fights 100` gives identical output with stored controls and with a forced live control. Timed: about half the 2.2 s the audit measured on one thread.
+- [x] A stale stored control, or a fight count the stored data cannot serve, falls back to running the control and prints a warning (test).
+- [x] A regen after a change to one spell runs zero control fights.
+- [x] ADR 0020 has the "as built" note agreed in ticket 004.
 
 ## Notes
 
@@ -36,25 +35,3 @@ Store each control's per-fight outcomes in the committed data, so the generator 
 If it goes ahead, the stored outcomes are rows under ADR 0033.
 
 ## Resolution
-
-
-## Handoff
-
-Branch `t3/stored-spell-control-outcomes`, SHA in the `wip:` commit at its tip. Audit round: 0 (no council yet). Tag `wfm-engine-overhaul-020-1797425852`. 004 said yes, so 020 is built, not out of scope.
-
-Done (code compiles on `--profile fast`, tests not yet run):
-- `spell_lift.rs`: `ControlRow` (fingerprint plus a digit string, 1 = win, 2 = casualty), `ControlCache::with_stored`, `live_summary`, `rows`. A stored row is used only when the fingerprint matches, the fight count matches and no homebrew spell shadows an SRD id. Else it runs live and records a reason.
-- `spell_baseline.rs`: `controls` field on `SpellBaseline`, `control_fingerprints`, `is_srd_spell`, control status in `row_status`, `plan` and `generate` fill and reuse controls (`controls_to_run`, `stored_controls`, `reusable`).
-- `bench/src/main.rs`: hidden `--live-control`; stderr line printed after the run.
-- `data/baseline/spell-lift.json` regenerated through `scripts/regen.sh generate --spells`: 78 control rows, no lift row changed.
-- Four new unit tests written, never run: two in `spell_lift.rs`, two in `spell_baseline.rs`.
-
-Left, in order:
-1. Run `flock ... nice -n 19 cargo test -p bench-core --lib spell_` and fix test failures. Then the full `cargo test` tier (see the verify skill) and `bench baseline status`, which must be current.
-2. Check `git diff --stat data/baseline/spell-lift.json` shows only the added `controls` block.
-3. Time `target/release/bench batch --test-spell sleep --fights 100 --threads 1`, stored vs `--live-control`, and diff the two outputs (they must match).
-4. `stamp_rows` does not restamp controls; decide and note it as surfaced if left.
-5. Add the ADR 0020 "as built" bullet (text in `assets/004-user-facing-batch-speed-defaults-report.md`, "Agreed ADR 0020 note"). Check verify-homebrew-bench docs for stale text.
-6. Deslop, council audit (single-mode), decision report, timings, close, commit, push.
-
-Read first: `bench-core/src/spell_lift.rs` (ControlCache), `bench-core/src/spell_baseline.rs` (generate, controls_to_run).
