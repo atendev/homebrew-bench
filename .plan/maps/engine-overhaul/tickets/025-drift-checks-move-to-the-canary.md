@@ -3,9 +3,8 @@ id: 025
 title: Drift checks move from cargo test to the canary
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [003, 015, 018]
-claimed: true
 ---
 
 ## Question
@@ -38,3 +37,10 @@ Apply the decision from [Test tiers: what leaves cargo test](003-test-tiers.md).
 
 ## Resolution
 
+Timing: wall 50m, active 50m, user 20s, wait 0s, blocked 0s | implement 11m, audit 39m (1 round) | tools 65 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 149k | cost $2.18 sonnet-5-5 + $0.01 haiku-5-5
+Done, with one target missed. Full reasoning: [report](../assets/025-drift-checks-move-to-the-canary-report.md); times: [timings](../assets/timings.md).
+
+- `bench baseline check [--spells]` is its own command: the `status` report plus error `stale_baseline` (exit 2) when any table has a stale row. `status` stays exit 0. A cli test proves both paths on a scratch copy of the tables.
+- `calibration.rs`: the three regeneration tests left (ogre, sleep, hezrou panel member now `verify --rows`, 22 rows in 2.1 s). One canary stays: ogre level 2, skipped and printed when stale. Stale asserts are gone from calibration and cli; structural checks stay; `missing_spells` skips stale fixtures and prints it. The band test is `#[ignore]` (slow tier, 5.4 s). Dryad test: 1 fight per level.
+- Verification skill: tier table, expected failures, merge order (doctor, check, cargo test, slow tier, `verify --sample 15`, full verify before a release), baselines journey with `--rows`. ADR 0033 pointer line.
+- Calibration binary 15.85 s to 1.7 s. Whole `cargo test` about 240 s to 215 s: lib (105 s) and cli (101 s) dominate and are unchanged by this ticket, so the 22 s target is not met.

@@ -114,22 +114,35 @@ Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-j
 | Core fast | `cargo test -p bench-core --lib` | 1,004 engine, tactics, live, batch, spell and store unit tests | about 15 s |
 | One module | `cargo test -p bench-core --lib engine::` (or `tactics::`, `live::`, `batch::`, `spell_lift::`) | the module you touched | seconds |
 | CLI | `cargo test -p bench --test cli` | the envelope, exit codes and CLI journeys through the debug binary | about 4 s |
-| Calibration | `cargo test -p bench-core --test calibration` | committed baseline data regenerates exactly, and its stamps are current | about 37 s |
-| Full | `cargo test --no-fail-fast` | everything | about 65 s |
+| Calibration | `cargo test -p bench-core --test calibration` | structural invariants of the committed tables, one canary curve cell (ogre, level 2) that reproduces bit for bit when its row is current, and `missing_spells` for current rows | about 2 s |
+| Slow | `cargo test -p bench-core --test calibration -- --ignored` | the spellcasting fixtures keep their difficulty bands (270 fights). `--profile fast` speeds it up but builds a separate test binary | about 5 s |
+| Freshness | `target/release/bench baseline check --spells` (no `cargo test`) | no committed row is stale; it names the stale rows per table and exits 2 with `stale_baseline` | milliseconds |
+| Drift | `target/release/bench baseline verify --rows ...` and `--sample N` (release binary only) | committed rows reproduce bit for bit | the three exact rows 2 s; `--sample 15` 61 s |
+| Full | `cargo test --no-fail-fast` | everything but the slow tier | about 215 s at 4 threads (lib 105 s, cli 101 s, calibration 1.7 s, the rest 9 s) |
 
-No test is skipped. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Calibration is the slow tier. The drift check is `bench baseline verify` (section 7).
+One test is `#[ignore]`d: the slow tier. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Drift is `bench baseline verify` (section 7); nothing in `cargo test` asserts that a whole table is current.
 
-**Expected failures.** None on a current main. A freshness failure means the rows `bench baseline status` names are stale; see section 7. Any other failure is yours to explain.
+**Expected failures.** None on a current main. Freshness is not a `cargo test` concern: `bench baseline check --spells` names the stale rows (section 7). Any `cargo test` failure is yours to explain.
+
+**Merge order.** At a batch merge, run these in order and stop at the first failure:
+
+1. `$V doctor`
+2. `bench baseline check --spells` (a blocker)
+3. `cargo test`
+4. the slow tier
+5. `bench baseline verify --sample 15` (61 s measured at 4 threads on a quiet machine: 45 rows, 21,000 fights; the budget is about 2 minutes, so N can double)
+
+The slow tier also runs in any ticket that touches tactics or spell rules. The full verify (`bench baseline verify --sample 100000`, every row; it runs for an hour or more) runs before a release.
 
 ## 7. Baselines and regen
 
 Three committed tables in `data/baseline/` are embedded in the binary: `curve.json` (monster difficulty curve), `spell-panel.json` (the panel of monsters spells are tested against) and `spell-lift.json` (SRD spell lift rows). Every row carries a fingerprint over its inputs (fixture, party, spell closure, policy, knobs and the rules epoch, ADR 0033). The crate version is not an input, so a version bump stales nothing.
 
-A change needs a regen when, after `$V build`, `bench baseline status --spells` names stale rows (`rows.stale`, `stale_rows`; `$V doctor` shows the counts). Regen exactly the rows it names, never the whole table. A change that moves fight outcomes without moving any input (an engine or tactics rule) stales nothing: bump `RULES_EPOCH` in `bench-core/src/row_fingerprint.rs` in the same change, and every row then names itself stale. Then run the canary, `bench baseline verify --sample N`, to catch drift the fingerprints cannot see.
+A change needs a regen when, after `$V build`, `bench baseline check --spells` fails with `stale_baseline` (`status --spells` prints the same report and exits 0; its `rows.stale` and `stale_rows` name the rows, and `$V doctor` shows the counts). Regen exactly the rows it names, never the whole table. A change that moves fight outcomes without moving any input (an engine or tactics rule) stales nothing: bump `RULES_EPOCH` in `bench-core/src/row_fingerprint.rs` in the same change, and every row then names itself stale. Then run the canary, `bench baseline verify --sample N`, to catch drift the fingerprints cannot see.
 
-Do not regenerate inside a verification run. Report the stale rows to the user or the parent agent. If a regen is approved, start it with `scripts/regen.sh <generate|panel> [args]` (release build under the lock, detached, `--threads` capped at 4, a timestamped log in `target/regen/`, one regen at a time). Without `--full` a generator reuses the current rows in `--out`, runs only the missing or stale ones and prints how many rows it reused and how many ran. `--fixture`, `--spell` and `--level` limit a run to chosen rows and `--dry-run` lists what would run. `--full` reruns everything (about 46 min at 4 threads) and needs the user's say-so. Each finished row is journaled to `<out>.journal.jsonl`, so a killed run resumes when you start the same command again (`--discard-journal` starts clean). Order: `baseline generate` (curve) and `baseline panel`, then `baseline generate --spells`, which reads `data/baseline/spell-panel.json` from disk (or `--panel`) and leaves a stale panel level out. No rebuild is needed between tables. `baseline status --tables data/baseline` checks the files on disk; the binary sees them after a rebuild. Outside a checkout, a generator without `--out` fails and names the `data/baseline/` path it expected.
+Do not regenerate inside a verification run. Report the stale rows to the user or the parent agent. If a regen is approved, start it with `scripts/regen.sh <generate|panel> [args]` (release build under the lock, detached, `--threads` capped at 4, a timestamped log in `target/regen/`, one regen at a time). Without `--full` a generator reuses the current rows in `--out`, runs only the missing or stale ones and prints how many rows it reused and how many ran. `--fixture`, `--spell` and `--level` limit a run to chosen rows and `--dry-run` lists what would run. `--full` reruns everything (about 46 min at 4 threads) and needs the user's say-so. Each finished row is journaled to `<out>.journal.jsonl`, so a killed run resumes when you start the same command again (`--discard-journal` starts clean). Order: `baseline generate` (curve) and `baseline panel`, then `baseline generate --spells`, which reads `data/baseline/spell-panel.json` from disk (or `--panel`) and leaves a stale panel level out. No rebuild is needed between tables. `baseline check --tables data/baseline` checks the files on disk; the binary sees them after a rebuild. Outside a checkout, a generator without `--out` fails and names the `data/baseline/` path it expected.
 
-The baselines journey (features/baselines.md) proves the generator without touching the committed files: status, a `--dry-run`, a one-spell run into a scratch `--out`, a stop and resume, and `verify --sample`.
+The baselines journey (features/baselines.md) proves the generator without touching the committed files: status and check, a `--dry-run`, a one-spell run into a scratch `--out`, a stop and resume, `verify --rows` on the three exact rows (the ogre's 20 cells, the sleep row, the hezrou panel member) and `verify --sample`.
 
 ## Helpers
 
@@ -159,4 +172,4 @@ Step names are reused for lookup: `vb check` and `vb out` read the latest file f
 - Monster batch, `baseline generate` and `panel` default to 4 threads, or the core count if lower. Pass `--threads` to go lower.
 - A monster casting a homebrew attack or save spell needs a spellcasting block; `knight` is refused, `mage` works.
 - The batch tactics policy may never cast a homebrew spell (the mage prefers multiattack). To prove a cast, cast it in a live fight.
-- `bench baseline check` still parses as a hidden alias of `status`; the catalog lists only `status`.
+- `bench baseline check` is no longer an alias of `status`: it prints the same report but exits 2 with `stale_baseline` when any table has a stale row. Use `status` to read a report you expect to be stale.
