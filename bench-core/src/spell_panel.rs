@@ -302,6 +302,23 @@ pub fn member_seed(base: u64, id: &str, shape: Shape) -> u64 {
     baseline::fixture_seed(base, &format!("{id}:{}", shape.word()))
 }
 
+/// A cell is checked after every `CHECK_STEP` fights short of the full count (ADR 0020).
+pub const CHECK_STEP: u32 = 10;
+
+/// z of the two-sided 99.9% Wilson interval a check uses.
+pub const REJECT_Z: f64 = 3.291;
+
+/// A cell with `wins` of `fights` is out of contention when its Wilson interval lies wholly outside the band.
+pub fn rejects(wins: u32, fights: u32) -> bool {
+    let n = f64::from(fights);
+    let p = f64::from(wins) / n;
+    let z2 = REJECT_Z * REJECT_Z;
+    let denom = 1.0 + z2 / n;
+    let center = (p + z2 / (2.0 * n)) / denom;
+    let half = REJECT_Z * (p * (1.0 - p) / n + z2 / (4.0 * n * n)).sqrt() / denom;
+    center + half < BAND.0 || center - half > BAND.1
+}
+
 pub(crate) fn in_band(win_rate: f64) -> bool {
     (BAND.0 - 1e-9..=BAND.1 + 1e-9).contains(&win_rate)
 }
@@ -376,7 +393,19 @@ pub(crate) fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: 
         homebrew_spells: vec![],
         pre_cast: None,
     };
-    let results = batch::run_fights(&run)?;
+    let chunks = batch::FightChunks::new(&run)?;
+    let mut results = Vec::new();
+    let mut wins = 0;
+    while (results.len() as u32) < spec.fights {
+        let from = results.len() as u32;
+        let chunk = chunks.run(from..(from + CHECK_STEP).min(spec.fights))?;
+        wins += chunk.iter().filter(|r| r.outcome == batch::Outcome::PartyWin).count() as u32;
+        results.extend(chunk);
+        let ran = results.len() as u32;
+        if ran < spec.fights && rejects(wins, ran) {
+            break;
+        }
+    }
     let cell = batch::cell(job.level, &results.iter().collect::<Vec<_>>());
     let spellcaster = serde_json::to_value(job.block)
         .map(|v| crate::effect::casts_in(&v).iter().any(|c| book.contains(&c.spell_id)))
@@ -859,5 +888,70 @@ mod tests {
             batch::run_fights(&spec).unwrap().iter().map(|r| (r.index, r.seed)).collect::<Vec<_>>()
         };
         assert_eq!(run(control_party(&party, 2, &book())), run(party.clone()));
+    }
+
+    fn early_spec<'a>(party: &'a Party, fixtures: &[&str]) -> GenerateSpec<'a> {
+        GenerateSpec { fixtures: fixtures.iter().map(|id| fixture(id)).collect(), party_name: "standard".into(), party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 2 }
+    }
+
+    #[test]
+    fn the_rule_rejects_a_cell_wholly_outside_the_band_and_never_one_inside_it() {
+        let stops = |wins: fn(u32) -> u32| (CHECK_STEP..100).step_by(CHECK_STEP as usize).find(|&n| rejects(wins(n), n));
+        assert_eq!(stops(|_| 0), Some(20));
+        assert_eq!(stops(|n| n), Some(50));
+        for n in (CHECK_STEP..100).step_by(CHECK_STEP as usize) {
+            for rate in [0.4, 0.5, 0.6, 0.7, 0.8] {
+                assert!(!rejects((rate * f64::from(n)).round() as u32, n), "{rate} at {n} fights");
+            }
+        }
+    }
+
+    #[test]
+    fn a_hopeless_cell_stops_at_its_first_rejecting_check_with_the_first_fights_of_the_full_run() {
+        let party = batch::standard_party().unwrap();
+        let spec = early_spec(&party, &["aboleth"]);
+        let controls = BTreeMap::from([(3, control_party(&Party::from([(3, party[&3].clone())]), control_spell_level(3), &book()))]);
+        let block = fixture("aboleth");
+        let (_, stopped) = measure(&spec, &controls, &Job::new(3, &block, Shape::Single), &book()).unwrap();
+        assert_eq!((stopped.fights, stopped.wins), (20, 0));
+        assert!(!in_band(stopped.win_rate));
+
+        let (_, assumptions) = baseline::ignoring_unresolved(&block);
+        let run = |fights| BatchSpec {
+            monster: block.clone(),
+            monster_copies: 1,
+            party_name: "standard".into(),
+            party: controls[&3].clone(),
+            levels: vec![3],
+            fights,
+            max_rounds: batch::DEFAULT_MAX_ROUNDS,
+            master_seed: stopped.seed,
+            assumptions: assumptions.clone(),
+            lighting: Lighting::Unspecified,
+            baseline: None,
+            invocation: None,
+            homebrew_spells: vec![],
+            pre_cast: None,
+        };
+        let whole = batch::run_fights(&run(100)).unwrap();
+        let full = run(100);
+        let chunks = batch::FightChunks::new(&full).unwrap();
+        let pieces: Vec<_> = [0..10, 10..20].into_iter().flat_map(|r| chunks.run(r).unwrap()).collect();
+        assert_eq!(pieces.iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>(), whole[..20].iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_stopped_cell_reads_as_current_and_is_never_a_member() {
+        let party = batch::standard_party().unwrap();
+        let spec = early_spec(&party, &["aboleth", "ogre"]);
+        let panel = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let level = &panel.levels[0];
+        assert_eq!(level.cell("aboleth", Shape::Single).unwrap().member.fights, 20);
+        assert!(!selected(&panel).contains(&"aboleth".to_string()));
+        let (spells, constants) = (baseline::embedded_spells(), Default::default());
+        let rows = panel_rows(&spec.fixtures, &party, &spells, &constants, 3, 100, batch::DEFAULT_MAX_ROUNDS);
+        assert!(panel.stale_levels(&rows).is_empty());
+        let again = generate(&spec, &Regen::incremental(Some(&panel)), &|_, _, _| {}, None).unwrap();
+        assert_eq!(again.ran, 0);
     }
 }

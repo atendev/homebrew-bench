@@ -182,3 +182,7 @@ Equality: all nine 1-fight output files (3 passes x 3 repeats) are byte-identica
 ### 019 panel cells
 
 One panel pass to fill the cell store: `scripts/regen.sh panel` (release, `--threads 4`, 100 fights, `nice -n 19`), 3,069 single and 2,535 group fights-of-100 cells, from 08:16:06Z to 08:26:25Z. Wall 10 min 19 s, matching the ticket's 10 min estimate. After this, a fixture edit re-runs only that fixture's cells (up to 9 levels x 2 shapes) instead of the whole panel.
+
+### 034 panel early rejection
+
+Panel pass after the change: `scripts/regen.sh panel` (release, `--threads 4`, `nice -n 19`), all 5,604 cells rerun because the rule joined every cell fingerprint. 09:01:32Z to 09:07:05Z, wall 5 min 33 s; process CPU 19 min 37 s. Before (ticket 019 pass, same command, not under this change): wall 10 min 19 s, about 41 to 43 CPU-min. Fights run: 286,210 of 560,400 (51.1%). Load average 4.2 (other worktrees idle or light). Canary sample after: `target/fast/bench baseline verify --table panel --sample 150 --seed 11 --threads 4`, 7,890 fights, all reproduced.
