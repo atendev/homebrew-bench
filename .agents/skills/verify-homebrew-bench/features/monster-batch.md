@@ -34,5 +34,5 @@ Preconditions:
 - The sample's `replay` string starts with `bench` and drops `--levels` and `--out`; the fight index alone selects the fight. Replace the leading `bench` with `$BENCH`, as above.
 - A replay prints the log in `.data.log`; it writes no file. Compare with `jq -j` (no trailing newline added).
 - Without `--seed` every run differs. Without `--out` reports go to `reports/<monster>-seed-<seed>/` under `$BENCH_HOME` or `./.bench`.
-- Monster batch ignores `--threads`.
+- Monster batch honors `--threads` (default 4, or the core count if lower). The thread count never changes the JSON, report or logs, so `--threads 1` and `--threads 4` runs of one seed must match byte for byte.
 - Fewer than 100 fights per level adds a `Thin data` warning. That is expected for verification runs.

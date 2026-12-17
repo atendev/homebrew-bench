@@ -115,3 +115,14 @@ User CPU fell by 40% (expected about 45%; the audit's quiet-machine figure for b
 | lift fire-bolt for party level 5 (100 per member, 1,200 simulated) | 7.1 s |
 
 A sample of two rows per table (`--sample 2 --seed 1 --threads 4`) took 31.6 s, mostly the two lift rows that fight the whole panel. A lift row fights every panel member with the spell and once more as a control, so its cost is set by the panel at its party level.
+
+## Ticket 021: monster batch honors --threads
+
+`bench batch ogre --fights 100 --seed 1 --threads <n> --out <dir>` (levels 1-20, 2,000 fights), `target/fast/bench` built from this branch under `nice -n 19`, wall time of the whole process, three runs each, alternating, taken after the load fell (1-minute load 1.5 to 1.9 at the runs, from `/proc/loadavg`; 4 cores allowed to this job, other children idle).
+
+| Threads | Runs | Wall |
+|---|---|---|
+| 4 | 0.82 s, 0.83 s, 0.82 s | 0.82 s |
+| 1 | 2.61 s, 2.62 s, 2.59 s | 2.6 s |
+
+The audit measured 4.0 s for the single-threaded batch on an older build under load; this build runs the same batch in 2.6 s on 1 thread, and 4 threads is 3.2 times faster than 1 thread on the same build. `--threads 1` and `--threads 4` write byte-identical reports and logs (`diff -r`) and the same stdout apart from the output path.

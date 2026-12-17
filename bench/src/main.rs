@@ -361,8 +361,8 @@ enum Commands {
         /// With `--test-spell --fight`, the panel member to replay, as `<fixture id>:single` or `<fixture id>:group`.
         #[arg(long, requires_all = ["test_spell", "fight"])]
         member: Option<String>,
-        /// Worker threads for `--test-spell`; a monster batch ignores it.
-        #[arg(long, default_value_t = 4)]
+        /// Worker threads; defaults to 4, or the core count if lower. The thread count never changes a result.
+        #[arg(long, default_value_t = default_threads())]
         threads: usize,
         /// Party level or range, such as `5` or `1-20`.
         #[arg(long, default_value = "1-20")]
@@ -1161,7 +1161,7 @@ fn run_batch(args: BatchArgs) -> Result<String, CodedError> {
         out["log"] = result.log.unwrap_or_default().into();
         return ok(out);
     }
-    let report = batch::run(&spec).map_err(batch_error)?;
+    let report = batch::run_with_threads(&spec, args.threads).map_err(batch_error)?;
     let dir = report_folder(&args, &format!("{}-seed-{}", spec.monster.id, spec.master_seed))?;
     let logs_dir = dir.join("logs");
     std::fs::create_dir_all(&logs_dir)
