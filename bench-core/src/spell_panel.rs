@@ -14,7 +14,7 @@ use crate::baseline::{self, Excluded, Fingerprints};
 use crate::batch::{self, BatchError, BatchSpec, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
-use crate::regen::{Committed, Fate, Generated, Plan, Regen};
+use crate::regen::{Committed, Fate, Generated, Mode, Plan, Regen};
 use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, StatBlock};
@@ -76,6 +76,15 @@ pub struct Member {
     pub win_rate: f64,
 }
 
+/// One measured panel cell (fixture x level x shape) with the fingerprint of the inputs it was measured from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PanelCell {
+    pub shape: Shape,
+    #[serde(flatten)]
+    pub member: Member,
+    pub fingerprint: String,
+}
+
 /// The panel at one party level.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PanelLevel {
@@ -87,16 +96,10 @@ pub struct PanelLevel {
     /// The single-shape fixture that casts spells, or `None` when no fixture in the band does;
     /// counter spells then read "not measured" at this level.
     pub spellcasting_fixture: Option<String>,
-    /// The row fingerprint of this level's panel cells: every member's cell, in file order. Until
-    /// the cells are stored rows of their own, the level is the unit that goes stale. A level that
-    /// carries none reads as stale.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub fingerprint: String,
-    /// The row fingerprint of every rated fixture's panel cell at this level, members or not. A new
-    /// or edited fixture outside the members can change who the level selects, so it stales the level
-    /// through this stamp. A level that carries none reads as stale.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub pool: String,
+    /// Every measured cell at this level: each rated fixture alone, and in the group shape where it is too easy alone.
+    /// The members above are chosen from these. A level with no cells reads as stale.
+    #[serde(default)]
+    pub cells: Vec<PanelCell>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -143,52 +146,68 @@ impl SpellPanel {
     /// The party levels whose panel cells are not the ones their inputs give now, each with why.
     /// `rows` must be built from this panel's own seed and knobs.
     pub fn stale_levels(&self, rows: &Rows) -> Vec<(u8, String)> {
-        self.levels
-            .iter()
-            .filter_map(|level| match level_fingerprint(rows, level) {
-                Err(e) => Some((level.party_level, format!("its panel cells cannot be keyed: {e}"))),
-                Ok(_) if level.fingerprint.is_empty() => Some((level.party_level, "its panel cells carry no fingerprint".to_string())),
-                Ok(now) if now != level.fingerprint => Some((level.party_level, "an input of its panel cells changed since they were stamped".to_string())),
-                Ok(_) if level.pool.is_empty() => Some((level.party_level, "its fixture pool carries no fingerprint".to_string())),
-                Ok(_) => match pool_fingerprint(rows, level.party_level) {
-                    Ok(now) if now == level.pool => None,
-                    Ok(_) => Some((level.party_level, "a fixture it could select from changed since the level was stamped".to_string())),
-                    Err(e) => Some((level.party_level, format!("its fixture pool cannot be keyed: {e}"))),
-                },
-            })
-            .collect()
+        self.levels.iter().filter_map(|level| level.stale_reason(rows).map(|why| (level.party_level, why))).collect()
     }
 }
 
-/// The fingerprint of `level`'s panel cells: each member's cell in file order, single then group.
-pub fn level_fingerprint(rows: &Rows, level: &PanelLevel) -> Result<String, BatchError> {
-    let mut cells = Vec::new();
-    for (shape, pool) in [(Shape::Single, &level.single), (Shape::Group, &level.group)] {
-        for member in pool {
-            let key = RowKey::Panel { fixture: member.id.clone(), party_level: level.party_level, shape };
-            cells.push((shape, member.id.clone(), rows.fingerprint(&key)?));
+impl PanelLevel {
+    /// The level whose members are chosen from `cells`, kept in shape then id order.
+    pub fn from_cells(party_level: u8, mut cells: Vec<PanelCell>) -> Self {
+        cells.sort_by(|a, b| (a.shape, &a.member.id).cmp(&(b.shape, &b.member.id)));
+        let of = |shape| cells.iter().filter(|c| c.shape == shape).map(|c| c.member.clone()).collect::<Vec<_>>();
+        let mut level = select(party_level, &of(Shape::Single), &of(Shape::Group));
+        level.cells = cells;
+        level
+    }
+
+    /// Give every stored cell the fingerprint its inputs give now, without fighting.
+    pub fn stamp(&mut self, rows: &Rows) -> Result<(), BatchError> {
+        for cell in &mut self.cells {
+            cell.fingerprint = rows.fingerprint(&RowKey::Panel { fixture: cell.member.id.clone(), party_level: self.party_level, shape: cell.shape })?;
         }
+        Ok(())
     }
-    Ok(baseline::hash_json(&cells))
-}
 
-/// The fingerprint of every panel cell the inputs hold at `party_level`: each rated fixture in each
-/// shape, so a fixture outside the level's members moves it.
-pub fn pool_fingerprint(rows: &Rows, party_level: u8) -> Result<String, BatchError> {
-    let mut cells = Vec::new();
-    for key in rows.keys() {
-        if matches!(&key, RowKey::Panel { party_level: l, .. } if *l == party_level) {
-            cells.push((key.to_string(), rows.fingerprint(&key)?));
+    pub fn cell(&self, fixture: &str, shape: Shape) -> Option<&PanelCell> {
+        self.cells.iter().find(|c| c.shape == shape && c.member.id == fixture)
+    }
+
+    /// Why the stored cells are not the ones the inputs give now: a rated fixture with no current
+    /// single cell, a too-easy one with no current group cell, or a cell no fixture asks for.
+    fn stale_reason(&self, rows: &Rows) -> Option<String> {
+        if self.cells.is_empty() {
+            return Some("it stores no panel cells".to_string());
         }
+        if self.control_spell_level != control_spell_level(self.party_level) {
+            return Some("its control spell level is not the one the level gets".to_string());
+        }
+        let mut expected = 0;
+        for key in rows.keys() {
+            let RowKey::Panel { fixture, party_level, shape } = &key else { continue };
+            if *party_level != self.party_level {
+                continue;
+            }
+            let wanted = *shape == Shape::Single || self.cell(fixture, Shape::Single).is_some_and(|c| too_easy(c.member.win_rate));
+            let cell = self.cell(fixture, *shape);
+            if !wanted {
+                if cell.is_some() {
+                    return Some(format!("{key} is stored but its fixture is not too easy alone"));
+                }
+                continue;
+            }
+            let Some(cell) = cell else { return Some(format!("{key} has no stored cell")) };
+            match rows.fingerprint(&key) {
+                Err(e) => return Some(format!("{key} cannot be keyed: {e}")),
+                Ok(now) if now != cell.fingerprint => return Some(format!("an input of {key} changed since it was measured")),
+                Ok(_) => expected += 1,
+            }
+        }
+        (expected != self.cells.len()).then(|| "it stores a cell no fixture asks for".to_string())
     }
-    Ok(baseline::hash_json(&cells))
 }
 
-/// Stamp `level` with the fingerprints its cells and its fixture pool have now.
-pub fn stamp_level(rows: &Rows, level: &mut PanelLevel) -> Result<(), BatchError> {
-    level.fingerprint = level_fingerprint(rows, level)?;
-    level.pool = pool_fingerprint(rows, level.party_level)?;
-    Ok(())
+fn too_easy(win_rate: f64) -> bool {
+    win_rate > BAND.1 + 1e-9
 }
 
 /// The panel's rows as the inputs in hand give them, at the panel's own seed and knobs.
@@ -310,7 +329,7 @@ pub fn select(party_level: u8, singles: &[Member], groups: &[Member]) -> PanelLe
     let spellcasting_fixture = single.iter().find(|m| m.spellcaster).map(|m| m.id.clone());
     let lowest = single.iter().map(|m| m.cr).fold(f64::INFINITY, f64::min);
     let lower: Vec<Member> = groups.iter().filter(|m| m.cr < lowest).cloned().collect();
-    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group: pick(&lower), spellcasting_fixture, fingerprint: String::new(), pool: String::new() }
+    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group: pick(&lower), spellcasting_fixture, cells: Vec::new() }
 }
 
 /// Everything `generate` needs.
@@ -389,17 +408,20 @@ impl GenerateSpec<'_> {
     }
 }
 
-/// How the panel on disk stands on one party level: its cells carry the fingerprints this run's
-/// inputs give them, and its control is the one this level gets.
-fn committed_level(prior: &SpellPanel, rows: &Rows, spec: &GenerateSpec, level: u8) -> Committed {
+/// How the panel on disk stands on one party level: every cell it stores carries the fingerprint this run's inputs give it.
+fn committed_level(prior: &SpellPanel, rows: &Rows, level: u8) -> Committed {
     let Some(row) = prior.level(level) else { return Committed::Absent };
-    let panel_wide = prior.party == spec.party_name && prior.effects == effects_hash() && (prior.base_seed, prior.fights, prior.max_rounds) == (spec.base_seed, spec.fights, spec.max_rounds);
-    let current = panel_wide && !row.fingerprint.is_empty() && row.control_spell_level == control_spell_level(level) && level_fingerprint(rows, row).is_ok_and(|now| now == row.fingerprint) && !row.pool.is_empty() && pool_fingerprint(rows, level).is_ok_and(|now| now == row.pool);
-    Committed::of(Some(current))
+    Committed::of(Some(row.stale_reason(rows).is_none()))
 }
 
-fn members(level: &PanelLevel) -> usize {
-    level.single.len() + level.group.len()
+/// The cell of `prior` at `level` that the inputs in `rows` still give, when a run may reuse it.
+fn reusable(regen: &Regen<SpellPanel>, rows: &Rows, level: u8, id: &str, shape: Shape) -> Option<PanelCell> {
+    if regen.mode == Mode::Full {
+        return None;
+    }
+    let cell = regen.prior?.level(level)?.cell(id, shape)?;
+    let now = rows.fingerprint(&RowKey::Panel { fixture: id.to_string(), party_level: level, shape }).ok()?;
+    (now == cell.fingerprint).then(|| cell.clone())
 }
 
 /// The panel's levels split by `regen`: rows kept from the table on disk and levels to fight.
@@ -411,7 +433,7 @@ fn split(spec: &GenerateSpec, regen: &Regen<SpellPanel>, rows: &Rows) -> Result<
     let mut kept: BTreeMap<u8, PanelLevel> = BTreeMap::new();
     let mut run_levels = Vec::new();
     for &level in &spec.levels {
-        let committed = regen.prior.map_or(Committed::Absent, |prior| committed_level(prior, rows, spec, level));
+        let committed = regen.prior.map_or(Committed::Absent, |prior| committed_level(prior, rows, level));
         match (regen.fate(&level.to_string(), committed), regen.prior.and_then(|p| p.level(level))) {
             (Fate::Reuse, Some(row)) => {
                 kept.insert(level, row.clone());
@@ -422,25 +444,27 @@ fn split(spec: &GenerateSpec, regen: &Regen<SpellPanel>, rows: &Rows) -> Result<
     Ok((kept, run_levels))
 }
 
-/// What `generate` would run under `regen`, without fighting. The count is the single-fixture
-/// fights; the group fights, for the fixtures too easy alone, depend on those results and are left out.
+/// What `generate` would run under `regen`, without fighting. The count is the single-cell fights;
+/// the group fights, for the fixtures too easy alone, depend on those results and are left out.
 pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellPanel>) -> Result<Plan, BatchError> {
     let spells = baseline::embedded_spells();
     let constants = Default::default();
     let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
     let (kept, run_levels) = split(spec, regen, &rows)?;
-    let rated = spec.fixtures.iter().filter(|b| b.challenge_rating.is_some()).count() as u64;
+    let rated = || spec.fixtures.iter().filter(|b| b.challenge_rating.is_some());
+    let cells: u64 = run_levels.iter().map(|&l| rated().filter(|b| reusable(regen, &rows, l, &b.id, Shape::Single).is_none()).count() as u64).sum();
     Ok(Plan {
         units: run_levels.iter().map(|l| format!("party level {l}")).collect(),
         reused: kept.len(),
-        fights: run_levels.len() as u64 * rated * u64::from(spec.fights),
+        fights: cells * u64::from(spec.fights),
         note: Some("group fights for the fixtures too easy alone are not counted: they depend on the single results".into()),
     })
 }
 
-/// Build the panel from the levels of `regen.prior` that are current and a fight for every level
-/// whose cells are missing or stale, journaling each fixture and shape that runs and reusing those
-/// already in `journal`. `progress` counts only the fights that run.
+/// Build the panel from the levels of `regen.prior` that are current and, for every other level,
+/// the cells that are missing or stale, journaling each fixture and shape that runs and reusing
+/// those already in `journal`. Each level's members are chosen from its stored cells. `progress`
+/// counts only the fights that run.
 pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellPanel>, BatchError> {
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
     let spells = baseline::embedded_spells();
@@ -457,30 +481,62 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn 
     let mut excluded: Vec<Excluded> = unrated.iter().map(|b| Excluded { id: b.id.clone(), reason: "no challenge rating".into() }).collect();
     excluded.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let alone: Vec<Job> = run_levels.iter().flat_map(|&l| rated.iter().map(move |b| Job::new(l, b, Shape::Single))).collect();
+    let mut cells: BTreeMap<u8, Vec<PanelCell>> = BTreeMap::new();
+    let mut reused_cells = 0;
+    let mut alone: Vec<Job> = Vec::new();
+    for &l in &run_levels {
+        for b in &rated {
+            match reusable(regen, &rows, l, &b.id, Shape::Single) {
+                Some(cell) => {
+                    reused_cells += 1;
+                    cells.entry(l).or_default().push(cell);
+                }
+                None => alone.push(Job::new(l, b, Shape::Single)),
+            }
+        }
+    }
     let singles = baseline::run_journaled(&alone, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "single")?;
-    let too_easy: Vec<Job> = alone
-        .iter()
-        .zip(&singles)
-        .filter(|(_, (_, m))| m.win_rate > BAND.1 + 1e-9)
-        .map(|(j, _)| Job::new(j.level, j.block, Shape::Group))
-        .collect();
-    let groups = baseline::run_journaled(&too_easy, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "group")?;
+    let fresh = |shape: Shape, (level, member): &(u8, Member)| -> Result<(u8, PanelCell), BatchError> {
+        let key = RowKey::Panel { fixture: member.id.clone(), party_level: *level, shape };
+        Ok((*level, PanelCell { shape, member: member.clone(), fingerprint: rows.fingerprint(&key)? }))
+    };
+    let mut ran_cells = singles.len();
+    for result in &singles {
+        let (level, cell) = fresh(Shape::Single, result)?;
+        cells.entry(level).or_default().push(cell);
+    }
+    let mut group_jobs: Vec<Job> = Vec::new();
+    for &l in &run_levels {
+        let too_easy_here: Vec<PanelCell> = cells.get(&l).into_iter().flatten().filter(|c| c.shape == Shape::Single && too_easy(c.member.win_rate)).cloned().collect();
+        for single in too_easy_here {
+            match reusable(regen, &rows, l, &single.member.id, Shape::Group) {
+                Some(cell) => {
+                    reused_cells += 1;
+                    cells.entry(l).or_default().push(cell);
+                }
+                None => {
+                    let block = rated.iter().find(|b| b.id == single.member.id).expect("a cell names a rated fixture");
+                    group_jobs.push(Job::new(l, block, Shape::Group));
+                }
+            }
+        }
+    }
+    let groups = baseline::run_journaled(&group_jobs, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "group")?;
+    ran_cells += groups.len();
+    for result in &groups {
+        let (level, cell) = fresh(Shape::Group, result)?;
+        cells.entry(level).or_default().push(cell);
+    }
 
-    let at = |all: &[(u8, Member)], level: u8| all.iter().filter(|(l, _)| *l == level).map(|(_, m)| m.clone()).collect::<Vec<_>>();
-    let (mut reused, mut ran) = (0, 0);
     let mut levels: Vec<PanelLevel> = Vec::new();
     for &l in &spec.levels {
         match kept.remove(&l) {
             Some(row) => {
-                reused += members(&row);
+                reused_cells += row.cells.len();
                 levels.push(row);
             }
             None => {
-                let mut fresh = select(l, &at(&singles, l), &at(&groups, l));
-                stamp_level(&rows, &mut fresh)?;
-                ran += members(&fresh);
-                levels.push(fresh);
+                levels.push(PanelLevel::from_cells(l, cells.remove(&l).unwrap_or_default()));
             }
         }
     }
@@ -497,7 +553,7 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn 
         excluded,
         levels,
     };
-    Ok(Generated { table, reused, ran })
+    Ok(Generated { table, reused: reused_cells, ran: ran_cells })
 }
 
 /// The committed panel embedded at build time, if there was one.
@@ -696,10 +752,9 @@ mod tests {
         assert_eq!(json(&again.table), json(&first.table));
 
         let mut prior = first.table.clone();
-        prior.levels[1].fingerprint = "stale".into();
-        let fresh_members = members(&first.table.levels[1]);
+        prior.levels[1].cells[0].fingerprint = "stale".into();
         let repaired = generate(&spec, &Regen::incremental(Some(&prior)), &|_, _, _| {}, None).unwrap();
-        assert_eq!((repaired.reused, repaired.ran), (first.ran - fresh_members, fresh_members));
+        assert_eq!((repaired.reused, repaired.ran), (first.ran - 1, 1), "only the stale cell runs again");
         assert_eq!(json(&repaired.table), json(&first.table));
         let one_thread = GenerateSpec { threads: 1, ..spec };
         assert_eq!(json(&generate(&one_thread, &Regen::full(), &|_, _, _| {}, None).unwrap().table), json(&first.table));
@@ -732,7 +787,7 @@ mod tests {
     }
 
     #[test]
-    fn a_fixture_outside_the_members_reruns_the_level_and_a_member_edit_does_too() {
+    fn an_edit_reruns_only_the_edited_fixtures_cells() {
         let party = batch::standard_party().unwrap();
         let pool = ["salamander", "elephant", "cloaker", "swarm-of-piranhas", "giant-toad", "bugbear-warrior", "ogre"];
         let all = generate(&small_spec(&party, &pool), &Regen::full(), &|_, _, _| {}, None).unwrap();
@@ -742,34 +797,42 @@ mod tests {
         let base = small_spec(&party, &without);
         let first = generate(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
         assert!(!selected(&first.table).contains(&added));
-        assert!(first.table.levels.iter().all(|l| !l.pool.is_empty()));
+        let total = first.table.levels[0].cells.len();
+        let of = |table: &SpellPanel, id: &str| table.levels[0].cells.iter().filter(|c| c.member.id == id).count();
         let prior = Regen::incremental(Some(&first.table));
 
         let unchanged = generate(&base, &prior, &|_, _, _| {}, None).unwrap();
         assert_eq!(unchanged.ran, 0);
-        assert_eq!(unchanged.reused, members(&first.table.levels[0]));
+        assert_eq!(unchanged.reused, total);
         assert_eq!(serde_json::to_value(&unchanged.table).unwrap(), serde_json::to_value(&first.table).unwrap());
 
         let with_new = generate(&small_spec(&party, &pool), &prior, &|_, _, _| {}, None).unwrap();
-        assert_eq!(with_new.reused, 0, "a new fixture outside the members stales the level");
+        assert_eq!((with_new.reused, with_new.ran), (total, of(&with_new.table, &added)), "a new fixture runs only its own cells");
         assert!(selected(&with_new.table).contains(&added), "the new fixture is one the level now selects");
 
         let member = selected(&first.table).into_iter().next().expect("the level kept a member");
         let mut edited = small_spec(&party, &without);
         edited.fixtures.iter_mut().filter(|b| b.id == member).for_each(|b| b.hit_points.average += 10);
-        assert_eq!(generate(&edited, &prior, &|_, _, _| {}, None).unwrap().reused, 0, "an edited member stales the level");
+        let rerun = generate(&edited, &prior, &|_, _, _| {}, None).unwrap();
+        assert_eq!((rerun.reused, rerun.ran), (total - of(&first.table, &member), of(&rerun.table, &member)), "an edited fixture runs only its own cells");
     }
 
     #[test]
-    fn a_level_with_no_pool_stamp_reads_as_stale() {
+    fn a_level_with_a_missing_or_stale_cell_reads_as_stale() {
         let party = batch::standard_party().unwrap();
         let base = small_spec(&party, &["goblin-warrior", "ogre"]);
         let first = generate(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
         let mut prior = first.table.clone();
-        prior.levels[0].pool.clear();
+        prior.levels[0].cells.pop();
         let (spells, constants) = (baseline::embedded_spells(), Default::default());
         let rows = panel_rows(&base.fixtures, &party, &spells, &constants, base.base_seed, base.fights, base.max_rounds);
-        assert_eq!(prior.stale_levels(&rows).len(), 1);
+        assert_eq!(prior.stale_levels(&rows).len(), 1, "a missing cell");
+        prior.levels[0].cells = first.table.levels[0].cells.clone();
+        prior.levels[0].cells[0].fingerprint = "stale".into();
+        assert_eq!(prior.stale_levels(&rows).len(), 1, "a stale cell");
+        prior.levels[0].cells[0].fingerprint = first.table.levels[0].cells[0].fingerprint.clone();
+        prior.levels[0].control_spell_level += 1;
+        assert_eq!(prior.stale_levels(&rows).len(), 1, "a control spell level the level does not get");
         assert!(first.table.stale_levels(&rows).is_empty());
     }
 

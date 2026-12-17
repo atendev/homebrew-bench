@@ -178,3 +178,7 @@ Release binaries, base built from 66369b1 and new from this change, each run und
 No change at 1 fight per cell: each template is cloned once, so there is nothing to share. The gain shows with more fights per matchup: `bench batch ogre --levels 1-2 --fights 1000 --seed 7 --threads 1`, base 2.09, 2.03, 2.04 s, new 1.75, 1.70, 1.70 s (about 16% faster).
 
 Equality: all nine 1-fight output files (3 passes x 3 repeats) are byte-identical to the base (`cmp`). `bench batch ogre --levels 5 --fights 20 --seed 1`: `logs/` identical (`diff -r`); `bench batch ogre --seed 1 --fight 80 --fights 20` replay identical. `bench batch --test-spell fireball --fights 5 --threads 1`: whole output folder identical.
+
+### 019 panel cells
+
+One panel pass to fill the cell store: `scripts/regen.sh panel` (release, `--threads 4`, 100 fights, `nice -n 19`), 3,069 single and 2,535 group fights-of-100 cells, from 08:16:06Z to 08:26:25Z. Wall 10 min 19 s, matching the ticket's 10 min estimate. After this, a fixture edit re-runs only that fixture's cells (up to 9 levels x 2 shapes) instead of the whole panel.
