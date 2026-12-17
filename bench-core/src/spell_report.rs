@@ -457,6 +457,7 @@ mod tests {
             party: "standard".into(),
             interval: String::new(),
             spells,
+            controls: vec![],
             left_out: vec![],
         }
     }

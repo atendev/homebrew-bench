@@ -397,6 +397,9 @@ enum Commands {
         /// Homebrew spell file a combatant may cast. Repeatable. Each clause needs an `--assume spells.<id>.agent_clauses.<n>=...` or `spells.<id>.upcast_clause=...`.
         #[arg(long = "spell")]
         spell: Vec<String>,
+        /// With `--test-spell`, run every control fight instead of reading the stored control rows.
+        #[arg(long, hide = true, requires = "test_spell")]
+        live_control: bool,
         /// Folder for `report.html` and `logs/`; defaults to `reports/<monster>-seed-<seed>/` under the output directory.
         #[arg(long)]
         out: Option<PathBuf>,
@@ -853,8 +856,8 @@ fn run(command: Commands) -> Result<String, CodedError> {
             let removed = prune(&mut index, config.delete_logs)?;
             ok(serde_json::json!({ "removed": removed, "logs_deleted": config.delete_logs }))
         }
-        Commands::Batch { monster, test_spell, row, member, threads, levels, fights, max_rounds, party, seed, fight, assume, assume_reason, assumptions, lighting, spell, out, output } => {
-            run_batch(BatchArgs { monster, test_spell, row, member, threads, levels, fights, max_rounds, party, seed, fight, assume, assume_reason, assumptions, lighting, spell, out, output })
+        Commands::Batch { monster, test_spell, row, member, threads, levels, fights, max_rounds, party, seed, fight, assume, assume_reason, assumptions, lighting, spell, live_control, out, output } => {
+            run_batch(BatchArgs { monster, test_spell, row, member, threads, levels, fights, max_rounds, party, seed, fight, assume, assume_reason, assumptions, lighting, spell, live_control, out, output })
         }
         Commands::Fixture { action } => run_fixture(action),
         Commands::Party { action } => run_party(action),
@@ -967,6 +970,7 @@ struct BatchArgs {
     assumptions: Option<String>,
     lighting: LightingArg,
     spell: Vec<String>,
+    live_control: bool,
     out: Option<PathBuf>,
     output: Option<Output>,
 }
@@ -1090,7 +1094,14 @@ fn run_lift(args: BatchArgs) -> Result<String, CodedError> {
         out["log"] = result.log.unwrap_or_default().into();
         return ok(out);
     }
-    let report = spell_lift::run(&spec, &|done, total, label| eprintln!("[{done}/{total}] {label}")).map_err(batch_error)?;
+    let controls = match &table {
+        Some(table) if !args.live_control => spell_lift::ControlCache::with_stored(&table.controls),
+        _ => spell_lift::ControlCache::default(),
+    };
+    let report = spell_lift::run_shared(&spec, &controls, true, &|done, total, label| eprintln!("[{done}/{total}] {label}")).map_err(batch_error)?;
+    if let Some(line) = controls.live_summary() {
+        eprintln!("{line}");
+    }
     let dir = report_folder(&args, &format!("{spell_id}-lift"))?;
     let logs_dir = dir.join("logs");
     std::fs::create_dir_all(&logs_dir)

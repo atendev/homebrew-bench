@@ -15415,5 +15415,631 @@
         }
       ]
     }
+  ],
+  "controls": [
+    {
+      "party_level": 1,
+      "control_spell_level": 0,
+      "member": "giant-constrictor-snake",
+      "shape": "single",
+      "fingerprint": "89e351cd9fbef3665f216f4fbea1e8e0cd3465353eb80720e81a6d8c1d2d7519",
+      "outcomes": "1112322311133323112223221332311322232323231332213323231113211331131331233113223222313223233233132222"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 0,
+      "member": "giant-lizard",
+      "shape": "group",
+      "fingerprint": "b68b5396dd06eb65d6ff1a72e14845fc1b89e8f22e77d139932541e0e3f761ad",
+      "outcomes": "1112212121122111111111111111111111111111111111221212111112211111111211221112211112211211112221122111"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 0,
+      "member": "mummy",
+      "shape": "single",
+      "fingerprint": "ebead515fd459c463a6e0d4438ee7a8b6891cca96ec76af0e9a26443b929c6f5",
+      "outcomes": "2323321233322122313112221223112333212313233212211132232332313123232332323133112211323333223211323122"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 0,
+      "member": "pseudodragon",
+      "shape": "group",
+      "fingerprint": "11a3dc2a38367f15ece268a4a9aa5128205e7091fc0a79313bed4396098ee1ba",
+      "outcomes": "1122111112211111111111121121212122112111222121211211112111212111111111112211111211121112111111111121"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 0,
+      "member": "sprite",
+      "shape": "group",
+      "fingerprint": "3655675680ddda1bab6de96ac759b2cf78aaa62ec1d68da57b059c94c5d6d54e",
+      "outcomes": "1111121111111111112111121111111111111121121121111112211112111111211121111111111111111111221111122111"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 0,
+      "member": "will-o-wisp",
+      "shape": "single",
+      "fingerprint": "6016ed65ab4cce451ad96c3012099e27253dd2dd63ff7b47a7b43a22843e0a34",
+      "outcomes": "1111111111111121111131111111111111111112111111111111112211111113113111111131111111111112111111111111"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 1,
+      "member": "giant-constrictor-snake",
+      "shape": "single",
+      "fingerprint": "23281d87a1bec95147649a396ca2c7d377c713c416556fbd98ba775301485ad1",
+      "outcomes": "3112323212312113122232232232221223213233132323132122211111232211222221332113332333313213223132222212"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 1,
+      "member": "giant-lizard",
+      "shape": "group",
+      "fingerprint": "900c56d11da29a67142bd0ce1813c254c1bda345a7834d41ae151d3e5c29ec0b",
+      "outcomes": "1221121212122112121121211121122111111112122111211211211111121212212122111112212111211212112221122111"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 1,
+      "member": "mummy",
+      "shape": "single",
+      "fingerprint": "31e0ce3b85fb781bf729774c50f3b71b9ee76ddae39009146d9191750246fb41",
+      "outcomes": "2122323212332113313123223322113211213332313212312132212122313223212332222313323233221122223231313221"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 1,
+      "member": "pseudodragon",
+      "shape": "group",
+      "fingerprint": "889175b5f2a09d76f26f00144e870b58dae75f50464e4dc9bdd53459a66f9582",
+      "outcomes": "2221111111221221111111111121111121111221222222111211212121112211122212112112211221122111122122112111"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 1,
+      "member": "sprite",
+      "shape": "group",
+      "fingerprint": "7c77fcbead7df1c958180b9c6b7fee97a8f8f4729b84d63d09ab99df65cfbf8b",
+      "outcomes": "1111121212111111122111121211221121111122211121121121221212222211212121211211211211211121221221121221"
+    },
+    {
+      "party_level": 1,
+      "control_spell_level": 1,
+      "member": "will-o-wisp",
+      "shape": "single",
+      "fingerprint": "3e8f39484ffabc2e745530ede4fb65375ee1043897f1a3a2c2c4db1336781a5a",
+      "outcomes": "1121223111312221122332212122211111121122321122121211112212111211211332111221111111212122221112111223"
+    },
+    {
+      "party_level": 3,
+      "control_spell_level": 2,
+      "member": "bugbear-warrior",
+      "shape": "group",
+      "fingerprint": "b07e95ab8eeeb42d3590db76d9fcdcbe8053d03c8895d9c171e1324e3efc8a5d",
+      "outcomes": "1112111112212111112112211212121111122121212111121112212212111111111212222122212211111121111111121122"
+    },
+    {
+      "party_level": 3,
+      "control_spell_level": 2,
+      "member": "cloaker",
+      "shape": "single",
+      "fingerprint": "5e48aa920714b02975cb13d7eb67f871934a1cdf45b80c7dc8c69bd2cbd3794d",
+      "outcomes": "1121221111223221112222122211111211212121112211112211122212111111111111121222111121221111211121111221"
+    },
+    {
+      "party_level": 3,
+      "control_spell_level": 2,
+      "member": "elephant",
+      "shape": "single",
+      "fingerprint": "3a980c84c96e7178d3f507a78722c7b7f3983b5deb82b5ac8eb0664f8175837d",
+      "outcomes": "2121221221211111112121121212121221111212112212212121112221112222111111222122112111212122121111111112"
+    },
+    {
+      "party_level": 3,
+      "control_spell_level": 2,
+      "member": "giant-toad",
+      "shape": "group",
+      "fingerprint": "c7597134ffee4dbdd2932f6fb1cb787c4050a4d4c946d4334de641346d494906",
+      "outcomes": "1111212111111211211212111111221221111211112122221111122212211222221121121111112212221122121111121111"
+    },
+    {
+      "party_level": 3,
+      "control_spell_level": 2,
+      "member": "salamander",
+      "shape": "single",
+      "fingerprint": "d70a58c0f223565a52a063be71a9adb87db6d94136e65e36dfc149ab174afd05",
+      "outcomes": "2122131122111211212111211212112211121122231212121111221111111221211122111211212121133111112222222211"
+    },
+    {
+      "party_level": 3,
+      "control_spell_level": 2,
+      "member": "swarm-of-piranhas",
+      "shape": "group",
+      "fingerprint": "417271f968cd17f4b419363007565a4aad556d8d421f9636da74f39f86559ef5",
+      "outcomes": "2121212221011121121111111121112212211221221212122111111112122111112212111111111222112122122122111111"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 0,
+      "member": "chuul",
+      "shape": "group",
+      "fingerprint": "57dd2780acfa450015dda5aac617bc6cb1dc46fd8c62fd7f55a0afc67d011e7c",
+      "outcomes": "2211121111211212121212121112212111221222222121122222111111212221121112111211121121212111111111211111"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 0,
+      "member": "hezrou",
+      "shape": "single",
+      "fingerprint": "c1677930809ade690a8b928c3dae67dc3fb12404511c64ff9fbd05aca9ef615a",
+      "outcomes": "1113122211111212211111122111111121111111211112112111111212112111111111211122111221121112112111121111"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 0,
+      "member": "remorhaz",
+      "shape": "single",
+      "fingerprint": "8a8577bc6682a9e26187e12e929d72f58b84711d08fd49a95fc4426bc66f4252",
+      "outcomes": "1122313131211111112112223112213111112111122121111111111113211111111111233113131112112111111113121131"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 0,
+      "member": "swarm-of-crawling-claws",
+      "shape": "group",
+      "fingerprint": "a679bea051e123b135dbedfc8fc939f7eb96405613bde1ce031a51ed590e7d06",
+      "outcomes": "1111111121111211211111112112111111211112211111311121111111122111112111111311111111111111211111111210"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 0,
+      "member": "werewolf-wolf",
+      "shape": "group",
+      "fingerprint": "feba042d0173a1140c8df759138f60715b7efa29fecaa81de85fad9343c7fad9",
+      "outcomes": "2121121122121111111211211221122111112211112211111221111111112111111211211111111121111221111121121211"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 0,
+      "member": "young-bronze-dragon",
+      "shape": "single",
+      "fingerprint": "83cfb2c402554295bbddc57fb305f976afe8fd9b1970644f04b9457bb527ab6e",
+      "outcomes": "1111111121111111111121111112112111111111111112211121121111112111121211111111111111111111111111121121"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 3,
+      "member": "chuul",
+      "shape": "group",
+      "fingerprint": "b8676ba52b2c37412efc809655e27235a274bd59cb054d2e139bfeb784210b72",
+      "outcomes": "1222111122221112121121212222212111122212212121111221121121211111112121111111111222121212111111121121"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 3,
+      "member": "hezrou",
+      "shape": "single",
+      "fingerprint": "f42f8db6fa8144712801e5b504cb9b8b814c132798cbe35b757794ee6dea4e76",
+      "outcomes": "2112122222122211111112122112221112222121122221222121121211111112212211121111112112111111212111211112"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 3,
+      "member": "remorhaz",
+      "shape": "single",
+      "fingerprint": "6ffa0aa6977db6318787a15d110c77d93cc25fbe7c710db58d1e09edf887e0ff",
+      "outcomes": "1122212211221111211111112112211121121121111123221221211213111123111221212212211112122121211111122112"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 3,
+      "member": "swarm-of-crawling-claws",
+      "shape": "group",
+      "fingerprint": "3c68a0b92cdfd5a7a49d3f8fffa1105420f3440966b47d2e13ab247b5b952c15",
+      "outcomes": "1111111111112212222221122212111212231112221122211121121211122121111221111111111221112221211111111220"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 3,
+      "member": "werewolf-wolf",
+      "shape": "group",
+      "fingerprint": "6bb98b30d0ed600369e0c1b133476e20c68b633899b6845de0933a6c5a625eff",
+      "outcomes": "1221121211222121111112222221212211122221111211121111122112111111111122111221112111112121212211121122"
+    },
+    {
+      "party_level": 5,
+      "control_spell_level": 3,
+      "member": "young-bronze-dragon",
+      "shape": "single",
+      "fingerprint": "b56f704a74185e2214a66f2816a51d7f5ddb4c6bf6910de3644e792d78431671",
+      "outcomes": "1121222121111121112211111121222312111211122112211112222111111112121112212221222111112111211121121211"
+    },
+    {
+      "party_level": 7,
+      "control_spell_level": 4,
+      "member": "archmage",
+      "shape": "single",
+      "fingerprint": "7d1e316a8d7cc5dd75ff304cb6bc029f08ba77c1b5ed74c75c1bf67a626881d4",
+      "outcomes": "2122122122111221221212111212222221222121221111212222221221221121222221112121122112211112221212111122"
+    },
+    {
+      "party_level": 7,
+      "control_spell_level": 4,
+      "member": "fire-giant",
+      "shape": "single",
+      "fingerprint": "186d2558de2827ba1bda9f447e0f83aa4b46821d3a4e170ccc7efe6c0448655d",
+      "outcomes": "1212121222221122211112212121121111112113111111112111121111111222111111211121111112111111221112121111"
+    },
+    {
+      "party_level": 7,
+      "control_spell_level": 4,
+      "member": "lamia",
+      "shape": "group",
+      "fingerprint": "1a9578c9ab0b4945fa022c31e9678828f56a0cf79c8d0830e123d9305dc9b165",
+      "outcomes": "2212211112122111122121112112121122111211122212122111112211221111222122211122111121112112121122111221"
+    },
+    {
+      "party_level": 7,
+      "control_spell_level": 4,
+      "member": "wereboar-hybrid",
+      "shape": "group",
+      "fingerprint": "e50d4e60d9ab6e5675fe9c30d510db2c5d12e76ddd392921d17b4037b02849fb",
+      "outcomes": "1211112112221121111112111211111212121122222111111122122122211111212222121111112122221111211221111121"
+    },
+    {
+      "party_level": 7,
+      "control_spell_level": 4,
+      "member": "weretiger-hybrid",
+      "shape": "group",
+      "fingerprint": "84fb4312222069ad47acb423638932728b9bc309eceb62bac95600b9313f50f3",
+      "outcomes": "2121112112121111221112121111212111212212111111212122121121212121121212111121222112211111211222211121"
+    },
+    {
+      "party_level": 7,
+      "control_spell_level": 4,
+      "member": "young-green-dragon",
+      "shape": "single",
+      "fingerprint": "fb4db373fb502b21658f03143163dd364e5d341e1bf3d5cc5fa2f6eee8558da6",
+      "outcomes": "2121212212121111111111121112111122111112122121111211111121212121211121112111111211112111111222121221"
+    },
+    {
+      "party_level": 9,
+      "control_spell_level": 5,
+      "member": "adult-blue-dragon",
+      "shape": "single",
+      "fingerprint": "2c61b6ade80348c39182b072f501ef8c0192798b58e162dbf85435aeae6b6393",
+      "outcomes": "1121212111212211211122111211111122111211211111111211211212212111211211121212111212111121111211121211"
+    },
+    {
+      "party_level": 9,
+      "control_spell_level": 5,
+      "member": "bulette",
+      "shape": "group",
+      "fingerprint": "04bd8eab0737ff0c4a35854480b05f0ca5729158e74163791ac8996097ad1b52",
+      "outcomes": "1212211212211112211121212221121221221121121111121111111121222121211121111122111121112121121221222122"
+    },
+    {
+      "party_level": 9,
+      "control_spell_level": 5,
+      "member": "clay-golem",
+      "shape": "group",
+      "fingerprint": "75c71c76e004d180376b76c191f138a140d92b429b3453f6e840872abe4c6704",
+      "outcomes": "1121211211112222211122221221121111112212112121211221212111111111222211121122221111121211111111211222"
+    },
+    {
+      "party_level": 9,
+      "control_spell_level": 5,
+      "member": "giant-crocodile",
+      "shape": "group",
+      "fingerprint": "389736b8b0d536b4b6be65c7b55fbfcde44908c780998f131b385a5aa98af24a",
+      "outcomes": "1121121121111121121121121112121122221122121121211122122212212211111112112111111121212122211111212122"
+    },
+    {
+      "party_level": 9,
+      "control_spell_level": 5,
+      "member": "ice-devil",
+      "shape": "single",
+      "fingerprint": "88c43610bbac043a790d52899df257ecd77126459955de8811a00e111217931e",
+      "outcomes": "2211221221122112222112112211112112121221111112221111111221121112111122112211222212222211211111112122"
+    },
+    {
+      "party_level": 9,
+      "control_spell_level": 5,
+      "member": "purple-worm",
+      "shape": "single",
+      "fingerprint": "2dbf681ac997f0e7f621af030e31f2b5be93614e97c193c20175245d7c3a1b35",
+      "outcomes": "1221112221221221231112133121111121211211121221112211112211112212112321121122222211123211112313122121"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 0,
+      "member": "adult-green-dragon",
+      "shape": "single",
+      "fingerprint": "0d575fd4fac22317d22616a805450705e4b92355968b37a74768059b16b77c1a",
+      "outcomes": "2112121122211222122222122221211121111222111122122211211211211221221122112121121122221122111212222121"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 0,
+      "member": "earth-elemental",
+      "shape": "group",
+      "fingerprint": "a7a1a4e2e0c72a517541fe9b43e023de3f242ead04a57ffcce5b874b0be2ec33",
+      "outcomes": "1111111112112122111112122112112212121111111211111112221112222111111112221211211211112211221111121222"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 0,
+      "member": "invisible-stalker",
+      "shape": "group",
+      "fingerprint": "9cc0507456dcfcdb24588cd36e950bf49a126d29300bab6273cd8597132f8e44",
+      "outcomes": "1121211212211121111211111111111112111121211121111112111111111121211112112111211211111211112111111112"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 0,
+      "member": "iron-golem",
+      "shape": "single",
+      "fingerprint": "3269d90e5310be000169c6ad61f0ff82c0c056fe45716dd9d50f56ee0e5e8640",
+      "outcomes": "2112111111211111112111111211111111111111112121112211122122211111211222122121112221111111111221112112"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 0,
+      "member": "pirate-captain",
+      "shape": "group",
+      "fingerprint": "217f3923be5b7542ae8a80c979b074867bb5be9bb248629d8184863b5aeb5cc9",
+      "outcomes": "1121112111111111211121111112111121112221121122112112122221122221211111212222212222211221111221122212"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 0,
+      "member": "sphinx-of-valor",
+      "shape": "single",
+      "fingerprint": "a831b46c319cbd4f7f60b90521e56c7057be6e358c2eec313d624f7fa9126f4d",
+      "outcomes": "1112111111121112121111121111212211222111111112111222122222112112111211211111111211111212211121121111"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 6,
+      "member": "adult-green-dragon",
+      "shape": "single",
+      "fingerprint": "dd9d663a58e2dc58a591ab93be077a917436b76248ed41f2b2de0b5ceb47a90e",
+      "outcomes": "2211121122212222122122121221221122111122211222121211211211211221221122112221221121221122111212122121"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 6,
+      "member": "earth-elemental",
+      "shape": "group",
+      "fingerprint": "82db0a3a1d37053d550adab62b09d0549574e771e82b985b1683e0d3f7987d9a",
+      "outcomes": "1111122112212222111122121111112211121212112211112111121212122111121212122211121121112211121211221122"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 6,
+      "member": "invisible-stalker",
+      "shape": "group",
+      "fingerprint": "92137487a1523ce01043017011dafd6f57f6abc9da9e6addce8d7868db43a7a5",
+      "outcomes": "1122211222211121111212112111111112122121221111222112112221121122111112122111111211111211222121222112"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 6,
+      "member": "iron-golem",
+      "shape": "single",
+      "fingerprint": "24ae407d99d3b16260edec5d4739519a51f7ad8ee05735c7fd004acf630f486e",
+      "outcomes": "2112111111211111112111111211111111111111112121112111122122211111211222122122112221211111121222112112"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 6,
+      "member": "pirate-captain",
+      "shape": "group",
+      "fingerprint": "c715de92379fe364d7b5c7872811c8356936e9d7eccde19f58dfb70f2ba5ec34",
+      "outcomes": "2121222121211111211111111111111211112211222121122222111211121211212112211212112222122121221121121212"
+    },
+    {
+      "party_level": 11,
+      "control_spell_level": 6,
+      "member": "sphinx-of-valor",
+      "shape": "single",
+      "fingerprint": "ae19a32c3fafe30e8cadb3529c30ea39ee9ef4dccb340fd066fab596968e5a96",
+      "outcomes": "1212111111121112121111121211211211222111111112111221122222112122111112211111211111211212212211222121"
+    },
+    {
+      "party_level": 13,
+      "control_spell_level": 7,
+      "member": "adult-red-dragon",
+      "shape": "single",
+      "fingerprint": "de41c4a69cdadd9a7473eb0743ec1333d27d27fc9daf0f46d6279aa22211709f",
+      "outcomes": "1122111111121212111222112111212121111111111111111111112111111122111112122112211121111111112221112111"
+    },
+    {
+      "party_level": 13,
+      "control_spell_level": 7,
+      "member": "adult-silver-dragon",
+      "shape": "single",
+      "fingerprint": "b6a50e304b50bd7bdccfebee5ee0730a4c7b98e3d54da7a0b58999cb48f73b9c",
+      "outcomes": "1111221112112122211111111112111121212111211112212111112122121111221122111222111111112121121111211111"
+    },
+    {
+      "party_level": 13,
+      "control_spell_level": 7,
+      "member": "chimera",
+      "shape": "group",
+      "fingerprint": "7a7c90f7deb4ae254a07679e5caf5cc72b9a647d624942d4785ed9ce85e486a6",
+      "outcomes": "1212112121111212111222122111221111122211112122121112211112211222111112211121111221121122222121111111"
+    },
+    {
+      "party_level": 13,
+      "control_spell_level": 7,
+      "member": "giant-ape",
+      "shape": "group",
+      "fingerprint": "0c28464eb23644aa52abc3bf5be9b42206226497db465aba39215df389b6ee7d",
+      "outcomes": "1112222111222121112112121211122122211111121221211222122111211211212111221222211211121112212212212121"
+    },
+    {
+      "party_level": 13,
+      "control_spell_level": 7,
+      "member": "kraken",
+      "shape": "single",
+      "fingerprint": "727ea1d89b23d3cd55cb23b4e961b0be9d97c61c21e7815fa98cd1dbe982c5b9",
+      "outcomes": "1211221111221222211212112111211121111212112121212211211222122122121211112112221111222122112111211111"
+    },
+    {
+      "party_level": 13,
+      "control_spell_level": 7,
+      "member": "stone-giant",
+      "shape": "group",
+      "fingerprint": "24e20d6a8fa7a84c15bee4f1b595f0b2573cebb02376b8545425ad325846bf93",
+      "outcomes": "1112222121112222111212111121221112112212122112111211111211211122222222122221222121211211121112111111"
+    },
+    {
+      "party_level": 15,
+      "control_spell_level": 8,
+      "member": "adult-gold-dragon",
+      "shape": "single",
+      "fingerprint": "f2d0a2b694f6116b1696546909e9dc33fffa13e449ff954d44e85e2c659eec18",
+      "outcomes": "2112212111111121112112211112111112222121121111121222121221211212111121111211112111122212111122121111"
+    },
+    {
+      "party_level": 15,
+      "control_spell_level": 8,
+      "member": "dragon-turtle",
+      "shape": "single",
+      "fingerprint": "14ff6734ce049d7f46c2237e1918c43c09d3852912434d4cf1128cf4b09f2f97",
+      "outcomes": "2122211122111221221111111221221121111222211212212111112222111221111122111112122222211111212121121111"
+    },
+    {
+      "party_level": 15,
+      "control_spell_level": 8,
+      "member": "mummy-lord",
+      "shape": "group",
+      "fingerprint": "6b134c99500a9337bc61fd254b8a0f54877f575698f0ceeb6a5c9feb54b385a0",
+      "outcomes": "1111111122122222121122211222111111121111121221112111111211211121211122212122112212111121121121112222"
+    },
+    {
+      "party_level": 15,
+      "control_spell_level": 8,
+      "member": "pit-fiend",
+      "shape": "single",
+      "fingerprint": "574c2dc66e07f7ffb0c5a47e799250e488520ee3cc231ab1b3843041859f62a6",
+      "outcomes": "1222111212121211122121122122121122122222222111221221222212122121121111212122112222112212211121221212"
+    },
+    {
+      "party_level": 15,
+      "control_spell_level": 8,
+      "member": "remorhaz",
+      "shape": "group",
+      "fingerprint": "fbc1d96aabeea94065b02dc3c7413f198148423bc074a9105615cdafcfa42054",
+      "outcomes": "1211111122211122211112221221212221111121111122122121112211221121221111112221211211221121211221212122"
+    },
+    {
+      "party_level": 15,
+      "control_spell_level": 8,
+      "member": "tyrannosaurus-rex",
+      "shape": "group",
+      "fingerprint": "89ec6961eac12065c10cee4f2a03e209268928102e68085c31cc35cb741804df",
+      "outcomes": "2111111111211121111211122212211222112212212211111112121111211111122211222121112222111222111212112111"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 0,
+      "member": "ancient-black-dragon",
+      "shape": "single",
+      "fingerprint": "d7f59737db6b0130be5e430220c38d202406c303467ab5dd88b92f58d022298f",
+      "outcomes": "1111111111121112111111211111111221111111111111111121111112111121112111112111111111111111111111111111"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 0,
+      "member": "ancient-blue-dragon",
+      "shape": "single",
+      "fingerprint": "c56b095a6b35e0ade06725bdd0f803c1df896aa6c218588233cf1c328864e129",
+      "outcomes": "1111112111112211112111111211111111111111212121212211111112112111111112221111121121111111212111111112"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 0,
+      "member": "ancient-copper-dragon",
+      "shape": "single",
+      "fingerprint": "6c664a670b969f3a0711117486754cd90d2e1c7b5276e54a56cbd413caf385b0",
+      "outcomes": "1111111111112111111111111111111111121111111111111211111111211111112111121122111121112111121211111111"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 0,
+      "member": "stone-golem",
+      "shape": "group",
+      "fingerprint": "5a4b701a9c6225828eca57f6da3dbef8f92d9b3237ac321a067655cd11a8c25c",
+      "outcomes": "1111121111111112111211111121121111111111111111111111111112211111111121111111111121111111111111111111"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 0,
+      "member": "vampire-vampire",
+      "shape": "group",
+      "fingerprint": "96c3b65ad8e39944b967f707b723077cc594cf252f72137186233d1c1f858cc9",
+      "outcomes": "1111111111111112111111211121111111111111111111121111211111111111111111121121111111121111111221111111"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 0,
+      "member": "young-bronze-dragon",
+      "shape": "group",
+      "fingerprint": "27991f26f5de9f03a4d148b309ac5cd2b9be6d26b7d6dd8e7168af361322a090",
+      "outcomes": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 9,
+      "member": "ancient-black-dragon",
+      "shape": "single",
+      "fingerprint": "e0656f6879d59bb92423c2e8ab7a11476568beb9cce1ed5d0e7d00036106e61d",
+      "outcomes": "2112121212211212111111211112121221212111122112112221212221111122122111111221221211111112121211111221"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 9,
+      "member": "ancient-blue-dragon",
+      "shape": "single",
+      "fingerprint": "dc588af6380d5bae46a5a374549df30f327754453bcf19673155639eed347e28",
+      "outcomes": "1122121221211122222121221111111122222111212221112111222121121212111221111222211112122112211111221112"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 9,
+      "member": "ancient-copper-dragon",
+      "shape": "single",
+      "fingerprint": "e4c5dd7942fd199c91adab7c77f16af706e1422697b991f8eca101d482c3186b",
+      "outcomes": "1211121211122122112211221211111121221111211111211121211111112111222111111221221111111212111212112211"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 9,
+      "member": "stone-golem",
+      "shape": "group",
+      "fingerprint": "fa8149688c93c3957699228b98a2c3017bc6e34fc3d6f93ac5e7a8058410683a",
+      "outcomes": "2212221211122122211212212121122222121211111222112211112111212222211122112111121211211221112121111222"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 9,
+      "member": "vampire-vampire",
+      "shape": "group",
+      "fingerprint": "85361e68bed6c65617124ff0f928540d2a2a31cc031253d7743b6e9b0e7fdc05",
+      "outcomes": "1211212112212222121112222221112212211122122111122111221121112112111121112221111210212221211222121112"
+    },
+    {
+      "party_level": 17,
+      "control_spell_level": 9,
+      "member": "young-bronze-dragon",
+      "shape": "group",
+      "fingerprint": "b1358662789ad0ffbfd79e01ce729dcb9952249939684d621bea1126abfcd038",
+      "outcomes": "1222221112112211111211121112111112211211112112111211221111111111212111211211222111112212112122121221"
+    }
   ]
 }

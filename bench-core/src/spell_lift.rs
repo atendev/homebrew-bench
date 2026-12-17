@@ -16,6 +16,7 @@ use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome,
 use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, Usage};
 use crate::encounter::StandingAssumption;
 use crate::pre_cast::{self, PreCast};
+use crate::rng::derive_fight_seed;
 use crate::row_fingerprint::RowKey;
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
 use crate::spell_baseline::{self, SpellBaseline};
@@ -425,20 +426,120 @@ struct ControlKey {
     max_rounds: u32,
 }
 
+/// One stored control run (ADR 0020, ADR 0033): a panel member's control fights at one party level,
+/// as the two bits a lift row reads from each.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ControlRow {
+    pub party_level: u8,
+    pub control_spell_level: u8,
+    pub member: String,
+    pub shape: Shape,
+    pub fingerprint: String,
+    /// One digit per fight, in fight order: 1 for a party win, plus 2 when a party member died.
+    pub outcomes: String,
+}
+
+impl ControlRow {
+    pub fn key(&self) -> RowKey {
+        RowKey::Control { party_level: self.party_level, control_spell_level: self.control_spell_level, member: self.member.clone(), shape: self.shape }
+    }
+
+    fn of(key: &RowKey, fingerprint: String, fights: &[FightRecord]) -> Option<Self> {
+        let RowKey::Control { party_level, control_spell_level, member, shape } = key else { return None };
+        let outcomes = fights.iter().map(|f| char::from(b'0' + u8::from(f.win) + 2 * u8::from(f.casualty))).collect();
+        Some(Self { party_level: *party_level, control_spell_level: *control_spell_level, member: member.clone(), shape: *shape, fingerprint, outcomes })
+    }
+
+    fn fights(&self, member_seed: u64, fights: u32) -> Vec<FightRecord> {
+        self.outcomes
+            .bytes()
+            .enumerate()
+            .map(|(i, digit)| {
+                let index = batch::fight_index(self.party_level, i as u32, fights);
+                FightRecord {
+                    index,
+                    seed: derive_fight_seed(member_seed, index),
+                    win: digit & 1 == 1,
+                    casualty: digit & 2 == 2,
+                    casts: 0,
+                    countered: 0,
+                    damage: 0,
+                    healing: 0,
+                    ids: 0,
+                }
+            })
+            .collect()
+    }
+}
+
 type SharedControl = Arc<OnceLock<Result<Arc<Vec<FightRecord>>, BatchError>>>;
+
+/// The stored control rows a cache may serve, and the fingerprints their inputs give for this run.
+struct Stored {
+    rows: BTreeMap<RowKey, ControlRow>,
+    fingerprints: OnceLock<Result<BTreeMap<RowKey, String>, BatchError>>,
+}
 
 /// Control fights shared across lift runs. Each distinct control is simulated once, by whichever
 /// run asks first; the rest wait for it. Valid only for specs that agree on party, panel, fights,
-/// max rounds, lighting and standing assumptions.
+/// max rounds, lighting and standing assumptions. With stored rows, a control whose row is current
+/// is read from it instead of simulated.
 #[derive(Default)]
 pub struct ControlCache {
     slots: Mutex<BTreeMap<ControlKey, SharedControl>>,
+    stored: Option<Stored>,
+    live: Mutex<Vec<String>>,
 }
 
 impl ControlCache {
+    /// A cache that serves the control runs `rows` hold while their fingerprints are current.
+    pub fn with_stored(rows: &[ControlRow]) -> Self {
+        let rows = rows.iter().map(|r| (r.key(), r.clone())).collect();
+        Self { stored: Some(Stored { rows, fingerprints: OnceLock::new() }), ..Self::default() }
+    }
+
     /// The control runs asked for so far, each by its row key.
     pub fn keys(&self) -> Vec<RowKey> {
         self.slots.lock().expect("control cache lock").keys().map(|k| k.row.clone()).collect()
+    }
+
+    /// One line saying how many control runs fell back to a live run and why, or `None` when every
+    /// one was served from a stored row or the cache holds no stored rows.
+    pub fn live_summary(&self) -> Option<String> {
+        let live = self.live.lock().expect("control cache lock");
+        if live.is_empty() {
+            return None;
+        }
+        let asked = self.slots.lock().expect("control cache lock").len();
+        let mut reasons: Vec<&str> = Vec::new();
+        for reason in live.iter().map(String::as_str) {
+            if !reasons.contains(&reason) {
+                reasons.push(reason);
+            }
+        }
+        let shown = reasons.iter().take(3).copied().collect::<Vec<_>>().join("; ");
+        Some(format!("{} of {asked} control runs ran live: {shown}{}", live.len(), if reasons.len() > 3 { "; and others" } else { "" }))
+    }
+
+    fn stored_fights(&self, spec: &LiftSpec, key: &ControlKey, member: &Member) -> Result<Option<Vec<FightRecord>>, String> {
+        let Some(stored) = &self.stored else { return Ok(None) };
+        let shadowed = spec.homebrew.iter().find(|h| spell_baseline::is_srd_spell(&h.id));
+        if let Some(h) = shadowed {
+            return Err(format!("a homebrew spell replaces the SRD spell `{}`", h.id));
+        }
+        let Some(row) = stored.rows.get(&key.row) else { return Err("no stored row for the control".into()) };
+        let now = stored
+            .fingerprints
+            .get_or_init(|| spell_baseline::control_fingerprints(spec.party, spec.panel, spec.fights, spec.max_rounds, spec.lighting))
+            .as_ref()
+            .map_err(|e| format!("the stored rows' inputs cannot be read: {e}"))?;
+        if now.get(&key.row) != Some(&row.fingerprint) {
+            return Err("an input of the stored row changed".into());
+        }
+        if row.outcomes.len() != spec.fights as usize {
+            return Err(format!("the stored row holds {} fights, the run asks for {}", row.outcomes.len(), spec.fights));
+        }
+        Ok(Some(row.fights(member.seed, spec.fights)))
     }
 
     fn control(&self, spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape) -> Result<Arc<Vec<FightRecord>>, BatchError> {
@@ -448,8 +549,44 @@ impl ControlCache {
             fights: spec.fights,
             max_rounds: spec.max_rounds,
         };
-        let slot = Arc::clone(self.slots.lock().expect("control cache lock").entry(key).or_default());
-        slot.get_or_init(|| member_fights(spec, plan, member, false).map(Arc::new)).clone()
+        let slot = Arc::clone(self.slots.lock().expect("control cache lock").entry(key.clone()).or_default());
+        slot.get_or_init(|| {
+            match self.stored_fights(spec, &key, member) {
+                Ok(Some(fights)) => return Ok(Arc::new(fights)),
+                Ok(None) => {}
+                Err(reason) => self.live.lock().expect("control cache lock").push(reason),
+            }
+            member_fights(spec, plan, member, false).map(Arc::new)
+        })
+        .clone()
+    }
+
+    /// The stored row of every control in `keys`, taking each from the cache or simulating it, with
+    /// the fingerprints this run's inputs give. A key the panel holds no member for is skipped.
+    pub fn rows(&self, spec: &LiftSpec, keys: &[RowKey], progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<Vec<ControlRow>, BatchError> {
+        let fingerprints = spell_baseline::control_fingerprints(spec.party, spec.panel, spec.fights, spec.max_rounds, spec.lighting)?;
+        let jobs: Vec<(&RowKey, &Member, String)> = keys
+            .iter()
+            .filter_map(|key| {
+                let RowKey::Control { party_level, member, shape, .. } = key else { return None };
+                let level = spec.panel.level(*party_level)?;
+                let pool = if *shape == Shape::Single { &level.single } else { &level.group };
+                Some((key, pool.iter().find(|m| &m.id == member)?, key.to_string()))
+            })
+            .collect();
+        baseline::run_parallel(
+            &jobs,
+            spec.threads,
+            |j| &j.2,
+            |&(key, member, _)| {
+                let RowKey::Control { party_level, control_spell_level, shape, .. } = key else { unreachable!("filtered to control keys") };
+                let plan = RowPlan { kind: RowKind::Headline, party_level: *party_level, cast_level: None, control_spell_level: *control_spell_level };
+                let fights = self.control(spec, &plan, member, *shape)?;
+                let fingerprint = fingerprints.get(key).cloned().ok_or_else(|| BatchError::NotFound(format!("no fingerprint for {key}")))?;
+                Ok(ControlRow::of(key, fingerprint, &fights).expect("a control key"))
+            },
+            progress,
+        )
     }
 }
 
@@ -676,8 +813,11 @@ impl<'a> LiftRun<'a> {
     }
 
     /// The control runs the jobs read, by party level, control spell level, member and shape.
-    pub(crate) fn control_keys(&self) -> BTreeSet<(u8, u8, String, &'static str)> {
-        self.jobs.iter().map(|j| (j.plan.party_level, j.plan.control_spell_level, j.member.id.clone(), j.shape.word())).collect()
+    pub(crate) fn control_keys(&self) -> BTreeSet<RowKey> {
+        self.jobs
+            .iter()
+            .map(|j| RowKey::Control { party_level: j.plan.party_level, control_spell_level: j.plan.control_spell_level, member: j.member.id.clone(), shape: j.shape })
+            .collect()
     }
 
     pub(crate) fn jobs(&self) -> &[Job<'a>] {
@@ -1044,6 +1184,64 @@ mod tests {
         assert!(added < own_cache.slots.lock().unwrap().len(), "bane reused none of fireball's controls");
         assert_eq!(serde_json::to_string(&own.rows).unwrap(), serde_json::to_string(&warm.rows).unwrap());
         assert!(warm.samples.is_empty() && warm.logs.is_empty());
+    }
+
+    fn stored_controls(party: &Party, panel: &SpellPanel, fights: u32) -> Vec<ControlRow> {
+        let live = ControlCache::default();
+        run_shared(&spec("bane", vec![], party, panel, fights), &live, false, &|_, _, _| {}).unwrap();
+        live.rows(&spec("bane", vec![], party, panel, fights), &live.keys(), &|_, _, _| {}).unwrap()
+    }
+
+    #[test]
+    fn a_current_stored_control_is_read_and_gives_the_row_a_live_control_gives() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let stored = stored_controls(&party, &panel, 2);
+        assert!(!stored.is_empty() && stored.iter().all(|c| c.outcomes.len() == 2 && c.outcomes.bytes().all(|b| (b'0'..=b'3').contains(&b))));
+        let live = run_shared(&spec("bane", vec![], &party, &panel, 2), &ControlCache::default(), false, &|_, _, _| {}).unwrap();
+        let cache = ControlCache::with_stored(&stored);
+        let served = run_shared(&spec("bane", vec![], &party, &panel, 2), &cache, false, &|_, _, _| {}).unwrap();
+        assert_eq!(serde_json::to_string(&live.rows).unwrap(), serde_json::to_string(&served.rows).unwrap());
+        assert_eq!(cache.live_summary(), None);
+        let mut cooked = stored.clone();
+        cooked.iter_mut().for_each(|c| c.outcomes = "00".into());
+        let from_cooked = run_shared(&spec("bane", vec![], &party, &panel, 2), &ControlCache::with_stored(&cooked), false, &|_, _, _| {}).unwrap();
+        assert!(from_cooked.rows.iter().filter_map(|r| r.control_win_rate).all(|w| w == 0.0), "the stored bits were not the ones read");
+    }
+
+    #[test]
+    fn a_stale_or_unservable_stored_control_runs_live_and_says_so() {
+        let party = batch::standard_party().unwrap();
+        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let stored = stored_controls(&party, &panel, 2);
+        let live = run_shared(&spec("bane", vec![], &party, &panel, 2), &ControlCache::default(), false, &|_, _, _| {}).unwrap();
+        let rows = |cache: &ControlCache, fights| run_shared(&spec("bane", vec![], &party, &panel, fights), cache, false, &|_, _, _| {}).unwrap().rows;
+        let json = |rows: &[Row]| serde_json::to_string(rows).unwrap();
+
+        let mut stale = stored.clone();
+        stale[0].fingerprint = "old".into();
+        let cache = ControlCache::with_stored(&stale);
+        assert_eq!(json(&rows(&cache, 2)), json(&live.rows));
+        let line = cache.live_summary().expect("a stale row warns");
+        assert!(line.starts_with(&format!("1 of {} control runs ran live: ", stored.len())) && line.contains("changed"), "{line}");
+
+        let cache = ControlCache::with_stored(&stored);
+        rows(&cache, 3);
+        let line = cache.live_summary().expect("another fight count warns");
+        assert!(line.contains("control runs ran live"), "{line}");
+
+        let cache = ControlCache::with_stored(&stored[1..]);
+        rows(&cache, 2);
+        assert!(cache.live_summary().unwrap().contains("no stored row"));
+
+        let shadow = homebrew("fireball", 3, "action", serde_json::json!({}));
+        let cache = ControlCache::with_stored(&stored);
+        run_shared(&spec("fireball", vec![shadow], &party, &panel, 2), &cache, false, &|_, _, _| {}).unwrap();
+        assert!(cache.live_summary().unwrap().contains("replaces the SRD spell `fireball`"));
+
+        let forced = ControlCache::default();
+        rows(&forced, 2);
+        assert_eq!(forced.live_summary(), None, "forcing live controls is not a fallback");
     }
 
     #[test]
