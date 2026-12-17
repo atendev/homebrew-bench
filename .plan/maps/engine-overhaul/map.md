@@ -104,12 +104,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md)
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
-- [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md)
-- [engine.rs: move the inline tests into topic files](tickets/037-engine-move-the-inline-tests-into-topic-files.md)
 - [tactics.rs: tests, constants and read helpers out](tickets/045-tactics-tests-constants-and-read-helpers-out.md)
 - [live.rs: tests, log lines, roster and command types out](tickets/050-live-tests-log-lines-roster-and-command-types-out.md)
 - [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md)
