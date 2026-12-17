@@ -102,3 +102,16 @@ User CPU fell by 40% (expected about 45%; the audit's quiet-machine figure for b
 ## Ticket 084: baseline check on the fast build
 
 `bench baseline check`, `target/fast/bench` built from 0032b2f, best of five wall: 146 ms (runs 146 to 183 ms; another child was building, load about 6; startup alone, `--version`, is 2 ms). No before/after pair: the ticket was closed with no code change. `check` is an alias of `status` and reads all 6,820 rows by design; the subset path (`compare`) already hashes only the asked levels.
+
+## Ticket 015: bench baseline verify, one row at its stored 100 fights
+
+`bench baseline verify --rows "<row>" --threads 1`, `target/fast/bench` built from this branch, committed tables from `data/baseline`, run once each under `flock target/.heavy-job.lock`, wall time including process start and table load. Every row reproduced. Each row is stored at 100 fights: a curve cell fights 100 times, a panel member 100 times, and a lift row 100 times per panel member, which is 1,200 simulated fights (6 members with the spell, plus the same 6 as controls).
+
+| Row | Wall |
+|---|---|
+| curve giant-venomous-snake level 4 | 0.16 s |
+| panel cloaker single level 3 | 0.26 s |
+| lift fireball at level 3 for party level 5 (100 per member, 1,200 simulated) | 6.5 s |
+| lift fire-bolt for party level 5 (100 per member, 1,200 simulated) | 7.1 s |
+
+A sample of two rows per table (`--sample 2 --seed 1 --threads 4`) took 31.6 s, mostly the two lift rows that fight the whole panel. A lift row fights every panel member with the spell and once more as a control, so its cost is set by the panel at its party level.
