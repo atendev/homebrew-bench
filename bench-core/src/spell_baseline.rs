@@ -437,7 +437,7 @@ pub fn stamp_rows(table: &mut SpellBaseline, rows: &Rows, spell_ids: &[String], 
 pub fn stamp_panel(panel: &mut SpellPanel, rows: &Rows, because: &str) -> Result<Vec<String>, BatchError> {
     let mut out = Vec::new();
     for level in &mut panel.levels {
-        level.fingerprint = spell_panel::level_fingerprint(rows, level)?;
+        spell_panel::stamp_level(rows, level)?;
         out.push(format!("stamped the panel at party level {}: adopted without fighting, because {because}", level.party_level));
     }
     Ok(out)
@@ -488,10 +488,10 @@ mod tests {
         }
         let party = batch::standard_party().unwrap();
         let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells(), PolicyConstants::default());
-        let side = panel_side(&panel, &fixtures, &party, &spells, &constants);
-        let stamps: Vec<String> = panel.levels.iter().map(|l| spell_panel::level_fingerprint(&side, l).unwrap()).collect();
-        for (level, stamp) in panel.levels.iter_mut().zip(stamps) {
-            level.fingerprint = stamp;
+        let reference = panel.clone();
+        let side = panel_side(&reference, &fixtures, &party, &spells, &constants);
+        for level in &mut panel.levels {
+            spell_panel::stamp_level(&side, level).unwrap();
         }
         panel
     }
