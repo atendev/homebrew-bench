@@ -114,14 +114,11 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [tactics.rs: tests, constants and read helpers out](tickets/045-tactics-tests-constants-and-read-helpers-out.md)
-- [live.rs: tests, log lines, roster and command types out](tickets/050-live-tests-log-lines-roster-and-command-types-out.md)
 - [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [Add a test-time guard that lists any test over 10 s](tickets/092-a-test-time-guard.md)
 - [Shrink or tier the slow spell_baseline and row_fingerprint tests](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md)
-- [Shrink ticket 020's two stored-control lib tests](tickets/094-shrink-ticket-020s-two-stored-control-lib-tests.md)
 - [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
 
 ## Build tickets
