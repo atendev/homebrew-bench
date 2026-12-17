@@ -18,7 +18,7 @@
 #     loses its whole target/ when no file under it is newer than --days days. The
 #     main checkout only ever gets the size cap.
 #   Lock guard: a checkout is skipped when any target/**/.cargo-*lock file or
-#     target/.heavy-job.lock is held, so a build in progress is never touched.
+#     the shared heavy-job lock (<git-common-dir>/heavy-job.lock) is held, so a build in progress is never touched.
 #
 # Sizes are disk usage (du -sB1), the same figure as `du -sh`.
 # Usage: scripts/clean-target.sh [--yes] [--cap-gb N] [--days N] [--all-worktrees]
@@ -57,7 +57,9 @@ human() { numfmt --to=iec --suffix=B "$1"; }
 size_of() { du -sB1 "$1" 2>/dev/null | cut -f1; }
 
 lock_held() {
-  local target="$1" f
+  local target="$1" f common
+  common="$(cd "$target/.." && realpath "$(git rev-parse --git-common-dir)")/heavy-job.lock"
+  if [ -e "$common" ] && ! flock -n "$common" true 2>/dev/null; then echo "$common"; return 0; fi
   while IFS= read -r f; do
     flock -n "$f" true 2>/dev/null || { echo "$f"; return 0; }
   done < <(find "$target" -maxdepth 3 \( -name '.cargo-*lock' -o -name '.heavy-job.lock' \) -type f 2>/dev/null)
