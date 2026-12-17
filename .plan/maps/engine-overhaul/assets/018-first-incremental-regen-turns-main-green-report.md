@@ -36,8 +36,8 @@
 
 ## Audit
 
-Two seats (claude haiku, gemini; gpt had 18 Copilot credits). Round 1: claude DISAPPROVE 6, gemini DISAPPROVE 6, both for relying on the 2-fight probe without an exposure walk; fixed by Decision 2b. Round 2: claude APPROVE 7 (3 minor, fixed in the wording); gemini failed on quota (resets in about 89 h), failed again on retry. Round 3: claude APPROVE 8 (1 minor: probe is a thin detector, now said). Gemini never re-checked, so the gate is not open: STOPPED.
+Single-mode council (gemini out of quota, gpt under 20 credits). Round 1, claude haiku DISAPPROVE 6 and gemini DISAPPROVE 6, both for relying on the 2-fight probe without an exposure walk; fixed by Decision 2b. Round 2: claude APPROVE 7 (3 minor, wording fixed); gemini failed on quota and again on retry (resets in about 89 h). Round 3: claude APPROVE 8 (1 minor, now said). **Gemini's last verdict stays DISAPPROVE 6 from round 1; it never re-checked the fixes.** Round 4 (single-mode, ruled on gemini's two blockers): claude APPROVE 7, B1 and B2 RESOLVED, 3 minor, fixed in the report. Round 5: claude APPROVE 8, 1 minor declined. Gate opened on the claude seat alone under single-mode rules.
 
 ## Declined minor problems
 
-None yet.
+1. Adoption of the 445 other rows rests on the 2-fight probe, the walk and the 62 canary rows, not on a proof that the setup refactor (24c0b1c) is neutral. Declined: the report already says so, and the ADR's rule is differential evidence, not proof.
