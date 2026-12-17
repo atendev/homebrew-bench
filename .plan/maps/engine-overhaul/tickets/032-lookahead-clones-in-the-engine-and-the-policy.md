@@ -3,7 +3,7 @@ id: 032
 title: Lookahead clones in the engine and the policy
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [018]
 claimed: true
 ---
@@ -34,3 +34,6 @@ Several hot paths clone the whole encounter state to answer a small question, an
 
 ## Resolution
 
+Done. Opportunity-attack check uses pure `can_spend`; `choose_escape` reuses one scratch state; `summon_round_damage` and `commanded_damage_of` cache per `Ctx`. The two legendary clones stay (rollback copy, and spends accumulate against the budget), taken only with non-empty legendary uses. Equality pass byte-identical on all three tables; timings within noise. Report: assets/032-lookahead-clones-in-the-engine-and-the-policy-report.md.
+
+Timing: wall 23m, active 23m, user 0s, wait 0s, blocked 0s | implement 22m, audit 1m (1 round) | tools 45 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 107k | cost $1.23 sonnet-5-5 + $0.01 haiku-5-5
