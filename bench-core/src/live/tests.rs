@@ -1,4 +1,6 @@
+use super::history::fold;
 use super::*;
+use crate::encounter;
 use crate::encounter::{EndState, PARTY_SIDE};
 use crate::engine::LegendaryUse;
 use crate::reaction::{ReactionWindow, WindowTrigger};
