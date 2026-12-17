@@ -32,6 +32,8 @@ claimed: false
   4. Adopt: a row that is identical in the probe, and whose spell entry did not change since that commit, is stamped from current inputs with the dev-only command from ticket 014.
   5. Regenerate: `scripts/regen.sh generate --spells`. Only the rows still stale run. Expected: holy-aura's rows (its entry changed) and the rows of zone spells (spell-testing ticket 131 changed their damage and healing credit).
   6. Canary: `bench baseline verify --table spells --sample 20` over the adopted rows, and `--table curve --sample 40`. If a row moved, regenerate it, double the sample and repeat until a pass is clean.
+- From [Incremental generation with a full rebuild option](016-incremental-generation-with-a-full-rebuild-option.md): its first done-when line ("zero fights, byte-identical on an unchanged repo") held for the lift table only after `stamp-spells`, because the committed lift rows carry no fingerprints. Check the original wording on a real run after the stamps land. The generators print `N rows reused ... M ran` and `--full` ignores `--out`, so a plain run is incremental.
+- From [Panel level currency ignores non-member fixtures](085-panel-level-currency-ignores-non-member-fixtures.md): a panel level is kept when its member fixtures are current, even if a non-member fixture changed. Run the panel with `--full`, or run this ticket after 085 merges.
 - If the probe shows most rows moved, stop and report. That would mean a full spell regen, which is the user's call.
 - Baseline: regenerates the stale spell rows. The curve and the panel are untouched.
 

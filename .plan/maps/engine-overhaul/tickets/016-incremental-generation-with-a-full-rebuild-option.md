@@ -3,9 +3,8 @@ id: 016
 title: Incremental generation with a full rebuild option
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [010, 014, 083]
-claimed: true
 ---
 
 ## Question

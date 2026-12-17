@@ -25,6 +25,7 @@ The thermo-nuclear review of batch 2 (tickets 009, 012, 024) found four things w
 - Skills: `tdd`, `deslop`, `verify-homebrew-bench`.
 - Source: the thermo-nuclear review of batch 2 (findings 1 to 4), run once at the batch 2 gate. Findings 5 to 9 (the `Parts` defaults in `row_fingerprint.rs`, small points in `journal.rs`, `clean-target.sh` branches, timing numbers in `Cargo.toml` comments) are not part of this ticket. Fix them in passing only if the edit touches the same lines.
 - Files: `bench-core/src/journal.rs`, `bench-core/src/baseline.rs` (`journal_digest` near `:518`), `bench-core/src/spell_panel.rs` (near `:304`), `bench-core/src/spell_baseline.rs` (near `:110`), `bench/src/main.rs` (the three journal arms and `finish_journal`). Line numbers are from commit `b75a46f` and drift as tickets land; find the functions with `grep -n`.
+- After [Incremental generation with a full rebuild option](016-incremental-generation-with-a-full-rebuild-option.md): each table now has `generate_journaled(spec, &Regen, progress, journal) -> Generated<T>` beside a `generate()` wrapper that runs full. Apply the fourth item to that shape. `Regen`, `Mode`, `Selector` and `Fate` live in `bench-core/src/regen.rs`.
 - Overlap: do not share a batch with a ticket that edits `baseline.rs`, `spell_panel.rs`, `spell_baseline.rs` or `main.rs`. Tickets 014, 016 and 017 do.
 - Baseline: moves no numbers. No regen.
 
