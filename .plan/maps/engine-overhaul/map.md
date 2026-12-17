@@ -103,10 +103,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md)
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
-- [Panel early rejection](tickets/034-panel-early-rejection.md)
-- [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
-- [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 
