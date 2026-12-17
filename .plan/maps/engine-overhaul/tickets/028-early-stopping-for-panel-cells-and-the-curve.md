@@ -5,7 +5,6 @@ type: grilling
 mode: HITL
 status: closed
 blocked_by: [018]
-claimed: true
 ---
 
 ## Question

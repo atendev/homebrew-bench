@@ -3,9 +3,8 @@ id: 087
 title: Remove the per-fight monster and party block clones
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -27,3 +26,5 @@ The batch fight loop still clones the monster and party blocks twice per fight. 
 - Baseline: moves no numbers. No regen.
 
 ## Resolution
+
+Closed by [Prepared encounter template per matchup](031-prepared-encounter-template-per-matchup.md). Both clone sites this ticket names (the `Entrant` blocks built in `fight` and the clone in `encounter::add_snapshot`) now run once per level, not once per fight. One block copy per fight remains inside `Template::start`, because it clones the prepared state. Cutting that would need `Arc`-shared snapshots, and the 1,000-fight timing in ticket 031 (ogre batch 2.04 s to 1.70 s) does not call for it. No code change in this ticket.
