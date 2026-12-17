@@ -93,15 +93,12 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
 - [Panel cells as stored rows](tickets/019-panel-cells-as-stored-rows.md)
 - [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md)
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
 - [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
-- [Batch-loop waste: lazy log lines, clones and parses](tickets/030-batch-loop-waste.md)
-- [Lookahead clones in the engine and the policy](tickets/032-lookahead-clones-in-the-engine-and-the-policy.md)
 - [Measure an LTO regen profile](tickets/033-measure-an-lto-regen-profile.md)
 - [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
