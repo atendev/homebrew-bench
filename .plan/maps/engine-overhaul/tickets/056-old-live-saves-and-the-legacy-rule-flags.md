@@ -3,9 +3,8 @@ id: 056
 title: Old live saves and the legacy rule flags
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: [018]
-claimed: true
 ---
 
 ## Question
@@ -86,3 +85,5 @@ Reword these terms (the build ticket applies them):
 - Documents: ADR 0034 (new), ADRs 0002, 0005, 0007, 0018 and 0019, CONTEXT.md, and AGENTS.md, all with the wording above.
 - No `RULES_EPOCH` bump and no regen. The equality pass on all three tables must be byte-identical.
 - No new ticket is needed.
+
+Timing: wall 5m, active 5m, user 0s, wait 0s, blocked 0s | grill 4m, audit 34s (1 round) | tools 43 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 134k | cost $2.32 opus-5-5 + $0.12 sonnet-5-5 + $0.01 haiku-5-5
