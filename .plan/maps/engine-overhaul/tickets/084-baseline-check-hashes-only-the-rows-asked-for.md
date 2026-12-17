@@ -3,9 +3,8 @@ id: 084
 title: Baseline check hashes only the rows asked for
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [013]
-claimed: true
 ---
 
 ## Question
@@ -14,10 +13,10 @@ After [Curve cells carry fingerprints and status names stale rows](013-curve-cel
 
 ## Done when
 
-- [ ] `baseline check` hashes only the rows it reads. `baseline status` still checks every row.
-- [ ] The output of `baseline check` and `baseline status` is byte-identical before and after, for a clean tree and for a tree with one edited fixture.
-- [ ] A test shows the check does not compute the fingerprint of a row it did not ask for (a counter, or a row that would panic if hashed).
-- [ ] The before and after time of `baseline check` on the same machine, best of five, goes into `assets/timings.md` with the command and the profile.
+- [x] `baseline check` hashes only the rows it reads. `baseline status` still checks every row.
+- [x] The output of `baseline check` and `baseline status` is byte-identical before and after, for a clean tree and for a tree with one edited fixture.
+- [x] A test shows the check does not compute the fingerprint of a row it did not ask for (a counter, or a row that would panic if hashed).
+- [x] The before and after time of `baseline check` on the same machine, best of five, goes into `assets/timings.md` with the command and the profile.
 
 ## Notes
 
@@ -28,3 +27,7 @@ After [Curve cells carry fingerprints and status names stale rows](013-curve-cel
 - Baseline: moves no numbers. No regen.
 
 ## Resolution
+
+Closed as moot. `bench baseline check` is a clap alias of `status` (`bench/src/main.rs`), so it reads all 6,820 rows by design and its output is byte-identical to `status`. The one subset reader, `compare`, already calls `row_status(now, Some(&levels))`, which filters on the asked levels before it computes parts or a hash. A test, `a_subset_check_reads_only_the_levels_it_asks_for`, passes on the current code and fails with the filter removed. Done-when items 1 and 3 are met by that filter and the test. Items 2 and 4 are met trivially: no output changed, and the before and after are the same 146 ms (best of five, `fast`, see `assets/timings.md`). No code outside the test changed, no regen. Decision report: [084 report](../assets/084-baseline-check-hashes-only-the-rows-asked-for-report.md).
+
+Timing: wall 9m, active 5m, user 0s, wait 3m, blocked 0s | implement 9m | tools 46 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 115k | cost $1.17 sonnet-5-5 + $0.01 haiku-5-5

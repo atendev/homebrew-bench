@@ -98,3 +98,7 @@ Best of three, user CPU: 19.3 s before and 13.2 s after, 32% less. Median, user 
 | After | 0m57.2s | 0m43.3s |
 
 User CPU fell by 40% (expected about 45%; the audit's quiet-machine figure for before was 67.7 s). An earlier pair, run on a busier machine, gave 2m13.6s before and 0m53.6s after wall. Both spell-lift.json files are byte-identical in both pairs, and `bench batch --test-spell bane --fights 2 --threads 2` gives identical stdout.
+
+## Ticket 084: baseline check on the fast build
+
+`bench baseline check`, `target/fast/bench` built from 0032b2f, best of five wall: 146 ms (runs 146 to 183 ms; another child was building, load about 6; startup alone, `--version`, is 2 ms). No before/after pair: the ticket was closed with no code change. `check` is an alias of `status` and reads all 6,820 rows by design; the subset path (`compare`) already hashes only the asked levels.
