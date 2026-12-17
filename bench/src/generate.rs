@@ -238,7 +238,7 @@ fn finish_journal(journal: Journal) -> Result<Value, CodedError> {
 
 /// Refuses a generator run in a debug build that would take hours: more than [`DEBUG_FIGHTS_LIMIT`] fights without `allow_debug`.
 /// Every generator calls this before it starts fighting.
-fn refuse_debug_build(allow_debug: bool, fights: u32) -> Result<(), CodedError> {
+pub(crate) fn refuse_debug_build(allow_debug: bool, fights: u32) -> Result<(), CodedError> {
     if !cfg!(debug_assertions) || allow_debug || fights <= DEBUG_FIGHTS_LIMIT {
         return Ok(());
     }
@@ -249,7 +249,7 @@ fn refuse_debug_build(allow_debug: bool, fights: u32) -> Result<(), CodedError> 
 }
 
 /// One progress line on stderr, led by the UTC time so a log shows how long each step took.
-fn progress_line(done: usize, total: usize, label: &str) {
+pub(crate) fn progress_line(done: usize, total: usize, label: &str) {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     let (days, rem) = ((secs / 86_400) as i64, secs % 86_400);
     let z = days + 719_468;

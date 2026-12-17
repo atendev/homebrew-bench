@@ -3,9 +3,8 @@ id: 017
 title: "Generator CLI: selectors, dry run and one job pool"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [016]
-claimed: true
 ---
 
 ## Question
@@ -36,24 +35,16 @@ Unchanged. The ADR 0033 provenance and evidence rules apply to rows it writes.
 
 ## Resolution
 
+Done. `bench baseline generate` and `baseline panel` take `--fixture <id>...` (curve), `--spell <id>...` (with `--spells`) and `--level <n>...` (panel). A selected unit is rerun and merged into the table at `--out`; every other row is kept. An unknown id is `not_found`; a selector for another table is `invalid_argument`. `--dry-run` prints `would_run`, `reused`, `fights` and a `note`, writes nothing and skips the debug-build refusal. The three arms live in `bench/src/generate.rs` (one function each, one `progress_line`, one `refuse_debug_build`, both `pub(crate)`). `spell_lift::run_shared` is split into `LiftRun::{prepare, pair, finish, jobs}` and `spell_baseline::generate_journaled` puts every spell's panel-member jobs in one `run_parallel`, journaling a spell when its last job lands.
 
-## Handoff
+Timed on the `fast` build: `generate --spells --spell bane --fights 5` takes 7.0 s at `--threads 4` and 25.9 s at `--threads 1`; the two outputs are byte-identical (`cmp`). Moves no numbers; no regen.
 
-Branch `t3/generator-cli-selectors-dry-run-pool`, wip commit on top of 0360320. Tag `wfm-engine-overhaul-017-1797425852` (context hit 150k). Audit round: 0 (no council yet).
+Tests: five new CLI tests (level selector, spells selector with dry run, fixture selector merge, unit-of-its-own-table errors, curve dry run) plus a fresh `baseline panel --fights 1` run (98 s in debug). `spell_baseline` unit test now checks per-job progress labels. The calibration test `committed_spell_baseline_is_current...` still fails, as the map says until ticket 018.
 
-Done (cargo check passes, tests not confirmed):
-- `regen.rs`: `Selector::unknown`, `Plan {units, reused, fights, note}`.
-- `baseline.rs`, `spell_panel.rs`, `spell_baseline.rs`: `split` helper plus `plan(spec, &regen)`; unknown selector id returns NotFound.
-- `spell_lift.rs`: `run_shared` split into `LiftRun::{prepare, pair, finish, jobs, job_labels, control_keys}`. `spell_baseline::generate_journaled` now pools every spell's panel-member job in one `run_parallel`, journals a spell when its last job lands.
-- `bench/src/generate.rs` (new): `Run` clap args (`--full --discard-journal --allow-debug --dry-run --fixture --spell --level`), `panel`/`spells`/`curve` fns, moved helpers and the debug-refuse test. main.rs arms call these.
-- `bench/tests/cli.rs`: 4 new tests appended (a_level_selector, spells_selector, a_selector, the_curve_dry). A background `cargo test -p bench --test cli -- a_level_selector spells_selector a_selector the_curve_dry` was running: rerun it (debug; the spell test took a while).
+For the merge of the Canary ticket (015): `bench/src/verify.rs` imports `progress_line` and `refuse_debug_build` from `super`; change that line to `use super::{batch_error, checkout_default, default_threads, ok};` plus `use crate::generate::{progress_line, refuse_debug_build};`. `run_shared`, `ControlCache` and `spell_panel::{Job, measure}` keep their signatures. `bench/src/main.rs` conflicts only on the `mod` lines: keep both. A trial merge with that change passes `cargo check --all-targets`.
 
-Left, in order:
-1. Run those 4 CLI tests plus `cargo test -p bench-core regen baseline spell_` (nice, flock, tail).
-2. Timing: build `fast` (`vb build` or `cargo build --profile fast -p bench`), time `generate --spells --spell bane --fights 5 --threads 4` vs `--threads 1` into scratch copies (`--out` a copy of spell-lift.json, `--panel data/baseline/spell-panel.json`); diff outputs for identity. Record in resolution.
-3. Docs: `.agents/skills/homebrew-bench/SKILL.md` and the command catalog list new flags (grep `--discard-journal`).
-4. deslop vs `wayfinder/engine-overhaul-master`, council audit (rounds start at 1), decision report to `.plan/maps/engine-overhaul/assets/017-...-report.md`, resolution in ticket (delete this section), wf-time close, commit, push.
+Audit: two-seat council, approved at round 2 (claude 8, gemini 9). Report: [decision report](../assets/017-generator-cli-selectors-dry-run-and-one-job-pool-report.md).
 
-Files first: bench/src/generate.rs, bench-core/src/spell_baseline.rs (generate_journaled), bench-core/src/spell_lift.rs (LiftRun).
+Decisions: Selectors are one flag per table, and a flag for another table is an error. `--full` plus a selector reruns only the selected units over the prior. `--dry-run` skips the debug refusal. Spell `would_run` lists panel-member jobs; `reused` counts spells.
 
-Test run after the wip commit: the_curve_dry_run and spells_selector pass. Two were fixed in the next commit but not rerun: a_level_selector (added `--full`, since a selected current level is reused in incremental mode) and a_selector (pass `--panel` so the panel read does not fail before selector validation). Rerun all 4.
+Timing: wall 43m, active 28m, user 0s, wait 13m, blocked 0s | implement 21m, audit 6m (2 rounds), handoff 14m | tools 127 (9 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 158k | cost $4.12 sonnet-5-5 + $0.02 haiku-5-5

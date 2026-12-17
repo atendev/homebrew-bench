@@ -1110,6 +1110,32 @@ fn a_level_selector_reruns_only_that_panel_level() {
 }
 
 #[test]
+fn a_panel_run_with_no_prior_table_builds_every_level() {
+    let bench = Bench::new();
+    let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "4", "--out", "panel.json"]);
+    assert_eq!(run["levels"].as_array().unwrap().len(), 9);
+    assert_eq!(run["committed"]["reused"], 0);
+    let table = read(&bench.cwd.join("panel.json"));
+    assert_eq!(table["levels"].as_array().unwrap().len(), 9);
+    assert_eq!(table["fights"], 1);
+}
+
+#[test]
+fn a_fixture_selector_merges_one_curve_row_into_the_committed_table() {
+    let bench = Bench::new();
+    std::fs::copy(committed("curve.json"), bench.cwd.join("curve.json")).unwrap();
+    let before = read(&bench.cwd.join("curve.json"));
+
+    let run = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "1", "--threads", "2", "--out", "curve.json"]);
+    assert_eq!(run["committed"]["ran"], 20);
+    let after = read(&bench.cwd.join("curve.json"));
+    let fixture = |table: &Value, id: &str| table["fixtures"].as_array().unwrap().iter().find(|f| f["id"] == id).cloned().unwrap();
+    assert_ne!(fixture(&before, "ogre"), fixture(&after, "ogre"));
+    assert_eq!(fixture(&before, "aboleth"), fixture(&after, "aboleth"));
+    assert_eq!(before["fixtures"].as_array().unwrap().len(), after["fixtures"].as_array().unwrap().len());
+}
+
+#[test]
 fn spells_selector_merges_one_spell_into_the_committed_table_and_dry_run_runs_nothing() {
     let bench = Bench::new();
     std::fs::copy(committed("spell-lift.json"), bench.cwd.join("lift.json")).unwrap();
