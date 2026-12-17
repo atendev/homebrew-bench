@@ -51,3 +51,4 @@ Resolved in auto mode: the main thread wrote the questions and the evidence, a g
 
 **For the master.** Amend [Panel early rejection](034-panel-early-rejection.md): the value floor as its first step, the nominal-count seeds, the rule in the fingerprint, the canary check above, and the expected panel pass of about 23 CPU-min in place of 10 to 15.
 
+Timing: wall 5m, active 5m, user 0s, wait 0s, blocked 0s | grill 4m, audit 1m (2 rounds) | tools 29 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 121k | cost $2.05 opus-5-5 + $0.01 haiku-5-5 + $0.16 sonnet-5-5
