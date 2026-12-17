@@ -126,3 +126,19 @@ A sample of two rows per table (`--sample 2 --seed 1 --threads 4`) took 31.6 s, 
 | 1 | 2.61 s, 2.62 s, 2.59 s | 2.6 s |
 
 The audit measured 4.0 s for the single-threaded batch on an older build under load; this build runs the same batch in 2.6 s on 1 thread, and 4 threads is 3.2 times faster than 1 thread on the same build. `--threads 1` and `--threads 4` write byte-identical reports and logs (`diff -r`) and the same stdout apart from the output path.
+
+### 033 LTO regen profile
+
+Release binaries built from this branch (a566047, no source change) into one `--target-dir` per profile, `nice -n 19`, build jobs 6, each build and each timed pass under `flock heavy-job.lock`. The variants came from `CARGO_PROFILE_RELEASE_*` environment variables, so `Cargo.toml` is untouched. `plain` is the committed `release` profile (cargo's default `lto = false`, 16 codegen units); `thin` sets `lto = "thin"`; `fat` sets `lto = "fat"` and `codegen-units = 1`. Passes: `bench baseline generate`, `bench baseline panel` and `bench baseline generate --spells`, each `--fights 1 --threads 4` into a fresh scratch folder. Three repeats per pass, interleaved profile by profile. 1-minute load at each pass: 1.8 to 3.7 (under the 20 limit), other children idle.
+
+| Profile | Build | curve | panel | spells | Sum of medians |
+|---|---|---|---|---|---|
+| plain | 46.7 s | 5.9 s (5.9, 5.9, 5.6) | 49.5 s (52.4, 49.5, 44.9) | 18.0 s (18.0, 17.9, 18.2) | 73.4 s |
+| thin | 49.0 s | 5.6 s (6.1, 5.6, 5.4) | 46.3 s (54.5, 46.3, 44.9) | 17.5 s (17.6, 17.5, 17.3) | 69.4 s (-5.4%) |
+| fat, 1 codegen unit | 176.5 s | 5.2 s (5.6, 5.1, 5.2) | 45.8 s (45.8, 44.8, 47.2) | 16.6 s (16.8, 16.5, 16.6) | 67.6 s (-8.0%) |
+
+Best of three, summed: plain 68.4 s, thin 67.6 s (-1.2%), fat 66.5 s (-2.9%). The panel pass swings 45 to 54 s between repeats of the same binary, larger than the gap between profiles. `fat` is 3.8 times slower to build and its best case is 8.0% faster, so it misses the 10% bar. `thin` at 5.4% also misses it.
+
+Rows: for each pass, the nine output files (three profiles, three repeats) have one sha256 per pass, so every profile writes byte-identical rows (`sha256sum` then `uniq -c`: curve 9 files, hash 8e997afec841; panel 9 files, 90dcd63989d9; spells 9 files, 054bd8b01803). No `data/baseline/` file was touched.
+
+Verdict: no `[profile.regen]`; `release` stays the regen profile.
