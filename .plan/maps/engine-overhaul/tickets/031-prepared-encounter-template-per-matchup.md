@@ -3,9 +3,8 @@ id: 031
 title: Prepared encounter template per matchup
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [030]
-claimed: false
 ---
 
 ## Question
@@ -30,3 +29,6 @@ After ticket 007 a batch fight still builds its encounter from scratch, 100 time
 
 ## Resolution
 
+Closed. `encounter::prepare` builds the pre-initiative encounter once per party level and `Template::start` clones it, sets the fight id and `RngState::new(seed)`, then rolls initiative as before. The template draws no RNG; a unit test proves it. Equality on curve, panel and spell-lift: byte-identical. Sample ogre logs, a replay and a `--test-spell` run: byte-identical. 1-fight passes unchanged (curve 5.8 s, panel 48 to 50 s, spells 17.2 s); 1000 fights per level: 2.04 s to 1.70 s. Both clone sites in [087](087-remove-the-per-fight-block-clones.md) leave the per-fight path. See [report](../assets/031-prepared-encounter-template-per-matchup-report.md).
+
+Timing: wall 18m, active 18m, user 0s, wait 0s, blocked 0s | implement 1m, audit 16m (1 round) | tools 34 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 102k | cost $1.09 sonnet-5-5 + $0.01 haiku-5-5

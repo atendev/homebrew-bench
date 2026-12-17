@@ -72,6 +72,10 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Lookahead clones in the engine and the policy](tickets/032-lookahead-clones-in-the-engine-and-the-policy.md): the opportunity-attack check uses a pure `can_spend`, `choose_escape` reuses one scratch state, and `summon_round_damage` and `commanded_damage_of` cache per `Ctx` (a miss still clones once per distinct key). The two legendary clones stay: they are the rollback copy and are taken only when legendary uses are passed. Equality byte-identical on all three tables. Measured speedup: none (summon batch 0.696 s to 0.676 s, ogre batch 0.253 s to 0.256 s, both inside noise).
 - [Batch-loop waste: lazy log lines, clones and parses](tickets/030-batch-loop-waste.md): log lines are built lazily (`Log::line_with`) and `LiftSpec::fixture` parses each fixture once per process. The equality pass, sample logs and a replay are byte-identical. The curve pass at 1 fight on 1 thread went from 21.1 s to 21.2 s (median of three), so no measurable change. The per-fight monster and party block clones stay and moved to [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md).
 - [Measure an LTO regen profile](tickets/033-measure-an-lto-regen-profile.md): no `[profile.regen]` added; `release` stays the regen profile. Fat LTO with one codegen unit cuts the sum of the three 1-fight passes by 8.0% (thin by 5.4%), under the 10% bar, and builds in 176 s against 47 s. Medians: 73.4 s plain, 69.4 s thin, 67.6 s fat. Rows are byte-identical across all three. The panel pass alone swings 45 to 54 s on one binary, more than the gap between profiles.
+- [Panel cells as stored rows](tickets/019-panel-cells-as-stored-rows.md): all 5,604 panel cells (3,069 single, 2,535 group) are stored in `PanelLevel.cells` with wins, fights, deaths and fingerprint, and the members are chosen from them in `spell_panel.rs`; they equal the committed panel exactly. A regen fights only the missing or stale cells (a test edits one fixture and sees only its cells re-run). The level `fingerprint` and `pool` stamps are gone. After the pass `bench baseline status --spells` reports 0 stale of 6,820 rows and 0 of 453 lift rows. `spell-panel.json` grew from 16.7 KB to 2.0 MB; the panel pass took 10 min 19 s wall.
+- [Prepared encounter template per matchup](tickets/031-prepared-encounter-template-per-matchup.md): `encounter::prepare` builds the pre-initiative state once per party level, and `Template::start` clones it, sets the id and seed, and rolls initiative as before. Nothing draws RNG until `start` (a unit test proves it). All three tables, the ogre logs, one replay and a `--test-spell` run are byte-identical. At 1 fight per cell nothing sped up; at 1,000 fights per level the ogre batch went from 2.04 s to 1.70 s.
+- [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md): closed by ticket 031. Both clone sites it names run once per level now. One block copy per fight remains inside `Template::start`; cutting it needs `Arc`-shared snapshots and is not worth a ticket.
+- [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md): yes to panel early rejection (two-sided 99.9% Wilson interval, checked every 10 fights, nominal-count seeds, the rule is an input to the panel cell fingerprint, the canary replays the k fights a cell ran). The saving is about 23 of 43 CPU-min (a proxy figure), so [Panel early rejection](tickets/034-panel-early-rejection.md) runs a value floor on 019's stored cells first and closes if it saves under 15 CPU-min or 35%. No to curve early stopping: it moves to Out of scope. The ADR 0020 note wording is agreed in the ticket; ADR 0011 stays as written.
 
 ## Not yet specified
 
@@ -80,7 +84,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - Where the batch-only side channels on `EncounterState` (`player_dice.picks`, `retarget_downed`, `encounter.rs:542-544`) should live. The architecture audit names them and proposes no fix. Sharpen after [batch.rs: fight loop, log and assumptions behind three interfaces](tickets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces.md).
 - The long tail of tests that call private helpers such as `index_of` (72 call sites). Which become test-support lookups and which stay is unclear until [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md) lands.
 - Exact float equality on policy scores (31 tests). Whether to assert the choice, an ordering or a tolerance is unclear until [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md) starts.
-- Fewer curve fights. Only if [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md) says yes. It moves numbers and needs an ADR 0011 amendment, a full curve regen and a calibration check.
 - Where the full canary runs before a release. The release workflow is cargo-dist on GitHub, and a run of 25 minutes or more there is a cost decision.
 
 ## Out of scope
@@ -92,21 +95,19 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - Optimized builds (opt-level 1) for the whole test suite. Measured: the run drops to 23 s but every edit build takes 3.4x longer.
 - Rewriting the Python import and scaffold scripts in `scripts/`. They only have to keep parsing the data files.
 - Release packaging beyond keeping the reference data embedded in the shipped binary (ADR 0013).
+- Fewer curve fights (early stopping for curve cells). Unequal fight counts re-weight the pooled rates (`baseline.rs:533-537`) and move the difficulty bands, and ADR 0011 fixes 100 fights per cell. About 45% of curve fight-rounds would be saved, but no one has defined the calibration bar. Decided no in ticket 028.
 
 ## Frontier
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Panel cells as stored rows](tickets/019-panel-cells-as-stored-rows.md)
 - [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md)
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
+- [Panel early rejection](tickets/034-panel-early-rejection.md)
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
-- [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
-- [Prepared encounter template per matchup](tickets/031-prepared-encounter-template-per-matchup.md)
 - [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
-- [Remove the per-fight monster and party block clones](tickets/087-remove-the-per-fight-block-clones.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 
 ## Build tickets
@@ -218,5 +219,5 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 
 ### Grilling tickets
 
-- Open: [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md) (blocked by 018), [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (blocked by 018), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md) (blocked by 018), [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
-- Closed: [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
+- Open: [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md) (blocked by 018), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md) (blocked by 018), [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
+- Closed: [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md), [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
