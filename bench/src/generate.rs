@@ -74,7 +74,7 @@ impl Run {
 
 pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: Run, party: &batch::Party) -> Result<String, CodedError> {
     let out = checkout_default(out, "spell-panel.json")?;
-    refuse_debug_build(run.allow_debug, fights)?;
+    refuse_debug_build(run.allow_debug || run.dry_run, fights)?;
     let selector = run.selector("--level")?;
     let spec = spell_panel::GenerateSpec {
         fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
@@ -119,7 +119,7 @@ pub fn spells(out: Option<PathBuf>, panel: Option<PathBuf>, fights: u32, seed: O
     }
     let out = checkout_default(out, "spell-lift.json")?;
     let panel = crate::read_panel(&checkout_default(panel, "spell-panel.json")?)?;
-    refuse_debug_build(run.allow_debug, fights)?;
+    refuse_debug_build(run.allow_debug || run.dry_run, fights)?;
     let selector = run.selector("--spell")?;
     let spec = spell_baseline::GenerateSpec {
         party_name: "standard".into(),
@@ -158,7 +158,7 @@ pub fn spells(out: Option<PathBuf>, panel: Option<PathBuf>, fights: u32, seed: O
 
 pub fn curve(out: Option<PathBuf>, fights: u32, seed: Option<u64>, threads: usize, run: Run, party: &batch::Party) -> Result<String, CodedError> {
     let out = checkout_default(out, "curve.json")?;
-    refuse_debug_build(run.allow_debug, fights)?;
+    refuse_debug_build(run.allow_debug || run.dry_run, fights)?;
     let selector = run.selector("--fixture")?;
     let spec = baseline::GenerateSpec {
         fixtures: baseline::embedded_fixtures().map_err(batch_error)?,

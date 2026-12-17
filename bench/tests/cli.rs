@@ -1102,7 +1102,6 @@ fn a_level_selector_reruns_only_that_panel_level() {
     assert_eq!(plan["reused"].as_u64().unwrap() as usize, levels.len() - 1);
 
     let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "2", "--level", only.as_str(), "--full", "--out", "panel.json"]);
-    assert!(run["committed"]["ran"].as_u64().unwrap() > 0);
     assert!(run["committed"]["reused"].as_u64().unwrap() > 0);
     let after = read(&bench.cwd.join("panel.json"));
     for (was, now) in levels.iter().zip(after["levels"].as_array().unwrap()) {

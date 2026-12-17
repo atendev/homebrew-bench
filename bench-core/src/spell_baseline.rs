@@ -574,7 +574,8 @@ mod tests {
         let sleep_rows = prior.spell("sleep").unwrap().rows.len();
         let ran_ids = std::sync::Mutex::new(Vec::new());
         let repaired = generate_journaled(&both, &Regen::incremental(Some(&prior)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
-        assert_eq!(ran_ids.into_inner().unwrap(), vec!["sleep".to_string()]);
+        let ran_ids = ran_ids.into_inner().unwrap();
+        assert!(!ran_ids.is_empty() && ran_ids.iter().all(|label| label.starts_with("sleep: ")), "{ran_ids:?}");
         assert_eq!(repaired.ran, sleep_rows);
         assert_eq!(json(&repaired.table), json(&first.table));
 
