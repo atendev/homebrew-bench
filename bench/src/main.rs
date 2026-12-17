@@ -16,7 +16,7 @@ use bench_core::{
     journal::{self, Journal},
     error::{CodedError, ErrorCode},
     live::{self, Command, Entrant, LiveError, StartSpec},
-    log, paths,
+    log, paths, regen,
     schema::{schema_json, validate_value},
     spell::SpellEffect,
     spell_baseline, spell_lift, spell_panel, spell_report,
@@ -498,6 +498,9 @@ enum BaselineAction {
         /// Worker threads; defaults to 4, or the core count if lower.
         #[arg(long, default_value_t = default_threads())]
         threads: usize,
+        /// Run every row again instead of reusing the current rows already in `--out`. For a rules epoch or policy change.
+        #[arg(long)]
+        full: bool,
         /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
         #[arg(long)]
         discard_journal: bool,
@@ -519,6 +522,9 @@ enum BaselineAction {
         /// Worker threads; defaults to 4, or the core count if lower.
         #[arg(long, default_value_t = default_threads())]
         threads: usize,
+        /// Run every row again instead of reusing the current rows already in `--out`. For a rules epoch or policy change.
+        #[arg(long)]
+        full: bool,
         /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
         #[arg(long)]
         discard_journal: bool,
@@ -1230,6 +1236,25 @@ fn default_threads() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from).min(4)
 }
 
+/// The table already at `out`, whose current rows an incremental run keeps. `None` for a `--full` run or a first run.
+fn read_prior<T: serde::de::DeserializeOwned>(out: &std::path::Path, what: &str, full: bool) -> Result<Option<T>, CodedError> {
+    if full {
+        return Ok(None);
+    }
+    let text = match std::fs::read_to_string(out) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(CodedError::new(ErrorCode::Internal, format!("cannot read the {what} {}: {e}; pass --full to ignore it", out.display()))),
+    };
+    serde_json::from_str(&text)
+        .map(Some)
+        .map_err(|e| CodedError::new(ErrorCode::InvalidArgument, format!("cannot reuse rows from the {what} {}: {e}; pass --full to regenerate it from scratch", out.display())))
+}
+
+fn regen_over<T>(full: bool, prior: Option<&T>) -> regen::Regen<'_, T> {
+    if full { regen::Regen::full() } else { regen::Regen::incremental(prior) }
+}
+
 fn open_journal(out: &std::path::Path, digest: String, discard: bool) -> Result<Journal, CodedError> {
     let journal = Journal::open(out, digest, discard).map_err(batch_error)?;
     if journal.found() + journal.ignored() > 0 {
@@ -1293,7 +1318,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
             ok(to_value(&status)?)
         }
         BaselineAction::StampCurve { old_effects, curve, adopted_from, engine_version, rules_epoch } => stamp_curve(&party, &old_effects, &curve, &adopted_from, &engine_version, rules_epoch),
-        BaselineAction::Panel { out, fights, seed, threads, discard_journal, allow_debug } => {
+        BaselineAction::Panel { out, fights, seed, threads, full, discard_journal, allow_debug } => {
             let out = checkout_default(out, "spell-panel.json")?;
             refuse_debug_build(allow_debug, fights)?;
             let spec = spell_panel::GenerateSpec {
@@ -1307,7 +1332,12 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 threads,
             };
             let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
-            let panel = spell_panel::generate_journaled(&spec, &|done, total, label| progress_line(done, total, label), Some(&journal)).map_err(batch_error)?;
+            let prior = read_prior::<spell_panel::SpellPanel>(&out, "spell panel", full)?;
+            let regen = regen_over(full, prior.as_ref());
+            let generated = spell_panel::generate_journaled(&spec, &regen, &|done, total, label| progress_line(done, total, label), Some(&journal)).map_err(batch_error)?;
+            eprintln!("{}", generated.summary("spell panel"));
+            let (reused_rows, ran_rows) = (generated.reused, generated.ran);
+            let panel = generated.table;
             write_reference(&out, &panel, "spell panel")?;
             let journal = finish_journal(journal)?;
             let count = |f: fn(&spell_panel::PanelLevel) -> usize| panel.levels.iter().map(f).collect::<Vec<_>>();
@@ -1321,9 +1351,10 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "excluded": panel.excluded,
                 "inputs": panel.inputs,
                 "journal": journal,
+                "committed": { "reused": reused_rows, "ran": ran_rows },
             }))
         }
-        BaselineAction::Generate { out, spells: true, panel, fights, seed, threads, discard_journal, allow_debug } => {
+        BaselineAction::Generate { out, spells: true, panel, fights, seed, threads, full, discard_journal, allow_debug } => {
             if seed.is_some() {
                 return Err(CodedError::new(ErrorCode::InvalidArgument, "--seed has no effect with --spells: the panel's seeds are fixed"));
             }
@@ -1340,7 +1371,12 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 only: vec![],
             };
             let journal = open_journal(&out, spec.journal_digest().map_err(batch_error)?, discard_journal)?;
-            let table = spell_baseline::generate_journaled(&spec, &|done, total, id| progress_line(done, total, id), Some(&journal)).map_err(batch_error)?;
+            let prior = read_prior::<spell_baseline::SpellBaseline>(&out, "spell baseline", full)?;
+            let regen = regen_over(full, prior.as_ref());
+            let generated = spell_baseline::generate_journaled(&spec, &regen, &|done, total, id| progress_line(done, total, id), Some(&journal)).map_err(batch_error)?;
+            eprintln!("{}", generated.summary("spell baseline"));
+            let (reused_rows, ran_rows) = (generated.reused, generated.ran);
+            let table = generated.table;
             write_reference(&out, &table, "spell baseline")?;
             let journal = finish_journal(journal)?;
             let rows = |status: spell_lift::RowStatus| table.spells.iter().flat_map(|s| &s.rows).filter(|r| r.status == status).count();
@@ -1353,9 +1389,10 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "not_measured": rows(spell_lift::RowStatus::NotMeasured),
                 "left_out_panel_levels": table.left_out,
                 "journal": journal,
+                "committed": { "reused": reused_rows, "ran": ran_rows },
             }))
         }
-        BaselineAction::Generate { out, spells: false, panel: None, fights, seed, threads, discard_journal, allow_debug } => {
+        BaselineAction::Generate { out, spells: false, panel: None, fights, seed, threads, full, discard_journal, allow_debug } => {
             let out = checkout_default(out, "curve.json")?;
             refuse_debug_build(allow_debug, fights)?;
             let spec = baseline::GenerateSpec {
@@ -1368,7 +1405,12 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 threads,
             };
             let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
-            let curve = baseline::generate_journaled(&spec, &|done, total, id| progress_line(done, total, id), Some(&journal)).map_err(batch_error)?;
+            let prior = read_prior::<baseline::Baseline>(&out, "curve", full)?;
+            let regen = regen_over(full, prior.as_ref());
+            let generated = baseline::generate_journaled(&spec, &regen, &|done, total, id| progress_line(done, total, id), Some(&journal)).map_err(batch_error)?;
+            eprintln!("{}", generated.summary("curve"));
+            let (reused_rows, ran_rows) = (generated.reused, generated.ran);
+            let curve = generated.table;
             write_reference(&out, &curve, "curve")?;
             let journal = finish_journal(journal)?;
             ok(serde_json::json!({
@@ -1379,6 +1421,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "thin_cells": curve.cells.iter().filter(|c| c.thin).count(),
                 "inputs": curve.inputs,
                 "journal": journal,
+                "committed": { "reused": reused_rows, "ran": ran_rows },
             }))
         }
         BaselineAction::Generate { spells: false, panel: Some(_), .. } => {
