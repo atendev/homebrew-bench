@@ -1,6 +1,10 @@
+use super::history::fold;
+use super::prompt::stored_request;
 use super::*;
+use crate::encounter;
 use crate::encounter::{EndState, PARTY_SIDE};
-use crate::engine::LegendaryUse;
+use super::lines::event_line;
+use crate::engine::{LegendaryUse, OpportunityAttack};
 use crate::reaction::{ReactionWindow, WindowTrigger};
 
 fn block(rel: &str) -> StatBlock {

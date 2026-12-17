@@ -3,9 +3,8 @@ id: 051
 title: "live.rs: prompt, history, override and start modules"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [050]
-claimed: false
 ---
 
 ## Question
@@ -37,3 +36,7 @@ Finish splitting `live.rs`, then remove two small wastes the audit found there.
 
 ## Resolution
 
+`live.rs` now holds the root only (324 lines). The `start`, `history`, `overrides` and `prompt` modules moved out in four commits. `Applied::push_events` replaces the four event-to-log-line loops. `run_engine` calls `step_events`; a same-tree journey shows identical log text, state hashes and replay. All bench-core and bench tests pass. Council single-mode: APPROVE 8 in round 2. Report: `assets/051-live-prompt-history-override-and-start-modules-report.md`.
+
+
+Timing: wall 13m, active 13m, user 0s, wait 0s, blocked 0s | setup 11m, audit 1m (1 round) | tools 54 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 123k | cost $1.54 sonnet-5-5 + $0.01 haiku-5-5

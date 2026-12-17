@@ -1,4 +1,3 @@
-use super::lines::{assumption_tag, event_line};
 use super::{band_word, run_engine, Applied, Held, LiveError};
 use crate::encounter::{add_snapshot, new_combatant, side, EncounterState, RangeBand};
 use crate::engine::{self, StepRequest};
@@ -95,10 +94,8 @@ pub(super) fn add_combatant(
     applied.items[0].0.roll = Some(natural);
     applied.items[0].0.total = Some(total);
     if let Some(other) = engaged_with {
-        for event in engine::zone_engagement_changed(state, &[id.as_str(), other])? {
-            let line = event_line(state, &event).tagged(&assumption_tag(state, &event));
-            applied.items.push((event, line));
-        }
+        let changed = engine::zone_engagement_changed(state, &[id.as_str(), other])?;
+        applied.push_events(state, changed);
     }
     Ok(applied)
 }
@@ -123,10 +120,8 @@ pub(super) fn remove_combatant(state: &mut EncounterState, id: &str, reason: &st
         let turn = run_engine(state, Held { engine_fills_rest: true, ..Held::new(StepRequest::end_turn()) })?;
         applied.items.extend(turn.items);
     }
-    for event in engine::end_concentration_on_leaving(state, &[id.to_string()])? {
-        let line = event_line(state, &event).tagged(&assumption_tag(state, &event));
-        applied.items.push((event, line));
-    }
+    let ended = engine::end_concentration_on_leaving(state, &[id.to_string()])?;
+    applied.push_events(state, ended);
     state.combatants.retain(|c| c.id != id);
     forget_combatant(state, id);
     Ok(applied)
