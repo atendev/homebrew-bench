@@ -99,7 +99,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
 - [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
-- [Measure an LTO regen profile](tickets/033-measure-an-lto-regen-profile.md)
 - [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 
