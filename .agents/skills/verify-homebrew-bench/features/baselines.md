@@ -4,7 +4,9 @@ The committed reference tables in `data/baseline/` (`curve.json`, `spell-panel.j
 
 ## Sub-features
 
-- `baseline-status` reports `current` and `reasons` for the curve, the spell panel and the spell baseline.
+- `baseline-status` reports `current`, `reasons`, `rows {total, stale}` and `stale_rows` for the curve, the spell panel and the spell baseline.
+- `baseline-incremental` a generator reuses current rows in `--out`, runs only stale or missing ones and says how many.
+- `baseline-verify` re-simulates committed rows and demands bit equality.
 - `baseline-generate` writes a curve table to `--out` with fingerprints and cell counts.
 - `baseline-fingerprints` a fresh table's `inputs` equal the committed ones (bar `engine_version` and `adopted_from`) when the curve is current. Row fingerprints also carry the fight count, so a 1-fight table differs there.
 - `baseline-safe` verification never changes `data/baseline/`.
@@ -22,17 +24,18 @@ Preconditions:
 - A current run from `$V new <label>`.
 - `$V doctor` shows no baseline job running and load at or below 20.
 
-- **Status.** `$V run bl-status -- baseline status --spells`, then `$V check bl-status '.status=="ok" and .data.current==true and .data.spell_panel.current==true'`. PASS.
-- **Known stale spell table.** `$V check bl-status '.data.spell_baseline.current==false and (.data.spell_baseline.reasons|length)==2' 'known stale spell table on main'`. PASS on main today. After the spell table is regenerated, check `.data.spell_baseline.current==true` instead.
-- **Tiny curve regen into scratch.** `$V run --heavy bl-regen -- baseline generate --fights 1 --threads 4 --out out/curve.json`, then `$V check bl-regen '.status=="ok" and .data.fixtures==341 and (.data.path|endswith("out/curve.json"))'`. PASS in about 5 s.
-- **Fingerprints match.** `$V sh bl-fingerprints -- 'diff <(jq -S '\''.inputs | del(.engine_version, .adopted_from)'\'' out/curve.json) <(jq -S '\''.inputs | del(.engine_version, .adopted_from)'\'' "$VB_REPO/data/baseline/curve.json") && echo "scratch inputs match committed curve"'`. Exit 0. A diff here with a current curve means the committed stamps and the engine disagree.
+- **Status.** `$V run bl-status -- baseline status --spells`, then `$V check bl-status '.status=="ok" and .data.current==true and .data.rows.stale==0 and .data.spell_baseline.rows.stale==0'`. PASS on a current main. When it is red, `.data.stale_rows` names the rows; that is the regen list.
+- **Scratch copy.** A selector reruns only its unit and keeps the rest of `--out`, but a missing `--out` makes every row missing. Copy the committed table first: `$V sh bl-seed -- 'cp "$VB_REPO/data/baseline/spell-lift.json" out/'`.
+- **Dry run.** `$V run bl-dry -- baseline generate --spells --spell bane --fights 2 --dry-run --out out/spell-lift.json`, then `$V check bl-dry '.data.units==(.data.would_run|length) and .data.units>0 and (.data.would_run|all(startswith("bane:")))'`. `--fights 2` differs from the committed 100, so bane's rows are stale and only they are listed (54 units: the panel-member jobs behind bane's 9 rows). At `--fights 100` it lists nothing: the rows are current.
+- **One-spell regen into scratch.** `$V run --heavy bl-one -- baseline generate --spells --spell bane --fights 2 --threads 4 --out out/spell-lift.json`, then `$V check bl-one '.status=="ok"'`. About 4 s. The stderr line reads `444 rows reused from the committed table, 9 ran`. Prove only bane moved: `$V sh bl-one-diff -- 'diff <(jq -S ".spells|map(select(.id!=\"bane\"))" out/spell-lift.json) <(jq -S ".spells|map(select(.id!=\"bane\"))" "$VB_REPO/data/baseline/spell-lift.json") && echo "other spells unchanged"'`. Exit 0.
+- **Stop and resume.** Restore the scratch copy, then `$V sh bl-stop -- 'timeout -s INT 19 "$BENCH" baseline generate --spells --spell bane bless --fights 20 --threads 4 --out out/spell-lift.json >/dev/null 2>stop.err; echo "exit $?"'` (exit 124, the table untouched). Run the same command without `timeout`: it finishes with `435 rows reused from the committed table, 18 ran`. The journal at `<out>.journal.jsonl` saves finished spells, so a stop inside a spell reruns that spell; a stop between spells reuses the finished ones (`N rows reused from the journal`).
+- **Canary.** `$V run --heavy bl-verify -- baseline verify --sample 3 --seed 1 --threads 4`, then `$V check bl-verify '.status=="ok" and .data.verified==9'`. About 30 s. It exits 3 and names the rows when one moved.
 - **Repo untouched.** `$V sh bl-untouched -- 'test -z "$(git -C "$VB_REPO" status --short data/baseline)" && echo "data/baseline untouched"'`. Exit 0.
 - **Refusal.** `$V run bl-spells-seed --expect-exit 1 -- baseline generate --spells --seed 3 --out out/x.json`, then `$V check bl-spells-seed '.error.code=="invalid_argument"'`. PASS.
 
 ## Gotchas
 
-- Without `--out`, `baseline generate` writes `data/baseline/*.json` relative to the working directory. Always pass `--out`.
-- `generate` and `panel` default to every core. Always pass `--threads 4` or lower.
-- Do not run `generate --spells` or `panel` as routine verification: even at `--fights 1` a spells pass is about 68 CPU-seconds and the panel about 28. Run one only when the change is about that generator, with `--heavy --threads 4`.
-- A full regen takes about 3 CPU-hours, nothing checkpoints, and background jobs die at 2 hours. Never start one to verify; report the stale table instead (SKILL.md section 7).
-- `bench baseline status` reads the embedded tables. After editing a data file, run `$V build` first or status describes the old embed.
+- Without `--out`, `baseline generate` writes `data/baseline/*.json` relative to the working directory. Always pass `--out`, and never start a `--full` run to verify.
+- `generate` and `panel` default to `min(cores, 4)` threads. Pass `--threads 4` or lower.
+- A full regen takes about 3 CPU-hours (about 46 min at 4 threads). Verification uses a one-spell selector into scratch. Report the stale rows instead (SKILL.md section 7).
+- `bench baseline status` reads the embedded tables. After editing a data file, run `$V build` first or status describes the old embed; `status --tables data/baseline` reads the files on disk.

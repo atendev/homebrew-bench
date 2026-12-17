@@ -17,7 +17,7 @@ V=.agents/skills/verify-homebrew-bench/scripts/vb
 
 - **Optimized binary only.** Use `target/fast/bench` to try a change (the `fast` profile: release code, incremental, rebuilds in seconds) and `target/release/bench` for regeneration and final timings (`VB_PROFILE=release`). `fast` and `release` give byte-identical rows on the curve equality pass. Never `cargo run` and never `target/debug/bench`: debug simulation is about 9x slower.
 - **Isolation.** Never drive against the user's `~/.bench` or the repo's working directory. `vb run` sets `BENCH_HOME=<run>/scratch/home` and runs in `<run>/scratch/cwd`, so encounters, the index, reports and `./.bench/house-rules/` all stay inside the run. Pass `--out` to every `batch` and `baseline generate`.
-- **CPU.** Prefix cargo with `nice -n 19`. `.cargo/config.toml` caps build jobs at 6 and test threads at 4; do not raise them. Pass `--threads 4` or lower to bench. Wrap every cargo build or test, and every bench run over a few seconds, in `flock target/.heavy-job.lock` (`vb run --heavy` does this). Check `uptime` first and wait while the 1-minute load is above 20 (`vb` waits for you).
+- **CPU.** Prefix cargo with `nice -n 19`. `.cargo/config.toml` caps build jobs at 6 and test threads at 4; do not raise them. Pass `--threads 4` or lower to bench. Wrap every cargo build or test, and every bench run over a few seconds, in `flock "$(git rev-parse --git-common-dir)/heavy-job.lock"` (`vb run --heavy` does this). The lock sits in the git common dir, so every worktree of this repo takes the same one. Check `uptime` first and wait while the 1-minute load is above 20 (`vb` waits for you).
 - **Small runs.** `--fights 20` or fewer and one level for journeys. Never start a full baseline regen to verify something (see Baselines).
 - **Never edit** `data/baseline/*.json` during verification. The baseline journey writes to a scratch `--out` and checks that `git status data/baseline` stays clean.
 
@@ -29,7 +29,7 @@ V=.agents/skills/verify-homebrew-bench/scripts/vb
 $V build
 ```
 
-It prints `... is current (bench 0.1.86)` when nothing under `bench/src`, `bench-core/src`, `bench-core/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock target/.heavy-job.lock nice -n 19 cargo build --profile fast -p bench` (about 5 s after one edit, about 54 s clean). Everything under `data/` is embedded at compile time, so a data edit also needs this rebuild before the binary sees it.
+It prints `... is current (bench 0.1.86)` when nothing under `bench/src`, `bench-core/src`, `bench-core/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo build --profile fast -p bench` (about 5 s after one edit, about 54 s clean). Everything under `data/` is embedded at compile time, so a data edit also needs this rebuild before the binary sees it.
 
 ## 2. Doctor
 
@@ -45,7 +45,7 @@ Exit 0 means nothing blocks a drive. It reports:
 - `OK binary is newer than ...`: otherwise FAIL with the newer files; run `$V build`.
 - The three `data/baseline/*.json` files, `data/spells/effects.json` and `data/party/standard-spells.json` exist.
 - `bench fixture list` count equals the files in `data/fixtures/` (341 today). A mismatch means a stale embed.
-- `bench baseline status --spells` for the curve, spell panel and spell baseline, with the stale reasons. **On main today the spell baseline is STALE** with `["the engine is 0.1.86 and the spell baseline used 0.1.85","the spell effects file changed"]`. That is known and expected; the NOTE line says so. Any other stale line is news: report it.
+- `bench baseline status --spells` for the curve, spell panel and spell baseline: `current`, how many rows are stale of the total (curve and spell baseline), and the reasons. A stale line is news: the rows it names are the ones to regen (section 7).
 - `git status --short data/baseline` is clean.
 - No `bench baseline generate` or `panel` process is running. If one is, leave it alone and do not start heavy work.
 - Load is at or below 20.
@@ -106,35 +106,30 @@ It deletes `<run>/scratch/` (the run's `BENCH_HOME`, working directory, reports,
 
 ## 6. Test tiers
 
-Build the test binaries first: `flock target/.heavy-job.lock nice -n 19 cargo test --no-run` (dev and test build incrementally: for `-p bench-core --lib` about 6 s after an edit, 31 s clean, 0.1 s when current). Run times below are for the run after that build, measured on this machine with 4 test threads. Cargo stops at the first failing test binary unless you pass `--no-fail-fast`.
+Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo test --no-run` (dev and test build incrementally: for `-p bench-core --lib` about 6 s after an edit, 31 s clean, 0.1 s when current). Run times below are for the run after that build, measured on this machine with 4 test threads. Cargo stops at the first failing test binary unless you pass `--no-fail-fast`.
 
-| Tier | Command (prefix each with `flock target/.heavy-job.lock nice -n 19`) | Proves | Run time |
+| Tier | Command (prefix each with `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19`) | Proves | Run time |
 |---|---|---|---|
 | Skill docs | `cargo test -p bench --test skill` | every command and flag in `.agents/skills/homebrew-bench/` exists in the CLI catalog; frontmatter, links and the `.claude` symlink | under 1 s |
 | Core fast | `cargo test -p bench-core --lib` | 1,004 engine, tactics, live, batch, spell and store unit tests | about 15 s |
 | One module | `cargo test -p bench-core --lib engine::` (or `tactics::`, `live::`, `batch::`, `spell_lift::`) | the module you touched | seconds |
-| CLI | `cargo test -p bench --test cli` | the envelope, exit codes and CLI journeys through the debug binary | about 4 s, 1 expected failure |
-| Calibration | `cargo test -p bench-core --test calibration` | committed baseline data regenerates exactly, and its stamps are current | about 37 s, 1 expected failure |
-| Full | `cargo test --no-fail-fast` | everything | about 65 s, 2 expected failures |
+| CLI | `cargo test -p bench --test cli` | the envelope, exit codes and CLI journeys through the debug binary | about 4 s |
+| Calibration | `cargo test -p bench-core --test calibration` | committed baseline data regenerates exactly, and its stamps are current | about 37 s |
+| Full | `cargo test --no-fail-fast` | everything | about 65 s |
 
-No test is skipped. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Calibration is now the slow tier; it waits for the canary.
+No test is skipped. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Calibration is the slow tier. The drift check is `bench baseline verify` (section 7).
 
-**Expected failures on main right now.** Both come from the stale `data/baseline/spell-lift.json`, not from a behaviour change:
-
-- `baseline_check_with_spells_compares_the_embedded_spell_table` (`bench/tests/cli.rs`)
-- `committed_spell_baseline_is_current_and_covers_every_srd_spell_row` (`bench-core/tests/calibration.rs`)
-
-Any other failure is yours to explain. A newly red freshness test (calibration curve or panel stamps, `cli.rs` baseline status tests) means the committed data lags the engine; `bench baseline status --spells` is the source of truth for which table and why.
+**Expected failures.** None on a current main. A freshness failure means the rows `bench baseline status` names are stale; see section 7. Any other failure is yours to explain.
 
 ## 7. Baselines and regen
 
-Three committed tables in `data/baseline/` are embedded in the binary: `curve.json` (monster difficulty curve), `spell-panel.json` (the panel of monsters spells are tested against) and `spell-lift.json` (SRD spell lift rows). Each carries stamps (engine version, policy version, input hashes).
+Three committed tables in `data/baseline/` are embedded in the binary: `curve.json` (monster difficulty curve), `spell-panel.json` (the panel of monsters spells are tested against) and `spell-lift.json` (SRD spell lift rows). Every row carries a fingerprint over its inputs (fixture, party, spell closure, policy, knobs and the rules epoch, ADR 0033). The crate version is not an input, so a version bump stales nothing.
 
-A change needs a regen when, after `$V build`, `$V doctor` shows a table STALE that was current before. That happens when you change fight outcomes or stamped inputs: engine or tactics rules, `POLICY_VERSION`, the workspace version, `data/fixtures/`, `data/party/`, or `data/spells/effects.json`.
+A change needs a regen when, after `$V build`, `bench baseline status --spells` names stale rows (`rows.stale`, `stale_rows`; `$V doctor` shows the counts). Regen exactly the rows it names, never the whole table. A change that moves fight outcomes without moving any input (an engine or tactics rule) stales nothing: bump `RULES_EPOCH` in `bench-core/src/row_fingerprint.rs` in the same change, and every row then names itself stale. Then run the canary, `bench baseline verify --sample N`, to catch drift the fingerprints cannot see.
 
-Do not regenerate inside a verification run. A full regen is about 3 CPU-hours (about 46 min wall at 4 threads), and a background job is killed at 2 hours. Each finished row is journaled to `<out>.journal.jsonl`, so a killed run resumes when you start the same command again (`--discard-journal` starts clean). Report the stale table and its reasons to the user or the parent agent instead. If a regen is approved, start each step with `scripts/regen.sh <generate|panel> [args]` (release build under the lock, `nohup`, `--threads 4`, a timestamped log in `target/regen/`, one regen at a time), in this order: `baseline generate` (curve) and `baseline panel`, then `baseline generate --spells` with no rebuild between (it reads `data/baseline/spell-panel.json` from disk, or the file named by `--panel`, and refuses a stale one), then rebuild. A regenerated table only takes effect in the binary after a rebuild; `baseline status --tables data/baseline` checks the files on disk without one. Run outside a checkout, a generator without `--out` fails and names the `data/baseline/` path it expected.
+Do not regenerate inside a verification run. Report the stale rows to the user or the parent agent. If a regen is approved, start it with `scripts/regen.sh <generate|panel> [args]` (release build under the lock, detached, `--threads` capped at 4, a timestamped log in `target/regen/`, one regen at a time). Without `--full` a generator reuses the current rows in `--out`, runs only the missing or stale ones and prints how many rows it reused and how many ran. `--fixture`, `--spell` and `--level` limit a run to chosen rows and `--dry-run` lists what would run. `--full` reruns everything (about 46 min at 4 threads) and needs the user's say-so. Each finished row is journaled to `<out>.journal.jsonl`, so a killed run resumes when you start the same command again (`--discard-journal` starts clean). Order: `baseline generate` (curve) and `baseline panel`, then `baseline generate --spells`, which reads `data/baseline/spell-panel.json` from disk (or `--panel`) and leaves a stale panel level out. No rebuild is needed between tables. `baseline status --tables data/baseline` checks the files on disk; the binary sees them after a rebuild. Outside a checkout, a generator without `--out` fails and names the `data/baseline/` path it expected.
 
-The baselines journey proves the generator itself without touching the committed files: a 1-fight curve into `out/curve.json` whose `inputs` must equal the committed ones, bar `engine_version` and `adopted_from`.
+The baselines journey (features/baselines.md) proves the generator without touching the committed files: status, a `--dry-run`, a one-spell run into a scratch `--out`, a stop and resume, and `verify --sample`.
 
 ## Helpers
 

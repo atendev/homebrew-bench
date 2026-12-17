@@ -8,7 +8,13 @@ Domain vocabulary lives in `CONTEXT.md`. Design decisions live in `docs/adr/`.
 
 Do not use every core. Prefix cargo commands with `nice -n 19`, for example `nice -n 19 cargo test`. `.cargo/config.toml` caps build jobs at 6 and test threads at 4; do not raise them. Pass `--threads 4` or lower to `bench baseline generate`. Slower runs are fine.
 
-`scripts/regen.sh <generate|panel> [args]` is the only way to start a regen. It builds release under the lock, caps `--threads` at 4, runs detached, and refuses while another regen runs. A debug `bench baseline generate` or `panel` above 5 fights refuses.
+## Regenerating baseline tables
+
+- Regen only the rows `bench baseline status` names stale. The generators reuse current rows; `--full` reruns everything (about 46 min) and needs the user's say-so.
+- Start every regen with `scripts/regen.sh <generate|panel> [args]`: release build under the lock, detached, `--threads` capped at 4, one at a time. A debug `generate` or `panel` above 5 fights refuses.
+- Never hand-edit `data/baseline/*.json`, and never stamp rows to hide drift. `bench baseline verify --sample N` is the canary.
+- A change to fight outcomes that moves no fingerprinted input (engine or tactics rules) needs `RULES_EPOCH` bumped in `bench-core/src/row_fingerprint.rs` (ADR 0033). A version bump stales nothing.
+- The heavy-job lock is `$(git rev-parse --git-common-dir)/heavy-job.lock`, shared by every worktree: `flock` it around builds and tests (`vb build`, and so `scripts/regen.sh`, already does).
 
 ## Build profiles
 

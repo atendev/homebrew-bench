@@ -8,7 +8,7 @@ SKILL_DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 REPO="$(cd "$SKILL_DIR/../../.." && pwd)"
 PROFILE="${VB_PROFILE:-fast}"
 BIN="${VB_BENCH:-$REPO/target/$PROFILE/bench}"
-LOCK="$REPO/target/.heavy-job.lock"
+LOCK="$(cd "$REPO" && realpath "$(git rev-parse --git-common-dir)")/heavy-job.lock"
 VERIFY_ROOT="$REPO/.bench/verify"
 MAX_LOAD="${VB_MAX_LOAD:-20}"
 
@@ -113,21 +113,19 @@ cmd_doctor() {
   [ "$fixtures" = "$on_disk" ] && report OK "bench fixture list shows $fixtures, data/fixtures has $on_disk" \
     || report FAIL "bench fixture list shows $fixtures but data/fixtures has $on_disk (stale embed? run: vb build)"
 
-  local which key current reasons
+  local which key current reasons rows
   for which in "curve:.data" "spell panel:.data.spell_panel" "spell baseline:.data.spell_baseline"; do
     key="${which#*:}"
     current="$(jq -r "$key.current" <<<"$status")"
     reasons="$(jq -c "$key.reasons" <<<"$status")"
+    rows="$(jq -r "$key.rows // empty | \"\\(.stale) of \\(.total) rows stale\"" <<<"$status")"
+    [ -n "$rows" ] && rows=" ($rows)"
     if [ "$current" = true ]; then
-      report OK "baseline status: ${which%%:*} current"
+      report OK "baseline status: ${which%%:*} current$rows"
     else
-      report WARN "baseline status: ${which%%:*} STALE $reasons"
+      report WARN "baseline status: ${which%%:*} STALE$rows $reasons; regen the rows status names (SKILL.md section 7)"
     fi
   done
-  local known='["the engine is 0.1.86 and the spell baseline used 0.1.85","the spell effects file changed"]'
-  if [ "$(jq -c '.data.spell_baseline.reasons' <<<"$status")" = "$known" ]; then
-    report NOTE "spell baseline staleness is the known one on main (2 tests fail on purpose; see SKILL.md)"
-  fi
 
   if [ -z "$(git -C "$REPO" status --short data/baseline)" ]; then
     report OK "git: data/baseline is clean"
