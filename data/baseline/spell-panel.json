@@ -88,7 +88,8 @@
         }
       ],
       "spellcasting_fixture": null,
-      "fingerprint": "224671040e00597bccd818a1b370230b0b8175447d083b7976e7444560e82031"
+      "fingerprint": "224671040e00597bccd818a1b370230b0b8175447d083b7976e7444560e82031",
+      "pool": "2c5e5ee1e02602c557e72f92c5d289ce624eae312294bc2644b84a43d45345ba"
     },
     {
       "party_level": 3,
@@ -158,7 +159,8 @@
         }
       ],
       "spellcasting_fixture": null,
-      "fingerprint": "5e849eefd0cf50eb9d58bb3ff0d5d16fd7437023c9f33f53a2a9a437f9fbaedf"
+      "fingerprint": "5e849eefd0cf50eb9d58bb3ff0d5d16fd7437023c9f33f53a2a9a437f9fbaedf",
+      "pool": "3cad7d9b9880ae1ea1f832ca3c4b18c8547ebf38718963b00ccd0be4e34e9795"
     },
     {
       "party_level": 5,
@@ -228,7 +230,8 @@
         }
       ],
       "spellcasting_fixture": null,
-      "fingerprint": "d8743257417f103e7f8872444739c5a53bf66acca5fd1613739c4a19bae8d833"
+      "fingerprint": "d8743257417f103e7f8872444739c5a53bf66acca5fd1613739c4a19bae8d833",
+      "pool": "970edc43521ea8ae4ba539477bab1e22a7169006f1e78b2c2fc4ec73521824e4"
     },
     {
       "party_level": 7,
@@ -299,7 +302,8 @@
         }
       ],
       "spellcasting_fixture": "archmage",
-      "fingerprint": "7b14454410b2860c61f58b80a2cd821bb8efe6a46aa45887dd39c67dac17ebf8"
+      "fingerprint": "7b14454410b2860c61f58b80a2cd821bb8efe6a46aa45887dd39c67dac17ebf8",
+      "pool": "ec69f95413dacfd9e72e1af74fbb98b08bcb7b93fbf90509be03e407a7ed2931"
     },
     {
       "party_level": 9,
@@ -370,7 +374,8 @@
         }
       ],
       "spellcasting_fixture": "adult-blue-dragon",
-      "fingerprint": "4ef0a85a8584683a3064343d83cf2cfc8035e2999de3cabfe600a693ba75b1a3"
+      "fingerprint": "4ef0a85a8584683a3064343d83cf2cfc8035e2999de3cabfe600a693ba75b1a3",
+      "pool": "53f6f07b58758bb3f97bee576cedd2b05610d773b44109ad3dae53e378489173"
     },
     {
       "party_level": 11,
@@ -441,7 +446,8 @@
         }
       ],
       "spellcasting_fixture": "adult-green-dragon",
-      "fingerprint": "391724f9489e8d34ec122330282849582fcaa06d510f5497a91c2ec9083dbbb6"
+      "fingerprint": "391724f9489e8d34ec122330282849582fcaa06d510f5497a91c2ec9083dbbb6",
+      "pool": "69041009eb97c75a2983919c5606b9c4029f4971ab7e79c12090ed35fc2e12b3"
     },
     {
       "party_level": 13,
@@ -513,7 +519,8 @@
         }
       ],
       "spellcasting_fixture": "adult-silver-dragon",
-      "fingerprint": "1c2f3c17f667b35434ba7d292ee64c6ea4bc49d914d0193ff0d73afd8299bd13"
+      "fingerprint": "1c2f3c17f667b35434ba7d292ee64c6ea4bc49d914d0193ff0d73afd8299bd13",
+      "pool": "53c4969f0f62f485b773e91441423ba333e42435282676049bc7f9a9cda56168"
     },
     {
       "party_level": 15,
@@ -584,7 +591,8 @@
         }
       ],
       "spellcasting_fixture": "adult-gold-dragon",
-      "fingerprint": "371e5b4452c7ad6a91e8566e39f01660e07098092d49907ea43b976b6ab734c1"
+      "fingerprint": "371e5b4452c7ad6a91e8566e39f01660e07098092d49907ea43b976b6ab734c1",
+      "pool": "de2cf90b4e061191d11deaf4d8121f900895da042e7cc60de1fc811e86a484a5"
     },
     {
       "party_level": 17,
@@ -657,7 +665,8 @@
         }
       ],
       "spellcasting_fixture": "ancient-black-dragon",
-      "fingerprint": "09002e97df75f33838181eb87a333d324a49573363adbad8eda3e1459b55c088"
+      "fingerprint": "09002e97df75f33838181eb87a333d324a49573363adbad8eda3e1459b55c088",
+      "pool": "d47c3769bdca16edaa9836667793b90c89a53cd69f362973251915dc258f3441"
     }
   ]
 }
