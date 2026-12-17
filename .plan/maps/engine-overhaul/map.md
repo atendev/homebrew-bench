@@ -87,7 +87,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md)
-- [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 

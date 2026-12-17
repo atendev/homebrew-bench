@@ -5,7 +5,7 @@ type: task
 mode: AFK
 status: open
 blocked_by: [010, 014, 083]
-claimed: false
+claimed: true
 ---
 
 ## Question
