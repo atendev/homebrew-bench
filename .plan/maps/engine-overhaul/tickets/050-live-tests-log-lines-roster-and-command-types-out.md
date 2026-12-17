@@ -3,9 +3,8 @@ id: 050
 title: "live.rs: tests, log lines, roster and command types out"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [007, 025]
-claimed: true
 ---
 
 ## Question
@@ -36,3 +35,6 @@ claimed: true
 
 ## Resolution
 
+Done. `live.rs` is 864 lines, down from 3,667. Command and error types are in `live/command.rs`, log lines in `live/lines.rs`, the roster in `live/roster.rs`, and the 101 tests in `live/tests.rs` plus 14 topic files in `live/tests/`. Test names and pass count are unchanged, the move diff shows only moves, `mod`/`use` lines and `pub(super)` words, and the live journey passed. Applied and Held stay in the root. Report: `assets/050-live-tests-log-lines-roster-and-command-types-out-report.md`.
+
+Timing: wall 12m, active 12m, user 0s, wait 0s, blocked 0s | implement 10m, audit 1m (1 round) | tools 31 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 108k | cost $1.07 sonnet-5-5 + $0.00 haiku-5-5

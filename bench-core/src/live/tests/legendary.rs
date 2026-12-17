@@ -1,0 +1,98 @@
+use super::*;
+
+/// The goblin gets a legendary Kick and the striker a legendary Volley, one use each.
+fn legendary_spec(pc_dice: PcDice) -> StartSpec {
+    let mut spec = spec(pc_dice);
+    for (entrant, from, id) in [(0, "shortsword", "volley"), (1, "scimitar", "kick")] {
+        let block = &mut spec.entrants[entrant].stat_block;
+        let mut action = block.actions.iter().find(|a| a.id == from).unwrap().clone();
+        action.id = id.into();
+        action.name = id.into();
+        block.legendary_actions.push(action);
+        block.legendary_uses_per_round = 1;
+    }
+    spec
+}
+
+fn until_turn(state: &mut EncounterState, id: &str) {
+    while state.active_turn.as_deref() != Some(id) {
+        execute(state, Command::end_turn()).unwrap();
+    }
+}
+
+fn legendary(holder: &str, action: &str, target: &str) -> Command {
+    Command::EndTurn {
+        legendary: vec![LegendaryUse { holder_id: holder.into(), action_id: action.into(), target_ids: vec![target.into()] }],
+    }
+}
+
+#[test]
+fn end_turn_takes_legendary_actions_between_the_turns_and_undo_reverts_it_all() {
+    let (mut state, _) = start(legendary_spec(PcDice::Engine)).unwrap();
+    until_turn(&mut state, STRIKER);
+    let before = (serde_json::to_value(&state.combatants).unwrap(), state.round, state.active_turn.clone());
+    let out = execute(&mut state, legendary(GOBLIN, "kick", STRIKER)).unwrap();
+    let lines = lines(&out);
+    let at = |needle: &str| lines.iter().position(|l| l.contains(needle)).unwrap_or_else(|| panic!("{needle}: {lines:?}"));
+    assert!(at("ends its turn") < at("LEGENDARY ACTION goblin-warrior: kick (1 of 1)"), "{lines:?}");
+    assert!(at("LEGENDARY ACTION") < at("Goblin Warrior attacks"), "{lines:?}");
+    assert!(at("Goblin Warrior attacks") < at("starts its turn"), "{lines:?}");
+    assert_eq!(state.command_history.last().unwrap().args["legendary"][0]["holder_id"], GOBLIN);
+
+    execute(&mut state, Command::Undo).unwrap();
+    assert_eq!((serde_json::to_value(&state.combatants).unwrap(), state.round, state.active_turn.clone()), before);
+    execute(&mut state, legendary(GOBLIN, "kick", STRIKER)).unwrap();
+    assert!(replay(&state).matches);
+}
+
+#[test]
+fn an_ineligible_legendary_declaration_fails_the_end_turn() {
+    let (mut state, _) = start(legendary_spec(PcDice::Engine)).unwrap();
+    until_turn(&mut state, GOBLIN);
+    let history = state.command_history.len();
+    let err = execute(&mut state, legendary(GOBLIN, "kick", STRIKER)).unwrap_err();
+    assert!(matches!(&err, LiveError::Illegal(why) if why.contains("turn is ending")), "{err:?}");
+    assert_eq!(state.command_history.len(), history);
+    assert_eq!(state.active_turn.as_deref(), Some(GOBLIN));
+}
+
+#[test]
+fn digest_lists_who_may_take_a_legendary_action_next() {
+    let (mut state, _) = start(legendary_spec(PcDice::Engine)).unwrap();
+    until_turn(&mut state, GOBLIN);
+    let digest = digest::digest(&state);
+    assert_eq!(digest["legendary"], serde_json::json!([{"id": STRIKER, "uses_left": 1, "ready_actions": ["volley"]}]));
+    assert!(digest::public_digest(&state).get("legendary").is_none());
+}
+
+#[test]
+fn ask_mode_holds_the_whole_end_turn_on_a_pc_legendary_attack() {
+    let (mut state, _) = start(legendary_spec(PcDice::Ask)).unwrap();
+    execute(&mut state, Command::Respond { values: vec![10], decline: false, take: None }).unwrap();
+    until_turn(&mut state, GOBLIN);
+    let before = (serde_json::to_value(&state.combatants).unwrap(), state.round);
+    let asked = execute(&mut state, legendary(STRIKER, "volley", GOBLIN)).unwrap();
+    assert_eq!(asked.pending.as_ref().map(|p| p.actor_id.as_str()), Some(STRIKER));
+    assert_eq!((serde_json::to_value(&state.combatants).unwrap(), state.round), before);
+    assert_eq!(state.active_turn.as_deref(), Some(GOBLIN));
+
+    let mut answered = vec![];
+    while let Some(p) = state.pending.clone() {
+        let out = execute(&mut state, Command::Respond { values: vec![p.sides.unwrap(); p.remaining as usize], decline: false, take: None }).unwrap();
+        answered.extend(lines(&out));
+    }
+    assert_eq!(answered.iter().filter(|l| l.contains("ends its turn")).count(), 1, "{answered:?}");
+    assert!(answered.iter().any(|l| l == "LEGENDARY ACTION standard-striker-03: volley (1 of 1)"), "{answered:?}");
+    assert_eq!(state.active_turn.as_deref(), Some(STRIKER));
+    assert!(replay(&state).matches);
+}
+
+#[test]
+fn a_bare_end_turn_still_reads_and_writes_the_same() {
+    let bare = serde_json::json!({"command": "end_turn"});
+    let cmd: Command = serde_json::from_value(bare.clone()).unwrap();
+    assert!(matches!(&cmd, Command::EndTurn { legendary } if legendary.is_empty()));
+    assert_eq!(serde_json::to_value(&cmd).unwrap(), bare);
+    let held: StepRequest = stored_request(&serde_json::json!("end_turn")).unwrap();
+    assert!(matches!(held, StepRequest::EndTurn { legendary } if legendary.is_empty()));
+}
