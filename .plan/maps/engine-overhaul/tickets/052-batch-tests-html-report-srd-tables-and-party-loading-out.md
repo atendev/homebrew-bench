@@ -3,9 +3,8 @@ id: 052
 title: "batch.rs: tests, HTML report, SRD tables and party loading out"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [025, 031]
-claimed: true
 ---
 
 ## Question
@@ -36,3 +35,6 @@ claimed: true
 
 ## Resolution
 
+Split `batch.rs` (3,256 to 1,515 lines) in five commits: tests to `batch/tests.rs` plus ten topic files, party loading (with `parse_levels`) to `party.rs` behind a `pub use`, SRD tables to `batch/srd.rs`, HTML report to `batch/report_html.rs`, then `render_html` split into nine section functions. `Log` stays in the root, `cr_word` stays in baseline. `report.html` for `ogre --levels 5 --fights 20 --seed 1` is byte-identical; the 66 test names and the 1060-test lib pass are unchanged. Council single-mode: APPROVE, round 1, score 9. Report: `assets/052-batch-tests-html-report-srd-tables-and-party-loading-out-report.md`.
+
+Timing: wall 14m, active 14m, user 0s, wait 0s, blocked 0s | implement 12m, audit 2m (1 round) | tools 43 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 123k | cost $1.47 sonnet-5-5 + $0.00 haiku-5-5

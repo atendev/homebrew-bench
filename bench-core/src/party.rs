@@ -1,9 +1,14 @@
-//! Standard party naming and generated-data checks.
+//! Standard party naming, party loading and generated-data checks.
 //!
 //! The four archetype progression tables in `data/party/progression/` feed
 //! `scripts/generate-party.py`, which writes the 80 stat blocks in
 //! `data/party/standard/`. This module owns the naming contract; the tests
 //! hold the generated data to the stat block schema.
+
+use std::path::Path;
+
+use crate::batch::{BatchError, Party};
+use crate::stat_block::StatBlock;
 
 /// The four standard party archetypes, in report order.
 pub const ARCHETYPES: [&str; 4] = ["defender", "striker", "healer", "caster"];
@@ -20,6 +25,66 @@ pub const LEVELS: std::ops::RangeInclusive<u8> = 1..=20;
 pub fn block_id(archetype: &str, level: u8) -> String {
     format!("standard-{archetype}-{level:02}")
 }
+/// Parse `--levels`: `n` or `a-b` within 1 to 20.
+pub fn parse_levels(text: &str) -> Result<Vec<u8>, BatchError> {
+    let bad = || BatchError::Invalid(format!("`{text}` is not a level or range such as 5 or 1-20"));
+    let (a, b) = match text.split_once('-') {
+        Some((a, b)) => (a.trim().parse::<u8>().map_err(|_| bad())?, b.trim().parse::<u8>().map_err(|_| bad())?),
+        None => {
+            let n = text.trim().parse::<u8>().map_err(|_| bad())?;
+            (n, n)
+        }
+    };
+    if a < 1 || b > 20 || a > b {
+        return Err(bad());
+    }
+    Ok((a..=b).collect())
+}
+
+/// The standard party, embedded from `data/party/standard/`.
+pub fn standard_party() -> Result<Party, BatchError> {
+    let blocks = crate::embedded::standard_party_json()
+        .map(|(path, text)| serde_json::from_str(text).map_err(|e| BatchError::Invalid(format!("embedded party file {path}: {e}"))))
+        .collect::<Result<Vec<StatBlock>, _>>()?;
+    group_party(blocks, "the embedded standard party")
+}
+
+/// A party folder: one stat block JSON file per member, each with `level`.
+/// Members group by level; a folder may cover any subset of levels 1 to 20.
+pub fn load_party_dir(dir: &Path) -> Result<Party, BatchError> {
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .map_err(|e| BatchError::NotFound(format!("cannot read party folder {}: {e}", dir.display())))?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .collect();
+    files.sort();
+    let mut blocks = Vec::new();
+    for path in files {
+        let text = std::fs::read_to_string(&path).map_err(|e| BatchError::Invalid(format!("{}: {e}", path.display())))?;
+        blocks.push(serde_json::from_str(&text).map_err(|e| BatchError::Invalid(format!("{} is not a stat block: {e}", path.display())))?);
+    }
+    group_party(blocks, &format!("party folder {}", dir.display()))
+}
+
+fn group_party(blocks: Vec<StatBlock>, origin: &str) -> Result<Party, BatchError> {
+    let mut party = Party::new();
+    for block in blocks {
+        let level = block.level.ok_or_else(|| BatchError::Invalid(format!("{} in {origin} has no `level`", block.id)))?;
+        party.entry(level).or_default().push(block);
+    }
+    for members in party.values_mut() {
+        members.sort_by_key(|b| {
+            let rank = role_rank(&b.id).unwrap_or(usize::MAX);
+            (rank, b.id.clone())
+        });
+    }
+    if party.is_empty() {
+        return Err(BatchError::NotFound(format!("{origin} holds no stat blocks")));
+    }
+    Ok(party)
+}
+
 
 #[cfg(test)]
 mod tests {
