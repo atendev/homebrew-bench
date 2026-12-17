@@ -3,9 +3,8 @@ id: 045
 title: "tactics.rs: tests, constants and read helpers out"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [025, 032]
-claimed: true
 ---
 
 ## Question
@@ -36,3 +35,12 @@ claimed: true
 
 ## Resolution
 
+Timing: wall 7m, active 7m, user 0s, wait 0s, blocked 0s | implement 4m, audit 2m (1 round) | tools 34 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 106k | cost $1.10 sonnet-5-5 + $0.01 haiku-5-5
+
+Done as a pure move. `tactics.rs` fell from 6,528 to 2,588 lines. The inline test module became `tactics/tests.rs` (module imports, plus every test helper fn and const hoisted out of the topic files) and 13 topic files in `tactics/tests/` (policy, step_outs, counters, buffs, forced_moves, haste_and_marks, escapes_and_advantage, teleports, concentration_and_saves, debuffs, fills, summons_and_repeats, zones). Constants, `Weights`, `AreaCounts`, `PolicyConstants` and `fingerprint` went to `tactics/constants.rs` (re-exported with `pub use constants::*`). The 34 free helpers went to `tactics/read.rs` as `pub(super)`; `zone_repick` and `Ctx` and the value types stay in the root, so no field needed `pub(super)`.
+
+- 183 tactics test names are identical sorted before and after; `#[test]` count over bench-core/src is 1060 at HEAD and now; lib run is 1060 passed, 0 failed.
+- A trimmed-line multiset diff of old against new shows only visibility prefixes and `mod`/`use` lines.
+- `bench baseline status` and `--spells` both report 0 stale rows.
+- Root is 88 lines over "about 2,500"; moving more is outside the table (Ctx and scoring belong to later tickets).
+- Council: single-mode, 3 rounds (7 DISAPPROVE, 7 APPROVE below gate, 8 APPROVE). Report: `assets/045-tactics-tests-constants-and-read-helpers-out-report.md`.
