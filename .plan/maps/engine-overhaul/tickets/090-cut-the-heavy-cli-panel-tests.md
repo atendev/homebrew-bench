@@ -3,9 +3,8 @@ id: 090
 title: Cut the heavy cli panel tests
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -25,3 +24,11 @@ Three tests in `bench/tests/cli.rs` hold most of the cli binary's 88 s: `a_panel
 
 ## Resolution
 
+Timing: wall 24m, active 24m, user 0s, wait 0s, blocked 0s | implement 13m, audit 11m (1 round) | tools 26 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 85k | cost $0.84 sonnet-5-5
+
+Whole cli binary 91.9 s down to 25.6 s (50 passed, 2 ignored). Full report: `assets/090-cut-the-heavy-cli-panel-tests-report.md`.
+
+- Full panel build: `--level N` with no prior table still builds all 9 levels, so no cut input exists. Split: a fast dry-run test proves every level is planned with nothing reused or written; the real build is `#[ignore]`d (85 s) with a one-line reason.
+- Level selector: runs the first panel level, 17.6 s down to 7.7 s; still proves only the chosen level changes.
+- Status/check: the cost is fixed debug fingerprinting per run, so a cut table fails (missing rows count as stale). Folded one redundant run (5 down to 4), 15.0 s down to 12.2 s; every property kept.
+- Decisions line: 090: panel full build moved to the slow tier with a fast dry-run twin; other two tests trimmed, cli binary 92 s to 26 s.

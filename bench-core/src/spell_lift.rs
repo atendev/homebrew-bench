@@ -1172,15 +1172,26 @@ mod tests {
     #[test]
     fn a_row_computed_with_a_shared_control_equals_the_row_with_its_own() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let shared_level = headline_party_level(3);
+        for level in &mut panel.levels {
+            level.single.truncate(1);
+            level.group.clear();
+        }
+        let cut = |name: &str| {
+            let mut s = spec(name, vec![], &party, &panel, 2);
+            s.skip_levels = (1..=20).filter(|&l| l != shared_level).collect();
+            s
+        };
         let own_cache = ControlCache::default();
-        let own = run_shared(&spec("bane", vec![], &party, &panel, 2), &own_cache, false, &|_, _, _| {}).unwrap();
+        let own = run_shared(&cut("bane"), &own_cache, false, &|_, _, _| {}).unwrap();
         let shared = ControlCache::default();
-        run_shared(&spec("fireball", vec![], &party, &panel, 2), &shared, false, &|_, _, _| {}).unwrap();
+        run_shared(&cut("fireball"), &shared, false, &|_, _, _| {}).unwrap();
         let after_fireball = shared.slots.lock().unwrap().len();
-        let warm = run_shared(&spec("bane", vec![], &party, &panel, 2), &shared, false, &|_, _, _| {}).unwrap();
+        let warm = run_shared(&cut("bane"), &shared, false, &|_, _, _| {}).unwrap();
         let added = shared.slots.lock().unwrap().len() - after_fireball;
-        assert!(added < own_cache.slots.lock().unwrap().len(), "bane reused none of fireball's controls");
+        assert!(after_fireball > 0 && added < own_cache.slots.lock().unwrap().len(), "bane reused none of fireball's controls");
+        assert_eq!(own.rows.iter().filter(|r| r.status == RowStatus::Measured).count(), 1);
         assert_eq!(serde_json::to_string(&own.rows).unwrap(), serde_json::to_string(&warm.rows).unwrap());
         assert!(warm.samples.is_empty() && warm.logs.is_empty());
     }

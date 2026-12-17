@@ -742,7 +742,6 @@ fn baseline_check_prints_the_status_report_and_fails_only_on_a_stale_row() {
     if current {
         assert_eq!(check, status, "a passing `check` prints the `status` report");
     }
-    assert!(report("status", false).1["data"].get("spell_baseline").is_none(), "without --spells the report covers the monster curve only");
 
     let curve_file = tables.join("curve.json");
     let mut curve: Value = serde_json::from_str(&std::fs::read_to_string(&curve_file).unwrap()).unwrap();
@@ -755,6 +754,7 @@ fn baseline_check_prints_the_status_report_and_fails_only_on_a_stale_row() {
     assert_eq!(json["error"]["details"]["current"], false);
     let (code, json) = report("status", false);
     assert_eq!(code, 0, "{json:#}");
+    assert!(json["data"].get("spell_baseline").is_none(), "without --spells the report covers the monster curve only");
     assert_eq!(json["data"]["current"], false);
     assert_eq!(json["data"]["rows"]["stale"], 1);
 }
@@ -1119,7 +1119,7 @@ fn a_level_selector_reruns_only_that_panel_level() {
     std::fs::copy(committed("spell-panel.json"), bench.cwd.join("panel.json")).unwrap();
     let before = read(&bench.cwd.join("panel.json"));
     let levels = before["levels"].as_array().unwrap();
-    let only = levels[2]["party_level"].as_u64().unwrap().to_string();
+    let only = levels[0]["party_level"].as_u64().unwrap().to_string();
 
     let plan = bench.ok(&["baseline", "panel", "--fights", "1", "--level", only.as_str(), "--dry-run", "--out", "panel.json"]);
     assert_eq!(plan["would_run"], serde_json::json!([format!("party level {only}")]));
@@ -1134,6 +1134,16 @@ fn a_level_selector_reruns_only_that_panel_level() {
 }
 
 #[test]
+fn a_panel_dry_run_with_no_prior_table_plans_every_level() {
+    let bench = Bench::new();
+    let plan = bench.ok(&["baseline", "panel", "--fights", "1", "--dry-run", "--out", "panel.json"]);
+    assert_eq!(plan["would_run"].as_array().unwrap().len(), 9, "{plan:#}");
+    assert_eq!(plan["reused"], 0);
+    assert!(!bench.cwd.join("panel.json").exists(), "a dry run writes nothing");
+}
+
+#[test]
+#[ignore = "builds all 9 panel levels in a debug binary, about 90 s; run with --ignored"]
 fn a_panel_run_with_no_prior_table_builds_every_level() {
     let bench = Bench::new();
     let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "4", "--out", "panel.json"]);

@@ -83,6 +83,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [engine.rs: move the inline tests into topic files](tickets/037-engine-move-the-inline-tests-into-topic-files.md): done as a pure move. `engine.rs` goes from 10,004 to 4,215 lines. 302 tests moved into 13 topic files under `engine/tests/` (the largest 644 lines); `engine/tests.rs` (1,209 lines) holds the `mod` and `use` lines and the shared helpers. The sorted test names and the pass count (1,056) are identical before and after, and `git diff --color-moved=zebra` shows only moved blocks, `mod` lines and `use` lines. Report: `assets/037-engine-move-the-inline-tests-into-topic-files-report.md`.
 - [Why cargo test lib and cli run far slower than ticket 006 measured](tickets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured.md): two tests added after ticket 006 hold the time, not a profile change. The lib takes 106 s because `spell_lift::tests::a_row_computed_with_a_shared_control_equals_the_row_with_its_own` runs 80.7 s alone (ticket 008); the cli takes 88 s because `a_panel_run_with_no_prior_table_builds_every_level` runs 88 s (ticket 017). Debug cost multiplies it: `--profile fast` gives lib 12.7 s and cli 42.3 s. Skipping those four tests gives lib 38.3 s and cli 19.5 s. New tickets [089](tickets/089-shrink-the-shared-control-lib-test.md), [090](tickets/090-cut-the-heavy-cli-panel-tests.md), [091](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md), [092](tickets/092-a-test-time-guard.md) and [093](tickets/093-research-a-bench-core-test-opt-level.md) carry the fixes. The estimate after 089 to 091 is about 50 s for the whole `cargo test`, and ticket 025's 22 s target also needs 093. Report: `assets/088-why-cargo-test-lib-and-cli-run-far-slower-than-ticket-006-measured-report.md`.
 - [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md): built, because ticket 004 said yes. 78 control rows in `spell-lift.json` (a win bit and a casualty bit per fight, ADR 0033 fingerprints) serve a run only when the fingerprint, the stored fight count and the spell-clause-only assumptions match; otherwise the control runs live and prints a warning. `bench batch --test-spell sleep --fights 100 --threads 1` takes 0.96 s stored against 1.44 to 1.61 s with `--live-control`, byte-identical output (about 36% less, not the half the ticket expected). `stamp_rows` leaves controls alone on purpose: a stale control is refreshed by regenerating its 78 rows (about a minute). ADR 0020 has the "as built" note. Report: `assets/020-stored-control-outcomes-for-spell-tests-report.md`.
+- [Shrink the shared-control lib test](tickets/089-shrink-the-shared-control-lib-test.md): the test now cuts the embedded panel to one level and one single member (no group members) at 2 fights, and runs in 3.4 s instead of 80.1 s. It still proves a row computed with a shared control equals the row with its own. The whole lib did not fall to about 38 s: it still takes about 300 s, because two tests added by ticket 020 run the full panel (270 s and 137 s). Ticket 094 cuts those. Report: `assets/089-shrink-the-shared-control-lib-test-report.md`.
+- [Cut the heavy cli panel tests](tickets/090-cut-the-heavy-cli-panel-tests.md): the full-panel build test (88 s) is `#[ignore]`d into the slow tier with a fast dry-run twin that proves all 9 levels are planned and nothing is written, because `--level N` with no prior table still builds all 9 levels so no cut input exists. The level-selector test now runs the first panel level (17.6 s to 7.7 s), and the status/check test drops one redundant run (15.0 s to 12.2 s). The cli binary fell from 91.9 s to 25.6 s, short of the ~20 s target: the rest is debug-build fingerprinting that only a faster profile fixes (ticket 095). Report: `assets/090-cut-the-heavy-cli-panel-tests-report.md`.
+- [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md): yes, for bench-core alone at opt-level 2 (`[profile.dev.package.bench-core] opt-level = 2`): lib tests 305 s to 44 s, cli tests 90 s to 52 s, clean build 29 s to 79 s, incremental rebuild about 5 s (comment-only edit). Opt-level 1 is not enough (lib 115 s, cli 59 s, clean build 62 s). The machine ran about 2.8x slower than in ticket 088, so only the ratios carry over (scaled, the lib lands near 16 s). Ticket 095 does it. Report: `assets/093-research-a-bench-core-test-opt-level-report.md`.
 
 ## Not yet specified
 
@@ -116,10 +119,10 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [Shrink the shared-control lib test](tickets/089-shrink-the-shared-control-lib-test.md)
-- [Cut the heavy cli panel tests](tickets/090-cut-the-heavy-cli-panel-tests.md)
 - [Add a test-time guard that lists any test over 10 s](tickets/092-a-test-time-guard.md)
-- [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md)
+- [Shrink or tier the slow spell_baseline and row_fingerprint tests](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md)
+- [Shrink ticket 020's two stored-control lib tests](tickets/094-shrink-ticket-020s-two-stored-control-lib-tests.md)
+- [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
 
 ## Build tickets
 
@@ -164,6 +167,8 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Shrink or tier the slow spell_baseline and row_fingerprint tests](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md) (blocked by 089, 020)
 - [Add a test-time guard that lists any test over 10 s](tickets/092-a-test-time-guard.md)
 - [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md)
+- [Shrink ticket 020's two stored-control lib tests](tickets/094-shrink-ticket-020s-two-stored-control-lib-tests.md)
+- [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
 
 ### Phase 2: cheaper fights
 
