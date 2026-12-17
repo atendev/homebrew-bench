@@ -310,7 +310,7 @@ mod tests {
         assert_eq!(panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap(), Vec::<String>::new());
         for cut in [10, 30, 100] {
             panel.levels[0].cells[0].member.fights = cut;
-            assert!(!panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap().is_empty(), "stopped at {cut}");
+            assert!(panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap().iter().any(|d| d.starts_with("fights:")), "stopped at {cut}");
         }
     }
 }
