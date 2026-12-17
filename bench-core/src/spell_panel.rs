@@ -14,6 +14,7 @@ use crate::baseline::{self, Excluded, Fingerprints};
 use crate::batch::{self, BatchError, BatchSpec, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
+use crate::regen::{Committed, Fate, Generated, Regen};
 use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, StatBlock};
@@ -352,7 +353,7 @@ fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: &Job, book:
 /// beats too often alone as groups, and select the panel. `progress` gets `(done, total, label)`
 /// as each fixture and shape finishes, counted per pass.
 pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<SpellPanel, BatchError> {
-    generate_journaled(spec, progress, None)
+    Ok(generate_journaled(spec, &Regen::full(), progress, None)?.table)
 }
 
 impl GenerateSpec<'_> {
@@ -362,11 +363,40 @@ impl GenerateSpec<'_> {
     }
 }
 
-/// `generate`, journaling each finished fixture and shape and reusing those already in `journal`.
-pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<SpellPanel, BatchError> {
+/// How the panel on disk stands on one party level: its cells carry the fingerprints this run's
+/// inputs give them, and its control is the one this level gets.
+fn committed_level(prior: &SpellPanel, rows: &Rows, spec: &GenerateSpec, level: u8) -> Committed {
+    let Some(row) = prior.level(level) else { return Committed::Absent };
+    let panel_wide = prior.party == spec.party_name && prior.effects == effects_hash() && (prior.base_seed, prior.fights, prior.max_rounds) == (spec.base_seed, spec.fights, spec.max_rounds);
+    let current = panel_wide && !row.fingerprint.is_empty() && row.control_spell_level == control_spell_level(level) && level_fingerprint(rows, row).is_ok_and(|now| now == row.fingerprint);
+    Committed::of(Some(current))
+}
+
+fn members(level: &PanelLevel) -> usize {
+    level.single.len() + level.group.len()
+}
+
+/// Build the panel from the levels of `regen.prior` that are current and a fight for every level
+/// whose cells are missing or stale, journaling each fixture and shape that runs and reusing those
+/// already in `journal`. `progress` counts only the fights that run.
+pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellPanel>, BatchError> {
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
-    let mut controls = BTreeMap::new();
+    let spells = baseline::embedded_spells();
+    let constants = Default::default();
+    let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
+    let mut kept: BTreeMap<u8, PanelLevel> = BTreeMap::new();
+    let mut run_levels = Vec::new();
     for &level in &spec.levels {
+        let committed = regen.prior.map_or(Committed::Absent, |prior| committed_level(prior, &rows, spec, level));
+        match (regen.fate(&level.to_string(), committed), regen.prior.and_then(|p| p.level(level))) {
+            (Fate::Reuse, Some(row)) => {
+                kept.insert(level, row.clone());
+            }
+            _ => run_levels.push(level),
+        }
+    }
+    let mut controls = BTreeMap::new();
+    for &level in &run_levels {
         let members = spec.party.get(&level).ok_or_else(|| BatchError::NotFound(format!("party `{}` has no stat blocks for level {level}", spec.party_name)))?;
         let one = Party::from([(level, members.clone())]);
         controls.insert(level, control_party(&one, control_spell_level(level), &book));
@@ -375,7 +405,7 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
     let mut excluded: Vec<Excluded> = unrated.iter().map(|b| Excluded { id: b.id.clone(), reason: "no challenge rating".into() }).collect();
     excluded.sort_by(|a, b| a.id.cmp(&b.id));
 
-    let alone: Vec<Job> = spec.levels.iter().flat_map(|&l| rated.iter().map(move |b| Job::new(l, b, Shape::Single))).collect();
+    let alone: Vec<Job> = run_levels.iter().flat_map(|&l| rated.iter().map(move |b| Job::new(l, b, Shape::Single))).collect();
     let singles = baseline::run_journaled(&alone, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "single")?;
     let too_easy: Vec<Job> = alone
         .iter()
@@ -386,14 +416,23 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
     let groups = baseline::run_journaled(&too_easy, spec.threads, |j| &j.label, |j| measure(spec, &controls, j, &book), progress, journal, "group")?;
 
     let at = |all: &[(u8, Member)], level: u8| all.iter().filter(|(l, _)| *l == level).map(|(_, m)| m.clone()).collect::<Vec<_>>();
-    let mut levels: Vec<PanelLevel> = spec.levels.iter().map(|&l| select(l, &at(&singles, l), &at(&groups, l))).collect();
-    let spells = baseline::embedded_spells();
-    let constants = Default::default();
-    let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
-    for level in &mut levels {
-        level.fingerprint = level_fingerprint(&rows, level)?;
+    let (mut reused, mut ran) = (0, 0);
+    let mut levels: Vec<PanelLevel> = Vec::new();
+    for &l in &spec.levels {
+        match kept.remove(&l) {
+            Some(row) => {
+                reused += members(&row);
+                levels.push(row);
+            }
+            None => {
+                let mut fresh = select(l, &at(&singles, l), &at(&groups, l));
+                fresh.fingerprint = level_fingerprint(&rows, &fresh)?;
+                ran += members(&fresh);
+                levels.push(fresh);
+            }
+        }
     }
-    Ok(SpellPanel {
+    let table = SpellPanel {
         version: PANEL_VERSION,
         fingerprint: fingerprint(&levels),
         base_seed: spec.base_seed,
@@ -405,7 +444,8 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
         effects: effects_hash(),
         excluded,
         levels,
-    })
+    };
+    Ok(Generated { table, reused, ran })
 }
 
 /// The committed panel embedded at build time, if there was one.
@@ -581,6 +621,36 @@ mod tests {
         }
         assert_eq!(panel.fingerprint, fingerprint(&panel.levels));
         assert!(panel.stale_reasons(&baseline::fingerprints_for(&party, &Default::default())).is_empty());
+    }
+
+    #[test]
+    fn only_the_levels_whose_cells_are_stale_run_again() {
+        let party = batch::standard_party().unwrap();
+        let spec = GenerateSpec {
+            fixtures: vec![fixture("goblin-warrior"), fixture("ogre")],
+            party_name: "standard".into(),
+            party: &party,
+            levels: vec![3, 5],
+            base_seed: 3,
+            fights: 4,
+            max_rounds: batch::DEFAULT_MAX_ROUNDS,
+            threads: 2,
+        };
+        let json = |p: &SpellPanel| serde_json::to_value(p).unwrap();
+        let first = generate_journaled(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        assert_eq!(first.reused, 0);
+        let again = generate_journaled(&spec, &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
+        assert_eq!((again.reused, again.ran), (first.ran, 0));
+        assert_eq!(json(&again.table), json(&first.table));
+
+        let mut prior = first.table.clone();
+        prior.levels[1].fingerprint = "stale".into();
+        let fresh_members = members(&first.table.levels[1]);
+        let repaired = generate_journaled(&spec, &Regen::incremental(Some(&prior)), &|_, _, _| {}, None).unwrap();
+        assert_eq!((repaired.reused, repaired.ran), (first.ran - fresh_members, fresh_members));
+        assert_eq!(json(&repaired.table), json(&first.table));
+        let one_thread = GenerateSpec { threads: 1, ..spec };
+        assert_eq!(json(&generate(&one_thread, &|_, _, _| {}).unwrap()), json(&first.table));
     }
 
     #[test]

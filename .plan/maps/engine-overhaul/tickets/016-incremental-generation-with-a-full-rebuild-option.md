@@ -3,9 +3,8 @@ id: 016
 title: Incremental generation with a full rebuild option
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [010, 014, 083]
-claimed: false
 ---
 
 ## Question
@@ -14,7 +13,7 @@ Give the reference data one generation interface in bench-core: plan the rows, c
 
 ## Done when
 
-- [ ] On an unchanged repo, `baseline generate`, `generate --spells` and `baseline panel` run zero fights and leave the files byte-identical.
+- [ ] On an unchanged repo, `baseline generate`, `generate --spells` and `baseline panel` run zero fights and leave the files byte-identical. (The committed lift rows carry no fingerprints until ticket 018 stamps them, so for `generate --spells` the check holds on a table after `stamp-spells`, not on the committed file.)
 - [ ] A test edits one fixture in a scratch data set: exactly that fixture's rows re-run, and the merged table's pooled cells equal `build_cells(fixtures)`.
 - [ ] A test shows a row generated alone equals the same row from a full run, and that output is identical across thread counts.
 - [ ] `--full --fights 1` gives rows byte-identical to the pass taken before this change (all three tables).
@@ -38,3 +37,10 @@ Give the reference data one generation interface in bench-core: plan the rows, c
 
 ## Resolution
 
+Done. One generation interface in `bench-core/src/regen.rs` (`Regen`, `Mode`, `Selector`, `Fate`, `Generated`). The curve, spell panel and spell lift generators reuse current rows from the table at `--out`, run only missing or stale units (fixture, panel level, spell), rebuild aggregates from rows, and print `<table>: N rows reused from the committed table, M ran`. `--full` on `generate` and `panel` reruns everything. Tests cover one edited fixture (only its rows run, pooled cells equal `build_cells`), a row alone equals the full-run row, and thread counts 1, 2 and 3 agree. `--full --fights 1` rows are byte-identical to the 2027cdb binary on all three tables. Council APPROVE in round 4 (claude 8, gemini 9). Report: [decision report](../assets/016-incremental-generation-with-a-full-rebuild-option-report.md).
+
+Deviation: done-when #1 holds for the lift table only after `stamp-spells`, because the committed lift rows carry no fingerprints until ticket 018. Ticket 018 must check the original wording on a real run.
+
+Surfaced: Panel level currency ignores non-member fixtures (task, blocked-by this ticket).
+
+Timing: wall 27m, active 24m, user 0s, wait 1m, blocked 0s | implement 20m, audit 4m (3 rounds), fix 1m | tools 95 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.10 sonnet-5-5 + $0.02 haiku-5-5

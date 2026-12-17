@@ -61,6 +61,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Generators read their inputs from disk](tickets/010-generators-read-their-inputs-from-disk.md): `generate --spells --panel <path>` reads the panel from disk, so a fresh panel needs no rebuild. Default input and output paths are found by walking up from the current directory to a checkout (`data/baseline`). Outside one, the generators fail naming the path they expected and write nothing. `status` and `check` take `--tables <dir>`, and shipped commands keep reading the embedded tables (ADR 0013). No number moved.
 - [Release-only regen entry point](tickets/011-release-only-regen-entry-point.md): `refuse_debug_build(allow_debug, fights)` stops a debug-build regen above 5 fights unless `--allow-debug` is set, and names the release binary. `scripts/regen.sh <generate|panel> [args]` is the only way to start a regen: it builds release under the heavy-job lock, detaches the job, timestamps every progress line, refuses a second job and caps `--threads` at 4. `AGENTS.md` and the verify skill name it. No number moved.
 - [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md): closed as moot. `baseline check` is an alias of `status` and reads all 6,820 rows by design (146 ms on `fast`). The subset path (`compare`) already filters by level before it hashes, and a new test pins that. No speed change and no code change outside the test.
+- [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md): `bench-core/src/regen.rs` is the one generation interface (`Regen {mode, selector, prior}`, `Fate`, `Generated {table, reused, ran}`). The curve, panel and lift generators reuse current rows from the table at `--out`, run only missing or stale units (fixture, panel level, spell), rebuild aggregates from rows, and print how many rows were reused and how many ran. `--full` reruns everything, and its rows are byte-identical to the old binary at `--fights 1`. An unchanged repo runs zero fights. The lift table needs `stamp-spells` first until ticket 018. No number moved.
 
 ## Not yet specified
 
@@ -86,9 +87,10 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
+- [Generator CLI: selectors, dry run and one job pool](tickets/017-generator-cli-selectors-dry-run-and-one-job-pool.md)
 - [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md)
-- [Incremental generation with a full rebuild option](tickets/016-incremental-generation-with-a-full-rebuild-option.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
+- [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 
 ## Build tickets
@@ -125,6 +127,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md) (blocked by 013)
 - [Stale reasons stay in the file, per row](tickets/083-stale-reasons-stay-in-the-file-per-row.md) (blocked by 013)
 - [Baseline check hashes only the rows asked for](tickets/084-baseline-check-hashes-only-the-rows-asked-for.md) (blocked by 013)
+- [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md) (blocked by 016)
 
 ### Phase 2: cheaper fights
 
