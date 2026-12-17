@@ -55,3 +55,5 @@ Left, in order:
 4. deslop vs `wayfinder/engine-overhaul-master`, council audit (rounds start at 1), decision report to `.plan/maps/engine-overhaul/assets/017-...-report.md`, resolution in ticket (delete this section), wf-time close, commit, push.
 
 Files first: bench/src/generate.rs, bench-core/src/spell_baseline.rs (generate_journaled), bench-core/src/spell_lift.rs (LiftRun).
+
+Test run after the wip commit: the_curve_dry_run and spells_selector pass. Two were fixed in the next commit but not rerun: a_level_selector (added `--full`, since a selected current level is reused in incremental mode) and a_selector (pass `--panel` so the panel read does not fail before selector validation). Rerun all 4.

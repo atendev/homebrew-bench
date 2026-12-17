@@ -1101,7 +1101,7 @@ fn a_level_selector_reruns_only_that_panel_level() {
     assert_eq!(plan["would_run"], serde_json::json!([format!("party level {only}")]));
     assert_eq!(plan["reused"].as_u64().unwrap() as usize, levels.len() - 1);
 
-    let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "2", "--level", only.as_str(), "--out", "panel.json"]);
+    let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "2", "--level", only.as_str(), "--full", "--out", "panel.json"]);
     assert!(run["committed"]["ran"].as_u64().unwrap() > 0);
     assert!(run["committed"]["reused"].as_u64().unwrap() > 0);
     let after = read(&bench.cwd.join("panel.json"));
@@ -1136,11 +1136,11 @@ fn spells_selector_merges_one_spell_into_the_committed_table_and_dry_run_runs_no
 #[test]
 fn a_selector_names_a_unit_of_its_own_table() {
     let bench = Bench::new();
-    assert_eq!(bench.err(&["baseline", "generate", "--spells", "--fixture", "ogre", "--dry-run", "--out", "x.json"]), "invalid_argument");
+    let panel = committed("spell-panel.json");
+    assert_eq!(bench.err(&["baseline", "generate", "--spells", "--fixture", "ogre", "--dry-run", "--panel", panel.as_str(), "--out", "x.json"]), "invalid_argument");
     assert_eq!(bench.err(&["baseline", "generate", "--spell", "bane", "--dry-run", "--out", "x.json"]), "invalid_argument");
     assert_eq!(bench.err(&["baseline", "generate", "--fixture", "no-such-fixture", "--dry-run", "--out", "x.json"]), "not_found");
     assert_eq!(bench.err(&["baseline", "panel", "--level", "99", "--dry-run", "--out", "x.json"]), "not_found");
-    let panel = committed("spell-panel.json");
     assert_eq!(bench.err(&["baseline", "generate", "--spells", "--spell", "nope", "--dry-run", "--panel", panel.as_str(), "--out", "x.json"]), "not_found");
 }
 
