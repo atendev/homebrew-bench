@@ -59,7 +59,9 @@ fn listing(picks: &[Pick]) -> Vec<Value> {
 }
 
 pub(crate) fn run(args: VerifyArgs) -> Result<String, CodedError> {
+    let keys = args.rows.iter().map(|r| verify::parse_key(r)).collect::<Result<Vec<_>, _>>().map_err(batch_error)?;
     let which: Vec<Table> = match args.table {
+        None if args.sample.is_none() => Table::ALL.into_iter().filter(|t| keys.iter().any(|k| Table::of(k) == Some(*t))).collect(),
         None => Table::ALL.to_vec(),
         Some(TableArg::Curve) => vec![Table::Curve],
         Some(TableArg::Panel) => vec![Table::Panel],
@@ -72,10 +74,7 @@ pub(crate) fn run(args: VerifyArgs) -> Result<String, CodedError> {
     let seed = args.seed.unwrap_or_else(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()));
     let picks = match args.sample {
         Some(n) => verify::sample(&tables, &which, n, seed),
-        None => {
-            let keys = args.rows.iter().map(|r| verify::parse_key(r)).collect::<Result<Vec<_>, _>>().map_err(batch_error)?;
-            verify::named(&tables, &keys).map_err(batch_error)?
-        }
+        None => verify::named(&tables, &keys).map_err(batch_error)?,
     };
     let simulated: u64 = picks.iter().map(|p| p.simulated).sum();
     if args.dry_run {

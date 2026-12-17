@@ -46,10 +46,11 @@ Exit 0 means nothing blocks a drive. It reports:
 - The three `data/baseline/*.json` files, `data/spells/effects.json` and `data/party/standard-spells.json` exist.
 - `bench fixture list` count equals the files in `data/fixtures/` (341 today). A mismatch means a stale embed.
 - `bench baseline status --spells` for the curve, spell panel and spell baseline, with the stale reasons. **On main today the spell baseline is STALE** with `["the engine is 0.1.86 and the spell baseline used 0.1.85","the spell effects file changed"]`. That is known and expected; the NOTE line says so. Any other stale line is news: report it.
-- `bench baseline verify --sample N [--seed S] [--table curve|panel|spells]` re-simulates N random committed rows per table at their stored fight count and exits non-zero naming every row that moved; `--rows "curve ogre level 3"` checks named rows and `--dry-run` lists rows and fights first. A curve cell or panel member takes under a second in release; a lift row takes about 6 s. It reads tables from `--tables` (default `data/baseline`) and writes nothing.
 - `git status --short data/baseline` is clean.
 - No `bench baseline generate` or `panel` process is running. If one is, leave it alone and do not start heavy work.
 - Load is at or below 20.
+
+To spot-check the committed tables against the engine: `bench baseline verify --sample N [--seed S] [--table curve|panel|spells]` re-simulates N random committed rows per table at their stored fight count and exits non-zero naming every row that moved; `--rows "curve ogre level 3"` checks named rows and `--dry-run` lists rows and fights first. A curve cell or panel member takes under a second in release; a lift row takes about 6 s. It reads tables from `--tables` (default `data/baseline`) and writes nothing.
 
 ## 3. Drive
 
