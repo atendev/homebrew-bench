@@ -3,9 +3,8 @@ id: 029
 title: A sampling profiler for the policy hot path
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: [018]
-claimed: false
 ---
 
 ## Question
@@ -30,3 +29,6 @@ Options:
 
 ## Resolution
 
+Option 1, chosen by the user at the batch 13 gate on Dec 17: `samply`, installed with `cargo install samply --locked` under `nice -n 19` and the heavy-job lock, into `~/.cargo/bin/samply`.
+
+`samply --version` prints `samply 0.13.1`. `/proc/sys/kernel/perf_event_paranoid` is 2 on this machine. The first profiling child (ticket 035) checks that `samply record` works on a release `bench` run; if the kernel setting blocks it, that child stops and asks the user rather than changing the setting.

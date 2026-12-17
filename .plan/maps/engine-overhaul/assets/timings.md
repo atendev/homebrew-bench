@@ -202,3 +202,23 @@ Debug test binaries built first with `cargo test --no-run`, then `nice -n 19 car
 The ticket's 22 s target is not met, and not because of a test left in this ticket's scope: lib and cli alone take about 105 s each in this checkout (ticket 006 recorded 15.2 s and 3.6 s), the same before and after. The calibration binary fell from 15.85 s to 1.7 s, under the 3 s target.
 
 Release binary, 4 threads, `bench baseline verify`: the three exact rows (`--rows`, 22 rows, 3,300 fights) 2.1 s; `--sample 5 --seed 1` 32.6 s (15 rows, 7,000 fights, load 4.8); `--sample 15 --seed 1` 61.3 s (45 rows, 21,000 fights, load under 1).
+
+### 037 engine.rs inline tests into topic files
+
+Timing: wall 8m, active 8m, user 0s, wait 0s, blocked 0s | implement 7m, audit 55s (1 round) | tools 22 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 91k | cost $0.71 sonnet-5-5 + $0.01 haiku-5-5
+
+### 088 why cargo test lib and cli are slow
+
+Research only, no code. Debug test profile, 4 threads, `nice -n 19`, heavy-job lock, load 3 to 4. Details in `088-per-test-times.md`.
+
+| Run | Time |
+|---|---|
+| bench-core lib, 1,056 tests | 106.4 s (one test 80.7 s) |
+| bench cli, 50 tests | 88.0 s (one test 88.0 s) |
+| lib at 49840b2 (ticket 008 merged) | 93.3 s |
+| lib / cli, `--profile fast` | 12.7 s / 42.3 s |
+| lib / cli, one lib test and three cli tests skipped | 38.3 s / 19.5 s |
+
+### 020 stored control outcomes for spell tests
+
+`target/release/bench batch --test-spell sleep --fights 100 --threads 1`, `nice -n 19`, two runs each, byte-identical output. Stored controls: 964 ms and 958 ms. `--live-control`: 1,440 ms and 1,613 ms. About 36% less wall time, not the half the ticket guessed: the spell half and startup remain. Baseline regen of the 78 control rows (7,800 fights) ran through `scripts/regen.sh generate --spells` in the earlier thread. Full `cargo test --workspace`: bench-core lib 269 s, bench cli 86 s.

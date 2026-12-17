@@ -3,9 +3,8 @@ id: 037
 title: "engine.rs: move the inline tests into topic files"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [025, 032]
-claimed: false
 ---
 
 ## Question
@@ -31,3 +30,8 @@ claimed: false
 
 ## Resolution
 
+Done. `engine.rs` went from 10,004 to 4,215 lines. `#[cfg(test)] mod tests;` stays in it. `engine/tests.rs` (1,209 lines) holds the `mod` lines, the shared `use` lines and every non-test helper, fn and const, in original order. The 302 inline tests moved, unedited and in original order, into 13 new topic files under `engine/tests/` (largest `combat_basics.rs`, 644 lines): combat_basics, damage_and_casts, dying_and_movement, opportunity_and_legendary, lighting, shield_parry_and_windows, modifiers_and_haste, attack_dispositions, save_rolls_and_teleport, cast_windows, attack_and_save_dice, repeat_saves_and_holds, durations_and_turn_end_saves.
+
+Proof: sorted bare test names identical before and after (1,056 each), 1,056 pass both times, no warnings. `git diff --cached --color-moved=zebra --color-moved-ws=allow-indentation-change` leaves only `mod`, `use super::*;` and the module braces unmoved. The only edit is a 4-space dedent; the moved range holds no multi-line string literal. No visibility changed. Council single-mode (claude seat): APPROVE 8, round 1. Report: `assets/037-engine-move-the-inline-tests-into-topic-files-report.md`.
+
+Timing: wall 8m, active 8m, user 0s, wait 0s, blocked 0s | implement 7m, audit 55s (1 round) | tools 22 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 91k | cost $0.71 sonnet-5-5 + $0.01 haiku-5-5

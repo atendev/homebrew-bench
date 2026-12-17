@@ -1168,7 +1168,7 @@ fn spells_selector_merges_one_spell_into_the_committed_table_and_dry_run_runs_no
 
     let plan = bench.ok(&["baseline", "generate", "--spells", "--spell", "sleep", "--fights", "1", "--panel", panel.as_str(), "--out", "lift.json", "--dry-run"]);
     assert_eq!(plan["dry_run"], true);
-    assert!(plan["would_run"].as_array().unwrap().iter().all(|u| u.as_str().unwrap().starts_with("sleep: ")));
+    assert!(plan["would_run"].as_array().unwrap().iter().all(|u| u.as_str().unwrap().starts_with("sleep: ") || u.as_str().unwrap().starts_with("control ")));
     assert!(plan["fights"].as_u64().unwrap() > 0);
     assert_eq!(std::fs::read_to_string(bench.cwd.join("lift.json")).unwrap(), before, "a dry run writes nothing");
     assert!(!bench.cwd.join("lift.json.journal.jsonl").exists());
