@@ -13,7 +13,7 @@ The committed reference tables in `data/baseline/` (`curve.json`, `spell-panel.j
 ## How to get to it (user POV)
 
 - `bench baseline status [--spells]` (read-only).
-- `bench baseline generate [--spells] --out <file> --fights <n> --threads <n>` and `bench baseline panel --out <file> --fights <n> --threads <n>`, used by maintainers. Both reuse the current rows already in `--out` and run only the stale or missing ones, printing `N rows reused from the committed table, M ran`; `--full` runs every row again.
+- `bench baseline generate [--spells] --out <file> --fights <n> --threads <n>` and `bench baseline panel --out <file> --fights <n> --threads <n>`, used by maintainers. Both reuse the current rows already in `--out` and run only the stale or missing ones, printing `N rows reused from the committed table, M ran`; `--full` runs every row again. `--fixture <id>...` (curve), `--spell <id>...` (with `--spells`) and `--level <n>...` (panel) limit a run to those rows and keep the rest of `--out`; an unknown id is `not_found`, and a selector for another table is `invalid_argument`. `--dry-run` prints `would_run`, `reused` and `fights` and runs nothing. A spell run pools every spell's panel-member jobs on `--threads`, so one heavy spell uses every thread.
 
 ## Driving it with vb
 

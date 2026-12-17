@@ -3,9 +3,8 @@ id: 017
 title: "Generator CLI: selectors, dry run and one job pool"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [016]
-claimed: false
 ---
 
 ## Question
@@ -36,3 +35,14 @@ Unchanged. The ADR 0033 provenance and evidence rules apply to rows it writes.
 
 ## Resolution
 
+Done. `bench baseline generate` and `baseline panel` take `--fixture <id>...` (curve), `--spell <id>...` (with `--spells`) and `--level <n>...` (panel). A selected unit is rerun and merged into the table at `--out`; every other row is kept. An unknown id is `not_found`; a selector for another table is `invalid_argument`. `--dry-run` prints `would_run`, `reused`, `fights` and a `note`, writes nothing and skips the debug-build refusal. The three arms live in `bench/src/generate.rs` (one function each, one `progress_line`, one `refuse_debug_build`, both `pub(crate)`). `spell_lift::run_shared` is split into `LiftRun::{prepare, pair, finish, jobs}` and `spell_baseline::generate_journaled` puts every spell's panel-member jobs in one `run_parallel`, journaling a spell when its last job lands.
+
+Timed on the `fast` build: `generate --spells --spell bane --fights 5` takes 7.0 s at `--threads 4` and 25.9 s at `--threads 1`; the two outputs are byte-identical (`cmp`). Moves no numbers; no regen.
+
+Tests: five new CLI tests (level selector, spells selector with dry run, fixture selector merge, unit-of-its-own-table errors, curve dry run) plus a fresh `baseline panel --fights 1` run (98 s in debug). `spell_baseline` unit test now checks per-job progress labels. The calibration test `committed_spell_baseline_is_current...` still fails, as the map says until ticket 018.
+
+Audit: two-seat council, approved at round 2 (claude 8, gemini 9). Report: [decision report](../assets/017-generator-cli-selectors-dry-run-and-one-job-pool-report.md).
+
+Decisions: Selectors are one flag per table, and a flag for another table is an error. `--full` plus a selector reruns only the selected units over the prior. `--dry-run` skips the debug refusal. Spell `would_run` lists panel-member jobs; `reused` counts spells.
+
+Timing: wall 43m, active 28m, user 0s, wait 13m, blocked 0s | implement 21m, audit 6m (2 rounds), handoff 14m | tools 127 (9 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 158k | cost $4.12 sonnet-5-5 + $0.02 haiku-5-5

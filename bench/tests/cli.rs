@@ -1080,3 +1080,100 @@ fn batch_refuses_an_assumption_that_would_switch_off_a_modeled_ability() {
     let message = json["error"]["message"].as_str().unwrap();
     assert!(message.contains("a `modeled` ability with no agent clauses") && message.contains("edit a copy of the stat block"), "{message}");
 }
+
+fn committed(file: &str) -> String {
+    data(&format!("baseline/{file}"))
+}
+
+fn read(path: &Path) -> Value {
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn a_level_selector_reruns_only_that_panel_level() {
+    let bench = Bench::new();
+    std::fs::copy(committed("spell-panel.json"), bench.cwd.join("panel.json")).unwrap();
+    let before = read(&bench.cwd.join("panel.json"));
+    let levels = before["levels"].as_array().unwrap();
+    let only = levels[2]["party_level"].as_u64().unwrap().to_string();
+
+    let plan = bench.ok(&["baseline", "panel", "--fights", "1", "--level", only.as_str(), "--dry-run", "--out", "panel.json"]);
+    assert_eq!(plan["would_run"], serde_json::json!([format!("party level {only}")]));
+    assert_eq!(plan["reused"].as_u64().unwrap() as usize, levels.len() - 1);
+
+    let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "2", "--level", only.as_str(), "--full", "--out", "panel.json"]);
+    assert!(run["committed"]["reused"].as_u64().unwrap() > 0);
+    let after = read(&bench.cwd.join("panel.json"));
+    for (was, now) in levels.iter().zip(after["levels"].as_array().unwrap()) {
+        assert_eq!(was["party_level"].to_string() == only, was != now, "only level {only} changes");
+    }
+}
+
+#[test]
+fn a_panel_run_with_no_prior_table_builds_every_level() {
+    let bench = Bench::new();
+    let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "4", "--out", "panel.json"]);
+    assert_eq!(run["levels"].as_array().unwrap().len(), 9);
+    assert_eq!(run["committed"]["reused"], 0);
+    let table = read(&bench.cwd.join("panel.json"));
+    assert_eq!(table["levels"].as_array().unwrap().len(), 9);
+    assert_eq!(table["fights"], 1);
+}
+
+#[test]
+fn a_fixture_selector_merges_one_curve_row_into_the_committed_table() {
+    let bench = Bench::new();
+    std::fs::copy(committed("curve.json"), bench.cwd.join("curve.json")).unwrap();
+    let before = read(&bench.cwd.join("curve.json"));
+
+    let run = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "1", "--threads", "2", "--out", "curve.json"]);
+    assert_eq!(run["committed"]["ran"], 20);
+    let after = read(&bench.cwd.join("curve.json"));
+    let fixture = |table: &Value, id: &str| table["fixtures"].as_array().unwrap().iter().find(|f| f["id"] == id).cloned().unwrap();
+    assert_ne!(fixture(&before, "ogre"), fixture(&after, "ogre"));
+    assert_eq!(fixture(&before, "aboleth"), fixture(&after, "aboleth"));
+    assert_eq!(before["fixtures"].as_array().unwrap().len(), after["fixtures"].as_array().unwrap().len());
+}
+
+#[test]
+fn spells_selector_merges_one_spell_into_the_committed_table_and_dry_run_runs_nothing() {
+    let bench = Bench::new();
+    std::fs::copy(committed("spell-lift.json"), bench.cwd.join("lift.json")).unwrap();
+    let before = std::fs::read_to_string(bench.cwd.join("lift.json")).unwrap();
+    let panel = committed("spell-panel.json");
+
+    let plan = bench.ok(&["baseline", "generate", "--spells", "--spell", "sleep", "--fights", "1", "--panel", panel.as_str(), "--out", "lift.json", "--dry-run"]);
+    assert_eq!(plan["dry_run"], true);
+    assert!(plan["would_run"].as_array().unwrap().iter().all(|u| u.as_str().unwrap().starts_with("sleep: ")));
+    assert!(plan["fights"].as_u64().unwrap() > 0);
+    assert_eq!(std::fs::read_to_string(bench.cwd.join("lift.json")).unwrap(), before, "a dry run writes nothing");
+    assert!(!bench.cwd.join("lift.json.journal.jsonl").exists());
+
+    let run = bench.ok(&["baseline", "generate", "--spells", "--spell", "sleep", "--fights", "1", "--threads", "2", "--panel", panel.as_str(), "--out", "lift.json"]);
+    assert!(run["committed"]["ran"].as_u64().unwrap() > 0);
+    let (was, now) = (serde_json::from_str::<Value>(&before).unwrap(), read(&bench.cwd.join("lift.json")));
+    let spell = |table: &Value, id: &str| table["spells"].as_array().unwrap().iter().find(|s| s["id"] == id).cloned().unwrap();
+    assert_ne!(spell(&was, "sleep"), spell(&now, "sleep"));
+    assert_eq!(spell(&was, "bane"), spell(&now, "bane"));
+    assert_eq!(was["spells"].as_array().unwrap().len(), now["spells"].as_array().unwrap().len());
+}
+
+#[test]
+fn a_selector_names_a_unit_of_its_own_table() {
+    let bench = Bench::new();
+    let panel = committed("spell-panel.json");
+    assert_eq!(bench.err(&["baseline", "generate", "--spells", "--fixture", "ogre", "--dry-run", "--panel", panel.as_str(), "--out", "x.json"]), "invalid_argument");
+    assert_eq!(bench.err(&["baseline", "generate", "--spell", "bane", "--dry-run", "--out", "x.json"]), "invalid_argument");
+    assert_eq!(bench.err(&["baseline", "generate", "--fixture", "no-such-fixture", "--dry-run", "--out", "x.json"]), "not_found");
+    assert_eq!(bench.err(&["baseline", "panel", "--level", "99", "--dry-run", "--out", "x.json"]), "not_found");
+    assert_eq!(bench.err(&["baseline", "generate", "--spells", "--spell", "nope", "--dry-run", "--panel", panel.as_str(), "--out", "x.json"]), "not_found");
+}
+
+#[test]
+fn the_curve_dry_run_names_the_fixtures_that_would_run() {
+    let bench = Bench::new();
+    std::fs::copy(committed("curve.json"), bench.cwd.join("curve.json")).unwrap();
+    let plan = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "2", "--dry-run", "--out", "curve.json"]);
+    assert_eq!(plan["would_run"], serde_json::json!(["ogre"]));
+    assert_eq!(plan["fights"], 2 * 20);
+}

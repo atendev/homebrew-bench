@@ -21,7 +21,7 @@ use crate::encounter::StandingAssumption;
 use crate::effect::Lighting;
 use crate::batch::{self, Band, BatchError, BatchSpec, Cell, Party, Spread};
 use crate::journal::Journal;
-use crate::regen::{Committed, Fate, Generated, Regen};
+use crate::regen::{Committed, Fate, Generated, Plan, Regen};
 use crate::row_fingerprint::{Knobs, Parts, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::{SpellBook, SpellEffect};
 use crate::stat_block::StatBlock;
@@ -841,6 +841,49 @@ pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sy
     Ok(generate_journaled(spec, &Regen::full(), progress, None)?.table)
 }
 
+/// The curve's fixtures split by `regen`: rows kept from the table on disk, fixtures with no rating,
+/// and fixtures to fight.
+struct Split<'a> {
+    kept: Vec<FixtureRow>,
+    excluded: Vec<Excluded>,
+    to_run: Vec<&'a StatBlock>,
+    reused: usize,
+}
+
+fn split<'a>(spec: &'a GenerateSpec, regen: &Regen<Baseline>, now: &CurveNow) -> Result<Split<'a>, BatchError> {
+    if let Some(unknown) = regen.selector.unknown(spec.fixtures.iter().map(|b| b.id.as_str())) {
+        return Err(BatchError::NotFound(format!("`{unknown}` is not an embedded fixture")));
+    }
+    let mut split = Split { kept: Vec::new(), excluded: Vec::new(), to_run: Vec::new(), reused: 0 };
+    for block in &spec.fixtures {
+        if block.challenge_rating.is_none() {
+            split.excluded.push(Excluded { id: block.id.clone(), reason: "no challenge rating".into() });
+            continue;
+        }
+        let committed = match regen.prior {
+            Some(prior) => committed_fixture(prior, now, block)?,
+            None => Committed::Absent,
+        };
+        match (regen.fate(&block.id, committed), regen.prior.and_then(|p| p.fixtures.iter().find(|f| f.id == block.id))) {
+            (Fate::Reuse, Some(row)) => {
+                split.reused += row.cells.len();
+                split.kept.push(row.clone());
+            }
+            _ => split.to_run.push(block),
+        }
+    }
+    Ok(split)
+}
+
+/// What `generate_journaled` would run under `regen`, without fighting.
+pub fn plan(spec: &GenerateSpec, regen: &Regen<Baseline>) -> Result<Plan, BatchError> {
+    let spells = embedded_spells();
+    let constants = PolicyConstants::default();
+    let now = spec.curve_now(&spells, &constants);
+    let split = split(spec, regen, &now)?;
+    Ok(Plan { units: split.to_run.iter().map(|b| b.id.clone()).collect(), reused: split.kept.len(), fights: split.to_run.len() as u64 * 20 * u64::from(spec.fights), note: None })
+}
+
 /// Build the curve from the rows of `regen.prior` that are current and a fight for every fixture
 /// whose row is missing or stale, journaling each fixture that runs and reusing those already in
 /// `journal`. `progress` counts only the fixtures that run.
@@ -848,27 +891,7 @@ pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<Baseline>, progress
     let spells = embedded_spells();
     let constants = PolicyConstants::default();
     let now = spec.curve_now(&spells, &constants);
-    let mut fixtures = Vec::new();
-    let mut excluded = Vec::new();
-    let mut to_run = Vec::new();
-    let mut reused = 0;
-    for block in &spec.fixtures {
-        if block.challenge_rating.is_none() {
-            excluded.push(Excluded { id: block.id.clone(), reason: "no challenge rating".into() });
-            continue;
-        }
-        let committed = match regen.prior {
-            Some(prior) => committed_fixture(prior, &now, block)?,
-            None => Committed::Absent,
-        };
-        match (regen.fate(&block.id, committed), regen.prior.and_then(|p| p.fixtures.iter().find(|f| f.id == block.id))) {
-            (Fate::Reuse, Some(row)) => {
-                reused += row.cells.len();
-                fixtures.push(row.clone());
-            }
-            _ => to_run.push(block),
-        }
-    }
+    let Split { kept: mut fixtures, mut excluded, to_run, reused } = split(spec, regen, &now)?;
     let ran = to_run.len() * 20;
     for done in run_journaled(&to_run, spec.threads, |b| &b.id, |b| run_fixture(spec, &now, b), progress, journal, "fixture")? {
         match done {

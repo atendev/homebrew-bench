@@ -36,6 +36,7 @@ pub mod store;
 pub mod stat_block;
 pub mod summon;
 pub mod tactics;
+pub mod verify;
 
 /// Engine version written into encounter state files.
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -3,9 +3,8 @@ id: 015
 title: "Canary: bench baseline verify"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [010, 014]
-claimed: false
 ---
 
 ## Question
@@ -36,3 +35,6 @@ The failure message names the three causes (changed code, fingerprint gap, nonde
 
 ## Resolution
 
+`bench baseline verify` re-simulates committed curve, panel and lift rows at their stored fights and demands bit equality. It exits rc 3 naming every moved row. Flags: `--sample N [--seed S] [--table ...]`, `--rows`, `--dry-run`, `--threads`, `--tables`, `--allow-debug`. Logic is in `bench-core/src/verify.rs`, the CLI in `bench/src/verify.rs`. Tests: 4 integration, 2 unit. Timings in `assets/timings.md`. Report: `assets/015-canary-bench-baseline-verify-report.md`. Audit: round 2 APPROVE, claude 8, gemini 9.
+
+Timing: wall 16m, active 14m, user 0s, wait 1m, blocked 0s | setup 7m, implement 4m, audit 2m (2 rounds), handoff 1m | tools 77 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.67 sonnet-5-5 + $0.01 haiku-5-5

@@ -31,6 +31,13 @@ impl Selector {
             Selector::Only(ids) => ids.contains(id),
         }
     }
+
+    /// The first selected id that names no unit in `known`.
+    pub fn unknown<'a>(&self, known: impl IntoIterator<Item = &'a str>) -> Option<&str> {
+        let Selector::Only(ids) = self else { return None };
+        let known: BTreeSet<&str> = known.into_iter().collect();
+        ids.iter().map(String::as_str).find(|id| !known.contains(id))
+    }
 }
 
 /// What a run does with each unit, over the table `prior` already on disk.
@@ -91,6 +98,19 @@ impl Committed {
             Some(true) => Committed::Current,
         }
     }
+}
+
+/// What a run would do, without fighting: the units that would run and the fights they cost.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Plan {
+    /// One label per unit that would run, in run order.
+    pub units: Vec<String>,
+    /// Units taken from the table on disk.
+    pub reused: usize,
+    /// Fights the units that run would fight.
+    pub fights: u64,
+    /// What the count leaves out, if anything.
+    pub note: Option<String>,
 }
 
 /// A table with the count of rows taken from disk and the count run.
