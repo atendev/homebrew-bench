@@ -89,7 +89,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [First incremental regen turns main green](tickets/018-first-incremental-regen-turns-main-green.md)
 - [Monster batch honors --threads](tickets/021-monster-batch-honors-threads.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
 - [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md)
