@@ -14,7 +14,7 @@ use crate::baseline::{self, Excluded, Fingerprints};
 use crate::batch::{self, BatchError, BatchSpec, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
-use crate::regen::{Committed, Fate, Generated, Regen};
+use crate::regen::{Committed, Fate, Generated, Plan, Regen};
 use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, StatBlock};
@@ -376,6 +376,42 @@ fn members(level: &PanelLevel) -> usize {
     level.single.len() + level.group.len()
 }
 
+/// The panel's levels split by `regen`: rows kept from the table on disk and levels to fight.
+fn split(spec: &GenerateSpec, regen: &Regen<SpellPanel>, rows: &Rows) -> Result<(BTreeMap<u8, PanelLevel>, Vec<u8>), BatchError> {
+    let names: Vec<String> = spec.levels.iter().map(u8::to_string).collect();
+    if let Some(unknown) = regen.selector.unknown(names.iter().map(String::as_str)) {
+        return Err(BatchError::NotFound(format!("`{unknown}` is not a spell panel party level")));
+    }
+    let mut kept: BTreeMap<u8, PanelLevel> = BTreeMap::new();
+    let mut run_levels = Vec::new();
+    for &level in &spec.levels {
+        let committed = regen.prior.map_or(Committed::Absent, |prior| committed_level(prior, rows, spec, level));
+        match (regen.fate(&level.to_string(), committed), regen.prior.and_then(|p| p.level(level))) {
+            (Fate::Reuse, Some(row)) => {
+                kept.insert(level, row.clone());
+            }
+            _ => run_levels.push(level),
+        }
+    }
+    Ok((kept, run_levels))
+}
+
+/// What `generate_journaled` would run under `regen`, without fighting. The count is the single-fixture
+/// fights; the group fights, for the fixtures too easy alone, depend on those results and are left out.
+pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellPanel>) -> Result<Plan, BatchError> {
+    let spells = baseline::embedded_spells();
+    let constants = Default::default();
+    let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
+    let (kept, run_levels) = split(spec, regen, &rows)?;
+    let rated = spec.fixtures.iter().filter(|b| b.challenge_rating.is_some()).count() as u64;
+    Ok(Plan {
+        units: run_levels.iter().map(|l| format!("party level {l}")).collect(),
+        reused: kept.len(),
+        fights: run_levels.len() as u64 * rated * u64::from(spec.fights),
+        note: Some("group fights for the fixtures too easy alone are not counted: they depend on the single results".into()),
+    })
+}
+
 /// Build the panel from the levels of `regen.prior` that are current and a fight for every level
 /// whose cells are missing or stale, journaling each fixture and shape that runs and reusing those
 /// already in `journal`. `progress` counts only the fights that run.
@@ -384,17 +420,7 @@ pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progre
     let spells = baseline::embedded_spells();
     let constants = Default::default();
     let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
-    let mut kept: BTreeMap<u8, PanelLevel> = BTreeMap::new();
-    let mut run_levels = Vec::new();
-    for &level in &spec.levels {
-        let committed = regen.prior.map_or(Committed::Absent, |prior| committed_level(prior, &rows, spec, level));
-        match (regen.fate(&level.to_string(), committed), regen.prior.and_then(|p| p.level(level))) {
-            (Fate::Reuse, Some(row)) => {
-                kept.insert(level, row.clone());
-            }
-            _ => run_levels.push(level),
-        }
-    }
+    let (mut kept, run_levels) = split(spec, regen, &rows)?;
     let mut controls = BTreeMap::new();
     for &level in &run_levels {
         let members = spec.party.get(&level).ok_or_else(|| BatchError::NotFound(format!("party `{}` has no stat blocks for level {level}", spec.party_name)))?;

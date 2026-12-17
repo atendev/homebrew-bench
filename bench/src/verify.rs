@@ -11,7 +11,8 @@ use bench_core::{
 use clap::{Args, ValueEnum};
 use serde_json::{json, Value};
 
-use super::{batch_error, checkout_default, default_threads, ok, progress_line, refuse_debug_build};
+use super::{batch_error, checkout_default, default_threads, ok};
+use crate::generate::{progress_line, refuse_debug_build};
 
 #[derive(Clone, Copy, ValueEnum)]
 pub(crate) enum TableArg {

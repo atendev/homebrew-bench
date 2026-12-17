@@ -6,6 +6,8 @@
 //! fights only its own spell and the control, and reads the SRD rows from this table.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
@@ -13,10 +15,10 @@ use crate::baseline::{self, Provenance};
 use crate::batch::{BatchError, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
-use crate::regen::{Committed, Fate, Generated, Regen};
+use crate::regen::{Committed, Fate, Generated, Plan, Regen};
 use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::{SpellBook, SpellEffect};
-use crate::spell_lift::{self, LiftSpec, Row, INTERVAL_METHOD};
+use crate::spell_lift::{self, LiftRun, LiftSpec, Paired, Row, INTERVAL_METHOD};
 use crate::spell_panel::{self, SpellPanel};
 use crate::stat_block::StatBlock;
 use crate::tactics::PolicyConstants;
@@ -215,61 +217,161 @@ fn committed_spell(prior: &SpellBaseline, now: &Rows, skip_levels: &[u8], id: &s
     Committed::of(Some(current))
 }
 
-/// Build the table from the spells of `regen.prior` whose rows are current and a lift run for every
-/// spell whose rows are missing or stale, journaling each spell that runs and reusing those already
-/// in `journal`. `progress` counts only the spells that run.
-pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellBaseline>, BatchError> {
-    let (fixtures, now_spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
-    let now = rows(&fixtures, spec.party, &now_spells, &constants, spec.panel, spec.fights, spec.max_rounds);
-    let left_out = spec.panel.stale_levels(&panel_side(spec.panel, &fixtures, spec.party, &now_spells, &constants));
+/// The inputs a run reads as they stand now.
+struct Inputs {
+    fixtures: Vec<StatBlock>,
+    spells: Vec<SpellEffect>,
+    constants: PolicyConstants,
+}
+
+impl Inputs {
+    fn read() -> Result<Self, BatchError> {
+        Ok(Self { fixtures: baseline::embedded_fixtures()?, spells: baseline::embedded_spells(), constants: PolicyConstants::default() })
+    }
+
+    fn rows<'a>(&'a self, spec: &'a GenerateSpec) -> Rows<'a> {
+        rows(&self.fixtures, spec.party, &self.spells, &self.constants, spec.panel, spec.fights, spec.max_rounds)
+    }
+
+    fn left_out(&self, spec: &GenerateSpec) -> Vec<(u8, String)> {
+        spec.panel.stale_levels(&panel_side(spec.panel, &self.fixtures, spec.party, &self.spells, &self.constants))
+    }
+}
+
+/// The spells split by `regen`: rows kept from the table on disk and spells to run.
+struct Split {
+    skip_levels: Vec<u8>,
+    left_out: Vec<(u8, String)>,
+    entries: Vec<&'static SpellEffect>,
+    kept: Vec<SpellRows>,
+    to_run: Vec<&'static SpellEffect>,
+}
+
+fn split(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, inputs: &Inputs) -> Result<Split, BatchError> {
+    let now = inputs.rows(spec);
+    let left_out = inputs.left_out(spec);
     let skip_levels: Vec<u8> = left_out.iter().map(|(level, _)| *level).collect();
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
     let mut entries = book.srd_entries();
-    if let Some(unknown) = spec.only.iter().find(|id| !entries.iter().any(|s| &s.id == *id)) {
+    if let Some(unknown) = spec.only.iter().map(String::as_str).chain(regen.selector.unknown(entries.iter().map(|s| s.id.as_str()))).find(|id| !entries.iter().any(|s| s.id == *id)) {
         return Err(BatchError::NotFound(format!("`{unknown}` is not an SRD spell in the effects file")));
     }
     if !spec.only.is_empty() {
         entries.retain(|s| spec.only.contains(&s.id));
     }
-    let controls = spell_lift::ControlCache::default();
-    let mut kept: Vec<SpellRows> = Vec::new();
+    let mut kept = Vec::new();
     let mut to_run = Vec::new();
-    for entry in &entries {
+    for &entry in &entries {
         let committed = regen.prior.map_or(Committed::Absent, |prior| committed_spell(prior, &now, &skip_levels, &entry.id));
         match (regen.fate(&entry.id, committed), regen.prior.and_then(|p| p.spell(&entry.id))) {
             (Fate::Reuse, Some(spell)) => kept.push(spell.clone()),
             _ => to_run.push(entry),
         }
     }
+    Ok(Split { skip_levels, left_out, entries, kept, to_run })
+}
+
+fn lift_spec<'a>(spec: &GenerateSpec<'a>, id: &str, skip_levels: &[u8]) -> LiftSpec<'a> {
+    LiftSpec {
+        spell_id: id.to_owned(),
+        homebrew: vec![],
+        party_name: spec.party_name.clone(),
+        party: spec.party,
+        panel: spec.panel,
+        fights: spec.fights,
+        max_rounds: spec.max_rounds,
+        assumptions: vec![],
+        lighting: Lighting::Unspecified,
+        threads: 1,
+        invocation: None,
+        baseline: None,
+        skip_levels: skip_levels.to_vec(),
+    }
+}
+
+/// What `generate_journaled` would run under `regen`, without fighting. Each unit is one spell's
+/// panel-member job, and the fights are those jobs' spell fights and each distinct control run once.
+pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellBaseline>) -> Result<Plan, BatchError> {
+    let Split { skip_levels, kept, to_run, .. } = split(spec, regen, &Inputs::read()?)?;
+    let (mut units, mut spell_fights, mut controls) = (Vec::new(), 0, BTreeSet::new());
+    for entry in &to_run {
+        let run = LiftRun::prepare(&lift_spec(spec, &entry.id, &skip_levels))?;
+        units.extend(run.job_labels().map(|label| format!("{}: {label}", entry.id)));
+        spell_fights += run.jobs().len() as u64 * u64::from(spec.fights);
+        controls.extend(run.control_keys());
+    }
+    Ok(Plan { units, reused: kept.len(), fights: spell_fights + controls.len() as u64 * u64::from(spec.fights), note: None })
+}
+
+struct Slot {
+    paired: Mutex<Vec<Option<Paired>>>,
+    left: AtomicUsize,
+}
+
+/// Build the table from the spells of `regen.prior` whose rows are current and a lift run for every
+/// spell whose rows are missing or stale. Every panel-member job of every spell that runs goes into one
+/// pool, and a spell is journaled when its last job finishes. `progress` counts those jobs.
+pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellBaseline>, BatchError> {
+    let inputs = Inputs::read()?;
+    let now = inputs.rows(spec);
+    let Split { skip_levels, left_out, entries, kept, to_run } = split(spec, regen, &inputs)?;
     let reused = kept.iter().map(|s| s.rows.len()).sum();
-    let mut spells = baseline::run_journaled(
-        &to_run,
+    let controls = spell_lift::ControlCache::default();
+    let mut spells: Vec<SpellRows> = Vec::new();
+    let mut pooled: Vec<(&SpellEffect, LiftSpec, LiftRun)> = Vec::new();
+    for entry in to_run {
+        if let Some(done) = journal.and_then(|j| j.take::<SpellRows>(&format!("spell/{}", entry.id))) {
+            spells.push(done);
+            continue;
+        }
+        let lift = lift_spec(spec, &entry.id, &skip_levels);
+        let run = LiftRun::prepare(&lift)?;
+        pooled.push((entry, lift, run));
+    }
+    let slots: Vec<Slot> = pooled.iter().map(|(_, _, run)| Slot { paired: Mutex::new((0..run.jobs().len()).map(|_| None).collect()), left: AtomicUsize::new(run.jobs().len()) }).collect();
+    let spell_rows = |k: usize, done: Vec<Paired>| -> Result<SpellRows, BatchError> {
+        let (entry, lift, run) = &pooled[k];
+        let report = run.finish(lift, false, done)?;
+        let rows = report.rows.into_iter().map(|row| Row { members: vec![], ..row }).collect();
+        let finished = SpellRows { id: entry.id.clone(), name: entry.name.clone(), level: entry.level, rows };
+        if let Some(journal) = journal {
+            journal.record(&format!("spell/{}", entry.id), &finished)?;
+        }
+        Ok(finished)
+    };
+    for (k, (_, _, run)) in pooled.iter().enumerate() {
+        if run.jobs().is_empty() {
+            spells.push(spell_rows(k, vec![])?);
+        }
+    }
+    struct PoolJob {
+        spell: usize,
+        job: usize,
+        label: String,
+    }
+    let jobs: Vec<PoolJob> = pooled
+        .iter()
+        .enumerate()
+        .flat_map(|(k, (entry, _, run))| run.job_labels().enumerate().map(move |(job, label)| PoolJob { spell: k, job, label: format!("{}: {label}", entry.id) }))
+        .collect();
+    let finished = baseline::run_parallel(
+        &jobs,
         spec.threads,
-        |s| &s.id,
-        |s| {
-            let lift = LiftSpec {
-                spell_id: s.id.clone(),
-                homebrew: vec![],
-                party_name: spec.party_name.clone(),
-                party: spec.party,
-                panel: spec.panel,
-                fights: spec.fights,
-                max_rounds: spec.max_rounds,
-                assumptions: vec![],
-                lighting: Lighting::Unspecified,
-                threads: 1,
-                invocation: None,
-                baseline: None,
-                skip_levels: skip_levels.clone(),
-            };
-            let report = spell_lift::run_shared(&lift, &controls, false, &|_, _, _| {})?;
-            let rows = report.rows.into_iter().map(|row| Row { members: vec![], ..row }).collect();
-            Ok(SpellRows { id: s.id.clone(), name: s.name.clone(), level: s.level, rows })
+        |j| &j.label,
+        |j| {
+            let (_, lift, run) = &pooled[j.spell];
+            let paired = LiftRun::pair(lift, &controls, &run.jobs()[j.job])?;
+            let slot = &slots[j.spell];
+            slot.paired.lock().expect("lock")[j.job] = Some(paired);
+            if slot.left.fetch_sub(1, Ordering::SeqCst) != 1 {
+                return Ok(None);
+            }
+            let done = slot.paired.lock().expect("lock").drain(..).flatten().collect();
+            spell_rows(j.spell, done).map(Some)
         },
         progress,
-        journal,
-        "spell",
     )?;
+    spells.extend(finished.into_iter().flatten());
     for spell in &mut spells {
         for row in &mut spell.rows {
             row.fingerprint = Some(now.fingerprint(&lift_key(&spell.id, row))?);
@@ -472,7 +574,8 @@ mod tests {
         let sleep_rows = prior.spell("sleep").unwrap().rows.len();
         let ran_ids = std::sync::Mutex::new(Vec::new());
         let repaired = generate_journaled(&both, &Regen::incremental(Some(&prior)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
-        assert_eq!(ran_ids.into_inner().unwrap(), vec!["sleep".to_string()]);
+        let ran_ids = ran_ids.into_inner().unwrap();
+        assert!(!ran_ids.is_empty() && ran_ids.iter().all(|label| label.starts_with("sleep: ")), "{ran_ids:?}");
         assert_eq!(repaired.ran, sleep_rows);
         assert_eq!(json(&repaired.table), json(&first.table));
 

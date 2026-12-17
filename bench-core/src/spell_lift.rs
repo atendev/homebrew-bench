@@ -6,7 +6,7 @@
 //! per-fight differences in winning and in losing a party member. Rows follow the spell: one
 //! headline row, one per upcast level, or four cantrip rows.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
@@ -480,7 +480,7 @@ fn member_lift(member: &Member, shape: Shape, control: &[FightRecord], spell: &[
     }
 }
 
-struct Paired {
+pub(crate) struct Paired {
     member: Member,
     shape: Shape,
     control: Arc<Vec<FightRecord>>,
@@ -570,7 +570,7 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
     }
 }
 
-struct Job<'a> {
+pub(crate) struct Job<'a> {
     row: usize,
     plan: RowPlan,
     member: &'a Member,
@@ -624,118 +624,150 @@ pub fn run(spec: &LiftSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> R
 /// `run` with control fights taken from `controls`. With `keep_logs` false it skips the logged
 /// replay of each row's sample fight, for callers that keep rows only.
 pub fn run_shared(spec: &LiftSpec, controls: &ControlCache, keep_logs: bool, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<LiftReport, BatchError> {
-    if spec.fights == 0 || spec.max_rounds == 0 {
-        return Err(BatchError::Invalid("fights and max rounds must be at least 1".into()));
-    }
-    let spell = spec.spell()?;
-    let (constants, resolutions) = check_assumptions(spec)?;
-    let plans: Vec<RowPlan> = plan_rows(&spell).into_iter().filter(|p| !spec.skip_levels.contains(&p.party_level)).collect();
-    let mut rows: Vec<Option<Row>> = vec![None; plans.len()];
-    let mut jobs = Vec::new();
-    for (i, plan) in plans.iter().enumerate() {
-        let level = spec.panel.level(plan.party_level).ok_or_else(|| BatchError::NotFound(format!("the spell panel has no party level {}", plan.party_level)))?;
-        if let Some(reason) = unmeasured_reason(&spell, plan, level) {
-            rows[i] = Some(unmeasured_row(*plan, reason));
-            continue;
+    let run = LiftRun::prepare(spec)?;
+    let done = baseline::run_parallel(&run.jobs, spec.threads, |j| &j.label, |j| LiftRun::pair(spec, controls, j), progress)?;
+    run.finish(spec, keep_logs, done)
+}
+
+/// One lift run split into its panel-member jobs, so a caller can pool the jobs of several spells.
+pub(crate) struct LiftRun<'a> {
+    spell: SpellEffect,
+    constants: crate::tactics::PolicyConstants,
+    resolutions: BTreeMap<String, String>,
+    plans: Vec<RowPlan>,
+    rows: Vec<Option<Row>>,
+    jobs: Vec<Job<'a>>,
+}
+
+impl<'a> LiftRun<'a> {
+    pub(crate) fn prepare(spec: &LiftSpec<'a>) -> Result<Self, BatchError> {
+        if spec.fights == 0 || spec.max_rounds == 0 {
+            return Err(BatchError::Invalid("fights and max rounds must be at least 1".into()));
         }
-        for (shape, pool) in [(Shape::Single, &level.single), (Shape::Group, &level.group)] {
-            for member in pool {
-                let label = format!("party level {} {} {}", plan.party_level, member.id, shape.word());
-                jobs.push(Job { row: i, plan: *plan, member, shape, label });
+        let spell = spec.spell()?;
+        let (constants, resolutions) = check_assumptions(spec)?;
+        let plans: Vec<RowPlan> = plan_rows(&spell).into_iter().filter(|p| !spec.skip_levels.contains(&p.party_level)).collect();
+        let mut rows: Vec<Option<Row>> = vec![None; plans.len()];
+        let mut jobs = Vec::new();
+        for (i, plan) in plans.iter().enumerate() {
+            let level = spec.panel.level(plan.party_level).ok_or_else(|| BatchError::NotFound(format!("the spell panel has no party level {}", plan.party_level)))?;
+            if let Some(reason) = unmeasured_reason(&spell, plan, level) {
+                rows[i] = Some(unmeasured_row(*plan, reason));
+                continue;
+            }
+            for (shape, pool) in [(Shape::Single, &level.single), (Shape::Group, &level.group)] {
+                for member in pool {
+                    let label = format!("party level {} {} {}", plan.party_level, member.id, shape.word());
+                    jobs.push(Job { row: i, plan: *plan, member, shape, label });
+                }
             }
         }
+        Ok(Self { spell, constants, resolutions, plans, rows, jobs })
     }
-    let done = baseline::run_parallel(
-        &jobs,
-        spec.threads,
-        |j| &j.label,
-        |j| {
-            Ok(Paired {
-                member: j.member.clone(),
-                shape: j.shape,
-                control: controls.control(spec, &j.plan, j.member, j.shape)?,
-                spell: member_fights(spec, &j.plan, j.member, true)?,
-            })
-        },
-        progress,
-    )?;
-    let mut samples = Vec::new();
-    let mut logs = Vec::new();
-    for (i, plan) in plans.iter().enumerate() {
-        if rows[i].is_some() {
-            continue;
-        }
-        let pairs: Vec<&Paired> = jobs.iter().zip(&done).filter(|(j, _)| j.row == i).map(|(_, d)| d).collect();
-        let measured = measured_row(*plan, &pairs, row_notes(&spell, plan));
-        let row = Row { pre_cast: pre_cast_label(&spell), ids_per_cast: measured.ids_per_cast.filter(|_| spell.target_count.is_some()), ..measured };
-        if keep_logs && row.status == RowStatus::Measured {
-            let swing = pairs.iter().find_map(|p| p.control.iter().zip(&p.spell).find(|(c, s)| !c.win && s.win).map(|(_, s)| (p, s.index)));
-            if let Some((p, index)) = swing {
-                let result = replay_fight(spec, plan.party_level, &p.member.id, p.shape, index)?;
-                let file = format!("{}-party-level-{}-{}-{}-fight-{index}.txt", spell.id, plan.party_level, p.member.id, p.shape.word());
-                samples.push(Sample {
-                    party_level: plan.party_level,
-                    member: p.member.id.clone(),
-                    shape: p.shape,
-                    index,
-                    seed: result.seed,
-                    file: format!("logs/{file}"),
-                    replay: replay_command(spec, plan.party_level, &p.member.id, p.shape, index),
-                });
-                logs.push((file, result.log.unwrap_or_default()));
+
+    pub(crate) fn job_labels(&self) -> impl Iterator<Item = &str> {
+        self.jobs.iter().map(|j| j.label.as_str())
+    }
+
+    /// The control runs the jobs read, by party level, control spell level, member and shape.
+    pub(crate) fn control_keys(&self) -> BTreeSet<(u8, u8, String, &'static str)> {
+        self.jobs.iter().map(|j| (j.plan.party_level, j.plan.control_spell_level, j.member.id.clone(), j.shape.word())).collect()
+    }
+
+    pub(crate) fn jobs(&self) -> &[Job<'a>] {
+        &self.jobs
+    }
+
+    pub(crate) fn pair(spec: &LiftSpec, controls: &ControlCache, job: &Job) -> Result<Paired, BatchError> {
+        Ok(Paired {
+            member: job.member.clone(),
+            shape: job.shape,
+            control: controls.control(spec, &job.plan, job.member, job.shape)?,
+            spell: member_fights(spec, &job.plan, job.member, true)?,
+        })
+    }
+
+    pub(crate) fn finish(&self, spec: &LiftSpec, keep_logs: bool, done: Vec<Paired>) -> Result<LiftReport, BatchError> {
+        let Self { spell, constants, resolutions, plans, jobs, .. } = self;
+        let mut rows = self.rows.clone();
+        let mut samples = Vec::new();
+        let mut logs = Vec::new();
+        for (i, plan) in plans.iter().enumerate() {
+            if rows[i].is_some() {
+                continue;
             }
+            let pairs: Vec<&Paired> = jobs.iter().zip(&done).filter(|(j, _)| j.row == i).map(|(_, d)| d).collect();
+            let measured = measured_row(*plan, &pairs, row_notes(&spell, plan));
+            let row = Row { pre_cast: pre_cast_label(&spell), ids_per_cast: measured.ids_per_cast.filter(|_| spell.target_count.is_some()), ..measured };
+            if keep_logs && row.status == RowStatus::Measured {
+                let swing = pairs.iter().find_map(|p| p.control.iter().zip(&p.spell).find(|(c, s)| !c.win && s.win).map(|(_, s)| (p, s.index)));
+                if let Some((p, index)) = swing {
+                    let result = replay_fight(spec, plan.party_level, &p.member.id, p.shape, index)?;
+                    let file = format!("{}-party-level-{}-{}-{}-fight-{index}.txt", spell.id, plan.party_level, p.member.id, p.shape.word());
+                    samples.push(Sample {
+                        party_level: plan.party_level,
+                        member: p.member.id.clone(),
+                        shape: p.shape,
+                        index,
+                        seed: result.seed,
+                        file: format!("logs/{file}"),
+                        replay: replay_command(spec, plan.party_level, &p.member.id, p.shape, index),
+                    });
+                    logs.push((file, result.log.unwrap_or_default()));
+                }
+            }
+            rows[i] = Some(row);
         }
-        rows[i] = Some(row);
-    }
-    let mut warnings = Vec::new();
-    let stale = spec.panel.stale_reasons(&baseline::fingerprints_for(spec.party, &constants));
-    if !stale.is_empty() {
-        warnings.push(format!("Stale spell panel: {}. The lift below may not hold for this run.", stale.join("; ")));
-    }
-    for (level, why) in spell_baseline::stale_panel_levels(spec.panel, spec.party)?.into_iter().filter(|(l, _)| plans.iter().any(|p| p.party_level == *l)) {
-        warnings.push(format!("Stale spell panel at party level {level}: {why}. The lift below may not hold for this run."));
-    }
-    if spec.fights < batch::DEFAULT_FIGHTS {
-        warnings.push(format!("Thin data: {} fights per panel member, below the 100-fight reference.", spec.fights));
-    }
-    let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
-    let used = spec.baseline.map(|table| -> Result<_, BatchError> {
-        let reads: Vec<RowKey> = rows.iter().flat_map(|r| table.peer_keys(spell.level, &spell.id, r.plan.party_level, r.plan.cast_level)).collect();
-        let read = spell_baseline::read_rows_status(table, spec.party, spec.panel, spec.fights, spec.max_rounds, &reads)?;
-        let used = spell_report::baseline_use(table, &read, spec);
-        if used.is_stale() {
-            warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
+        let mut warnings = Vec::new();
+        let stale = spec.panel.stale_reasons(&baseline::fingerprints_for(spec.party, &constants));
+        if !stale.is_empty() {
+            warnings.push(format!("Stale spell panel: {}. The lift below may not hold for this run.", stale.join("; ")));
         }
-        for row in &mut rows {
-            row.placement = spell_report::place(table, &spell, row);
+        for (level, why) in spell_baseline::stale_panel_levels(spec.panel, spec.party)?.into_iter().filter(|(l, _)| plans.iter().any(|p| p.party_level == *l)) {
+            warnings.push(format!("Stale spell panel at party level {level}: {why}. The lift below may not hold for this run."));
         }
-        Ok(used)
-    }).transpose()?;
-    if used.is_none() {
-        warnings.push("No spell baseline was supplied; the rows are not placed against SRD spells.".into());
+        if spec.fights < batch::DEFAULT_FIGHTS {
+            warnings.push(format!("Thin data: {} fights per panel member, below the 100-fight reference.", spec.fights));
+        }
+        let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
+        let used = spec.baseline.map(|table| -> Result<_, BatchError> {
+            let reads: Vec<RowKey> = rows.iter().flat_map(|r| table.peer_keys(spell.level, &spell.id, r.plan.party_level, r.plan.cast_level)).collect();
+            let read = spell_baseline::read_rows_status(table, spec.party, spec.panel, spec.fights, spec.max_rounds, &reads)?;
+            let used = spell_report::baseline_use(table, &read, spec);
+            if used.is_stale() {
+                warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
+            }
+            for row in &mut rows {
+                row.placement = spell_report::place(table, &spell, row);
+            }
+            Ok(used)
+        }).transpose()?;
+        if used.is_none() {
+            warnings.push("No spell baseline was supplied; the rows are not placed against SRD spells.".into());
+        }
+        Ok(LiftReport {
+            spell: spell.id.clone(),
+            spell_name: spell.name.clone(),
+            spell_level: spell.level,
+            homebrew: spell.is_homebrew(),
+            fingerprint: spell.is_homebrew().then(|| spell.fingerprint()),
+            party: spec.party_name.clone(),
+            engine_version: crate::ENGINE_VERSION.into(),
+            panel_fingerprint: spec.panel.fingerprint.clone(),
+            fights_per_member: spec.fights,
+            max_rounds: spec.max_rounds,
+            interval: INTERVAL_METHOD,
+            standing_assumptions: spec.assumptions.clone(),
+            scope: spell_report::SCOPE,
+            homebrew_spells: batch::homebrew_spell_rows(&spec.homebrew),
+            findings: batch::spell_clause_findings(&spec.homebrew, &resolutions),
+            spell_baseline: used,
+            rows,
+            warnings,
+            samples,
+            logs,
+        })
     }
-    Ok(LiftReport {
-        spell: spell.id.clone(),
-        spell_name: spell.name.clone(),
-        spell_level: spell.level,
-        homebrew: spell.is_homebrew(),
-        fingerprint: spell.is_homebrew().then(|| spell.fingerprint()),
-        party: spec.party_name.clone(),
-        engine_version: crate::ENGINE_VERSION.into(),
-        panel_fingerprint: spec.panel.fingerprint.clone(),
-        fights_per_member: spec.fights,
-        max_rounds: spec.max_rounds,
-        interval: INTERVAL_METHOD,
-        standing_assumptions: spec.assumptions.clone(),
-        scope: spell_report::SCOPE,
-        homebrew_spells: batch::homebrew_spell_rows(&spec.homebrew),
-        findings: batch::spell_clause_findings(&spec.homebrew, &resolutions),
-        spell_baseline: used,
-        rows,
-        warnings,
-        samples,
-        logs,
-    })
 }
 
 /// The command that replays one sample fight with its full log.
