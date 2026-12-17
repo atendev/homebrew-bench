@@ -979,6 +979,7 @@ fn batch_error(err: BatchError) -> CodedError {
         }
         BatchError::Invalid(_) => CodedError::new(ErrorCode::InvalidArgument, err.to_string()),
         BatchError::NotFound(_) => CodedError::new(ErrorCode::NotFound, err.to_string()),
+        BatchError::Io(_) => CodedError::new(ErrorCode::Internal, err.to_string()),
     }
 }
 

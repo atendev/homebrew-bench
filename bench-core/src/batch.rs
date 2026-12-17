@@ -83,6 +83,8 @@ pub enum BatchError {
     Unresolved(Vec<String>),
     Invalid(String),
     NotFound(String),
+    /// A disk read or write failed.
+    Io(String),
 }
 
 impl std::fmt::Display for BatchError {
@@ -106,7 +108,7 @@ impl std::fmt::Display for BatchError {
                 }
                 f.write_str(&parts.join("; "))
             }
-            Self::Invalid(s) | Self::NotFound(s) => f.write_str(s),
+            Self::Invalid(s) | Self::NotFound(s) | Self::Io(s) => f.write_str(s),
         }
     }
 }
