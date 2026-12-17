@@ -87,8 +87,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Generator CLI: selectors, dry run and one job pool](tickets/017-generator-cli-selectors-dry-run-and-one-job-pool.md)
-- [Canary: bench baseline verify](tickets/015-canary-bench-baseline-verify.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
 - [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
