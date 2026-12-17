@@ -430,7 +430,7 @@ pub fn stamp_rows(table: &mut SpellBaseline, rows: &Rows, spell_ids: &[String], 
 pub fn stamp_panel(panel: &mut SpellPanel, rows: &Rows, because: &str) -> Result<Vec<String>, BatchError> {
     let mut out = Vec::new();
     for level in &mut panel.levels {
-        spell_panel::stamp_level(rows, level)?;
+        level.stamp(rows)?;
         out.push(format!("stamped the panel at party level {}: adopted without fighting, because {because}", level.party_level));
     }
     Ok(out)
@@ -484,7 +484,7 @@ mod tests {
         let reference = panel.clone();
         let side = panel_side(&reference, &fixtures, &party, &spells, &constants);
         for level in &mut panel.levels {
-            spell_panel::stamp_level(&side, level).unwrap();
+            level.stamp(&side).unwrap();
         }
         panel
     }
@@ -582,7 +582,7 @@ mod tests {
         let (mut panel, party) = (panel(), batch::standard_party().unwrap());
         let err = generate(&spec(&party, &panel, &["nonesuch"]), &Regen::full(), &|_, _, _| {}, None).unwrap_err();
         assert!(err.to_string().contains("nonesuch"), "{err}");
-        panel.levels[1].fingerprint = "stale".into();
+        panel.levels[1].cells[0].fingerprint = "stale".into();
         let left = panel.levels[1].party_level;
         let table = generate(&spec(&party, &panel, &["magic-missile"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(table.left_out.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![left]);

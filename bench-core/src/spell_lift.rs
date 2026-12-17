@@ -886,7 +886,7 @@ mod tests {
     }
 
     fn level(spellcasting_fixture: Option<&str>) -> PanelLevel {
-        PanelLevel { party_level: 5, control_spell_level: 3, single: vec![], group: vec![], spellcasting_fixture: spellcasting_fixture.map(String::from), fingerprint: String::new(), pool: String::new() }
+        PanelLevel { party_level: 5, control_spell_level: 3, single: vec![], group: vec![], spellcasting_fixture: spellcasting_fixture.map(String::from), cells: vec![] }
     }
 
     #[test]

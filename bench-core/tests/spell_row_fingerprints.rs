@@ -80,11 +80,13 @@ fn a_panel_regen_that_picks_the_same_members_stales_no_lift_row() {
         for member in level.single.iter_mut().chain(&mut level.group) {
             member.win_rate = (member.win_rate + 0.01).min(0.8);
         }
+        for cell in level.cells.iter_mut().filter(|c| c.member.win_rate < 0.79) {
+            cell.member.win_rate += 0.001;
+        }
     }
     assert_eq!(before, lifts(&rows(&i)));
     let side = spell_panel::panel_rows(&i.fixtures, &i.party, &i.spells, &i.constants, i.panel.base_seed, i.panel.fights, i.panel.max_rounds);
-    let first = &i.panel.levels[0];
-    assert_eq!(spell_panel::level_fingerprint(&side, first).unwrap(), first.fingerprint, "measurements are not inputs of the level's cells");
+    assert_eq!(i.panel.stale_levels(&side), vec![], "measurements are not inputs of the level's cells");
 }
 
 #[test]

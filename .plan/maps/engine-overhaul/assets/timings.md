@@ -164,3 +164,7 @@ Best of three, summed: plain 68.4 s, thin 67.6 s (-1.2%), fat 66.5 s (-2.9%). Th
 Rows: for each pass, the nine output files (three profiles, three repeats) have one sha256 per pass, so every profile writes byte-identical rows (`sha256sum` then `uniq -c`: curve 9 files, hash 8e997afec841; panel 9 files, 90dcd63989d9; spells 9 files, 054bd8b01803). No `data/baseline/` file was touched.
 
 Verdict: no `[profile.regen]`; `release` stays the regen profile.
+
+### 019 panel cells
+
+One panel pass to fill the cell store: `scripts/regen.sh panel` (release, `--threads 4`, 100 fights, `nice -n 19`), 3,069 single and 2,535 group fights-of-100 cells, from 08:16:06Z to 08:26:25Z. Wall 10 min 19 s, matching the ticket's 10 min estimate. After this, a fixture edit re-runs only that fixture's cells (up to 9 levels x 2 shapes) instead of the whole panel.
