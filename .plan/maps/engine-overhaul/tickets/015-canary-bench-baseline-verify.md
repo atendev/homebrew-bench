@@ -3,7 +3,7 @@ id: 015
 title: "Canary: bench baseline verify"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [010, 014]
 claimed: true
 ---
@@ -36,17 +36,6 @@ The failure message names the three causes (changed code, fingerprint gap, nonde
 
 ## Resolution
 
+`bench baseline verify` re-simulates committed curve, panel and lift rows at their stored fights and demands bit equality. It exits rc 3 naming every moved row. Flags: `--sample N [--seed S] [--table ...]`, `--rows`, `--dry-run`, `--threads`, `--tables`, `--allow-debug`. Logic is in `bench-core/src/verify.rs`, the CLI in `bench/src/verify.rs`. Tests: 4 integration, 2 unit. Timings in `assets/timings.md`. Report: `assets/015-canary-bench-baseline-verify-report.md`. Audit: round 2 APPROVE, claude 8, gemini 9.
 
-## Handoff
-
-Branch `t3/canary-bench-baseline-verify`, built and tested; all work committed in the wip commit below.
-
-Done: `bench-core/src/verify.rs` (picks, sample, named, parse_key, run), `bench/src/verify.rs` (CLI), one `Verify` variant, one dispatch arm and one `mod` line in `bench/src/main.rs`, `Job`, `Job::new` and `measure` made `pub(crate)` in `spell_panel.rs` (the only visibility change), `bench/tests/verify.rs` (4 tests pass), 2 unit tests, a bullet in `verify-homebrew-bench/SKILL.md`, timings in `assets/timings.md`. All Done-when items met. Doctored lift row fails with rc 3 (manual run on fast binary). The cli.rs red test `baseline_check_with_spells_compares_the_embedded_spell_table` is the known main failure.
-
-Council round 1 (claude + gemini; gpt skipped, Copilot credits 18): claude haiku DISAPPROVE 7. Blocking: timings.md did not say 100 fights per member (fixed: text now explains 1,200 simulated). Minor, to decline: no lift integration test (60 s in debug), early return in release for the debug-refusal test, default_threads is the project helper. Gemini seat started as task `node:delegated-task:command%3Amcp%3Ad7f5e15d-55ad-42b7-b393-5f1a270f67ce%3Adelegate-task%3Ae90bee1b-bc14-4d97-be54-a7f34466555b`; its reply was not read.
-
-Left, in order: read the gemini reply with task_status; run round 2 on the timings fix (round counter is 1 used); deslop is done by hand (nothing to strip); write report `assets/015-canary-bench-baseline-verify-report.md`; Timing close; delete this section; record resolution in the ticket and the Decisions line; commit; push without force; return DONE.
-
-Read first: `bench-core/src/verify.rs`, `bench/src/verify.rs`.
-
-Gemini round 1 reply (read after the first handoff): APPROVE 8, four minor problems. (1) `--rows` without `--table` loads all three tables, so `Table::of` is unused and a missing unrelated table file fails the run. (2) `--dry-run` overstates fights for unmeasured lift rows. (3) `--sample` is only tested with `--dry-run`. (4) The SKILL.md bullet sits in the `vb preflight` list. All minor; fix (1), (2) and (4) cheaply or decline with a line each. Claude seat's blocking timings problem is fixed, so round 2 needs a claude re-check on that hunk plus a gemini confirm of any fixes.
+Timing: wall 16m, active 14m, user 0s, wait 1m, blocked 0s | setup 7m, implement 4m, audit 2m (2 rounds), handoff 1m | tools 77 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.67 sonnet-5-5 + $0.01 haiku-5-5
