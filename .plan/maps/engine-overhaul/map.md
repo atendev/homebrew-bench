@@ -116,9 +116,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
-- [tactics.rs: tests, constants and read helpers out](tickets/045-tactics-tests-constants-and-read-helpers-out.md)
-- [live.rs: prompt, history, override and start modules](tickets/051-live-prompt-history-override-and-start-modules.md)
-- [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
