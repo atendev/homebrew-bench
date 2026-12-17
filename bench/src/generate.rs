@@ -4,13 +4,14 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use bench_core::{
-    baseline, batch,
+    baseline, batch::{self, BatchError},
     error::{CodedError, ErrorCode},
     journal::{self, Journal},
-    regen::{Plan, Regen, Selector},
+    regen::{Generated, Plan, Regen, Selector},
     spell_baseline, spell_lift, spell_panel,
 };
 use clap::Args;
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
@@ -91,13 +92,7 @@ pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: 
     if run.dry_run {
         return dry_run(&out, &spell_panel::plan(&spec, &regen).map_err(batch_error)?);
     }
-    let journal = open_journal(&out, spec.journal_digest(), run.discard_journal)?;
-    let generated = spell_panel::generate_journaled(&spec, &regen, &progress_line, Some(&journal)).map_err(batch_error)?;
-    eprintln!("{}", generated.summary("spell panel"));
-    let (reused_rows, ran_rows) = (generated.reused, generated.ran);
-    let panel = generated.table;
-    write_reference(&out, &panel, "spell panel")?;
-    let journal = finish_journal(journal)?;
+    let (panel, committed, journal) = journaled(&out, "spell panel", spec.journal_digest(), run.discard_journal, |journal| spell_panel::generate(&spec, &regen, &progress_line, Some(journal)))?;
     let count = |f: fn(&spell_panel::PanelLevel) -> usize| panel.levels.iter().map(f).collect::<Vec<_>>();
     ok(serde_json::json!({
         "path": out.display().to_string(),
@@ -109,7 +104,7 @@ pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: 
         "excluded": panel.excluded,
         "inputs": panel.inputs,
         "journal": journal,
-        "committed": { "reused": reused_rows, "ran": ran_rows },
+        "committed": committed,
     }))
 }
 
@@ -135,13 +130,8 @@ pub fn spells(out: Option<PathBuf>, panel: Option<PathBuf>, fights: u32, seed: O
     if run.dry_run {
         return dry_run(&out, &spell_baseline::plan(&spec, &regen).map_err(batch_error)?);
     }
-    let journal = open_journal(&out, spec.journal_digest().map_err(batch_error)?, run.discard_journal)?;
-    let generated = spell_baseline::generate_journaled(&spec, &regen, &progress_line, Some(&journal)).map_err(batch_error)?;
-    eprintln!("{}", generated.summary("spell baseline"));
-    let (reused_rows, ran_rows) = (generated.reused, generated.ran);
-    let table = generated.table;
-    write_reference(&out, &table, "spell baseline")?;
-    let journal = finish_journal(journal)?;
+    let digest = spec.journal_digest().map_err(batch_error)?;
+    let (table, committed, journal) = journaled(&out, "spell baseline", digest, run.discard_journal, |journal| spell_baseline::generate(&spec, &regen, &progress_line, Some(journal)))?;
     let rows = |status: spell_lift::RowStatus| table.spells.iter().flat_map(|s| &s.rows).filter(|r| r.status == status).count();
     ok(serde_json::json!({
         "path": out.display().to_string(),
@@ -152,7 +142,7 @@ pub fn spells(out: Option<PathBuf>, panel: Option<PathBuf>, fights: u32, seed: O
         "not_measured": rows(spell_lift::RowStatus::NotMeasured),
         "left_out_panel_levels": table.left_out,
         "journal": journal,
-        "committed": { "reused": reused_rows, "ran": ran_rows },
+        "committed": committed,
     }))
 }
 
@@ -174,13 +164,7 @@ pub fn curve(out: Option<PathBuf>, fights: u32, seed: Option<u64>, threads: usiz
     if run.dry_run {
         return dry_run(&out, &baseline::plan(&spec, &regen).map_err(batch_error)?);
     }
-    let journal = open_journal(&out, spec.journal_digest(), run.discard_journal)?;
-    let generated = baseline::generate_journaled(&spec, &regen, &progress_line, Some(&journal)).map_err(batch_error)?;
-    eprintln!("{}", generated.summary("curve"));
-    let (reused_rows, ran_rows) = (generated.reused, generated.ran);
-    let curve = generated.table;
-    write_reference(&out, &curve, "curve")?;
-    let journal = finish_journal(journal)?;
+    let (curve, committed, journal) = journaled(&out, "curve", spec.journal_digest(), run.discard_journal, |journal| baseline::generate(&spec, &regen, &progress_line, Some(journal)))?;
     ok(serde_json::json!({
         "path": out.display().to_string(),
         "fixtures": curve.fixtures.len(),
@@ -189,7 +173,7 @@ pub fn curve(out: Option<PathBuf>, fights: u32, seed: Option<u64>, threads: usiz
         "thin_cells": curve.cells.iter().filter(|c| c.thin).count(),
         "inputs": curve.inputs,
         "journal": journal,
-        "committed": { "reused": reused_rows, "ran": ran_rows },
+        "committed": committed,
     }))
 }
 
@@ -228,11 +212,23 @@ fn open_journal(out: &Path, digest: String, discard: bool) -> Result<Journal, Co
     Ok(journal)
 }
 
+/// Open the journal, run `generate` against it, write the table into place, then delete the journal.
+/// Returns the table, the `committed` counts and the `journal` counts for the run's JSON.
+fn journaled<T: Serialize>(out: &Path, what: &str, digest: String, discard: bool, generate: impl FnOnce(&Journal) -> Result<Generated<T>, BatchError>) -> Result<(T, Value, Value), CodedError> {
+    let journal = open_journal(out, digest, discard)?;
+    let generated = generate(&journal).map_err(batch_error)?;
+    eprintln!("{}", generated.summary(what));
+    let committed = serde_json::json!({ "reused": generated.reused, "ran": generated.ran });
+    write_reference(out, &generated.table, what)?;
+    let journal = finish_journal(journal)?;
+    Ok((generated.table, committed, journal))
+}
+
 /// Delete the journal once the table is renamed into place, and report what it saved.
 fn finish_journal(journal: Journal) -> Result<Value, CodedError> {
     let (reused, ran) = journal.counts();
     eprintln!("{reused} rows reused from the journal, {ran} ran");
-    journal.finish().map_err(|e| CodedError::new(ErrorCode::Internal, e.to_string()))?;
+    journal.finish().map_err(batch_error)?;
     Ok(serde_json::json!({ "reused": reused, "ran": ran }))
 }
 

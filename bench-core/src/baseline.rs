@@ -803,16 +803,15 @@ pub(crate) fn run_journaled<T: Sync, R: Send + Serialize + DeserializeOwned>(
     journal: Option<&Journal>,
     phase: &str,
 ) -> Result<Vec<R>, BatchError> {
-    let Some(journal) = journal else {
-        return run_parallel(items, threads, label, work, progress);
-    };
     let row = |item: &T| {
         let id = format!("{phase}/{}", label(item));
-        if let Some(done) = journal.take(&id) {
+        if let Some(done) = journal.and_then(|j| j.take(&id)) {
             return Ok(done);
         }
         let done = work(item)?;
-        journal.record(&id, &done)?;
+        if let Some(journal) = journal {
+            journal.record(&id, &done)?;
+        }
         Ok(done)
     };
     run_parallel(items, threads, &label, row, progress)
@@ -833,12 +832,6 @@ impl GenerateSpec<'_> {
 pub(crate) fn curve_journal_digest(now: &CurveNow) -> String {
     let rows: BTreeMap<String, String> = now.fingerprints().into_iter().map(|(key, fingerprint)| (key.to_string(), fingerprint)).collect();
     hash_json(&("curve", rows))
-}
-
-/// Run every fixture against the party and build the curve. `progress` gets
-/// `(done, total, fixture id)` as each fixture finishes.
-pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<Baseline, BatchError> {
-    Ok(generate_journaled(spec, &Regen::full(), progress, None)?.table)
 }
 
 /// The curve's fixtures split by `regen`: rows kept from the table on disk, fixtures with no rating,
@@ -875,7 +868,7 @@ fn split<'a>(spec: &'a GenerateSpec, regen: &Regen<Baseline>, now: &CurveNow) ->
     Ok(split)
 }
 
-/// What `generate_journaled` would run under `regen`, without fighting.
+/// What `generate` would run under `regen`, without fighting.
 pub fn plan(spec: &GenerateSpec, regen: &Regen<Baseline>) -> Result<Plan, BatchError> {
     let spells = embedded_spells();
     let constants = PolicyConstants::default();
@@ -887,7 +880,7 @@ pub fn plan(spec: &GenerateSpec, regen: &Regen<Baseline>) -> Result<Plan, BatchE
 /// Build the curve from the rows of `regen.prior` that are current and a fight for every fixture
 /// whose row is missing or stale, journaling each fixture that runs and reusing those already in
 /// `journal`. `progress` counts only the fixtures that run.
-pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<Baseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<Baseline>, BatchError> {
+pub fn generate(spec: &GenerateSpec, regen: &Regen<Baseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<Baseline>, BatchError> {
     let spells = embedded_spells();
     let constants = PolicyConstants::default();
     let now = spec.curve_now(&spells, &constants);
@@ -1281,21 +1274,21 @@ mod tests {
     fn an_edited_fixture_reruns_only_its_rows_and_the_pooled_cells_follow() {
         let party = batch::standard_party().unwrap();
         let mut fixtures = rated(2);
-        let first = generate_journaled(&spec_of(fixtures.clone(), &party, 2), &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let first = generate(&spec_of(fixtures.clone(), &party, 2), &Regen::full(), &|_, _, _| {}, None).unwrap();
         assert_eq!((first.reused, first.ran), (0, 40));
 
-        let unchanged = generate_journaled(&spec_of(fixtures.clone(), &party, 2), &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
+        let unchanged = generate(&spec_of(fixtures.clone(), &party, 2), &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
         assert_eq!((unchanged.reused, unchanged.ran), (40, 0));
         assert_eq!(as_json(&unchanged.table), as_json(&first.table));
 
         fixtures[0].hit_points.average += 40;
         let edited = spec_of(fixtures.clone(), &party, 1);
         let ran_ids = std::sync::Mutex::new(Vec::new());
-        let second = generate_journaled(&edited, &Regen::incremental(Some(&first.table)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
+        let second = generate(&edited, &Regen::incremental(Some(&first.table)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
         assert_eq!(ran_ids.into_inner().unwrap(), vec![fixtures[0].id.clone()]);
         assert_eq!((second.reused, second.ran), (20, 20));
         assert_eq!(as_json(&second.table.cells), as_json(&build_cells(&second.table.fixtures)));
-        assert_eq!(as_json(&second.table), as_json(&generate(&edited, &|_, _, _| {}).unwrap()));
+        assert_eq!(as_json(&second.table), as_json(&generate(&edited, &Regen::full(), &|_, _, _| {}, None).unwrap().table));
         let untouched = |table: &Baseline| as_json(table.fixtures.iter().find(|f| f.id == fixtures[1].id).unwrap());
         assert_eq!(untouched(&second.table), untouched(&first.table));
         let row = second.table.fixtures.iter().find(|f| f.id == fixtures[0].id).unwrap();
@@ -1306,8 +1299,8 @@ mod tests {
     fn a_row_run_alone_equals_the_row_of_a_full_run_at_any_thread_count() {
         let party = batch::standard_party().unwrap();
         let fixtures = rated(2);
-        let wide = generate(&spec_of(fixtures.clone(), &party, 3), &|_, _, _| {}).unwrap();
-        let narrow = generate(&spec_of(fixtures.clone(), &party, 1), &|_, _, _| {}).unwrap();
+        let wide = generate(&spec_of(fixtures.clone(), &party, 3), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let narrow = generate(&spec_of(fixtures.clone(), &party, 1), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(as_json(&wide), as_json(&narrow));
         let spec = spec_of(fixtures.clone(), &party, 1);
         let (spells, constants) = (embedded_spells(), PolicyConstants::default());

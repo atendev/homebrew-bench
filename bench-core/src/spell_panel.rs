@@ -378,17 +378,14 @@ pub(crate) fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: 
     ))
 }
 
-/// Fight every fixture alone against the control party at each level, then fight the fixtures it
-/// beats too often alone as groups, and select the panel. `progress` gets `(done, total, label)`
-/// as each fixture and shape finishes, counted per pass.
-pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<SpellPanel, BatchError> {
-    Ok(generate_journaled(spec, &Regen::full(), progress, None)?.table)
-}
-
 impl GenerateSpec<'_> {
     /// What a journaled row of this run must have been computed from.
     pub fn journal_digest(&self) -> String {
-        baseline::hash_json(&("panel", baseline::fingerprints_for(self.party, &Default::default()), effects_hash(), &self.levels, self.base_seed, self.fights, self.max_rounds))
+        self.journal_digest_at(RULES_EPOCH)
+    }
+
+    fn journal_digest_at(&self, rules_epoch: u32) -> String {
+        baseline::hash_json(&("panel", rules_epoch, baseline::fingerprints_for(self.party, &Default::default()), effects_hash(), &self.levels, self.base_seed, self.fights, self.max_rounds))
     }
 }
 
@@ -425,7 +422,7 @@ fn split(spec: &GenerateSpec, regen: &Regen<SpellPanel>, rows: &Rows) -> Result<
     Ok((kept, run_levels))
 }
 
-/// What `generate_journaled` would run under `regen`, without fighting. The count is the single-fixture
+/// What `generate` would run under `regen`, without fighting. The count is the single-fixture
 /// fights; the group fights, for the fixtures too easy alone, depend on those results and are left out.
 pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellPanel>) -> Result<Plan, BatchError> {
     let spells = baseline::embedded_spells();
@@ -444,7 +441,7 @@ pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellPanel>) -> Result<Plan, Batc
 /// Build the panel from the levels of `regen.prior` that are current and a fight for every level
 /// whose cells are missing or stale, journaling each fixture and shape that runs and reusing those
 /// already in `journal`. `progress` counts only the fights that run.
-pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellPanel>, BatchError> {
+pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellPanel>, BatchError> {
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
     let spells = baseline::embedded_spells();
     let constants = Default::default();
@@ -662,7 +659,7 @@ mod tests {
             max_rounds: batch::DEFAULT_MAX_ROUNDS,
             threads: 2,
         };
-        let panel = generate(&spec, &|_, _, _| {}).unwrap();
+        let panel = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(panel.levels.len(), 1);
         let level = &panel.levels[0];
         assert_eq!(level.control_spell_level, 3);
@@ -692,20 +689,20 @@ mod tests {
             threads: 2,
         };
         let json = |p: &SpellPanel| serde_json::to_value(p).unwrap();
-        let first = generate_journaled(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let first = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap();
         assert_eq!(first.reused, 0);
-        let again = generate_journaled(&spec, &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
+        let again = generate(&spec, &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
         assert_eq!((again.reused, again.ran), (first.ran, 0));
         assert_eq!(json(&again.table), json(&first.table));
 
         let mut prior = first.table.clone();
         prior.levels[1].fingerprint = "stale".into();
         let fresh_members = members(&first.table.levels[1]);
-        let repaired = generate_journaled(&spec, &Regen::incremental(Some(&prior)), &|_, _, _| {}, None).unwrap();
+        let repaired = generate(&spec, &Regen::incremental(Some(&prior)), &|_, _, _| {}, None).unwrap();
         assert_eq!((repaired.reused, repaired.ran), (first.ran - fresh_members, fresh_members));
         assert_eq!(json(&repaired.table), json(&first.table));
         let one_thread = GenerateSpec { threads: 1, ..spec };
-        assert_eq!(json(&generate(&one_thread, &|_, _, _| {}).unwrap()), json(&first.table));
+        assert_eq!(json(&generate(&one_thread, &Regen::full(), &|_, _, _| {}, None).unwrap().table), json(&first.table));
     }
 
     fn small_spec<'a>(party: &'a Party, fixtures: &[&str]) -> GenerateSpec<'a> {
@@ -717,39 +714,57 @@ mod tests {
     }
 
     #[test]
+    fn a_rules_epoch_bump_orphans_the_journal() {
+        let party = batch::standard_party().unwrap();
+        let spec = small_spec(&party, &["ogre"]);
+        let dir = std::env::temp_dir().join(format!("bench-panel-epoch-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = dir.join("spell-panel.json");
+        let old = Journal::open(&out, spec.journal_digest(), false).unwrap();
+        old.record("single/ogre", &1u32).unwrap();
+        drop(old);
+        let same = Journal::open(&out, spec.journal_digest(), false).unwrap();
+        assert_eq!(same.take::<u32>("single/ogre"), Some(1));
+        drop(same);
+        let next = Journal::open(&out, spec.journal_digest_at(RULES_EPOCH + 1), false).unwrap();
+        assert_eq!(next.take::<u32>("single/ogre"), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn a_fixture_outside_the_members_reruns_the_level_and_a_member_edit_does_too() {
         let party = batch::standard_party().unwrap();
         let pool = ["salamander", "elephant", "cloaker", "swarm-of-piranhas", "giant-toad", "bugbear-warrior", "ogre"];
-        let all = generate_journaled(&small_spec(&party, &pool), &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let all = generate(&small_spec(&party, &pool), &Regen::full(), &|_, _, _| {}, None).unwrap();
         let chosen = selected(&all.table);
         let added = chosen.first().expect("the pool gives the level a member").clone();
         let without: Vec<&str> = pool.iter().copied().filter(|id| *id != added).collect();
         let base = small_spec(&party, &without);
-        let first = generate_journaled(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let first = generate(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
         assert!(!selected(&first.table).contains(&added));
         assert!(first.table.levels.iter().all(|l| !l.pool.is_empty()));
         let prior = Regen::incremental(Some(&first.table));
 
-        let unchanged = generate_journaled(&base, &prior, &|_, _, _| {}, None).unwrap();
+        let unchanged = generate(&base, &prior, &|_, _, _| {}, None).unwrap();
         assert_eq!(unchanged.ran, 0);
         assert_eq!(unchanged.reused, members(&first.table.levels[0]));
         assert_eq!(serde_json::to_value(&unchanged.table).unwrap(), serde_json::to_value(&first.table).unwrap());
 
-        let with_new = generate_journaled(&small_spec(&party, &pool), &prior, &|_, _, _| {}, None).unwrap();
+        let with_new = generate(&small_spec(&party, &pool), &prior, &|_, _, _| {}, None).unwrap();
         assert_eq!(with_new.reused, 0, "a new fixture outside the members stales the level");
         assert!(selected(&with_new.table).contains(&added), "the new fixture is one the level now selects");
 
         let member = selected(&first.table).into_iter().next().expect("the level kept a member");
         let mut edited = small_spec(&party, &without);
         edited.fixtures.iter_mut().filter(|b| b.id == member).for_each(|b| b.hit_points.average += 10);
-        assert_eq!(generate_journaled(&edited, &prior, &|_, _, _| {}, None).unwrap().reused, 0, "an edited member stales the level");
+        assert_eq!(generate(&edited, &prior, &|_, _, _| {}, None).unwrap().reused, 0, "an edited member stales the level");
     }
 
     #[test]
     fn a_level_with_no_pool_stamp_reads_as_stale() {
         let party = batch::standard_party().unwrap();
         let base = small_spec(&party, &["goblin-warrior", "ogre"]);
-        let first = generate_journaled(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let first = generate(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
         let mut prior = first.table.clone();
         prior.levels[0].pool.clear();
         let (spells, constants) = (baseline::embedded_spells(), Default::default());

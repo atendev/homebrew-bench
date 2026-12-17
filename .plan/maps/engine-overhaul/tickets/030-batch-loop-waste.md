@@ -3,9 +3,8 @@ id: 030
 title: "Batch-loop waste: lazy log lines, clones and parses"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [007, 018]
-claimed: false
 ---
 
 ## Question
@@ -14,9 +13,9 @@ The batch fight loop does work it then throws away. It formats every log line ev
 
 ## Done when
 
-- [ ] Equality pass on all three tables.
-- [ ] A sample fight replays to a byte-identical log: `bench batch ogre --levels 5 --fights 20 --seed 1 --out <scratch>`, then its `samples[].replay` command.
-- [ ] The curve pass at 1 fight on 1 thread is timed before and after, and recorded in `assets/timings.md`.
+- [x] Equality pass on all three tables.
+- [x] A sample fight replays to a byte-identical log: `bench batch ogre --levels 5 --fights 20 --seed 1 --out <scratch>`, then its `samples[].replay` command.
+- [x] The curve pass at 1 fight on 1 thread is timed before and after, and recorded in `assets/timings.md`.
 
 ## Notes
 
@@ -31,3 +30,6 @@ The batch fight loop does work it then throws away. It formats every log line ev
 
 ## Resolution
 
+Closed. Per-decision and per-event log lines in `fight` and the legendary loop are built lazily (`Log::line_with`), and `LiftSpec::fixture` parses each embedded fixture once per process. Equality pass on curve, panel and spell-lift: byte-identical. Sample logs and a replay: byte-identical. Curve pass at 1 fight on 1 thread: 21.1 s base, 21.2 s new, no measurable change (`assets/timings.md`). The two per-fight monster and party clones stay: the second is in `encounter::add_snapshot`. See [report](../assets/030-batch-loop-waste-report.md).
+
+Timing: wall 31m, active 31m, user 0s, wait 0s, blocked 0s | implement 22m, audit 2m (2 rounds), fix 6m | tools 28 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 91k | cost $0.83 sonnet-5-5 + $0.01 haiku-5-5

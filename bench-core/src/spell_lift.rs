@@ -359,8 +359,14 @@ impl LiftSpec<'_> {
     }
 
     fn fixture(member: &Member) -> Result<StatBlock, BatchError> {
+        static PARSED: std::sync::Mutex<BTreeMap<String, StatBlock>> = std::sync::Mutex::new(BTreeMap::new());
+        if let Some(block) = PARSED.lock().expect("fixture cache lock").get(&member.id) {
+            return Ok(block.clone());
+        }
         let text = crate::embedded::fixture_json(&member.id).ok_or_else(|| BatchError::NotFound(format!("panel fixture `{}` is not embedded", member.id)))?;
-        serde_json::from_str(text).map_err(|e| BatchError::Invalid(format!("embedded fixture {}: {e}", member.id)))
+        let block: StatBlock = serde_json::from_str(text).map_err(|e| BatchError::Invalid(format!("embedded fixture {}: {e}", member.id)))?;
+        PARSED.lock().expect("fixture cache lock").insert(member.id.clone(), block.clone());
+        Ok(block)
     }
 
     /// One member's fights in one row: the control party, or with the tested spell swapped on.

@@ -328,6 +328,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
     let kept = best.map_or(0.0, |p| p.score);
     let zone = zone_pass_chance(state, actor_id);
     let mut chosen: Option<EscapePlan> = None;
+    let mut scratch: Option<EncounterState> = None;
     for (index, instance) in actor.conditions.iter().enumerate() {
         let Some(escape) = instance.escape else { continue };
         if actor.conditions[..index].iter().any(|c| c.condition == instance.condition && c.escape.is_some()) {
@@ -335,10 +336,11 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         }
         let (modifier, dc) = (engine::escape_modifier(block, escape.check), engine::escape_dc(&escape));
         let success = check_success(modifier, dc);
-        let mut freed = state.clone();
+        let freed = scratch.get_or_insert_with(|| state.clone());
         let i = freed.combatants.iter().position(|c| c.id == actor_id)?;
-        freed.combatants[i].conditions.remove(index);
-        let next = choose(&freed, actor_id, Section::Action, constants).map_or(0.0, |p| p.score);
+        let removed = freed.combatants[i].conditions.remove(index);
+        let next = choose(freed, actor_id, Section::Action, constants).map_or(0.0, |p| p.score);
+        freed.combatants[i].conditions.insert(index, removed);
         let factor = condition_factor(instance.condition);
         let value = factor * next * success * zone;
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
@@ -423,6 +425,10 @@ struct Ctx<'a> {
     /// The part of the turn being planned. Only an action plan may Disengage first.
     section: Option<Section>,
     disengages: std::cell::RefCell<std::collections::HashMap<String, Option<(DisengageBy, f64)>>>,
+    /// `summon_round_damage` results, keyed by the summoner and the summon's definition.
+    summon_damage: std::cell::RefCell<std::collections::HashMap<String, Option<(f64, usize)>>>,
+    /// `commanded_damage_of` results, keyed by the summon's id.
+    commanded: std::cell::RefCell<std::collections::HashMap<String, f64>>,
 }
 
 /// Open nesting levels past which a control effect, an Opportunity Attack, the
@@ -593,7 +599,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default() }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default() }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost
@@ -860,6 +866,16 @@ impl<'a> Ctx<'a> {
     /// One summon of `summon` as a commanded combatant of the actor's side, Near to every
     /// opponent, and its expected damage per round. Soak, control and command costs are not valued.
     fn summon_round_damage(&self, actor: &Combatant, summon: &crate::summon::Summon) -> Option<(f64, usize)> {
+        let key = format!("{}|{}|{:?}|{}|{}", actor.id, summon.spell_id, summon.command, summon.count, summon.stat_block);
+        if let Some(known) = self.summon_damage.borrow().get(&key) {
+            return *known;
+        }
+        let found = self.summon_round_damage_uncached(actor, summon);
+        self.summon_damage.borrow_mut().insert(key, found);
+        found
+    }
+
+    fn summon_round_damage_uncached(&self, actor: &Combatant, summon: &crate::summon::Summon) -> Option<(f64, usize)> {
         let count = usize::try_from(summon.count.as_u64()?).ok()?.min(10);
         let block: StatBlock = serde_json::from_value(summon.stat_block.clone()).ok()?;
         let mut state = self.state.clone();
@@ -1105,6 +1121,15 @@ impl<'a> Ctx<'a> {
 
     /// `summon`'s expected damage per round if it were commanded now, on a fresh turn.
     fn commanded_damage_of(&self, summon: &Combatant) -> f64 {
+        if let Some(known) = self.commanded.borrow().get(&summon.id) {
+            return *known;
+        }
+        let damage = self.commanded_damage_uncached(summon);
+        self.commanded.borrow_mut().insert(summon.id.clone(), damage);
+        damage
+    }
+
+    fn commanded_damage_uncached(&self, summon: &Combatant) -> f64 {
         let mut state = self.state.clone();
         if let Some(c) = state.combatants.iter_mut().find(|c| c.id == summon.id) {
             if let Some(link) = c.summon.as_mut() {
