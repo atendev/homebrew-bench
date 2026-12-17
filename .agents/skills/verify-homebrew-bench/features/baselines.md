@@ -13,7 +13,7 @@ The committed reference tables in `data/baseline/` (`curve.json`, `spell-panel.j
 ## How to get to it (user POV)
 
 - `bench baseline status [--spells]` (read-only).
-- `bench baseline generate [--spells] --out <file> --fights <n> --threads <n>` and `bench baseline panel --out <file> --fights <n> --threads <n>`, used by maintainers.
+- `bench baseline generate [--spells] --out <file> --fights <n> --threads <n>` and `bench baseline panel --out <file> --fights <n> --threads <n>`, used by maintainers. Both reuse the current rows already in `--out` and run only the stale or missing ones, printing `N rows reused from the committed table, M ran`; `--full` runs every row again.
 
 ## Driving it with vb
 

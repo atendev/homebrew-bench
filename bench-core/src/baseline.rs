@@ -21,6 +21,7 @@ use crate::encounter::StandingAssumption;
 use crate::effect::Lighting;
 use crate::batch::{self, Band, BatchError, BatchSpec, Cell, Party, Spread};
 use crate::journal::Journal;
+use crate::regen::{Committed, Fate, Generated, Regen};
 use crate::row_fingerprint::{Knobs, Parts, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::{SpellBook, SpellEffect};
 use crate::stat_block::StatBlock;
@@ -718,7 +719,30 @@ fn run_fixture(spec: &GenerateSpec, now: &CurveNow, block: &StatBlock) -> Result
             })
         })
         .collect::<Result<Vec<_>, BatchError>>()?;
-    Ok(Done::Row(FixtureRow { id: block.id.clone(), cr, fixture: hash_json(block), missing_spells: crate::spell::SpellBook::srd().map(|b| crate::engine::missing_spells(block, &b)).unwrap_or_default(), ignored_abilities, cells }))
+    Ok(Done::Row(FixtureRow { id: block.id.clone(), cr, fixture: hash_json(block), missing_spells: missing_spells_of(block), ignored_abilities, cells }))
+}
+
+fn missing_spells_of(block: &StatBlock) -> Vec<String> {
+    crate::spell::SpellBook::srd().map(|b| crate::engine::missing_spells(block, &b)).unwrap_or_default()
+}
+
+/// How the committed curve stands on `block`: its row holds a cell at every level, each fingerprinted
+/// from the inputs `now` gives, and the notes the row carries are the ones the fixture gives.
+fn committed_fixture(prior: &Baseline, now: &CurveNow, block: &StatBlock) -> Result<Committed, BatchError> {
+    let Some(row) = prior.fixtures.iter().find(|f| f.id == block.id) else { return Ok(Committed::Absent) };
+    let (ignored, _) = ignoring_unresolved(block);
+    let notes_current = row.fixture == hash_json(block) && row.ignored_abilities == ignored && row.missing_spells == missing_spells_of(block);
+    let mut levels: Vec<u8> = row.cells.iter().map(|c| c.level).collect();
+    levels.sort_unstable();
+    if !notes_current || levels != (1..=20).collect::<Vec<u8>>() {
+        return Ok(Committed::Stale);
+    }
+    for cell in &row.cells {
+        if cell.fingerprint != now.fingerprint(&block.id, cell.level)? {
+            return Ok(Committed::Stale);
+        }
+    }
+    Ok(Committed::Current)
 }
 
 /// `work` on every item across `threads` workers, stopping at the first error. Results come back in
@@ -814,26 +838,52 @@ pub(crate) fn curve_journal_digest(now: &CurveNow) -> String {
 /// Run every fixture against the party and build the curve. `progress` gets
 /// `(done, total, fixture id)` as each fixture finishes.
 pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<Baseline, BatchError> {
-    generate_journaled(spec, progress, None)
+    Ok(generate_journaled(spec, &Regen::full(), progress, None)?.table)
 }
 
-/// `generate`, journaling each finished fixture and reusing the fixtures already in `journal`.
-pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Baseline, BatchError> {
+/// Build the curve from the rows of `regen.prior` that are current and a fight for every fixture
+/// whose row is missing or stale, journaling each fixture that runs and reusing those already in
+/// `journal`. `progress` counts only the fixtures that run.
+pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<Baseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<Baseline>, BatchError> {
     let spells = embedded_spells();
     let constants = PolicyConstants::default();
     let now = spec.curve_now(&spells, &constants);
-    let done = run_journaled(&spec.fixtures, spec.threads, |b| &b.id, |b| run_fixture(spec, &now, b), progress, journal, "fixture")?;
     let mut fixtures = Vec::new();
     let mut excluded = Vec::new();
-    for d in done {
-        match d {
+    let mut to_run = Vec::new();
+    let mut reused = 0;
+    for block in &spec.fixtures {
+        if block.challenge_rating.is_none() {
+            excluded.push(Excluded { id: block.id.clone(), reason: "no challenge rating".into() });
+            continue;
+        }
+        let committed = match regen.prior {
+            Some(prior) => committed_fixture(prior, &now, block)?,
+            None => Committed::Absent,
+        };
+        match (regen.fate(&block.id, committed), regen.prior.and_then(|p| p.fixtures.iter().find(|f| f.id == block.id))) {
+            (Fate::Reuse, Some(row)) => {
+                reused += row.cells.len();
+                fixtures.push(row.clone());
+            }
+            _ => to_run.push(block),
+        }
+    }
+    let ran = to_run.len() * 20;
+    for done in run_journaled(&to_run, spec.threads, |b| &b.id, |b| run_fixture(spec, &now, b), progress, journal, "fixture")? {
+        match done {
             Done::Row(r) => fixtures.push(r),
             Done::Excluded(e) => excluded.push(e),
         }
     }
     fixtures.sort_by(|a, b| a.id.cmp(&b.id));
     excluded.sort_by(|a, b| a.id.cmp(&b.id));
-    Ok(Baseline::assemble(spec.base_seed, spec.fights, spec.max_rounds, spec.party_name.clone(), now.inputs().clone(), excluded, fixtures))
+    let inputs = match regen.prior {
+        Some(prior) if ran == 0 => prior.inputs.clone(),
+        _ => now.inputs().clone(),
+    };
+    let table = Baseline::assemble(spec.base_seed, spec.fights, spec.max_rounds, spec.party_name.clone(), inputs, excluded, fixtures);
+    Ok(Generated { table, reused, ran })
 }
 
 /// Per-`(CR, level)` cells. A CR with fewer than `MIN_FIXTURES` fixtures
@@ -1194,5 +1244,52 @@ mod tests {
         let mut changed = party.clone();
         changed.get_mut(&1).unwrap()[0].name.push('!');
         assert_ne!(a.party, fingerprints_for(&changed, &PolicyConstants::default()).party);
+    }
+
+    fn spec_of<'a>(fixtures: Vec<StatBlock>, party: &'a Party, threads: usize) -> GenerateSpec<'a> {
+        GenerateSpec { fixtures, party_name: "standard".into(), party, base_seed: 7, fights: 1, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads }
+    }
+
+    fn as_json<T: Serialize>(value: &T) -> serde_json::Value {
+        serde_json::to_value(value).unwrap()
+    }
+
+    #[test]
+    fn an_edited_fixture_reruns_only_its_rows_and_the_pooled_cells_follow() {
+        let party = batch::standard_party().unwrap();
+        let mut fixtures = rated(2);
+        let first = generate_journaled(&spec_of(fixtures.clone(), &party, 2), &Regen::full(), &|_, _, _| {}, None).unwrap();
+        assert_eq!((first.reused, first.ran), (0, 40));
+
+        let unchanged = generate_journaled(&spec_of(fixtures.clone(), &party, 2), &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
+        assert_eq!((unchanged.reused, unchanged.ran), (40, 0));
+        assert_eq!(as_json(&unchanged.table), as_json(&first.table));
+
+        fixtures[0].hit_points.average += 40;
+        let edited = spec_of(fixtures.clone(), &party, 1);
+        let ran_ids = std::sync::Mutex::new(Vec::new());
+        let second = generate_journaled(&edited, &Regen::incremental(Some(&first.table)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
+        assert_eq!(ran_ids.into_inner().unwrap(), vec![fixtures[0].id.clone()]);
+        assert_eq!((second.reused, second.ran), (20, 20));
+        assert_eq!(as_json(&second.table.cells), as_json(&build_cells(&second.table.fixtures)));
+        assert_eq!(as_json(&second.table), as_json(&generate(&edited, &|_, _, _| {}).unwrap()));
+        let untouched = |table: &Baseline| as_json(table.fixtures.iter().find(|f| f.id == fixtures[1].id).unwrap());
+        assert_eq!(untouched(&second.table), untouched(&first.table));
+        let row = second.table.fixtures.iter().find(|f| f.id == fixtures[0].id).unwrap();
+        assert_eq!(row.fixture, hash_json(&fixtures[0]), "the row's fixture hash is restamped with its cells");
+    }
+
+    #[test]
+    fn a_row_run_alone_equals_the_row_of_a_full_run_at_any_thread_count() {
+        let party = batch::standard_party().unwrap();
+        let fixtures = rated(2);
+        let wide = generate(&spec_of(fixtures.clone(), &party, 3), &|_, _, _| {}).unwrap();
+        let narrow = generate(&spec_of(fixtures.clone(), &party, 1), &|_, _, _| {}).unwrap();
+        assert_eq!(as_json(&wide), as_json(&narrow));
+        let spec = spec_of(fixtures.clone(), &party, 1);
+        let (spells, constants) = (embedded_spells(), PolicyConstants::default());
+        let now = spec.curve_now(&spells, &constants);
+        let Done::Row(alone) = run_fixture(&spec, &now, &fixtures[1]).unwrap() else { panic!("a rated fixture gives a row") };
+        assert_eq!(as_json(&alone), as_json(wide.fixtures.iter().find(|f| f.id == fixtures[1].id).unwrap()));
     }
 }

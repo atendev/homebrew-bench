@@ -23,6 +23,7 @@ pub mod party;
 pub mod pre_cast;
 pub mod paths;
 pub mod reaction;
+pub mod regen;
 pub mod rng;
 pub mod row_fingerprint;
 pub mod schema;

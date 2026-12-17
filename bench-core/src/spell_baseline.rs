@@ -13,6 +13,7 @@ use crate::baseline::{self, Provenance};
 use crate::batch::{BatchError, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
+use crate::regen::{Committed, Fate, Generated, Regen};
 use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::{SpellBook, SpellEffect};
 use crate::spell_lift::{self, LiftSpec, Row, INTERVAL_METHOD};
@@ -184,7 +185,7 @@ pub struct GenerateSpec<'a> {
 /// is left out and named in `left_out`, because its rows would be stale at birth. `progress` gets
 /// `(done, total, spell id)` as each spell finishes.
 pub fn generate(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<SpellBaseline, BatchError> {
-    generate_journaled(spec, progress, None)
+    Ok(generate_journaled(spec, &Regen::full(), progress, None)?.table)
 }
 
 impl GenerateSpec<'_> {
@@ -204,8 +205,20 @@ impl GenerateSpec<'_> {
     }
 }
 
-/// `generate`, journaling each finished spell and reusing those already in `journal`.
-pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<SpellBaseline, BatchError> {
+/// How the committed table stands on one spell: it holds exactly the rows this run would write for
+/// it, each fingerprinted from the inputs `now` gives.
+fn committed_spell(prior: &SpellBaseline, now: &Rows, skip_levels: &[u8], id: &str) -> Committed {
+    let Some(spell) = prior.spell(id) else { return Committed::Absent };
+    let asked: BTreeSet<RowKey> = now.keys().into_iter().filter(|k| matches!(k, RowKey::Lift { spell, party_level, .. } if spell == id && !skip_levels.contains(party_level))).collect();
+    let held: BTreeSet<RowKey> = spell.rows.iter().map(|r| lift_key(id, r)).collect();
+    let current = asked == held && spell.rows.iter().all(|r| r.fingerprint.is_some() && r.fingerprint == now.fingerprint(&lift_key(id, r)).ok());
+    Committed::of(Some(current))
+}
+
+/// Build the table from the spells of `regen.prior` whose rows are current and a lift run for every
+/// spell whose rows are missing or stale, journaling each spell that runs and reusing those already
+/// in `journal`. `progress` counts only the spells that run.
+pub fn generate_journaled(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellBaseline>, BatchError> {
     let (fixtures, now_spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
     let now = rows(&fixtures, spec.party, &now_spells, &constants, spec.panel, spec.fights, spec.max_rounds);
     let left_out = spec.panel.stale_levels(&panel_side(spec.panel, &fixtures, spec.party, &now_spells, &constants));
@@ -219,8 +232,18 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
         entries.retain(|s| spec.only.contains(&s.id));
     }
     let controls = spell_lift::ControlCache::default();
+    let mut kept: Vec<SpellRows> = Vec::new();
+    let mut to_run = Vec::new();
+    for entry in &entries {
+        let committed = regen.prior.map_or(Committed::Absent, |prior| committed_spell(prior, &now, &skip_levels, &entry.id));
+        match (regen.fate(&entry.id, committed), regen.prior.and_then(|p| p.spell(&entry.id))) {
+            (Fate::Reuse, Some(spell)) => kept.push(spell.clone()),
+            _ => to_run.push(entry),
+        }
+    }
+    let reused = kept.iter().map(|s| s.rows.len()).sum();
     let mut spells = baseline::run_journaled(
-        &entries,
+        &to_run,
         spec.threads,
         |s| &s.id,
         |s| {
@@ -253,7 +276,11 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
             row.provenance = Some(Provenance::Generated);
         }
     }
-    Ok(SpellBaseline {
+    let ran = spells.iter().map(|s| s.rows.len()).sum();
+    spells.extend(kept);
+    let order: BTreeMap<&str, usize> = entries.iter().enumerate().map(|(i, s)| (s.id.as_str(), i)).collect();
+    spells.sort_by_key(|s| order[s.id.as_str()]);
+    let table = SpellBaseline {
         version: TABLE_VERSION,
         fights_per_member: spec.fights,
         max_rounds: spec.max_rounds,
@@ -261,7 +288,8 @@ pub fn generate_journaled(spec: &GenerateSpec, progress: &(dyn Fn(usize, usize, 
         interval: INTERVAL_METHOD.into(),
         spells,
         left_out,
-    })
+    };
+    Ok(Generated { table, reused, ran })
 }
 
 /// The party levels of `panel` whose cells are not the ones their inputs give now, each with why.
@@ -426,6 +454,31 @@ mod tests {
         let direct = spell_lift::run(&lift, &|_, _, _| {}).unwrap();
         assert_eq!(sleep.win_lift, direct.rows[0].win_lift);
         assert_eq!(sleep.control_win_rate, direct.rows[0].control_win_rate);
+    }
+
+    #[test]
+    fn only_the_spells_whose_rows_are_stale_run_again() {
+        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let both = spec(&party, &panel, &["sleep", "magic-missile"]);
+        let json = |t: &SpellBaseline| serde_json::to_value(t).unwrap();
+        let first = generate_journaled(&both, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        assert_eq!(first.reused, 0);
+        let again = generate_journaled(&both, &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
+        assert_eq!((again.reused, again.ran), (first.ran, 0));
+        assert_eq!(json(&again.table), json(&first.table));
+
+        let mut prior = first.table.clone();
+        prior.spells.iter_mut().find(|s| s.id == "sleep").unwrap().rows[0].fingerprint = Some("stale".into());
+        let sleep_rows = prior.spell("sleep").unwrap().rows.len();
+        let ran_ids = std::sync::Mutex::new(Vec::new());
+        let repaired = generate_journaled(&both, &Regen::incremental(Some(&prior)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
+        assert_eq!(ran_ids.into_inner().unwrap(), vec!["sleep".to_string()]);
+        assert_eq!(repaired.ran, sleep_rows);
+        assert_eq!(json(&repaired.table), json(&first.table));
+
+        let alone = generate(&spec(&party, &panel, &["sleep"]), &|_, _, _| {}).unwrap();
+        let as_value = |s: &SpellRows| serde_json::to_value(s).unwrap();
+        assert_eq!(as_value(&alone.spells[0]), as_value(first.table.spell("sleep").unwrap()), "a spell run alone gives the row of a full run");
     }
 
     #[test]
