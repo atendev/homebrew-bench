@@ -55,3 +55,29 @@ fn replay_matches_and_finds_divergence() {
     state.command_history[1].state_hash = "bogus".into();
     assert_eq!(replay(&state).first_divergence, Some(1));
 }
+
+#[test]
+fn push_events_adds_each_event_with_its_line() {
+    let (state, _) = start(spec(PcDice::Engine)).unwrap();
+    let gained = |target: &str| EngineEvent {
+        kind: "temp_hp".into(),
+        message: format!("{target} gains 7 temporary HP"),
+        actor_id: Some(target.into()),
+        target_id: Some(target.into()),
+        roll: None,
+        total: None,
+        damage: None,
+        player_dice: false,
+    };
+    let mut applied = Applied::none();
+    applied.push_events(&state, vec![gained("goblin-warrior"), gained("standard-striker-03")]);
+    let texts: Vec<_> = applied.items.iter().map(|(_, line)| line.clone()).collect();
+    assert_eq!(
+        texts,
+        vec![
+            LogLine::replaced("goblin-warrior gains 7 temporary HP", "goblin-warrior gains temporary HP"),
+            LogLine::same("standard-striker-03 gains 7 temporary HP"),
+        ]
+    );
+    assert_eq!(applied.items[0].0.kind, "temp_hp");
+}
