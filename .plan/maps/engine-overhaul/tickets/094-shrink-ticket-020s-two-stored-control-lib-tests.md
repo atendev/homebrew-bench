@@ -3,9 +3,8 @@ id: 094
 title: Shrink ticket 020's two stored-control lib tests
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -14,8 +13,8 @@ After ticket 089 cut the shared-control test to 3.4 s, `cargo test -p bench-core
 
 ## Done when
 
-- [ ] Each of the two tests proves the same property on a cut panel (or sits in the slow tier with a one-line reason), and each takes under 5 s.
-- [ ] `cargo test -p bench-core --lib` is measured and recorded. Ticket 089 estimated about 20 s without these two tests (the next slowest test takes 15 s).
+- [x] Each of the two tests proves the same property on a cut panel (or sits in the slow tier with a one-line reason), and each takes under 5 s.
+- [x] `cargo test -p bench-core --lib` is measured and recorded. Ticket 089 estimated about 20 s without these two tests (the next slowest test takes 15 s).
 
 ## Notes
 
@@ -27,3 +26,6 @@ After ticket 089 cut the shared-control test to 3.4 s, `cargo test -p bench-core
 
 ## Resolution
 
+Both tests now run on a one-level, one-member panel (the cut ticket 089 used, as two shared helpers): 0.76 s and 1.13 s, down from about 137 s and 270 s. They keep every assertion. `cargo test -p bench-core --lib` is 1060 passed in 6.57 s (fast profile), down from about 300 s. Report: `assets/094-shrink-ticket-020s-two-stored-control-lib-tests-report.md`. Baseline moves no numbers.
+
+Timing: wall 8m, active 8m, user 0s, wait 0s, blocked 0s | setup 8m | tools 21 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 74k | cost $0.52 sonnet-5-5 + $0.01 haiku-5-5
