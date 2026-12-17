@@ -3,7 +3,7 @@ id: 011
 title: Release-only regen entry point
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [010]
 claimed: true
 ---
@@ -30,3 +30,4 @@ A regen through a debug build is about 9x slower, and `cargo run` is a debug bui
 
 ## Resolution
 
+Timing: wall 7m, active 5m, user 0s, wait 1m, blocked 0s | setup 4m, audit 3m (1 round) | tools 40 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 105k | cost $1.08 sonnet-5-5 + $0.01 haiku-5-5

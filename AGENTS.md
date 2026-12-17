@@ -8,6 +8,8 @@ Domain vocabulary lives in `CONTEXT.md`. Design decisions live in `docs/adr/`.
 
 Do not use every core. Prefix cargo commands with `nice -n 19`, for example `nice -n 19 cargo test`. `.cargo/config.toml` caps build jobs at 6 and test threads at 4; do not raise them. Pass `--threads 4` or lower to `bench baseline generate`. Slower runs are fine.
 
+`scripts/regen.sh <generate|panel> [args]` is the only way to start a regen. It builds release under the lock, caps `--threads` at 4, runs detached, and refuses while another regen runs. A debug `bench baseline generate` or `panel` above 5 fights refuses.
+
 ## Build profiles
 
 - `fast` for trying a change: `nice -n 19 cargo build --profile fast -p bench` gives `target/fast/bench`, an optimized, incremental build. `vb build` (`.agents/skills/verify-homebrew-bench/scripts/vb`) builds it by default.

@@ -501,6 +501,9 @@ enum BaselineAction {
         /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
         #[arg(long)]
         discard_journal: bool,
+        /// Run a debug build at more than 5 fights; it is about 9x slower than release. Tests use it.
+        #[arg(long)]
+        allow_debug: bool,
     },
     /// Fight every embedded fixture against the control party at each spell lift level and write the spell panel.
     Panel {
@@ -519,6 +522,9 @@ enum BaselineAction {
         /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
         #[arg(long)]
         discard_journal: bool,
+        /// Run a debug build at more than 5 fights; it is about 9x slower than release. Tests use it.
+        #[arg(long)]
+        allow_debug: bool,
     },
     /// Dev only: stamp the spell panel and named SRD spells' lift rows with the fingerprints their inputs give now, without fighting. Each stamped row is recorded as adopted.
     #[command(hide = true)]
@@ -1287,8 +1293,9 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
             ok(to_value(&status)?)
         }
         BaselineAction::StampCurve { old_effects, curve, adopted_from, engine_version, rules_epoch } => stamp_curve(&party, &old_effects, &curve, &adopted_from, &engine_version, rules_epoch),
-        BaselineAction::Panel { out, fights, seed, threads, discard_journal } => {
+        BaselineAction::Panel { out, fights, seed, threads, discard_journal, allow_debug } => {
             let out = checkout_default(out, "spell-panel.json")?;
+            refuse_debug_build(allow_debug, fights)?;
             let spec = spell_panel::GenerateSpec {
                 fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
                 party_name: "standard".into(),
@@ -1300,7 +1307,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 threads,
             };
             let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
-            let panel = spell_panel::generate_journaled(&spec, &|done, total, label| eprintln!("[{done}/{total}] {label}"), Some(&journal)).map_err(batch_error)?;
+            let panel = spell_panel::generate_journaled(&spec, &|done, total, label| progress_line(done, total, label), Some(&journal)).map_err(batch_error)?;
             write_reference(&out, &panel, "spell panel")?;
             let journal = finish_journal(journal)?;
             let count = |f: fn(&spell_panel::PanelLevel) -> usize| panel.levels.iter().map(f).collect::<Vec<_>>();
@@ -1316,12 +1323,13 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "journal": journal,
             }))
         }
-        BaselineAction::Generate { out, spells: true, panel, fights, seed, threads, discard_journal } => {
+        BaselineAction::Generate { out, spells: true, panel, fights, seed, threads, discard_journal, allow_debug } => {
             if seed.is_some() {
                 return Err(CodedError::new(ErrorCode::InvalidArgument, "--seed has no effect with --spells: the panel's seeds are fixed"));
             }
             let out = checkout_default(out, "spell-lift.json")?;
             let panel = read_panel(&checkout_default(panel, "spell-panel.json")?)?;
+            refuse_debug_build(allow_debug, fights)?;
             let spec = spell_baseline::GenerateSpec {
                 party_name: "standard".into(),
                 party: &party,
@@ -1332,7 +1340,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 only: vec![],
             };
             let journal = open_journal(&out, spec.journal_digest().map_err(batch_error)?, discard_journal)?;
-            let table = spell_baseline::generate_journaled(&spec, &|done, total, id| eprintln!("[{done}/{total}] {id}"), Some(&journal)).map_err(batch_error)?;
+            let table = spell_baseline::generate_journaled(&spec, &|done, total, id| progress_line(done, total, id), Some(&journal)).map_err(batch_error)?;
             write_reference(&out, &table, "spell baseline")?;
             let journal = finish_journal(journal)?;
             let rows = |status: spell_lift::RowStatus| table.spells.iter().flat_map(|s| &s.rows).filter(|r| r.status == status).count();
@@ -1347,8 +1355,9 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 "journal": journal,
             }))
         }
-        BaselineAction::Generate { out, spells: false, panel: None, fights, seed, threads, discard_journal } => {
+        BaselineAction::Generate { out, spells: false, panel: None, fights, seed, threads, discard_journal, allow_debug } => {
             let out = checkout_default(out, "curve.json")?;
+            refuse_debug_build(allow_debug, fights)?;
             let spec = baseline::GenerateSpec {
                 fixtures: baseline::embedded_fixtures().map_err(batch_error)?,
                 party_name: "standard".into(),
@@ -1359,7 +1368,7 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
                 threads,
             };
             let journal = open_journal(&out, spec.journal_digest(), discard_journal)?;
-            let curve = baseline::generate_journaled(&spec, &|done, total, id| eprintln!("[{done}/{total}] {id}"), Some(&journal)).map_err(batch_error)?;
+            let curve = baseline::generate_journaled(&spec, &|done, total, id| progress_line(done, total, id), Some(&journal)).map_err(batch_error)?;
             write_reference(&out, &curve, "curve")?;
             let journal = finish_journal(journal)?;
             ok(serde_json::json!({
@@ -1380,6 +1389,37 @@ fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
             Ok(lines.join("\n"))
         }
     }
+}
+
+/// Fights at or below this count run in a debug build without `--allow-debug`.
+const DEBUG_FIGHTS_LIMIT: u32 = 5;
+
+/// Refuses a generator run in a debug build that would take hours: more than [`DEBUG_FIGHTS_LIMIT`] fights without `allow_debug`.
+/// Every generator calls this before it starts fighting.
+fn refuse_debug_build(allow_debug: bool, fights: u32) -> Result<(), CodedError> {
+    if !cfg!(debug_assertions) || allow_debug || fights <= DEBUG_FIGHTS_LIMIT {
+        return Ok(());
+    }
+    Err(CodedError::new(
+        ErrorCode::InvalidArgument,
+        format!("this is a debug build, about 9x slower than release: start the run with scripts/regen.sh, or use target/release/bench; pass --allow-debug or --fights {DEBUG_FIGHTS_LIMIT} or fewer to run it anyway"),
+    ))
+}
+
+/// One progress line on stderr, led by the UTC time so a log shows how long each step took.
+fn progress_line(done: usize, total: usize, label: &str) {
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let (days, rem) = ((secs / 86_400) as i64, secs % 86_400);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    eprintln!("{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}Z [{done}/{total}] {label}", rem / 3_600, rem % 3_600 / 60, rem % 60);
 }
 
 /// `given`, or `data/baseline/<file>` in the checkout the current directory is in. Outside a checkout it
@@ -1646,4 +1686,16 @@ fn command_catalog() -> Value {
         "engine_version": ENGINE_VERSION,
         "commands": cli.get_subcommands().map(describe).collect::<Vec<_>>(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_debug_build_refuses_more_than_five_fights_unless_allowed() {
+        assert!(refuse_debug_build(true, batch::DEFAULT_FIGHTS).is_ok());
+        assert!(refuse_debug_build(false, DEBUG_FIGHTS_LIMIT).is_ok());
+        assert_eq!(refuse_debug_build(false, DEBUG_FIGHTS_LIMIT + 1).is_err(), cfg!(debug_assertions));
+    }
 }
