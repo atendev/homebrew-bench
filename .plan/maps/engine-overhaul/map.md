@@ -86,6 +86,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Shrink the shared-control lib test](tickets/089-shrink-the-shared-control-lib-test.md): the test now cuts the embedded panel to one level and one single member (no group members) at 2 fights, and runs in 3.4 s instead of 80.1 s. It still proves a row computed with a shared control equals the row with its own. The whole lib did not fall to about 38 s: it still takes about 300 s, because two tests added by ticket 020 run the full panel (270 s and 137 s). Ticket 094 cuts those. Report: `assets/089-shrink-the-shared-control-lib-test-report.md`.
 - [Cut the heavy cli panel tests](tickets/090-cut-the-heavy-cli-panel-tests.md): the full-panel build test (88 s) is `#[ignore]`d into the slow tier with a fast dry-run twin that proves all 9 levels are planned and nothing is written, because `--level N` with no prior table still builds all 9 levels so no cut input exists. The level-selector test now runs the first panel level (17.6 s to 7.7 s), and the status/check test drops one redundant run (15.0 s to 12.2 s). The cli binary fell from 91.9 s to 25.6 s, short of the ~20 s target: the rest is debug-build fingerprinting that only a faster profile fixes (ticket 095). Report: `assets/090-cut-the-heavy-cli-panel-tests-report.md`.
 - [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md): yes, for bench-core alone at opt-level 2 (`[profile.dev.package.bench-core] opt-level = 2`): lib tests 305 s to 44 s, cli tests 90 s to 52 s, clean build 29 s to 79 s, incremental rebuild about 5 s (comment-only edit). Opt-level 1 is not enough (lib 115 s, cli 59 s, clean build 62 s). The machine ran about 2.8x slower than in ticket 088, so only the ratios carry over (scaled, the lib lands near 16 s). Ticket 095 does it. Report: `assets/093-research-a-bench-core-test-opt-level-report.md`.
+- [Shrink ticket 020's two stored-control lib tests](tickets/094-shrink-ticket-020s-two-stored-control-lib-tests.md): both tests run on the one-level, one-single-member, no-group panel from ticket 089, as two shared helpers. They take 0.76 s and 1.13 s (were about 137 s and 270 s), with every assertion kept. The lib suite is 1060 tests and takes 6.57 s on the fast profile. Report: `assets/094-shrink-ticket-020s-two-stored-control-lib-tests-report.md`.
+- [Add a test-time guard that lists any test over 10 s](tickets/092-a-test-time-guard.md): `scripts/slow-tests.sh [seconds]` lists every lib and cli test over 10 s with its time and always exits 0. A failed build adds an INCOMPLETE header. The `verify-homebrew-bench` skill (section 6) and AGENTS.md say to run it after a ticket that adds or changes a simulation test. Report: `assets/092-a-test-time-guard-report.md`.
+- [live.rs: tests, log lines, roster and command types out](tickets/050-live-tests-log-lines-roster-and-command-types-out.md): `live.rs` went from 3,667 to 864 lines. It is split into `live/command.rs`, `lines.rs`, `roster.rs` and `tests.rs`, plus 14 topic files in `live/tests/`. `Applied` and `Held` stay in the root, and `pub use` keeps `live::Command`. 1060 tests pass. Report: `assets/050-live-tests-log-lines-roster-and-command-types-out-report.md`.
 
 ## Not yet specified
 
@@ -114,12 +117,14 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [tactics.rs: tests, constants and read helpers out](tickets/045-tactics-tests-constants-and-read-helpers-out.md)
+- [live.rs: prompt, history, override and start modules](tickets/051-live-prompt-history-override-and-start-modules.md)
 - [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
 - [Shrink or tier the slow spell_baseline and row_fingerprint tests](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md)
 - [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
+- [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
 
 ## Build tickets
 
@@ -166,6 +171,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md)
 - [Shrink ticket 020's two stored-control lib tests](tickets/094-shrink-ticket-020s-two-stored-control-lib-tests.md)
 - [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
+- [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
 
 ### Phase 2: cheaper fights
 
