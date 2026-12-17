@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::lines::{assumption_tag, event_line, prompt_line};
+use super::lines::prompt_line;
 use super::roster::add_combatant;
 use super::{Applied, Command, LiveError};
 use crate::encounter::{EncounterState, PendingPrompt, PlayerDice};
@@ -56,7 +56,7 @@ pub(super) fn run_engine(state: &mut EncounterState, held: Held) -> Result<Appli
     }
     trial.player_dice = PlayerDice { faces: held.faces.clone().into(), engine_fills_rest: held.engine_fills_rest, ..Default::default() };
     trial.reactions = Reactions { decider: ReactionDecider::Queued(held.answers.clone().into()), ..Default::default() };
-    let response = engine::step(&mut trial, held.request.clone())?;
+    let events = engine::step_events(&mut trial, held.request.clone())?;
     if let Some(window) = trial.reactions.waiting.take() {
         return Ok(reaction_prompt(state, held, window));
     }
@@ -77,10 +77,7 @@ pub(super) fn run_engine(state: &mut EncounterState, held: Held) -> Result<Appli
     trial.reactions = Reactions::default();
     *state = trial;
     let mut applied = Applied::none();
-    for event in response.events {
-        let line = event_line(state, &event).tagged(&assumption_tag(state, &event));
-        applied.items.push((event, line));
-    }
+    applied.push_events(state, events);
     Ok(applied)
 }
 

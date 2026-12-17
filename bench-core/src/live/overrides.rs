@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use super::lines::{assumption_tag, compact, event_line, rule_tag};
+use super::lines::{compact, rule_tag};
 use super::roster::{atomically, forget_combatant};
 use super::{Applied, LiveError};
 use crate::encounter::{Combatant, EncounterState, StandingAssumption};
@@ -87,10 +87,7 @@ pub(super) fn apply_override(
             LogLine::same(text)
         };
         let mut applied = Applied::line("override", target.combatant.as_deref(), line);
-        for event in concentration_events {
-            let line = event_line(state, &event).tagged(&assumption_tag(state, &event));
-            applied.items.push((event, line));
-        }
+        applied.push_events(state, concentration_events);
         Ok(applied)
     })
 }

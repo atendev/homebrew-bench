@@ -32,7 +32,7 @@ mod tests;
 
 pub use history::{execute, replay};
 pub use command::{Command, LiveError};
-use lines::rule_tag;
+use lines::{assumption_tag, event_line, rule_tag};
 pub use start::start;
 use history::write_entry;
 use prompt::{add_prompt, respond, run_engine, Held};
@@ -134,6 +134,13 @@ impl Applied {
         let mut applied = Self::none();
         applied.push(kind, actor, line);
         applied
+    }
+
+    fn push_events(&mut self, state: &EncounterState, events: impl IntoIterator<Item = EngineEvent>) {
+        for event in events {
+            let line = event_line(state, &event).tagged(&assumption_tag(state, &event));
+            self.items.push((event, line));
+        }
     }
 
     fn push(&mut self, kind: &str, actor: Option<&str>, line: LogLine) {
