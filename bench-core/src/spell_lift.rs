@@ -523,9 +523,8 @@ impl ControlCache {
 
     fn stored_fights(&self, spec: &LiftSpec, key: &ControlKey, member: &Member) -> Result<Option<Vec<FightRecord>>, String> {
         let Some(stored) = &self.stored else { return Ok(None) };
-        let shadowed = spec.homebrew.iter().find(|h| spell_baseline::is_srd_spell(&h.id));
-        if let Some(h) = shadowed {
-            return Err(format!("a homebrew spell replaces the SRD spell `{}`", h.id));
+        if spec.assumptions.iter().any(|a| !a.path.starts_with(batch::SPELL_PATH)) {
+            return Err("an assumption other than a spell clause applies to the control".into());
         }
         let Some(row) = stored.rows.get(&key.row) else { return Err("no stored row for the control".into()) };
         let now = stored
@@ -1234,10 +1233,11 @@ mod tests {
         rows(&cache, 2);
         assert!(cache.live_summary().unwrap().contains("no stored row"));
 
-        let shadow = homebrew("fireball", 3, "action", serde_json::json!({}));
+        let mut assumed = spec("bane", vec![], &party, &panel, 2);
+        assumed.assumptions.push(StandingAssumption { path: "policy.heal_threshold".into(), value: serde_json::json!(0.5), reason: "test".into() });
         let cache = ControlCache::with_stored(&stored);
-        run_shared(&spec("fireball", vec![shadow], &party, &panel, 2), &cache, false, &|_, _, _| {}).unwrap();
-        assert!(cache.live_summary().unwrap().contains("replaces the SRD spell `fireball`"));
+        run_shared(&assumed, &cache, false, &|_, _, _| {}).unwrap();
+        assert!(cache.live_summary().is_some_and(|l| l.contains("an assumption other than a spell clause")));
 
         let forced = ControlCache::default();
         rows(&forced, 2);

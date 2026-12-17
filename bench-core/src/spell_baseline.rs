@@ -135,11 +135,6 @@ pub fn control_fingerprints(party: &Party, panel: &SpellPanel, fights: u32, max_
     now.keys().into_iter().filter(|k| matches!(k, RowKey::Control { .. })).map(|k| now.fingerprint(&k).map(|f| (k, f))).collect()
 }
 
-/// Whether `id` is an SRD spell, which a homebrew entry of the same id would replace.
-pub fn is_srd_spell(id: &str) -> bool {
-    SpellBook::srd().is_ok_and(|book| book.contains(id))
-}
-
 fn lift_key(spell_id: &str, row: &Row) -> RowKey {
     RowKey::Lift { spell: spell_id.to_string(), party_level: row.plan.party_level, cast_level: row.plan.cast_level }
 }
@@ -669,7 +664,8 @@ mod tests {
         let ran_ids = std::sync::Mutex::new(Vec::new());
         let repaired = generate(&both, &Regen::incremental(Some(&prior)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
         let ran_ids = ran_ids.into_inner().unwrap();
-        assert!(!ran_ids.is_empty() && ran_ids.iter().all(|label| label.starts_with("sleep: ")), "{ran_ids:?}");
+        let spell_ids: Vec<_> = ran_ids.iter().filter(|label| !label.starts_with("control ")).collect();
+        assert!(!spell_ids.is_empty() && spell_ids.iter().all(|label| label.starts_with("sleep: ")), "{ran_ids:?}");
         assert_eq!(repaired.ran, sleep_rows);
         assert_eq!(json(&repaired.table), json(&first.table));
 
@@ -707,6 +703,7 @@ mod tests {
         let one = spec(&party, &panel, &["sleep"]);
         let first = generate(&one, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         let mut prior = first.clone();
+        prior.spells[0].rows[0].fingerprint = Some("stale".into());
         let dropped = prior.controls.remove(0);
         prior.controls[0].fingerprint = "old".into();
         let regen = Regen::incremental(Some(&prior));
@@ -715,7 +712,8 @@ mod tests {
         let repaired = generate(&one, &regen, &|_, _, _| {}, None).unwrap().table;
         assert_eq!(serde_json::to_value(&repaired.controls).unwrap(), serde_json::to_value(&first.controls).unwrap());
         assert!(repaired.controls.iter().any(|c| c.key() == dropped.key()));
-        let rows = rows(&baseline::embedded_fixtures().unwrap(), &party, &baseline::embedded_spells(), &PolicyConstants::default(), &panel, 1, batch::DEFAULT_MAX_ROUNDS);
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells(), PolicyConstants::default());
+        let rows = rows(&fixtures, &party, &spells, &constants, &panel, 1, batch::DEFAULT_MAX_ROUNDS);
         let status = prior.control_status(&rows);
         let reason_of = |key: &RowKey| status.stale.iter().find(|r| r.row == key.to_string()).map(|r| r.reasons[0].clone());
         assert!(reason_of(&dropped.key()).unwrap().contains("no stored control run"));
