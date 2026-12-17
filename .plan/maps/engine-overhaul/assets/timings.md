@@ -218,3 +218,7 @@ Research only, no code. Debug test profile, 4 threads, `nice -n 19`, heavy-job l
 | lib at 49840b2 (ticket 008 merged) | 93.3 s |
 | lib / cli, `--profile fast` | 12.7 s / 42.3 s |
 | lib / cli, one lib test and three cli tests skipped | 38.3 s / 19.5 s |
+
+### 020 stored control outcomes for spell tests
+
+`target/release/bench batch --test-spell sleep --fights 100 --threads 1`, `nice -n 19`, two runs each, byte-identical output. Stored controls: 964 ms and 958 ms. `--live-control`: 1,440 ms and 1,613 ms. About 36% less wall time, not the half the ticket guessed: the spell half and startup remain. Baseline regen of the 78 control rows (7,800 fights) ran through `scripts/regen.sh generate --spells` in the earlier thread. Full `cargo test --workspace`: bench-core lib 269 s, bench cli 86 s.

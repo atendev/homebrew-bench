@@ -3,9 +3,8 @@ id: 020
 title: Stored control outcomes for spell tests
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [004, 018]
-claimed: true
 ---
 
 ## Question
@@ -16,11 +15,11 @@ Store each control's per-fight outcomes in the committed data, so the generator 
 
 ## Done when
 
-- [ ] The 13 controls x 6 members x 100 fights are stored as rows with fingerprints: per fight, a win bit and a casualty bit.
-- [ ] `bench batch --test-spell sleep --fights 100` gives identical output with stored controls and with a forced live control. Timed: about half the 2.2 s the audit measured on one thread.
-- [ ] A stale stored control, or a fight count the stored data cannot serve, falls back to running the control and prints a warning (test).
-- [ ] A regen after a change to one spell runs zero control fights.
-- [ ] ADR 0020 has the "as built" note agreed in ticket 004.
+- [x] The 13 controls x 6 members x 100 fights are stored as rows with fingerprints: per fight, a win bit and a casualty bit.
+- [x] `bench batch --test-spell sleep --fights 100` gives identical output with stored controls and with a forced live control. Timed: about half the 2.2 s the audit measured on one thread.
+- [x] A stale stored control, or a fight count the stored data cannot serve, falls back to running the control and prints a warning (test).
+- [x] A regen after a change to one spell runs zero control fights.
+- [x] ADR 0020 has the "as built" note agreed in ticket 004.
 
 ## Notes
 
@@ -37,3 +36,4 @@ If it goes ahead, the stored outcomes are rows under ADR 0033.
 
 ## Resolution
 
+Timing: wall 48m, active 48m, user 0s, wait 0s, blocked 0s | implement 46m, audit 1m (1 round) | tools 95 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.06 sonnet-5-5 + $0.01 haiku-5-5

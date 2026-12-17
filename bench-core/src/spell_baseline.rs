@@ -18,7 +18,7 @@ use crate::journal::Journal;
 use crate::regen::{Committed, Fate, Generated, Plan, Regen};
 use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
 use crate::spell::{SpellBook, SpellEffect};
-use crate::spell_lift::{self, LiftRun, LiftSpec, Paired, Row, INTERVAL_METHOD};
+use crate::spell_lift::{self, ControlRow, LiftRun, LiftSpec, Paired, Row, INTERVAL_METHOD};
 use crate::spell_panel::{self, SpellPanel};
 use crate::stat_block::StatBlock;
 use crate::tactics::PolicyConstants;
@@ -43,6 +43,10 @@ pub struct SpellBaseline {
     /// How each row's interval is stated.
     pub interval: String,
     pub spells: Vec<SpellRows>,
+    /// The control runs the rows were measured against, one per control and panel member, so a spell
+    /// test and a regen run only the spell half (ADR 0020).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub controls: Vec<ControlRow>,
     /// Party levels `generate` left out because their panel cells were stale, each with why.
     #[serde(skip)]
     pub left_out: Vec<(u8, String)>,
@@ -94,6 +98,20 @@ pub fn rows<'a>(
     fights: u32,
     max_rounds: u32,
 ) -> Rows<'a> {
+    rows_lit(fixtures, party, spells, constants, panel, fights, max_rounds, Lighting::Unspecified)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn rows_lit<'a>(
+    fixtures: &'a [StatBlock],
+    party: &'a Party,
+    spells: &'a [SpellEffect],
+    constants: &'a PolicyConstants,
+    panel: &'a SpellPanel,
+    fights: u32,
+    max_rounds: u32,
+    lighting: Lighting,
+) -> Rows<'a> {
     let own = |fights, max_rounds| Knobs { fights, max_rounds, lighting: Lighting::Unspecified };
     Rows::new(Recipe {
         fixtures,
@@ -106,8 +124,15 @@ pub fn rows<'a>(
         panel_base_seed: panel.base_seed,
         curve: own(fights, max_rounds),
         panel: own(panel.fights, panel.max_rounds),
-        lift: own(fights, max_rounds),
+        lift: Knobs { fights, max_rounds, lighting },
     })
+}
+
+/// The fingerprint of every control run a run at `fights`, `max_rounds` and `lighting` could read.
+pub fn control_fingerprints(party: &Party, panel: &SpellPanel, fights: u32, max_rounds: u32, lighting: Lighting) -> Result<BTreeMap<RowKey, String>, BatchError> {
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let now = rows_lit(&fixtures, party, &spells, &constants, panel, fights, max_rounds, lighting);
+    now.keys().into_iter().filter(|k| matches!(k, RowKey::Control { .. })).map(|k| now.fingerprint(&k).map(|f| (k, f))).collect()
 }
 
 fn lift_key(spell_id: &str, row: &Row) -> RowKey {
@@ -147,6 +172,31 @@ impl SpellBaseline {
         let mut stale: Vec<StaleSpellRow> = asked.iter().filter_map(|key| Self::judge(rows, key, committed.get(key).copied())).collect();
         let orphans: Vec<&RowKey> = committed.keys().filter(|k| !asked.contains(*k)).collect();
         stale.extend(orphans.iter().map(|k| StaleSpellRow { row: k.to_string(), reasons: vec!["nothing asks for this row now: its spell is gone or has no row there".into()] }));
+        let controls = self.control_status(rows);
+        stale.extend(controls.stale);
+        SpellRowStatus { total: asked.len() + orphans.len() + controls.total, stale }
+    }
+
+    /// The stored control run for `key` when its fingerprint is the one its inputs give now.
+    fn current_control(&self, rows: &Rows, key: &RowKey) -> bool {
+        self.controls.iter().any(|c| &c.key() == key && rows.fingerprint(key).is_ok_and(|now| now == c.fingerprint))
+    }
+
+    /// Every stored control run against the control runs the recipe asks for.
+    fn control_status(&self, rows: &Rows) -> SpellRowStatus {
+        let held: BTreeMap<RowKey, &ControlRow> = self.controls.iter().map(|c| (c.key(), c)).collect();
+        let asked: BTreeSet<RowKey> = rows.keys().into_iter().filter(|k| matches!(k, RowKey::Control { .. })).collect();
+        let stale_row = |key: &RowKey, reason: &str| StaleSpellRow { row: key.to_string(), reasons: vec![reason.into()] };
+        let mut stale: Vec<StaleSpellRow> = asked
+            .iter()
+            .filter_map(|key| match held.get(key) {
+                None => Some(stale_row(key, "the table has no stored control run")),
+                Some(c) if rows.fingerprint(key).ok().as_ref() != Some(&c.fingerprint) => Some(stale_row(key, "an input of the control run changed since it was stored")),
+                Some(_) => None,
+            })
+            .collect();
+        let orphans: Vec<&RowKey> = held.keys().filter(|k| !asked.contains(*k)).collect();
+        stale.extend(orphans.iter().map(|k| stale_row(k, "nothing asks for this control run now")));
         SpellRowStatus { total: asked.len() + orphans.len(), stale }
     }
 
@@ -286,14 +336,34 @@ fn lift_spec<'a>(spec: &GenerateSpec<'a>, id: &str, skip_levels: &[u8]) -> LiftS
 /// panel-member job, and the fights are those jobs' spell fights and each distinct control run once.
 pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellBaseline>) -> Result<Plan, BatchError> {
     let Split { skip_levels, kept, to_run, .. } = split(spec, regen, &Inputs::read()?)?;
-    let (mut units, mut spell_fights, mut controls) = (Vec::new(), 0, BTreeSet::new());
+    let inputs = Inputs::read()?;
+    let now = inputs.rows(spec);
+    let (mut units, mut spell_fights, mut needed) = (Vec::new(), 0, BTreeSet::new());
     for entry in &to_run {
         let run = LiftRun::prepare(&lift_spec(spec, &entry.id, &skip_levels))?;
         units.extend(run.job_labels().map(|label| format!("{}: {label}", entry.id)));
         spell_fights += run.jobs().len() as u64 * u64::from(spec.fights);
-        controls.extend(run.control_keys());
+        needed.extend(run.control_keys());
     }
+    let controls = controls_to_run(spec, regen, &now, &skip_levels, &needed);
+    units.extend(controls.iter().map(|key| format!("{key}")));
     Ok(Plan { units, reused: kept.len(), fights: spell_fights + controls.len() as u64 * u64::from(spec.fights), note: None })
+}
+
+/// The table whose stored control runs a run may reuse: none on a full regen.
+fn reusable<'a>(regen: &Regen<'a, SpellBaseline>) -> Option<&'a SpellBaseline> {
+    regen.prior.filter(|_| regen.mode == crate::regen::Mode::Incremental)
+}
+
+/// The control runs `regen` has to simulate: those a spell that runs reads (`needed`) and, when the
+/// whole table is in play, every other one the table lacks a current stored run for.
+fn controls_to_run(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, now: &Rows, skip_levels: &[u8], needed: &BTreeSet<RowKey>) -> Vec<RowKey> {
+    let all = matches!(regen.selector, crate::regen::Selector::All) && spec.only.is_empty();
+    now.keys()
+        .into_iter()
+        .filter(|k| matches!(k, RowKey::Control { party_level, .. } if !skip_levels.contains(party_level)))
+        .filter(|k| (all || needed.contains(k)) && !reusable(regen).is_some_and(|prior| prior.current_control(now, k)))
+        .collect()
 }
 
 struct Slot {
@@ -309,7 +379,7 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(d
     let now = inputs.rows(spec);
     let Split { skip_levels, left_out, entries, kept, to_run } = split(spec, regen, &inputs)?;
     let reused = kept.iter().map(|s| s.rows.len()).sum();
-    let controls = spell_lift::ControlCache::default();
+    let controls = spell_lift::ControlCache::with_stored(reusable(regen).map_or(&[], |prior| &prior.controls));
     let mut spells: Vec<SpellRows> = Vec::new();
     let mut pooled: Vec<(&SpellEffect, LiftSpec, LiftRun)> = Vec::new();
     for entry in to_run {
@@ -365,6 +435,7 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(d
         progress,
     )?;
     spells.extend(finished.into_iter().flatten());
+    let stored = stored_controls(spec, regen, &now, &skip_levels, &controls, entries.first().map(|e| e.id.as_str()), progress)?;
     for spell in &mut spells {
         for row in &mut spell.rows {
             row.fingerprint = Some(now.fingerprint(&lift_key(&spell.id, row))?);
@@ -382,9 +453,34 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(d
         party: spec.party_name.clone(),
         interval: INTERVAL_METHOD.into(),
         spells,
+        controls: stored,
         left_out,
     };
     Ok(Generated { table, reused, ran })
+}
+
+/// The control rows of the new table: every control run a spell that ran read, and every missing or
+/// stale one a whole-table run owes, taken from `controls` or simulated, plus the prior table's
+/// rows for the rest.
+fn stored_controls(
+    spec: &GenerateSpec,
+    regen: &Regen<SpellBaseline>,
+    now: &Rows,
+    skip_levels: &[u8],
+    controls: &spell_lift::ControlCache,
+    spell_id: Option<&str>,
+    progress: &(dyn Fn(usize, usize, &str) + Sync),
+) -> Result<Vec<ControlRow>, BatchError> {
+    let Some(spell_id) = spell_id else { return Ok(vec![]) };
+    let asked: BTreeSet<RowKey> = controls.keys().into_iter().collect();
+    let mut refresh: BTreeSet<RowKey> = controls_to_run(spec, regen, now, skip_levels, &asked).into_iter().collect();
+    refresh.extend(asked.iter().filter(|k| matches!(k, RowKey::Control { party_level, .. } if !skip_levels.contains(party_level))).cloned());
+    let mut out = controls.rows(&lift_spec(spec, spell_id, skip_levels), &refresh.iter().cloned().collect::<Vec<_>>(), progress)?;
+    let wanted: BTreeSet<RowKey> = now.keys().into_iter().filter(|k| matches!(k, RowKey::Control { party_level, .. } if !skip_levels.contains(party_level))).collect();
+    let fresh: BTreeSet<RowKey> = out.iter().map(ControlRow::key).collect();
+    out.extend(regen.prior.into_iter().flat_map(|p| &p.controls).filter(|c| wanted.contains(&c.key()) && !fresh.contains(&c.key())).cloned());
+    out.sort_by_key(ControlRow::key);
+    Ok(out)
 }
 
 /// The party levels of `panel` whose cells are not the ones their inputs give now, each with why.
@@ -568,13 +664,61 @@ mod tests {
         let ran_ids = std::sync::Mutex::new(Vec::new());
         let repaired = generate(&both, &Regen::incremental(Some(&prior)), &|_, _, id| ran_ids.lock().unwrap().push(id.to_string()), None).unwrap();
         let ran_ids = ran_ids.into_inner().unwrap();
-        assert!(!ran_ids.is_empty() && ran_ids.iter().all(|label| label.starts_with("sleep: ")), "{ran_ids:?}");
+        let spell_ids: Vec<_> = ran_ids.iter().filter(|label| !label.starts_with("control ")).collect();
+        assert!(!spell_ids.is_empty() && spell_ids.iter().all(|label| label.starts_with("sleep: ")), "{ran_ids:?}");
         assert_eq!(repaired.ran, sleep_rows);
         assert_eq!(json(&repaired.table), json(&first.table));
 
         let alone = generate(&spec(&party, &panel, &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         let as_value = |s: &SpellRows| serde_json::to_value(s).unwrap();
         assert_eq!(as_value(&alone.spells[0]), as_value(first.table.spell("sleep").unwrap()), "a spell run alone gives the row of a full run");
+    }
+
+    #[test]
+    fn a_regen_of_one_changed_spell_reads_every_control_from_the_stored_rows() {
+        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let both = spec(&party, &panel, &["sleep", "magic-missile"]);
+        let first = generate(&both, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        assert!(!first.controls.is_empty() && first.controls.iter().all(|c| c.outcomes.len() == 1));
+        assert!(committed_status(&first, &party, &panel, 1).stale.is_empty());
+
+        let mut prior = first.clone();
+        prior.controls.iter_mut().for_each(|c| c.outcomes = "0".into());
+        prior.spells.iter_mut().find(|s| s.id == "sleep").unwrap().rows[0].fingerprint = Some("stale".into());
+        let regen = Regen::incremental(Some(&prior));
+        let plan = plan(&both, &regen).unwrap();
+        let fights_of_sleep_only = plan.units.iter().filter(|u| u.starts_with("sleep: ")).count() as u64;
+        assert_eq!(plan.fights, fights_of_sleep_only, "no control fight is planned");
+        assert!(!plan.units.iter().any(|u| u.starts_with("control ")));
+
+        let repaired = generate(&both, &regen, &|_, _, _| {}, None).unwrap().table;
+        assert_eq!(repaired.controls, prior.controls, "the stored controls were kept as they were");
+        let sleep = repaired.spell("sleep").unwrap();
+        assert!(sleep.rows.iter().filter_map(|r| r.control_win_rate).all(|w| w == 0.0), "the lift read the stored bits, not a new control");
+    }
+
+    #[test]
+    fn a_missing_or_stale_stored_control_is_run_again_and_counted_in_the_status() {
+        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let one = spec(&party, &panel, &["sleep"]);
+        let first = generate(&one, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let mut prior = first.clone();
+        prior.spells[0].rows[0].fingerprint = Some("stale".into());
+        let dropped = prior.controls.remove(0);
+        prior.controls[0].fingerprint = "old".into();
+        let regen = Regen::incremental(Some(&prior));
+        let planned = plan(&one, &regen).unwrap();
+        assert_eq!(planned.units.iter().filter(|u| u.starts_with("control ")).count(), 2, "{:?}", planned.units);
+        let repaired = generate(&one, &regen, &|_, _, _| {}, None).unwrap().table;
+        assert_eq!(serde_json::to_value(&repaired.controls).unwrap(), serde_json::to_value(&first.controls).unwrap());
+        assert!(repaired.controls.iter().any(|c| c.key() == dropped.key()));
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells(), PolicyConstants::default());
+        let rows = rows(&fixtures, &party, &spells, &constants, &panel, 1, batch::DEFAULT_MAX_ROUNDS);
+        let status = prior.control_status(&rows);
+        let reason_of = |key: &RowKey| status.stale.iter().find(|r| r.row == key.to_string()).map(|r| r.reasons[0].clone());
+        assert!(reason_of(&dropped.key()).unwrap().contains("no stored control run"));
+        assert!(reason_of(&prior.controls[0].key()).unwrap().contains("changed"));
+        assert!(reason_of(&first.controls[2].key()).is_none(), "a current control is not stale");
     }
 
     #[test]
