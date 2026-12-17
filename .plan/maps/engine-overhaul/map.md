@@ -90,14 +90,11 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Monster batch honors --threads](tickets/021-monster-batch-honors-threads.md)
 - [Journal and fingerprint review cleanup](tickets/082-journal-and-fingerprint-review-cleanup.md)
-- [Panel level currency ignores non-member fixtures](tickets/085-panel-level-currency-ignores-non-member-fixtures.md)
 - [Panel cells as stored rows](tickets/019-panel-cells-as-stored-rows.md)
 - [Stored control outcomes for spell tests](tickets/020-stored-control-outcomes-for-spell-tests.md)
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Drift checks move from cargo test to the canary](tickets/025-drift-checks-move-to-the-canary.md)
-- [Skills and docs for the new regen workflow](tickets/026-skills-and-docs-for-the-new-regen-workflow.md)
 - [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md)
 - [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md)
 - [Batch-loop waste: lazy log lines, clones and parses](tickets/030-batch-loop-waste.md)
