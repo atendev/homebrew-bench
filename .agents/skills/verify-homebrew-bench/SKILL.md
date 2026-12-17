@@ -156,7 +156,7 @@ Step names are reused for lookup: `vb check` and `vb out` read the latest file f
 - `bench start` takes combatants as `[side=]path[@near|far]`. A bare fixture slug works for monsters; party members need a file, so write one with `bench party show --level N` first.
 - `bench end` requires `--reason`.
 - With `--output workspace`, encounters and the index go to `./.bench/` in the scratch cwd; without it they go to `$BENCH_HOME`. Both are inside the run.
-- Monster batch ignores `--threads`; it runs single-threaded. `baseline generate` and `panel` default to 4 threads, or the core count if lower. Pass `--threads` to go lower.
+- Monster batch, `baseline generate` and `panel` default to 4 threads, or the core count if lower. Pass `--threads` to go lower.
 - A monster casting a homebrew attack or save spell needs a spellcasting block; `knight` is refused, `mage` works.
 - The batch tactics policy may never cast a homebrew spell (the mage prefers multiattack). To prove a cast, cast it in a live fight.
 - `bench baseline check` still parses as a hidden alias of `status`; the catalog lists only `status`.
