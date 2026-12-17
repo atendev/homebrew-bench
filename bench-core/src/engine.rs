@@ -687,31 +687,46 @@ fn usage_key(actor_id: &str, ability_id: &str, usage: &Usage) -> String {
     }
 }
 
+fn can_spend(state: &EncounterState, actor_index: usize, action_id: &str, usage: &Usage) -> Result<(), EngineError> {
+    let actor = &state.combatants[actor_index];
+    let key = usage_key(&actor.id, action_id, usage);
+    let resources = &actor.resources;
+    match usage {
+        Usage::AtWill => {}
+        Usage::Recharge { .. } => {
+            if resources.get(&key).copied().unwrap_or(1) <= 0 {
+                return Err(EngineError::Illegal(format!("{action_id} is not recharged")));
+            }
+        }
+        Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. } => {
+            if resources.get(&key).copied().unwrap_or(0) >= *uses as i32 {
+                return Err(EngineError::Illegal(format!("{action_id} has no uses remaining")));
+            }
+        }
+        Usage::CooldownUntilNextTurn => {
+            if resources.get(&key).copied().unwrap_or(1) <= 0 {
+                return Err(EngineError::Illegal(format!("{action_id} is on cooldown")));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn spend_usage(state: &mut EncounterState, actor_index: usize, action_id: &str, usage: &Usage) -> Result<(), EngineError> {
-    let actor_id = state.combatants[actor_index].id.clone();
-    let key = usage_key(&actor_id, action_id, usage);
+    can_spend(state, actor_index, action_id, usage)?;
+    let key = usage_key(&state.combatants[actor_index].id, action_id, usage);
     let resources = &mut state.combatants[actor_index].resources;
     match usage {
         Usage::AtWill => {}
         Usage::Recharge { .. } => {
             let remaining = resources.get(&key).copied().unwrap_or(1);
-            if remaining <= 0 {
-                return Err(EngineError::Illegal(format!("{action_id} is not recharged")));
-            }
             resources.insert(key, remaining - 1);
         }
-        Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. } => {
+        Usage::PerDay { .. } | Usage::PerRest { .. } => {
             let used = resources.get(&key).copied().unwrap_or(0);
-            if used >= *uses as i32 {
-                return Err(EngineError::Illegal(format!("{action_id} has no uses remaining")));
-            }
             resources.insert(key, used + 1);
         }
         Usage::CooldownUntilNextTurn => {
-            let remaining = resources.get(&key).copied().unwrap_or(1);
-            if remaining <= 0 {
-                return Err(EngineError::Illegal(format!("{action_id} is on cooldown")));
-            }
             resources.insert(key, 0);
         }
     }
@@ -2267,7 +2282,7 @@ fn move_combatant(
             let attack = opportunity_attack_action(stat_block(state, &state.combatants[r])?, oa.attack_id.as_deref())
                 .map_err(|why| EngineError::Illegal(format!("{} cannot make an Opportunity Attack: {why}", oa.reactor_id)))?;
             if let Some(usage) = &attack.usage {
-                spend_usage(&mut state.clone(), r, &attack.id, usage)?;
+                can_spend(state, r, &attack.id, usage)?;
             }
             Ok((r, attack))
         })
@@ -8796,6 +8811,17 @@ mod tests {
         assert!(!ability_ready(&state, "mage", &block.reactions[1]));
         assert!(spend_usage(&mut state, 0, "ward", block.reactions[0].usage.as_ref().unwrap()).is_err());
         assert!(ability_ready(&state, "mage", &block.reactions[2]), "an entry with no group keeps its own count");
+    }
+
+    #[test]
+    fn can_spend_agrees_with_spend_usage_and_changes_nothing() {
+        let usage = Usage::PerDay { uses: 1, group: None };
+        let mut state = test_encounter(vec![test_stat_block("mage", "Mage", 30, 12)], vec![test_combatant("mage", "mage", 30, "enemy")]);
+        assert!(can_spend(&state, 0, "bolt", &usage).is_ok());
+        assert!(state.combatants[0].resources.is_empty());
+        spend_usage(&mut state, 0, "bolt", &usage).unwrap();
+        assert!(can_spend(&state, 0, "bolt", &usage).is_err());
+        assert_eq!(state.combatants[0].resources["mage:bolt"], 1);
     }
 
     #[test]

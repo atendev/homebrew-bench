@@ -126,3 +126,14 @@ A sample of two rows per table (`--sample 2 --seed 1 --threads 4`) took 31.6 s, 
 | 1 | 2.61 s, 2.62 s, 2.59 s | 2.6 s |
 
 The audit measured 4.0 s for the single-threaded batch on an older build under load; this build runs the same batch in 2.6 s on 1 thread, and 4 threads is 3.2 times faster than 1 thread on the same build. `--threads 1` and `--threads 4` write byte-identical reports and logs (`diff -r`) and the same stdout apart from the output path.
+
+### 032 lookahead clones
+
+Release binary, run inside the heavy-job lock, load average about 3. Median of 3 runs, base binary at 2bde031 against the change.
+
+| Command | Base | After |
+| --- | --- | --- |
+| `bench batch --test-spell pack-call --spell <homebrew summon, 2 wolves, level 3 concentration> --fights 5 --threads 1` (14 casts) | 0.696 s | 0.676 s |
+| `bench batch ogre --fights 100 --levels 5 --seed 7 --threads 1` | 0.253 s | 0.256 s |
+
+Both are inside run-to-run noise (runs spread 0.61 to 0.74 s). No SRD spell summons, so the summon timing uses a throwaway homebrew spell. The ogre fixture is the only monster fight tried, and it triggers few opportunity attacks. Equality pass (`panel`, `curve`, `--spells` at `--fights 1 --threads 4`, base against after): all three files byte-identical (`cmp`).
