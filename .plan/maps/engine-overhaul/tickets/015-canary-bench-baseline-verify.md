@@ -25,6 +25,7 @@ Reusing rows is only safe if a behavior change that skipped its epoch bump gets 
 - Skills: `tdd`, `deslop`, `verify-homebrew-bench`, `homebrew-bench`.
 - Sources: A5 (the canary), Q1 (the drift probe). Conflict C6 in [merge notes](../assets/merge-notes.md).
 - Files: a new subcommand in `bench/src/main.rs` (or the baseline command file), a new module in bench-core beside `baseline.rs`. It reuses `run_fixture` (`baseline.rs:400`), the panel member run and `spell_lift::run` with shared controls.
+- Debug guard: call `refuse_debug_build(allow_debug, fights)` in `bench/src/main.rs` (from [Release-only regen entry point](011-release-only-regen-entry-point.md)). Do not write a second check.
 - Cost guide: a curve cell is about 0.3 s. A lift row is 600 spell fights plus its controls, about 20 to 40 s. So the sample size is per table.
 - This replaces the exact-regen tests in `calibration.rs` (`:76`, `:124`, `:148`). [Drift checks move from cargo test to the canary](025-drift-checks-move-to-the-canary.md) removes them.
 - Baseline: reads only. No number moves.
