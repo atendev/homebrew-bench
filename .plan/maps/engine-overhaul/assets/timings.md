@@ -202,3 +202,7 @@ Debug test binaries built first with `cargo test --no-run`, then `nice -n 19 car
 The ticket's 22 s target is not met, and not because of a test left in this ticket's scope: lib and cli alone take about 105 s each in this checkout (ticket 006 recorded 15.2 s and 3.6 s), the same before and after. The calibration binary fell from 15.85 s to 1.7 s, under the 3 s target.
 
 Release binary, 4 threads, `bench baseline verify`: the three exact rows (`--rows`, 22 rows, 3,300 fights) 2.1 s; `--sample 5 --seed 1` 32.6 s (15 rows, 7,000 fights, load 4.8); `--sample 15 --seed 1` 61.3 s (45 rows, 21,000 fights, load under 1).
+
+### 037 engine.rs inline tests into topic files
+
+Timing: wall 8m, active 8m, user 0s, wait 0s, blocked 0s | implement 7m, audit 55s (1 round) | tools 22 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 91k | cost $0.71 sonnet-5-5 + $0.01 haiku-5-5
