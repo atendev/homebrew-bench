@@ -92,6 +92,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [tactics.rs: tests, constants and read helpers out](tickets/045-tactics-tests-constants-and-read-helpers-out.md): `tactics.rs` went from 6,528 to 2,588 lines. It is a pure move into `tactics/constants.rs`, `tactics/read.rs`, `tactics/tests.rs` and 13 topic files in `tactics/tests/`. The root is 88 lines over the ticket's 2,500 target, because the ticket names only three clusters. `bench baseline status` and `--spells` both report 0 stale rows. Report: `assets/045-tactics-tests-constants-and-read-helpers-out-report.md`.
 - [live.rs: prompt, history, override and start modules](tickets/051-live-prompt-history-override-and-start-modules.md): `live.rs` is the root only, at 324 lines. Four module moves went in as their own commits. `Applied::push_events` replaces four copies of the event-to-log-line loop, and `run_engine` calls `step_events`. The module is `overrides.rs`, because `override` is a reserved word. Log text and state hashes match, and the replay tests pass. Report: `assets/051-live-prompt-history-override-and-start-modules-report.md`.
 - [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md): `batch.rs` went from 3,256 to 1,515 lines. Tests, party loading, SRD tables and the HTML report each moved in their own commit, and `render_html` split into 9 section functions. `report.html` is byte-identical and the 66 test names are unchanged. `parse_levels` moved to `party.rs`. Report: `assets/052-batch-tests-html-report-srd-tables-and-party-loading-out-report.md`.
+- [tactics.rs: value, threat and reaction modules](tickets/046-tactics-value-threat-and-reaction-modules.md): `tactics.rs` went from 2,588 to 1,691 lines, a pure move into `tactics/value.rs`, `threat.rs` and `reaction.rs`. `rounds_left` went to value.rs per the ticket's Notes, though the table put it in the threat range. `bearer_value`, `rider_value` and the other buff valuation methods stay in `tactics.rs`; new ticket [097](tickets/097-tactics-move-buff-valuation-into-value-rs.md) moves them. `bench baseline verify --sample 15` reproduced 15 of 15 rows on each table; nothing was regenerated. Report: `assets/046-tactics-value-threat-and-reaction-modules-report.md`.
+- [batch.rs: fight loop, log and assumptions behind three interfaces](tickets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces.md): `batch.rs` went from 1,515 to 694 lines, split into `batch/fight.rs`, `batch/log.rs` and `batch/assumptions.rs`, moved unchanged. `baseline.rs`, `spell_panel.rs` and `spell_lift.rs` import `run_fights`, `replay_fight`, `FightChunks` and `fight_index` from `batch::fight`; they still call `batch::cell`, `unresolved` and `resolve_assumptions`, treated as shared data and assumption code. Replay and report output are byte-identical to the pre-change binary; `baseline verify --sample 4` passes on all three tables. Batch-only side channels on `EncounterState` (fog) are listed in the report; new ticket [098](tickets/098-fold-the-batch-only-start-channels-into-startspec.md). Report: `assets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces-report.md`.
+- [Shrink or tier the slow spell_baseline and row_fingerprint tests](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md): the six `spell_baseline` tests share one built party, cut panel and `sleep` generate through `OnceLock`. The two heaviest `row_fingerprint` tests are `#[ignore]`d with a reason each; the slow tier is `cargo test -p bench-core --lib -- --ignored row_fingerprint` (14 s), and the verify skill's table names it. Lib time was 50.2 s before and 43.0 s after, under load 6 to 7, so the ticket's 20 s is not reachable from these two files; the rest sits in debug-slow `spell_lift`, `tactics::fills` and `baseline` tests, which ticket [095](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md) (opt-level 2) addresses. Report: `assets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests-report.md`.
 
 ## Not yet specified
 
@@ -124,6 +127,8 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
 - [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
+- [tactics.rs: area, heal and buff modules](tickets/047-tactics-area-heal-and-buff-modules.md)
+- [tactics.rs: move buff valuation into value.rs](tickets/097-tactics-move-buff-valuation-into-value-rs.md)
 
 ## Build tickets
 
@@ -203,6 +208,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [live.rs: prompt, history, override and start modules](tickets/051-live-prompt-history-override-and-start-modules.md) (blocked by 050)
 - [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md) (blocked by 025, 031)
 - [batch.rs: fight loop, log and assumptions behind three interfaces](tickets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces.md) (blocked by 052)
+- [tactics.rs: move buff valuation into value.rs](tickets/097-tactics-move-buff-valuation-into-value-rs.md)
 - [main.rs: one file per command group](tickets/054-main-one-file-per-command-group.md) (blocked by 021, 022, 025)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md) (blocked by 020, 025)
 
@@ -217,6 +223,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md) (blocked by 042, 049, 053)
 - [Fold spell_baseline into the lift generator and collapse the digest wrappers](tickets/063-fold-spell-baseline-and-collapse-the-digest-wrappers.md) (blocked by 051, 055)
 - [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md) (blocked by 042, 048)
+- [Fold the batch-only start channels into a batch-mode value on StartSpec](tickets/098-fold-the-batch-only-start-channels-into-startspec.md) (blocked by 059)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md) (blocked by 042, 048)
 - [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md) (blocked by 062, 064)
 
