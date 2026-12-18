@@ -5,7 +5,7 @@ type: task
 mode: AFK
 status: open
 blocked_by: [046]
-claimed: false
+claimed: true
 ---
 
 ## Question
@@ -30,6 +30,7 @@ Move three more planner clusters out of `tactics.rs`. A pure move.
 - Skills: `deslop`, `verify-homebrew-bench`.
 - Sources: Q11 (tactics table).
 - The copied code inside these clusters (the score formula, area by class) stays as it is. Ticket 049 removes the copies.
+- Also covers [tactics.rs: move buff valuation into value.rs](097-tactics-move-buff-valuation-into-value-rs.md): move `bearer_value`, `rider_value`, `modifier_term`, `buff_score`, `extra_action_value` and `mark_per_round` into `tactics/value.rs`. Ticket 097 is claimed with this one; close it too (status closed, delete its claimed line, Resolution says folded into 047).
 - Baseline: moves no numbers. No regen.
 
 ## Resolution

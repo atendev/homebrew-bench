@@ -123,12 +123,8 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
-- [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
-- [tactics.rs: area, heal and buff modules](tickets/047-tactics-area-heal-and-buff-modules.md)
-- [tactics.rs: move buff valuation into value.rs](tickets/097-tactics-move-buff-valuation-into-value-rs.md)
 
 ## Build tickets
 
