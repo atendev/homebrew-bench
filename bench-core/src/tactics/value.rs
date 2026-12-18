@@ -337,4 +337,186 @@ impl<'a> Ctx<'a> {
             f64::from(BUFF_HORIZON)
         }
     }
+
+    /// A modifier value weighed as a plan's score is, before any resource cost.
+    pub(super) fn buff_score(&self, value: &BearerValue) -> f64 {
+        let w = &self.constants.weights;
+        w.expected_damage * value.damage + w.control * value.control + w.survival * value.survival
+    }
+
+    /// What `actor`'s `modifiers` are worth on `bearer` over the buff horizon (ADR 0012), cut to
+    /// the rounds the fight has left and, for concentration, weighted round by round by the
+    /// chance the actor keeps concentration. A modifier on an opponent of the actor takes the
+    /// mirrored debuff terms and never counts its first round as safe. A concentration modifier
+    /// whose `on_end` stops an allied bearer acting costs its threat times the chance
+    /// concentration breaks in the horizon. A modifier scores 0 on a bearer that already has one
+    /// from the same `source_ability`.
+    pub(super) fn bearer_value<'m>(&self, outlook: &BuffOutlook, bearer: &Combatant, modifiers: impl Iterator<Item = &'m TimedModifier>) -> BearerValue {
+        let actor = outlook.actor;
+        let opposed = bearer.side_id != actor.side_id;
+        let mut out = BearerValue::default();
+        for m in modifiers {
+            let held = m.source_ability.as_deref().is_some_and(|ability| {
+                self.state.active_modifiers.iter().any(|a| a.bearer() == Some(bearer.id.as_str()) && a.source_ability.as_deref() == Some(ability))
+            });
+            let cap = f64::from(horizon(&m.duration));
+            if held || cap == 0.0 {
+                continue;
+            }
+            let concentration = m.duration.held_by_concentration();
+            let lethargic = !opposed
+                && concentration
+                && can_act(bearer)
+                && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if engine::STOPS_ACTING.contains(&c.condition)));
+            let term = self.modifier_term(actor, bearer, m, opposed);
+            if term.is_none() && !lethargic {
+                continue;
+            }
+            let mut h = cap.min(*outlook.rounds_left.get_or_init(|| self.rounds_left(actor)));
+            if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
+                h = h.min(self.rounds_to_drop(actor, bearer));
+            }
+            let k = if concentration { *outlook.keep.get_or_init(|| self.concentration_keep(actor)) } else { 1.0 };
+            let rounds = weighted_rounds(h, k, !opposed && self.acts_before_opponents(actor, bearer));
+            if (k < 1.0 || h < cap) && out.horizon.is_none() {
+                out.horizon = Some((rounds, h, k));
+            }
+            if lethargic {
+                let cost = self.threat(bearer) * (1.0 - k.powf(h));
+                out.damage -= cost;
+                out.lethargy += cost;
+            }
+            let Some(term) = term else { continue };
+            out.damage += term.value.damage * rounds;
+            out.control += term.value.control * rounds;
+            out.survival += term.value.survival * rounds;
+            if term.extra_action {
+                out.extra_action += term.value.damage;
+            }
+            out.notes.extend(term.note);
+        }
+        out
+    }
+
+    /// What one modifier is worth per round on `bearer` (ADR 0012), or `None` when it scores
+    /// nothing there. A helpful change counts only on the actor's side and a harmful one only on
+    /// an `opposed` bearer.
+    pub(super) fn modifier_term(&self, actor: &Combatant, bearer: &Combatant, m: &TimedModifier, opposed: bool) -> Option<Term> {
+        let attacks = || self.incoming_rolls(bearer, Rolls::Attacks(AttackFilter::Any)).0;
+        let saves = |ability: Option<crate::stat_block::Ability>| self.incoming_rolls(bearer, Rolls::Saves(ability)).0;
+        let saves_note = |word: String, ability: &Option<crate::stat_block::Ability>, saves: f64| match ability {
+            Some(a) => format!("{word} on {0} saves against {saves:.1} {0} save damage", ability_word(*a)),
+            None => format!("{word} on saves against {saves:.1} save damage"),
+        };
+        let term = |value: Value, note: String| Some(Term { value, extra_action: false, note: Some(note) });
+        let bonus = m.change.mean_bonus();
+        match (&m.target, &m.change, opposed) {
+            (ModifierTarget::ArmorClass, ModifierChange::Add(n), false) if *n > 0 => {
+                let d = attacks();
+                term(Value { survival: d * AC_POINT_VALUE * f64::from(*n), ..Default::default() }, format!("+{n} AC against {d:.1} attack damage"))
+            }
+            (ModifierTarget::ArmorClass, ModifierChange::Add(n), true) if *n < 0 => {
+                let d = attacks();
+                term(Value { damage: d * AC_POINT_VALUE * f64::from(-n), ..Default::default() }, format!("{n} AC against {d:.1} attack damage"))
+            }
+            (ModifierTarget::SavingThrows { ability }, ModifierChange::Advantage, false) => {
+                let s = saves(*ability);
+                term(Value { survival: s * SAVE_ADVANTAGE_VALUE, ..Default::default() }, saves_note("advantage".into(), ability, s))
+            }
+            (ModifierTarget::SavingThrows { ability }, ModifierChange::Disadvantage, true) => {
+                let s = saves(*ability);
+                term(Value { damage: s * SAVE_ADVANTAGE_VALUE, ..Default::default() }, saves_note("disadvantage".into(), ability, s))
+            }
+            (ModifierTarget::SavingThrows { ability }, change, false) if bonus > 0.0 => {
+                let s = saves(*ability);
+                term(Value { survival: s * SAVE_POINT_VALUE * bonus, ..Default::default() }, saves_note(bonus_word(change), ability, s))
+            }
+            (ModifierTarget::SavingThrows { ability }, change, true) if bonus < 0.0 => {
+                let s = saves(*ability);
+                term(Value { damage: s * SAVE_POINT_VALUE * -bonus, ..Default::default() }, saves_note(bonus_word(change), ability, s))
+            }
+            (ModifierTarget::AttackRolls, change, false) if bonus > 0.0 => {
+                term(Value { damage: self.threat(bearer) * AC_POINT_VALUE * bonus, ..Default::default() }, format!("{} to attack rolls", bonus_word(change)))
+            }
+            (ModifierTarget::AttackRolls, change, true) if bonus < 0.0 => {
+                let threat = self.threat(bearer);
+                term(Value { control: threat * AC_POINT_VALUE * -bonus, ..Default::default() }, format!("{} to attack rolls against {threat:.1} threat", bonus_word(change)))
+            }
+            (ModifierTarget::AttackRolls, ModifierChange::Disadvantage, true) => {
+                let threat = self.threat(bearer);
+                term(Value { control: threat * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attack rolls against {threat:.1} threat"))
+            }
+            (ModifierTarget::AttacksAgainst, ModifierChange::Disadvantage, false) => {
+                let d = attacks();
+                term(Value { survival: d * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attacks against {d:.1} attack damage"))
+            }
+            (ModifierTarget::ExtraDamage { dice, damage_type, from: RiderFrom::Source, attack }, _, true) => {
+                let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack)?;
+                term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
+            }
+            (ModifierTarget::ExtraAction { only }, _, false) => {
+                Some(Term { value: Value { damage: self.extra_action_value(bearer, only), ..Default::default() }, extra_action: true, note: None })
+            }
+            _ => None,
+        }
+    }
+
+    /// The timed modifiers among an attack's `on_hit` or a save's `on_failure` that land on the
+    /// target, valued there through `bearer_value` (ADR 0012). The caller scales them by the hit
+    /// or failure chance. Nothing past the depth or threat-nesting limit conditions use.
+    pub(super) fn rider_value(&self, actor: &Combatant, riders: &[Effect], target: &Combatant, depth: u8) -> Value {
+        let modifiers: Vec<&TimedModifier> = riders
+            .iter()
+            .filter_map(|e| match e {
+                Effect::TimedModifier(m) if m.bearer == ModifierBearer::Target => Some(m),
+                _ => None,
+            })
+            .collect();
+        if modifiers.is_empty() || depth > 3 {
+            return Value::default();
+        }
+        let value = self.nested(|| self.bearer_value(&BuffOutlook::new(actor), target, modifiers.into_iter()));
+        Value { damage: value.damage, control: value.control, survival: value.survival, heal: 0.0 }
+    }
+
+    /// The bearer's best expected damage from one action its extra action allows, against its
+    /// top-priority opponent, capped at that opponent's hit points; 0 when it can't act now,
+    /// as in Haste's lethargy.
+    pub(super) fn extra_action_value(&self, bearer: &Combatant, only: &[ExtraActionUse]) -> f64 {
+        if !can_act(bearer) {
+            return 0.0;
+        }
+        let Some(block) = self.block(bearer) else { return 0.0 };
+        let Some(target) = self.ranked_opponents(bearer, None).into_iter().next() else { return 0.0 };
+        block
+            .actions
+            .iter()
+            .filter(|a| !a.effects.is_empty() && engine::extra_action_allows(only, a) && engine::ability_ready(self.state, &bearer.id, a))
+            .map(|a| self.ability_value(bearer, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)))
+            .fold(0.0, f64::max)
+    }
+
+    /// What a mark of `dice` adds per round when `actor` attacks `target` with its best Action
+    /// (ADR 0031): the rider's average after the target's resistance, crit-weighted, times the
+    /// expected hits per round. `None` when `target` isn't the opponent that Action goes at, or
+    /// the Action lands no matching hit. The second number is the expected matching hits.
+    pub(super) fn mark_per_round(&self, actor: &Combatant, target: &Combatant, dice: &str, damage_type: crate::stat_block::DamageType, filter: AttackFilter) -> Option<(f64, f64)> {
+        let block = self.block(actor)?;
+        let target_block = self.block(target)?;
+        if self.ranked_opponents(actor, None).first().map(|t| t.id.as_str()) != Some(target.id.as_str()) {
+            return None;
+        }
+        let best = block
+            .actions
+            .iter()
+            .filter(|a| !a.effects.is_empty() && engine::ability_ready(self.state, &actor.id, a))
+            .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)), a))
+            .fold(None, |best: Option<(f64, &AbilityEntry)>, c| if best.map_or(true, |b| c.0 > b.0 + 1e-9) { Some(c) } else { best })?
+            .1;
+        let average = adjusted(target_block, damage_type, dice_average(dice));
+        let kind = Rolls::Rider { filter, average, by_spell: false };
+        let per_round = self.roll_value(actor, block, &best.effects, target, kind, 0).0;
+        let hits = if average > 0.0 { per_round / average } else { 0.0 };
+        (per_round > 0.0).then_some((per_round, hits))
+    }
 }
