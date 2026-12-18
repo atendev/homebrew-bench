@@ -3,9 +3,8 @@ id: 047
 title: "tactics.rs: area, heal and buff modules"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [046]
-claimed: true
 ---
 
 ## Question
@@ -35,3 +34,6 @@ Move three more planner clusters out of `tactics.rs`. A pure move.
 
 ## Resolution
 
+Timing: wall 5m, active 5m, user 0s, wait 0s, blocked 0s | implement 2m, audit 2m (1 round) | tools 18 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 83k | cost $0.58 sonnet-5-5 + $0.01 haiku-5-5
+
+Done on branch t3/tactics-area-heal-buff-modules. `area.rs` (`area_plan`, `zone_repick`), `heal.rs` (`heal_plan`, `revived_threat`, `heal_amount`) and `buff.rs` (`extra_action_source`, `teleport_plan`, `modifier_plan`, `rank_buff_bearers`) exist; ticket 097's six methods went to `value.rs`, which wins over `buff.rs`. Pure move with `pub(super)` visibility and two re-exports. 1,059 lib tests pass; `baseline verify --sample 8` ok (24 rows). Council single-mode, round 1, score 9. Report: assets/047-tactics-area-heal-and-buff-modules-report.md.

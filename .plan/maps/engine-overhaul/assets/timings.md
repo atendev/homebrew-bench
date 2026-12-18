@@ -234,3 +234,7 @@ Pure move, no numbers move. `cargo test -p bench-core --lib tactics` (183 tests)
 ### 038 engine scaling rolls and damage modules
 
 Pure move, no numbers move. `bench-core --lib` (dev profile, `nice -n 19`): 1,059 tests in 40.5 s; `cargo check` of lib and tests about 1 min cold. `vb build` (fast profile): 48 s. `bench baseline verify --sample 6` (18 rows over all three tables): about 30 s; `--table curve --sample 40`: about 20 s.
+
+### 047 tactics area heal and buff modules
+
+Pure move, no numbers move. `cargo test -p bench-core --lib` (dev profile, `nice -n 19`): 1,059 passed, 2 ignored, 40 s. `vb build` (fast): 49 s. `bench baseline verify --sample 8` per table, 4 threads: 24 rows, 10,820 fights, ok.
