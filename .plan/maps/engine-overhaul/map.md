@@ -121,10 +121,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [engine.rs: scaling, rolls and damage modules](tickets/038-engine-scaling-rolls-and-damage-modules.md)
-- [tactics.rs: value, threat and reaction modules](tickets/046-tactics-value-threat-and-reaction-modules.md)
-- [batch.rs: fight loop, log and assumptions behind three interfaces](tickets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [Shrink or tier the slow spell_baseline and row_fingerprint tests](tickets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests.md)
 - [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
 
