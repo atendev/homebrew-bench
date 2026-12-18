@@ -1,0 +1,187 @@
+//! Summoned combatants: the `command` action, summoning, and vanishing.
+
+use super::*;
+
+/// The built-in `command` and `dodge` actions of summoned combatants (ADR 0026). `command` is the
+/// summoner's bonus action and readies every summon of `bonus_action` command for its next turn.
+/// An uncommanded summon may only Dodge, which spends its action and changes nothing else.
+/// `None` means the action is an ordinary one for the stat block to resolve.
+pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str) -> Result<Option<Vec<EngineEvent>>, EngineError> {
+    use crate::summon::SummonCommand;
+    let i = index_of(state, actor_id)?;
+    let reaction = state.combatants[i].summon.is_some() && stat_block(state, &state.combatants[i])?.reactions.iter().any(|a| a.id == action_id);
+    if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (action_id == "command" || (state.combatants[i].summon.is_some() && !reaction)) {
+        return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
+    }
+    if action_id == "command" {
+        let held: Vec<usize> = (0..state.combatants.len())
+            .filter(|&j| state.combatants[j].end_state == EndState::Active)
+            .filter(|&j| state.combatants[j].summon.as_ref().is_some_and(|l| l.summoner == actor_id && l.command == SummonCommand::BonusAction))
+            .collect();
+        if held.is_empty() {
+            if stat_block(state, &state.combatants[i])?.actions.iter().any(|a| a.id == "command") {
+                return Ok(None);
+            }
+            return Err(EngineError::Illegal(format!("{actor_id} has no summons to command")));
+        }
+        if state.combatants[i].action_economy.bonus_action_used {
+            return Err(EngineError::Illegal("bonus action already used".into()));
+        }
+        state.combatants[i].action_economy.bonus_action_used = true;
+        let mut events = vec![];
+        for j in held {
+            if let Some(link) = state.combatants[j].summon.as_mut() {
+                link.commanded = true;
+            }
+            events.push(event("command", format!("{actor_id} commands {}", state.combatants[j].id), actor_id, &state.combatants[j].id));
+        }
+        return Ok(Some(events));
+    }
+    let Some(link) = state.combatants[i].summon.clone() else { return Ok(None) };
+    if reaction {
+        return Ok(None);
+    }
+    if link.command == SummonCommand::BonusAction && !link.commanded {
+        if action_id != "dodge" {
+            return Err(EngineError::Illegal(format!("{actor_id} was not commanded: command first or Dodge")));
+        }
+        if state.combatants[i].action_economy.action_used {
+            return Err(EngineError::Illegal("action already used".into()));
+        }
+        state.combatants[i].action_economy.action_used = true;
+        return Ok(Some(vec![event("dodge", format!("{actor_id} takes the Dodge action"), actor_id, actor_id)]));
+    }
+    Ok(None)
+}
+
+/// Makes the combatants of a `summon` effect: the summoner's side, in initiative right after the
+/// summoner and its earlier summons, with the summoner's roll. No RNG is drawn.
+pub(super) fn resolve_summon(
+    state: &mut EncounterState,
+    summoner_id: &str,
+    summon: &crate::summon::Summon,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    use crate::summon::{has_calc, Inputs};
+    if has_calc(&summon.count) || has_calc(&summon.stat_block) {
+        return Err(EngineError::Illegal(format!("{summoner_id} needs spellcasting to cast a summon")));
+    }
+    let summoner = state.combatants[index_of(state, summoner_id)?].clone();
+    let count = summon.count_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
+    let block = summon.stat_block_at(&Inputs::LOW).map_err(EngineError::Invalid)?;
+    if block.hit_points.average < 1 {
+        return Err(EngineError::Invalid(format!("summon {} has {} hit points; a summon needs at least 1", block.id, block.hit_points.average)));
+    }
+    for _ in 0..count {
+        let mut block = block.clone();
+        let mut n = 1;
+        while state.stat_blocks.iter().any(|s| s.id == block.id && s.hash != crate::encounter::StatBlockSnapshot::from_stat_block(block.id.clone(), block.clone()).hash) {
+            n += 1;
+            block.id = format!("{}-{n}", block.id);
+        }
+        crate::encounter::add_snapshot(&mut state.stat_blocks, &block).map_err(EngineError::Invalid)?;
+        let taken = |id: &str| state.combatants.iter().any(|c| c.id == id);
+        let (id, name) = if !taken(&block.id) && !taken(&format!("{}-1", block.id)) {
+            (block.id.clone(), block.name.clone())
+        } else {
+            let k = (2..).find(|k| !taken(&format!("{}-{k}", block.id))).expect("free id");
+            (format!("{}-{k}", block.id), format!("{} {k}", block.name))
+        };
+        let mut combatant = crate::encounter::new_combatant(id.clone(), name.clone(), &block, &summoner.side_id);
+        combatant.summon = Some(crate::encounter::SummonLink {
+            summoner: summoner_id.into(),
+            spell_id: summon.spell_id.clone(),
+            command: summon.command,
+            commanded: false,
+        });
+        for other in state.combatants.iter_mut().filter(|c| c.side_id != summoner.side_id) {
+            combatant.ranges.insert(other.id.clone(), RangeBand::Near);
+            other.ranges.insert(id.clone(), RangeBand::Near);
+        }
+        let slot = state
+            .initiative_order
+            .iter()
+            .position(|c| c == summoner_id)
+            .map_or(state.initiative_order.len(), |p| {
+                let mut at = p + 1;
+                while state.initiative_order.get(at).is_some_and(|c| {
+                    state.combatants.iter().any(|x| &x.id == c && x.summon.as_ref().is_some_and(|l| l.summoner == summoner_id))
+                }) {
+                    at += 1;
+                }
+                at
+            });
+        state.initiative_order.insert(slot, id.clone());
+        let roll = state.initiative_rolls.get(summoner_id).copied().unwrap_or(0);
+        state.initiative_rolls.insert(id.clone(), roll);
+        state.combatants.push(combatant);
+        events.push(event("summon", format!("{summoner_id} summons {name} ({id})"), summoner_id, &id));
+    }
+    Ok(())
+}
+
+/// Stamp the spell id on every `summon` in the effect, nested or not: the same places `Effect::check_summons` reads.
+pub(super) fn tag_summon(effect: Effect, spell_id: &str) -> Effect {
+    let tag_all = |effects: Vec<Effect>| effects.into_iter().map(|e| tag_summon(e, spell_id)).collect::<Vec<_>>();
+    match effect {
+        Effect::Summon(mut summon) => {
+            summon.spell_id = spell_id.into();
+            Effect::Summon(summon)
+        }
+        Effect::Area(mut area) => {
+            area.effect = Box::new(tag_summon(*area.effect, spell_id));
+            Effect::Area(area)
+        }
+        Effect::Attack(mut attack) => {
+            attack.on_hit = tag_all(attack.on_hit);
+            Effect::Attack(attack)
+        }
+        Effect::SavingThrow(mut save) => {
+            save.on_failure = tag_all(save.on_failure);
+            Effect::SavingThrow(save)
+        }
+        Effect::TimedModifier(mut modifier) => {
+            modifier.on_end = tag_all(modifier.on_end);
+            Effect::TimedModifier(modifier)
+        }
+        other => other,
+    }
+}
+
+/// Ends the summons `summoner_id` made, all of them or only those of one spell.
+pub(crate) fn vanish_summons(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    summoner_id: &str,
+    spell: Option<&str>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let ids: Vec<String> = state
+        .combatants
+        .iter()
+        .filter(|c| c.end_state != EndState::Vanished)
+        .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == summoner_id && spell.is_none_or(|s| l.spell_id == s)))
+        .map(|c| c.id.clone())
+        .collect();
+    for id in ids {
+        vanish(state, stream, &id, "its spell ends", events)?;
+    }
+    Ok(())
+}
+
+/// A summoned combatant leaves the fight: neither dead nor unconscious, so it never counts as a casualty.
+pub(super) fn vanish(state: &mut EncounterState, stream: &mut Stream, id: &str, why: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    break_concentration(state, stream, id, events)?;
+    let i = index_of(state, id)?;
+    let c = &mut state.combatants[i];
+    c.end_state = EndState::Vanished;
+    c.hp = 0;
+    c.temp_hp = 0;
+    c.conditions.clear();
+    c.engagement.clear();
+    for other in &mut state.combatants {
+        other.engagement.retain(|e| e != id);
+    }
+    events.push(event("vanish", format!("{id} vanishes ({why})"), id, id));
+    Ok(())
+}
