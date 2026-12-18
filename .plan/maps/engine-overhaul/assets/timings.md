@@ -230,3 +230,8 @@ Pure move, no numbers move. `cargo test -p bench-core --lib tactics` (183 tests)
 ### 053 batch fight loop log and assumptions
 
 `cargo test -p bench-core --lib` (dev profile, `nice -n 19`): 1,061 tests in 48.3 s. `batch::` alone: 66 tests in 2.8 s. `--profile fast` build of `bench` after the move: 48 s (clean worktree, 53 s).
+
+### 095 bench-core opt-level 2
+
+Timing: wall 16m, active 16m, user 0s, wait 0s, blocked 0s | implement 12m, audit 3m (1 round) | tools 19 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 74k | cost $0.50 sonnet-5-5 + $0.00 haiku-5-5
+Load 3 to 6 (uptime) during runs. Lib 9.4 s (was 43.0 s), cli 8.1 s, logic-edit rebuild 11 s (comment-only 5 s).
