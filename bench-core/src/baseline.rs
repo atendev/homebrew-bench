@@ -19,6 +19,7 @@ use sha2::{Digest, Sha256};
 
 use crate::encounter::StandingAssumption;
 use crate::effect::Lighting;
+use crate::batch::fight::run_fights;
 use crate::batch::{self, Band, BatchError, BatchSpec, Cell, Party, Spread};
 use crate::journal::Journal;
 use crate::regen::{Committed, Fate, Generated, Plan, Regen};
@@ -699,7 +700,7 @@ fn run_fixture(spec: &GenerateSpec, now: &CurveNow, block: &StatBlock) -> Result
         homebrew_spells: vec![],
         pre_cast: None,
     };
-    let results = batch::run_fights(&run)?;
+    let results = run_fights(&run)?;
     let cells = run
         .levels
         .iter()

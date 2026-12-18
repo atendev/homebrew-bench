@@ -1,0 +1,372 @@
+//! The fight loop: plays fights of a batch, one seeded fight at a time, and hands back `FightResult`s.
+
+use std::collections::BTreeMap;
+
+use super::assumptions::prepare;
+use super::log::Log;
+use super::{BatchError, BatchSpec, FightResult, Outcome, MONSTER_SIDE};
+use crate::baseline;
+use crate::encounter::{self, EncounterState, EndState, PcDice, RangeBand, PARTY_SIDE};
+use crate::engine::{self, EngineEvent, StepRequest};
+use crate::live::{Entrant, StartSpec};
+use crate::pre_cast;
+use crate::reaction::ReactionDecider;
+use crate::rng::derive_fight_seed;
+use crate::tactics::{self, PolicyConstants, Section};
+
+/// Play every fight without building a report or logs.
+pub fn run_fights(spec: &BatchSpec) -> Result<Vec<FightResult>, BatchError> {
+    let (constants, _) = prepare(spec)?;
+    play(spec, &templates(spec, &spec.levels)?, &constants, 1)
+}
+
+/// One party level's fights, played a range at a time. Each fight keeps the index it has in a run of
+/// `spec.fights`, so ranges of one run give the results of the whole run.
+pub struct FightChunks<'a> {
+    spec: &'a BatchSpec,
+    level: u8,
+    templates: Templates,
+    constants: PolicyConstants,
+}
+
+impl<'a> FightChunks<'a> {
+    pub fn new(spec: &'a BatchSpec) -> Result<Self, BatchError> {
+        let (constants, _) = prepare(spec)?;
+        let level = *spec.levels.first().ok_or_else(|| BatchError::Invalid("a chunked run needs a party level".into()))?;
+        Ok(Self { spec, level, templates: templates(spec, &[level])?, constants })
+    }
+
+    pub fn run(&self, fights: std::ops::Range<u32>) -> Result<Vec<FightResult>, BatchError> {
+        fights.map(|i| fight(self.spec, &self.templates, &self.constants, self.level, fight_index(self.level, i, self.spec.fights), false)).collect()
+    }
+}
+
+pub(super) fn play(spec: &BatchSpec, templates: &Templates, constants: &PolicyConstants, threads: usize) -> Result<Vec<FightResult>, BatchError> {
+    let jobs: Vec<(u8, u64)> = spec
+        .levels
+        .iter()
+        .flat_map(|&level| (0..spec.fights).map(move |i| (level, fight_index(level, i, spec.fights))))
+        .collect();
+    baseline::run_parallel(&jobs, threads, |_| "", |&(level, index)| fight(spec, templates, constants, level, index, false), &|_, _, _| {})
+}
+
+/// Replay one fight by its global index, with its full log.
+pub fn replay_fight(spec: &BatchSpec, index: u64) -> Result<FightResult, BatchError> {
+    let (constants, _) = prepare(spec)?;
+    let level = level_of(index, spec.fights);
+    if !spec.party.contains_key(&level) || index >= 20 * u64::from(spec.fights) {
+        return Err(BatchError::NotFound(format!("fight {index} is outside levels 1-20 at {} fights per level", spec.fights)));
+    }
+    fight(spec, &templates(spec, &[level])?, &constants, level, index, true)
+}
+
+pub fn fight_index(level: u8, i: u32, fights: u32) -> u64 {
+    u64::from(level - 1) * u64::from(fights) + u64::from(i)
+}
+
+pub fn level_of(index: u64, fights: u32) -> u8 {
+    (index / u64::from(fights.max(1)) + 1).min(255) as u8
+}
+
+/// The fight's encounter at a party level; the id and seed are filled in per fight.
+pub(super) fn start_spec(spec: &BatchSpec, level: u8) -> StartSpec {
+    let mut entrants: Vec<Entrant> = (0..spec.monster_copies)
+        .map(|_| Entrant { stat_block: spec.monster.clone(), side: MONSTER_SIDE.into(), band: RangeBand::Near })
+        .collect();
+    for pc in &spec.party[&level] {
+        entrants.push(Entrant { stat_block: pc.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near });
+    }
+    StartSpec {
+        id: String::new(),
+        origin_directory: String::new(),
+        entrants,
+        seed: 0,
+        surprised: vec![],
+        individual_initiative: true,
+        pc_dice: PcDice::Engine,
+        lighting: spec.lighting,
+        reaction_windows: true,
+        spell_cast_windows: true,
+        teleport_near: true,
+        long_durations: true,
+        round_durations: true,
+        flat_save_bonuses: true,
+        repeat_saves: true,
+        end_of_turn_repeat_saves: true,
+        delayed_effects: true,
+        homebrew_spells: spec.homebrew_spells.clone(),
+        pre_casts: vec![],
+    }
+}
+
+pub(super) type Templates = BTreeMap<u8, encounter::Template>;
+
+/// One encounter per party level, built once for every fight of that level.
+pub(super) fn templates(spec: &BatchSpec, levels: &[u8]) -> Result<Templates, BatchError> {
+    levels
+        .iter()
+        .map(|&level| {
+            let template = encounter::prepare(&start_spec(spec, level))
+            .map_err(|e| BatchError::Invalid(e.to_string()))?;
+            Ok((level, template))
+        })
+        .collect()
+}
+
+pub(super) fn fight(spec: &BatchSpec, templates: &Templates, constants: &PolicyConstants, level: u8, index: u64, with_log: bool) -> Result<FightResult, BatchError> {
+    let seed = derive_fight_seed(spec.master_seed, index);
+    let id = format!("{}-level-{level}-fight-{index}", spec.monster.id);
+    let mut state = templates[&level].start(id, seed).map_err(|e| BatchError::Invalid(e.to_string()))?;
+    state.reactions.decider = ReactionDecider::Policy(constants.clone());
+    state.player_dice.retarget_downed = true;
+    let mut log = Log::new(with_log);
+    log.header(spec, constants, level, index, seed);
+    let mut monster_damage = 0;
+    if let Some(p) = &spec.pre_cast {
+        let invalid = |e: engine::EngineError| BatchError::Invalid(e.to_string());
+        let caster = state
+            .combatants
+            .iter()
+            .find(|c| c.side_id == PARTY_SIDE && c.stat_block_id == p.caster_block)
+            .map(|c| c.id.clone())
+            .ok_or_else(|| BatchError::Invalid(format!("the pre-cast of {} has no caster `{}` in the party", p.spell_id, p.caster_block)))?;
+        log.line_with(|| format!("PRE-CAST {caster}: {}", p.spell_id));
+        let events = pre_cast::cast(&mut state, &caster, &p.spell_id, p.slot_level, constants).map_err(invalid)?;
+        log.events(&state, &events, &mut monster_damage);
+        // Everyone is at full health, so a heal's rolled total restored nothing.
+        if let Some(tally) = log.casts.get_mut(&p.spell_id) {
+            tally.healing = 0;
+        }
+    }
+    log.line_with(|| format!("INITIATIVE {}", state.initiative_order.join(", ")));
+    if spec.pre_cast.is_some() {
+        let events = engine::open_first_turn(&mut state).map_err(|e| BatchError::Invalid(e.to_string()))?;
+        log.events(&state, &events, &mut monster_damage);
+    }
+    let mut printed_round = 0;
+    let outcome = loop {
+        if let Some(outcome) = decided(&state) {
+            break outcome;
+        }
+        if state.round > spec.max_rounds {
+            break Outcome::Stalemate;
+        }
+        if state.round != printed_round {
+            printed_round = state.round;
+            log.line_with(|| format!("ROUND {}", state.round));
+        }
+        let actor = state.active_turn.clone().ok_or_else(|| BatchError::Invalid("fight has no active turn".into()))?;
+        take_turn(&mut state, &actor, constants, &mut log, &mut monster_damage);
+        end_turn(&mut state, constants, &mut log, &mut monster_damage)?;
+    };
+    let rounds = state.round.min(spec.max_rounds).max(1);
+    let pc_deaths = state
+        .combatants
+        .iter()
+        .filter(|c| c.side_id == PARTY_SIDE)
+        .filter(|c| c.end_state == EndState::Dead || (outcome == Outcome::MonsterWin && c.end_state == EndState::Unconscious))
+        .count() as u32;
+    log.result(outcome, rounds, monster_damage, pc_deaths, spec);
+    let plan_failures = std::mem::take(&mut log.failures);
+    let party_casts = std::mem::take(&mut log.casts);
+    Ok(FightResult { level, index, seed, outcome, rounds, monster_damage, pc_deaths, log: log.finish(), plan_failures, party_casts })
+}
+
+pub(super) fn decided(state: &EncounterState) -> Option<Outcome> {
+    let standing = |side_is_party: bool| {
+        state
+            .combatants
+            .iter()
+            .filter(|c| (c.side_id == PARTY_SIDE) == side_is_party)
+            .any(|c| c.end_state == EndState::Active && c.summon.is_none())
+    };
+    match (standing(true), standing(false)) {
+        (true, false) => Some(Outcome::PartyWin),
+        (false, _) => Some(Outcome::MonsterWin),
+        _ => None,
+    }
+}
+
+/// Start of the caster's turn, before its action: each movable zone it holds re-runs the cast's area pick (ADR 0025).
+pub(super) fn move_zones(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
+    for zone_id in engine::movable_zones(state, actor) {
+        let Some(picked) = tactics::zone_repick(state, &zone_id, constants) else { continue };
+        if let Ok(events) = engine::repick_zone(state, &zone_id, &picked) {
+            log.events(state, &events, damage);
+        }
+    }
+}
+
+/// A summon that waits on its summoner's command and has not had it (ADR 0026): its only legal action is Dodge.
+pub(super) fn uncommanded_summon(state: &EncounterState, actor: &str) -> bool {
+    state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded)
+}
+
+pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
+    move_zones(state, actor, constants, log, damage);
+    let order = if tactics::bonus_marks_first(state, actor, constants) { [Section::Bonus, Section::Action, Section::Extra] } else { [Section::Action, Section::Bonus, Section::Extra] };
+    for section in order {
+        if decided(state).is_some() {
+            return;
+        }
+        let during = match section {
+            Section::Action => "action",
+            Section::Bonus => "bonus action",
+            _ => "extra action",
+        };
+        let first_failure = log.failures.len();
+        let mut ran = false;
+        let mut attempts = 0;
+        loop {
+            attempts += 1;
+            let plan = tactics::choose(state, actor, section, constants);
+            if section == Section::Action && attempts == 1 {
+                if let Some(escape) = tactics::choose_escape(state, actor, plan.as_ref(), constants) {
+                    log.line_with(|| format!("  {}", escape.log_line()));
+                    match engine::step_events(state, StepRequest::Escape { actor_id: actor.into(), condition: Some(escape.condition) }) {
+                        Ok(events) => {
+                            log.events(state, &events, damage);
+                            ran = true;
+                        }
+                        Err(e) => log.line_with(|| format!("  escape failed ({e}); no action taken")),
+                    }
+                    break;
+                }
+            }
+            match plan {
+                Some(plan) => {
+                    log.line_with(|| format!("  {}", plan.log_line()));
+                    match execute(state, &plan) {
+                        Ok(events) => {
+                            log.plan_ids = Some((plan.actor_id.clone(), plan.targets.len().max(1) as u32));
+                            log.events(state, &events, damage);
+                            log.plan_ids = None;
+                            ran = true;
+                            break;
+                        }
+                        Err((spent, e)) if attempts < 2 => {
+                            log.events(state, &spent, damage);
+                            log.plan_failed(state, &plan, &e, during);
+                            log.line_with(|| format!("  plan failed ({e}); recomputing from the updated state"));
+                        }
+                        Err((spent, e)) => {
+                            log.events(state, &spent, damage);
+                            log.plan_failed(state, &plan, &e, during);
+                            log.line_with(|| format!("  plan failed again ({e}); no action taken"));
+                            break;
+                        }
+                    }
+                }
+                None if section == Section::Action && uncommanded_summon(state, actor) => {
+                    log.line("  Dodges: not commanded this round (a summon bound to the bonus action command)".to_string());
+                    let request = StepRequest::Action { actor_id: actor.into(), action_id: "dodge".into(), target_ids: vec![], slot_level: None, extra: false };
+                    match engine::step_events(state, request) {
+                        Ok(events) => log.events(state, &events, damage),
+                        Err(e) => log.line_with(|| format!("  dodge failed ({e}); no action taken")),
+                    }
+                    break;
+                }
+                None if section == Section::Action => {
+                    let fallback = tactics::fallback(state, actor, constants);
+                    log.line_with(|| format!("  {}", fallback.log_line()));
+                    for m in &fallback.movement {
+                        let request = StepRequest::Move { actor_id: actor.into(), target_id: Some(m.target_id.clone()), band: m.band, feet: m.feet, opportunity: vec![], declined: vec![] };
+                        if let Ok(events) = engine::step_events(state, request) {
+                            log.events(state, &events, damage);
+                        }
+                    }
+                    break;
+                }
+                None => break,
+            }
+        }
+        if !ran {
+            log.failures[first_failure..].iter_mut().for_each(|f| f.lost = true);
+        }
+    }
+}
+
+/// Run a plan. On failure, the error comes back with the events of a Disengage the plan already
+/// spent, so the log shows it.
+pub(super) fn execute(state: &mut EncounterState, plan: &tactics::Plan) -> Result<Vec<EngineEvent>, (Vec<EngineEvent>, engine::EngineError)> {
+    state.reactions.fault = None;
+    let mut spent = Vec::new();
+    if let Some(by) = &plan.disengage {
+        let actor_id = plan.actor_id.clone();
+        let request = match by {
+            tactics::DisengageBy::Bonus(id) => StepRequest::Action { actor_id, action_id: id.clone(), target_ids: vec![], slot_level: None, extra: false },
+            tactics::DisengageBy::Extra => StepRequest::Disengage { actor_id, extra: true },
+        };
+        spent = engine::step_events(state, request).map_err(|e| (vec![], e))?;
+    }
+    let mut events = spent.clone();
+    if let Err(e) = execute_steps(state, plan, &mut events) {
+        return Err((spent, e));
+    }
+    Ok(events)
+}
+
+pub(super) fn execute_steps(state: &mut EncounterState, plan: &tactics::Plan, events: &mut Vec<EngineEvent>) -> Result<(), engine::EngineError> {
+    for m in &plan.movement {
+        let left = m.feet;
+        events.extend(engine::step_events(
+            state,
+            StepRequest::Move { actor_id: plan.actor_id.clone(), target_id: Some(m.target_id.clone()), band: m.band, feet: left, opportunity: vec![], declined: vec![] },
+        )?);
+    }
+    state.player_dice.picks = plan.picks.iter().cloned().collect();
+    let result = match plan.section {
+        Section::Legendary => engine::use_legendary_action(state, &plan.actor_id, &plan.action_id, &plan.targets),
+        _ => engine::step_events(
+            state,
+            StepRequest::Action {
+                actor_id: plan.actor_id.clone(),
+                action_id: plan.action_id.clone(),
+                target_ids: plan.targets.clone(),
+                slot_level: None,
+                extra: plan.section == Section::Extra,
+            },
+        ),
+    };
+    state.player_dice.picks.clear();
+    events.extend(result?);
+    Ok(())
+}
+
+/// Finish the active turn, open the legendary window, then start the next
+/// turn, so legendary actions resolve before start-of-turn resets and rolls.
+pub(super) fn end_turn(state: &mut EncounterState, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) -> Result<(), BatchError> {
+    let invalid = |e: engine::EngineError| BatchError::Invalid(e.to_string());
+    let events = engine::finish_turn(state).map_err(invalid)?;
+    log.events(state, &events, damage);
+    if decided(state).is_none() {
+        legendary_window(state, constants, log, damage);
+    }
+    let events = engine::start_next_turn(state).map_err(invalid)?;
+    log.events(state, &events, damage);
+    Ok(())
+}
+
+/// Each creature that may take a legendary action spends one use when a plan
+/// scores. Unused uses lapse when its own turn starts.
+pub(super) fn legendary_window(state: &mut EncounterState, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
+    let holders: Vec<String> = engine::legendary_holders(state).into_iter().map(|h| h.id).collect();
+    for id in holders {
+        if decided(state).is_some() || engine::legendary_uses_left(state, &id).is_err() {
+            continue;
+        }
+        if let Some(plan) = tactics::choose(state, &id, Section::Legendary, constants) {
+            log.line_with(|| format!("  {}", plan.log_line()));
+            match execute(state, &plan) {
+                Ok(events) => log.events(state, &events, damage),
+                Err((_, e)) => {
+                    log.plan_failed(state, &plan, &e, "legendary action");
+                    if let Some(f) = log.failures.last_mut() {
+                        f.lost = true;
+                    }
+                    log.line_with(|| format!("  legendary action failed ({e})"));
+                }
+            }
+        }
+    }
+}

@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::baseline::{self, Excluded, Fingerprints};
+use crate::batch::fight::FightChunks;
 use crate::batch::{self, BatchError, BatchSpec, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
@@ -393,7 +394,7 @@ pub(crate) fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: 
         homebrew_spells: vec![],
         pre_cast: None,
     };
-    let chunks = batch::FightChunks::new(&run)?;
+    let chunks = FightChunks::new(&run)?;
     let mut results = Vec::new();
     let mut wins = 0;
     while (results.len() as u32) < spec.fights {
@@ -885,7 +886,7 @@ mod tests {
                 homebrew_spells: vec![],
                 pre_cast: None,
             };
-            batch::run_fights(&spec).unwrap().iter().map(|r| (r.index, r.seed)).collect::<Vec<_>>()
+            batch::fight::run_fights(&spec).unwrap().iter().map(|r| (r.index, r.seed)).collect::<Vec<_>>()
         };
         assert_eq!(run(control_party(&party, 2, &book())), run(party.clone()));
     }
@@ -933,9 +934,9 @@ mod tests {
             homebrew_spells: vec![],
             pre_cast: None,
         };
-        let whole = batch::run_fights(&run(100)).unwrap();
+        let whole = batch::fight::run_fights(&run(100)).unwrap();
         let full = run(100);
-        let chunks = batch::FightChunks::new(&full).unwrap();
+        let chunks = FightChunks::new(&full).unwrap();
         let pieces: Vec<_> = [0..10, 10..20].into_iter().flat_map(|r| chunks.run(r).unwrap()).collect();
         assert_eq!(pieces.iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>(), whole[..20].iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>());
     }
