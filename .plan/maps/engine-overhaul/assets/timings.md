@@ -251,3 +251,7 @@ Pure move, no numbers move. `cargo test -p bench-core --lib` (dev profile, `nice
 ### 048 tactics.rs summon, zone and plan modules
 
 Pure move plus `strike_plan` extraction, no numbers move. `cargo test -p bench-core --lib` (dev profile, `nice -n 19`): 1,059 passed, 2 ignored, about 10 s. `vb build` (fast): 53 s. `bench baseline verify --sample 15` per table, 4 threads: 45 rows ok.
+
+### 096 cut the two slow cli tests the guard found
+
+Already met, no code change. `scripts/slow-tests.sh` at 10 s: none. At 4 s: one test, `a_level_selector_reruns_only_that_panel_level`, 6.39 s. Load 5.2 (uptime) with tickets 039 and 048 running.
