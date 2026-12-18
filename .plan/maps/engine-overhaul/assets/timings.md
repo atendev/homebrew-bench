@@ -226,3 +226,7 @@ Research only, no code. Debug test profile, 4 threads, `nice -n 19`, heavy-job l
 ### 046 tactics value threat and reaction modules
 
 Pure move, no numbers move. `cargo test -p bench-core --lib tactics` (183 tests): 5.5 s after build. `VB_PROFILE=release vb build`: 48 s. `bench baseline verify --sample 15` per table (curve, panel, spells), 4 threads: all 15 rows reproduced each.
+
+### 053 batch fight loop log and assumptions
+
+`cargo test -p bench-core --lib` (dev profile, `nice -n 19`): 1,061 tests in 48.3 s. `batch::` alone: 66 tests in 2.8 s. `--profile fast` build of `bench` after the move: 48 s (clean worktree, 53 s).
