@@ -614,7 +614,6 @@ impl<'a> Ctx<'a> {
         low || lethal || ally_out
     }
 
-
     /// The one filter every plan reads before it lists a target. It says whether a creature-type
     /// limit rules a target out of `ability`: it has effects, and every one is a saving throw (an
     /// area's own effect and a cast's effects counted) whose `creature_type_gate` or
@@ -628,7 +627,4 @@ impl<'a> Ctx<'a> {
         flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
         move |target| resolved && self.block(target).is_some_and(|b| crate::cast_card::rules_out(&effects, &b.creature_type))
     }
-
 }
-
-
