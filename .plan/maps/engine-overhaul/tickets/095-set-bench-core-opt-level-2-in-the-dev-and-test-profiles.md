@@ -3,9 +3,8 @@ id: 095
 title: Set bench-core opt-level 2 in the dev and test profiles
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -40,3 +39,6 @@ Add it. The `test` profile inherits `dev`, so it reaches bench-core's tests. The
 
 ## Resolution
 
+Timing: wall 16m, active 16m, user 0s, wait 0s, blocked 0s | implement 12m, audit 3m (1 round) | tools 19 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 74k | cost $0.50 sonnet-5-5 + $0.00 haiku-5-5
+
+Added `[profile.dev.package.bench-core] opt-level = 2` to the root `Cargo.toml` and named it in the AGENTS.md Build profiles section. No outcome moved: `bench baseline verify --sample 40` (fast binary) passed on 120 rows, so `RULES_EPOCH` stays and no regen ran. Lib tests: 1059 pass in 9.4 s (was 43.0 s in ticket 091); cli: 50 pass in 8.1 s; no test over 10 s. A real logic edit (reverted) rebuilt in 11 s against 5 s comment-only. `clean-target.sh` dry run: debug 647 MB, fast 255 MB, within the 4 GB cap, no script change. Report: `assets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles-report.md`.

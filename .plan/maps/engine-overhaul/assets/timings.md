@@ -238,3 +238,8 @@ Pure move, no numbers move. `bench-core --lib` (dev profile, `nice -n 19`): 1,05
 ### 047 tactics area heal and buff modules
 
 Pure move, no numbers move. `cargo test -p bench-core --lib` (dev profile, `nice -n 19`): 1,059 passed, 2 ignored, 40 s. `vb build` (fast): 49 s. `bench baseline verify --sample 8` per table, 4 threads: 24 rows, 10,820 fights, ok.
+
+### 095 bench-core opt-level 2
+
+Timing: wall 16m, active 16m, user 0s, wait 0s, blocked 0s | implement 12m, audit 3m (1 round) | tools 19 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 74k | cost $0.50 sonnet-5-5 + $0.00 haiku-5-5
+Load 3 to 6 (uptime) during runs. Lib 9.4 s (was 43.0 s), cli 8.1 s, logic-edit rebuild 11 s (comment-only 5 s).

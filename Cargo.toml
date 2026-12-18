@@ -57,6 +57,10 @@ lto = "thin"
 [profile.dev]
 debug = "line-tables-only"
 
+# Debug-built fight simulation is about 7x slower; opt-level 2 on bench-core alone cuts its tests from minutes to under a minute.
+[profile.dev.package.bench-core]
+opt-level = 2
+
 # Release code with an incremental cache, for trying a change: an edit build
 # takes about 5 s instead of 30 to 80 s. `release` stays non-incremental and is
 # the profile for regeneration and final timings.
