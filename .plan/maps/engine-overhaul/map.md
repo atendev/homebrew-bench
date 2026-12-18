@@ -127,9 +127,9 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
-- [engine.rs: concentration, summon, repeat-save and duration modules](tickets/039-engine-concentration-summon-repeat-save-and-duration-modules.md)
-- [tactics.rs: summon, zone and plan modules](tickets/048-tactics-summon-zone-and-plan-modules.md)
+- [engine.rs: reaction and movement modules](tickets/040-engine-reaction-and-movement-modules.md)
+- [One effect-tree walker](tickets/057-one-effect-tree-walker.md)
+- [Policy: one score formula, one cast look-through, one area pick](tickets/049-policy-one-score-formula-one-cast-look-through-one-area-pick.md)
 
 ## Build tickets
 
@@ -176,6 +176,9 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Research a test opt-level for bench-core alone](tickets/093-research-a-bench-core-test-opt-level.md)
 - [Shrink ticket 020's two stored-control lib tests](tickets/094-shrink-ticket-020s-two-stored-control-lib-tests.md)
 - [Set bench-core opt-level 2 in the dev and test profiles](tickets/095-set-bench-core-opt-level-2-in-the-dev-and-test-profiles.md)
+- [engine.rs: concentration, summon, repeat-save and duration modules](tickets/039-engine-concentration-summon-repeat-save-and-duration-modules.md): pure move into `engine/concentration.rs`, `summoned.rs` (named to stay clear of `crate::summon`), `repeat_save.rs` and `duration.rs`; `engine.rs` lost 741 lines. Private functions became `pub(super)`. No regen.
+- [tactics.rs: summon, zone and plan modules](tickets/048-tactics-summon-zone-and-plan-modules.md): `tactics.rs` is now 630 lines; summon/repeat/command in `tactics/summon.rs`, zone in `zone.rs`, `plan_for` in `plan.rs`, and the strike loop is `strike_plan` (own commit). `zone_repick` was already in `area.rs`. No regen.
+- [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md): already met. Ticket 095's opt-level 2 removed both 12 s tests; the slowest cli test is 6.39 s. No code change.
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
 
 ### Phase 2: cheaper fights
