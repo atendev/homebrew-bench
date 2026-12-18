@@ -256,6 +256,7 @@ fn expected(before: &Fingerprints, pick: impl Fn(&RowKey) -> bool) -> BTreeSet<R
 }
 
 #[test]
+#[ignore = "slow tier: three full fingerprint passes over a synthetic world, about 10 s in debug"]
 fn a_spell_edit_changes_its_lift_rows_and_the_cells_whose_closure_holds_it() {
     let (world, before) = (synthetic(), synthetic_fingerprints());
     let caster_cells = |k: &RowKey| of_fixture(k, "zz-caster");
@@ -324,6 +325,7 @@ fn text_oracle(world: &World, spell: &str) -> BTreeSet<RowKey> {
 }
 
 #[test]
+#[ignore = "slow tier: a full fingerprint pass and a text oracle for each of four real spells, about 12 s in debug"]
 fn editing_a_real_spell_changes_exactly_the_rows_that_can_cast_it() {
     let world = base();
     for id in ["guiding-bolt", "mind-spike", "fireball", "magic-missile"] {
