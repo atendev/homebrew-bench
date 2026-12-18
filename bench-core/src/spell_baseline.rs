@@ -567,10 +567,33 @@ mod tests {
     use super::*;
     use crate::batch;
     use crate::spell_lift::RowStatus;
+    use std::sync::OnceLock;
+
+    fn party() -> &'static Party {
+        static PARTY: OnceLock<Party> = OnceLock::new();
+        PARTY.get_or_init(|| batch::standard_party().unwrap())
+    }
+
+    fn panel() -> &'static SpellPanel {
+        static PANEL: OnceLock<SpellPanel> = OnceLock::new();
+        PANEL.get_or_init(cut_panel)
+    }
+
+    /// One full generate of `sleep` alone, built once for the tests that only read it.
+    fn sleep_alone() -> &'static SpellBaseline {
+        static TABLE: OnceLock<SpellBaseline> = OnceLock::new();
+        TABLE.get_or_init(|| generate(&spec(party(), panel(), &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table)
+    }
+
+    /// One full generate of `sleep` and `magic-missile`, built once for the tests that only read it.
+    fn sleep_and_magic_missile() -> &'static Generated<SpellBaseline> {
+        static RUN: OnceLock<Generated<SpellBaseline>> = OnceLock::new();
+        RUN.get_or_init(|| generate(&spec(party(), panel(), &["sleep", "magic-missile"]), &Regen::full(), &|_, _, _| {}, None).unwrap())
+    }
 
     /// The committed panel cut to its single members and one group member a level, stamped for the
     /// cut, so a stale panel level does not decide these tests.
-    fn panel() -> SpellPanel {
+    fn cut_panel() -> SpellPanel {
         let mut panel = spell_panel::embedded().expect("the spell panel is committed").expect("the panel parses");
         for level in &mut panel.levels {
             level.group.truncate(1);
@@ -604,8 +627,8 @@ mod tests {
 
     #[test]
     fn generate_stamps_each_row_and_a_row_goes_stale_only_when_its_inputs_move() {
-        let (panel, party) = (panel(), batch::standard_party().unwrap());
-        let table = generate(&spec(&party, &panel, &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let (panel, party) = (panel(), party());
+        let table = sleep_alone();
         assert!(table.spells[0].rows.iter().all(|r| r.fingerprint.is_some() && r.provenance == Some(Provenance::Generated)));
         assert!(committed_status(&table, &party, &panel, 1).stale.is_empty());
         let at_default = table_status(&table, &party, &panel).unwrap();
@@ -615,8 +638,8 @@ mod tests {
 
     #[test]
     fn generate_gives_a_spell_its_rows_without_member_detail_and_a_row_matches_a_direct_run() {
-        let (panel, party) = (panel(), batch::standard_party().unwrap());
-        let table = generate(&spec(&party, &panel, &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let (panel, party) = (panel(), party());
+        let table = sleep_alone();
         assert_eq!(table.spells.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), vec!["sleep"]);
         let sleep = table.row("sleep", 1, Some(1)).expect("sleep has its headline row");
         assert!(sleep.members.is_empty());
@@ -649,10 +672,10 @@ mod tests {
 
     #[test]
     fn only_the_spells_whose_rows_are_stale_run_again() {
-        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let (panel, party) = (panel(), party());
         let both = spec(&party, &panel, &["sleep", "magic-missile"]);
         let json = |t: &SpellBaseline| serde_json::to_value(t).unwrap();
-        let first = generate(&both, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        let first = sleep_and_magic_missile();
         assert_eq!(first.reused, 0);
         let again = generate(&both, &Regen::incremental(Some(&first.table)), &|_, _, _| {}, None).unwrap();
         assert_eq!((again.reused, again.ran), (first.ran, 0));
@@ -669,16 +692,16 @@ mod tests {
         assert_eq!(repaired.ran, sleep_rows);
         assert_eq!(json(&repaired.table), json(&first.table));
 
-        let alone = generate(&spec(&party, &panel, &["sleep"]), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let alone = sleep_alone();
         let as_value = |s: &SpellRows| serde_json::to_value(s).unwrap();
         assert_eq!(as_value(&alone.spells[0]), as_value(first.table.spell("sleep").unwrap()), "a spell run alone gives the row of a full run");
     }
 
     #[test]
     fn a_regen_of_one_changed_spell_reads_every_control_from_the_stored_rows() {
-        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let (panel, party) = (panel(), party());
         let both = spec(&party, &panel, &["sleep", "magic-missile"]);
-        let first = generate(&both, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let first = &sleep_and_magic_missile().table;
         assert!(!first.controls.is_empty() && first.controls.iter().all(|c| c.outcomes.len() == 1));
         assert!(committed_status(&first, &party, &panel, 1).stale.is_empty());
 
@@ -699,9 +722,9 @@ mod tests {
 
     #[test]
     fn a_missing_or_stale_stored_control_is_run_again_and_counted_in_the_status() {
-        let (panel, party) = (panel(), batch::standard_party().unwrap());
+        let (panel, party) = (panel(), party());
         let one = spec(&party, &panel, &["sleep"]);
-        let first = generate(&one, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let first = sleep_alone();
         let mut prior = first.clone();
         prior.spells[0].rows[0].fingerprint = Some("stale".into());
         let dropped = prior.controls.remove(0);
@@ -723,7 +746,7 @@ mod tests {
 
     #[test]
     fn generate_leaves_out_a_stale_panel_level_and_refuses_an_unknown_spell() {
-        let (mut panel, party) = (panel(), batch::standard_party().unwrap());
+        let (mut panel, party) = (panel().clone(), party());
         let err = generate(&spec(&party, &panel, &["nonesuch"]), &Regen::full(), &|_, _, _| {}, None).unwrap_err();
         assert!(err.to_string().contains("nonesuch"), "{err}");
         panel.levels[1].cells[0].fingerprint = "stale".into();
