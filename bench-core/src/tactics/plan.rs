@@ -46,6 +46,10 @@ impl<'a> Ctx<'a> {
         if let Some((area, effect)) = prose_area(ability) {
             return self.area_plan(actor, block, ability, section, resource, &area, &effect, true);
         }
+        self.strike_plan(actor, block, ability, section, resource, &own)
+    }
+
+    fn strike_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, own: &BearerValue) -> Option<Plan> {
         let repeating = ability.id == "repeat";
         let melee = !repeating && needs_engaged(block, &self.book, &ability.effects, 0);
         let ranged = !repeating && has_ranged_attack(block, &self.book, &ability.effects, 0);
