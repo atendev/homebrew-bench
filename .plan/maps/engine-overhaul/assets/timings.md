@@ -230,3 +230,7 @@ Pure move, no numbers move. `cargo test -p bench-core --lib tactics` (183 tests)
 ### 053 batch fight loop log and assumptions
 
 `cargo test -p bench-core --lib` (dev profile, `nice -n 19`): 1,061 tests in 48.3 s. `batch::` alone: 66 tests in 2.8 s. `--profile fast` build of `bench` after the move: 48 s (clean worktree, 53 s).
+
+### 038 engine scaling rolls and damage modules
+
+Pure move, no numbers move. `bench-core --lib` (dev profile, `nice -n 19`): 1,059 tests in 40.5 s; `cargo check` of lib and tests about 1 min cold. `vb build` (fast profile): 48 s. `bench baseline verify --sample 6` (18 rows over all three tables): about 30 s; `--table curve --sample 40`: about 20 s.
