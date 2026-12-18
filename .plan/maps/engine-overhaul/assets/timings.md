@@ -222,3 +222,11 @@ Research only, no code. Debug test profile, 4 threads, `nice -n 19`, heavy-job l
 ### 020 stored control outcomes for spell tests
 
 `target/release/bench batch --test-spell sleep --fights 100 --threads 1`, `nice -n 19`, two runs each, byte-identical output. Stored controls: 964 ms and 958 ms. `--live-control`: 1,440 ms and 1,613 ms. About 36% less wall time, not the half the ticket guessed: the spell half and startup remain. Baseline regen of the 78 control rows (7,800 fights) ran through `scripts/regen.sh generate --spells` in the earlier thread. Full `cargo test --workspace`: bench-core lib 269 s, bench cli 86 s.
+
+### 046 tactics value threat and reaction modules
+
+Pure move, no numbers move. `cargo test -p bench-core --lib tactics` (183 tests): 5.5 s after build. `VB_PROFILE=release vb build`: 48 s. `bench baseline verify --sample 15` per table (curve, panel, spells), 4 threads: all 15 rows reproduced each.
+
+### 053 batch fight loop log and assumptions
+
+`cargo test -p bench-core --lib` (dev profile, `nice -n 19`): 1,061 tests in 48.3 s. `batch::` alone: 66 tests in 2.8 s. `--profile fast` build of `bench` after the move: 48 s (clean worktree, 53 s).

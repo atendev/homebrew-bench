@@ -36,5 +36,7 @@ Add it. The `test` profile inherits `dev`, so it reaches bench-core's tests. The
 - Ticket 094 cuts two slow lib tests and ticket 091 cuts two more. Their measured gain shrinks if this lands first: measure again before cutting.
 - Baseline: moves no numbers if verify passes. No regen unless verify names stale rows.
 
+- Ticket 091 measured the lib at 43.0 s under load 6 to 7 after its cuts; the rest is debug-slow `spell_lift`, `tactics::fills` and `baseline` tests, which this ticket should reach. Remeasure before cutting more.
+
 ## Resolution
 

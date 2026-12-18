@@ -116,13 +116,14 @@ Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-j
 | CLI | `cargo test -p bench --test cli` | the envelope, exit codes and CLI journeys through the debug binary | about 4 s |
 | Calibration | `cargo test -p bench-core --test calibration` | structural invariants of the committed tables, one canary curve cell (ogre, level 2) that reproduces bit for bit when its row is current, and `missing_spells` for current rows | about 2 s |
 | Slow | `cargo test -p bench-core --test calibration -- --ignored` | the spellcasting fixtures keep their difficulty bands (270 fights). `--profile fast` speeds it up but builds a separate test binary | about 5 s |
+| Slow, fingerprint | `cargo test -p bench-core --lib -- --ignored row_fingerprint` | a spell edit moves exactly the rows that can cast it (synthetic world and four real spells) | about 14 s |
 | Freshness | `target/release/bench baseline check --spells` (no `cargo test`) | no committed row is stale; it names the stale rows per table and exits 2 with `stale_baseline` | milliseconds |
 | Drift | `target/release/bench baseline verify --rows ...` and `--sample N` (release binary only) | committed rows reproduce bit for bit | the three exact rows 2 s; `--sample 15` 61 s |
 | Full | `cargo test --no-fail-fast` | everything but the slow tier | about 215 s at 4 threads (lib 105 s, cli 101 s, calibration 1.7 s, the rest 9 s) |
 
 **Slow-test report.** `scripts/slow-tests.sh [seconds]` runs the lib and cli test binaries with `RUSTC_BOOTSTRAP=1 cargo test ... -- -Z unstable-options --report-time` under `nice` and the heavy-job lock, and lists every test over 10 s (or the seconds you pass), slowest first, with its time. It is a report: it exits 0. Run it after a ticket that adds or changes a simulation test, and name any new entry in that ticket (ticket 025's 22 s target slipped because two 80 s tests went in unseen). Times are for the `test` profile on a quiet machine; a busy machine inflates them, so rerun before blaming a test.
 
-One test is `#[ignore]`d: the slow tier. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Drift is `bench baseline verify` (section 7); nothing in `cargo test` asserts that a whole table is current.
+Three tests are `#[ignore]`d, the slow tier: the calibration band test and two `row_fingerprint` closure tests. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Drift is `bench baseline verify` (section 7); nothing in `cargo test` asserts that a whole table is current.
 
 **Expected failures.** None on a current main. Freshness is not a `cargo test` concern: `bench baseline check --spells` names the stale rows (section 7). Any `cargo test` failure is yours to explain.
 

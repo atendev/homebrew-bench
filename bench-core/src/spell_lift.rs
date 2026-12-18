@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use serde::{Deserialize, Serialize};
 
 use crate::baseline;
+use crate::batch::fight::{fight_index, run_fights};
 use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome, Party};
 use crate::effect::{Cast, Effect, Lighting, ReactionTrigger, Usage};
 use crate::encounter::StandingAssumption;
@@ -414,7 +415,7 @@ impl LiftSpec<'_> {
 fn member_fights(spec: &LiftSpec, plan: &RowPlan, member: &Member, swapped: bool) -> Result<Vec<FightRecord>, BatchError> {
     let spell = spec.spell()?;
     let run = spec.batch_spec(plan, member, &spell, swapped)?;
-    Ok(batch::run_fights(&run)?.iter().map(|r| record(r, &spell.id)).collect())
+    Ok(run_fights(&run)?.iter().map(|r| record(r, &spell.id)).collect())
 }
 
 /// What a control run depends on. It never depends on the tested spell.
@@ -455,7 +456,7 @@ impl ControlRow {
             .bytes()
             .enumerate()
             .map(|(i, digit)| {
-                let index = batch::fight_index(self.party_level, i as u32, fights);
+                let index = fight_index(self.party_level, i as u32, fights);
                 FightRecord {
                     index,
                     seed: derive_fight_seed(member_seed, index),
@@ -598,7 +599,7 @@ pub fn replay_fight(spec: &LiftSpec, party_level: u8, member_id: &str, shape: Sh
     let pool = if shape == Shape::Single { &level.single } else { &level.group };
     let member = pool.iter().find(|m| m.id == member_id).ok_or_else(|| BatchError::NotFound(format!("the panel at party level {party_level} has no {} member `{member_id}`", shape.word())))?;
     let run = spec.batch_spec(&plan, member, &spell, true)?;
-    batch::replay_fight(&run, index)
+    batch::fight::replay_fight(&run, index)
 }
 
 fn rate(count: usize, of: usize) -> f64 {
