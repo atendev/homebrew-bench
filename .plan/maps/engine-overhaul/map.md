@@ -127,9 +127,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
-- [engine.rs: concentration, summon, repeat-save and duration modules](tickets/039-engine-concentration-summon-repeat-save-and-duration-modules.md)
-- [tactics.rs: summon, zone and plan modules](tickets/048-tactics-summon-zone-and-plan-modules.md)
 
 ## Build tickets
 
