@@ -282,3 +282,7 @@ No recompile after an effects.json edit. Command: `touch data/spells/effects.jso
 - Before (HEAD, scratch worktree): release recompiles `bench-core` then `bench`, 39.7 s. `test --no-run` recompiles both, 1 m 30 s (that tree's test profile was cold, so only the `bench-core` line is the point).
 - Equality pass (`baseline panel|generate [--spells] --fights 1 --threads 4`, scratch `--out`, release, one run per binary): panel 68 s before, 75 s after; curve 95 s before, 16 s after; spells 18 s before, 50 s after (lock waits vary). All three `cmp` identical.
 - Edit seen with no rebuild: fireball `8d6` to `8d8`, `bench baseline status --spells` reported 5456 stale rows at once; restored, 0 stale. `verify --sample 4` verified 12 rows, 5410 fights.
+
+### 057
+
+No time claim. Equality pass (`baseline generate --fights 1 --threads 4`, curve about 2 min under the release `regen.sh` build; spells and curve again on the fast build, both tables in 26 s wall): `cmp` identical before and after. `cargo test -p bench-core --no-fail-fast`: 1,064 lib tests pass, about 9 s.

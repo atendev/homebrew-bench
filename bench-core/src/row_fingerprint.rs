@@ -140,13 +140,17 @@ pub struct Rows<'a> {
     closures: Mutex<HashMap<Vec<String>, String>>,
 }
 
-fn cast_ids(value: &impl Serialize) -> BTreeSet<String> {
-    let value = serde_json::to_value(value).expect("stat blocks and spells serialize");
-    casts_in(&value).into_iter().map(|c| c.spell_id).collect()
+fn block_casts(block: &StatBlock) -> BTreeSet<String> {
+    block.casts().into_iter().map(|c| c.spell_id).collect()
+}
+
+fn spell_casts(spell: &SpellEffect) -> BTreeSet<String> {
+    let delayed = spell.delayed.iter().flat_map(|d| casts_in(std::slice::from_ref(&d.effect)));
+    casts_in(&spell.effects).into_iter().chain(delayed).map(|c| c.spell_id).collect()
 }
 
 fn side(blocks: Vec<StatBlock>) -> Side {
-    let casts = blocks.iter().flat_map(cast_ids).collect();
+    let casts = blocks.iter().flat_map(block_casts).collect();
     Side { hash: hash_json(&blocks), casts, blocks }
 }
 
@@ -160,9 +164,9 @@ impl<'a> Rows<'a> {
         let fixtures = recipe
             .fixtures
             .iter()
-            .map(|block| (block.id.as_str(), Fixture { block, hash: hash_json(block), casts: cast_ids(block) }))
+            .map(|block| (block.id.as_str(), Fixture { block, hash: hash_json(block), casts: block_casts(block) }))
             .collect();
-        let direct: BTreeMap<&str, BTreeSet<String>> = recipe.spells.iter().map(|s| (s.id.as_str(), cast_ids(s))).collect();
+        let direct: BTreeMap<&str, BTreeSet<String>> = recipe.spells.iter().map(|s| (s.id.as_str(), spell_casts(s))).collect();
         let spells = recipe
             .spells
             .iter()
