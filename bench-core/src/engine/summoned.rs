@@ -120,32 +120,17 @@ pub(super) fn resolve_summon(
     Ok(())
 }
 
-/// Stamp the spell id on every `summon` in the effect, nested or not: the same places `Effect::check_summons` reads.
-pub(super) fn tag_summon(effect: Effect, spell_id: &str) -> Effect {
-    let tag_all = |effects: Vec<Effect>| effects.into_iter().map(|e| tag_summon(e, spell_id)).collect::<Vec<_>>();
-    match effect {
-        Effect::Summon(mut summon) => {
-            summon.spell_id = spell_id.into();
-            Effect::Summon(summon)
-        }
-        Effect::Area(mut area) => {
-            area.effect = Box::new(tag_summon(*area.effect, spell_id));
-            Effect::Area(area)
-        }
-        Effect::Attack(mut attack) => {
-            attack.on_hit = tag_all(attack.on_hit);
-            Effect::Attack(attack)
-        }
-        Effect::SavingThrow(mut save) => {
-            save.on_failure = tag_all(save.on_failure);
-            Effect::SavingThrow(save)
-        }
-        Effect::TimedModifier(mut modifier) => {
-            modifier.on_end = tag_all(modifier.on_end);
-            Effect::TimedModifier(modifier)
-        }
-        other => other,
+/// Stamp the spell id on every `summon` in the effect, nested or not: the places `Effect::check_summons` reads.
+pub(super) fn tag_summon(mut effect: Effect, spell_id: &str) -> Effect {
+    tag_summons_in(&mut effect, spell_id);
+    effect
+}
+
+fn tag_summons_in(effect: &mut Effect, spell_id: &str) {
+    if let Effect::Summon(summon) = effect {
+        summon.spell_id = spell_id.into();
     }
+    effect.children_mut().for_each(|child| tag_summons_in(child, spell_id));
 }
 
 /// Ends the summons `summoner_id` made, all of them or only those of one spell.

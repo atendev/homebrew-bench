@@ -96,16 +96,16 @@ fn untagged_summon() -> Effect {
 }
 
 #[test]
-fn tagging_a_cast_reaches_an_area_and_a_hit_list_but_skips_a_zone_today() {
+fn tagging_a_cast_reaches_an_area_a_zone_and_a_hit_list() {
     let area: Effect = serde_json::from_value(json!({"area": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "effect": serde_json::to_value(untagged_summon()).unwrap()}})).unwrap();
     assert!(!serde_json::to_value(&area).unwrap().to_string().contains("conjure-animals"));
     let Effect::Area(area) = super::summoned::tag_summon(area, "conjure-animals") else { panic!("not an area") };
     assert!(matches!(*area.effect, Effect::Summon(ref s) if s.spell_id == "conjure-animals"));
-    let Effect::Summon(skipped) = ({
+    let Effect::Summon(tagged) = ({
         let Effect::Zone(z) = super::summoned::tag_summon(zone_holding(untagged_summon()), "conjure-animals") else { panic!("not a zone") };
         *z.effect
     }) else { panic!("not a summon") };
-    assert_eq!(skipped.spell_id, "", "a summon inside a zone is not tagged");
+    assert_eq!(tagged.spell_id, "conjure-animals", "a summon inside a zone is tagged");
 }
 
 #[test]

@@ -374,7 +374,7 @@ fn sections(block: &StatBlock) -> impl Iterator<Item = (&'static str, &AbilityEn
 }
 
 pub(crate) fn casts_of(entry: &AbilityEntry) -> Vec<crate::effect::Cast> {
-    serde_json::to_value(&entry.effects).map(|v| crate::effect::casts_in(&v)).unwrap_or_default()
+    crate::effect::casts_in(&entry.effects)
 }
 
 /// The live start rules for homebrew casts (ADR 0022), on top of [`check_block_casts`]: a homebrew
@@ -425,8 +425,7 @@ pub fn unknown_casts(block: &StatBlock, book: &crate::spell::SpellBook) -> Vec<(
 
 /// The cast-level check against `book`, so homebrew spells a `--spell` file supplies are held to it too.
 pub fn check_cast_levels(entry: &AbilityEntry, book: &crate::spell::SpellBook) -> Result<(), String> {
-    let Ok(value) = serde_json::to_value(&entry.effects) else { return Ok(()) };
-    for cast in crate::effect::casts_in(&value) {
+    for cast in casts_of(entry) {
         let (Some(slot), Some(spell)) = (cast.slot_level, book.get(&cast.spell_id)) else { continue };
         if spell.level == 0 {
             return Err(format!(
@@ -472,6 +471,11 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
 }
 
 impl StatBlock {
+    /// Every cast in the stat block's abilities, at any depth.
+    pub fn casts(&self) -> Vec<crate::effect::Cast> {
+        sections(self).flat_map(|(_, entry)| casts_of(entry)).collect()
+    }
+
     fn abilities(&self) -> impl Iterator<Item = &AbilityEntry> {
         self.traits.iter().chain(&self.actions).chain(&self.bonus_actions).chain(&self.reactions).chain(&self.legendary_actions)
     }

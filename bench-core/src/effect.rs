@@ -1003,16 +1003,59 @@ pub struct CounterSpell {
 }
 
 impl Effect {
-    /// Whether this effect applies a condition, here or in an `on_hit`, `on_failure` or `on_end` list.
-    pub fn applies_condition(&self) -> bool {
+    /// The effects nested in this one: an `on_hit`, `on_failure` or `on_end` list, or the one effect an
+    /// area or a zone wraps. Every walker below folds over this, so a new wrapper variant is added to
+    /// `child_list` alone.
+    pub fn children(&self) -> std::slice::Iter<'_, Effect> {
+        self.child_list().1.iter()
+    }
+
+    /// `children`, mutably.
+    pub fn children_mut(&mut self) -> std::slice::IterMut<'_, Effect> {
         match self {
-            Effect::Condition(_) => true,
-            Effect::Attack(a) => a.on_hit.iter().any(Effect::applies_condition),
-            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::applies_condition),
-            Effect::Area(a) => a.effect.applies_condition(),
-            Effect::TimedModifier(m) => m.on_end.iter().any(Effect::applies_condition),
-            _ => false,
+            Effect::Attack(a) => a.on_hit.iter_mut(),
+            Effect::SavingThrow(s) => s.on_failure.iter_mut(),
+            Effect::TimedModifier(m) => m.on_end.iter_mut(),
+            Effect::Area(a) => std::slice::from_mut(&mut *a.effect).iter_mut(),
+            Effect::Zone(z) => std::slice::from_mut(&mut *z.effect).iter_mut(),
+            _ => [].iter_mut(),
         }
+    }
+
+    /// The effect an area or a zone wraps. The cast-binding and scaling recursions stop at a wrapper
+    /// and do not enter an `on_hit`, `on_failure` or `on_end` list.
+    pub fn wrapped_mut(&mut self) -> Option<&mut Effect> {
+        match self {
+            Effect::Area(a) => Some(&mut *a.effect),
+            Effect::Zone(z) => Some(&mut *z.effect),
+            _ => None,
+        }
+    }
+
+    /// The nested effects and the field they sit in, as a path names it: `on_hit[2]`, or `effect`
+    /// for a wrapper's single effect.
+    fn child_list(&self) -> (&'static str, &[Effect]) {
+        match self {
+            Effect::Attack(a) => ("on_hit", &a.on_hit),
+            Effect::SavingThrow(s) => ("on_failure", &s.on_failure),
+            Effect::TimedModifier(m) => ("on_end", &m.on_end),
+            Effect::Area(a) => ("effect", std::slice::from_ref(&*a.effect)),
+            Effect::Zone(z) => ("effect", std::slice::from_ref(&*z.effect)),
+            _ => ("", &[]),
+        }
+    }
+
+    /// The first path `find` returns for a nested effect, prefixed by where that effect sits.
+    fn find_in_children(&self, find: fn(&Effect) -> Option<String>) -> Option<String> {
+        let (field, list) = self.child_list();
+        list.iter().enumerate().find_map(|(i, e)| {
+            find(e).map(|rest| if field == "effect" { format!(".effect{rest}") } else { format!(".{field}[{i}]{rest}") })
+        })
+    }
+
+    /// Whether this effect applies a condition, here or in a nested effect.
+    pub fn applies_condition(&self) -> bool {
+        matches!(self, Effect::Condition(_)) || self.children().any(Effect::applies_condition)
     }
 
     /// Whether this effect gives a creature on the caster's side something: a heal, temporary hit points, or a timed modifier
@@ -1034,18 +1077,13 @@ impl Effect {
         }
     }
 
-    /// Whether this effect is an attack roll or a save, here or inside an area or a timed modifier's `on_end`.
+    /// Whether this effect is an attack roll or a save, here or in a nested effect.
     pub fn rolls_against_target(&self) -> bool {
-        match self {
-            Effect::Attack(_) | Effect::SavingThrow(_) | Effect::MoveThenAttack(_) | Effect::CounterSpell(_) => true,
-            Effect::Area(a) => a.effect.rolls_against_target(),
-            Effect::Zone(z) => z.effect.rolls_against_target(),
-            Effect::TimedModifier(m) => m.on_end.iter().any(Effect::rolls_against_target),
-            _ => false,
-        }
+        matches!(self, Effect::Attack(_) | Effect::SavingThrow(_) | Effect::MoveThenAttack(_) | Effect::CounterSpell(_))
+            || self.children().any(Effect::rolls_against_target)
     }
 
-    /// Whether this effect is a roll modifier or holds one in an `on_hit`, `on_failure`, area or `on_end`.
+    /// Whether this effect is a roll modifier or holds one in a nested effect.
     pub fn holds_roll_modifier(&self) -> bool {
         self.roll_modifier_path().is_some()
     }
@@ -1053,67 +1091,37 @@ impl Effect {
     /// Where a roll modifier sits: empty for this effect itself, else the path inside it, such as
     /// `.on_hit[0]` or `.effect`.
     pub fn roll_modifier_path(&self) -> Option<String> {
-        let in_list = |field: &str, list: &[Effect]| {
-            list.iter().enumerate().find_map(|(i, e)| e.roll_modifier_path().map(|rest| format!(".{field}[{i}]{rest}")))
-        };
         match self {
             Effect::RollModifier(_) => Some(String::new()),
-            Effect::Attack(a) => in_list("on_hit", &a.on_hit),
-            Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
-            Effect::Area(a) => a.effect.roll_modifier_path().map(|rest| format!(".effect{rest}")),
-            Effect::Zone(z) => z.effect.roll_modifier_path().map(|rest| format!(".effect{rest}")),
-            Effect::TimedModifier(m) => in_list("on_end", &m.on_end),
-            _ => None,
+            _ => self.find_in_children(Effect::roll_modifier_path),
         }
     }
 
-    /// Where an `until_save` with `concentration: true` sits, in this effect or any list nested in
-    /// it (`on_hit`, `on_failure`, an area's effect, `on_end`): empty for this effect itself, else
-    /// the path inside it, as `roll_modifier_path` writes it.
+    /// Where an `until_save` with `concentration: true` sits, in this effect or any effect nested in
+    /// it: empty for this effect itself, else the path inside it, as `roll_modifier_path` writes it.
     pub fn concentration_save_path(&self) -> Option<String> {
-        let in_list = |field: &str, list: &[Effect]| {
-            list.iter().enumerate().find_map(|(i, e)| e.concentration_save_path().map(|rest| format!(".{field}[{i}]{rest}")))
+        let held = match self {
+            Effect::Condition(c) => c.duration.held_by_repeat_save_and_concentration(),
+            Effect::TimedModifier(m) => m.duration.held_by_repeat_save_and_concentration(),
+            _ => false,
         };
-        match self {
-            Effect::Condition(c) => c.duration.held_by_repeat_save_and_concentration().then(String::new),
-            Effect::TimedModifier(m) => {
-                if m.duration.held_by_repeat_save_and_concentration() {
-                    Some(String::new())
-                } else {
-                    in_list("on_end", &m.on_end)
-                }
-            }
-            Effect::Attack(a) => in_list("on_hit", &a.on_hit),
-            Effect::SavingThrow(s) => in_list("on_failure", &s.on_failure),
-            Effect::Area(a) => a.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
-            Effect::Zone(z) => z.effect.concentration_save_path().map(|rest| format!(".effect{rest}")),
-            _ => None,
+        if held {
+            return Some(String::new());
         }
+        self.find_in_children(Effect::concentration_save_path)
     }
 
-    /// Runs the summon loader rules on every `summon` here or nested in an `on_hit`,
-    /// `on_failure`, area or `on_end` (ADR 0026).
+    /// Runs the summon loader rules on every `summon` here or in a nested effect (ADR 0026).
     pub fn check_summons(&self) -> Result<(), String> {
         match self {
             Effect::Summon(s) => s.check(),
-            Effect::Attack(a) => a.on_hit.iter().try_for_each(Effect::check_summons),
-            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(Effect::check_summons),
-            Effect::Area(a) => a.effect.check_summons(),
-            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(Effect::check_summons),
-            _ => Ok(()),
+            _ => self.children().try_for_each(Effect::check_summons),
         }
     }
 
-    /// Whether a `summon` sits here or nested where `check_summons` looks.
+    /// Whether a `summon` sits here or in a nested effect.
     pub fn holds_summon(&self) -> bool {
-        match self {
-            Effect::Summon(_) => true,
-            Effect::Attack(a) => a.on_hit.iter().any(Effect::holds_summon),
-            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::holds_summon),
-            Effect::Area(a) => a.effect.holds_summon(),
-            Effect::TimedModifier(m) => m.on_end.iter().any(Effect::holds_summon),
-            _ => false,
-        }
+        matches!(self, Effect::Summon(_)) || self.children().any(Effect::holds_summon)
     }
 
     /// Whether the effect resolves against its own count of targets, whatever the spell's cap.
@@ -1162,54 +1170,37 @@ impl Effect {
                 if z.spares == Some(ZoneSpares::Opponents) && !z.effect.holds_for_ally() {
                     return Err("a zone that spares opponents needs an effect that holds something for an ally (a heal, temporary hit points or a beneficial modifier)".into());
                 }
-                z.effect.check_zones(false)
             }
-            Effect::Area(a) => a.effect.check_zones(false),
-            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(|e| e.check_zones(false)),
-            Effect::Attack(a) => a.on_hit.iter().try_for_each(|e| e.check_zones(false)),
-            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(|e| e.check_zones(false)),
-            _ => Ok(()),
+            _ => {}
         }
+        self.children().try_for_each(|e| e.check_zones(false))
     }
 
     /// Refuses `break_concentration` anywhere but a saving throw's `on_failure` or a zone's effect (ADR 0025).
     /// `allowed` is true for those two places only.
     pub fn check_breaks(&self, allowed: bool) -> Result<(), String> {
-        match self {
-            Effect::BreakConcentration if !allowed => Err("break_concentration belongs in a saving throw's on_failure or a zone's effect".into()),
-            Effect::Zone(z) => z.effect.check_breaks(true),
-            Effect::Area(a) => a.effect.check_breaks(false),
-            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(|e| e.check_breaks(true)),
-            Effect::Attack(a) => a.on_hit.iter().try_for_each(|e| e.check_breaks(false)),
-            Effect::TimedModifier(m) => m.on_end.iter().try_for_each(|e| e.check_breaks(false)),
-            _ => Ok(()),
+        if matches!(self, Effect::BreakConcentration) && !allowed {
+            return Err("break_concentration belongs in a saving throw's on_failure or a zone's effect".into());
         }
+        let allowed_below = matches!(self, Effect::Zone(_) | Effect::SavingThrow(_));
+        self.children().try_for_each(|e| e.check_breaks(allowed_below))
     }
 
-    /// Refuses a die change on a target the engine rolls no d20 for, here or nested in an
-    /// `on_hit`, `on_failure`, area or `on_end`.
+    /// Refuses a die change on a target the engine rolls no d20 for, here or in a nested effect.
     pub fn check_dice(&self) -> Result<(), String> {
-        match self {
-            Effect::TimedModifier(m) => {
-                check_die_target(&m.target, &m.change)?;
-                m.on_end.iter().try_for_each(Effect::check_dice)
-            }
-            Effect::Attack(a) => a.on_hit.iter().try_for_each(Effect::check_dice),
-            Effect::SavingThrow(s) => s.on_failure.iter().try_for_each(Effect::check_dice),
-            Effect::Area(a) => a.effect.check_dice(),
-            Effect::Zone(z) => z.effect.check_dice(),
-            _ => Ok(()),
+        if let Effect::TimedModifier(m) = self {
+            check_die_target(&m.target, &m.change)?;
         }
+        self.children().try_for_each(Effect::check_dice)
     }
 
     /// Refuses an `until_save` with a `dc` below 1, or with none anywhere but a direct element
-    /// of a saving throw's `on_failure`, in this effect and every list nested in it.
+    /// of a saving throw's `on_failure`, in this effect and every effect nested in it.
     pub fn check_repeat_dc(&self) -> Result<(), String> {
         self.check_repeat_dc_under(false)
     }
 
     fn check_repeat_dc_under(&self, under_save: bool) -> Result<(), String> {
-        let all = |effects: &[Effect], under_save| effects.iter().try_for_each(|e| e.check_repeat_dc_under(under_save));
         match self {
             Effect::Condition(c) => {
                 match c.escape {
@@ -1219,57 +1210,70 @@ impl Effect {
                     Some(Escape { dc: EscapeDc::Fixed(dc), .. }) if dc < 1 => return Err("an escape dc must be 1 or more".into()),
                     _ => {}
                 }
-                c.duration.check_repeat_dc(under_save)
+                c.duration.check_repeat_dc(under_save)?;
             }
-            Effect::TimedModifier(m) => {
-                m.duration.check_repeat_dc(under_save)?;
-                all(&m.on_end, false)
-            }
-            Effect::Attack(a) => all(&a.on_hit, false),
-            Effect::SavingThrow(s) => {
-                s.check_repeat_damage()?;
-                all(&s.on_failure, true)
-            }
-            Effect::Area(a) => a.effect.check_repeat_dc(),
-            Effect::Zone(z) => z.effect.check_repeat_dc(),
-            _ => Ok(()),
+            Effect::TimedModifier(m) => m.duration.check_repeat_dc(under_save)?,
+            Effect::SavingThrow(s) => s.check_repeat_damage()?,
+            _ => {}
         }
+        let under_save_below = matches!(self, Effect::SavingThrow(_));
+        self.children().try_for_each(|e| e.check_repeat_dc_under(under_save_below))
     }
 
     /// Whether this effect, or one nested in it, lasts for the triggering attack.
     pub fn holds_triggering_attack(&self) -> bool {
-        match self {
+        let own = match self {
             Effect::TimedModifier(m) => matches!(m.duration, Duration::TriggeringAttack),
             Effect::Condition(c) => matches!(c.duration, Duration::TriggeringAttack),
-            Effect::Attack(a) => a.on_hit.iter().any(Effect::holds_triggering_attack),
-            Effect::SavingThrow(s) => s.on_failure.iter().any(Effect::holds_triggering_attack),
-            Effect::Area(a) => a.effect.holds_triggering_attack(),
-            Effect::Zone(z) => z.effect.holds_triggering_attack(),
             _ => false,
+        };
+        own || self.children().any(Effect::holds_triggering_attack)
+    }
+
+    /// Every cast in this effect and the effects nested in it: a `cast`, the casts a
+    /// multiattack's steps name, and any in a summon's stat block template.
+    pub fn casts(&self, out: &mut Vec<Cast>) {
+        match self {
+            Effect::Cast(c) => out.push(c.clone()),
+            Effect::Multiattack(m) => m.steps.iter().for_each(|step| step.casts(out)),
+            Effect::Summon(s) => casts_in_json(&s.stat_block, out),
+            _ => {}
+        }
+        self.children().for_each(|e| e.casts(out));
+    }
+}
+
+impl MultiattackStep {
+    fn casts(&self, out: &mut Vec<Cast>) {
+        match self {
+            MultiattackStep::Action { cast, .. } => out.extend(cast.iter().cloned()),
+            MultiattackStep::Choice { options, .. } => out.extend(options.iter().filter_map(|o| o.cast.clone())),
+            MultiattackStep::Alternatives { sets } => sets.iter().flatten().for_each(|step| step.casts(out)),
         }
     }
 }
 
-/// Every cast in serialized stat block JSON, at any depth: actions, Multiattack
-/// steps, and effects nested in other effects.
-pub fn casts_in(value: &serde_json::Value) -> Vec<Cast> {
-    fn walk(value: &serde_json::Value, out: &mut Vec<Cast>) {
-        match value {
-            serde_json::Value::Object(map) => {
-                if map.contains_key("spell_id") {
-                    if let Ok(cast) = serde_json::from_value(value.clone()) {
-                        out.push(cast);
-                    }
-                }
-                map.values().for_each(|v| walk(v, out));
-            }
-            serde_json::Value::Array(items) => items.iter().for_each(|v| walk(v, out)),
-            _ => {}
-        }
-    }
+/// Every cast in a list of effects, at any depth.
+pub fn casts_in(effects: &[Effect]) -> Vec<Cast> {
     let mut out = Vec::new();
-    walk(value, &mut out);
+    effects.iter().for_each(|e| e.casts(&mut out));
     out
+}
+
+/// Casts inside a summon's stat block template, which is held as untyped JSON.
+fn casts_in_json(value: &serde_json::Value, out: &mut Vec<Cast>) {
+    match value {
+        serde_json::Value::Object(map) => {
+            if map.contains_key("spell_id") {
+                if let Ok(cast) = serde_json::from_value(value.clone()) {
+                    out.push(cast);
+                }
+            }
+            map.values().for_each(|v| casts_in_json(v, out));
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|v| casts_in_json(v, out)),
+        _ => {}
+    }
 }
 
 /// Resource map for usage tracking on a combatant.
@@ -1315,15 +1319,24 @@ mod tests {
     }
 
     #[test]
-    fn walkers_that_skip_a_zone_miss_its_inner_effect_today() {
-        let condition = zone_around(held_by_save());
-        assert!(!condition.applies_condition());
+    fn a_zones_inner_summon_and_condition_are_seen_like_an_areas() {
+        assert!(zone_around(held_by_save()).applies_condition());
 
         let summon = serde_json::json!({"summon": {"count": 1, "stat_block": {"id": "x"}}});
         assert!(serde_json::from_value::<Effect>(summon.clone()).unwrap().check_summons().is_err(), "the bare summon is refused");
         let in_zone = zone_around(summon);
-        assert!(!in_zone.holds_summon());
-        assert!(in_zone.check_summons().is_ok(), "a summon inside a zone slips past check_summons");
+        assert!(in_zone.holds_summon());
+        assert!(in_zone.check_summons().is_err(), "a summon inside a zone is held to the summon rules");
+    }
+
+    #[test]
+    fn a_timed_modifiers_on_end_list_is_searched_for_the_triggering_attack() {
+        let rider = serde_json::json!({"condition": {"condition": "prone", "duration": "triggering_attack"}});
+        let timed: Effect = serde_json::from_value(
+            serde_json::json!({"timed_modifier": {"target": "speed", "change": {"add": -10}, "duration": {"rounds": 1}, "on_end": [rider]}}),
+        )
+        .unwrap();
+        assert!(timed.holds_triggering_attack());
     }
 
     #[test]

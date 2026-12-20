@@ -408,9 +408,7 @@ pub(crate) fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: 
         }
     }
     let cell = batch::cell(job.level, &results.iter().collect::<Vec<_>>());
-    let spellcaster = serde_json::to_value(job.block)
-        .map(|v| crate::effect::casts_in(&v).iter().any(|c| book.contains(&c.spell_id)))
-        .unwrap_or(false);
+    let spellcaster = job.block.casts().iter().any(|c| book.contains(&c.spell_id));
     Ok((
         job.level,
         Member {

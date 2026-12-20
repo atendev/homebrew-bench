@@ -145,9 +145,7 @@ pub(super) fn add_dice(
             }
             _ => None,
         },
-        Effect::Area(area) => add_dice(&mut area.effect, dice, damage_type, times),
-        Effect::Zone(zone) => add_dice(&mut zone.effect, dice, damage_type, times),
-        _ => None,
+        _ => add_dice(effect.wrapped_mut()?, dice, damage_type, times),
     }
 }
 
@@ -162,9 +160,11 @@ pub(super) fn add_modifier(effect: &mut Effect, amount: i32) {
                 first.modifier += amount;
             }
         }
-        Effect::Area(area) => add_modifier(&mut area.effect, amount),
-        Effect::Zone(zone) => add_modifier(&mut zone.effect, amount),
-        _ => {}
+        _ => {
+            if let Some(inner) = effect.wrapped_mut() {
+                add_modifier(inner, amount);
+            }
+        }
     }
 }
 
@@ -181,7 +181,7 @@ pub(super) fn add_targets(effect: &mut Effect, count: u32) {
 }
 
 pub(super) fn casts_in(block: &StatBlock) -> Vec<crate::effect::Cast> {
-    serde_json::to_value(block).map(|v| crate::effect::casts_in(&v)).unwrap_or_default()
+    block.casts()
 }
 
 /// Spell ids a stat block casts that the spell effects file does not hold. A cast
@@ -310,7 +310,12 @@ pub(super) fn scale_dice(expr: &str, multiplier: u32) -> String {
     }
 }
 
-pub(super) fn bind_effect(effect: Effect, ctx: &CastContext, cantrip_damage: bool) -> Effect {
+pub(super) fn bind_effect(mut effect: Effect, ctx: &CastContext, cantrip_damage: bool) -> Effect {
+    bind_in_place(&mut effect, ctx, cantrip_damage);
+    effect
+}
+
+fn bind_in_place(effect: &mut Effect, ctx: &CastContext, cantrip_damage: bool) {
     let scale = |damage: &mut Vec<crate::effect::Damage>| {
         if cantrip_damage {
             for d in damage.iter_mut() {
@@ -319,39 +324,27 @@ pub(super) fn bind_effect(effect: Effect, ctx: &CastContext, cantrip_damage: boo
         }
     };
     match effect {
-        Effect::Attack(mut a) => {
+        Effect::Attack(a) => {
             a.modifier += ctx.attack_bonus;
             scale(&mut a.damage);
-            Effect::Attack(a)
         }
-        Effect::SavingThrow(mut st) => {
+        Effect::SavingThrow(st) => {
             if st.dc == 0 {
                 st.dc = ctx.save_dc;
             }
             scale(&mut st.damage);
-            Effect::SavingThrow(st)
         }
-        Effect::CounterSpell(mut counter) => {
+        Effect::CounterSpell(counter) => {
             if counter.dc == 0 {
                 counter.dc = ctx.save_dc;
             }
-            Effect::CounterSpell(counter)
         }
-        Effect::Heal(mut h) => {
+        Effect::Heal(h) => {
             if h.spellcasting_modifier {
                 h.modifier += ctx.heal_bonus;
             }
-            Effect::Heal(h)
         }
-        Effect::Area(mut area) => {
-            area.effect = Box::new(bind_effect(*area.effect, ctx, cantrip_damage));
-            Effect::Area(area)
-        }
-        Effect::Zone(mut zone) => {
-            zone.effect = Box::new(bind_effect(*zone.effect, ctx, cantrip_damage));
-            Effect::Zone(zone)
-        }
-        Effect::Summon(mut summon) => {
+        Effect::Summon(summon) => {
             let inputs = crate::summon::Inputs {
                 cast_level: i64::from(ctx.level),
                 spell_attack_bonus: i64::from(ctx.attack_bonus),
@@ -363,8 +356,11 @@ pub(super) fn bind_effect(effect: Effect, ctx: &CastContext, cantrip_damage: boo
                 summon.count = count.into();
                 summon.stat_block = block;
             }
-            Effect::Summon(summon)
         }
-        other => other,
+        _ => {
+            if let Some(inner) = effect.wrapped_mut() {
+                bind_in_place(inner, ctx, cantrip_damage);
+            }
+        }
     }
 }
