@@ -19,6 +19,7 @@ use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 
 mod area;
 mod buff;
+mod cast;
 mod constants;
 mod heal;
 mod plan;
@@ -32,6 +33,7 @@ mod zone;
 mod tests;
 
 pub use constants::*;
+use cast::*;
 use read::*;
 pub use area::zone_repick;
 pub(crate) use buff::rank_buff_bearers;
@@ -185,11 +187,8 @@ pub fn bonus_marks_first(state: &EncounterState, actor_id: &str, constants: &Pol
     let ctx = Ctx::new(state, constants, Some(Section::Bonus));
     let Some(block) = ctx.combatant(actor_id).and_then(|a| ctx.block(a)) else { return false };
     let casts_mark = |ability: &AbilityEntry| {
-        ability.effects.iter().any(|e| match e {
-            Effect::Cast(c) => engine::bound_cast_effects(block, &ctx.book, c).is_some_and(|(fx, _)| {
-                fx.iter().any(|e| matches!(e, Effect::TimedModifier(m) if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. })))
-            }),
-            _ => false,
+        through_casts(block, &ctx.book, &ability.effects, 1).any(|r| {
+            r.depth == 1 && matches!(r.look, Look::Effect(e) if matches!(&*e, Effect::TimedModifier(m) if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. })))
         })
     };
     if !block.bonus_actions.iter().any(casts_mark) {
@@ -594,10 +593,18 @@ impl<'a> Ctx<'a> {
     }
 
     fn heals(&self, block: &StatBlock, effects: &[Effect]) -> bool {
-        effects.iter().any(|e| match e {
-            Effect::Heal(_) => true,
-            Effect::Cast(cast) => engine::bound_cast_effects(block, &self.book, cast).is_some_and(|(fx, _)| self.heals(block, &fx)),
-            Effect::Area(area) => self.heals(block, std::slice::from_ref(&*area.effect)),
+        self.reaches_heal(block, effects, 0)
+    }
+
+    /// Whether a heal sits in `effects`, at least `min_depth` casts down. A bare heal at depth 0 is
+    /// the user's own, so a healer's check starts at 1.
+    pub(super) fn reaches_heal(&self, block: &StatBlock, effects: &[Effect], min_depth: usize) -> bool {
+        through_casts(block, &self.book, effects, usize::MAX).any(|r| match r.look {
+            Look::Effect(e) => match &*e {
+                Effect::Heal(_) => r.depth >= min_depth,
+                Effect::Area(area) => self.heals(block, std::slice::from_ref(&*area.effect)),
+                _ => false,
+            },
             _ => false,
         })
     }

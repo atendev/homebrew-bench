@@ -20,7 +20,7 @@ impl<'a> Ctx<'a> {
 
     pub(super) fn plan_for_inner(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
         let resource = usage_word(block, &self.book, ability);
-        if let Some(summons) = top_summons(block, &self.book, &ability.effects, 0) {
+        if let Some(summons) = top_summons(block, &self.book, &ability.effects) {
             return self.summon_plan(actor, block, ability, section, resource, &summons);
         }
         if self.breaks_own_concentration(actor, block, ability) || only_disengages(&ability.effects) {
@@ -32,11 +32,11 @@ impl<'a> Ctx<'a> {
         if self.heals(block, &ability.effects) {
             return self.heal_plan(actor, block, ability, section, resource);
         }
-        let (modifiers, only_modifiers) = top_modifiers(block, &self.book, &ability.effects, 0);
+        let (modifiers, only_modifiers) = top_modifiers(block, &self.book, &ability.effects);
         if !modifiers.is_empty() && only_modifiers {
             return self.modifier_plan(actor, block, ability, section, resource, &modifiers);
         }
-        if only_self_teleports(block, &self.book, &ability.effects, 0) {
+        if only_self_teleports(block, &self.book, &ability.effects) {
             return Some(self.teleport_plan(actor, block, ability, section, resource));
         }
         let own = self.bearer_value(&BuffOutlook::new(actor), actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
