@@ -130,10 +130,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Fixtures, party and effects behind a reference-data interface](tickets/023-reference-data-interface-for-fixtures-party-and-effects.md)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
-- [engine.rs: cast, resolve and attack modules](tickets/041-engine-cast-resolve-and-attack-modules.md)
-- [main.rs: one file per command group](tickets/054-main-one-file-per-command-group.md)
 - [One effect-tree walker](tickets/057-one-effect-tree-walker.md)
-- [Fold spell_baseline into the lift generator and collapse the digest wrappers](tickets/063-fold-spell-baseline-and-collapse-the-digest-wrappers.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 
 ## Build tickets
