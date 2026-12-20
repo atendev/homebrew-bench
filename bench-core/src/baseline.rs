@@ -214,7 +214,7 @@ pub fn party_hash(party: &Party) -> String {
 
 /// Every embedded SRD fixture, parsed.
 pub fn embedded_fixtures() -> Result<Vec<StatBlock>, BatchError> {
-    crate::embedded::FIXTURES
+    crate::embedded::fixtures()
         .iter()
         .map(|(path, text)| serde_json::from_str(text).map_err(|e| BatchError::Invalid(format!("embedded fixture {path}: {e}"))))
         .collect()

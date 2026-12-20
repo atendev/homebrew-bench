@@ -84,6 +84,42 @@ fn binding_a_cast_resolves_the_formulas_at_the_cast_level() {
     assert_eq!(bound.count, json!(4));
 }
 
+fn zone_holding(inner: Effect) -> Effect {
+    serde_json::from_value(json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": serde_json::to_value(inner).unwrap()}}))
+        .unwrap()
+}
+
+fn untagged_summon() -> Effect {
+    let mut summon = summon_effect(json!(1), SummonCommand::Free);
+    summon.spell_id = String::new();
+    Effect::Summon(summon)
+}
+
+#[test]
+fn tagging_a_cast_reaches_an_area_a_zone_and_a_hit_list() {
+    let area: Effect = serde_json::from_value(json!({"area": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "effect": serde_json::to_value(untagged_summon()).unwrap()}})).unwrap();
+    assert!(!serde_json::to_value(&area).unwrap().to_string().contains("conjure-animals"));
+    let Effect::Area(area) = super::summoned::tag_summon(area, "conjure-animals") else { panic!("not an area") };
+    assert!(matches!(*area.effect, Effect::Summon(ref s) if s.spell_id == "conjure-animals"));
+    let Effect::Summon(tagged) = ({
+        let Effect::Zone(z) = super::summoned::tag_summon(zone_holding(untagged_summon()), "conjure-animals") else { panic!("not a zone") };
+        *z.effect
+    }) else { panic!("not a summon") };
+    assert_eq!(tagged.spell_id, "conjure-animals", "a summon inside a zone is tagged");
+}
+
+#[test]
+fn binding_a_cast_reaches_an_area_and_a_zone_but_not_a_hit_list_today() {
+    let ctx = CastContext { save_dc: 14, attack_bonus: 6, heal_bonus: 3, dice_multiplier: 1, level: 5, proficiency_bonus: 3 };
+    let calc = Effect::Summon(summon_effect(json!({"calc": "cast_level - 1"}), SummonCommand::Free));
+    let Effect::Zone(z) = bind_effect(zone_holding(calc.clone()), &ctx, false) else { panic!("not a zone") };
+    assert!(matches!(*z.effect, Effect::Summon(ref s) if s.count == json!(4)));
+    let hit_list: Effect = serde_json::from_value(json!({"attack": {"modifier": 1, "damage": [], "target_count": 1, "on_hit": [serde_json::to_value(&calc).unwrap()]}})).unwrap();
+    let Effect::Attack(a) = bind_effect(hit_list, &ctx, false) else { panic!("not an attack") };
+    assert_eq!(a.modifier, 7);
+    assert!(matches!(a.on_hit[0], Effect::Summon(ref s) if s.count == json!({"calc": "cast_level - 1"})), "an on_hit list is not bound");
+}
+
 fn hit(state: &mut EncounterState, id: &str, amount: i32) -> Vec<EngineEvent> {
     let mut stream = Stream::from_state(state.rng.clone());
     let mut events = vec![];

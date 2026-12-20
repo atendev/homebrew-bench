@@ -227,7 +227,7 @@ fn caster_copy(id: &str, spell_id: &str) -> StatBlock {
     value["id"] = id.into();
     recast(&mut value, "mind-spike", spell_id);
     let block: StatBlock = serde_json::from_value(value).expect("a stat block");
-    assert!(cast_ids(&block).contains(spell_id), "the copy must cast {spell_id}");
+    assert!(block_casts(&block).contains(spell_id), "the copy must cast {spell_id}");
     block
 }
 
@@ -509,19 +509,17 @@ fn a_key_the_recipe_does_not_hold_is_an_error() {
 #[test]
 fn every_cast_in_the_embedded_data_is_found_by_the_closure() {
     let world = base();
-    let check = |what: String, value: &dyn Fn() -> Value| {
-        let value = value();
-        let text = value.to_string();
-        let found = casts_in(&value).len();
-        assert_eq!(text.matches("\"spell_id\"").count(), found, "{what} holds a spell_id that casts_in misses");
+    let check = |what: String, value: Value, found: usize| {
+        assert_eq!(value.to_string().matches("\"spell_id\"").count(), found, "{what} holds a spell_id that the typed casts miss");
     };
     for f in &world.fixtures {
-        check(format!("fixture {}", f.id), &|| serde_json::to_value(f).expect("serializes"));
+        check(format!("fixture {}", f.id), serde_json::to_value(f).expect("serializes"), f.casts().len());
     }
     for s in &world.spells {
-        check(format!("spell {}", s.id), &|| serde_json::to_value(s).expect("serializes"));
+        let delayed: usize = s.delayed.iter().map(|d| casts_in(std::slice::from_ref(&d.effect)).len()).sum();
+        check(format!("spell {}", s.id), serde_json::to_value(s).expect("serializes"), casts_in(&s.effects).len() + delayed);
     }
     for (level, blocks) in &world.party {
-        check(format!("party level {level}"), &|| serde_json::to_value(blocks).expect("serializes"));
+        check(format!("party level {level}"), serde_json::to_value(blocks).expect("serializes"), blocks.iter().map(|b| b.casts().len()).sum());
     }
 }

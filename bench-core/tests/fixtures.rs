@@ -1,32 +1,34 @@
 //! Every committed SRD fixture must deserialize into the canonical stat block schema.
 
+use bench_core::embedded;
 use bench_core::stat_block::StatBlock;
-use std::path::Path;
+
+fn fixture_text(id: &str) -> &'static str {
+    embedded::install_from_disk();
+    embedded::fixture_json(id).unwrap_or_else(|| panic!("no fixture {id}"))
+}
+
+fn fixture_files() -> embedded::Table {
+    embedded::install_from_disk();
+    embedded::fixtures()
+}
 
 #[test]
 fn srd_fixtures_validate_against_stat_block_schema() {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/fixtures");
     let mut count = 0;
     let mut failures = Vec::new();
-    for entry in std::fs::read_dir(&dir).expect("data/fixtures exists") {
-        let path = entry.expect("readable directory entry").path();
-        if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
-            continue;
-        }
-        let text = std::fs::read_to_string(&path).expect("readable fixture");
-        if let Err(err) = serde_json::from_str::<StatBlock>(&text) {
-            failures.push(format!("{}: {err}", path.display()));
+    for (path, text) in fixture_files() {
+        if let Err(err) = serde_json::from_str::<StatBlock>(text) {
+            failures.push(format!("{path}: {err}"));
         }
         count += 1;
     }
-    assert!(count > 0, "no fixtures found in {}", dir.display());
+    assert!(count > 0, "no fixtures found");
     assert!(failures.is_empty(), "fixtures failing the schema:\n{}", failures.join("\n"));
 }
 
 fn action_clauses(fixture: &str, action_id: &str) -> Vec<String> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/fixtures").join(format!("{fixture}.json"));
-    let text = std::fs::read_to_string(&path).expect("readable fixture");
-    let block: serde_json::Value = serde_json::from_str(&text).expect("fixture is JSON");
+    let block: serde_json::Value = serde_json::from_str(fixture_text(fixture)).expect("fixture is JSON");
     let action = block["actions"]
         .as_array()
         .expect("actions array")
@@ -69,8 +71,7 @@ fn conditional_damage_tails_are_not_duplicated_as_effects() {
 }
 
 fn multiattack_steps(fixture: &str) -> Vec<bench_core::effect::MultiattackStep> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/fixtures").join(format!("{fixture}.json"));
-    let block: StatBlock = serde_json::from_str(&std::fs::read_to_string(&path).expect("readable fixture")).expect("valid fixture");
+    let block: StatBlock = serde_json::from_str(fixture_text(fixture)).expect("valid fixture");
     let action = block.actions.into_iter().find(|a| a.id == "multiattack").expect("multiattack action");
     match action.effects.into_iter().next() {
         Some(bench_core::effect::Effect::Multiattack(multi)) => multi.steps,
@@ -80,11 +81,7 @@ fn multiattack_steps(fixture: &str) -> Vec<bench_core::effect::MultiattackStep> 
 
 #[test]
 fn all_srd_monsters_graduate() {
-    let count = std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/fixtures"))
-        .expect("data/fixtures exists")
-        .filter(|e| e.as_ref().is_ok_and(|e| e.path().extension().is_some_and(|x| x == "json")))
-        .count();
-    assert_eq!(count, 341);
+    assert_eq!(fixture_files().len(), 341);
 }
 
 #[test]
@@ -122,18 +119,14 @@ fn casts_in(value: &serde_json::Value, out: &mut Vec<bench_core::effect::Cast>) 
 
 #[test]
 fn fixture_and_party_casts_upcast_exactly_above_the_spell_level() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let effects: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join("data/spells/effects.json")).unwrap(),
-    )
-    .unwrap();
+    embedded::install_from_disk();
+    let effects: serde_json::Value = serde_json::from_str(embedded::spell_effects_json()).unwrap();
     let mut faults = Vec::new();
     let mut checked = 0;
-    for dir in ["data/fixtures", "data/party/standard"] {
-        for entry in std::fs::read_dir(root.join(dir)).expect("directory") {
-            let path = entry.unwrap().path();
-            let block: serde_json::Value =
-                serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let party: Vec<_> = embedded::standard_party_json().collect();
+    for files in [fixture_files(), &party] {
+        for (path, text) in files {
+            let block: serde_json::Value = serde_json::from_str(text).unwrap();
             let mut casts = Vec::new();
             casts_in(&block, &mut casts);
             for cast in casts {
@@ -145,14 +138,14 @@ fn fixture_and_party_casts_upcast_exactly_above_the_spell_level() {
                 if slot.is_some_and(|s| s < level) || (level == 0 && slot.is_some()) {
                     faults.push(format!(
                         "{}: {} at slot {slot:?} is below level {level}",
-                        path.display(),
+                        path,
                         cast.spell_id
                     ));
                 }
                 if cast.upcast != slot.is_some_and(|s| s > level) {
                     faults.push(format!(
                         "{}: {} at slot {slot:?} has upcast {}",
-                        path.display(),
+                        path,
                         cast.spell_id,
                         cast.upcast
                     ));
@@ -165,8 +158,7 @@ fn fixture_and_party_casts_upcast_exactly_above_the_spell_level() {
 }
 
 fn lighting_trait(fixture: &str) -> serde_json::Value {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/fixtures").join(format!("{fixture}.json"));
-    let block: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).expect("readable fixture")).expect("fixture is JSON");
+    let block: serde_json::Value = serde_json::from_str(fixture_text(fixture)).expect("fixture is JSON");
     block["traits"]
         .as_array()
         .expect("traits array")
@@ -210,9 +202,7 @@ fn the_eleven_lighting_traits_import_as_roll_modifiers() {
 }
 
 fn reaction(fixture: &str, reaction_id: &str) -> serde_json::Value {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/fixtures").join(format!("{fixture}.json"));
-    let text = std::fs::read_to_string(&path).expect("readable fixture");
-    let block: serde_json::Value = serde_json::from_str(&text).expect("fixture is JSON");
+    let block: serde_json::Value = serde_json::from_str(fixture_text(fixture)).expect("fixture is JSON");
     block["reactions"]
         .as_array()
         .expect("reactions array")
@@ -250,8 +240,7 @@ fn protective_magic_splits_into_shield_and_counterspell_on_one_pool() {
             assert_eq!(entry["kind"], "modeled", "{fixture}");
             assert!(entry.get("agent_clauses").is_none(), "{fixture}");
         }
-        let text = std::fs::read_to_string(format!("{}/../data/fixtures/{fixture}.json", env!("CARGO_MANIFEST_DIR"))).unwrap();
-        let block: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let block: serde_json::Value = serde_json::from_str(fixture_text(fixture)).unwrap();
         assert_eq!(block["spellcasting"], serde_json::json!({"ability": "int", "attack_bonus": dc - 8, "save_dc": dc}), "{fixture}");
     }
 }
