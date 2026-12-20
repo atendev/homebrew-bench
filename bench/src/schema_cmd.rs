@@ -11,7 +11,7 @@ use bench_core::{
 use clap::CommandFactory;
 use serde_json::Value;
 
-use crate::{cli::*, ok, read_stat_block};
+use crate::{cli::*, encounter_cmd::read_stat_block, ok};
 
 pub(crate) fn run_schema(action: SchemaAction) -> Result<String, CodedError> {
     let data: Value = match action {

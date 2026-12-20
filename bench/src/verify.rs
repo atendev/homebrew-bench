@@ -11,7 +11,7 @@ use bench_core::{
 use clap::{Args, ValueEnum};
 use serde_json::{json, Value};
 
-use super::{batch_error, checkout_default, default_threads, ok};
+use crate::{batch_cmd::batch_error, ok, reference_cmd::{checkout_default, default_threads}};
 use crate::generate::{progress_line, refuse_debug_build};
 
 #[derive(Clone, Copy, ValueEnum)]

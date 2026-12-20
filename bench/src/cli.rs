@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use bench_core::{batch, effect::Lighting, spell_panel, encounter::RangeBand, engine::{LegendaryUse, OpportunityAttack}, ENGINE_VERSION};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
-use crate::{default_threads, generate, parse_legendary, parse_opportunity, verify};
+use crate::{encounter_cmd::{parse_legendary, parse_opportunity}, generate, reference_cmd::default_threads, verify};
 
 pub(crate) const DEFAULT_ASSUME_REASON: &str = "set on the bench batch command line";
 

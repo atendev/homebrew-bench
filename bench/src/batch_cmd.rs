@@ -12,7 +12,7 @@ use bench_core::{
 };
 use serde_json::Value;
 
-use crate::{cli::*, config, cwd, ok, read_stat_block};
+use crate::{cli::*, config, cwd, encounter_cmd::read_stat_block, ok};
 
 pub(crate) fn batch_error(err: BatchError) -> CodedError {
     match &err {

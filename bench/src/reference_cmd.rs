@@ -13,7 +13,7 @@ use bench_core::{
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::{batch_error, cli::*, generate, ok, verify};
+use crate::{batch_cmd::batch_error, cli::*, generate, ok, verify};
 
 pub(crate) fn write_reference<T: Serialize>(out: &std::path::Path, value: &T, what: &str) -> Result<(), CodedError> {
     if let Some(dir) = out.parent().filter(|d| !d.as_os_str().is_empty()) {

@@ -15,7 +15,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
-use crate::{batch_error, checkout_default, ok, write_reference};
+use crate::{batch_cmd::batch_error, ok, reference_cmd::{checkout_default, write_reference}};
 
 /// Fights at or below this count run in a debug build without `--allow-debug`.
 const DEBUG_FIGHTS_LIMIT: u32 = 5;
@@ -113,7 +113,7 @@ pub fn spells(out: Option<PathBuf>, panel: Option<PathBuf>, fights: u32, seed: O
         return Err(CodedError::new(ErrorCode::InvalidArgument, "--seed has no effect with --spells: the panel's seeds are fixed"));
     }
     let out = checkout_default(out, "spell-lift.json")?;
-    let panel = crate::read_panel(&checkout_default(panel, "spell-panel.json")?)?;
+    let panel = crate::reference_cmd::read_panel(&checkout_default(panel, "spell-panel.json")?)?;
     refuse_debug_build(run.allow_debug || run.dry_run, fights)?;
     let selector = run.selector("--spell")?;
     let spec = spell_baseline::GenerateSpec {
