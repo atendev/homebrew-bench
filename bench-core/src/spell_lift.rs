@@ -907,18 +907,8 @@ impl<'a> LiftRun<'a> {
 /// The command that replays one sample fight with its full log.
 pub fn replay_command(spec: &LiftSpec, party_level: u8, member: &str, shape: Shape, index: u64) -> String {
     let mut cmd = format!("bench batch --test-spell {} --row {party_level} --member {member}:{} --fight {index}", spec.spell_id, shape.word());
-    if spec.fights != spec.panel.fights {
-        cmd.push_str(&format!(" --fights {}", spec.fights));
-    }
-    if spec.max_rounds != batch::DEFAULT_MAX_ROUNDS {
-        cmd.push_str(&format!(" --max-rounds {}", spec.max_rounds));
-    }
-    if spec.lighting != Lighting::Unspecified {
-        cmd.push_str(&format!(" --lighting {}", spec.lighting.as_str()));
-    }
-    if let Some(inv) = &spec.invocation {
-        cmd.push_str(&batch::invocation_tail(inv));
-    }
+    batch::push_run_flags(&mut cmd, spec.fights, spec.panel.fights, spec.max_rounds);
+    batch::push_lighting_and_invocation(&mut cmd, spec.lighting, spec.invocation.as_ref());
     cmd
 }
 

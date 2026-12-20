@@ -555,25 +555,33 @@ pub fn replay_command(spec: &BatchSpec, index: u64) -> String {
         None => Some(&spec.party_name).filter(|p| p.as_str() != "standard"),
     };
     let mut cmd = format!("bench batch {} --seed {} --fight {index}", shell_quote(monster), spec.master_seed);
-    if spec.fights != DEFAULT_FIGHTS {
-        cmd.push_str(&format!(" --fights {}", spec.fights));
-    }
-    if spec.max_rounds != DEFAULT_MAX_ROUNDS {
-        cmd.push_str(&format!(" --max-rounds {}", spec.max_rounds));
-    }
+    push_run_flags(&mut cmd, spec.fights, DEFAULT_FIGHTS, spec.max_rounds);
     if let Some(party) = party {
         cmd.push_str(&format!(" --party {}", shell_quote(party)));
     }
     if (1..=20).any(|l| !spec.party.contains_key(&l)) {
         cmd.push_str(&format!(" --levels {}", level_of(index, spec.fights)));
     }
-    if spec.lighting != Lighting::Unspecified {
-        cmd.push_str(&format!(" --lighting {}", spec.lighting.as_str()));
+    push_lighting_and_invocation(&mut cmd, spec.lighting, inv);
+    cmd
+}
+
+pub(crate) fn push_run_flags(cmd: &mut String, fights: u32, default_fights: u32, max_rounds: u32) {
+    if fights != default_fights {
+        cmd.push_str(&format!(" --fights {fights}"));
+    }
+    if max_rounds != DEFAULT_MAX_ROUNDS {
+        cmd.push_str(&format!(" --max-rounds {max_rounds}"));
+    }
+}
+
+pub(crate) fn push_lighting_and_invocation(cmd: &mut String, lighting: Lighting, inv: Option<&Invocation>) {
+    if lighting != Lighting::Unspecified {
+        cmd.push_str(&format!(" --lighting {}", lighting.as_str()));
     }
     if let Some(inv) = inv {
         cmd.push_str(&invocation_tail(inv));
     }
-    cmd
 }
 
 /// The `--spell`, `--assumptions`, `--assume` and `--assume-reason` arguments of a batch invocation.
