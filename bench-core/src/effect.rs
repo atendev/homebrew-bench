@@ -1279,6 +1279,53 @@ pub type Resources = HashMap<String, i32>;
 mod tests {
     use super::*;
 
+    fn zone_around(inner: serde_json::Value) -> Effect {
+        serde_json::from_value(serde_json::json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": inner}}))
+            .expect("a zone parses")
+    }
+
+    fn held_by_save() -> serde_json::Value {
+        serde_json::json!({"condition": {"condition": "paralyzed", "duration": {"until_save": {"ability": "wis", "dc": 15, "concentration": true}}}})
+    }
+
+    #[test]
+    fn walkers_that_visit_a_zone_see_its_inner_effect() {
+        let attack = serde_json::json!({"attack": {"modifier": 0, "damage": [], "target_count": 1}});
+        assert!(zone_around(attack).rolls_against_target());
+
+        let roll = serde_json::json!({"roll_modifier": {"lighting": "sunlight", "disposition": "advantage", "target": "attack_rolls"}});
+        assert_eq!(zone_around(roll).roll_modifier_path().as_deref(), Some(".effect"));
+
+        assert_eq!(zone_around(held_by_save()).concentration_save_path().as_deref(), Some(".effect"));
+
+        let triggering = serde_json::json!({"condition": {"condition": "prone", "duration": "triggering_attack"}});
+        assert!(zone_around(triggering).holds_triggering_attack());
+
+        let bad_dice = serde_json::json!({"timed_modifier": {"target": "speed", "change": {"add_dice": "1d4"}, "duration": {"rounds": 1}}});
+        assert!(zone_around(bad_dice).check_dice().is_err());
+
+        let unanchored = serde_json::json!({"condition": {"condition": "prone", "duration": {"until_save": {"ability": "wis"}}}});
+        assert!(zone_around(unanchored).check_repeat_dc().is_err());
+
+        assert!(zone_around(serde_json::json!("break_concentration")).check_breaks(false).is_ok());
+
+        let nested = serde_json::json!({"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": false, "damage": [],
+            "on_failure": [{"zone": {"area": {"emanation": {"radius": 5}}, "origin": "self_", "on": ["end_turn"], "effect": "break_concentration"}}]}});
+        assert!(zone_around(nested).check_zones(true).is_err(), "a zone inside a zone's effect is refused");
+    }
+
+    #[test]
+    fn walkers_that_skip_a_zone_miss_its_inner_effect_today() {
+        let condition = zone_around(held_by_save());
+        assert!(!condition.applies_condition());
+
+        let summon = serde_json::json!({"summon": {"count": 1, "stat_block": {"id": "x"}}});
+        assert!(serde_json::from_value::<Effect>(summon.clone()).unwrap().check_summons().is_err(), "the bare summon is refused");
+        let in_zone = zone_around(summon);
+        assert!(!in_zone.holds_summon());
+        assert!(in_zone.check_summons().is_ok(), "a summon inside a zone slips past check_summons");
+    }
+
     #[test]
     fn recharge_minimum_accepts_ranges_and_single_values() {
         assert_eq!(recharge_minimum("5-6"), Some(5));
