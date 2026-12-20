@@ -738,10 +738,7 @@ fn check_assumptions(spec: &LiftSpec) -> Result<(crate::tactics::PolicyConstants
     if resolutions.keys().any(|k| !k.starts_with(batch::SPELL_PATH)) {
         return Err(BatchError::Invalid("spell lift fights the fixed spell panel; `abilities.<id>` assumptions apply only to a monster batch".into()));
     }
-    let clause_paths: Vec<String> = batch::spell_clauses(&spec.homebrew).into_iter().map(|(path, _)| path).collect();
-    if let Some(path) = resolutions.keys().find(|k| !clause_paths.contains(k)) {
-        return Err(BatchError::Invalid(format!("`{path}` names no clause of a loaded homebrew spell; pass the spell's file with `--spell`")));
-    }
+    batch::check_spell_clause_paths(&spec.homebrew, &resolutions)?;
     let refused = batch::unresolved_spell_clauses(&spec.homebrew, &resolutions);
     if !refused.is_empty() {
         return Err(BatchError::Unresolved(refused));

@@ -38,7 +38,7 @@ mod report_html;
 mod srd;
 
 pub use assumptions::{check_ability_assumptions, resolve_assumptions, unresolved, unresolved_spell_clauses};
-pub(crate) use assumptions::{homebrew_spell_rows, spell_clause_findings, spell_clauses};
+pub(crate) use assumptions::{check_spell_clause_paths, homebrew_spell_rows, spell_clause_findings};
 use assumptions::{all_abilities, findings, lighting_row, prepare};
 use fight::{fight, play, templates};
 pub use fight::{fight_index, level_of, replay_fight, run_fights, FightChunks};

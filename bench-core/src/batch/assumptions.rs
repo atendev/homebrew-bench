@@ -212,14 +212,20 @@ pub(super) fn lighting_row(lighting: Lighting) -> &'static str {
     }
 }
 
+pub(crate) fn check_spell_clause_paths(spells: &[SpellEffect], resolutions: &BTreeMap<String, String>) -> Result<(), BatchError> {
+    let clauses = spell_clauses(spells);
+    match resolutions.keys().find(|k| k.starts_with(SPELL_PATH) && !clauses.iter().any(|(p, _)| p == *k)) {
+        Some(path) => Err(BatchError::Invalid(format!("`{path}` names no clause of a loaded homebrew spell; pass the spell's file with `--spell`"))),
+        None => Ok(()),
+    }
+}
+
 pub(super) fn prepare(spec: &BatchSpec) -> Result<(PolicyConstants, BTreeMap<String, String>), BatchError> {
     if spec.fights == 0 || spec.max_rounds == 0 || spec.monster_copies == 0 {
         return Err(BatchError::Invalid("fights, max rounds and monster copies must be at least 1".into()));
     }
     let (constants, resolutions) = resolve_assumptions(&spec.assumptions)?;
-    if let Some(path) = resolutions.keys().find(|k| k.starts_with(SPELL_PATH) && !spell_clauses(&spec.homebrew_spells).iter().any(|(p, _)| p == *k)) {
-        return Err(BatchError::Invalid(format!("`{path}` names no clause of a loaded homebrew spell; pass the spell's file with `--spell`")));
-    }
+    check_spell_clause_paths(&spec.homebrew_spells, &resolutions)?;
     check_ability_assumptions(&spec.monster, &resolutions)?;
     let mut refused = unresolved(&spec.monster, &resolutions);
     refused.extend(unresolved_spell_clauses(&spec.homebrew_spells, &resolutions));
