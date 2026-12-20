@@ -648,26 +648,13 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
     let casts: u32 = pairs.iter().flat_map(|p| &p.spell).map(|f| f.casts).sum();
     let members = pairs.iter().map(|p| member_lift(&p.member, p.shape, &p.control, &p.spell)).collect();
     let base = Row {
-        plan,
-        status: RowStatus::NeverCast,
-        reason: None,
         control_win_rate: Some(control_win_rate),
         control_in_band: Some(spell_panel::in_band(control_win_rate)),
-        win_lift: None,
-        single_lift: None,
-        group_lift: None,
-        casualty_change: None,
         casts: Some(casts),
         countered: Some(pairs.iter().flat_map(|p| &p.spell).map(|f| f.countered).sum()),
-        damage_per_cast: None,
-        healing_per_cast: None,
-        ids_per_cast: None,
         members,
         notes,
-        placement: None,
-        pre_cast: None,
-        fingerprint: None,
-        provenance: None,
+        ..empty_row(plan, RowStatus::NeverCast)
     };
     if casts == 0 {
         return base;
@@ -688,11 +675,11 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
     }
 }
 
-fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
+fn empty_row(plan: RowPlan, status: RowStatus) -> Row {
     Row {
         plan,
-        status: RowStatus::NotMeasured,
-        reason: Some(reason),
+        status,
+        reason: None,
         control_win_rate: None,
         control_in_band: None,
         win_lift: None,
@@ -711,6 +698,10 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         fingerprint: None,
         provenance: None,
     }
+}
+
+fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
+    Row { reason: Some(reason), ..empty_row(plan, RowStatus::NotMeasured) }
 }
 
 pub(crate) struct Job<'a> {
