@@ -3,9 +3,8 @@ id: 041
 title: "engine.rs: cast, resolve and attack modules"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [040]
-claimed: false
 ---
 
 ## Question
@@ -20,10 +19,10 @@ Move the casting, effect resolution and attack clusters out of `engine.rs`. A pu
 
 ## Done when
 
-- [ ] The three files exist and the listed functions are gone from `engine.rs`.
-- [ ] `git diff --color-moved=zebra` shows only moved blocks, `mod` and `use` lines, and visibility words.
-- [ ] Test names and pass count are unchanged.
-- [ ] Equality pass on all three tables.
+- [x] The three files exist and the listed functions are gone from `engine.rs`.
+- [x] `git diff --color-moved=zebra` shows only moved blocks, `mod` and `use` lines, and visibility words.
+- [x] Test names and pass count are unchanged.
+- [x] Equality pass on all three tables.
 
 ## Notes
 
@@ -35,3 +34,6 @@ Move the casting, effect resolution and attack clusters out of `engine.rs`. A pu
 
 ## Resolution
 
+Pure move done, `engine.rs` 2,013 to 1,264 lines. `attack.rs` holds `HitRider` and `hit_riders`; `resolve.rs` holds `resolve_effect` whole with its save, multiattack and nested-action helpers; `cast.rs` holds the cast cluster. Zebra diff shows only moved blocks, headers, `mod`/`use` lines and `pub(super)`. Lib tests 1,059 passed as before. Curve, panel and spells equality pass byte-identical; `verify --sample 8` passes. Report: `assets/041-engine-cast-resolve-and-attack-modules-report.md`.
+
+Timing: wall 20m, active 20m, user 0s, wait 0s, blocked 0s | implement 14m, audit 5m (1 round) | tools 44 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 103k | cost $1.22 sonnet-5-5 + $0.01 haiku-5-5

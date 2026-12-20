@@ -15,7 +15,7 @@ use crate::effect::Lighting;
 use crate::rng::Stream;
 use crate::row_fingerprint::RowKey;
 use crate::spell::SpellBook;
-use crate::spell_baseline::SpellBaseline;
+use crate::spell_lift::table::SpellBaseline;
 use crate::spell_lift::{self, ControlCache, LiftSpec};
 use crate::spell_panel::{self, Shape, SpellPanel};
 use crate::stat_block::StatBlock;

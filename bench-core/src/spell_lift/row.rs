@@ -1,0 +1,139 @@
+//! The data a lift row and a stored control run are made of (ADR 0020, ADR 0033). The spell
+//! baseline table holds them and `spell_lift` measures them, so neither needs the other to name them.
+
+use serde::{Deserialize, Serialize};
+
+use crate::baseline;
+use crate::row_fingerprint::RowKey;
+use crate::spell_panel::Shape;
+use crate::spell_report;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RowKind {
+    /// The spell cast at its own level, at party level 2L-1.
+    Headline,
+    /// The spell cast at a level above its own, at party level 2N-1.
+    Upcast,
+    /// A cantrip at party level 1, 5, 11 or 17.
+    Cantrip,
+}
+
+/// Where one row sits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RowPlan {
+    pub kind: RowKind,
+    pub party_level: u8,
+    /// The slot level of the cast; `None` for a cantrip.
+    pub cast_level: Option<u8>,
+    /// The spell level the row's control party lacks.
+    pub control_spell_level: u8,
+}
+
+/// A mean difference with its 95% interval.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Estimate {
+    pub mean: f64,
+    pub low: f64,
+    pub high: f64,
+    pub fights: u32,
+}
+
+/// One panel member's paired fights in one row.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MemberLift {
+    pub id: String,
+    pub shape: Shape,
+    pub copies: u32,
+    pub control_win_rate: f64,
+    pub spell_win_rate: f64,
+    pub win_lift: f64,
+    pub control_casualty_rate: f64,
+    pub spell_casualty_rate: f64,
+    /// Spell minus control; below zero is fewer fights with a death.
+    pub casualty_change: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RowStatus {
+    Measured,
+    /// The policy never cast the spell in any fight of the row.
+    NeverCast,
+    NotMeasured,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Row {
+    #[serde(flatten)]
+    pub plan: RowPlan,
+    pub status: RowStatus,
+    /// Why the row is not measured.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// The control party's win rate over the row's panel fights.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub control_win_rate: Option<f64>,
+    /// The control's win rate sits in the panel's 40 to 80% band. Only the headline control is selected into it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub control_in_band: Option<bool>,
+    /// Change in win rate with the spell, over every panel fight.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub win_lift: Option<Estimate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub single_lift: Option<Estimate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_lift: Option<Estimate>,
+    /// Change in the rate of fights with a party death; below zero is better.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub casualty_change: Option<Estimate>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub casts: Option<u32>,
+    /// Diagnostic: how many of the casts a counter cancelled. The per-cast figures still divide by every cast.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub countered: Option<u32>,
+    /// Diagnostic: damage dealt by the casts, per cast.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub damage_per_cast: Option<f64>,
+    /// Diagnostic: hit points restored by the casts, per cast.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub healing_per_cast: Option<f64>,
+    /// Diagnostic, for a capped spell: target ids per cast, which reads below the cap when no valid extra target was left.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ids_per_cast: Option<f64>,
+    #[serde(default)]
+    pub members: Vec<MemberLift>,
+    #[serde(default)]
+    pub notes: Vec<String>,
+    /// Place among same-level SRD spells; only a measured row of a run with a spell baseline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placement: Option<spell_report::Placement>,
+    /// Set on a measured row whose spell was cast before every fight (ADR 0024).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pre_cast: Option<String>,
+    /// The row fingerprint of the inputs this row was fought from (ADR 0033). A committed row without
+    /// one reads as stale; a report's row never carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<baseline::Provenance>,
+}
+
+/// One stored control run (ADR 0020, ADR 0033): a panel member's control fights at one party level,
+/// as the two bits a lift row reads from each.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ControlRow {
+    pub party_level: u8,
+    pub control_spell_level: u8,
+    pub member: String,
+    pub shape: Shape,
+    pub fingerprint: String,
+    /// One digit per fight, in fight order: 1 for a party win, plus 2 when a party member died.
+    pub outcomes: String,
+}
+
+impl ControlRow {
+    pub fn key(&self) -> RowKey {
+        RowKey::Control { party_level: self.party_level, control_spell_level: self.control_spell_level, member: self.member.clone(), shape: self.shape }
+    }
+}

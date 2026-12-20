@@ -28,7 +28,6 @@ pub mod rng;
 pub mod row_fingerprint;
 pub mod schema;
 pub mod spell;
-pub mod spell_baseline;
 pub mod spell_lift;
 pub mod spell_panel;
 pub mod spell_report;
