@@ -263,3 +263,6 @@ After `touch data/baseline/curve.json` (lock held, load about 3 to 5 by `uptime`
 ### 040 engine.rs reaction and movement modules
 
 Pure move, no numbers move. Curve equality pass (`baseline generate --fights 1 --threads 4`, scratch `--out`, `nice -n 19`): base release plus new release, 1m53s wall together, 38 s user, load about 4.6 (uptime) with sibling tickets running. Release build 48 s each. `cargo test -p bench-core --lib`: 1,059 passed, 2 ignored, 9 s. `scripts/slow-tests.sh`: none over 10 s.
+
+### 049 policy: one score formula, cast look-through, area pick
+- Equality pass (curve, panel and spells at `--fights 1 --threads 4`, release binary, one core-set of 4 threads): about 2 minutes of wall time per pass, run four times (base plus three rows). Release build after a tactics edit: about 40 s.

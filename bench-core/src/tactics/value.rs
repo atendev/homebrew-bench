@@ -340,8 +340,7 @@ impl<'a> Ctx<'a> {
 
     /// A modifier value weighed as a plan's score is, before any resource cost.
     pub(super) fn buff_score(&self, value: &BearerValue) -> f64 {
-        let w = &self.constants.weights;
-        w.expected_damage * value.damage + w.control * value.control + w.survival * value.survival
+        self.constants.weights.value(value.damage, value.control, value.survival)
     }
 
     /// What `actor`'s `modifiers` are worth on `bearer` over the buff horizon (ADR 0012), cut to

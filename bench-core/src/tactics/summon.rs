@@ -70,7 +70,7 @@ impl<'a> Ctx<'a> {
             expected_damage: damage,
             control: 0.0,
             survival: 0.0,
-            score: w.expected_damage * damage - w.resource_cost * cost,
+            score: w.score(damage, 0.0, 0.0, cost),
             reason: format!("summons {made}, {per_round:.1} expected damage per round over {rounds:.2} of {h:.2} rounds at keep {k:.2}"),
             resource,
             area: None,

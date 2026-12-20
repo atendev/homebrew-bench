@@ -71,23 +71,18 @@ pub(super) fn cast_slot(block: &StatBlock, book: &SpellBook, cast: &crate::effec
 /// The AC bonus n a hit-trigger reaction gives: its `armor_class` timed
 /// modifiers, read through a cast's bound effects. 0 when it gives none.
 pub(crate) fn ac_bonus(block: &StatBlock, book: &SpellBook, reaction: &AbilityEntry) -> i32 {
-    fn walk(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8) -> i32 {
-        if depth > 4 {
-            return 0;
-        }
-        effects
-            .iter()
-            .map(|e| match e {
+    through_casts(block, book, &reaction.effects, CAST_DEPTH)
+        .map(|r| match r.look {
+            Look::Effect(e) => match &*e {
                 Effect::TimedModifier(m) if m.target == ModifierTarget::ArmorClass => match m.change {
                     ModifierChange::Add(n) => n,
                     _ => 0,
                 },
-                Effect::Cast(c) => engine::bound_cast_effects(block, book, c).map_or(0, |(fx, _)| walk(block, book, &fx, depth + 1)),
                 _ => 0,
-            })
-            .sum()
-    }
-    walk(block, book, &reaction.effects, 0)
+            },
+            _ => 0,
+        })
+        .sum()
 }
 
 pub(super) fn slot_level(block: &StatBlock, book: &SpellBook, ability: &AbilityEntry) -> u8 {
@@ -123,23 +118,25 @@ pub(super) fn usage_word(block: &StatBlock, book: &SpellBook, ability: &AbilityE
 /// The effects of `list` with each cast resolved and each area replaced by its own effect, so a
 /// saving throw inside either is seen. `resolved` goes false when a cast does not bind.
 pub(super) fn flatten_save_effects(block: &StatBlock, book: &SpellBook, list: &[Effect], out: &mut Vec<Effect>, resolved: &mut bool) {
-    for effect in list {
-        match effect {
-            Effect::Cast(cast) => match engine::bound_cast_effects(block, book, cast) {
-                Some((fx, _)) => flatten_save_effects(block, book, &fx, out, resolved),
-                None => *resolved = false,
+    for reached in through_casts(block, book, list, usize::MAX) {
+        match reached.look {
+            Look::Unbound => *resolved = false,
+            Look::Empty => {}
+            Look::Effect(effect) => match &*effect {
+                Effect::Area(area) => flatten_save_effects(block, book, std::slice::from_ref(&*area.effect), out, resolved),
+                _ => out.push(effect.into_owned()),
             },
-            Effect::Area(area) => flatten_save_effects(block, book, std::slice::from_ref(&*area.effect), out, resolved),
-            other => out.push(other.clone()),
         }
     }
 }
 
 /// The ability's top-level area effect, looking through casts.
 pub(super) fn area_of(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<(Area, Effect)> {
-    effects.iter().find_map(|e| match e {
-        Effect::Area(a) => Some((a.area.clone(), (*a.effect).clone())),
-        Effect::Cast(c) => engine::bound_cast_effects(block, book, c).and_then(|(fx, _)| area_of(block, book, &fx)),
+    through_casts(block, book, effects, usize::MAX).find_map(|r| match r.look {
+        Look::Effect(e) => match &*e {
+            Effect::Area(a) => Some((a.area.clone(), (*a.effect).clone())),
+            _ => None,
+        },
         _ => None,
     })
 }
@@ -201,16 +198,13 @@ pub(super) fn walk_attacks(block: &StatBlock, book: &SpellBook, effects: &[Effec
         return;
     }
     let nested = |id: &str| block.actions.iter().find(|a| a.id == id).map(|a| a.effects.clone()).unwrap_or_default();
-    for e in effects {
-        match e {
+    for reached in through_casts(block, book, effects, usize::from(4 - depth)) {
+        let Look::Effect(e) = reached.look else { continue };
+        let depth = depth + reached.depth as u8;
+        match &*e {
             Effect::Attack(a) => f(a),
             Effect::UseAction(u) => walk_attacks(block, book, &nested(&u.action_id), depth + 1, f),
             Effect::MoveThenAttack(m) => walk_attacks(block, book, &nested(&m.attack_id), depth + 1, f),
-            Effect::Cast(c) => {
-                if let Some((fx, _)) = engine::bound_cast_effects(block, book, c) {
-                    walk_attacks(block, book, &fx, depth + 1, f);
-                }
-            }
             Effect::Multiattack(m) => {
                 for step in &m.steps {
                     match step {
@@ -356,11 +350,10 @@ pub(super) fn only_disengages(effects: &[Effect]) -> bool {
 
 /// True when every effect, read through a cast's bound effects, teleports the creature using
 /// the ability.
-pub(super) fn only_self_teleports(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8) -> bool {
+pub(super) fn only_self_teleports(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> bool {
     !effects.is_empty()
-        && effects.iter().all(|e| match e {
-            Effect::Teleport(t) => t.subject == TeleportSubject::Actor,
-            Effect::Cast(c) if depth < 4 => engine::bound_cast_effects(block, book, c).is_some_and(|(fx, _)| only_self_teleports(block, book, &fx, depth + 1)),
+        && through_casts(block, book, effects, CAST_DEPTH).all(|r| match r.look {
+            Look::Effect(e) => matches!(&*e, Effect::Teleport(t) if t.subject == TeleportSubject::Actor),
             _ => false,
         })
 }
@@ -368,32 +361,25 @@ pub(super) fn only_self_teleports(block: &StatBlock, book: &SpellBook, effects: 
 /// The top-level zone of an ability, read through a cast: the zone as cast, whether its spell takes concentration
 /// and the spell id. An ally-only zone (`spares: opponents`) is left to the generic plan.
 pub(super) fn top_zone(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<(ZoneEffect, bool, String)> {
-    effects.iter().find_map(|e| {
-        let Effect::Cast(c) = e else { return None };
-        let (fx, conc) = engine::bound_cast_effects(block, book, c)?;
-        fx.into_iter().find_map(|f| match f {
-            Effect::Zone(z) if z.spares != Some(ZoneSpares::Opponents) => Some((z, conc, c.spell_id.clone())),
+    through_casts(block, book, effects, 1).find_map(|r| {
+        let (Look::Effect(e), Some((cast, conc))) = (r.look, r.root) else { return None };
+        match e.into_owned() {
+            Effect::Zone(z) if z.spares != Some(ZoneSpares::Opponents) => Some((z, conc, cast.spell_id.clone())),
             _ => None,
-        })
+        }
     })
 }
 
 /// The summons among an ability's effects, read through a cast's bound effects, and whether the
 /// cast holds concentration, when every effect is a summon. Otherwise `None`.
-pub(super) fn top_summons(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8) -> Option<(Vec<crate::summon::Summon>, bool)> {
+pub(super) fn top_summons(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<(Vec<crate::summon::Summon>, bool)> {
     let mut found = Vec::new();
     let mut concentration = false;
-    for e in effects {
-        match e {
-            Effect::Summon(s) => found.push(s.clone()),
-            Effect::Cast(c) if depth < 4 => {
-                let (fx, conc) = engine::bound_cast_effects(block, book, c)?;
-                let (inner, _) = top_summons(block, book, &fx, depth + 1)?;
-                found.extend(inner);
-                concentration |= conc;
-            }
-            _ => return None,
-        }
+    for r in through_casts(block, book, effects, CAST_DEPTH) {
+        let Look::Effect(e) = r.look else { return None };
+        let Effect::Summon(s) = &*e else { return None };
+        found.push(s.clone());
+        concentration |= r.root.is_some_and(|(_, conc)| conc);
     }
     (!found.is_empty()).then_some((found, concentration))
 }
@@ -401,21 +387,17 @@ pub(super) fn top_summons(block: &StatBlock, book: &SpellBook, effects: &[Effect
 /// The timed modifiers among an ability's top-level effects, read through a cast's bound
 /// effects, and whether those are all its effects. Modifiers under a save, attack or area
 /// land on that effect's targets and are left out.
-pub(super) fn top_modifiers(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8) -> (Vec<TimedModifier>, bool) {
+pub(super) fn top_modifiers(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> (Vec<TimedModifier>, bool) {
     let mut found = Vec::new();
     let mut only = true;
-    for e in effects {
-        match e {
-            Effect::TimedModifier(m) => found.push(m.clone()),
-            Effect::Cast(c) if depth < 4 => match engine::bound_cast_effects(block, book, c) {
-                Some((fx, _)) => {
-                    let (inner, inner_only) = top_modifiers(block, book, &fx, depth + 1);
-                    found.extend(inner);
-                    only &= inner_only;
-                }
-                None => only = false,
+    for r in through_casts(block, book, effects, CAST_DEPTH) {
+        match r.look {
+            Look::Effect(e) => match &*e {
+                Effect::TimedModifier(m) => found.push(m.clone()),
+                _ => only = false,
             },
-            _ => only = false,
+            Look::Unbound => only = false,
+            Look::Empty => {}
         }
     }
     (found, only)
