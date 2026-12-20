@@ -84,6 +84,7 @@ fn members(line: &str) -> Vec<&str> {
 
 #[test]
 fn a_stable_roster_logs_no_zone_move_on_any_re_pick() {
+    bench_core::embedded::install_from_disk();
     // A small cube takes two of three equal opponents; the re-pick must not move a roster that has no reason to change.
     // The explicit keep-current tie-break is pinned by the unit test `a_tied_ranking_keeps_the_creature_already_in_the_movable_zone`.
     let dummies = vec![dummy("dummy-a", 500, false), dummy("dummy-b", 500, false), dummy("dummy-c", 500, false)];
@@ -107,6 +108,7 @@ fn a_stable_roster_logs_no_zone_move_on_any_re_pick() {
 
 #[test]
 fn a_movable_zone_re_picks_at_the_casters_second_turn_and_logs_a_roster_change() {
+    bench_core::embedded::install_from_disk();
     // Two frail opponents are the best pick at the cast. Once a zone save wounds one, its damage is capped at its hit points,
     // so the sturdy, slashing-resistant third opponent outranks it and the re-pick swaps them.
     let dummies = vec![dummy("dummy-a", 20, false), dummy("dummy-b", 20, false), dummy("dummy-c", 500, true)];

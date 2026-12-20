@@ -121,8 +121,7 @@ fn the_caster_hastes_the_striker_over_itself_once_the_extra_attack_counts() {
 
 #[test]
 fn the_caster_doesnt_haste_against_an_ogre_the_level_11_party_kills_within_a_round() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let ogre: StatBlock = serde_json::from_str(&std::fs::read_to_string(root.join("data/fixtures/ogre.json")).unwrap()).unwrap();
+    let ogre: StatBlock = serde_json::from_str(crate::embedded::fixture_json("ogre").unwrap()).unwrap();
     let mut combatants = vec![fighter("ogre", "monsters", ogre.hit_points.average)];
     let mut blocks = vec![ogre];
     for archetype in crate::party::ARCHETYPES {

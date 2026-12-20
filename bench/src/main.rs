@@ -29,8 +29,8 @@ use encounter_cmd::run;
 use schema_cmd::{command_catalog, run_schema};
 
 fn main() {
-    reference::install();
     let cli = Cli::parse();
+    reference::install(&cli.command);
     let result = match cli.command {
         Some(Commands::Help { json: true }) => ok(command_catalog()),
         Some(Commands::Help { json: false }) => Err(CodedError::new(

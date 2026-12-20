@@ -2,7 +2,7 @@
 
 The engine needs four committed datasets at runtime: graduated SRD fixtures (`data/fixtures/`), engine-owned spell effects (`data/spells/`), the 80 standard party stat blocks (`data/party/`), and the empirical baseline curve (`data/baseline/`). All four are embedded into the `bench` binary at compile time rather than unpacked as loose files under `~/.bench/data/`. Shipping a separate data directory was considered so users and agents could read raw JSON files on disk, but loose files can drift out of sync with the binary across updates, break baseline fingerprints, and add path-lookup failures when `bench` runs outside `~/.bench/`. The total dataset is small (a few megabytes of JSON), and read-only CLI commands (`bench fixture list`, `bench fixture show <id>`, `bench party show [--level <1-20>]`) expose the embedded JSON on stdout whenever the agent or user wants to inspect or copy a built-in stat block. Upstream `data/srd/2024/` and `data/srd/corrections.json` stay in the repo as import inputs only and are not embedded.
 
-The `bench` crate's `build.rs` embeds the baseline tables and passes them to `bench-core` as `ReferenceData`, so a regen write recompiles only the binary crate; shipped reads still come from the embedded tables.
+The `bench` crate's `build.rs` embeds all four datasets and passes them to `bench-core` as `ReferenceData`, so a data edit or a regen write recompiles only the binary crate. A second adapter, `embedded::load_disk`, reads a checkout's `data/` folder: tests and the `baseline` commands run from a checkout use it, so an edit shows with no rebuild. `batch`, live mode and every other user command keep reading the embedded copy.
 
 ## Consequences
 

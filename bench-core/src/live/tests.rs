@@ -8,8 +8,7 @@ use crate::engine::{LegendaryUse, OpportunityAttack};
 use crate::reaction::{ReactionWindow, WindowTrigger};
 
 fn block(rel: &str) -> StatBlock {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data").join(rel);
-    serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap()
+    serde_json::from_str(crate::embedded::data_json(rel).unwrap()).unwrap()
 }
 
 fn spec(pc_dice: PcDice) -> StartSpec {

@@ -104,15 +104,12 @@ mod tests {
     }
 
     fn load_blocks() -> Vec<(String, u8, StatBlock)> {
-        let dir = root().join("data/party/standard");
         let mut blocks = Vec::new();
         for archetype in ARCHETYPES {
             for level in LEVELS {
                 let id = block_id(archetype, level);
-                let path = dir.join(format!("{id}.json"));
-                let text = std::fs::read_to_string(&path)
-                    .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
-                let value: serde_json::Value = serde_json::from_str(&text)
+                let text = crate::embedded::party_member_json(&id).unwrap_or_else(|| panic!("no party member {id}"));
+                let value: serde_json::Value = serde_json::from_str(text)
                     .unwrap_or_else(|e| panic!("{id}: invalid json: {e}"));
                 let errors = validate_value::<StatBlock>(&value).expect("validation ran");
                 assert!(
@@ -136,16 +133,14 @@ mod tests {
     }
 
     fn load_effects() -> HashMap<String, SpellEffect> {
-        let text = std::fs::read_to_string(root().join("data/spells/effects.json")).unwrap();
-        serde_json::from_str(&text).expect("effects file parses")
+        serde_json::from_str(crate::embedded::spell_effects_json()).expect("effects file parses")
     }
 
     #[test]
     fn all_80_blocks_parse_and_validate() {
         let blocks = load_blocks();
         assert_eq!(blocks.len(), 80);
-        let dir = root().join("data/party/standard");
-        let on_disk = std::fs::read_dir(dir).unwrap().count();
+        let on_disk = crate::embedded::standard_party_json().count();
         assert_eq!(on_disk, 80, "unexpected extra files in data/party/standard");
         for (archetype, level, block) in &blocks {
             assert_eq!(block.id, block_id(archetype, *level));
@@ -328,7 +323,7 @@ mod tests {
             "true-resurrection",
         ];
         let standard: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(root().join("data/party/standard-spells.json")).unwrap(),
+            crate::embedded::data_json("party/standard-spells.json").unwrap(),
         )
         .unwrap();
         let blocks = load_blocks();

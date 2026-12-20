@@ -1,0 +1,14 @@
+# 023 Fixtures, party and effects behind a reference-data interface: decision report
+
+| Question | Options | Choice | By |
+|---|---|---|---|
+| Where do fixtures, party and effects embed? | Keep `bench-core/build.rs`; move to `bench/build.rs` with the baseline tables | `bench/build.rs`. `bench-core/build.rs` is deleted, so no data edit recompiles `bench-core`. | implementer |
+| Shape of the interface | Separate fns per table; widen `ReferenceData` | `ReferenceData` gains `fixtures`, `spells`, `party` (`Table` = sorted `(path, text)` pairs). The accessors in `embedded.rs` keep their names and now read the installed value. `FIXTURES`/`SPELLS`/`PARTY` statics are gone; `fixtures()` and `party()` replace them. | implementer |
+| The disk adapter | New crate; fn in `embedded.rs` | `embedded::load_disk(&data)` reads `fixtures`, `spells`, `party` and `baseline` into leaked tables; it returns `None` without fixtures, so a stray `data/` is not taken for a checkout. `install_from_disk()` calls it on the checkout's `data/`. | implementer |
+| Which commands read disk | All commands; baseline only | Any `baseline` subcommand run from inside a checkout (`data/baseline` found from the current directory, the rule `checkout_default` already uses). Elsewhere, and for `batch` and live mode, the embedded copy. | implementer |
+| The eight test helpers | Keep each; one helper | One helper: `embedded::data_json("fixtures/x.json")` plus `fixture_json`, `party_member_json`, `spell_effects_json`. Sites swapped: `cast_card`, `live/tests`, `engine/tests`, `stat_block`, `party`, `spell/tests`, five in `tactics`, and `tests/fixtures.rs`. Integration tests call `install_from_disk()`. `bench/tests/cli.rs` `data()` stays: it builds a path string for a CLI argument, it reads nothing. | implementer |
+| Docs | Leave; update | ADR 0013 paragraph, `vb` stale-source scan (dropped the deleted file) and the verify skill's rebuild note. | implementer |
+
+Result: after `touch data/spells/effects.json`, release rebuild is 10.75 s and compiles only `bench` (was 39.7 s with `bench-core`); `test --no-run` 1.28 s, only `bench`. Curve, panel and spells at `--fights 1 --threads 4` are byte-identical before and after. `bench baseline status` and `--spells` report 0 stale; an edited fireball showed 5456 stale rows with no rebuild. `verify --sample 4`: 12 rows pass. `cargo test --workspace` passes (1,059 lib tests, all suites ok). Times in `assets/timings.md`.
+
+Audit: claude seat, single mode, round 1, APPROVE 8. Minor problems: (1) wrappers `block`, `party_block`, `caster_block` remain. Rebutted: they only deserialize the text from the one helper; every file read is gone. (2) Equality at `--fights 1` only. Rebutted: the ticket sets that pass and a full regen needs the user's say-so. (3) No separate check that `verify` reads disk. Fixed: ran `verify --sample 4` from the checkout, 12 rows verified.
