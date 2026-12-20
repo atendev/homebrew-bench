@@ -123,13 +123,10 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Baseline tables leave bench-core](tickets/022-baseline-tables-leave-bench-core.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md)
-- [engine.rs: reaction and movement modules](tickets/040-engine-reaction-and-movement-modules.md)
 - [One effect-tree walker](tickets/057-one-effect-tree-walker.md)
-- [Policy: one score formula, one cast look-through, one area pick](tickets/049-policy-one-score-formula-one-cast-look-through-one-area-pick.md)
 
 ## Build tickets
 
