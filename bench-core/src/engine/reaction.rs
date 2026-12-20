@@ -1,0 +1,332 @@
+use super::*;
+
+/// Hold a leveled cast by `caster` for each enemy's spell-cast window, in initiative order
+/// (ADR 0019), and say whether a counter cancelled it. A taken counter that fails its save
+/// leaves the cast live and the later reactors are still asked. A window that waits ends the
+/// run, which the caller discards.
+pub(super) fn spell_cast_countered(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    caster: usize,
+    spell_id: &str,
+    level: u8,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<bool, EngineError> {
+    let caster_id = state.combatants[caster].id.clone();
+    let origin = state.reactions.origin.clone();
+    for window in spell_cast_windows(state, caster, spell_id, level, target_ids, origin) {
+        let reactor_id = window.reactor_id.clone();
+        let id = match ask(state, window.clone(), events) {
+            Some(ReactionAnswer::Take(id)) => id,
+            Some(ReactionAnswer::Pass) => continue,
+            None => return Ok(true),
+        };
+        let name = window
+            .option(&id)
+            .ok_or_else(|| EngineError::Invalid(format!("{reactor_id} has no reaction {id} for this cast")))?
+            .name
+            .clone();
+        events.push(event("reaction", format!("REACTION {reactor_id}: {name} (cast by {caster_id})"), &reactor_id, &caster_id));
+        state.rng = stream.state();
+        state.reactions.casting = Some(spell_id.to_string());
+        state.reactions.countered = false;
+        let resolved = resolve_action(state, &reactor_id, &id, std::slice::from_ref(&caster_id), None, false);
+        state.reactions.casting = None;
+        events.extend(blame_reaction(state, &reactor_id, &id, resolved)?);
+        *stream = Stream::from_state(state.rng.clone());
+        if !state.player_dice.missing.is_empty() {
+            // The counter's save waits on a player's die: hold the cast like a waiting window.
+            return Ok(true);
+        }
+        let countered = std::mem::take(&mut state.reactions.countered);
+        let clauses = stat_block(state, &state.combatants[index_of(state, &reactor_id)?])?
+            .reactions
+            .iter()
+            .find(|a| a.id == id)
+            .map(|a| a.agent_clauses.clone())
+            .unwrap_or_default();
+        for clause in clauses {
+            events.push(event("agent_clause", format!("{reactor_id} {name}, agent clause: {clause}"), &reactor_id, &caster_id));
+        }
+        if countered {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether a cast by `caster` meets a spell-cast trigger's `within_feet` for `reactor` (ADR 0017,
+/// ADR 0019). Absent or longer than 5 feet reads as anywhere; 5 or less needs the two engaged.
+pub(super) fn spell_cast_in_range(caster: &Combatant, reactor: &Combatant, within_feet: Option<u32>) -> bool {
+    within_feet.map_or(true, |n| n > 5 || within_5_feet(caster, reactor))
+}
+
+/// Whether a reaction makes a melee attack on a caster the reactor is not engaged with (ADR 0017,
+/// ADR 0019). A melee attack is an `attack` effect with no range, among the entry's top-level
+/// effects or those of a spell its `cast` binds. Any reach counts as engagement only, and a mixed
+/// option is refused whole. Thrown attacks and `move_then_attack` are never refused, and riders
+/// nested under `on_hit` are not read.
+pub(super) fn reaction_melee_cannot_reach(state: &EncounterState, caster: &Combatant, reactor: &Combatant, block: &StatBlock, entry: &crate::stat_block::AbilityEntry) -> bool {
+    let melee = |e: &Effect| matches!(e, Effect::Attack(a) if a.range.is_none());
+    let makes_melee = || {
+        entry.effects.iter().any(|e| match e {
+            Effect::Cast(c) => book_of(state).ok().and_then(|book| bound_cast_effects(block, &book, c)).is_some_and(|(fx, _)| fx.iter().any(melee)),
+            e => melee(e),
+        })
+    };
+    !within_5_feet(caster, reactor) && makes_melee()
+}
+
+/// The windows a leveled cast opens: one per enemy of the caster that can react and has a
+/// ready reaction with a spell-cast trigger whose `within_feet` the caster meets and whose melee
+/// attack, if any, can reach the caster, in initiative order. Distance and engagement are read
+/// once, when the cast is held. Sight is not read.
+pub(super) fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, level: u8, target_ids: &[String], origin: Option<String>) -> Vec<ReactionWindow> {
+    let caster = &state.combatants[caster];
+    let rank = |id: &str| state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX);
+    let mut windows: Vec<ReactionWindow> = state
+        .combatants
+        .iter()
+        .filter(|r| r.side_id != caster.side_id && can_react(state, r).is_ok())
+        .filter_map(|r| {
+            let block = stat_block(state, r).ok()?;
+            let options: Vec<ReactionOption> = block
+                .reactions
+                .iter()
+                .filter(|a| match a.trigger {
+                    Some(ReactionTrigger::SpellCast { caster: SpellCaster::Enemy, within_feet }) => spell_cast_in_range(caster, r, within_feet),
+                    _ => false,
+                })
+                .filter(|a| !reaction_melee_cannot_reach(state, caster, r, block, a))
+                .filter(|a| ability_ready(state, &r.id, a))
+                .map(|a| ReactionOption { id: a.id.clone(), name: a.name.clone() })
+                .collect();
+            (!options.is_empty()).then(|| ReactionWindow {
+                reactor_id: r.id.clone(),
+                trigger: WindowTrigger::SpellCast { caster_id: caster.id.clone(), spell_id: spell_id.to_string(), level, target_ids: target_ids.to_vec(), origin: origin.clone() },
+                options,
+            })
+        })
+        .collect();
+    windows.sort_by_key(|w| rank(&w.reactor_id));
+    windows
+}
+
+/// Name the reaction behind a failed resolution on `state.reactions.fault`; the innermost one wins.
+pub(super) fn blame_reaction<T>(state: &mut EncounterState, reactor_id: &str, ability_id: &str, result: Result<T, EngineError>) -> Result<T, EngineError> {
+    if result.is_err() && state.reactions.fault.is_none() {
+        state.reactions.fault = Some(crate::reaction::ReactionFault { reactor_id: reactor_id.into(), ability_id: ability_id.into() });
+    }
+    result
+}
+
+/// Why a creature may not make an Opportunity Attack against a mover.
+pub(super) enum Ineligible {
+    Rule(String),
+    /// The rule needs a creature the reactor can see; the engine reads sight
+    /// through ADR 0017's one rule, which assumes line of sight otherwise.
+    Unseen(String),
+}
+
+impl Ineligible {
+    pub(super) fn reason(&self) -> String {
+        match self {
+            Ineligible::Rule(why) => why.clone(),
+            Ineligible::Unseen(why) => format!("{why} (assumption)"),
+        }
+    }
+}
+
+/// The one eligibility rule behind both the `opportunity_attack` notice and
+/// the resolver, so the notice never names a reactor the resolver would refuse.
+/// A mover that took Disengage this turn, or has a no-provoke trait (Flyby,
+/// Agile), provokes nothing. Flyby is not limited to flying out of reach.
+pub(super) fn opportunity_eligibility(state: &EncounterState, reactor: usize, mover: usize) -> Result<(), Ineligible> {
+    let r = &state.combatants[reactor];
+    let m = &state.combatants[mover];
+    if r.side_id == m.side_id {
+        return Err(Ineligible::Rule(format!("{} is on {}'s side", r.id, m.id)));
+    }
+    can_react(state, r).map_err(Ineligible::Rule)?;
+    if m.action_economy.disengaged {
+        return Err(Ineligible::Rule(format!("{} has disengaged", m.id)));
+    }
+    if let Some(block) = state.stat_blocks.iter().find(|s| s.id == m.stat_block_id) {
+        if let Some(t) = block.stat_block.no_provoke_ability() {
+            return Err(Ineligible::Rule(format!("{} does not provoke ({})", m.id, t.name)));
+        }
+    }
+    match unseen_reason(state, r, m) {
+        Some(why) => Err(Ineligible::Unseen(why)),
+        None => Ok(()),
+    }
+}
+
+/// Whether `reactor_id` may make an Opportunity Attack on `mover_id` under the
+/// engine's one eligibility rule. The batch policy prices step-outs with it.
+pub(crate) fn opportunity_eligible(state: &EncounterState, reactor_id: &str, mover_id: &str) -> bool {
+    match (index_of(state, reactor_id), index_of(state, mover_id)) {
+        (Ok(r), Ok(m)) => opportunity_eligibility(state, r, m).is_ok(),
+        _ => false,
+    }
+}
+
+/// The checks every reaction shares: the reactor can act, nothing forbids it
+/// reactions, and its reaction is unspent.
+pub(super) fn can_react(state: &EncounterState, r: &Combatant) -> Result<(), String> {
+    if !can_act(r) {
+        return Err(format!("{} cannot act", r.id));
+    }
+    if state.modifiers_on(&r.id).any(|x| x.target == ModifierTarget::Reactions) {
+        return Err(format!("{} cannot take reactions", r.id));
+    }
+    if r.action_economy.reaction_used {
+        return Err(format!("{} has already used its reaction", r.id));
+    }
+    Ok(())
+}
+
+/// The Opportunity Attack windows a move opens: one per reactor in `reactors`
+/// that passes [`opportunity_eligibility`] and has a melee attack to make, in
+/// initiative order. The default attack is offered first, then every other
+/// ready single melee attack in stat-block order.
+pub(super) fn opportunity_windows(state: &EncounterState, mover: usize, reactors: &[String]) -> Vec<ReactionWindow> {
+    let mover_id = &state.combatants[mover].id;
+    let mut windows: Vec<ReactionWindow> = reactors
+        .iter()
+        .filter_map(|reactor_id| {
+            let r = index_of(state, reactor_id).ok()?;
+            opportunity_eligibility(state, r, mover).ok()?;
+            let block = stat_block(state, &state.combatants[r]).ok()?;
+            let first = opportunity_attack_action(block, None).ok();
+            let others = block.actions.iter().filter(|a| {
+                is_melee_attack(a) && !matches!(&first, Some(f) if f.id == a.id) && ability_ready(state, reactor_id, a)
+            });
+            let options: Vec<ReactionOption> = first.iter().chain(others).map(|a| ReactionOption { id: a.id.clone(), name: a.name.clone() }).collect();
+            (!options.is_empty()).then(|| ReactionWindow {
+                reactor_id: reactor_id.clone(),
+                trigger: WindowTrigger::Opportunity { mover_id: mover_id.clone() },
+                options,
+            })
+        })
+        .collect();
+    let rank = |id: &str| state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX);
+    windows.sort_by_key(|w| rank(&w.reactor_id));
+    windows
+}
+
+/// The window a hit opens for the creature hit: its ready reactions whose hit
+/// trigger matches the attack, if it can react at all. A critical hit opens it too.
+pub(super) fn hit_window(state: &EncounterState, target: usize, attack: &crate::effect::Attack, trigger: WindowTrigger) -> Option<ReactionWindow> {
+    let reactor = &state.combatants[target];
+    if matches!(&trigger, WindowTrigger::Hit { attacker_id, .. } if *attacker_id == reactor.id) {
+        return None;
+    }
+    can_react(state, reactor).ok()?;
+    let options: Vec<ReactionOption> = stat_block(state, reactor)
+        .ok()?
+        .reactions
+        .iter()
+        .filter(|a| matches!(a.trigger, Some(ReactionTrigger::HitByAttackRoll { attack: filter }) if filter.matches(attack)))
+        .filter(|a| ability_ready(state, &reactor.id, a))
+        .map(|a| ReactionOption { id: a.id.clone(), name: a.name.clone() })
+        .collect();
+    (!options.is_empty()).then(|| ReactionWindow { reactor_id: reactor.id.clone(), trigger, options })
+}
+
+/// Ask the encounter's decider about one window. `None` means the window waits
+/// for an answer; the engine records it, and the caller throws the run away and
+/// prompts. Once a prompt is owed, by an earlier window or a missing PC die,
+/// every later window passes unasked. A decider's reason becomes a
+/// `reaction_reason` event.
+pub(super) fn ask(state: &mut EncounterState, window: ReactionWindow, events: &mut Vec<EngineEvent>) -> Option<ReactionAnswer> {
+    if state.reactions.waiting.is_some() {
+        return None;
+    }
+    if !state.player_dice.missing.is_empty() {
+        return Some(ReactionAnswer::Pass);
+    }
+    let mut decider = std::mem::take(&mut state.reactions.decider);
+    let decision = decider.decide(state, &window);
+    state.reactions.decider = decider;
+    match decision {
+        crate::reaction::Decision::Answer { answer, reason } => {
+            if let Some(reason) = reason {
+                events.push(event("reaction_reason", reason, &window.reactor_id, &window.reactor_id));
+            }
+            Some(answer)
+        }
+        crate::reaction::Decision::Wait => {
+            state.reactions.waiting = Some(window);
+            None
+        }
+    }
+}
+
+/// One melee attack: an action whose only effect is an Attack with no range.
+pub(super) fn is_melee_attack(action: &crate::stat_block::AbilityEntry) -> bool {
+    matches!(action.effects.as_slice(), [Effect::Attack(a)] if a.range.is_none())
+}
+
+/// The attack a reactor uses. A named action may be limited-use; the default is
+/// the first at-will melee attack in stat-block order, reading Multiattack steps
+/// in place (first Choice option first) and skipping steps that cast.
+pub(super) fn opportunity_attack_action(
+    block: &StatBlock,
+    attack_id: Option<&str>,
+) -> Result<crate::stat_block::AbilityEntry, String> {
+    if let Some(id) = attack_id {
+        let action = block.actions.iter().find(|a| a.id == id).ok_or_else(|| format!("action {id} not found"))?;
+        if !is_melee_attack(action) {
+            return Err(format!("{id} is not a single melee attack"));
+        }
+        return Ok(action.clone());
+    }
+    opportunity_attack_candidates(block)
+        .into_iter()
+        .next()
+        .cloned()
+        .ok_or_else(|| "it has no at-will melee attack".to_string())
+}
+
+/// Every at-will single melee attack a reactor could make as its Opportunity
+/// Attack, in the order [`opportunity_attack_action`] reads them: each action
+/// in stat-block order, then the leaves of its Multiattack steps (first Choice
+/// option first), skipping steps that cast. The first is the default attack.
+pub(crate) fn opportunity_attack_candidates(block: &StatBlock) -> Vec<&crate::stat_block::AbilityEntry> {
+    let at_will = |id: &str| {
+        block
+            .actions
+            .iter()
+            .find(|a| a.id == id && is_melee_attack(a) && matches!(a.usage, None | Some(Usage::AtWill)))
+    };
+    fn leaves<'a>(steps: &'a [crate::effect::MultiattackStep], out: &mut Vec<&'a str>) {
+        use crate::effect::MultiattackStep;
+        for step in steps {
+            match step {
+                MultiattackStep::Action { action_id, cast: None, .. } => out.push(action_id),
+                MultiattackStep::Action { .. } => {}
+                MultiattackStep::Choice { options, .. } => {
+                    out.extend(options.iter().filter(|o| o.cast.is_none()).map(|o| o.action_id.as_str()))
+                }
+                MultiattackStep::Alternatives { sets } => sets.iter().for_each(|set| leaves(set, out)),
+            }
+        }
+    }
+    let mut found: Vec<&crate::stat_block::AbilityEntry> = Vec::new();
+    for action in &block.actions {
+        let mut ids = vec![action.id.as_str()];
+        for effect in &action.effects {
+            if let Effect::Multiattack(multi) = effect {
+                leaves(&multi.steps, &mut ids);
+            }
+        }
+        for attack in ids.into_iter().filter_map(at_will) {
+            if !found.iter().any(|f| f.id == attack.id) {
+                found.push(attack);
+            }
+        }
+    }
+    found
+}

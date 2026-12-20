@@ -259,3 +259,7 @@ Already met, no code change. `scripts/slow-tests.sh` at 10 s: none. At 4 s: one 
 ### 022 baseline tables leave bench-core
 
 After `touch data/baseline/curve.json` (lock held, load about 3 to 5 by `uptime`, other children building): `cargo build --release -p bench` 10.9 s, compiles only `bench`, no `Compiling bench-core`. `cargo test --no-run --workspace` 1.1 s, compiles only `bench`. Fast profile: 0.84 s. Before (ticket's figures, not re-measured): about 33 s release, 21 s test. Full workspace `cargo test`: 1,153 passed. Outside-repo `bench baseline status --spells` and `bench batch ogre` answer from embedded tables; `bench baseline verify --sample 8`: 24 rows ok; status: 0 stale.
+
+### 040 engine.rs reaction and movement modules
+
+Pure move, no numbers move. Curve equality pass (`baseline generate --fights 1 --threads 4`, scratch `--out`, `nice -n 19`): base release plus new release, 1m53s wall together, 38 s user, load about 4.6 (uptime) with sibling tickets running. Release build 48 s each. `cargo test -p bench-core --lib`: 1,059 passed, 2 ignored, 9 s. `scripts/slow-tests.sh`: none over 10 s.
