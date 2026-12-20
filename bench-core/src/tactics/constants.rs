@@ -101,3 +101,15 @@ pub fn fingerprint(constants: &PolicyConstants) -> String {
     let value = serde_json::json!({ "id": POLICY_ID, "version": POLICY_VERSION, "constants": constants });
     crate::encounter::tamper_hash(&value)
 }
+
+impl Weights {
+    /// The weighted sum of a plan's damage, control and survival, before any resource cost.
+    pub fn value(&self, damage: f64, control: f64, survival: f64) -> f64 {
+        self.expected_damage * damage + self.control * control + self.survival * survival
+    }
+
+    /// A plan's score: its weighted value less the weighted resource cost.
+    pub fn score(&self, damage: f64, control: f64, survival: f64, cost: f64) -> f64 {
+        self.value(damage, control, survival) - self.resource_cost * cost
+    }
+}

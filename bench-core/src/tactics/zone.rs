@@ -93,7 +93,7 @@ impl<'a> Ctx<'a> {
             expected_damage: damage,
             control,
             survival,
-            score: w.expected_damage * damage + w.control * control + w.survival * survival - w.resource_cost * cost,
+            score: w.score(damage, control, survival, cost),
             reason: format!(
                 "zone, {note}; per firing {:.1} damage {:.1} control {harm:.1} ally harm; {n:.2} firings over {h:.2} rounds at keep {k:.2}",
                 once.damage, once.control

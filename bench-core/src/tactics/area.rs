@@ -73,8 +73,7 @@ impl<'a> Ctx<'a> {
         let area_note = if from_prose { format!("{area_note}; shape read from the ability text") } else { area_note };
         let w = &self.constants.weights;
         let survival = -harm_damage;
-        let score = w.expected_damage * value.damage + w.control * value.control + w.survival * survival
-            - w.resource_cost * if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
+        let score = w.score(value.damage, value.control, survival, if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 });
         Some(Plan {
             actor_id: actor.id.clone(),
             section,

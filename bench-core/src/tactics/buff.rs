@@ -26,7 +26,7 @@ impl<'a> Ctx<'a> {
             expected_damage: 0.0,
             control: 0.0,
             survival: avoided,
-            score: w.survival * avoided - w.resource_cost * cost,
+            score: w.score(0.0, 0.0, avoided, cost),
             reason,
             resource,
             area: None,
@@ -62,7 +62,7 @@ impl<'a> Ctx<'a> {
         }
         let (_, bearer, mut value) = ranked.remove(first?);
         value.add(&own);
-        let mut score = self.buff_score(&value) - self.constants.weights.resource_cost * cost;
+        let mut score = self.constants.weights.score(value.damage, value.control, value.survival, cost);
         let mut targets = vec![bearer.id.clone()];
         let cap = if targeted { fill_cap(block, &self.book, ability) } else { 1 };
         while targets.len() < cap {

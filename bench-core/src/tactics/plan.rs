@@ -104,7 +104,7 @@ impl<'a> Ctx<'a> {
             let w = &self.constants.weights;
             let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
             let disengage_cost = disengaged.as_ref().map_or(0.0, |d| d.2);
-            let score = w.expected_damage * (value.damage + own.damage) + w.control * value.control + w.survival * survival - w.resource_cost * cost - disengage_cost;
+            let score = w.score(value.damage + own.damage, value.control, survival, cost) - disengage_cost;
             let mut reason = format!(
                 "top-priority target {} (threat {:.1}), expected damage {:.1}",
                 target.id,
