@@ -75,7 +75,32 @@ pub(crate) fn report_folder(args: &BatchArgs, name: &str) -> Result<PathBuf, Cod
     }
 }
 
-pub(crate) fn write_text(path: &std::path::Path, text: &str) -> Result<(), CodedError> {
+fn invocation(args: &BatchArgs, monster: String) -> batch::Invocation {
+    batch::Invocation {
+        monster,
+        party: args.party.clone(),
+        assumptions_file: args.assumptions.clone(),
+        assume: args.assume.clone(),
+        assume_reason: (args.assume_reason != DEFAULT_ASSUME_REASON).then(|| args.assume_reason.clone()),
+        spells: args.spell.clone(),
+    }
+}
+
+/// Create `<dir>/logs` and write each fight log into it; returns the written paths.
+fn write_logs(dir: &std::path::Path, logs: &[(String, String)]) -> Result<Vec<String>, CodedError> {
+    let logs_dir = dir.join("logs");
+    std::fs::create_dir_all(&logs_dir)
+        .map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot create {}: {e}", logs_dir.display())))?;
+    logs.iter()
+        .map(|(file, text)| {
+            let path = logs_dir.join(file);
+            write_text(&path, text)?;
+            Ok(path.display().to_string())
+        })
+        .collect()
+}
+
+fn write_text(path: &std::path::Path, text: &str) -> Result<(), CodedError> {
     std::fs::write(path, text).map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot write {}: {e}", path.display())))
 }
 
@@ -108,14 +133,7 @@ pub(crate) fn run_lift(args: BatchArgs) -> Result<String, CodedError> {
         assumptions: load_assumptions(&args)?,
         lighting: args.lighting.into(),
         threads: args.threads,
-        invocation: Some(batch::Invocation {
-            monster: String::new(),
-            party: args.party.clone(),
-            assumptions_file: args.assumptions.clone(),
-            assume: args.assume.clone(),
-            assume_reason: (args.assume_reason != DEFAULT_ASSUME_REASON).then(|| args.assume_reason.clone()),
-            spells: args.spell.clone(),
-        }),
+        invocation: Some(invocation(&args, String::new())),
         skip_levels: vec![],
     };
     if let Some(index) = args.fight {
@@ -142,15 +160,7 @@ pub(crate) fn run_lift(args: BatchArgs) -> Result<String, CodedError> {
         eprintln!("{line}");
     }
     let dir = report_folder(&args, &format!("{spell_id}-lift"))?;
-    let logs_dir = dir.join("logs");
-    std::fs::create_dir_all(&logs_dir)
-        .map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot create {}: {e}", logs_dir.display())))?;
-    let mut log_paths = Vec::new();
-    for (file, text) in &report.logs {
-        let path = logs_dir.join(file);
-        write_text(&path, text)?;
-        log_paths.push(path.display().to_string());
-    }
+    let log_paths = write_logs(&dir, &report.logs)?;
     let mut out = serde_json::to_value(&report).unwrap_or_default();
     let report_path = dir.join("lift.json");
     write_text(&report_path, &serde_json::to_string_pretty(&out).unwrap_or_default())?;
@@ -197,14 +207,7 @@ pub(crate) fn run_batch(args: BatchArgs) -> Result<String, CodedError> {
             Some(Err(e)) => return Err(batch_error(e)),
             None => None,
         },
-        invocation: Some(batch::Invocation {
-            monster: monster_arg.clone(),
-            party: args.party.clone(),
-            assumptions_file: args.assumptions.clone(),
-            assume: args.assume.clone(),
-            assume_reason: (args.assume_reason != DEFAULT_ASSUME_REASON).then(|| args.assume_reason.clone()),
-            spells: args.spell.clone(),
-        }),
+        invocation: Some(invocation(&args, monster_arg.clone())),
         homebrew_spells,
         pre_cast: None,
     };
@@ -218,20 +221,9 @@ pub(crate) fn run_batch(args: BatchArgs) -> Result<String, CodedError> {
     }
     let report = batch::run_with_threads(&spec, args.threads).map_err(batch_error)?;
     let dir = report_folder(&args, &format!("{}-seed-{}", spec.monster.id, spec.master_seed))?;
-    let logs_dir = dir.join("logs");
-    std::fs::create_dir_all(&logs_dir)
-        .map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot create {}: {e}", logs_dir.display())))?;
-    let write = |path: &std::path::Path, text: &str| {
-        std::fs::write(path, text).map_err(|e| CodedError::new(ErrorCode::Internal, format!("cannot write {}: {e}", path.display())))
-    };
+    let log_paths = write_logs(&dir, &report.logs)?;
     let report_path = dir.join("report.html");
-    write(&report_path, &report.html)?;
-    let mut log_paths = Vec::new();
-    for (file, text) in &report.logs {
-        let path = logs_dir.join(file);
-        write(&path, text)?;
-        log_paths.push(path.display().to_string());
-    }
+    write_text(&report_path, &report.html)?;
     let mut out = serde_json::to_value(&report.summary).unwrap_or_default();
     out["report_path"] = report_path.display().to_string().into();
     out["log_paths"] = log_paths.into();

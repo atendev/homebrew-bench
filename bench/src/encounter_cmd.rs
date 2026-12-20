@@ -1,6 +1,7 @@
 //! The encounter commands: start, act, inspect and end a live encounter, plus the command dispatch.
 
 use bench_core::{
+    batch,
     config::OutputTarget,
     embedded,
     encounter::{EncounterState, PcDice, RangeBand, PARTY_SIDE},
@@ -92,7 +93,7 @@ pub(crate) fn parse_entrant(spec: &str) -> Result<Entrant, CodedError> {
         None => (rest, RangeBand::Near),
     };
     let stat_block = read_stat_block(path)?;
-    let side = side.unwrap_or_else(|| if stat_block.class.is_some() { PARTY_SIDE } else { "monsters" }.into());
+    let side = side.unwrap_or_else(|| if stat_block.class.is_some() { PARTY_SIDE } else { batch::MONSTER_SIDE }.into());
     Ok(Entrant { stat_block, side, band })
 }
 
