@@ -352,9 +352,8 @@ fn forced_move_control(state: &EncounterState, effect: &Effect) -> (f64, f64) {
 }
 
 fn party_block(archetype: &str, level: u8) -> StatBlock {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("data/party/standard");
     let id = crate::party::block_id(archetype, level);
-    serde_json::from_str(&std::fs::read_to_string(root.join(format!("{id}.json"))).unwrap()).unwrap()
+    serde_json::from_str(crate::embedded::party_member_json(&id).unwrap()).unwrap()
 }
 
 /// The level 5 caster, the given allies and an ogre with a heavy claw.
@@ -623,8 +622,7 @@ fn debuff(source: &str, target: serde_json::Value, change: serde_json::Value) ->
 
 /// The spell's first effect from the effects file, unwrapped from its area, at DC `dc`.
 fn spell_save(spell: &str, dc: i32) -> Effect {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-    let file: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("data/spells/effects.json")).unwrap()).unwrap();
+    let file: serde_json::Value = serde_json::from_str(crate::embedded::spell_effects_json()).unwrap();
     let mut effect: Effect = serde_json::from_value(file[spell]["effects"][0].clone()).unwrap();
     if let Effect::Area(area) = effect {
         effect = *area.effect;

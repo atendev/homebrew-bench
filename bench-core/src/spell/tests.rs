@@ -2,14 +2,7 @@ use super::*;
 use std::path::PathBuf;
 
 fn effects_file() -> serde_json::Value {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("workspace root")
-        .to_path_buf();
-    let path = root.join("data/spells/effects.json");
-    let text = std::fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
-    serde_json::from_str(&text)
+    serde_json::from_str(crate::embedded::spell_effects_json())
         .unwrap_or_else(|e| panic!("effects.json is not valid json: {e}"))
 }
 

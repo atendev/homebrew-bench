@@ -225,14 +225,12 @@ fn decisions_are_deterministic() {
 
 #[test]
 fn standard_party_blocks_yield_plans() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("data/party/standard");
     let mut ogre = block("ogre", 59, 11);
     ogre.actions.push(melee("club", 6, "2d8"));
     for archetype in crate::party::ARCHETYPES {
         for level in [1u8, 5, 11, 20] {
             let id = crate::party::block_id(archetype, level);
-            let text = std::fs::read_to_string(root.join(format!("{id}.json"))).unwrap();
-            let pc: StatBlock = serde_json::from_str(&text).unwrap();
+            let pc: StatBlock = serde_json::from_str(crate::embedded::party_member_json(&id).unwrap()).unwrap();
             let hp = pc.hit_points.average;
             let state = encounter(vec![pc, ogre.clone()], vec![fighter(&id, "party", hp), fighter("ogre", "monsters", 59)]);
             let plan = choose(&state, &id, Section::Action, &PolicyConstants::default());

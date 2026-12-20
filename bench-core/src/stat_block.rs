@@ -899,20 +899,10 @@ mod tests {
 
     #[test]
     fn every_fixture_and_party_stat_block_loads() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../data");
-        let mut dirs = vec![root.join("fixtures"), root.join("party/standard")];
         let mut loaded = 0;
-        while let Some(dir) = dirs.pop() {
-            for entry in std::fs::read_dir(&dir).unwrap() {
-                let path = entry.unwrap().path();
-                if path.is_dir() {
-                    dirs.push(path);
-                } else if path.extension().is_some_and(|e| e == "json") {
-                    let text = std::fs::read_to_string(&path).unwrap();
-                    serde_json::from_str::<StatBlock>(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-                    loaded += 1;
-                }
-            }
+        for (path, text) in crate::embedded::fixtures().iter().chain(crate::embedded::standard_party_json().collect::<Vec<_>>().iter()) {
+            serde_json::from_str::<StatBlock>(text).unwrap_or_else(|e| panic!("{path}: {e}"));
+            loaded += 1;
         }
         assert!(loaded > 341, "{loaded}");
     }

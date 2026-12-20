@@ -61,7 +61,7 @@ run_id() {
 run_dir() { echo "$VERIFY_ROOT/$(run_id)"; }
 
 stale_sources() {
-  find "$REPO/bench/src" "$REPO/bench-core/src" "$REPO/bench-core/build.rs" "$REPO/bench/build.rs" "$REPO/data" \
+  find "$REPO/bench/src" "$REPO/bench-core/src" "$REPO/bench/build.rs" "$REPO/data" \
     "$REPO/Cargo.toml" "$REPO/Cargo.lock" "$REPO/bench/Cargo.toml" "$REPO/bench-core/Cargo.toml" \
     -type f -newer "$BIN" 2>/dev/null
 }
@@ -93,7 +93,7 @@ cmd_doctor() {
 
   local stale
   stale="$(stale_sources | sed "s|$REPO/||" | head -5)"
-  [ -z "$stale" ] && report OK "binary is newer than bench/src, bench-core/src, both build.rs, data/, Cargo files" \
+  [ -z "$stale" ] && report OK "binary is newer than bench/src, bench-core/src, bench/build.rs, data/, Cargo files" \
     || report FAIL "binary is older than: $(echo "$stale" | tr '\n' ' '); run: vb build"
 
   local f

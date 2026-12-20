@@ -8,6 +8,7 @@ use bench_core::stat_block::StatBlock;
 use bench_core::verify::{self, Tables};
 
 fn fixture(id: &str) -> StatBlock {
+    embedded::install_from_disk();
     serde_json::from_str(embedded::fixture_json(id).unwrap_or_else(|| panic!("no fixture {id}"))).unwrap()
 }
 
@@ -40,7 +41,7 @@ fn spec(id: &str, levels: Vec<u8>, fights: u32) -> BatchSpec {
 #[test]
 fn committed_curve_keeps_its_structure() {
     let curve = committed();
-    assert_eq!(curve.fixtures.len() + curve.excluded.len(), embedded::FIXTURES.len());
+    assert_eq!(curve.fixtures.len() + curve.excluded.len(), embedded::fixtures().len());
     assert_eq!(serde_json::to_value(&curve.cells).unwrap(), serde_json::to_value(baseline::build_cells(&curve.fixtures)).unwrap());
     assert_eq!(curve.fights_per_cell, 100);
 }

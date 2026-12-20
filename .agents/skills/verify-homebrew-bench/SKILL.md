@@ -29,7 +29,7 @@ V=.agents/skills/verify-homebrew-bench/scripts/vb
 $V build
 ```
 
-It prints `... is current (bench 0.1.86)` when nothing under `bench/src`, `bench-core/src`, `bench-core/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo build --profile fast -p bench` (about 5 s after one edit, about 54 s clean). Everything under `data/` is embedded at compile time, so a data edit also needs this rebuild before the binary sees it.
+It prints `... is current (bench 0.1.86)` when nothing under `bench/src`, `bench-core/src`, `bench/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo build --profile fast -p bench` (about 5 s after one edit, about 54 s clean). Everything under `data/` is embedded at compile time, so a data edit needs this rebuild before `batch` and live mode see it. The `baseline` commands run from a checkout read `data/` from disk and need no rebuild.
 
 ## 2. Doctor
 

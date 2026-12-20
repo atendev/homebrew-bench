@@ -553,8 +553,7 @@ fn save_trait(name: &str, disposition: &str) -> crate::stat_block::AbilityEntry 
 }
 
 fn party_block(id: &str) -> StatBlock {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../data/party/standard/{id}.json"));
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    serde_json::from_str(crate::embedded::party_member_json(id).unwrap()).unwrap()
 }
 
 const CASTER: &str = "standard-caster-05";
