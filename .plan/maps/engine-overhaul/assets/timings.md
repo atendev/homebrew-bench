@@ -274,3 +274,11 @@ No time claim. `cargo test -p bench-core --lib` (dev, `nice -n 19`): 1,059 passe
 ### 063 fold spell_baseline into the lift generator and collapse the digest wrappers
 
 Pure move, no numbers move. Spells equality pass (`baseline generate --spells --fights 1 --threads 4 --allow-debug`, fast profile, scratch `--out`, `nice -n 19`): base 19 s wall, after 19 s wall (lock held, siblings idle at the time); `cmp` identical. `bench baseline status --spells` and `bench batch --test-spell sleep --fights 2 --threads 1` stdout identical. `cargo test --workspace`: 1,153 passed, 2 ignored. Fast build of both sides: about 1 minute each.
+
+### 023 fixtures, party and effects behind a reference-data interface
+
+No recompile after an effects.json edit. Command: `touch data/spells/effects.json`, then `flock heavy-job.lock nice -n 19 cargo build --release -p bench` and `cargo test --workspace --no-run`. Other tickets shared the lock; times are cargo's own "Finished in".
+- After: release prints only `Compiling bench`, 10.75 s. `test --no-run` prints only `Compiling bench`, 1.28 s. No `Compiling bench-core`.
+- Before (HEAD, scratch worktree): release recompiles `bench-core` then `bench`, 39.7 s. `test --no-run` recompiles both, 1 m 30 s (that tree's test profile was cold, so only the `bench-core` line is the point).
+- Equality pass (`baseline panel|generate [--spells] --fights 1 --threads 4`, scratch `--out`, release, one run per binary): panel 68 s before, 75 s after; curve 95 s before, 16 s after; spells 18 s before, 50 s after (lock waits vary). All three `cmp` identical.
+- Edit seen with no rebuild: fireball `8d6` to `8d8`, `bench baseline status --spells` reported 5456 stale rows at once; restored, 0 stale. `verify --sample 4` verified 12 rows, 5410 fights.
