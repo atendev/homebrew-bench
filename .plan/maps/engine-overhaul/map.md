@@ -102,6 +102,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [engine.rs: reaction and movement modules](tickets/040-engine-reaction-and-movement-modules.md): pure move of the reaction cluster (15 functions plus `Ineligible`) into `engine/reaction.rs` and the movement cluster (`move_combatant` whole, `band_change_cost`, `set_band`, `apply_forced_move`) into `engine/movement.rs`; `engine.rs` went from 2,589 to 2,015 lines and re-exports reaction with `pub(crate) use` so `tactics/reaction.rs` still builds. The curve equality pass is byte-identical and the live journey passes. Report: `assets/040-engine-reaction-and-movement-modules-report.md`.
 - [Policy: one score formula, one cast look-through, one area pick](tickets/049-policy-one-score-formula-one-cast-look-through-one-area-pick.md): `Weights::score` is the one score formula (the copies had no order differences); the ten cast recursions use one `through_casts` iterator in `tactics/cast.rs`; `AreaCounts::of` and `Ctx::area_pick` serve both `area_plan` and `zone_repick`. All three tables were byte-identical after each of the three rows and `movable_zone_repick` passes. The other `bound_cast_effects` readers (`heal_amount`, `value.rs`, `reaction.rs`, concentration checks) compute values and stay. Report: `assets/049-policy-one-score-formula-one-cast-look-through-one-area-pick-report.md`.
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md): `spell.rs` tests moved to `spell/tests.rs` in their own commit. `check_assumptions` and `replay_command` in `spell_lift.rs` were not true copies of the `batch` versions (merging them would change error order and the replay string), so they stay as thin callers over three shared helpers in `batch`: `check_spell_clause_paths`, `push_run_flags` and `push_lighting_and_invocation`; `unmeasured_row` shares its body with `measured_row`. Sleep batch output, logs, a replayed fight and the spells table are byte-identical. Report: `assets/055-spell-and-spell-lift-tests-out-and-duplicates-removed-report.md`.
+- [engine.rs: cast, resolve and attack modules](tickets/041-engine-cast-resolve-and-attack-modules.md): pure move into `engine/attack.rs` (`HitRider`, `hit_riders`), `engine/resolve.rs` (`resolve_effect` whole, with its save, multiattack and nested-action helpers) and `engine/cast.rs` (the cast cluster). `engine.rs` went from 2,013 to 1,264 lines. The zebra diff shows only moved blocks, headers, mod/use lines and `pub(super)`. Curve, panel and spells equality passes are byte-identical and `verify --sample 8` passes. No regen. Report: `assets/041-engine-cast-resolve-and-attack-modules-report.md`.
+- [main.rs: one file per command group](tickets/054-main-one-file-per-command-group.md): `main.rs` went from 1,592 to 68 lines, split into `cli.rs`, `encounter_cmd.rs` (holds the `run` dispatcher), `batch_cmd.rs`, `reference_cmd.rs` and `schema_cmd.rs`. The `write` closure, the log-write loops, the two `Invocation` literals and the `"monsters"` literal in main are gone. `bench help --json` is byte-identical and the monster-batch, spell-lift and live journeys pass. Ticket 017 had already moved the baseline arms. Report: `assets/054-main-one-file-per-command-group-report.md`.
+- [Fold spell_baseline into the lift generator and collapse the digest wrappers](tickets/063-fold-spell-baseline-and-collapse-the-digest-wrappers.md): `spell_baseline.rs` is gone. `spell_lift` is a directory module with `row.rs` (row data types), `table.rs` (the table) and `generate.rs` (the generator). `digest::digest(state, public)` is the single digest builder. The spells equality pass, `baseline status --spells` and `batch --test-spell sleep --fights 2` output are byte-identical. Report: `assets/063-fold-spell-baseline-and-collapse-the-digest-wrappers-report.md`.
 
 ## Not yet specified
 
@@ -132,6 +135,11 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
 - [One effect-tree walker](tickets/057-one-effect-tree-walker.md)
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
+- [engine.rs: action and turn modules](tickets/042-engine-action-and-turn-modules.md)
+- [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md)
+- [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md)
+- [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md)
+- [Break the row, spell_report::Placement and table loop](tickets/100-break-the-row-spell-report-placement-and-table-loop.md)
 
 ## Build tickets
 
@@ -215,6 +223,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [batch.rs: tests, HTML report, SRD tables and party loading out](tickets/052-batch-tests-html-report-srd-tables-and-party-loading-out.md) (blocked by 025, 031)
 - [batch.rs: fight loop, log and assumptions behind three interfaces](tickets/053-batch-fight-loop-log-and-assumptions-behind-three-interfaces.md) (blocked by 052)
 - [tactics.rs: move buff valuation into value.rs](tickets/097-tactics-move-buff-valuation-into-value-rs.md)
+- [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md)
 - [main.rs: one file per command group](tickets/054-main-one-file-per-command-group.md) (blocked by 021, 022, 025)
 - [spell.rs and spell_lift.rs: tests out and duplicates removed](tickets/055-spell-and-spell-lift-tests-out-and-duplicates-removed.md) (blocked by 020, 025)
 
@@ -230,6 +239,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Fold spell_baseline into the lift generator and collapse the digest wrappers](tickets/063-fold-spell-baseline-and-collapse-the-digest-wrappers.md) (blocked by 051, 055)
 - [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md) (blocked by 042, 048)
 - [Fold the batch-only start channels into a batch-mode value on StartSpec](tickets/098-fold-the-batch-only-start-channels-into-startspec.md) (blocked by 059)
+- [Break the row, spell_report::Placement and table loop](tickets/100-break-the-row-spell-report-placement-and-table-loop.md)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md) (blocked by 042, 048)
 - [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md) (blocked by 062, 064)
 
