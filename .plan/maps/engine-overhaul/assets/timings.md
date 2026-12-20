@@ -274,3 +274,7 @@ No time claim. `cargo test -p bench-core --lib` (dev, `nice -n 19`): 1,059 passe
 ### 063 fold spell_baseline into the lift generator and collapse the digest wrappers
 
 Pure move, no numbers move. Spells equality pass (`baseline generate --spells --fights 1 --threads 4 --allow-debug`, fast profile, scratch `--out`, `nice -n 19`): base 19 s wall, after 19 s wall (lock held, siblings idle at the time); `cmp` identical. `bench baseline status --spells` and `bench batch --test-spell sleep --fights 2 --threads 1` stdout identical. `cargo test --workspace`: 1,153 passed, 2 ignored. Fast build of both sides: about 1 minute each.
+
+### 057
+
+No time claim. Equality pass (`baseline generate --fights 1 --threads 4`, curve about 2 min under the release `regen.sh` build; spells and curve again on the fast build, both tables in 26 s wall): `cmp` identical before and after. `cargo test -p bench-core --no-fail-fast`: 1,064 lib tests pass, about 9 s.

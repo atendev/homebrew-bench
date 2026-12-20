@@ -3,9 +3,9 @@ id: 057
 title: One effect-tree walker
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [039]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -32,3 +32,6 @@ Eleven hand-written functions walk the effect tree, and they disagree about `Zon
 
 ## Resolution
 
+`Effect::children()`, `children_mut()` and `wrapped_mut()` now back all eleven walkers; `tag_summon` folds over `children_mut`; `add_dice`, `add_modifier` and `bind_effect` recurse through wrapper effects only. Zones are visited by every walker, so a summon inside a zone is checked, tagged and bound like one inside an area. `casts_in` is typed (`Effect::casts`, `StatBlock::casts`), and the row fingerprint closure uses it. Curve and spells tables are byte-identical before and after, `status --spells` stale 0. Report: [report](../assets/057-one-effect-tree-walker-report.md). Surfaced: summon-in-zone engine behavior; nested-effect binding gap.
+
+Timing: wall 22m, active 22m, user 0s, wait 0s, blocked 0s | implement 20m, audit 1m (1 round) | tools 52 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 143k | cost $1.94 sonnet-5-5 + $0.01 haiku-5-5

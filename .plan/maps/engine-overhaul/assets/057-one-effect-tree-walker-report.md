@@ -17,7 +17,7 @@ Branch `t3/one-effect-tree-walker`. Pins commit c09a4ef lands first; the refacto
 3. **`holds_triggering_attack` and a timed modifier's `on_end`.** It was the twelfth inconsistency: the old code read only a timed modifier's own duration. The fold searches `on_end` too. Pinned by a new test. No committed data changes.
 4. **bind_effect / add_dice / add_modifier do not fold over all children.** They never entered `on_hit`, `on_failure` or `on_end`. Entering would bind and scale nested effects and could move numbers. They use `wrapped_mut`. Surfaced as a ticket (are nested effects bound elsewhere, or is that a latent gap).
 5. **Typed `casts_in` signature.** Takes `&[Effect]`; order matches the old JSON walk (serialization order). The fingerprint closure test now counts typed casts against `"spell_id"` occurrences in the serialized JSON of every fixture, spell and party block.
-6. **RULES_EPOCH.** Not bumped. The changed behaviors apply only to inputs no committed row holds (a summon in a zone, a triggering-attack rider in `on_end`). Such an entry changes its own row hash anyway.
+6. **RULES_EPOCH.** Not bumped. The changed behaviors apply only to inputs no committed row holds (a summon in a zone, a triggering-attack rider in `on_end`). The basis is the byte-identical curve and spells tables before and after. Such an entry changes its own row hash anyway.
 
 ## Evidence
 
@@ -28,3 +28,9 @@ Branch `t3/one-effect-tree-walker`. Pins commit c09a4ef lands first; the refacto
 ## Audit
 
 Round 1 (single-mode claude seat): DISAPPROVE 7. Blocking: decision not recorded (this report; the master also records it). Minor, declined: typed casts still walk a summon template's JSON (it is untyped data already); no RULES_EPOCH note (decision 6); closure covers `effects` and `delayed` only (SpellEffect holds effects nowhere else; the typed-vs-JSON count test covers all embedded spells).
+Round 2: APPROVE 8. Minor, declined: a cast-bearing variant needs an edit in `casts` as well as `child_list` (casts are node data, not tree shape); a summon template is walked as JSON (already untyped); RULES_EPOCH basis now stated.
+
+## Surfaced tickets
+
+- A summon inside a zone: should a zone fire it at every tick? (engine decision; the loader now accepts and tags it.)
+- `bind_effect`, `add_dice`, `add_modifier` do not enter `on_hit`, `on_failure`, `on_end`: audit whether nested effects get the cast's DC, bonus and cantrip scaling elsewhere, or whether that is a latent gap.
