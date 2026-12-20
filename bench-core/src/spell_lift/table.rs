@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::{ControlRow, Row};
+use super::row::{ControlRow, Row};
 use crate::baseline::{self, Provenance};
 use crate::batch::{BatchError, Party};
 use crate::effect::Lighting;
@@ -216,7 +216,6 @@ impl SpellBaseline {
         SpellRowStatus { total: reads.len(), stale }
     }
 }
-
 
 /// The party levels of `panel` whose cells are not the ones their inputs give now, each with why.
 pub fn stale_panel_levels(panel: &SpellPanel, party: &Party) -> Result<Vec<(u8, String)>, BatchError> {
