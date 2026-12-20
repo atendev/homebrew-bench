@@ -54,11 +54,7 @@ impl<'a> Ctx<'a> {
                     (f, a, false, "read from engagement".into())
                 } else if self.opponents(actor).any(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Near) {
                     let class = area_class(&zone.area);
-                    let count = match class {
-                        AreaClass::Small => self.constants.area_counts.small,
-                        AreaClass::Medium => self.constants.area_counts.medium,
-                        AreaClass::Large => self.constants.area_counts.large,
-                    } as usize;
+                    let count = self.constants.area_counts.of(class);
                     let immediate = |t: &Combatant| per_target(t).damage;
                     let mut ranked = self.ranked_opponents(actor, Some(&immediate));
                     ranked.truncate(count);

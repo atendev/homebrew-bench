@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use super::AreaClass;
 
 /// Stable policy identifier written into logs, reports and fingerprints.
 pub const POLICY_ID: &str = "homebrew-bench.tactics";
@@ -111,5 +112,16 @@ impl Weights {
     /// A plan's score: its weighted value less the weighted resource cost.
     pub fn score(&self, damage: f64, control: f64, survival: f64, cost: f64) -> f64 {
         self.value(damage, control, survival) - self.resource_cost * cost
+    }
+}
+
+impl AreaCounts {
+    pub(super) fn of(&self, class: AreaClass) -> usize {
+        let count = match class {
+            AreaClass::Small => self.small,
+            AreaClass::Medium => self.medium,
+            AreaClass::Large => self.large,
+        };
+        count as usize
     }
 }
