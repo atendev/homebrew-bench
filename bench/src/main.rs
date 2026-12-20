@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::process;
 
 mod generate;
+mod reference;
 mod verify;
 
 use bench_core::{
@@ -566,6 +567,7 @@ enum SchemaAction {
 }
 
 fn main() {
+    reference::install();
     let cli = Cli::parse();
     let result = match cli.command {
         Some(Commands::Help { json: true }) => ok(command_catalog()),

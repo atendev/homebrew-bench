@@ -19,6 +19,7 @@ struct Inputs {
 }
 
 fn inputs() -> Inputs {
+    bench_core::embedded::install_from_disk();
     Inputs {
         fixtures: baseline::embedded_fixtures().unwrap(),
         party: batch::standard_party().unwrap(),
