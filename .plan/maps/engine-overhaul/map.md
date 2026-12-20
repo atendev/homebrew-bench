@@ -131,10 +131,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
-- [Fixtures, party and effects behind a reference-data interface](tickets/023-reference-data-interface-for-fixtures-party-and-effects.md)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
-- [One effect-tree walker](tickets/057-one-effect-tree-walker.md)
-- [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md)
 - [engine.rs: action and turn modules](tickets/042-engine-action-and-turn-modules.md)
 - [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md)
 - [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md)
