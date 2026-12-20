@@ -3,9 +3,8 @@ id: 022
 title: Baseline tables leave bench-core
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [018]
-claimed: true
 ---
 
 ## Question
@@ -31,3 +30,6 @@ claimed: true
 
 ## Resolution
 
+Baseline tables now embed in `bench/build.rs` and reach bench-core as `embedded::ReferenceData` through `install()`; tests read them from disk with `embedded::install_from_disk()`. Touching `curve.json` rebuilds only `bench` (release 10.9 s, test 1.1 s). No numbers moved. Ticket 023 widens `ReferenceData`. The verify doctor scans `bench/build.rs` too. Report: [022 report](../assets/022-baseline-tables-leave-bench-core-report.md).
+
+Timing: wall 15m, active 15m, user 0s, wait 0s, blocked 0s | implement 15m, audit 32s (1 round) | tools 22 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 86k | cost $0.72 sonnet-5-5 + $0.01 haiku-5-5

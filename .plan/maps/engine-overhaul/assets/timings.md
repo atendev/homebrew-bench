@@ -255,3 +255,7 @@ Pure move plus `strike_plan` extraction, no numbers move. `cargo test -p bench-c
 ### 096 cut the two slow cli tests the guard found
 
 Already met, no code change. `scripts/slow-tests.sh` at 10 s: none. At 4 s: one test, `a_level_selector_reruns_only_that_panel_level`, 6.39 s. Load 5.2 (uptime) with tickets 039 and 048 running.
+
+### 022 baseline tables leave bench-core
+
+After `touch data/baseline/curve.json` (lock held, load about 3 to 5 by `uptime`, other children building): `cargo build --release -p bench` 10.9 s, compiles only `bench`, no `Compiling bench-core`. `cargo test --no-run --workspace` 1.1 s, compiles only `bench`. Fast profile: 0.84 s. Before (ticket's figures, not re-measured): about 33 s release, 21 s test. Full workspace `cargo test`: 1,153 passed. Outside-repo `bench baseline status --spells` and `bench batch ogre` answer from embedded tables; `bench baseline verify --sample 8`: 24 rows ok; status: 0 stale.
