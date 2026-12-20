@@ -17,7 +17,7 @@ fn with_a_wolf(command: crate::summon::SummonCommand) -> EncounterState {
 #[test]
 fn the_digest_shows_who_a_summon_belongs_to() {
     let state = with_a_wolf(crate::summon::SummonCommand::BonusAction);
-    for view in [crate::digest::digest(&state), crate::digest::public_digest(&state)] {
+    for view in [crate::digest::digest(&state, false), crate::digest::digest(&state, true)] {
         let wolf = view["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "wolf").unwrap().clone();
         assert_eq!(wolf["summoner"], "standard-striker-03");
         assert_eq!(wolf["summon_spell"], "conjure");

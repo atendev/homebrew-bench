@@ -9,7 +9,6 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::digest;
 use crate::encounter::{
     EncounterEnd, EncounterState,
     PcDice, PendingPrompt, RangeBand,
@@ -157,15 +156,6 @@ impl Applied {
             },
             line,
         ));
-    }
-}
-
-/// The current digest, DM or public.
-pub fn digest_of(state: &EncounterState, public: bool) -> Value {
-    if public {
-        digest::public_digest(state)
-    } else {
-        digest::digest(state)
     }
 }
 

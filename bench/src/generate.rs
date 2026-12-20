@@ -8,7 +8,7 @@ use bench_core::{
     error::{CodedError, ErrorCode},
     journal::{self, Journal},
     regen::{Generated, Plan, Regen, Selector},
-    spell_baseline, spell_lift, spell_panel,
+    spell_lift::{self, generate as spell_generate, table as spell_baseline}, spell_panel,
 };
 use clap::Args;
 use serde::Serialize;
@@ -116,7 +116,7 @@ pub fn spells(out: Option<PathBuf>, panel: Option<PathBuf>, fights: u32, seed: O
     let panel = crate::read_panel(&checkout_default(panel, "spell-panel.json")?)?;
     refuse_debug_build(run.allow_debug || run.dry_run, fights)?;
     let selector = run.selector("--spell")?;
-    let spec = spell_baseline::GenerateSpec {
+    let spec = spell_generate::GenerateSpec {
         party_name: "standard".into(),
         party,
         panel: &panel,
@@ -128,10 +128,10 @@ pub fn spells(out: Option<PathBuf>, panel: Option<PathBuf>, fights: u32, seed: O
     let prior = run.prior::<spell_baseline::SpellBaseline>(&out, "spell baseline", &selector)?;
     let regen = run.regen(selector, prior.as_ref());
     if run.dry_run {
-        return dry_run(&out, &spell_baseline::plan(&spec, &regen).map_err(batch_error)?);
+        return dry_run(&out, &spell_generate::plan(&spec, &regen).map_err(batch_error)?);
     }
     let digest = spec.journal_digest().map_err(batch_error)?;
-    let (table, committed, journal) = journaled(&out, "spell baseline", digest, run.discard_journal, |journal| spell_baseline::generate(&spec, &regen, &progress_line, Some(journal)))?;
+    let (table, committed, journal) = journaled(&out, "spell baseline", digest, run.discard_journal, |journal| spell_generate::generate(&spec, &regen, &progress_line, Some(journal)))?;
     let rows = |status: spell_lift::RowStatus| table.spells.iter().flat_map(|s| &s.rows).filter(|r| r.status == status).count();
     ok(serde_json::json!({
         "path": out.display().to_string(),

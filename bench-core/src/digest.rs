@@ -50,19 +50,11 @@ pub fn wounded(c: &Combatant) -> WoundedState {
     WoundedState::of(c.hp, c.max_hp)
 }
 
-/// The DM digest: everything the agent needs to narrate the next step.
+/// The state digest: everything the agent needs to narrate the next step. `public` replaces monster
+/// numbers with wounded states and leaves out what only the DM sees.
 /// `legendary` lists the creatures that may take a legendary action when the
 /// active turn ends, with their uses left and ready actions.
-pub fn digest(state: &EncounterState) -> Value {
-    build(state, false)
-}
-
-/// The public digest: monster numbers replaced by wounded states.
-pub fn public_digest(state: &EncounterState) -> Value {
-    build(state, true)
-}
-
-fn build(state: &EncounterState, public: bool) -> Value {
+pub fn digest(state: &EncounterState, public: bool) -> Value {
     let combatants: Vec<Value> = state
         .combatants
         .iter()

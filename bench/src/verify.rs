@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use bench_core::{
     baseline,
     error::{CodedError, ErrorCode},
-    spell_baseline, spell_panel,
+    spell_lift::table as spell_baseline, spell_panel,
     verify::{self, Pick, Table, Tables},
 };
 use clap::{Args, ValueEnum};

@@ -101,8 +101,8 @@ fn opportunity_windows_ask_each_reactor_in_initiative_order_and_nest_shield() {
         assert_eq!(next.actor_id, order[1]);
         assert_ne!(next.id, first.id);
         assert!(lines(&second).iter().all(|l| !l.starts_with("OPPORTUNITY ATTACK")), "asked before any attack: {:?}", lines(&second));
-        assert!(digest_of(&state, true)["pending"].is_null(), "a monster's open window stays private");
-        assert_eq!(digest_of(&state, false)["pending"]["kind"], "reaction");
+        assert!(crate::digest::digest(&state, true)["pending"].is_null(), "a monster's open window stays private");
+        assert_eq!(crate::digest::digest(&state, false)["pending"]["kind"], "reaction");
         let declined_from = state.log.len();
         let resolved = execute(&mut state, decline()).unwrap();
         let Some(shield) = state.pending.clone() else { continue };

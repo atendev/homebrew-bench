@@ -20,10 +20,14 @@ use crate::pre_cast::{self, PreCast};
 use crate::rng::derive_fight_seed;
 use crate::row_fingerprint::RowKey;
 use crate::spell::{CastingTime, SpellBook, SpellEffect};
-use crate::spell_baseline::{self, SpellBaseline};
 use crate::spell_panel::{self, Member, PanelLevel, Shape, SpellPanel};
 use crate::spell_report;
 use crate::stat_block::{AbilityEntry, AbilityKind, StatBlock};
+
+pub mod generate;
+pub mod table;
+
+use table::SpellBaseline;
 
 /// Party levels a cantrip gets rows at.
 pub const CANTRIP_LEVELS: [u8; 4] = [1, 5, 11, 17];
@@ -530,7 +534,7 @@ impl ControlCache {
         let Some(row) = stored.rows.get(&key.row) else { return Err("no stored row for the control".into()) };
         let now = stored
             .fingerprints
-            .get_or_init(|| spell_baseline::control_fingerprints(spec.party, spec.panel, spec.fights, spec.max_rounds, spec.lighting))
+            .get_or_init(|| table::control_fingerprints(spec.party, spec.panel, spec.fights, spec.max_rounds, spec.lighting))
             .as_ref()
             .map_err(|e| format!("the stored rows' inputs cannot be read: {e}"))?;
         if now.get(&key.row) != Some(&row.fingerprint) {
@@ -564,7 +568,7 @@ impl ControlCache {
     /// The stored row of every control in `keys`, taking each from the cache or simulating it, with
     /// the fingerprints this run's inputs give. A key the panel holds no member for is skipped.
     pub fn rows(&self, spec: &LiftSpec, keys: &[RowKey], progress: &(dyn Fn(usize, usize, &str) + Sync)) -> Result<Vec<ControlRow>, BatchError> {
-        let fingerprints = spell_baseline::control_fingerprints(spec.party, spec.panel, spec.fights, spec.max_rounds, spec.lighting)?;
+        let fingerprints = table::control_fingerprints(spec.party, spec.panel, spec.fights, spec.max_rounds, spec.lighting)?;
         let jobs: Vec<(&RowKey, &Member, String)> = keys
             .iter()
             .filter_map(|key| {
@@ -857,7 +861,7 @@ impl<'a> LiftRun<'a> {
         if !stale.is_empty() {
             warnings.push(format!("Stale spell panel: {}. The lift below may not hold for this run.", stale.join("; ")));
         }
-        for (level, why) in spell_baseline::stale_panel_levels(spec.panel, spec.party)?.into_iter().filter(|(l, _)| plans.iter().any(|p| p.party_level == *l)) {
+        for (level, why) in table::stale_panel_levels(spec.panel, spec.party)?.into_iter().filter(|(l, _)| plans.iter().any(|p| p.party_level == *l)) {
             warnings.push(format!("Stale spell panel at party level {level}: {why}. The lift below may not hold for this run."));
         }
         if spec.fights < batch::DEFAULT_FIGHTS {
@@ -866,7 +870,7 @@ impl<'a> LiftRun<'a> {
         let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
         let used = spec.baseline.map(|table| -> Result<_, BatchError> {
             let reads: Vec<RowKey> = rows.iter().flat_map(|r| table.peer_keys(spell.level, &spell.id, r.plan.party_level, r.plan.cast_level)).collect();
-            let read = spell_baseline::read_rows_status(table, spec.party, spec.panel, spec.fights, spec.max_rounds, &reads)?;
+            let read = table::read_rows_status(table, spec.party, spec.panel, spec.fights, spec.max_rounds, &reads)?;
             let used = spell_report::baseline_use(table, &read, spec);
             if used.is_stale() {
                 warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
@@ -1328,7 +1332,7 @@ mod tests {
         for level in &mut panel.levels {
             level.group.truncate(2);
         }
-        let table = spell_baseline::embedded().expect("a committed spell baseline").unwrap();
+        let table = table::embedded().expect("a committed spell baseline").unwrap();
         let burst = homebrew("burst", 3, "action", serde_json::json!({"agent_clauses": ["It also hums."]}));
         let mut asked = spec("burst", vec![burst.clone()], &party, &panel, 1);
         asked.assumptions = vec![StandingAssumption { path: "spells.burst.agent_clauses.0".into(), value: "ignored".into(), reason: "t".into() }];
