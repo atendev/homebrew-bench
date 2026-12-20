@@ -255,3 +255,7 @@ Pure move plus `strike_plan` extraction, no numbers move. `cargo test -p bench-c
 ### 096 cut the two slow cli tests the guard found
 
 Already met, no code change. `scripts/slow-tests.sh` at 10 s: none. At 4 s: one test, `a_level_selector_reruns_only_that_panel_level`, 6.39 s. Load 5.2 (uptime) with tickets 039 and 048 running.
+
+### 055 spell.rs and spell_lift.rs tests out and duplicates removed
+
+No time claim. `cargo test -p bench-core --lib` (dev, `nice -n 19`): 1,059 passed, 2 ignored, about 9 s. `baseline generate --spells --fights 1 --threads 4` (spell table, fast build): 18.5 s wall, 62 s user, unchanged by the edit (pre-change binary 99.7 s wall while sharing the lock queue, 61.4 s user).
