@@ -266,3 +266,7 @@ Pure move, no numbers move. Curve equality pass (`baseline generate --fights 1 -
 
 ### 049 policy: one score formula, cast look-through, area pick
 - Equality pass (curve, panel and spells at `--fights 1 --threads 4`, release binary, one core-set of 4 threads): about 2 minutes of wall time per pass, run four times (base plus three rows). Release build after a tactics edit: about 40 s.
+
+### 055 spell.rs and spell_lift.rs tests out and duplicates removed
+
+No time claim. `cargo test -p bench-core --lib` (dev, `nice -n 19`): 1,059 passed, 2 ignored, about 9 s. `baseline generate --spells --fights 1 --threads 4` (spell table, fast build): 18.5 s wall, 62 s user, unchanged by the edit (pre-change binary 99.7 s wall while sharing the lock queue, 61.4 s user).
