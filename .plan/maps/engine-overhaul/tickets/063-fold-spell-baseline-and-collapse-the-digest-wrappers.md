@@ -3,9 +3,8 @@ id: 063
 title: Fold spell_baseline into the lift generator and collapse the digest wrappers
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [051, 055]
-claimed: true
 ---
 
 ## Question
@@ -29,3 +28,6 @@ Two modules add a layer without adding anything. Deleting them moves no complexi
 
 ## Resolution
 
+Done. `spell_baseline.rs` is gone. `spell_lift` is now a directory module: `spell_lift/row.rs` holds the row data types, `spell_lift/table.rs` the committed table and its freshness checks, `spell_lift/generate.rs` the generator (`GenerateSpec`, `plan`, `generate`; the generate tests keep their names). The table imports nothing from the `spell_lift` root. `digest::digest(state, public)` is the one digest builder; `public_digest` and `live::digest_of` are gone. Spells equality pass (`--fights 1 --threads 4`) is byte-identical, `baseline status --spells` and `batch --test-spell sleep --fights 2` print identical output, 1,153 tests pass. `bench/src` took import-line fixes only (aliases in `main.rs` and `verify.rs`, four use sites in `generate.rs`). A longer loop remains through `spell_report` (`Row.placement` names `spell_report::Placement`, and `spell_report` reads the table). Report: [assets/063-fold-spell-baseline-and-collapse-the-digest-wrappers-report.md](../assets/063-fold-spell-baseline-and-collapse-the-digest-wrappers-report.md).
+
+Timing: wall 13m, active 13m, user 0s, wait 0s, blocked 0s | implement 6m, audit 7m (1 round) | tools 45 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 143k | cost $1.71 sonnet-5-5 + $0.01 haiku-5-5

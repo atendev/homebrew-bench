@@ -270,3 +270,7 @@ Pure move, no numbers move. Curve equality pass (`baseline generate --fights 1 -
 ### 055 spell.rs and spell_lift.rs tests out and duplicates removed
 
 No time claim. `cargo test -p bench-core --lib` (dev, `nice -n 19`): 1,059 passed, 2 ignored, about 9 s. `baseline generate --spells --fights 1 --threads 4` (spell table, fast build): 18.5 s wall, 62 s user, unchanged by the edit (pre-change binary 99.7 s wall while sharing the lock queue, 61.4 s user).
+
+### 063 fold spell_baseline into the lift generator and collapse the digest wrappers
+
+Pure move, no numbers move. Spells equality pass (`baseline generate --spells --fights 1 --threads 4 --allow-debug`, fast profile, scratch `--out`, `nice -n 19`): base 19 s wall, after 19 s wall (lock held, siblings idle at the time); `cmp` identical. `bench baseline status --spells` and `bench batch --test-spell sleep --fights 2 --threads 1` stdout identical. `cargo test --workspace`: 1,153 passed, 2 ignored. Fast build of both sides: about 1 minute each.
