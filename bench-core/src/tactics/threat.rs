@@ -122,11 +122,7 @@ impl<'a> Ctx<'a> {
     }
 
     pub(super) fn heals_others(&self, block: &StatBlock, effects: &[Effect]) -> bool {
-        effects.iter().any(|e| match e {
-            Effect::Cast(cast) => engine::bound_cast_effects(block, &self.book, cast).is_some_and(|(fx, _)| self.heals(block, &fx)),
-            Effect::Area(area) => self.heals(block, std::slice::from_ref(&*area.effect)),
-            _ => false,
-        })
+        self.reaches_heal(block, effects, 1)
     }
 
     /// Casting a concentration spell would end one whose conditions still hold an opponent,

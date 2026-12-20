@@ -12,6 +12,7 @@ fn fixture(id: &str) -> StatBlock {
 }
 
 fn committed() -> Baseline {
+    embedded::install_from_disk();
     baseline::embedded().expect("data/baseline/curve.json is committed").expect("curve parses")
 }
 
@@ -47,6 +48,7 @@ fn committed_curve_keeps_its_structure() {
 #[test]
 fn committed_spell_panel_keeps_its_structure_and_holds_to_the_band() {
     use bench_core::spell_panel::{self, Shape};
+    embedded::install_from_disk();
     let panel = spell_panel::embedded().expect("data/baseline/spell-panel.json is committed").expect("panel parses");
     assert_eq!(panel.levels.iter().map(|l| l.party_level).collect::<Vec<_>>(), spell_panel::PANEL_LEVELS);
     for level in &panel.levels {
@@ -69,6 +71,7 @@ fn committed_spell_baseline_covers_every_srd_spell_row() {
     use bench_core::spell::SpellBook;
     use bench_core::spell_baseline;
     use bench_core::spell_lift;
+    embedded::install_from_disk();
     let table = spell_baseline::embedded().expect("data/baseline/spell-lift.json is committed").expect("spell baseline parses");
     let book = SpellBook::srd().unwrap();
     let entries = book.srd_entries();

@@ -648,26 +648,13 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
     let casts: u32 = pairs.iter().flat_map(|p| &p.spell).map(|f| f.casts).sum();
     let members = pairs.iter().map(|p| member_lift(&p.member, p.shape, &p.control, &p.spell)).collect();
     let base = Row {
-        plan,
-        status: RowStatus::NeverCast,
-        reason: None,
         control_win_rate: Some(control_win_rate),
         control_in_band: Some(spell_panel::in_band(control_win_rate)),
-        win_lift: None,
-        single_lift: None,
-        group_lift: None,
-        casualty_change: None,
         casts: Some(casts),
         countered: Some(pairs.iter().flat_map(|p| &p.spell).map(|f| f.countered).sum()),
-        damage_per_cast: None,
-        healing_per_cast: None,
-        ids_per_cast: None,
         members,
         notes,
-        placement: None,
-        pre_cast: None,
-        fingerprint: None,
-        provenance: None,
+        ..empty_row(plan, RowStatus::NeverCast)
     };
     if casts == 0 {
         return base;
@@ -688,11 +675,11 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
     }
 }
 
-fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
+fn empty_row(plan: RowPlan, status: RowStatus) -> Row {
     Row {
         plan,
-        status: RowStatus::NotMeasured,
-        reason: Some(reason),
+        status,
+        reason: None,
         control_win_rate: None,
         control_in_band: None,
         win_lift: None,
@@ -711,6 +698,10 @@ fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
         fingerprint: None,
         provenance: None,
     }
+}
+
+fn unmeasured_row(plan: RowPlan, reason: String) -> Row {
+    Row { reason: Some(reason), ..empty_row(plan, RowStatus::NotMeasured) }
 }
 
 pub(crate) struct Job<'a> {
@@ -747,10 +738,7 @@ fn check_assumptions(spec: &LiftSpec) -> Result<(crate::tactics::PolicyConstants
     if resolutions.keys().any(|k| !k.starts_with(batch::SPELL_PATH)) {
         return Err(BatchError::Invalid("spell lift fights the fixed spell panel; `abilities.<id>` assumptions apply only to a monster batch".into()));
     }
-    let clause_paths: Vec<String> = batch::spell_clauses(&spec.homebrew).into_iter().map(|(path, _)| path).collect();
-    if let Some(path) = resolutions.keys().find(|k| !clause_paths.contains(k)) {
-        return Err(BatchError::Invalid(format!("`{path}` names no clause of a loaded homebrew spell; pass the spell's file with `--spell`")));
-    }
+    batch::check_spell_clause_paths(&spec.homebrew, &resolutions)?;
     let refused = batch::unresolved_spell_clauses(&spec.homebrew, &resolutions);
     if !refused.is_empty() {
         return Err(BatchError::Unresolved(refused));
@@ -919,18 +907,8 @@ impl<'a> LiftRun<'a> {
 /// The command that replays one sample fight with its full log.
 pub fn replay_command(spec: &LiftSpec, party_level: u8, member: &str, shape: Shape, index: u64) -> String {
     let mut cmd = format!("bench batch --test-spell {} --row {party_level} --member {member}:{} --fight {index}", spec.spell_id, shape.word());
-    if spec.fights != spec.panel.fights {
-        cmd.push_str(&format!(" --fights {}", spec.fights));
-    }
-    if spec.max_rounds != batch::DEFAULT_MAX_ROUNDS {
-        cmd.push_str(&format!(" --max-rounds {}", spec.max_rounds));
-    }
-    if spec.lighting != Lighting::Unspecified {
-        cmd.push_str(&format!(" --lighting {}", spec.lighting.as_str()));
-    }
-    if let Some(inv) = &spec.invocation {
-        cmd.push_str(&batch::invocation_tail(inv));
-    }
+    batch::push_run_flags(&mut cmd, spec.fights, spec.panel.fights, spec.max_rounds);
+    batch::push_lighting_and_invocation(&mut cmd, spec.lighting, spec.invocation.as_ref());
     cmd
 }
 

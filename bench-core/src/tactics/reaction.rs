@@ -395,7 +395,7 @@ impl<'a> Ctx<'a> {
         if self.heals(block, effects) || area_of(block, &self.book, effects).is_some() {
             return 0.0;
         }
-        let (modifiers, only_modifiers) = top_modifiers(block, &self.book, effects, 0);
+        let (modifiers, only_modifiers) = top_modifiers(block, &self.book, effects);
         let outlook = BuffOutlook::new(caster);
         let borne_by = |bearer: ModifierBearer| modifiers.iter().filter(move |m| m.bearer == bearer);
         let mut value = self.bearer_value(&outlook, caster, borne_by(ModifierBearer::Actor));

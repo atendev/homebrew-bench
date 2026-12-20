@@ -255,3 +255,18 @@ Pure move plus `strike_plan` extraction, no numbers move. `cargo test -p bench-c
 ### 096 cut the two slow cli tests the guard found
 
 Already met, no code change. `scripts/slow-tests.sh` at 10 s: none. At 4 s: one test, `a_level_selector_reruns_only_that_panel_level`, 6.39 s. Load 5.2 (uptime) with tickets 039 and 048 running.
+
+### 022 baseline tables leave bench-core
+
+After `touch data/baseline/curve.json` (lock held, load about 3 to 5 by `uptime`, other children building): `cargo build --release -p bench` 10.9 s, compiles only `bench`, no `Compiling bench-core`. `cargo test --no-run --workspace` 1.1 s, compiles only `bench`. Fast profile: 0.84 s. Before (ticket's figures, not re-measured): about 33 s release, 21 s test. Full workspace `cargo test`: 1,153 passed. Outside-repo `bench baseline status --spells` and `bench batch ogre` answer from embedded tables; `bench baseline verify --sample 8`: 24 rows ok; status: 0 stale.
+
+### 040 engine.rs reaction and movement modules
+
+Pure move, no numbers move. Curve equality pass (`baseline generate --fights 1 --threads 4`, scratch `--out`, `nice -n 19`): base release plus new release, 1m53s wall together, 38 s user, load about 4.6 (uptime) with sibling tickets running. Release build 48 s each. `cargo test -p bench-core --lib`: 1,059 passed, 2 ignored, 9 s. `scripts/slow-tests.sh`: none over 10 s.
+
+### 049 policy: one score formula, cast look-through, area pick
+- Equality pass (curve, panel and spells at `--fights 1 --threads 4`, release binary, one core-set of 4 threads): about 2 minutes of wall time per pass, run four times (base plus three rows). Release build after a tactics edit: about 40 s.
+
+### 055 spell.rs and spell_lift.rs tests out and duplicates removed
+
+No time claim. `cargo test -p bench-core --lib` (dev, `nice -n 19`): 1,059 passed, 2 ignored, about 9 s. `baseline generate --spells --fights 1 --threads 4` (spell table, fast build): 18.5 s wall, 62 s user, unchanged by the edit (pre-change binary 99.7 s wall while sharing the lock queue, 61.4 s user).
