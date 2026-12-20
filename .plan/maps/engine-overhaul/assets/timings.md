@@ -255,3 +255,7 @@ Pure move plus `strike_plan` extraction, no numbers move. `cargo test -p bench-c
 ### 096 cut the two slow cli tests the guard found
 
 Already met, no code change. `scripts/slow-tests.sh` at 10 s: none. At 4 s: one test, `a_level_selector_reruns_only_that_panel_level`, 6.39 s. Load 5.2 (uptime) with tickets 039 and 048 running.
+
+### 040 engine.rs reaction and movement modules
+
+Pure move, no numbers move. Curve equality pass (`baseline generate --fights 1 --threads 4`, scratch `--out`, `nice -n 19`): base release plus new release, 1m53s wall together, 38 s user, load about 4.6 (uptime) with sibling tickets running. Release build 48 s each. `cargo test -p bench-core --lib`: 1,059 passed, 2 ignored, 9 s. `scripts/slow-tests.sh`: none over 10 s.
