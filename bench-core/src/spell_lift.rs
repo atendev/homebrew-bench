@@ -9,7 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::baseline;
 use crate::batch::fight::{fight_index, run_fights};
@@ -127,7 +127,7 @@ pub fn unmeasured_reason(spell: &SpellEffect, plan: &RowPlan, panel: &PanelLevel
 }
 
 /// What one fight changed, for pairing.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct FightRecord {
     pub index: u64,
     /// The fight's own seed; the control and spell fight of one index share it.
@@ -420,13 +420,24 @@ impl ControlCache {
         Ok(Some(row.fights(member.seed, spec.fights)))
     }
 
-    fn control(&self, spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape) -> Result<Arc<Vec<FightRecord>>, BatchError> {
-        let key = ControlKey {
+    fn key(spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape) -> ControlKey {
+        ControlKey {
             row: RowKey::Control { party_level: plan.party_level, control_spell_level: plan.control_spell_level, member: member.id.clone(), shape },
             seed: member.seed,
             fights: spec.fights,
             max_rounds: spec.max_rounds,
-        };
+        }
+    }
+
+    /// Serve the control run of a job finished by an earlier pass from its journaled pair, so the
+    /// cache counts it as asked and does not simulate it again.
+    pub(crate) fn adopt(&self, spec: &LiftSpec, job: &Job, paired: &Paired) {
+        let slot = Arc::clone(self.slots.lock().expect("control cache lock").entry(Self::key(spec, &job.plan, job.member, job.shape)).or_default());
+        let _ = slot.set(Ok(Arc::clone(&paired.control)));
+    }
+
+    fn control(&self, spec: &LiftSpec, plan: &RowPlan, member: &Member, shape: Shape) -> Result<Arc<Vec<FightRecord>>, BatchError> {
+        let key = Self::key(spec, plan, member, shape);
         let slot = Arc::clone(self.slots.lock().expect("control cache lock").entry(key.clone()).or_default());
         slot.get_or_init(|| {
             match self.stored_fights(spec, &key, member) {
@@ -501,11 +512,34 @@ fn member_lift(member: &Member, shape: Shape, control: &[FightRecord], spell: &[
     }
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(from = "PairedStored", into = "PairedStored")]
 pub(crate) struct Paired {
     member: Member,
     shape: Shape,
     control: Arc<Vec<FightRecord>>,
     spell: Vec<FightRecord>,
+}
+
+/// A `Paired` as the journal stores it: `Arc` has no serde impl without the `rc` feature.
+#[derive(Serialize, Deserialize)]
+struct PairedStored {
+    member: Member,
+    shape: Shape,
+    control: Vec<FightRecord>,
+    spell: Vec<FightRecord>,
+}
+
+impl From<PairedStored> for Paired {
+    fn from(s: PairedStored) -> Self {
+        Self { member: s.member, shape: s.shape, control: Arc::new(s.control), spell: s.spell }
+    }
+}
+
+impl From<Paired> for PairedStored {
+    fn from(p: Paired) -> Self {
+        Self { member: p.member, shape: p.shape, control: p.control.as_ref().clone(), spell: p.spell }
+    }
 }
 
 fn as_number(flag: bool) -> f64 {

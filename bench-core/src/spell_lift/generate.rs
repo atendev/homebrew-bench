@@ -1,5 +1,5 @@
 //! Builds the spell baseline table: every modeled SRD spell's lift rows, run through `LiftRun` in one
-//! pool, journaled a spell at a time and reused row by row when the row's inputs have not moved.
+//! pool, journaled a panel-member job at a time and reused row by row when the row's inputs have not moved.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -171,7 +171,7 @@ struct Slot {
 
 /// Build the table from the spells of `regen.prior` whose rows are current and a lift run for every
 /// spell whose rows are missing or stale. Every panel-member job of every spell that runs goes into one
-/// pool, and a spell is journaled when its last job finishes. `progress` counts those jobs.
+/// pool, and each job is journaled when it finishes, so a stopped pass resumes at the jobs it had not finished. `progress` counts those jobs.
 pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellBaseline>, BatchError> {
     let inputs = Inputs::read()?;
     let now = inputs.rows(spec);
@@ -181,28 +181,34 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(d
     let mut spells: Vec<SpellRows> = Vec::new();
     let mut pooled: Vec<(&SpellEffect, LiftSpec, LiftRun)> = Vec::new();
     for entry in to_run {
-        if let Some(done) = journal.and_then(|j| j.take::<SpellRows>(&format!("spell/{}", entry.id))) {
-            spells.push(done);
-            continue;
-        }
         let lift = lift_spec(spec, &entry.id, &skip_levels);
         let run = LiftRun::prepare(&lift)?;
         pooled.push((entry, lift, run));
     }
-    let slots: Vec<Slot> = pooled.iter().map(|(_, _, run)| Slot { paired: Mutex::new((0..run.jobs().len()).map(|_| None).collect()), left: AtomicUsize::new(run.jobs().len()) }).collect();
+    let job_id = |spell: &str, job: usize| format!("spell/{spell}/job/{job}");
+    let slots: Vec<Slot> = pooled
+        .iter()
+        .map(|(entry, lift, run)| {
+            let stored: Vec<Option<Paired>> = (0..run.jobs().len()).map(|job| journal.and_then(|j| j.take::<Paired>(&job_id(&entry.id, job)))).collect();
+            for (job, paired) in run.jobs().iter().zip(&stored) {
+                if let Some(paired) = paired {
+                    controls.adopt(lift, job, paired);
+                }
+            }
+            let left = stored.iter().filter(|p| p.is_none()).count();
+            Slot { paired: Mutex::new(stored), left: AtomicUsize::new(left) }
+        })
+        .collect();
     let spell_rows = |k: usize, done: Vec<Paired>| -> Result<SpellRows, BatchError> {
         let (entry, lift, run) = &pooled[k];
         let report = run.finish(lift, false, done)?;
         let rows = report.rows.into_iter().map(|row| Row { members: vec![], ..row }).collect();
-        let finished = SpellRows { id: entry.id.clone(), name: entry.name.clone(), level: entry.level, rows };
-        if let Some(journal) = journal {
-            journal.record(&format!("spell/{}", entry.id), &finished)?;
-        }
-        Ok(finished)
+        Ok(SpellRows { id: entry.id.clone(), name: entry.name.clone(), level: entry.level, rows })
     };
-    for (k, (_, _, run)) in pooled.iter().enumerate() {
-        if run.jobs().is_empty() {
-            spells.push(spell_rows(k, vec![])?);
+    for (k, slot) in slots.iter().enumerate() {
+        if slot.left.load(Ordering::SeqCst) == 0 {
+            let done = slot.paired.lock().expect("lock").drain(..).flatten().collect();
+            spells.push(spell_rows(k, done)?);
         }
     }
     struct PoolJob {
@@ -210,11 +216,12 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(d
         job: usize,
         label: String,
     }
-    let jobs: Vec<PoolJob> = pooled
-        .iter()
-        .enumerate()
-        .flat_map(|(k, (entry, _, run))| run.job_labels().enumerate().map(move |(job, label)| PoolJob { spell: k, job, label: format!("{}: {label}", entry.id) }))
-        .collect();
+    let mut jobs: Vec<PoolJob> = Vec::new();
+    for (k, ((entry, _, run), slot)) in pooled.iter().zip(&slots).enumerate() {
+        let stored = slot.paired.lock().expect("lock");
+        let missing = run.job_labels().enumerate().filter(|(job, _)| stored[*job].is_none());
+        jobs.extend(missing.map(|(job, label)| PoolJob { spell: k, job, label: format!("{}: {label}", entry.id) }));
+    }
     let finished = baseline::run_parallel(
         &jobs,
         spec.threads,
@@ -222,6 +229,9 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellBaseline>, progress: &(d
         |j| {
             let (_, lift, run) = &pooled[j.spell];
             let paired = LiftRun::pair(lift, &controls, &run.jobs()[j.job])?;
+            if let Some(journal) = journal {
+                journal.record(&job_id(&pooled[j.spell].0.id, j.job), &paired)?;
+            }
             let slot = &slots[j.spell];
             slot.paired.lock().expect("lock")[j.job] = Some(paired);
             if slot.left.fetch_sub(1, Ordering::SeqCst) != 1 {
@@ -417,6 +427,33 @@ mod tests {
         let alone = sleep_alone();
         let as_value = |s: &SpellRows| serde_json::to_value(s).unwrap();
         assert_eq!(as_value(&alone.spells[0]), as_value(first.table.spell("sleep").unwrap()), "a spell run alone gives the row of a full run");
+    }
+
+    #[test]
+    fn a_resumed_spell_pass_skips_the_jobs_the_stopped_pass_finished() {
+        let (panel, party) = (panel(), party());
+        let one = spec(party, panel, &["sleep"]);
+        let out = std::env::temp_dir().join(format!("bench-spell-journal-{}", std::process::id())).join("spell-lift.json");
+        let journal = || Journal::open(&out, one.journal_digest().unwrap(), false).unwrap();
+        let (first_labels, ran_labels) = (Mutex::new(Vec::new()), Mutex::new(Vec::new()));
+        let first = generate(&one, &Regen::full(), &|_, _, label| first_labels.lock().unwrap().push(label.to_owned()), Some(&journal())).unwrap();
+        let path = crate::journal::journal_path(&out);
+        let lines: Vec<String> = std::fs::read_to_string(&path).unwrap().lines().map(str::to_owned).collect();
+        let jobs = first_labels.into_inner().unwrap().iter().filter(|l| l.starts_with("sleep: ")).count();
+        assert!(jobs > 2 && lines.len() >= jobs, "{} lines for {jobs} jobs", lines.len());
+        let kept = jobs / 2;
+        std::fs::write(&path, lines[..kept].iter().map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+
+        let resumed_journal = journal();
+        assert_eq!(resumed_journal.found(), kept);
+        let resumed = generate(&one, &Regen::full(), &|_, _, label| ran_labels.lock().unwrap().push(label.to_owned()), Some(&resumed_journal)).unwrap();
+        let ran = ran_labels.into_inner().unwrap().iter().filter(|l| l.starts_with("sleep: ")).count();
+        assert_eq!(ran, jobs - kept, "the finished jobs did not run again");
+        assert_eq!(resumed_journal.counts().0, kept);
+        let bytes = |t: &SpellBaseline| serde_json::to_string_pretty(t).unwrap();
+        assert_eq!(bytes(&resumed.table), bytes(&first.table));
+        assert_eq!(bytes(&resumed.table), bytes(&sleep_alone()), "the table is that of an uninterrupted run");
+        let _ = std::fs::remove_dir_all(out.parent().unwrap());
     }
 
     #[test]
