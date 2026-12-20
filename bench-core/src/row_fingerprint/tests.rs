@@ -388,7 +388,7 @@ fn every_generation_option_is_in_the_fingerprint_or_on_the_not_an_input_list() {
     let sources: [(&str, &str, &str); 5] = [
         ("baseline", include_str!("../baseline.rs"), "GenerateSpec"),
         ("spell_panel", include_str!("../spell_panel.rs"), "GenerateSpec"),
-        ("spell_baseline", include_str!("../spell_baseline.rs"), "GenerateSpec"),
+        ("spell_lift::generate", include_str!("../spell_lift/generate.rs"), "GenerateSpec"),
         ("spell_lift", include_str!("../spell_lift.rs"), "LiftSpec"),
         ("batch", include_str!("../batch.rs"), "BatchSpec"),
     ];

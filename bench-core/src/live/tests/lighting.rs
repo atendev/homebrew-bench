@@ -1,4 +1,5 @@
 use super::*;
+use crate::digest;
 
 #[test]
 fn lighting_is_set_at_start_overridden_undone_and_replayed() {
@@ -7,7 +8,7 @@ fn lighting_is_set_at_start_overridden_undone_and_replayed() {
     let (mut state, started) = start(lit).unwrap();
     assert_eq!(state.settings.lighting, Lighting::Sunlight);
     assert_eq!(started.digest["lighting"], "sunlight");
-    assert_eq!(digest::public_digest(&state)["lighting"], "sunlight");
+    assert_eq!(digest::digest(&state, true)["lighting"], "sunlight");
     assert!(lines(&started)[0].contains("lighting sunlight"), "{:?}", lines(&started));
     let overridden = execute(
         &mut state,

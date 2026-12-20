@@ -23,7 +23,7 @@ use bench_core::{
     log, paths,
     schema::{schema_json, validate_value},
     spell::SpellEffect,
-    spell_baseline, spell_lift, spell_panel, spell_report,
+    spell_lift::{self, table as spell_baseline}, spell_panel, spell_report,
     stat_block::StatBlock,
     store::{self, Index, IndexEntry, VersionCheck},
     Envelope, ENGINE_VERSION,
@@ -816,7 +816,7 @@ fn run(command: Commands) -> Result<String, CodedError> {
             let (_, state) = open(&at, VersionCheck::Require)?;
             ok(serde_json::json!({
                 "encounter": state.id,
-                "digest": live::digest_of(&state, public),
+                "digest": bench_core::digest::digest(&state, public),
                 "pending": if public { None } else { state.pending.clone() },
             }))
         }
@@ -1058,7 +1058,7 @@ fn run_lift(args: BatchArgs) -> Result<String, CodedError> {
         Some(Err(e)) => return Err(batch_error(e)),
         None => return Err(CodedError::new(ErrorCode::NotFound, "this build embeds no spell panel; generate one with `bench baseline panel`")),
     };
-    let table = bench_core::spell_baseline::embedded().transpose().map_err(batch_error)?;
+    let table = spell_baseline::embedded().transpose().map_err(batch_error)?;
     let spec = spell_lift::LiftSpec {
         baseline: table.as_ref(),
         spell_id: spell_id.clone(),

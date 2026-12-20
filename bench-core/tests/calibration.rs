@@ -69,10 +69,9 @@ fn committed_spell_panel_keeps_its_structure_and_holds_to_the_band() {
 #[test]
 fn committed_spell_baseline_covers_every_srd_spell_row() {
     use bench_core::spell::SpellBook;
-    use bench_core::spell_baseline;
-    use bench_core::spell_lift;
+    use bench_core::spell_lift::{self, table};
     embedded::install_from_disk();
-    let table = spell_baseline::embedded().expect("data/baseline/spell-lift.json is committed").expect("spell baseline parses");
+    let table = table::embedded().expect("data/baseline/spell-lift.json is committed").expect("spell baseline parses");
     let book = SpellBook::srd().unwrap();
     let entries = book.srd_entries();
     assert_eq!(table.spells.len(), entries.len());

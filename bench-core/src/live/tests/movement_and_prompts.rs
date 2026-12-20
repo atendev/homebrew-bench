@@ -184,7 +184,7 @@ fn public_view_hides_monster_numbers() {
         },
     )
     .unwrap();
-    let public = digest_of(&state, true);
+    let public = crate::digest::digest(&state, true);
     let goblin = public["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "goblin-warrior").unwrap();
     assert_eq!(goblin["wounded"], "bloodied");
     assert!(goblin.get("hp").is_none());

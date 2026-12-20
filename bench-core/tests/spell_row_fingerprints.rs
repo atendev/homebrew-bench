@@ -4,7 +4,6 @@ use bench_core::baseline;
 use bench_core::batch::{self, Party};
 use bench_core::row_fingerprint::{RowKey, Rows};
 use bench_core::spell::SpellEffect;
-use bench_core::spell_baseline;
 use bench_core::spell_lift::{self, ControlCache, LiftSpec};
 use bench_core::spell_panel::{self, SpellPanel};
 use bench_core::stat_block::StatBlock;
@@ -30,7 +29,7 @@ fn inputs() -> Inputs {
 }
 
 fn rows(i: &Inputs) -> Rows<'_> {
-    spell_baseline::rows(&i.fixtures, &i.party, &i.spells, &i.constants, &i.panel, 100, batch::DEFAULT_MAX_ROUNDS)
+    spell_lift::table::rows(&i.fixtures, &i.party, &i.spells, &i.constants, &i.panel, 100, batch::DEFAULT_MAX_ROUNDS)
 }
 
 fn lifts(rows: &Rows) -> Vec<(RowKey, String)> {

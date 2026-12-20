@@ -184,7 +184,7 @@ pub(super) fn write_entry(
             .into_iter()
             .map(|(event, line)| EventOut { event, line: line.text })
             .collect(),
-        digest: digest::digest(state),
+        digest: digest::digest(state, false),
         pending: state.pending.clone(),
         log_entry: index,
         warnings: vec![],

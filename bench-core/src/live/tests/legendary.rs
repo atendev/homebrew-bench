@@ -1,4 +1,5 @@
 use super::*;
+use crate::digest;
 
 /// The goblin gets a legendary Kick and the striker a legendary Volley, one use each.
 fn legendary_spec(pc_dice: PcDice) -> StartSpec {
@@ -60,9 +61,9 @@ fn an_ineligible_legendary_declaration_fails_the_end_turn() {
 fn digest_lists_who_may_take_a_legendary_action_next() {
     let (mut state, _) = start(legendary_spec(PcDice::Engine)).unwrap();
     until_turn(&mut state, GOBLIN);
-    let digest = digest::digest(&state);
+    let digest = digest::digest(&state, false);
     assert_eq!(digest["legendary"], serde_json::json!([{"id": STRIKER, "uses_left": 1, "ready_actions": ["volley"]}]));
-    assert!(digest::public_digest(&state).get("legendary").is_none());
+    assert!(digest::digest(&state, true).get("legendary").is_none());
 }
 
 #[test]

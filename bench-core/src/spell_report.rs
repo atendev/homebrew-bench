@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::batch;
 use crate::effect::Lighting;
 use crate::spell::SpellEffect;
-use crate::spell_baseline::{SpellBaseline, SpellRowStatus};
+use crate::spell_lift::table::{SpellBaseline, SpellRowStatus};
 use crate::spell_lift::{headline_party_level, Estimate, LiftReport, LiftSpec, Row, RowKind, RowPlan, RowStatus};
 use crate::spell_panel::BAND;
 
@@ -405,7 +405,7 @@ fn placement_text(report: &LiftReport, row: &Row, p: &Placement, out: &mut Vec<S
 mod tests {
     use super::*;
     use crate::spell::SpellBook;
-    use crate::spell_baseline::SpellRows;
+    use crate::spell_lift::table::SpellRows;
 
     fn est(mean: f64, half: f64) -> Estimate {
         Estimate { mean, low: mean - half, high: mean + half, fights: 600 }
