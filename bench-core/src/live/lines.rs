@@ -18,6 +18,7 @@ pub(super) fn prompt_line(prompt: &PendingPrompt, answer: &str, hidden: bool) ->
             total: None,
             damage: None,
             player_dice: false,
+            ..Default::default()
         },
         line,
     )

@@ -44,7 +44,7 @@ pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_i
     if reaction {
         return Ok(None);
     }
-    if link.command == SummonCommand::BonusAction && !link.commanded {
+    if link.is_uncommanded() {
         if action_id != "dodge" {
             return Err(EngineError::Illegal(format!("{actor_id} was not commanded: command first or Dodge")));
         }

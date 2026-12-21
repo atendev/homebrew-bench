@@ -63,7 +63,7 @@ impl<'a> Ctx<'a> {
                     (vec![], vec![], false, "bearer at far: no members".into())
                 };
                 if let Some(n) = zone.pick {
-                    foes.sort_by_key(|c| self.state.initiative_order.iter().position(|i| *i == c.id).unwrap_or(usize::MAX));
+                    foes.sort_by_key(|c| self.state.initiative_rank(&c.id));
                     foes.truncate(n as usize);
                 }
                 let sum = |list: &[&Combatant]| list.iter().fold(Value::default(), |mut acc, t| {
@@ -80,6 +80,7 @@ impl<'a> Ctx<'a> {
         let (damage, control, survival) = (once.damage * n, once.control * n, -harm * n);
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
         Some(Plan {
+            kind: PlanKind::Zone,
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),

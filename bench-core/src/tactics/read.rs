@@ -60,12 +60,10 @@ pub(super) fn is_limited(block: &StatBlock, book: &SpellBook, ability: &AbilityE
 /// The slot a cast uses: its named slot level, or, when it names none and the caster has
 /// spell slots, the spell's own level, as the engine's `cast_level` and `spend_slot` read it.
 pub(super) fn cast_slot(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<u8> {
-    let level = match cast.slot_level {
-        Some(level) => level,
-        None if block.spell_slots.is_some() => book.get(&cast.spell_id)?.level,
-        None => 0,
-    };
-    (level > 0).then_some(level)
+    if cast.slot_level.is_none() && block.spell_slots.is_none() {
+        return None;
+    }
+    engine::cast_level_of(book, cast).ok().filter(|&level| level > 0)
 }
 
 /// The AC bonus n a hit-trigger reaction gives: its `armor_class` timed
@@ -271,54 +269,6 @@ pub(super) fn condition_factor(condition: Condition) -> f64 {
 
 pub(super) fn takes_actions(c: &crate::effect::ConditionEffect) -> bool {
     c.while_.iter().any(|w| w.target == crate::effect::ModifierTarget::Actions)
-}
-
-pub(super) fn damage_applies(target: &Combatant, actor_id: &str, d: &crate::effect::Damage) -> bool {
-    match d.if_target {
-        None => true,
-        Some(condition) => target
-            .conditions
-            .iter()
-            .any(|c| c.condition == condition && (!d.if_target_from_actor || c.source.as_deref() == Some(actor_id))),
-    }
-}
-
-pub(super) fn adjusted(block: &StatBlock, kind: crate::stat_block::DamageType, amount: f64) -> f64 {
-    if block.damage_immunities.contains(&kind) {
-        0.0
-    } else if block.damage_vulnerabilities.contains(&kind) {
-        amount * 2.0
-    } else if block.damage_resistances.contains(&kind) {
-        amount / 2.0
-    } else {
-        amount
-    }
-}
-
-/// Average of an `NdM` expression; anything else averages to 0.
-pub fn dice_average(expr: &str) -> f64 {
-    let Some((n, m)) = expr.split_once('d') else { return 0.0 };
-    match (n.parse::<u32>(), m.parse::<u32>()) {
-        (Ok(n), Ok(m)) if m > 0 => f64::from(n) * (f64::from(m) + 1.0) / 2.0,
-        _ => 0.0,
-    }
-}
-
-pub(super) fn band_cost(from: RangeBand, to: RangeBand) -> u32 {
-    match (from, to) {
-        (a, b) if a == b => 0,
-        (RangeBand::Engaged, RangeBand::Near) | (RangeBand::Near, RangeBand::Engaged) => 5,
-        (RangeBand::Near, RangeBand::Far) | (RangeBand::Far, RangeBand::Near) => 30,
-        _ => 35,
-    }
-}
-
-pub(super) fn band_word(band: RangeBand) -> &'static str {
-    match band {
-        RangeBand::Engaged => "engaged",
-        RangeBand::Near => "near",
-        RangeBand::Far => "far",
-    }
 }
 
 pub(super) fn section_word(section: Section) -> &'static str {

@@ -158,7 +158,7 @@ fn run_action_effects(
     let mut events = Vec::new();
     on_stream_ok(state, |state, stream| {
         if let Some(spell_id) = &repeated {
-            events.push(event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id));
+            events.push(EngineEvent { source_spell: Some(spell_id.clone()), ..event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id) });
         }
         if extra {
             events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
@@ -323,7 +323,7 @@ pub(crate) fn escape_dc(escape: &crate::effect::Escape) -> i32 {
 /// An uncommanded `bonus_action` summon may only Dodge: Disengage and Escape are refused like any other action.
 pub(super) fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
     match &c.summon {
-        Some(l) if l.command == crate::summon::SummonCommand::BonusAction && !l.commanded => Err(EngineError::Illegal(format!("{} was not commanded: command first or Dodge", c.id))),
+        Some(l) if l.is_uncommanded() => Err(EngineError::Illegal(format!("{} was not commanded: command first or Dodge", c.id))),
         _ => Ok(()),
     }
 }

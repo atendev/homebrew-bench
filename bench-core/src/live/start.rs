@@ -1,4 +1,4 @@
-use super::{band_word, run_engine, write_entry, Applied, Held, LiveError, Outcome, StartSpec};
+use super::{run_engine, write_entry, Applied, Held, LiveError, Outcome, StartSpec};
 use crate::encounter::{self, EncounterState, PcDice, Setup};
 use crate::engine::{InitiativeOptions, StepRequest};
 use crate::log::LogLine;
@@ -37,7 +37,7 @@ pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
     }
     for c in &state.combatants {
         let band = state.combatants.iter().find_map(|o| c.ranges.get(&o.id)).copied().unwrap_or_default();
-        let text = format!("{} ({}) on {}, {}", c.id, c.name, c.side_id, band_word(band));
+        let text = format!("{} ({}) on {}, {}", c.id, c.name, c.side_id, band.word());
         let line = if state.is_party(&c.id) {
             LogLine::same(format!("{text}, {}/{} HP", c.hp, c.max_hp))
         } else {

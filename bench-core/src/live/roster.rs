@@ -1,4 +1,4 @@
-use super::{band_word, run_engine, Applied, Held, LiveError};
+use super::{run_engine, Applied, Held, LiveError};
 use crate::encounter::{add_snapshot, new_combatant, side, EncounterState, RangeBand};
 use crate::engine::{self, StepRequest};
 use crate::log::LogLine;
@@ -80,7 +80,7 @@ pub(super) fn add_combatant(
 
     let position = match engaged_with {
         Some(other) => format!("engaged with {other}"),
-        None => band_word(band).into(),
+        None => band.word().into(),
     };
     let mut applied = Applied::line(
         "add",

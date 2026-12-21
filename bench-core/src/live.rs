@@ -135,6 +135,7 @@ impl Applied {
                 total: None,
                 damage: None,
                 player_dice: false,
+                ..Default::default()
             },
             line,
         ));
@@ -225,14 +226,6 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
         }
         Command::Remove { id, reason } => atomically(state, |state| remove_combatant(state, id, reason)),
         Command::Undo => Err(LiveError::Invalid("undo is not replayable as a single step".into())),
-    }
-}
-
-fn band_word(band: RangeBand) -> &'static str {
-    match band {
-        RangeBand::Engaged => "engaged",
-        RangeBand::Near => "near",
-        RangeBand::Far => "far",
     }
 }
 

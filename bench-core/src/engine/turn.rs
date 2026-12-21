@@ -57,6 +57,7 @@ pub fn roll_initiative(
             total: rolls.get(id).copied(),
             damage: None,
             player_dice: entered[id],
+            ..Default::default()
         })
         .collect();
     Ok(events)

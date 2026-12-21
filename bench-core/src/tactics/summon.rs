@@ -61,6 +61,7 @@ impl<'a> Ctx<'a> {
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
         let w = &self.constants.weights;
         Some(Plan {
+            kind: PlanKind::Summon,
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),
@@ -130,6 +131,7 @@ impl<'a> Ctx<'a> {
         let grant = actor.repeat.as_ref().filter(|g| g.armed)?;
         let ability = engine::repeat_ability(self.state, &actor.id)?;
         let mut plan = self.plan_for_inner(actor, block, &ability, Section::Bonus)?;
+        plan.kind = PlanKind::Repeat;
         plan.reason = format!("repeats {}: {}", grant.spell_id, plan.reason);
         Some(plan)
     }
@@ -144,7 +146,7 @@ impl<'a> Ctx<'a> {
             let level = engine::cast_level(spell, cast).ok()?;
             let bound = engine::cast_effects(spell, level, Some(block)).ok()?.effects;
             let repeat = AbilityEntry {
-                id: "repeat".into(),
+                id: engine::REPEAT_ABILITY_ID.into(),
                 name: spell.name.clone(),
                 desc: None,
                 kind: crate::stat_block::AbilityKind::Modeled,
@@ -190,7 +192,7 @@ impl<'a> Ctx<'a> {
             .combatants
             .iter()
             .filter(|c| c.end_state == EndState::Active)
-            .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == actor.id && l.command == crate::summon::SummonCommand::BonusAction && !l.commanded))
+            .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == actor.id && l.is_uncommanded()))
             .collect();
         if held.is_empty() {
             return None;
@@ -198,6 +200,7 @@ impl<'a> Ctx<'a> {
         let damage: f64 = held.iter().map(|c| self.commanded_damage_of(c)).sum();
         let w = &self.constants.weights;
         Some(Plan {
+            kind: PlanKind::Command,
             actor_id: actor.id.clone(),
             section: Section::Bonus,
             action_id: "command".into(),

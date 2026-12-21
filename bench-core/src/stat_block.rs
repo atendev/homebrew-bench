@@ -477,7 +477,8 @@ impl StatBlock {
         sections(self).flat_map(|(_, entry)| casts_of(entry)).collect()
     }
 
-    fn abilities(&self) -> impl Iterator<Item = &AbilityEntry> {
+    /// Every ability in every list: traits, actions, bonus actions, reactions, then legendary actions.
+    pub fn abilities(&self) -> impl Iterator<Item = &AbilityEntry> {
         self.traits.iter().chain(&self.actions).chain(&self.bonus_actions).chain(&self.reactions).chain(&self.legendary_actions)
     }
 

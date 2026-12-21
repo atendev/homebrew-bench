@@ -129,12 +129,13 @@ fn a_summons_damage_and_healing_credit_the_spell_that_made_it() {
         total: None,
         damage,
         player_dice: false,
+        ..Default::default()
     };
     let caster = summon_owner(&state, PARTY_SIDE);
     let events = vec![
-        event("cast", &caster, "Cleric casts conjure_animals", None),
+        EngineEvent { source_spell: Some("conjure_animals".into()), ..event("cast", &caster, "Cleric casts conjure_animals", None) },
         event("damage", "wolf", "Wolf bites Ogre", Some(7)),
-        event("heal", "wolf", "Wolf regains 3 HP", None),
+        EngineEvent { amount: Some(3), ..event("heal", "wolf", "Wolf regains 3 HP", None) },
         event("damage", "wolf", "Wolf bites Ogre", Some(4)),
     ];
     let mut log = Log::new(false);
@@ -157,8 +158,9 @@ fn a_repeats_damage_credits_the_spell_that_made_the_grant_with_no_new_cast() {
         total: None,
         damage,
         player_dice: false,
+        ..Default::default()
     };
-    let events = vec![event("repeat", "Cleric repeats spiritual-weapon", None), event("damage", "Cleric hits Ogre", Some(9))];
+    let events = vec![EngineEvent { source_spell: Some("spiritual-weapon".into()), ..event("repeat", "Cleric repeats spiritual-weapon", None) }, event("damage", "Cleric hits Ogre", Some(9))];
     let mut log = Log::new(false);
     log.tally_casts(&state, &events);
     let tally = &log.casts["spiritual-weapon"];

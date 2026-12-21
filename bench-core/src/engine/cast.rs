@@ -47,7 +47,7 @@ pub(crate) fn pre_cast_spell(
     effects: Vec<Effect>,
     target_ids: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
-    let mut events = vec![event("cast", format!("{caster_id} casts {}", spell.id), caster_id, caster_id)];
+    let mut events = vec![EngineEvent { source_spell: Some(spell.id.clone()), ..event("cast", format!("{caster_id} casts {}", spell.id), caster_id, caster_id) }];
     on_stream_ok(state, |state, stream| commit_cast(state, stream, caster_id, spell, level, effects, target_ids, &mut events))?;
     let i = index_of(state, caster_id)?;
     if let Some(grant) = state.combatants[i].repeat.as_mut() {
@@ -163,6 +163,9 @@ pub fn repick_zone(state: &mut EncounterState, zone_id: &str, picked: &[String])
     zone::repick(state, zone_id, picked)
 }
 
+/// The id of the Bonus Action a repeating spell gives its caster, in a plan and in the engine's action list.
+pub const REPEAT_ABILITY_ID: &str = "repeat";
+
 /// The Bonus Action a repeating spell gives its caster, bound at the cast level (ADR 0030).
 /// `None` when the caster holds no grant. Whether it is usable this turn is the grant's `armed` flag.
 pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::stat_block::AbilityEntry> {
@@ -172,7 +175,7 @@ pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::s
     let spell = book.get(&grant.spell_id)?;
     let cast = cast_effects(spell, grant.level, Some(stat_block(state, actor).ok()?)).ok()?;
     Some(crate::stat_block::AbilityEntry {
-        id: "repeat".into(),
+        id: REPEAT_ABILITY_ID.into(),
         name: format!("Repeat {}", spell.name),
         desc: Some(format!("Repeat {} at level {}.", spell.name, grant.level)),
         kind: crate::stat_block::AbilityKind::Modeled,

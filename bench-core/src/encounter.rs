@@ -27,6 +27,26 @@ pub enum RangeBand {
     Far,
 }
 
+impl RangeBand {
+    pub fn word(self) -> &'static str {
+        match self {
+            RangeBand::Engaged => "engaged",
+            RangeBand::Near => "near",
+            RangeBand::Far => "far",
+        }
+    }
+
+    /// Feet of movement to change from this band to `to`.
+    pub fn cost_to(self, to: RangeBand) -> u32 {
+        match (self, to) {
+            (a, b) if a == b => 0,
+            (RangeBand::Engaged, RangeBand::Near) | (RangeBand::Near, RangeBand::Engaged) => 5,
+            (RangeBand::Near, RangeBand::Far) | (RangeBand::Far, RangeBand::Near) => 30,
+            _ => 35,
+        }
+    }
+}
+
 /// Engagement set for a combatant: which other combatants it is in melee with.
 pub type Engagement = Vec<String>;
 
@@ -238,6 +258,13 @@ pub struct SummonLink {
     /// Commanded since its last turn, or since it appeared if it has had none.
     #[serde(default)]
     pub commanded: bool,
+}
+
+impl SummonLink {
+    /// A summon that waits on its summoner's command and has not had it (ADR 0026): its only legal action is Dodge.
+    pub fn is_uncommanded(&self) -> bool {
+        self.command == crate::summon::SummonCommand::BonusAction && !self.commanded
+    }
 }
 
 /// What a combatant has already done this turn.
@@ -662,6 +689,11 @@ impl PlayerDice {
 }
 
 impl EncounterState {
+    /// Where `id` sits in initiative order; a creature not in it ranks last.
+    pub fn initiative_rank(&self, id: &str) -> usize {
+        self.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX)
+    }
+
     /// The modifiers that apply to `bearer`. Among modifiers on one bearer with the same
     /// `source_ability` and the same `target`, only one applies: the most potent, else the
     /// most recent (PHB "Combining Spell Effects"). Potency is the size of the change in
