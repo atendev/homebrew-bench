@@ -102,7 +102,7 @@ impl Plan {
         } else {
             self.movement
                 .iter()
-                .map(|m| format!("{} to {} ({} ft)", band_word(m.band), m.target_id, m.feet))
+                .map(|m| format!("{} to {} ({} ft)", m.band.word(), m.target_id, m.feet))
                 .collect::<Vec<_>>()
                 .join(", ")
         };
@@ -135,7 +135,7 @@ impl Fallback {
         let movement = self
             .movement
             .iter()
-            .map(|m| format!("{} to {} ({} ft)", band_word(m.band), m.target_id, m.feet))
+            .map(|m| format!("{} to {} ({} ft)", m.band.word(), m.target_id, m.feet))
             .collect::<Vec<_>>();
         let movement = if movement.is_empty() { "none".to_string() } else { movement.join(", ") };
         format!("DECISION {} action: no legal plan, takes the defensive no-op | reason: {} | move: {movement}", self.actor_id, self.reason)

@@ -28,6 +28,14 @@ pub enum RangeBand {
 }
 
 impl RangeBand {
+    pub fn word(self) -> &'static str {
+        match self {
+            RangeBand::Engaged => "engaged",
+            RangeBand::Near => "near",
+            RangeBand::Far => "far",
+        }
+    }
+
     /// Feet of movement to change from this band to `to`.
     pub fn cost_to(self, to: RangeBand) -> u32 {
         match (self, to) {

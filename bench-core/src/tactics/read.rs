@@ -282,14 +282,6 @@ pub fn dice_average(expr: &str) -> f64 {
     }
 }
 
-pub(super) fn band_word(band: RangeBand) -> &'static str {
-    match band {
-        RangeBand::Engaged => "engaged",
-        RangeBand::Near => "near",
-        RangeBand::Far => "far",
-    }
-}
-
 pub(super) fn section_word(section: Section) -> &'static str {
     match section {
         Section::Action => "action",
