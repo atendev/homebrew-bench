@@ -1,7 +1,7 @@
 //! The rules of a pre-cast (ADR 0024): the declaration, its start and the effects a pre-cast carries. Choosing the cast and its targets for a batch is the policy's, in `pre_cast.rs`.
 
 use super::*;
-use crate::effect::{Cast, ModifierBearer, ModifierChange, TimedModifier, ZoneOrigin};
+use crate::effect::{Cast, TimedModifier, ZoneOrigin};
 use crate::spell::{CastingTime, SpellEffect};
 
 /// Whether a pre-cast of `spell` at `level` leaves anything on the caster's side at round 1.
