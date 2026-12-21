@@ -208,7 +208,7 @@ impl SpellEffect {
     fn check_zones(&self) -> Result<(), String> {
         let mut zones = false;
         for (i, effect) in self.effects.iter().enumerate() {
-            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
+            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
             if let Effect::Zone(zone) = effect {
                 zones = true;
                 if let Some(d) = &zone.duration {
@@ -222,7 +222,7 @@ impl SpellEffect {
             }
         }
         for (i, delayed) in self.delayed.iter().enumerate() {
-            delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
+            delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).and_then(|()| delayed.effect.check_bands(true)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
         }
         if zones && self.target_count.is_some() {
             return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
@@ -310,6 +310,13 @@ impl SpellEffect {
             };
             if index >= len {
                 return Err(format!("spell {} scaling[{i}] has {field} {index}, which is out of range", self.id));
+            }
+            let target = match rule.delayed_index {
+                Some(_) => &self.delayed[index].effect,
+                None => &self.effects[index],
+            };
+            if rolled(target).holds_hit_point_bands() {
+                return Err(format!("spell {} scaling[{i}] may not point at a Hit Point bands element", self.id));
             }
             if rule.delayed_index.is_some() && matches!(rule.per_slot, Scaling::ExtraEffects { .. }) {
                 return Err(format!("spell {} scaling[{i}] can't add extra_effects to a delayed effect", self.id));

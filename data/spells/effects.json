@@ -2779,13 +2779,31 @@
     "source": "SRD 5.2.1"
   },
   "power-word-kill": {
-    "agent_clauses": [
-      "If the target has 100 Hit Points or fewer, it dies instantly; otherwise it takes 12d12 Psychic damage."
-    ],
     "casting_time": "action",
     "concentration": false,
     "target_count": 1,
-    "effects": [],
+    "effects": [
+      {
+        "hit_point_bands": {
+          "bands": [
+            {
+              "max": 100,
+              "effects": [
+                "dies"
+              ]
+            }
+          ],
+          "otherwise": [
+            {
+              "damage": {
+                "dice": "12d12",
+                "type": "psychic"
+              }
+            }
+          ]
+        }
+      }
+    ],
     "id": "power-word-kill",
     "level": 9,
     "name": "Power Word Kill",

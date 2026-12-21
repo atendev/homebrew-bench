@@ -322,6 +322,22 @@ pub(super) fn resolve_effect(
             resolve_effect(state, stream, actor_id, *area.effect, &hit, events)?;
         }
         Effect::Zone(_) => return Err(EngineError::Invalid("a zone resolves only as a top-level effect of a spell".into())),
+        Effect::HitPointBands(bands) => {
+            for target_id in target_ids {
+                let target = &state.combatants[index_of(state, target_id)?];
+                if matches!(target.end_state, EndState::Dead | EndState::Vanished) {
+                    continue;
+                }
+                for effect in bands.applying(target.hp).to_vec() {
+                    resolve_effect(state, stream, actor_id, effect, std::slice::from_ref(target_id), events)?;
+                }
+            }
+        }
+        Effect::Dies => {
+            for target_id in target_ids {
+                die_outright(state, stream, target_id, events)?;
+            }
+        }
     }
     Ok(())
 }

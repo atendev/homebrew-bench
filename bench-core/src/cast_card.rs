@@ -43,7 +43,7 @@ impl TargetCount {
                     needs = true;
                     open = true;
                 }
-                Effect::SavingThrow(_) | Effect::Damage(_) | Effect::Condition(_) | Effect::Heal(_) | Effect::ForcedMove(_) | Effect::CounterSpell(_) => {
+                Effect::SavingThrow(_) | Effect::Damage(_) | Effect::Condition(_) | Effect::Heal(_) | Effect::ForcedMove(_) | Effect::CounterSpell(_) | Effect::HitPointBands(_) => {
                     needs = true;
                     open = true;
                 }
@@ -352,6 +352,7 @@ fn rolls(effects: &[Effect]) -> &'static str {
             Effect::SavingThrow(_) => *save = true,
             Effect::Area(a) => walk(&a.effect, save, attack),
             Effect::Zone(z) => walk(&z.effect, save, attack),
+            Effect::HitPointBands(_) => effect.children().for_each(|c| walk(c, save, attack)),
             _ => {}
         }
     }
@@ -372,6 +373,7 @@ fn has_damage(effects: &[Effect]) -> bool {
         Effect::Damage(_) => true,
         Effect::Area(a) => has_damage(std::slice::from_ref(&a.effect)),
         Effect::Zone(z) => has_damage(std::slice::from_ref(&z.effect)),
+        Effect::HitPointBands(_) => e.children().any(|c| has_damage(std::slice::from_ref(c))),
         _ => false,
     })
 }
@@ -683,6 +685,12 @@ mod tests {
         assert!(TargetCount::of(&zone("self_")).accepts(0));
         assert_eq!(rolls(&placed.effects), "save");
         assert!(has_damage(&placed.effects));
+    }
+
+    #[test]
+    fn top_level_hit_point_bands_take_target_ids() {
+        let bands = engine::ResolvedCast { effects: serde_json::from_value(serde_json::json!([{"hit_point_bands": {"bands": [{"max": 20, "effects": ["dies"]}]}}])).unwrap(), target_cap: None };
+        assert_eq!(TargetCount::of(&bands).to_string(), "takes 1 or more target ids");
     }
 
     #[test]
