@@ -472,7 +472,10 @@ fn the_save_or_suck_condition_spells_pin_their_save_condition_and_duration() {
     for (id, level, ability, concentration, cap, conditions) in [
         ("banishment", 4, "cha", true, Some(1), vec![until("incapacitated", &conc, "banishment")]),
         ("hideous-laughter", 1, "wis", true, Some(1), vec![until("prone", &wis_conc, "hideous-laughter"), until("incapacitated", &wis_conc, "hideous-laughter")]),
-        ("blindness-deafness", 2, "con", false, Some(1), vec![until("blinded", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]),
+        ("blindness-deafness", 2, "con", false, Some(1), vec![serde_json::json!({"choose_one": {"options": [
+            {"id": "blinded", "effects": [until("blinded", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]},
+            {"id": "deafened", "effects": [until("deafened", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]},
+        ]}})]),
         ("color-spray", 1, "con", false, None, vec![until("blinded", &serde_json::json!("until_end_of_source_next_turn"), "color-spray")]),
         ("sunbeam", 6, "con", true, None, vec![until("blinded", &serde_json::json!({"rounds": 1}), "sunbeam")]),
     ] {

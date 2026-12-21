@@ -24,15 +24,13 @@ Build the `choose_one` effect per 117's Resolution, item 1 of "Tickets to add". 
 
 ## Handoff
 
-Branch `t3/choose-one-effects-auto-mode-2b` (from `-1` at `a56e4a6`), the `wip:` commit before this one. No audit round yet (next is round 1). `cargo check --workspace --all-targets` is clean; no tests written or run. Phase: implement.
+Branch `t3/choose-one-effects-auto-mode-2c` (from `-2b` at `f3b6d86`), the `wip:` commit before this one. No audit round yet (next is round 1). Phase: implement, nearly done.
 
-**Done.** Schema, load checks, `choice.rs`. Engine: `StepRequest::Action.choice`, transient `EncounterState.choice`, splice in `resolve_action`, `commit_cast` and `resolve_nested_action`, `choice` event. Planner: per-option variants in `plan_for_inner`, `Plan.choice`, `wakes_at_once`. Live: `Command::Action.choose`, CLI `--choose`, old-save fill in `fold` and `respond`. `pre_cast::ready` refusal, cast card note, `TargetCount::of`. Blindness/Deafness data moved, choice clause dropped.
+**Done.** All engine, planner, live and data work (see `git diff d005944`). Batch `prepare` calls `check_block_casts` on monster and party. ADR 0005 bullet, intake and live-mode text, `CONTEXT.md` already had the term. Tests: `live/tests/choices.rs`, plus cases in `pre_cast.rs`, `batch/tests.rs`, `tactics/tests.rs`, `spell/tests.rs`. `cargo test --workspace` passes (lib 1122).
 
 **Left, in order.**
-1. Batch start calls `check_block_casts` (`batch.rs`, or `batch/assumptions.rs` `prepare`).
-2. ADR 0005 bullet; intake text in `.agents/skills/homebrew-bench/`; `CONTEXT.md` if missing.
-3. Tests from 117 "Tickets to add" 1; update the `blindness-deafness` row at `bench-core/src/spell/tests.rs:475`; full test run; `scripts/slow-tests.sh`.
-4. `bench baseline status`; regen only stale spell rows (stop if more than the edited ones). Judge whether `RULES_EPOCH` needs a bump (no shipped row should change except Blindness/Deafness).
-5. deslop, council audit, report, PR, resolution, Timing close.
+1. `scripts/slow-tests.sh`.
+2. `target/fast/bench baseline status` (JSON, large: print only `data.rows`, `data.spell_panel`, `data.reasons`; first look showed 2 `rows` keys, 5 `spell_panel` keys, 0 `reasons`). Regen only stale spell rows via `scripts/regen.sh` (stop if more than the edited ones). Judge `RULES_EPOCH` (no shipped row should change except Blindness/Deafness).
+3. deslop, council audit (base `wayfinder/spell-testing-master`), report, PR, resolution, Timing close.
 
-**Read first.** 117 Resolution; `choice.rs`; `tactics/plan.rs`; `engine.rs` `resolve_action`.
+**Read first.** 117 Resolution; `bench-core/src/choice.rs`.

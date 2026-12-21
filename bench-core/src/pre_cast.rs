@@ -298,6 +298,15 @@ mod tests {
     }
 
     #[test]
+    fn a_spell_with_a_choice_cannot_be_pre_cast() {
+        let option = |id: &str| json!({"id": id, "effects": [ac(2, json!({"hours": 8}), "self")]});
+        let spell = entry(json!({"effects": [{"choose_one": {"options": [option("a"), option("b")]}}]}));
+        let (caster, ..) = names(&spell);
+        let err = refusal(&spell, &[&format!("{caster}:ward")]);
+        assert!(err.contains("ward holds a choose_one, and a pre-cast names no option"), "{err}");
+    }
+
+    #[test]
     fn a_declaration_is_parsed_or_refused() {
         let full: Declaration = "cleric:ward@3:a,b".parse().unwrap();
         assert_eq!(full, Declaration { caster: "cleric".into(), spell_id: "ward".into(), slot_level: Some(3), targets: vec!["a".into(), "b".into()] });

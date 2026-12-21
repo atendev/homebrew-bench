@@ -144,3 +144,4 @@ mod spell_windows;
 mod settings;
 mod homebrew;
 mod refolds;
+mod choices;

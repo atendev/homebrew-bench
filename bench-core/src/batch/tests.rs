@@ -24,6 +24,16 @@ fn spec(monster: StatBlock, levels: Vec<u8>, fights: u32) -> BatchSpec {
     }
 }
 
+#[test]
+fn a_batch_refuses_a_choice_reached_from_a_legendary_action() {
+    let mut monster = fixture("ogre");
+    monster.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Cha, save_dc: 12, attack_bonus: 4 });
+    monster.legendary_actions.push(serde_json::from_value(serde_json::json!({"id": "hex", "name": "Hex", "kind": "modeled",
+        "effects": [{"cast": {"spell_id": "blindness-deafness", "slot_level": 2, "upcast": false}}]})).unwrap());
+    let err = run(&spec(monster, vec![5], 1)).unwrap_err().to_string();
+    assert!(err.contains("hex in legendary_actions reaches a choose_one"), "{err}");
+}
+
 /// A fresh live fight of `monster` against the level 5 standard party.
 fn level_five_fight(monster: StatBlock) -> EncounterState {
     let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];
