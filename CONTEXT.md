@@ -316,6 +316,10 @@ _Avoid_: Bonus damage, extra attack
 A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark). It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
 _Avoid_: Curse, brand
 
+**Save count**:
+The `save_count` key on a saving throw: a tally of the repeat saves of the group the save lands. When the failures, the landing failure included, reach `failures`, the group ends and the listed `conditions` land (Flesh to Stone: three failures, Petrified); when the passed repeat saves reach `successes`, the group ends as an ordinary success does. It rides on the same repeat-save group as repeat-save damage, is read with `settings.repeat_saves`, and logs a `save_count` event on conversion (ADR 0005).
+_Avoid_: Two-stage save, failure track
+
 **Repeat-save damage**:
 The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read with `settings.repeat_saves`. A `repeat_damage` event is logged per failed group (ADR 0032).
 _Avoid_: Ongoing damage, DoT

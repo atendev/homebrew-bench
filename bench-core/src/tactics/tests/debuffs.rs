@@ -149,3 +149,97 @@ fn a_no_save_harmful_modifier_is_cast_on_an_opponent_while_haste_never_picks_one
     assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
     assert_eq!(plan.control, 0.0);
 }
+
+fn stoned(failures: u32, successes: u32, concentration: bool) -> Effect {
+    serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "wis", "dc": 15, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+        "on_failure": [{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "wis", "concentration": concentration}}, "source_ability": "stone"}}],
+        "save_count": {"failures": failures, "successes": successes, "conditions": [{"condition": "petrified", "duration": "permanent"}]}}}))
+    .unwrap()
+}
+
+fn plain_stone() -> Effect {
+    let mut effect = stoned(2, 1, false);
+    if let Effect::SavingThrow(s) = &mut effect {
+        s.save_count = None;
+    }
+    effect
+}
+
+#[test]
+fn a_save_count_adds_the_converted_condition_over_the_held_one_and_needs_repeat_saves() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = false;
+    let off = rider_on(&state, &stoned(2, 1, false)).control;
+    assert_eq!(off, rider_on(&state, &plain_stone()).control, "ignored without repeat_saves");
+    state.settings.repeat_saves = true;
+    let base = rider_on(&state, &plain_stone()).control;
+    let counted = rider_on(&state, &stoned(2, 1, false)).control;
+    assert!(counted > base, "a likely conversion to Petrified is worth more than Restrained alone: {counted} vs {base}");
+    assert!(rider_on(&state, &stoned(4, 1, false)).control < counted, "a longer count converts less often");
+    assert!(rider_on(&state, &stoned(2, 3, false)).control > counted, "more successes needed to end it, so more time to convert");
+}
+
+#[test]
+fn a_save_count_discounts_the_groups_modifiers_by_the_rounds_it_has_ended() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let mut counted = stoned(2, 1, false);
+    let mut plain = plain_stone();
+    for effect in [&mut counted, &mut plain] {
+        if let Effect::SavingThrow(s) = effect {
+            s.on_failure = vec![serde_json::from_value(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"until_save": {"ability": "wis"}}, "source_ability": "stone"}})).unwrap()];
+        }
+    }
+    let (counted, plain) = (rider_on(&state, &counted), rider_on(&state, &plain));
+    assert!(plain.damage > 0.0);
+    assert!(counted.damage < plain.damage, "{} vs {}", counted.damage, plain.damage);
+}
+
+#[test]
+fn a_concentration_tied_modifier_in_a_save_count_group_is_discounted_for_concentration_once() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let share = |concentration: bool| {
+        let mut counted = stoned(4, 1, false);
+        let mut plain = plain_stone();
+        for effect in [&mut counted, &mut plain] {
+            if let Effect::SavingThrow(s) = effect {
+                s.on_failure = vec![serde_json::from_value(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"until_save": {"ability": "wis", "concentration": concentration}}, "source_ability": "stone"}})).unwrap()];
+            }
+        }
+        rider_on(&state, &counted).damage / rider_on(&state, &plain).damage
+    };
+    assert!((share(true) - share(false)).abs() < 1e-9, "{} vs {}", share(true), share(false));
+}
+
+#[test]
+fn a_concentration_tied_save_count_is_weighed_by_the_chance_concentration_holds() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let free = rider_on(&state, &stoned(4, 1, false)).control;
+    let tied = rider_on(&state, &stoned(4, 1, true)).control;
+    assert!(tied < free, "{tied} vs {free}");
+}
+
+#[test]
+fn a_save_count_is_worth_nothing_on_a_target_immune_to_the_whole_group() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    snapshot(&mut state, "brute").condition_immunities.push(Condition::Restrained);
+    assert_eq!(rider_on(&state, &stoned(2, 1, false)).control, 0.0);
+}
+
+#[test]
+fn a_save_count_leaves_the_parts_of_a_failure_outside_the_group_undiscounted() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let prone: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}})).unwrap();
+    let delta = |mut effect: Effect| {
+        let without = rider_on(&state, &effect).control;
+        if let Effect::SavingThrow(s) = &mut effect {
+            s.on_failure.push(prone.clone());
+        }
+        rider_on(&state, &effect).control - without
+    };
+    assert!((delta(stoned(2, 1, false)) - delta(plain_stone())).abs() < 1e-9);
+}
