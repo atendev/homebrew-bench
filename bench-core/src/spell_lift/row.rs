@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 use crate::baseline;
 use crate::row_fingerprint::RowKey;
 use crate::spell_panel::Shape;
-use crate::spell_report;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -107,7 +106,7 @@ pub struct Row {
     pub notes: Vec<String>,
     /// Place among same-level SRD spells; only a measured row of a run with a spell baseline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub placement: Option<spell_report::Placement>,
+    pub placement: Option<Placement>,
     /// Set on a measured row whose spell was cast before every fight (ADR 0024).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pre_cast: Option<String>,
@@ -136,4 +135,69 @@ impl ControlRow {
     pub fn key(&self) -> RowKey {
         RowKey::Control { party_level: self.party_level, control_spell_level: self.control_spell_level, member: self.member.clone(), shape: self.shape }
     }
+}
+
+/// Where an SRD spell, or the tested spell, reads against another.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Relation {
+    Above,
+    LevelWith,
+    Below,
+}
+
+/// One SRD spell near the tested spell in a row.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Neighbour {
+    pub id: String,
+    pub name: String,
+    /// How this SRD spell reads against the tested spell.
+    pub relation: Relation,
+    pub win_lift: Estimate,
+    pub single_lift: Option<Estimate>,
+    pub group_lift: Option<Estimate>,
+}
+
+/// The lowest and highest mean lift among a set of SRD spells.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Range {
+    pub low: f64,
+    pub high: f64,
+}
+
+/// The nearest other level whose SRD range holds a spell that falls outside its own.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct ReadsLike {
+    pub level: u8,
+    /// The party level of that level's headline rows, which fight their own panel.
+    pub party_level: u8,
+    pub range: Range,
+    pub spells: u32,
+}
+
+/// A measured row's place among the SRD spells of the tested spell's level.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Placement {
+    /// Same-level SRD spells with a lift in this row, the tested spell excluded.
+    pub measured: u32,
+    pub never_cast: u32,
+    pub not_measured: u32,
+    /// Fewer than `THIN_PEERS` measured SRD spells: no percentile and no range.
+    pub thin: bool,
+    /// Share of the measured SRD spells with a lower mean lift, an equal mean counting half.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub percentile: Option<u8>,
+    /// Measured SRD spells reading above, level with and below the tested spell.
+    pub above: u32,
+    pub level_with: u32,
+    pub below: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub srd_range: Option<Range>,
+    /// `above` or `below` when every measured SRD spell of the level reads on the other side.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outside: Option<Relation>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reads_like: Option<ReadsLike>,
+    /// Highest mean lift first.
+    pub neighbours: Vec<Neighbour>,
 }
