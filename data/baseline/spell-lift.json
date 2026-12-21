@@ -2026,8 +2026,8 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "de00ec4c2efd34211fe4db27c9b92aa89a3d9ed5659dbd6a241d54032e1f5a77",
-          "provenance": "adopted"
+          "fingerprint": "0d7d7c90e6aa125ea451af125dced3135f7b7b75e6ef66bb258b04832b227ca8",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2068,8 +2068,8 @@
           "ids_per_cast": 1.18,
           "members": [],
           "notes": [],
-          "fingerprint": "90545d49defb9f84b1cf58b3005427bccff1c2149ce14d621ec323d5d111ee27",
-          "provenance": "adopted"
+          "fingerprint": "1d3eb209492589eb33a103c3382c4d18995de8038f42ad2c238b209f16aa0634",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2083,8 +2083,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "0539c1b222b42fd43de52cf058d41ae178a6fdf7273499a14dfb80ac6a01ed13",
-          "provenance": "adopted"
+          "fingerprint": "9c6d20813e8eef82b8a15a9e6bf3929bed89818daabb1f802bc13c3b2079dc55",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2098,8 +2098,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "35bb1e394270c39db3e2848a8b5e5284709d7d4eeb11dc9abb8d8a6b31d6231a",
-          "provenance": "adopted"
+          "fingerprint": "1782a015da957d8d891561315b60b80716a1e5425b28f4fac7a70d3f4d1623ed",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2113,8 +2113,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "937c9f11a046aaab5500a750da8fb0a2f8a5bf45ad1e8ef0d03f385e3977b95e",
-          "provenance": "adopted"
+          "fingerprint": "5aa38431f20609f40b8a514ff1bbf47b185fd0f81d7c987eadfe37572983ac0d",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2128,8 +2128,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "a22edbc07ac7bf321c796787913d2f05c506b07ecdec27035ad3978bb4b89a59",
-          "provenance": "adopted"
+          "fingerprint": "40d1e2b737c87c173f84a568a3341a68ebc9ce4d7d14c9c50c3feb6b2c78b4ab",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2143,8 +2143,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "458488f1874f381a7e05958e4d9c3e289b148ef8a76b9fe20063a779571c3011",
-          "provenance": "adopted"
+          "fingerprint": "c1a78735767b9714f3e0e24df37ce378789bc50f9e0742670ea271144acc5a9f",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2158,8 +2158,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "4ffc0512a9aab5e111535218c564d74273184824d90e67c246c1a89d3d275319",
-          "provenance": "adopted"
+          "fingerprint": "3fd23a001146bf01ed767e1eae1d1bd9575046d08b43d856f764d7b65e8f242e",
+          "provenance": "generated"
         }
       ]
     },
