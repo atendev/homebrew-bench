@@ -166,6 +166,20 @@ pub(super) fn resolve_effect(
                         escape: condition.escape,
                     });
                     events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
+                    for held in &condition.while_ {
+                        state.active_modifiers.push(ActiveModifier {
+                            target: held.target.clone(),
+                            change: held.change.clone(),
+                            remaining: Duration::Permanent,
+                            source: Some(actor_id.into()),
+                            bearer: Some(target_id.clone()),
+                            source_ability: None,
+                            ends_on_damage: false,
+                            on_end: vec![],
+                            started_round: state.round,
+                            while_condition: Some(condition.condition),
+                        });
+                    }
                     if incapacitates(condition.condition) {
                         break_concentration(state, stream, target_id, events)?;
                     }
@@ -193,6 +207,7 @@ pub(super) fn resolve_effect(
                     ends_on_damage: modifier.ends_on_damage,
                     on_end: modifier.on_end.clone(),
                     started_round: state.round,
+                    while_condition: None,
                 });
             }
         }

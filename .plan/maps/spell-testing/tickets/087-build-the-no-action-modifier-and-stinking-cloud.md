@@ -3,7 +3,7 @@ id: 087
 title: Build the no-action modifier and Stinking Cloud
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [086]
 claimed: true
 ---
@@ -20,4 +20,6 @@ Build the timed-modifier target `actions` with change `none` (no action, bonus a
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as ticket 080 chose (ADR 0034, engine 0.1.87): the `actions: none` timed modifier, the condition's `while` key, the 0.75 planner value and the `stinking-cloud` entry. The council approved at round 3 (claude 8, gemini 8). Decision report: [../assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md](../assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md).
+
+Timing: wall 53m, active 41m, user 8m, wait 2m, blocked 0s | implement 37m, audit 8m (3 rounds), fix 6m | tools 143 (12 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 154k | cost $5.17 sonnet-5-5 + $0.79 opus-5-5

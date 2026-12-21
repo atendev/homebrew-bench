@@ -215,7 +215,7 @@ fn timed_modifier_applies_to_attack() {
         source_ability: None,
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     });
     let modifier = attack_modifier(&state, &state.combatants[0]).unwrap();
     assert_eq!(modifier, 5);
@@ -327,7 +327,7 @@ fn timed_advantage_and_a_disadvantage_condition_roll_straight() {
         source_ability: None,
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     });
     state.active_modifiers.push(ActiveModifier {
         target: ModifierTarget::AttackRolls,
@@ -338,7 +338,7 @@ fn timed_advantage_and_a_disadvantage_condition_roll_straight() {
         source_ability: None,
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     });
     assert_eq!(disposition(&state, &state.combatants[0], &state.combatants[1], &sword()), RollDisposition::Normal);
 }

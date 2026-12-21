@@ -243,3 +243,36 @@ fn a_save_count_leaves_the_parts_of_a_failure_outside_the_group_undiscounted() {
     };
     assert!((delta(stoned(2, 1, false)) - delta(plain_stone())).abs() < 1e-9);
 }
+
+fn takes_actions_on(condition: &str, actions: bool) -> Effect {
+    let mut effect = serde_json::json!({"condition": {"condition": condition, "duration": "until_end_of_turn"}});
+    if actions {
+        effect["condition"]["while"] = serde_json::json!([{"target": "actions", "change": "none"}]);
+    }
+    serde_json::from_value(effect).unwrap()
+}
+
+#[test]
+fn a_condition_that_takes_actions_is_worth_the_larger_factor_not_the_sum() {
+    let state = haste_fight(25, 300);
+    let control = |condition, actions| rider_on(&state, &takes_actions_on(condition, actions)).control;
+    let threat = control("stunned", false);
+    assert!(threat > 0.0);
+    assert!((control("poisoned", false) - 0.25 * threat).abs() < 1e-9);
+    assert!((control("poisoned", true) - 0.75 * threat).abs() < 1e-9);
+    assert!((control("stunned", true) - threat).abs() < 1e-9);
+}
+
+#[test]
+fn a_standalone_no_actions_modifier_is_worth_the_same_factor() {
+    let state = haste_fight(25, 300);
+    let on_failed_save = |rider: serde_json::Value| {
+        let save = serde_json::json!({"saving_throw": {"ability": "con", "dc": 15, "half_on_success": false,
+            "no_damage_on_success": false, "damage": [], "on_failure": [rider]}});
+        rider_on(&state, &serde_json::from_value(save).unwrap()).control
+    };
+    let stunned = on_failed_save(serde_json::json!({"condition": {"condition": "stunned", "duration": "until_end_of_turn"}}));
+    let taken = on_failed_save(serde_json::json!({"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn"}}));
+    assert!(stunned > 0.0);
+    assert!((taken - 0.75 * stunned).abs() < 1e-9, "{taken} vs {stunned}");
+}

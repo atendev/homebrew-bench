@@ -17,7 +17,7 @@ fn tied_modifier(dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effe
         source_ability: source_ability.map(Into::into),
         ends_on_damage: false,
         on_end,
-        started_round: 1,
+        started_round: 1, while_condition: None,
     }
 }
 

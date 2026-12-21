@@ -896,3 +896,20 @@ fn a_tied_ranking_keeps_the_creature_already_in_the_movable_zone() {
     state.combatants[other].hp -= 1;
     assert_eq!(crate::tactics::zone_repick(&state, &id, &constants).unwrap(), vec!["ogre1".to_string()], "a lower hit-point fraction outranks the member");
 }
+
+#[test]
+fn stinking_cloud_takes_a_members_actions_for_the_turn_it_fails_its_save() {
+    let mut cloud = crate::spell::SpellBook::srd().unwrap().get("stinking-cloud").unwrap().clone();
+    cloud.id = "cloud".into();
+    let Effect::Zone(zone) = &mut cloud.effects[0] else { panic!("a zone") };
+    let Effect::SavingThrow(save) = zone.effect.as_mut() else { panic!("a save") };
+    save.dc = FAIL;
+    let mut state = arena(cloud);
+    act(&mut state, "mage", "cloud", &["ogre1"]).unwrap();
+    end_turn(&mut state);
+    assert!(no_actions(&state, "ogre1"));
+    let poisoned = |s: &EncounterState| s.combatants[1].conditions.iter().any(|c| c.condition == Condition::Poisoned);
+    assert!(poisoned(&state));
+    end_turn(&mut state);
+    assert!(!poisoned(&state) && !no_actions(&state, "ogre1"));
+}

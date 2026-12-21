@@ -104,6 +104,11 @@ pub struct ActiveModifier {
     /// `rounds` count moves it on by one, so it plus the count stays the end round.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
+    /// The condition this modifier is tied to (a `while` entry of a condition effect). It applies
+    /// only while its bearer carries that condition from `source`, and the engine drops it once
+    /// the condition is gone, by whatever road.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub while_condition: Option<Condition>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -119,6 +124,13 @@ impl ActiveModifier {
     /// True for a modifier saved before engine 0.1.6, which recorded no bearer.
     pub fn is_legacy(&self) -> bool {
         self.bearer.is_none()
+    }
+
+    /// False for a `while` modifier whose condition its bearer no longer carries from its source.
+    pub(crate) fn is_held(&self, state: &EncounterState) -> bool {
+        let Some(condition) = self.while_condition else { return true };
+        let Some(bearer) = self.bearer() else { return false };
+        state.combatants.iter().any(|c| c.id == bearer && c.conditions.iter().any(|x| x.condition == condition && x.source == self.source))
     }
 
     /// One is a flat `add` and the other a die, both on the same attack rolls or saving throws.
@@ -641,7 +653,7 @@ impl EncounterState {
             .and_then(|c| self.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
             .and_then(|s| s.stat_block.speeds.get("walk"))
             .map_or(0, |s| s.feet);
-        let on = move || self.active_modifiers.iter().enumerate().filter(move |(_, m)| m.bearer() == Some(bearer));
+        let on = move || self.active_modifiers.iter().enumerate().filter(move |(_, m)| m.bearer() == Some(bearer) && m.is_held(self));
         on().filter(move |(i, m)| {
             let Some(ability) = m.source_ability.as_deref() else { return true };
             let winner = on()

@@ -73,7 +73,7 @@ impl<'a> Ctx<'a> {
             Effect::Condition(c) => {
                 let immune = target_block.condition_immunities.contains(&c.condition);
                 let has = target.conditions.iter().any(|x| x.condition == c.condition);
-                let factor = if immune || has || depth > 3 { 0.0 } else { condition_factor(c.condition) };
+                let factor = if immune || has || depth > 3 { 0.0 } else { condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 }) };
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
@@ -536,6 +536,10 @@ impl<'a> Ctx<'a> {
             (ModifierTarget::ExtraDamage { dice, damage_type, from: RiderFrom::Source, attack }, _, true) => {
                 let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack)?;
                 term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
+            }
+            (ModifierTarget::Actions, _, true) => {
+                let threat = self.threat(bearer);
+                term(Value { control: threat * NO_ACTION_FACTOR, ..Default::default() }, format!("no actions against {threat:.1} threat"))
             }
             (ModifierTarget::ExtraAction { only }, _, false) => {
                 Some(Term { value: Value { damage: self.extra_action_value(bearer, only), ..Default::default() }, extra_action: true, note: None })

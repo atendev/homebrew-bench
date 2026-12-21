@@ -324,6 +324,14 @@ _Avoid_: Two-stage save, failure track
 The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read with `settings.repeat_saves`. A `repeat_damage` event is logged per failed group (ADR 0032).
 _Avoid_: Ongoing damage, DoT
 
+**No-action modifier**:
+A modifier with target `actions` and change `none`. Its bearer takes no action, bonus action or extra action. Movement, Reactions and concentration are unaffected (ADR 0034).
+_Avoid_: Incapacitated (that also stops Reactions and concentration)
+
+**While modifier**:
+A modifier listed in a condition's `while` key. It lands with the condition on the same creature and applies only while that creature carries the condition from that source, so a creature immune to the condition gets none.
+_Avoid_: Rider
+
 **Zone**:
 An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`, and on the caster's turn `source_start_turn`, `source_end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.
 _Avoid_: Persistent area, field

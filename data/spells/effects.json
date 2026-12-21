@@ -3576,6 +3576,55 @@
     "name": "Starry Wisp",
     "source": "SRD 5.2.1"
   },
+  "stinking-cloud": {
+    "agent_clauses": [
+      "The cloud is Heavily Obscured."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "sphere": {
+              "radius": 20
+            }
+          },
+          "origin": "target_point",
+          "on": [
+            "start_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "dc": 0,
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "poisoned",
+                    "duration": "until_end_of_turn",
+                    "while": [
+                      {
+                        "target": "actions",
+                        "change": "none"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "damage": [],
+              "half_on_success": false,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "stinking-cloud",
+    "level": 3,
+    "name": "Stinking Cloud",
+    "source": "SRD 5.2.1"
+  },
   "sunbeam": {
     "agent_clauses": [
       "Until the spell ends, the caster can take a Magic action to create a new Line of radiance. The engine models the first Line only.",
