@@ -150,10 +150,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md)
-- [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md)
-- [Engine: split the long functions](tickets/044-engine-split-the-long-functions.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
-- [Refuse a summon inside a zone at load (ADR 0026 amendment)](tickets/104-refuse-a-summon-inside-a-zone-at-load.md)
 
 ## Build tickets
 
