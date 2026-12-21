@@ -127,7 +127,7 @@ impl ActiveModifier {
     }
 
     /// False for a `while` modifier whose condition its bearer no longer carries from its source.
-    fn is_held(&self, state: &EncounterState) -> bool {
+    pub(crate) fn is_held(&self, state: &EncounterState) -> bool {
         let Some(condition) = self.while_condition else { return true };
         let Some(bearer) = self.bearer() else { return false };
         state.combatants.iter().any(|c| c.id == bearer && c.conditions.iter().any(|x| x.condition == condition && x.source == self.source))

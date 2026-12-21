@@ -145,6 +145,9 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     if !can_act(actor) || (section == Section::Bonus && actor.action_economy.bonus_action_used) {
         return None;
     }
+    if section != Section::Legendary && engine::no_actions(state, actor_id) {
+        return None;
+    }
     if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
         return None;
     }
@@ -234,7 +237,7 @@ fn zone_pass_chance(_state: &EncounterState, _actor_id: &str) -> f64 {
 /// every zone save still due before then. Of several escapable conditions it takes the best.
 pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>, constants: &PolicyConstants) -> Option<EscapePlan> {
     let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
-    if !can_act(actor) || actor.action_economy.action_used {
+    if !can_act(actor) || actor.action_economy.action_used || engine::no_actions(state, actor_id) {
         return None;
     }
     if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {

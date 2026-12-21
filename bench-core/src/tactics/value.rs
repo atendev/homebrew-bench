@@ -72,7 +72,7 @@ impl<'a> Ctx<'a> {
             Effect::Condition(c) => {
                 let immune = target_block.condition_immunities.contains(&c.condition);
                 let has = target.conditions.iter().any(|x| x.condition == c.condition);
-                let factor = if immune || has || depth > 3 { 0.0 } else { condition_factor(c.condition) };
+                let factor = if immune || has || depth > 3 { 0.0 } else { condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 }) };
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }

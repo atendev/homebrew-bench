@@ -206,7 +206,8 @@ pub(super) fn resolve_effect(
                     source_ability: modifier.source_ability.clone(),
                     ends_on_damage: modifier.ends_on_damage,
                     on_end: modifier.on_end.clone(),
-                    started_round: state.round, while_condition: None,
+                    started_round: state.round,
+                    while_condition: None,
                 });
             }
         }

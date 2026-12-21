@@ -149,3 +149,22 @@ fn a_no_save_harmful_modifier_is_cast_on_an_opponent_while_haste_never_picks_one
     assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
     assert_eq!(plan.control, 0.0);
 }
+
+fn takes_actions_on(condition: &str, actions: bool) -> Effect {
+    let mut effect = serde_json::json!({"condition": {"condition": condition, "duration": "until_end_of_turn"}});
+    if actions {
+        effect["condition"]["while"] = serde_json::json!([{"target": "actions", "change": "none"}]);
+    }
+    serde_json::from_value(effect).unwrap()
+}
+
+#[test]
+fn a_condition_that_takes_actions_is_worth_the_larger_factor_not_the_sum() {
+    let state = haste_fight(25, 300);
+    let control = |condition, actions| rider_on(&state, &takes_actions_on(condition, actions)).control;
+    let threat = control("stunned", false);
+    assert!(threat > 0.0);
+    assert!((control("poisoned", false) - 0.25 * threat).abs() < 1e-9);
+    assert!((control("poisoned", true) - 0.75 * threat).abs() < 1e-9);
+    assert!((control("stunned", true) - threat).abs() < 1e-9);
+}

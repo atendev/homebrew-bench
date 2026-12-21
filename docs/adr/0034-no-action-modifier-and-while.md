@@ -1,0 +1,16 @@
+# The no-action modifier and a condition's `while` modifiers
+
+Ticket 087 of the spell-testing map ([Build the no-action modifier and Stinking Cloud](../../.plan/maps/spell-testing/tickets/087-build-the-no-action-modifier-and-stinking-cloud.md)) builds what ticket 080 chose. The engine is 0.1.87. The policy stays v18 and `RULES_EPOCH` stays 1: no entry or stat block that existed before uses either key, so no existing fight moves.
+
+## Decision
+
+- **The target.** A timed modifier may target `actions` with change `none`. Any other change is refused, and `none` is refused on targets that read a number or a die.
+- **What it takes.** Actions, bonus actions and the extra action, including a summon's command and Dodge, Disengage and Escape. Movement, Reactions, concentration and legendary actions are unaffected.
+- **`while`.** A condition may list `while: [{target, change}]`. The modifiers land only when the condition does and apply only while the bearer carries that condition from that source. Ending the condition by any route ends them; dead ones are dropped at turn end.
+- **Planner.** A condition whose `while` takes actions is worth `max(condition factor, 0.75)` of the target's threat, not the sum.
+- **Stinking Cloud.** A placed 20-foot Sphere that fires at `start_turn`; a failed CON save gives Poisoned until the end of the current turn with `while: [actions none]`. Heavily Obscured is an agent clause.
+
+## Considered options
+
+- Incapacitated: rejected, it also ends concentration and stops Reactions.
+- Adding the Poisoned and no-action values: rejected, losing the turn already contains the attack penalty.

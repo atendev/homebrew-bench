@@ -1320,6 +1320,24 @@ mod tests {
             .expect("a zone parses")
     }
 
+    #[test]
+    fn actions_takes_only_none_and_none_stays_off_the_targets_that_read_a_number() {
+        assert!(check_die_target(&ModifierTarget::Actions, &ModifierChange::None).is_ok());
+        assert_eq!(check_die_target(&ModifierTarget::Actions, &ModifierChange::Add(1)).unwrap_err(), "actions takes only the change none");
+        for target in [ModifierTarget::Speed, ModifierTarget::ArmorClass, ModifierTarget::AttackRolls] {
+            let refused = check_die_target(&target, &ModifierChange::None).unwrap_err();
+            assert!(refused.contains("the change none belongs to"), "{refused}");
+        }
+    }
+
+    #[test]
+    fn a_bad_change_inside_while_is_refused_with_the_condition() {
+        let effect: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "poisoned", "duration": "until_end_of_turn",
+            "while": [{"target": "speed", "change": "none"}]}}))
+        .unwrap();
+        assert!(effect.check_dice().unwrap_err().contains("the change none belongs to"));
+    }
+
     fn held_by_save() -> serde_json::Value {
         serde_json::json!({"condition": {"condition": "paralyzed", "duration": {"until_save": {"ability": "wis", "dc": 15, "concentration": true}}}})
     }

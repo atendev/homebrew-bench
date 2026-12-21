@@ -11,6 +11,7 @@ mod dying_and_movement;
 mod escape;
 mod lighting;
 mod modifiers_and_haste;
+mod no_actions;
 mod opportunity_and_legendary;
 mod repeat;
 mod repeat_damage;
@@ -650,7 +651,8 @@ fn borne(bearer: &str, source: &str, ability: Option<&str>, target: ModifierTarg
         source_ability: ability.map(Into::into),
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0, while_condition: None,
+        started_round: 0,
+        while_condition: None,
     }
 }
 
