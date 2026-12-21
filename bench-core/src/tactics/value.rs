@@ -93,6 +93,16 @@ impl<'a> Ctx<'a> {
             Effect::Area(area) => self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0,
             // A zone cast is planned by `zone_plan`; read inside another effect it is no value.
             Effect::Zone(_) => Value::default(),
+            Effect::HitPointBands(bands) => {
+                let applying = bands.applying(target.hp);
+                let mut v = Value::default();
+                for e in applying {
+                    v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
+                }
+                v.add(self.rider_value(actor, applying, target, depth + 1));
+                v
+            }
+            Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
                 let factor = if depth > 3 { 0.0 } else { self.forced_move_factor(target, target_block, m) };

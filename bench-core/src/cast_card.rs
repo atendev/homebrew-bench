@@ -352,6 +352,7 @@ fn rolls(effects: &[Effect]) -> &'static str {
             Effect::SavingThrow(_) => *save = true,
             Effect::Area(a) => walk(&a.effect, save, attack),
             Effect::Zone(z) => walk(&z.effect, save, attack),
+            Effect::HitPointBands(_) => effect.children().for_each(|c| walk(c, save, attack)),
             _ => {}
         }
     }
@@ -372,6 +373,7 @@ fn has_damage(effects: &[Effect]) -> bool {
         Effect::Damage(_) => true,
         Effect::Area(a) => has_damage(std::slice::from_ref(&a.effect)),
         Effect::Zone(z) => has_damage(std::slice::from_ref(&z.effect)),
+        Effect::HitPointBands(_) => e.children().any(|c| has_damage(std::slice::from_ref(c))),
         _ => false,
     })
 }

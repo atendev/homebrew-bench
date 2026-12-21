@@ -284,6 +284,7 @@ pub struct SavingThrow {
     pub two_stage: Option<TwoStage>,
     #[serde(default)]
     pub immunity_after_success: bool,
+    /// Unused by the engine and refused when written: a Hit Point threshold is `hit_point_bands`.
     pub hp_gate: Option<u32>,
     pub creature_type_gate: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -388,8 +389,12 @@ impl SavingThrow {
         Ok((ability, name))
     }
 
-    /// Refuses `repeat_damage` with no repeat-save group to ride on, and a written `repeat_save`.
+    /// Refuses `repeat_damage` with no repeat-save group to ride on, and a written `repeat_save`,
+    /// `two_stage` or `hp_gate`.
     fn check_repeat_damage(&self) -> Result<(), String> {
+        if self.hp_gate.is_some() {
+            return Err("hp_gate is not read; use a hit_point_bands effect".into());
+        }
         if self.repeat_save.is_some() {
             return Err("repeat_save is not read; use an until_save duration on an on_failure element".into());
         }
@@ -1086,6 +1091,55 @@ pub enum Effect {
     CounterSpell(CounterSpell),
     /// Makes combatants from an inline stat block template (ADR 0026).
     Summon(crate::summon::Summon),
+    /// The first band whose `max` is at or above the target's current Hit Points applies, else
+    /// `otherwise`. Temporary Hit Points do not count.
+    HitPointBands(HitPointBands),
+    /// The target dies with no damage and no death saves. Only in a Hit Point band, in `otherwise`,
+    /// or directly in a saving throw's `on_failure`.
+    Dies,
+}
+
+/// The `hit_point_bands` effect.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct HitPointBands {
+    pub bands: Vec<HitPointBand>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub otherwise: Vec<Effect>,
+}
+
+/// The effects for a target with `max` Hit Points or fewer.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct HitPointBand {
+    pub max: u32,
+    pub effects: Vec<Effect>,
+}
+
+impl HitPointBands {
+    /// The effects that apply to a target with `hp` Hit Points.
+    pub fn applying(&self, hp: i32) -> &[Effect] {
+        self.bands.iter().find(|b| hp <= b.max as i32).map_or(&self.otherwise, |b| &b.effects)
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.bands.is_empty() {
+            return Err("hit_point_bands needs at least one band".into());
+        }
+        if self.bands.iter().any(|b| b.max == 0 || b.effects.is_empty()) {
+            return Err("a Hit Point band needs a max of 1 or more and at least one effect".into());
+        }
+        if self.bands.windows(2).any(|w| w[0].max >= w[1].max) {
+            return Err("Hit Point bands need strictly ascending max values".into());
+        }
+        Ok(())
+    }
+}
+
+/// The list an effect sits directly in, as `check_bands` reads it. An area is transparent.
+#[derive(Clone, Copy)]
+enum Parent {
+    Other,
+    OnFailure { save_has_damage: bool },
+    Band,
 }
 
 /// The `counter_spell` effect.
@@ -1096,23 +1150,25 @@ pub struct CounterSpell {
 }
 
 impl Effect {
-    /// The effects nested in this one: an `on_hit`, `on_failure` or `on_end` list, or the one effect an
-    /// area or a zone wraps. Every walker below folds over this, so a new wrapper variant is added to
-    /// `child_list` alone.
-    pub fn children(&self) -> std::slice::Iter<'_, Effect> {
-        self.child_list().1.iter()
+    /// The effects nested in this one: an `on_hit`, `on_failure` or `on_end` list, every Hit Point
+    /// band's list and `otherwise`, or the one effect an area or a zone wraps. Every walker below folds
+    /// over this, so a new wrapper variant is added to `child_lists` and `children_mut` together.
+    pub fn children(&self) -> impl Iterator<Item = &Effect> {
+        self.child_lists().into_iter().flat_map(|(_, list)| list)
     }
 
     /// `children`, mutably.
-    pub fn children_mut(&mut self) -> std::slice::IterMut<'_, Effect> {
+    pub fn children_mut(&mut self) -> impl Iterator<Item = &mut Effect> {
         match self {
-            Effect::Attack(a) => a.on_hit.iter_mut(),
-            Effect::SavingThrow(s) => s.on_failure.iter_mut(),
-            Effect::TimedModifier(m) => m.on_end.iter_mut(),
-            Effect::Area(a) => std::slice::from_mut(&mut *a.effect).iter_mut(),
-            Effect::Zone(z) => std::slice::from_mut(&mut *z.effect).iter_mut(),
-            _ => [].iter_mut(),
+            Effect::Attack(a) => a.on_hit.iter_mut().collect(),
+            Effect::SavingThrow(s) => s.on_failure.iter_mut().collect(),
+            Effect::TimedModifier(m) => m.on_end.iter_mut().collect(),
+            Effect::Area(a) => vec![&mut *a.effect],
+            Effect::Zone(z) => vec![&mut *z.effect],
+            Effect::HitPointBands(h) => h.bands.iter_mut().flat_map(|b| &mut b.effects).chain(&mut h.otherwise).collect(),
+            _ => Vec::new(),
         }
+        .into_iter()
     }
 
     /// The effect an area or a zone wraps. The cast-binding and scaling recursions stop at a wrapper
@@ -1125,24 +1181,32 @@ impl Effect {
         }
     }
 
-    /// The nested effects and the field they sit in, as a path names it: `on_hit[2]`, or `effect`
+    /// The nested effects and the fields they sit in, as a path names them: `on_hit[2]`, or `effect`
     /// for a wrapper's single effect.
-    fn child_list(&self) -> (&'static str, &[Effect]) {
+    fn child_lists(&self) -> Vec<(String, &[Effect])> {
         match self {
-            Effect::Attack(a) => ("on_hit", &a.on_hit),
-            Effect::SavingThrow(s) => ("on_failure", &s.on_failure),
-            Effect::TimedModifier(m) => ("on_end", &m.on_end),
-            Effect::Area(a) => ("effect", std::slice::from_ref(&*a.effect)),
-            Effect::Zone(z) => ("effect", std::slice::from_ref(&*z.effect)),
-            _ => ("", &[]),
+            Effect::Attack(a) => vec![("on_hit".into(), &a.on_hit[..])],
+            Effect::SavingThrow(s) => vec![("on_failure".into(), &s.on_failure[..])],
+            Effect::TimedModifier(m) => vec![("on_end".into(), &m.on_end[..])],
+            Effect::Area(a) => vec![("effect".into(), std::slice::from_ref(&*a.effect))],
+            Effect::Zone(z) => vec![("effect".into(), std::slice::from_ref(&*z.effect))],
+            Effect::HitPointBands(h) => h
+                .bands
+                .iter()
+                .enumerate()
+                .map(|(i, b)| (format!("bands[{i}].effects"), &b.effects[..]))
+                .chain([("otherwise".to_string(), &h.otherwise[..])])
+                .collect(),
+            _ => Vec::new(),
         }
     }
 
     /// The first path `find` returns for a nested effect, prefixed by where that effect sits.
     fn find_in_children(&self, find: fn(&Effect) -> Option<String>) -> Option<String> {
-        let (field, list) = self.child_list();
-        list.iter().enumerate().find_map(|(i, e)| {
-            find(e).map(|rest| if field == "effect" { format!(".effect{rest}") } else { format!(".{field}[{i}]{rest}") })
+        self.child_lists().into_iter().find_map(|(field, list)| {
+            list.iter().enumerate().find_map(|(i, e)| {
+                find(e).map(|rest| if field == "effect" { format!(".effect{rest}") } else { format!(".{field}[{i}]{rest}") })
+            })
         })
     }
 
@@ -1220,6 +1284,45 @@ impl Effect {
     /// Whether the effect resolves against its own count of targets, whatever the spell's cap.
     pub fn has_own_target_count(&self) -> bool {
         matches!(self, Effect::Attack(_) | Effect::Area(_) | Effect::Zone(_))
+    }
+
+    /// Refuses Hit Point bands that are malformed, nested in a band, in a zone, `on_end` or a delayed
+    /// effect, or directly in the `on_failure` of a save that deals damage (the engine lands
+    /// `on_failure` first), and a `dies` outside a band or an `on_failure`. `delayed` is true for a
+    /// delayed effect.
+    pub fn check_bands(&self, delayed: bool) -> Result<(), String> {
+        self.check_bands_at(Parent::Other, false, delayed)
+    }
+
+    fn check_bands_at(&self, parent: Parent, in_band: bool, closed: bool) -> Result<(), String> {
+        let (below, in_band_below, closed_below) = match self {
+            Effect::Dies if !matches!(parent, Parent::Band | Parent::OnFailure { .. }) => {
+                return Err("dies is only allowed in a Hit Point band, in otherwise, or directly in a saving throw's on_failure".into())
+            }
+            Effect::HitPointBands(h) => {
+                if in_band {
+                    return Err("Hit Point bands may not sit inside a band".into());
+                }
+                if closed {
+                    return Err("Hit Point bands are not allowed in a zone, on_end or a delayed effect".into());
+                }
+                if matches!(parent, Parent::OnFailure { save_has_damage: true }) {
+                    return Err("Hit Point bands may not sit in the on_failure of a save with its own damage, which lands after them; write the damage as an on_failure element before the bands".into());
+                }
+                h.check()?;
+                (Parent::Band, true, closed)
+            }
+            Effect::SavingThrow(s) => (Parent::OnFailure { save_has_damage: !s.damage.is_empty() }, in_band, closed),
+            Effect::Area(_) => (parent, in_band, closed),
+            Effect::TimedModifier(_) | Effect::Zone(_) => (Parent::Other, in_band, true),
+            _ => (Parent::Other, in_band, closed),
+        };
+        self.children().try_for_each(|e| e.check_bands_at(below, in_band_below, closed_below))
+    }
+
+    /// Whether this effect is Hit Point bands, here or in a nested effect.
+    pub fn holds_hit_point_bands(&self) -> bool {
+        matches!(self, Effect::HitPointBands(_)) || self.children().any(Effect::holds_hit_point_bands)
     }
 
     /// Refuses a zone anywhere but the top level of a spell's `effects`, an empty `on`, and a zone

@@ -121,9 +121,28 @@ pub(super) fn soak_temp_hp(c: &mut Combatant, amount: i32) -> i32 {
 }
 
 pub(super) fn die_from_massive_damage(state: &mut EncounterState, stream: &mut Stream, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    end_life(state, stream, target_id, format!("{target_id} dies from massive damage"), events)
+}
+
+/// The `dies` effect: not damage, so no resistance, massive damage or death saves.
+pub(super) fn die_outright(state: &mut EncounterState, stream: &mut Stream, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    let i = index_of(state, target_id)?;
+    let target = &mut state.combatants[i];
+    if matches!(target.end_state, EndState::Dead | EndState::Vanished) {
+        return Ok(());
+    }
+    target.hp = 0;
+    target.temp_hp = 0;
+    if target.summon.is_some() {
+        return vanish(state, stream, target_id, "it dies", events);
+    }
+    end_life(state, stream, target_id, format!("{target_id} dies"), events)
+}
+
+fn end_life(state: &mut EncounterState, stream: &mut Stream, target_id: &str, message: String, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let i = index_of(state, target_id)?;
     state.combatants[i].end_state = EndState::Dead;
-    events.push(event("dies", format!("{target_id} dies from massive damage"), target_id, target_id));
+    events.push(event("dies", message, target_id, target_id));
     break_concentration(state, stream, target_id, events)?;
     vanish_summons(state, stream, target_id, None, events)
 }
