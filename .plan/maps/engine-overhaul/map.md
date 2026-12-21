@@ -154,9 +154,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
-- [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md)
-- [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md)
-- [Fold the batch-only start channels into a batch-mode value on StartSpec](tickets/098-fold-the-batch-only-start-channels-into-startspec.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 
 ## Build tickets
