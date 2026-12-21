@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::spell::DelayedEffect;
+use crate::stat_block::AbilityEntry;
 use crate::effect::ZoneOrigin;
 
 /// How many target ids a cast takes on `bench action`; `max` is `None` when any number past `min` is taken.
@@ -95,7 +96,7 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
     if slot.is_some() && block.class.is_none() {
         return Ok(());
     }
-    let Some(action) = crate::stat_block::sections(block).map(|(_, a)| a).find(|a| a.id == action_id) else { return Ok(()) };
+    let Some(action) = sections(block).find(|a| a.id == action_id) else { return Ok(()) };
     let Ok(book) = state.spell_book() else { return Ok(()) };
     for effect in &action.effects {
         let Effect::Cast(cast) = effect else { continue };
@@ -127,4 +128,8 @@ pub fn rules_out(effects: &[Effect], creature_type: &str) -> bool {
 
 pub(crate) fn block_of<'a>(state: &'a EncounterState, c: &Combatant) -> Option<&'a StatBlock> {
     state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).map(|s| &s.stat_block)
+}
+
+pub(crate) fn sections(block: &StatBlock) -> impl Iterator<Item = &AbilityEntry> {
+    block.actions.iter().chain(&block.bonus_actions).chain(&block.reactions)
 }

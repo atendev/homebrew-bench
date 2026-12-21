@@ -5,7 +5,7 @@ use serde::Serialize;
 use crate::spell::{DelayTrigger, DelayedEffect};
 use crate::effect::{Duration, Effect};
 use crate::encounter::{Combatant, EncounterState, EndState};
-use crate::engine::{self, block_of, rules_out, TargetCount};
+use crate::engine::{self, block_of, rules_out, sections, TargetCount};
 use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 
@@ -200,10 +200,6 @@ pub fn flag_gated_out(card: &mut CastCard, state: &EncounterState) {
     card.text = render(card);
 }
 
-
-fn sections(block: &StatBlock) -> impl Iterator<Item = &AbilityEntry> {
-    block.actions.iter().chain(&block.bonus_actions).chain(&block.reactions)
-}
 
 fn casts<'a>(action: &'a AbilityEntry, spell_id: &str) -> Option<&'a crate::effect::Cast> {
     action.effects.iter().find_map(|e| match e {
