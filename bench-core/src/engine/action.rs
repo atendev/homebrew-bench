@@ -323,7 +323,7 @@ pub(crate) fn escape_dc(escape: &crate::effect::Escape) -> i32 {
 /// An uncommanded `bonus_action` summon may only Dodge: Disengage and Escape are refused like any other action.
 pub(super) fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
     match &c.summon {
-        Some(l) if l.command == crate::summon::SummonCommand::BonusAction && !l.commanded => Err(EngineError::Illegal(format!("{} was not commanded: command first or Dodge", c.id))),
+        Some(l) if l.is_uncommanded() => Err(EngineError::Illegal(format!("{} was not commanded: command first or Dodge", c.id))),
         _ => Ok(()),
     }
 }

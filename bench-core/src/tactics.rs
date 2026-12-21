@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::spell::DelayTrigger;
 use crate::effect::{dice_mean, Area, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
-use crate::encounter::{Combatant, EncounterState, EndState, RangeBand};
+use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::{self, can_act, Within};
 use crate::engine::{ReactionAnswer, ReactionWindow, WindowTrigger};
 use crate::rules::{adjust_damage_mean, damage_applies};
@@ -152,7 +152,7 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     if section != Section::Legendary && engine::no_actions(state, actor_id) {
         return None;
     }
-    if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
+    if actor.summon.as_ref().is_some_and(SummonLink::is_uncommanded) {
         return None;
     }
     let block = ctx.block(actor)?;
@@ -244,7 +244,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
     if !can_act(actor) || actor.action_economy.action_used || engine::no_actions(state, actor_id) {
         return None;
     }
-    if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
+    if actor.summon.as_ref().is_some_and(SummonLink::is_uncommanded) {
         return None;
     }
     let block = state.stat_blocks.iter().find(|s| s.id == actor.stat_block_id).map(|s| &s.stat_block)?;

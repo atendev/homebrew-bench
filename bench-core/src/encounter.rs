@@ -260,6 +260,13 @@ pub struct SummonLink {
     pub commanded: bool,
 }
 
+impl SummonLink {
+    /// A summon that waits on its summoner's command and has not had it (ADR 0026): its only legal action is Dodge.
+    pub fn is_uncommanded(&self) -> bool {
+        self.command == crate::summon::SummonCommand::BonusAction && !self.commanded
+    }
+}
+
 /// What a combatant has already done this turn.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ActionEconomy {
