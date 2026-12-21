@@ -173,7 +173,7 @@ impl<'a> Ctx<'a> {
             .damage
             .iter()
             .filter(|d| damage_applies(target, &actor.id, d))
-            .map(|d| adjusted(target_block, d.damage_type, dice_average(&d.dice) + f64::from(d.modifier)))
+            .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_average(&d.dice) + f64::from(d.modifier)))
             .sum()
     }
 

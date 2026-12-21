@@ -187,23 +187,9 @@ fn end_life(state: &mut EncounterState, stream: &mut Stream, target_id: &str, me
     vanish_summons(state, stream, target_id, None, events)
 }
 
-/// Whether a damage entry applies to this target: unconditional entries always do, gated entries need the
-/// condition on the target (and, for `if_target_from_actor`, applied by the damaging creature).
-pub(super) fn damage_applies(target: &Combatant, actor_id: &str, damage: &crate::effect::Damage) -> bool {
-    match damage.if_target {
-        None => true,
-        Some(condition) => target.conditions.iter().any(|c| {
-            c.condition == condition && (!damage.if_target_from_actor || c.source.as_deref() == Some(actor_id))
-        }),
-    }
-}
-
 pub(super) fn adjust_damage(state: &EncounterState, target: &Combatant, amount: i32, damage_type: DamageType) -> i32 {
     let block = stat_block(state, target).expect("combatant references a stat block");
-    if block.damage_immunities.contains(&damage_type) { 0 }
-    else if block.damage_vulnerabilities.contains(&damage_type) { amount * 2 }
-    else if block.damage_resistances.contains(&damage_type) { amount / 2 }
-    else { amount }
+    rules::adjust_damage(block, damage_type, amount)
 }
 
 /// Rolls `dice` plus `modifier`, adds a second roll of `dice` on a critical hit, and returns the amount after the target's resistances.

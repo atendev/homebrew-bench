@@ -273,28 +273,6 @@ pub(super) fn takes_actions(c: &crate::effect::ConditionEffect) -> bool {
     c.while_.iter().any(|w| w.target == crate::effect::ModifierTarget::Actions)
 }
 
-pub(super) fn damage_applies(target: &Combatant, actor_id: &str, d: &crate::effect::Damage) -> bool {
-    match d.if_target {
-        None => true,
-        Some(condition) => target
-            .conditions
-            .iter()
-            .any(|c| c.condition == condition && (!d.if_target_from_actor || c.source.as_deref() == Some(actor_id))),
-    }
-}
-
-pub(super) fn adjusted(block: &StatBlock, kind: crate::stat_block::DamageType, amount: f64) -> f64 {
-    if block.damage_immunities.contains(&kind) {
-        0.0
-    } else if block.damage_vulnerabilities.contains(&kind) {
-        amount * 2.0
-    } else if block.damage_resistances.contains(&kind) {
-        amount / 2.0
-    } else {
-        amount
-    }
-}
-
 /// Average of an `NdM` expression; anything else averages to 0.
 pub fn dice_average(expr: &str) -> f64 {
     let Some((n, m)) = expr.split_once('d') else { return 0.0 };

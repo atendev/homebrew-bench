@@ -14,6 +14,7 @@ use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, RiderF
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand};
 use crate::engine::{self, can_act, Within};
 use crate::engine::{ReactionAnswer, ReactionWindow, WindowTrigger};
+use crate::rules::{adjust_damage_mean, damage_applies};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 
