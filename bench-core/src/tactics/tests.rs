@@ -86,6 +86,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
         zones: vec![],
         zone_fired: vec![],
         repeat_damage: vec![],
+        save_tallies: vec![],
         homebrew_spells: vec![],
         command_history: vec![],
         pending: None,
@@ -388,6 +389,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
                 ends_on_damage: false,
                 on_end: m.on_end,
                 started_round: 0,
+                while_condition: None,
             }
         })
         .collect()

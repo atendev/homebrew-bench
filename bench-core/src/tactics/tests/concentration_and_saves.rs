@@ -87,7 +87,7 @@ fn advantage_on_constitution_saves_squares_the_failure_chance() {
         source_ability: Some("ward".into()),
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     });
     let k = keep(&state);
     let fail = 1.0 - KEEP_DC_10;

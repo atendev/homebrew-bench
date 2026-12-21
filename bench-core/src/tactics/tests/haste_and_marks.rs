@@ -401,7 +401,7 @@ fn movement_left_reads_speed_modifiers_on_the_bearer() {
         source_ability: Some("haste".into()),
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     };
     state.active_modifiers.push(hasted(Some("a")));
     state.combatants[1].action_economy.movement_used_feet = 5;

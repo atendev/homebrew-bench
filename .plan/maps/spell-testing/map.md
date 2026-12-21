@@ -142,6 +142,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Fix holy-aura bearer to match the SRD range Self](tickets/130-fix-holy-aura-bearer-to-match-the-srd-range-self.md): Both holy-aura timed modifiers now carry `bearer: "self"` (SRD range Self); only the effects fingerprint moved, no lift row moved; no engine bump, no ADR. Report: [130 report](assets/130-fix-holy-aura-bearer-to-match-the-srd-range-self-report.md).
 - [Credit zone damage and healing to the casting spell in batch stats](tickets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats.md): `tally_casts` credits a party zone's damage and healing to its casting spell; span opens at the `zone` event (spell parsed from `ZONE <spell> (`) and ends at a non-effect event or a second `save`; engine 0.1.86, no policy bump; the 7 spirit-guardians spell-lift rows moved damage_per_cast from 0.0 to 27.72..112.64. Report: [131 report](assets/131-credit-zone-damage-and-healing-to-the-casting-spell-in-batch-stats-report.md).
 - [Build repeat-save damage](tickets/141-build-repeat-save-damage.md): `saving_throw.repeat_damage` resolves once per failed group at the repeat-save moment, with live dice, upcast extra_dice and planner valuation; policy v18, engine 0.1.85, ADR 0032; a record left by a condition that ended another way waits for the next repeat save to drop. Report: [141 report](assets/141-build-repeat-save-damage-report.md).
+- [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md): `actions: none` and the condition `while` key are built and valued at 0.75 (a standalone modifier too); Stinking Cloud is modelled, engine 0.1.87, policy v18, one new spell baseline row (ADR 0034). Report: [087 report](assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md)
+- [Build save counts](tickets/147-build-save-counts.md): `saving_throw.save_count` built in loader, engine, live events and planner per 116, no entries or regen, policy stays v18. Report: [147 report](assets/147-build-save-counts-report.md)
+- [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md): yes, a `hit_point_bands` effect (`bands: [{max, effects}]` plus optional `otherwise`) reads each target's current Hit Points once and applies the first band that fits; a new `dies` effect kills without damage; a written `hp_gate` is refused; Divine Word is modelled with `spares: chosen` on areas; no policy or `RULES_EPOCH` bump; ADR 0005 bullet in the first build. Report: [118 report](assets/118-divine-word-hit-point-bands-report.md)
 
 ## Not yet specified
 
@@ -159,7 +162,6 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
-- [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md)
 - [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md)
 - [SRD summon entries](tickets/093-srd-summon-entries.md)
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md)
@@ -170,9 +172,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md)
 - [Build Conjure Elemental](tickets/113-build-conjure-elemental.md)
 - [Build Weird and Phantasmal Killer entries](tickets/142-build-weird-and-phantasmal-killer-entries.md)
-- [Build save counts](tickets/147-build-save-counts.md)
 - [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md)
-- [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md)
 - [Maze Study-action Intelligence escape](tickets/119-maze-study-action-intelligence-escape.md)
 - [Bestow Curse choice among four curses](tickets/120-bestow-curse-choice-of-curses.md)
 - [Irresistible Dance repeat save costs an action](tickets/121-irresistible-dance-repeat-save-costs-an-action.md)
@@ -189,6 +189,12 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Move a Hex or Hunter's Mark mark](tickets/135-move-a-hex-or-hunters-mark-mark.md)
 - [Build split casts and cantrip tier scaling](tickets/137-build-split-casts-and-cantrip-tier-scaling.md)
 - [Value a mark across every target the Action plan hits](tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md)
+- [Build Flesh to Stone entry](tickets/148-build-flesh-to-stone-entry.md)
+- [Petrifying monster actions use save counts](tickets/149-petrifying-monster-actions-use-save-counts.md)
+- [Build Hit Point bands](tickets/151-build-hit-point-bands.md)
+- [Effects that need a condition on the target](tickets/155-effects-that-need-a-condition-on-the-target.md)
+- [Creatures that leave the fight](tickets/156-creatures-that-leave-the-fight.md)
+- [Death Ward](tickets/157-death-ward.md)
 
 ## Build tickets
 
@@ -250,7 +256,7 @@ Blocking in brackets.
 - [Build zones](tickets/084-build-zones.md) (closed)
 - [Build escape by action](tickets/085-build-escape-by-action.md) (closed)
 - [Build zone planning and Spirit Guardians](tickets/086-build-zone-planning-and-spirit-guardians.md) (closed)
-- [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (blocked by 086)
+- [Build the no-action modifier and Stinking Cloud](tickets/087-build-the-no-action-modifier-and-stinking-cloud.md) (closed)
 - [Build the remaining zone entries](tickets/088-build-the-remaining-zone-entries.md) (blocked by 086)
 - [Skill: zone spells at intake](tickets/089-skill-zone-spells-at-intake.md) (closed)
 - [Build summoned combatants](tickets/091-build-summoned-combatants.md) (closed)
@@ -275,7 +281,6 @@ Blocking in brackets.
 - [Phantasmal Killer repeating damage](tickets/115-phantasmal-killer-repeating-damage.md) (closed)
 - [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md) (closed)
 - [Eyebite retarget each turn](tickets/117-eyebite-retarget-each-turn.md)
-- [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md)
 - [Maze Study-action Intelligence escape](tickets/119-maze-study-action-intelligence-escape.md)
 - [Bestow Curse choice among four curses](tickets/120-bestow-curse-choice-of-curses.md)
 - [Irresistible Dance repeat save costs an action](tickets/121-irresistible-dance-repeat-save-costs-an-action.md)
@@ -304,12 +309,16 @@ Blocking in brackets.
 - [Build granted zone moves](tickets/144-build-granted-zone-moves.md) (blocked by 088)
 - [Skill: spell-granted actions at intake](tickets/145-skill-spell-granted-actions-at-intake.md) (blocked by 143, 144)
 - [Build Chromatic Orb leap](tickets/146-build-chromatic-orb-leap.md) (blocked by 138)
-- [Build save counts](tickets/147-build-save-counts.md)
+- [Build save counts](tickets/147-build-save-counts.md) (closed)
 - [Build Flesh to Stone entry](tickets/148-build-flesh-to-stone-entry.md) (blocked by 147)
 - [Petrifying monster actions use save counts](tickets/149-petrifying-monster-actions-use-save-counts.md) (blocked by 147)
 - [Value a mark across every target the Action plan hits](tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md)
+- [Build Hit Point bands](tickets/151-build-hit-point-bands.md)
+- [Build Power Word Stun with bands](tickets/152-build-power-word-stun-with-bands.md) (blocked by 151)
+- [Build Divine Word](tickets/153-build-divine-word.md) (blocked by 151)
+- [Areas of chosen creatures spare allies](tickets/154-areas-of-chosen-creatures-spare-allies.md) (blocked by 153)
 
 ### Grilling tickets
 
-- Open: [Other SRD on-hit spells: Divine Favor, Searing Smite, Shining Smite, Ensnaring Strike](tickets/136-other-srd-on-hit-spells.md) (blocked by 134)
-- Closed: [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md), [Chromatic Orb leap on matching dice](tickets/139-chromatic-orb-leap-on-matching-dice.md), [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md), [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md), [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md), [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md), [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md), [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md), [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md), [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md), [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md), [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md), [Confusion random behavior](tickets/083-confusion-random-behavior.md), [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md), [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)
+- Open: [Other SRD on-hit spells: Divine Favor, Searing Smite, Shining Smite, Ensnaring Strike](tickets/136-other-srd-on-hit-spells.md) (blocked by 134), [Effects that need a condition on the target](tickets/155-effects-that-need-a-condition-on-the-target.md), [Creatures that leave the fight](tickets/156-creatures-that-leave-the-fight.md), [Death Ward](tickets/157-death-ward.md)
+- Closed: [Divine Word hit point bands](tickets/118-divine-word-hit-point-bands.md), [Actions a spell grants while it lasts](tickets/090-actions-a-spell-grants-while-it-lasts.md), [Chromatic Orb leap on matching dice](tickets/139-chromatic-orb-leap-on-matching-dice.md), [Flesh to Stone three-save count](tickets/116-flesh-to-stone-save-count.md), [Eldritch Blast multi-beam targeting](tickets/104-eldritch-blast-multi-beam-targeting.md), [Sorcerous Burst exploding dice](tickets/105-sorcerous-burst-exploding-dice.md), [Weird fear plus repeating damage](tickets/106-weird-fear-plus-repeating-damage.md), [Delayed Blast Fireball growth](tickets/107-delayed-blast-fireball-growth.md), [On-hit damage riders: Hex, Hunter's Mark and Divine Smite](tickets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md), [Conjure spells as zones](tickets/096-conjure-spells-as-zones.md), [Persistent zone and aura spells](tickets/080-persistent-zone-and-aura-spells.md), [Summon and conjure spells](tickets/081-summon-and-conjure-spells.md), [Barrier, cage and terrain spells](tickets/082-barrier-cage-and-terrain-spells.md), [Confusion random behavior](tickets/083-confusion-random-behavior.md), [Engagement on a reaction melee attack](tickets/071-engagement-on-a-reaction-melee-attack.md), [Counters on revives the party would redo](tickets/066-counters-on-revives-the-party-would-redo.md), [Target caps on non-attack spells](tickets/021-target-caps-on-non-attack-spells.md), [Counter pricing](tickets/022-counter-pricing.md), [Flat save bonuses on concentration and repeat saves](tickets/023-flat-save-bonuses-on-concentration-and-repeat-saves.md), [Casts before an encounter](tickets/024-casts-before-an-encounter.md), [Declared homebrew upcasts](tickets/025-declared-homebrew-upcasts.md), [SRD agent clauses on cast](tickets/026-srd-agent-clauses-on-cast.md), [Intake flags on spell entries](tickets/027-intake-flags-on-spell-entries.md), [Delayed spell effects](tickets/028-delayed-spell-effects.md), [Caster-anchored end-of-turn durations](tickets/029-caster-anchored-end-of-turn-durations.md), [SRD area spells without an area shape](tickets/033-srd-area-spells-without-an-area-shape.md), [Batch targets up to a spell's cap](tickets/032-batch-targets-up-to-a-spells-cap.md), [Repeat save DC and modifier repeat saves](tickets/038-repeat-save-dc-and-modifier-repeat-saves.md), [Repeat save timing](tickets/054-repeat-save-timing.md), [Durations that end on concentration loss or a repeat save](tickets/055-durations-that-end-on-concentration-loss-or-a-repeat-save.md), [Roll modifiers in spell entries do nothing when cast](tickets/059-roll-modifiers-in-spell-entries-do-nothing-when-cast.md), [Target caps on counted spells with no effects](tickets/049-target-caps-on-counted-spells-with-no-effects.md), [SRD spell entries with repeat saves](tickets/056-srd-spell-entries-with-repeat-saves.md), [Mage still reads easier than before counters](tickets/051-mage-still-reads-easier-than-before-counters.md), [Spell-cast reactions that counter nothing](tickets/052-spell-cast-reactions-that-counter-nothing.md), [Ignored assumption on a modeled ability does nothing](tickets/065-ignored-assumption-on-a-modeled-ability-does-nothing.md), [Distance on spell-cast triggers](tickets/068-distance-on-spell-cast-triggers.md)

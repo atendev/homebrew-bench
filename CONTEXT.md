@@ -300,6 +300,10 @@ _Avoid_: Legendary phase, off-turn action
 The step that sets a flag until the actor's turn ends, taken as its action, as a bonus action when an ability such as Nimble Escape grants one, or as an extra action that allows it. Its moves provoke no Opportunity Attack. Flyby and Agile give the same effect permanently, as a trait.
 _Avoid_: Withdraw
 
+**Hit Point band**:
+One row of an effect that depends on the target's current Hit Points: a highest Hit Point total and what happens to a creature at or below it. A creature gets the first band it fits and no other, or the "otherwise" result above every band. Temporary Hit Points do not count.
+_Avoid_: HP gate, threshold, execute range
+
 **Escape**:
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
 _Avoid_: Break free
@@ -312,9 +316,21 @@ _Avoid_: Bonus damage, extra attack
 A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark). It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
 _Avoid_: Curse, brand
 
+**Save count**:
+The `save_count` key on a saving throw: a tally of the repeat saves of the group the save lands. When the failures, the landing failure included, reach `failures`, the group ends and the listed `conditions` land (Flesh to Stone: three failures, Petrified); when the passed repeat saves reach `successes`, the group ends as an ordinary success does. It rides on the same repeat-save group as repeat-save damage, is read with `settings.repeat_saves`, and logs a `save_count` event on conversion (ADR 0005).
+_Avoid_: Two-stage save, failure track
+
 **Repeat-save damage**:
 The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read with `settings.repeat_saves`. A `repeat_damage` event is logged per failed group (ADR 0032).
 _Avoid_: Ongoing damage, DoT
+
+**No-action modifier**:
+A modifier with target `actions` and change `none`. Its bearer takes no action, bonus action or extra action. Movement, Reactions and concentration are unaffected (ADR 0034).
+_Avoid_: Incapacitated (that also stops Reactions and concentration)
+
+**While modifier**:
+A modifier listed in a condition's `while` key. It lands with the condition on the same creature and applies only while that creature carries the condition from that source, so a creature immune to the condition gets none.
+_Avoid_: Rider
 
 **Zone**:
 An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`, and on the caster's turn `source_start_turn`, `source_end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.

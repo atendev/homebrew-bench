@@ -11,9 +11,11 @@ mod dying_and_movement;
 mod escape;
 mod lighting;
 mod modifiers_and_haste;
+mod no_actions;
 mod opportunity_and_legendary;
 mod repeat;
 mod repeat_damage;
+mod save_count;
 mod repeat_saves_and_holds;
 mod riders;
 mod save_rolls_and_teleport;
@@ -116,6 +118,7 @@ fn test_encounter(
         zones: vec![],
         zone_fired: vec![],
         repeat_damage: vec![],
+        save_tallies: vec![],
         homebrew_spells: vec![],
         command_history: vec![],
         pending: None,
@@ -243,6 +246,7 @@ fn save_damage(dc: i32, half_on_success: bool, damage: Vec<Damage>, setup: impl 
         damage,
         on_failure: vec![],
         repeat_damage: vec![],
+        save_count: None,
     };
     let goblin = state.stat_blocks.iter_mut().find(|s| s.id == "goblin").unwrap();
     goblin.stat_block.actions[0].effects = vec![Effect::SavingThrow(save)];
@@ -536,6 +540,7 @@ fn dex_save() -> crate::effect::SavingThrow {
         damage: vec![],
         on_failure: vec![],
         repeat_damage: vec![],
+        save_count: None,
     }
 }
 
@@ -651,6 +656,7 @@ fn borne(bearer: &str, source: &str, ability: Option<&str>, target: ModifierTarg
         ends_on_damage: false,
         on_end: vec![],
         started_round: 0,
+        while_condition: None,
     }
 }
 
@@ -1038,7 +1044,7 @@ fn held(condition: Condition, ability: Ability, dc: Option<i32>, source_ability:
 }
 
 fn dragging(ability: Ability, dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effect>) -> ActiveModifier {
-    ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(-2), remaining: Duration::UntilSave { ability, dc, concentration: false }, source: Some("fighter".into()), bearer: Some("saver".into()), source_ability: source_ability.map(Into::into), ends_on_damage: false, on_end, started_round: 1 }
+    ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(-2), remaining: Duration::UntilSave { ability, dc, concentration: false }, source: Some("fighter".into()), bearer: Some("saver".into()), source_ability: source_ability.map(Into::into), ends_on_damage: false, on_end, started_round: 1, while_condition: None }
 }
 
 fn repeat(state: &mut EncounterState) -> Vec<EngineEvent> {
@@ -1173,7 +1179,7 @@ fn long_condition(state: &mut EncounterState, duration: Duration) {
 }
 
 fn long_modifier(state: &mut EncounterState, duration: Duration) {
-    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(1), remaining: duration, source: Some("fighter".into()), bearer: Some("goblin".into()), source_ability: None, ends_on_damage: false, on_end: vec![], started_round: state.round });
+    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(1), remaining: duration, source: Some("fighter".into()), bearer: Some("goblin".into()), source_ability: None, ends_on_damage: false, on_end: vec![], started_round: state.round, while_condition: None });
 }
 
 fn round_state(round_durations: bool) -> EncounterState {
@@ -1186,7 +1192,7 @@ fn round_state(round_durations: bool) -> EncounterState {
 }
 
 fn rounds_modifier(state: &mut EncounterState, rounds: u32, source: Option<&str>) {
-    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(5), remaining: Duration::Rounds(rounds), source: source.map(Into::into), bearer: Some("ogre".into()), source_ability: Some("shield".into()), ends_on_damage: false, on_end: vec![], started_round: state.round });
+    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(5), remaining: Duration::Rounds(rounds), source: source.map(Into::into), bearer: Some("ogre".into()), source_ability: Some("shield".into()), ends_on_damage: false, on_end: vec![], started_round: state.round, while_condition: None });
 }
 
 fn rounds_condition(state: &mut EncounterState, rounds: u32, source: Option<&str>) {

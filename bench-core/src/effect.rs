@@ -279,6 +279,8 @@ pub struct SavingThrow {
     /// Unused by the engine and refused when written: a repeat save is a direct `until_save` duration on
     /// an `on_failure` element (ADR 0005). Kept so the 124 fixtures that spell it `null` still parse.
     pub repeat_save: Option<RepeatSave>,
+    /// Unused by the engine and refused when written: a failure count is `save_count`. Kept so the
+    /// fixtures that spell it `null` still parse.
     pub two_stage: Option<TwoStage>,
     #[serde(default)]
     pub immunity_after_success: bool,
@@ -295,6 +297,36 @@ pub struct SavingThrow {
     /// read with `settings.repeat_saves`. An upcast `extra_dice` reaches it when the die size matches.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "non_empty_repeat_damage")]
     pub repeat_damage: Vec<Damage>,
+    /// A failure count (ADR 0005): the repeat saves of the group this save lands are tallied, and when
+    /// the failures reach `failures` the group ends and `conditions` land. It needs the same one repeat-save
+    /// group as `repeat_damage`, and is read with `settings.repeat_saves`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save_count: Option<SaveCount>,
+}
+
+/// What a save's failed repeat saves add up to (ADR 0005).
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SaveCount {
+    /// Repeat saves passed before the group ends; the landing save never counts, since a success applies nothing.
+    #[serde(default = "one")]
+    pub successes: u32,
+    /// Failed saves, the landing failure included, that turn the group into `conditions`.
+    pub failures: u32,
+    /// The conditions that land on the bearer when the failures reach the count, with their written durations.
+    #[serde(deserialize_with = "non_empty_conditions")]
+    pub conditions: Vec<ConditionEffect>,
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn non_empty_conditions<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<ConditionEffect>, D::Error> {
+    let conditions = Vec::<ConditionEffect>::deserialize(deserializer)?;
+    if conditions.is_empty() {
+        return Err(serde::de::Error::custom("save_count needs at least one condition"));
+    }
+    Ok(conditions)
 }
 
 fn non_empty_repeat_damage<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<Damage>, D::Error> {
@@ -324,6 +356,11 @@ impl SavingThrow {
     /// take this save's DC: the one repeat-save group `repeat_damage` rides on. Refuses a save that has
     /// none, or whose elements mix abilities, lack a `source_ability` or mix them.
     pub fn repeat_group(&self) -> Result<(Ability, &str), String> {
+        self.group_for("repeat_damage")
+    }
+
+    /// `repeat_group`, with errors that name the `key` that needs the group.
+    fn group_for(&self, key: &str) -> Result<(Ability, &str), String> {
         let mut found: Vec<(Ability, Option<&str>)> = Vec::new();
         for effect in &self.on_failure {
             let (duration, source_ability) = match effect {
@@ -333,20 +370,20 @@ impl SavingThrow {
             };
             if let Duration::UntilSave { ability, dc, .. } = duration {
                 if dc.is_some() {
-                    return Err("repeat_damage needs its until_save elements to take the save's DC; drop the dc written on them".into());
+                    return Err(format!("{key} needs its until_save elements to take the save's DC; drop the dc written on them"));
                 }
                 found.push((*ability, source_ability));
             }
         }
-        let Some(&(ability, Some(name))) = found.first() else {
+        let Some(&(ability, Some(name))) = found.first().filter(|(_, name)| *name != Some("")) else {
             return Err(if found.is_empty() {
-                "repeat_damage needs a direct until_save condition or timed_modifier in the same on_failure, so there is a repeat save to deal it on".into()
+                format!("{key} needs a direct until_save condition or timed_modifier in the same on_failure, so there is a repeat save to ride on")
             } else {
-                "repeat_damage needs a source_ability on its until_save elements, so one repeat save covers them".into()
+                format!("{key} needs a source_ability on its until_save elements, so one repeat save covers them")
             });
         };
         if found.iter().any(|&(a, n)| a != ability || n != Some(name)) {
-            return Err("repeat_damage needs every until_save element of the same on_failure to use one save ability and one source_ability".into());
+            return Err(format!("{key} needs every until_save element of the same on_failure to use one save ability and one source_ability"));
         }
         Ok((ability, name))
     }
@@ -356,10 +393,36 @@ impl SavingThrow {
         if self.repeat_save.is_some() {
             return Err("repeat_save is not read; use an until_save duration on an on_failure element".into());
         }
+        if self.two_stage.is_some() {
+            return Err("two_stage is not read; use save_count for a failure count".into());
+        }
+        if let Some(count) = &self.save_count {
+            self.check_save_count(count)?;
+        }
         if self.repeat_damage.is_empty() {
             return Ok(());
         }
         self.repeat_group().map(|_| ())
+    }
+
+    /// Refuses a `save_count` with no repeat-save group to ride on, a count that says nothing a plain
+    /// condition does not (`failures` is the landing failure, so 1 means \"on landing\"), and a listed
+    /// condition that ends on a save or reads the save's DC outside it.
+    fn check_save_count(&self, count: &SaveCount) -> Result<(), String> {
+        self.group_for("save_count")?;
+        if count.failures < 2 {
+            return Err("save_count failures counts the landing failure, so it needs 2 or more; a count of 1 is a condition on_failure".into());
+        }
+        if count.successes < 1 {
+            return Err("save_count successes needs 1 or more".into());
+        }
+        for condition in &count.conditions {
+            if matches!(condition.duration, Duration::UntilSave { .. }) {
+                return Err("a save_count condition cannot end on until_save: it lands after the group's saves are over".into());
+            }
+            Effect::Condition(condition.clone()).check_repeat_dc()?;
+        }
+        Ok(())
     }
 }
 
@@ -408,6 +471,19 @@ pub struct ConditionEffect {
     /// Entangle). It ends only this instance, and the action ends only the bearer's own condition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub escape: Option<Escape>,
+    /// Modifiers that apply only when this condition lands and end with it (Stinking Cloud's
+    /// Poisoned takes `actions none`). They land on the same creature, so a creature immune to
+    /// the condition gets none of them.
+    #[serde(default, rename = "while", skip_serializing_if = "Vec::is_empty")]
+    pub while_: Vec<WhileModifier>,
+}
+
+/// A timed modifier tied to a condition's life: it has no duration of its own and applies
+/// while the creature carries the condition that listed it.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct WhileModifier {
+    pub target: ModifierTarget,
+    pub change: ModifierChange,
 }
 
 /// How a creature ends its own condition by spending its action on a check (ADR 0005).
@@ -561,6 +637,9 @@ pub enum ModifierTarget {
     AbilityChecks { ability: Option<Ability> },
     DamageRolls,
     Reactions,
+    /// The bearer can't take an action, a Bonus Action or an extra action a modifier grants
+    /// (Stinking Cloud). Movement, Reactions and concentration are unaffected. Its change is `none`.
+    Actions,
     /// One extra action on each of the bearer's turns, limited to `only`; an empty list allows
     /// any action. Its change is `none`.
     ExtraAction {
@@ -682,6 +761,14 @@ impl ModifierTarget {
         matches!(self, ModifierTarget::AttackRolls | ModifierTarget::SavingThrows { .. })
     }
 
+    /// Whether the change `none` means something on this target: the ones that are switches, not amounts.
+    pub fn takes_none(&self) -> bool {
+        matches!(
+            self,
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. }
+        )
+    }
+
     /// The snake_case name used in state files and refusals.
     pub fn name(&self) -> String {
         match serde_json::to_value(self) {
@@ -700,6 +787,12 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
     }
     if matches!(target, ModifierTarget::ExtraDamage { .. }) && !matches!(change, ModifierChange::None) {
         return Err("extra_damage takes only the change none".into());
+    }
+    if *target == ModifierTarget::Actions && !matches!(change, ModifierChange::None) {
+        return Err("actions takes only the change none".into());
+    }
+    if matches!(change, ModifierChange::None) && !target.takes_none() {
+        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible and extra_damage, not {}", target.name()));
     }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
@@ -1188,8 +1281,10 @@ impl Effect {
 
     /// Refuses a die change on a target the engine rolls no d20 for, here or in a nested effect.
     pub fn check_dice(&self) -> Result<(), String> {
-        if let Effect::TimedModifier(m) = self {
-            check_die_target(&m.target, &m.change)?;
+        match self {
+            Effect::TimedModifier(m) => check_die_target(&m.target, &m.change)?,
+            Effect::Condition(c) => c.while_.iter().try_for_each(|m| check_die_target(&m.target, &m.change))?,
+            _ => {}
         }
         self.children().try_for_each(Effect::check_dice)
     }
@@ -1225,6 +1320,7 @@ impl Effect {
         let own = match self {
             Effect::TimedModifier(m) => matches!(m.duration, Duration::TriggeringAttack),
             Effect::Condition(c) => matches!(c.duration, Duration::TriggeringAttack),
+            Effect::SavingThrow(s) => s.save_count.iter().flat_map(|c| &c.conditions).any(|c| matches!(c.duration, Duration::TriggeringAttack)),
             _ => false,
         };
         own || self.children().any(Effect::holds_triggering_attack)
@@ -1286,6 +1382,24 @@ mod tests {
     fn zone_around(inner: serde_json::Value) -> Effect {
         serde_json::from_value(serde_json::json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": inner}}))
             .expect("a zone parses")
+    }
+
+    #[test]
+    fn actions_takes_only_none_and_none_stays_off_the_targets_that_read_a_number() {
+        assert!(check_die_target(&ModifierTarget::Actions, &ModifierChange::None).is_ok());
+        assert_eq!(check_die_target(&ModifierTarget::Actions, &ModifierChange::Add(1)).unwrap_err(), "actions takes only the change none");
+        for target in [ModifierTarget::Speed, ModifierTarget::ArmorClass, ModifierTarget::AttackRolls] {
+            let refused = check_die_target(&target, &ModifierChange::None).unwrap_err();
+            assert!(refused.contains("the change none belongs to"), "{refused}");
+        }
+    }
+
+    #[test]
+    fn a_bad_change_inside_while_is_refused_with_the_condition() {
+        let effect: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "poisoned", "duration": "until_end_of_turn",
+            "while": [{"target": "speed", "change": "none"}]}}))
+        .unwrap();
+        assert!(effect.check_dice().unwrap_err().contains("the change none belongs to"));
     }
 
     fn held_by_save() -> serde_json::Value {

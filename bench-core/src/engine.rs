@@ -336,6 +336,7 @@ fn resolve_action(
             .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?
     };
     if section != ActionSection::Reaction {
+        refuse_no_actions(state, actor_id)?;
         if let Some(active) = &state.active_turn {
             if active != actor_id {
                 return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
@@ -489,6 +490,7 @@ fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool) -> Result<
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
     refuse_uncommanded(&state.combatants[i])?;
+    refuse_no_actions(state, actor_id)?;
     if state.active_turn.as_deref().is_some_and(|active| active != actor_id) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
@@ -556,6 +558,7 @@ fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
 fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
     refuse_uncommanded(&state.combatants[i])?;
+    refuse_no_actions(state, actor_id)?;
     if !can_act(&state.combatants[i]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
@@ -601,7 +604,30 @@ fn set_disengaged(state: &mut EncounterState, actor_id: &str, by: Option<&str>) 
     Ok(event("disengage", message, actor_id, actor_id))
 }
 
+/// Drops the `while` modifiers whose condition has ended, so they don't pile up unseen.
+fn drop_unheld_modifiers(state: &mut EncounterState) {
+    let held: Vec<bool> = state.active_modifiers.iter().map(|m| m.is_held(state)).collect();
+    let mut held = held.into_iter();
+    state.active_modifiers.retain(|_| held.next().unwrap_or(true));
+}
+
+/// Whether an `actions` `none` modifier stops `actor_id` taking actions, bonus actions and the
+/// extra action. Reactions, movement and concentration are untouched.
+pub fn no_actions(state: &EncounterState, actor_id: &str) -> bool {
+    state.modifiers_on(actor_id).any(|m| m.target == ModifierTarget::Actions)
+}
+
+fn refuse_no_actions(state: &EncounterState, actor_id: &str) -> Result<(), EngineError> {
+    if no_actions(state, actor_id) {
+        return Err(EngineError::Illegal(format!("{actor_id} can't take actions or bonus actions")));
+    }
+    Ok(())
+}
+
 fn extra_action_grant(state: &EncounterState, actor_id: &str) -> Option<Vec<ExtraActionUse>> {
+    if no_actions(state, actor_id) {
+        return None;
+    }
     let mut uses = Vec::new();
     let mut granted = false;
     let mut any = false;
@@ -882,6 +908,7 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     if state.settings.end_of_turn_repeat_saves && active {
         ended.extend(process_repeat_saves(state, &current, &mut events)?);
     }
+    drop_unheld_modifiers(state);
     fire_ended(state, ended, &mut events)?;
     delayed::end_of_turn(state, &current, &mut events)?;
     state.rolled.clear();

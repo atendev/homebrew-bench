@@ -104,6 +104,11 @@ pub struct ActiveModifier {
     /// `rounds` count moves it on by one, so it plus the count stays the end round.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
+    /// The condition this modifier is tied to (a `while` entry of a condition effect). It applies
+    /// only while its bearer carries that condition from `source`, and the engine drops it once
+    /// the condition is gone, by whatever road.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub while_condition: Option<Condition>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -119,6 +124,13 @@ impl ActiveModifier {
     /// True for a modifier saved before engine 0.1.6, which recorded no bearer.
     pub fn is_legacy(&self) -> bool {
         self.bearer.is_none()
+    }
+
+    /// False for a `while` modifier whose condition its bearer no longer carries from its source.
+    pub(crate) fn is_held(&self, state: &EncounterState) -> bool {
+        let Some(condition) = self.while_condition else { return true };
+        let Some(bearer) = self.bearer() else { return false };
+        state.combatants.iter().any(|c| c.id == bearer && c.conditions.iter().any(|x| x.condition == condition && x.source == self.source))
     }
 
     /// One is a flat `add` and the other a die, both on the same attack rolls or saving throws.
@@ -462,6 +474,28 @@ impl RepeatDamage {
     }
 }
 
+/// The failed and passed repeat saves of one repeat-save group that carries a `save_count` (ADR 0005),
+/// keyed like `RepeatDamage`. `failures` starts at 1, the landing failure. A success count or a conversion drops
+/// it; a group ended any other way leaves it until the bearer's next repeat-save moment.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SaveTally {
+    pub bearer: String,
+    pub source: String,
+    pub source_ability: String,
+    pub ability: crate::stat_block::Ability,
+    pub dc: i32,
+    pub successes: u32,
+    pub failures: u32,
+    pub count: crate::effect::SaveCount,
+}
+
+impl SaveTally {
+    /// Whether this tally rides on the repeat-save group of `bearer` named by the rest.
+    pub fn is_group(&self, bearer: &str, source: Option<&str>, source_ability: &str, ability: crate::stat_block::Ability, dc: Option<i32>) -> bool {
+        self.bearer == bearer && source == Some(self.source.as_str()) && self.source_ability == source_ability && self.ability == ability && dc == Some(self.dc)
+    }
+}
+
 /// Full encounter state stored in `~/.bench/encounters/<id>.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EncounterState {
@@ -491,6 +525,8 @@ pub struct EncounterState {
     pub zone_fired: Vec<ZoneFired>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repeat_damage: Vec<RepeatDamage>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub save_tallies: Vec<SaveTally>,
     /// Homebrew spell entries copied in at creation, so replay and the tamper check don't read the file.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::spell::checked_homebrew")]
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
@@ -617,7 +653,7 @@ impl EncounterState {
             .and_then(|c| self.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
             .and_then(|s| s.stat_block.speeds.get("walk"))
             .map_or(0, |s| s.feet);
-        let on = move || self.active_modifiers.iter().enumerate().filter(move |(_, m)| m.bearer() == Some(bearer));
+        let on = move || self.active_modifiers.iter().enumerate().filter(move |(_, m)| m.bearer() == Some(bearer) && m.is_held(self));
         on().filter(move |(i, m)| {
             let Some(ability) = m.source_ability.as_deref() else { return true };
             let winner = on()
@@ -851,6 +887,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
         zones: vec![],
         zone_fired: vec![],
         repeat_damage: vec![],
+        save_tallies: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
         command_history: vec![],
         pending: None,
@@ -1039,6 +1076,7 @@ mod tests {
             zones: vec![],
             zone_fired: vec![],
             repeat_damage: vec![],
+            save_tallies: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,
