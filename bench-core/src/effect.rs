@@ -1134,13 +1134,14 @@ impl HitPointBands {
     }
 }
 
-/// The list an effect sits directly in, as `check_bands` reads it. An area passes on only a damaging
-/// save's `on_failure`, so bands stay refused there and `dies` must be direct.
+/// The list an effect sits directly in, as `check_bands` reads it.
 #[derive(Clone, Copy)]
 enum Parent {
     Other,
     OnFailure { save_has_damage: bool },
     Band,
+    /// An area in a damaging save's `on_failure`: neither bands nor `dies` may sit here.
+    DamagingArea,
 }
 
 /// The `counter_spell` effect.
@@ -1307,14 +1308,14 @@ impl Effect {
                 if closed {
                     return Err("Hit Point bands are not allowed in a zone, on_end or a delayed effect".into());
                 }
-                if matches!(parent, Parent::OnFailure { save_has_damage: true }) {
+                if matches!(parent, Parent::OnFailure { save_has_damage: true } | Parent::DamagingArea) {
                     return Err("Hit Point bands may not sit in the on_failure of a save with its own damage, which lands after them; write the damage as an on_failure element before the bands".into());
                 }
                 h.check()?;
                 (Parent::Band, true, closed)
             }
             Effect::SavingThrow(s) => (Parent::OnFailure { save_has_damage: !s.damage.is_empty() }, in_band, closed),
-            Effect::Area(_) if matches!(parent, Parent::OnFailure { save_has_damage: true }) => (parent, in_band, closed),
+            Effect::Area(_) if matches!(parent, Parent::OnFailure { save_has_damage: true } | Parent::DamagingArea) => (Parent::DamagingArea, in_band, closed),
             Effect::TimedModifier(_) | Effect::Zone(_) => (Parent::Other, in_band, true),
             _ => (Parent::Other, in_band, closed),
         };

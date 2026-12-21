@@ -1170,7 +1170,7 @@ fn hit_point_bands_and_dies_are_refused_out_of_place() {
     let on_end = serde_json::json!({"timed_modifier": {"target": "speed", "change": {"add": 5}, "duration": {"rounds": 1}, "on_end": [one_band(20)]}});
     let nested = serde_json::json!({"hit_point_bands": {"bands": [{"max": 20, "effects": [one_band(10)]}]}});
     let damaging = band_save(serde_json::json!([{"dice": "1d6", "type": "fire"}]), serde_json::json!([one_band(20)]));
-    for (effect, reason) in [(zone, "zone"), (on_end, "on_end"), (nested, "inside a band"), (damaging, "its own damage"), (serde_json::json!("dies"), "dies is only allowed"), (band_save(serde_json::json!([]), serde_json::json!([{"area": {"area": {"cone": {"size": 15}}, "origin": "self_", "effect": "dies"}}])), "dies is only allowed")] {
+    for (effect, reason) in [(zone, "zone"), (on_end, "on_end"), (nested, "inside a band"), (damaging, "its own damage"), (serde_json::json!("dies"), "dies is only allowed"), (band_save(serde_json::json!([]), serde_json::json!([{"area": {"area": {"cone": {"size": 15}}, "origin": "self_", "effect": "dies"}}])), "dies is only allowed"), (band_save(serde_json::json!([{"dice": "1d6", "type": "fire"}]), serde_json::json!([{"area": {"area": {"cone": {"size": 15}}, "origin": "self_", "effect": "dies"}}])), "dies is only allowed"), (band_save(serde_json::json!([{"dice": "1d6", "type": "fire"}]), serde_json::json!([{"area": {"area": {"cone": {"size": 15}}, "origin": "self_", "effect": one_band(20)}}])), "its own damage")] {
         let err = refusal(serde_json::json!([effect]), serde_json::json!([]));
         assert!(err.contains(reason), "{err}");
     }
