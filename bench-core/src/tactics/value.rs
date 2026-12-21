@@ -453,6 +453,10 @@ impl<'a> Ctx<'a> {
                 let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack)?;
                 term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
             }
+            (ModifierTarget::Actions, _, true) => {
+                let threat = self.threat(bearer);
+                term(Value { control: threat * NO_ACTION_FACTOR, ..Default::default() }, format!("no actions against {threat:.1} threat"))
+            }
             (ModifierTarget::ExtraAction { only }, _, false) => {
                 Some(Term { value: Value { damage: self.extra_action_value(bearer, only), ..Default::default() }, extra_action: true, note: None })
             }

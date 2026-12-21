@@ -168,3 +168,17 @@ fn a_condition_that_takes_actions_is_worth_the_larger_factor_not_the_sum() {
     assert!((control("poisoned", true) - 0.75 * threat).abs() < 1e-9);
     assert!((control("stunned", true) - threat).abs() < 1e-9);
 }
+
+#[test]
+fn a_standalone_no_actions_modifier_is_worth_the_same_factor() {
+    let state = haste_fight(25, 300);
+    let on_failed_save = |rider: serde_json::Value| {
+        let save = serde_json::json!({"saving_throw": {"ability": "con", "dc": 15, "half_on_success": false,
+            "no_damage_on_success": false, "damage": [], "on_failure": [rider]}});
+        rider_on(&state, &serde_json::from_value(save).unwrap()).control
+    };
+    let stunned = on_failed_save(serde_json::json!({"condition": {"condition": "stunned", "duration": "until_end_of_turn"}}));
+    let taken = on_failed_save(serde_json::json!({"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn"}}));
+    assert!(stunned > 0.0);
+    assert!((taken - 0.75 * stunned).abs() < 1e-9, "{taken} vs {stunned}");
+}

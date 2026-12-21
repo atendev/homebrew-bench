@@ -4,6 +4,8 @@ use super::*;
 fn gassed(duration: serde_json::Value, ends_on_damage: bool, immune: bool) -> EncounterState {
     let mut prisoner = test_stat_block("prisoner", "Prisoner", 40, 12);
     prisoner.actions.push(blast("jab", 1, None));
+    prisoner.bonus_actions.push(blast("flick", 1, None));
+    prisoner.reactions.push(blast("riposte", 1, None));
     if immune {
         prisoner.condition_immunities.push(Condition::Poisoned);
     }
@@ -94,4 +96,16 @@ fn a_creature_immune_to_the_condition_loses_no_actions() {
     assert!(state.active_modifiers.is_empty());
     end_turn(&mut state);
     act(&mut state, "prisoner", "jab", &["mage"]).unwrap();
+}
+
+#[test]
+fn a_gassed_creature_loses_bonus_actions_but_keeps_reactions_movement_and_concentration() {
+    let mut state = gassed("permanent".into(), false, false);
+    state.combatants[1].concentration = Some("bless".into());
+    act(&mut state, "prisoner", "riposte", &["mage"]).unwrap();
+    end_turn(&mut state);
+    refused(act(&mut state, "prisoner", "flick", &["mage"]));
+    let walk = StepRequest::Move { actor_id: "prisoner".into(), target_id: Some("mage".into()), band: RangeBand::Engaged, feet: 30, opportunity: vec![], declined: vec![] };
+    step_events(&mut state, walk).unwrap();
+    assert_eq!(state.combatants[1].concentration.as_deref(), Some("bless"));
 }

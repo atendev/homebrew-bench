@@ -3,7 +3,7 @@ id: 087
 title: Build the no-action modifier and Stinking Cloud
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [086]
 claimed: true
 ---
@@ -20,20 +20,6 @@ Build the timed-modifier target `actions` with change `none` (no action, bonus a
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as ticket 080 chose (ADR 0034, engine 0.1.87): the `actions: none` timed modifier, the condition's `while` key, the 0.75 planner value and the `stinking-cloud` entry. The council approved at round 3 (claude 8, gemini 8). Decision report: [../assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md](../assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md).
 
-## Handoff
-
-Branch `t3/087-no-action-stinking-cloud-b` (cut from 2ce1392; not yet pushed). Audit round: 0 (no council run yet). Base for diffs: `5049e33`.
-
-**Done:** all code, tests, docs (CONTEXT.md, ADR 0034, CHANGELOG, batch-mode.md), engine 0.1.87, deslop, spell baseline regen (1 new `stinking-cloud` row, 453 reused). Full `cargo test` passes under the heavy-job lock. Policy stays v18, `RULES_EPOCH` 1: `NO_ACTION_FACTOR` is a plain const outside `PolicyConstants`, and no earlier entry uses `actions` or `while`, so status showed only the one missing row.
-
-**Left, in order:**
-1. `scripts/slow-tests.sh`; name any new entry.
-2. Council audit (5 rounds max).
-3. Report to `.plan/maps/spell-testing/assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md`.
-4. Timing close, resolution in this file, delete this section, commit, push, PR against `wayfinder/spell-testing-master`, link it.
-
-**Notes for report:** shell guard held one effects.json rewrite, approved by the user. A gassed uncommanded summon's batch Dodge is refused and logs "dodge failed" (accurate, left as is). Legendary actions unaffected. `spell_lift` row for Stinking Cloud is the only data change.
-
-**Read first:** the diff `git diff 5049e33 -- bench-core data/spells/effects.json`, `docs/adr/0034-no-action-modifier-and-while.md`.
+Timing: wall 53m, active 41m, user 8m, wait 2m, blocked 0s | implement 37m, audit 8m (3 rounds), fix 6m | tools 143 (12 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 154k | cost $5.17 sonnet-5-5 + $0.79 opus-5-5
