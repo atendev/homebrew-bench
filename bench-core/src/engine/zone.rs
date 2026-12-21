@@ -139,10 +139,11 @@ pub(super) fn register(
     spell: &crate::spell::SpellEffect,
     level: u8,
     cast: u32,
-    zone: ZoneEffect,
+    mut zone: ZoneEffect,
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
+    zone.effect = Box::new(super::summoned::tag_summon(*zone.effect, &spell.id));
     let caster_side = side_of(state, actor_id).map(str::to_string);
     let by_source = state.settings.round_durations && state.initiative_order.iter().any(|id| id == actor_id);
     let rounds_left = rounds_of(state, &zone.duration);
