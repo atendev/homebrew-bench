@@ -18,7 +18,23 @@ Auto mode. One grilling subagent (opus) answered two rounds. It accepted or amen
 | 12 | Builds | two tickets | Two builds, three grilling tickets | accepted; 120 stays unblocked |
 | 13 | Old saves | fill on refold; refuse; a setting | `fold` fills the first option | subagent placed the fill in `fold` only |
 | 14 | Target order | threat order; best variant value | Best variant value, for saver-bar spells only | subagent amended |
-| 15 | Uses that can't name an option (reaction, legendary action, Opportunity Attack, pre-cast) | add a way; refuse | Refuse until something needs it | main thread, after the grilling |
+| 15 | Uses that can't name an option (reaction, legendary action, Opportunity Attack, reaction spell, pre-cast) | add a way; refuse | Refuse until something needs it, counted through `use_action` and `cast` | main thread, after the grilling; both council seats asked for the `cast` reach |
+
+## Audit
+
+Council in auto mode with two seats, claude and gemini. gpt was skipped (Copilot credits 17, needs more than 20).
+
+| Round | claude | gemini |
+| --- | --- | --- |
+| 1 | APPROVE 8 | DISAPPROVE 7 |
+
+| Problem | Status |
+| --- | --- |
+| The row 15 refusal missed a choice behind a `cast` and reaction spells (both seats; gemini called it blocking) | fixed: the reach rule, the reaction spell refusal and tests |
+| The batch pre-cast was unspecified (gemini) | fixed: refused in batch and live |
+| Dropping a spent Eyebite could free held creatures at no cost (claude) | rebutted for ordinary casts by `breaks_own_concentration`, now cited; the summon gap is a known limit |
+| The value of a recast while someone is held was not stated (claude) | rebutted by the same guard, now cited |
+| The diff claims tickets 119 and 151 (gemini) | rebutted: that is the master's commit b1a33e3, on the local `wayfinder/spell-testing-master` and not yet pushed |
 
 ## Skipped gates
 
