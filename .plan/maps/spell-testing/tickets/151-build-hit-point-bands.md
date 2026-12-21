@@ -24,17 +24,21 @@ Build the `hit_point_bands` effect, the `dies` effect, the refusal of a written 
 
 ## Handoff
 
-Branch `t3/hit-point-bands-auto-mode-2`, work commit `031cce5`. No audit round run yet (rounds used: 0). Master branch: `wayfinder/spell-testing-master`.
+Branch `t3/hit-point-bands-auto-mode-3` (code at `80e82c7`). Master branch: `wayfinder/spell-testing-master`. Rounds used: 2 of 5.
 
-**Done:** code, tests, three entries, party blocks (`scripts/generate-party.py`), ADR 0005 bullet, intake text, regen of curve, panel and spell rows. `cargo test` all pass, `baseline status` and `status --spells` show 0 stale, `verify --sample 5` passes. No slow-tests run (no simulation test added).
+**Done:** build, deslop, engine 0.1.88 and CHANGELOG, `cargo test` 1206 pass, `baseline status` 0 stale, `verify --sample 5` 15/15 (before `80e82c7`, which only tightens a load refusal). Seats: claude and gemini (gpt skipped, Copilot 17 credits).
+
+**Council:**
+- Round 1: claude APPROVE 8, gemini APPROVE 8. All fixed or declined.
+- Round 2: claude APPROVE 8; gemini DISAPPROVE 7, blocking: `dies` under an area in a damaging save still loaded. Fixed in `80e82c7` (red test first).
+
+**Declined (claude, minor):** refold applies a hand-applied Power Word Kill twice (accepted by 118); surfaced question has no ticket file (the master adds it); no positive test for a band directly as an area's effect (paths read correct).
 
 **Left, in order:**
-1. `deslop` on the diff against the master branch.
-2. `council-audit`, up to 5 rounds (ticket question, 118's Resolution item 1, map Notes, diff without `data/baseline`).
-3. Report at `assets/151-build-hit-point-bands-report.md`, timing close, resolution, delete this section, push, PR.
+1. Round 3: both seats on `git show 80e82c7` (gemini re-checks its blocker, claude confirms).
+2. Fill `AUDIT_LINE` and `DECLINED` in `assets/151-build-hit-point-bands-report.md`.
+3. Timing close, Resolution, delete this section, commit, push, PR against `wayfinder/spell-testing-master`, link it.
 
-**For the report:**
-- Power Word Kill dropped its agent clause; Slaying Bow is now `modeled`; Nightmare keeps only the waking clause.
-- Planner: `strike_plan` takes the top threat even when a lower threat could be killed by a band (pinned in `a_strike_takes_a_band_kill_only_when_no_bigger_threat_is_above_the_band`). Surface: "Strike plans prefer a band kill over a higher threat | grilling | none".
+**For the report:** Surfaced: "Strike plans prefer a band kill over a higher threat | grilling | none".
 
-**Read first:** ticket 118's Resolution, `git diff origin/wayfinder/spell-testing-master -- bench-core/src`.
+**Read first:** the report file; the round brief at `/home/aten/.t3/worktrees/homebrew-bench/t3-152346e6-ad1973ab43cbb96b/target/audit/brief.md`.
