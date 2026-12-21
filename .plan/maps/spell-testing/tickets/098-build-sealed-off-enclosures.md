@@ -19,6 +19,8 @@ Build the `seal` effect from 082: `size_max` with its seal-reach predicate (used
 - Blocked by 084 (zones) and 091 (summons) because the seal drops zone membership and gates zone triggers, leaves summons out of the win check and lets the summon command cross.
 - Engine version bump. No shipped entry, so no baseline regen.
 
+**Note for 098** (from 119): `end_held` (`concentration.rs:27`) and `holds_by_concentration` must both cover seals.
+
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
