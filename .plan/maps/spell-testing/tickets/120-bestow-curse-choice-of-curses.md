@@ -3,9 +3,9 @@ id: 120
 title: Bestow Curse choice among four curses
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -38,7 +38,7 @@ Why add them: "Disadvantage on attacks against you", "extra damage whenever you 
 
 **`spell_damage: true` on `extra_damage`.** Default false, and refused with `from: bearer`. The mark also fires when its source's spell damages the bearer without an attack roll.
 
-- An attack-roll hit carries it once, as now. Other spell damage carries it once per target per resolution: one cast, one repeat, one zone moment, one delayed effect, one repeat-save tick. Magic Missile's darts add one 1d8.
+- An attack-roll hit carries it once, as now. Other spell damage carries it once per target per resolution: one cast, one repeat, one zone moment, one delayed effect, one repeat-save tick, one firing of a turn-start modifier that a spell made. Magic Missile's darts add one 1d8.
 - It needs damage above 0 after halving and `adjust_damage`. Attack hits keep ADR 0031's rule. The rider's own dice are not halved by a passed save, double only on a crit, and never trigger the rider again.
 - A save that no spell makes, such as a breath weapon, never triggers it. `state.by_spell` is not set in `engine/repeat_save.rs`, so the stored repeat damage must record that a spell made it.
 - Worth: `mark_per_round` adds, per resolution of the caster's best Action, the chance its non-attack spell damage is above 0 (1 for half on success) x the rider average.
@@ -46,7 +46,7 @@ Why add them: "Disadvantage on attacks against you", "extra damage whenever you 
 
 **Turn-start modifier.** A new unit target `turn_start` (change `none`) with a sibling list `on_turn_start: [effects]` on `TimedModifier`, next to `on_end`. Either one without the other is refused. (`ModifierTarget` derives `Eq` and `Effect` does not, so the list can't sit in the target.)
 
-- It fires at the start of each of the bearer's turns with the modifier's source as actor, after the economy reset, `start_of_turn`, recharge and death saves, and before `zone::fire_turn(StartTurn)`. It never fires on a bearer that isn't Active. The bearer's turn-start modifiers are collected first and each is rechecked before it fires.
+- It fires at the start of each of the bearer's turns with the modifier's source as actor, after the economy reset, `start_of_turn`, recharge, death saves and any start-of-turn repeat saves (`end_of_turn_repeat_saves: false`), and before `zone::fire_turn(StartTurn)`. It never fires on a bearer that isn't Active. It fires for as long as the modifier stands, also when its source is down or gone, as a placed zone does. The bearer's turn-start modifiers are collected first and each is rechecked before it fires.
 - `on_turn_start` allows only `saving_throw`, `damage`, `condition`, `timed_modifier`, `heal`, `temp_hp` and `forced_dodge`, nested lists included. A nested `turn_start` is refused, as is `turn_start` in `while` or a `roll_modifier`.
 - The DC is fixed when the modifier lands. The instance records whether a spell made it, and `by_spell` is set from that.
 - A passed save leaves the modifier in place. Live mode takes the roll by the path a zone's `start_turn` save uses, with no new prompt.
@@ -63,21 +63,10 @@ Why add them: "Disadvantage on attacks against you", "extra damage whenever you 
 **Tickets to add** (the master numbers them). All are blocked by [158](158-build-choose-one-effects.md).
 
 1. **Build source-only attack Disadvantage and spell-damage marks**: task, AFK.
-2. **Build turn-start modifiers and the forced Dodge**: task, AFK.
-3. **Build Bestow Curse entry**: task, AFK, regen, also blocked by 1 and 2. It adds the entry with all nine options, takes `bestow-curse` out of the absence test (`bench-core/src/spell/tests.rs:532`) and regenerates only the Bestow Curse rows.
+2. **Build turn-start modifiers and the forced Dodge**: task, AFK, also blocked by 1, so it can test turn-start spell damage against a `spell_damage` mark.
+3. **Build Bestow Curse entry**: task, AFK, regen, also blocked by 2. It adds the entry with all nine options, takes `bestow-curse` out of the absence test (`bench-core/src/spell/tests.rs:532`) and regenerates only the Bestow Curse rows.
 4. **Dodge as an action any creature can take**: grilling, blocked by 2. Should an uncommanded summon's Dodge gain the benefit, and may any creature choose to Dodge? It moves summon rows and needs a `RULES_EPOCH` bump.
 
 Builds 1 and 2 edit no entry, so they regenerate nothing and leave `POLICY_VERSION` and `RULES_EPOCH` alone (ADR 0034's precedent). Each checks that with `bench baseline status` and `bench baseline verify --sample N`, and stops and asks if either shows a moved row.
 
-## Handoff
-
-- Branch `t3/bestow-curse-choice-auto`; the `wip:` commit that adds this section.
-- Done: grilling, two rounds, no questions left. Resolution above, decision report and the two `CONTEXT.md` entries are drafted. No code changes; this ticket builds nothing.
-- Audit: no council round run yet. Last round number 0, no seat verdicts, no open problems.
-- Left, in order:
-  1. Run `deslop` on the diff against `origin/wayfinder/spell-testing-master` (docs only).
-  2. Run `council-audit` from round 1 on this Resolution, up to five rounds.
-  3. Add the verdict and any declined problems to the report.
-  4. Run the Timing close, delete this section, set `status: closed` and `claimed: false`, commit.
-  5. Push, open a PR against `wayfinder/spell-testing-master`, link it, return DONE with the four surfaced tickets. Leave `map.md` alone and start no CI.
-- Read first: this ticket, the report, 117's Resolution, ADR 0031, `bench-core/src/tactics/value.rs:440-619`, `bench-core/src/engine.rs:1000-1030`.
+Timing: wall 33m, active 8m, user 0s, wait 0s, blocked 0s | setup 49s, grill 3m, audit 1m (2 rounds), handoff 1m | tools 63 (20 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 159k | cost $4.26 opus-5-5

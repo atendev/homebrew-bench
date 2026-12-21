@@ -22,9 +22,19 @@ Auto mode. The main thread asked, an `opus` grilling subagent answered in two ro
 | 16 | Records | new ADR; amend | amend 0005, 0012 and 0031 | recommended, amended (0012 added) |
 | 17 | Builds | one; three | three, all blocked by 158 | subagent |
 | 18 | A summon's Dodge | change here; separate ticket | separate grilling ticket, widened to any creature | subagent |
+| 19 | Does a turn-start firing count for `spell_damage`? | leave to the builds; count it as one resolution | count it, and block build 2 by build 1 | council seat raised it, main thread chose |
+| 20 | Turn-start modifier whose source is down or gone | stop firing; keep firing while the modifier stands | keep firing, as a placed zone does | council seat raised it, main thread chose |
+| 21 | Order against start-of-turn repeat saves | before; after | after | main thread |
 
 Skipped gates: the user interview (auto mode) and the commit question (master's brief).
 
 ## Audit
 
-Not run yet.
+Approved in round 2, by the Claude seat alone. Auto mode left out Gemini (4% of its 5-hour window left) and GPT (17 Copilot credits left).
+
+| Round | Claude | Gemini | GPT | Problems |
+| --- | --- | --- | --- | --- |
+| 1 | APPROVE 8 | skipped | skipped | two minor, both fixed (rows 19 and 20) |
+| 2 | APPROVE 9 | skipped | skipped | none |
+
+Declined problems: none.
