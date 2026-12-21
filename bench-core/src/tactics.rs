@@ -13,7 +13,7 @@ use crate::spell::DelayTrigger;
 use crate::effect::{Area, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand};
 use crate::engine::{self, can_act, Within};
-use crate::reaction::{ReactionAnswer, ReactionWindow, WindowTrigger};
+use crate::engine::{ReactionAnswer, ReactionWindow, WindowTrigger};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 

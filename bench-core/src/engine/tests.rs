@@ -29,7 +29,7 @@ mod zones;
 use super::*;
 use crate::effect::{Attack, Damage};
 use crate::encounter::{Side, StatBlockSnapshot};
-use crate::reaction::{ReactionAnswer, ReactionOption, WindowTrigger};
+use crate::engine::{ReactionAnswer, ReactionOption, WindowTrigger};
 use crate::rng::RngState;
 use crate::stat_block::{
     AbilityScores, ArmorClass, HitPoints, Senses, Size, SpeedValue,
@@ -582,7 +582,7 @@ fn windowed(attacker: StatBlock, defender: StatBlock, defender_side: &str, seed:
 
 fn answering(state: &EncounterState, answers: Vec<ReactionAnswer>) -> EncounterState {
     let mut state = state.clone();
-    state.reactions.decider = crate::reaction::ReactionDecider::Queued(answers.into());
+    state.reactions.decider = crate::engine::ReactionDecider::Queued(answers.into());
     state
 }
 
@@ -627,7 +627,7 @@ fn move_away(state: &mut EncounterState, opportunity: &[OpportunityAttack], decl
 
 fn by_policy(state: &EncounterState) -> EncounterState {
     let mut state = state.clone();
-    state.reactions.decider = crate::reaction::ReactionDecider::Policy(Default::default());
+    state.reactions.decider = crate::engine::ReactionDecider::Policy(Box::new(crate::tactics::PolicyConstants::default()));
     state
 }
 

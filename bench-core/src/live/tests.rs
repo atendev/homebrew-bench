@@ -6,7 +6,7 @@ use crate::encounter::EncounterSettings;
 use crate::encounter::{EndState, PARTY_SIDE};
 use super::lines::event_line;
 use crate::engine::{LegendaryUse, OpportunityAttack};
-use crate::reaction::{ReactionWindow, WindowTrigger};
+use crate::engine::{ReactionWindow, WindowTrigger};
 
 fn block(rel: &str) -> StatBlock {
     serde_json::from_str(crate::embedded::data_json(rel).unwrap()).unwrap()

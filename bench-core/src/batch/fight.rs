@@ -10,7 +10,7 @@ use crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeB
 use crate::engine::{self, EngineEvent, StepRequest};
 use crate::live::{Entrant, StartSpec};
 use crate::pre_cast;
-use crate::reaction::ReactionDecider;
+use crate::engine::ReactionDecider;
 use crate::rng::derive_fight_seed;
 use crate::tactics::{self, PolicyConstants, Section};
 
@@ -107,7 +107,7 @@ pub(super) fn fight(spec: &BatchSpec, templates: &Templates, constants: &PolicyC
     let seed = derive_fight_seed(spec.master_seed, index);
     let id = format!("{}-level-{level}-fight-{index}", spec.monster.id);
     let mut state = templates[&level].start(id, seed).map_err(|e| BatchError::Invalid(e.to_string()))?;
-    state.reactions.decider = ReactionDecider::Policy(constants.clone());
+    state.reactions.decider = ReactionDecider::Policy(Box::new(constants.clone()));
     state.player_dice.retarget_downed = true;
     let mut log = Log::new(with_log);
     log.header(spec, constants, level, index, seed);

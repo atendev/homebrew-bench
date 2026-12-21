@@ -23,7 +23,7 @@ use {
     crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeBand, PARTY_SIDE},
     crate::engine::EngineEvent,
     crate::live::{Entrant, StartSpec},
-    crate::reaction::ReactionDecider,
+    crate::engine::ReactionDecider,
     crate::rng::derive_fight_seed,
     crate::stat_block::{AbilityEntry, AbilityKind, DefaultResolution},
     crate::tactics::Section,

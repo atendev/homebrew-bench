@@ -7,7 +7,7 @@ use super::{Applied, Command, LiveError};
 use crate::encounter::{EncounterState, PendingPrompt, PlayerDice};
 use crate::engine::{self, OpportunityAttack, StepRequest};
 use crate::log::LogLine;
-use crate::reaction::{ReactionAnswer, ReactionDecider, ReactionWindow, Reactions, WindowTrigger};
+use crate::engine::{ReactionAnswer, ReactionDecider, ReactionWindow, Reactions, WindowTrigger};
 
 /// A request a pending prompt holds, with everything its rerun needs. Stored as
 /// the prompt's metadata; fields at their defaults are left out, so dice
