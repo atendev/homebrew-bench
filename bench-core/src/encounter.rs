@@ -577,7 +577,7 @@ pub struct EncounterState {
     /// Who answers reaction windows for the command being resolved. Never stored.
     #[serde(skip)]
     #[schemars(skip)]
-    pub reactions: crate::reaction::Reactions,
+    pub reactions: crate::engine::Reactions,
     /// Never stored.
     #[serde(skip)]
     #[schemars(skip)]

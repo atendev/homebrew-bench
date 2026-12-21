@@ -33,6 +33,8 @@ pub use command::{Command, LiveError};
 use lines::{assumption_tag, event_line, rule_tag};
 pub use start::start;
 use history::write_entry;
+#[cfg(test)]
+pub(crate) use prompt::PromptAnswers;
 use prompt::{add_prompt, respond, run_engine, Held};
 use roster::{add_combatant, atomically, remove_combatant};
 
