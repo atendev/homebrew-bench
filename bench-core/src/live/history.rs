@@ -129,7 +129,7 @@ pub(super) fn fold(initial: &EncounterState, history: &[CommandRecord]) -> Resul
     let mut hashes = Vec::with_capacity(history.len());
     let mut reverted = None;
     for (index, record) in history.iter().enumerate() {
-        let cmd: Command = serde_json::from_value(record.args.clone())
+        let mut cmd: Command = serde_json::from_value(record.args.clone())
             .map_err(|e| (index, LiveError::Invalid(format!("history entry {index} is unreadable: {e}"))))?;
         if matches!(cmd, Command::Undo) {
             let (previous, undone) = stack
@@ -138,6 +138,9 @@ pub(super) fn fold(initial: &EncounterState, history: &[CommandRecord]) -> Resul
             state = previous;
             reverted = Some(undone);
         } else {
+            if let Command::Action { actor, action, choose: choose @ None, .. } = &mut cmd {
+                *choose = crate::choice::first_option(&state, actor, action);
+            }
             stack.push((state.clone(), index));
             apply(&mut state, &cmd).map_err(|e| (index, e))?;
         }

@@ -135,23 +135,22 @@ pub(super) fn commit_cast(
     let mut rolled = Vec::new();
     let cast = zone::next_cast(state);
     let was_spell = std::mem::replace(&mut state.by_spell, true);
-    for effect in effects {
+    for element in effects {
         let mark = state.rolled.len();
-        if let Effect::Zone(zone) = effect {
-            let placed = zone::register(state, stream, actor_id, spell, level, cast, zone, target_ids, events);
-            if placed.is_err() {
+        let spliced = match &state.choice {
+            Some(id) => element.chosen(id),
+            None => vec![element],
+        };
+        for effect in spliced {
+            let resolved = match effect {
+                Effect::Zone(zone) => zone::register(state, stream, actor_id, spell, level, cast, zone, target_ids, events),
+                effect => resolve_effect(state, stream, actor_id, tag_summon(effect, spell_id), target_ids, events),
+            };
+            if resolved.is_err() {
                 state.by_spell = was_spell;
             }
-            placed?;
-            rolled.push(state.rolled.split_off(mark));
-            continue;
+            resolved?;
         }
-        let effect = tag_summon(effect, spell_id);
-        let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, events);
-        if resolved.is_err() {
-            state.by_spell = was_spell;
-        }
-        resolved?;
         rolled.push(state.rolled.split_off(mark));
     }
     state.by_spell = was_spell;

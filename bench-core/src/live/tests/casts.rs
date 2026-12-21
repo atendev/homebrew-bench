@@ -63,6 +63,7 @@ fn fly_takes_one_id_at_level_3_two_at_level_4_and_refuses_the_rest() {
         targets: ids.iter().map(|i| i.to_string()).collect(),
         slot,
         extra: false,
+        choose: None,
     };
     let refused = |state: &mut EncounterState, slot: Option<u8>, ids: &[&str]| execute(state, fly(slot, ids)).unwrap_err().to_string();
     let before = serde_json::to_value(&state).unwrap();

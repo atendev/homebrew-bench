@@ -148,7 +148,7 @@ fn a_pc_and_a_monster_cast_a_homebrew_spell_and_a_saved_encounter_replays_withou
     let caster = state.combatants.iter().find(|c| c.id == CASTER).unwrap();
     assert_eq!(caster.resources.get(&format!("{CASTER}:slot:1")), Some(&1));
     turn_of(&mut state, GOBLIN);
-    let flare = Command::Action { actor: GOBLIN.into(), action: "hex-flare".into(), targets: vec![STRIKER.into()], slot: None, extra: false };
+    let flare = Command::Action { actor: GOBLIN.into(), action: "hex-flare".into(), targets: vec![STRIKER.into()], slot: None, extra: false, choose: None };
     let monster = execute(&mut state, flare).unwrap();
     assert!(resolved_homebrew(&monster), "{:?}", lines(&monster));
     let saved: EncounterState = serde_json::from_str(&serde_json::to_string(&state).unwrap()).unwrap();
@@ -190,7 +190,7 @@ fn the_public_view_hides_a_monsters_cast_clauses_and_shows_a_pcs() {
     let pc = execute(&mut state, cast_at(CASTER, "flare", None)).unwrap();
     assert!(lines(&pc).iter().any(|l| l == &format!("{CASTER} ember-bolt, agent clause: The target smolders.")), "{:?}", lines(&pc));
     turn_of(&mut state, GOBLIN);
-    let flare = Command::Action { actor: GOBLIN.into(), action: "hex-flare".into(), targets: vec![STRIKER.into()], slot: None, extra: false };
+    let flare = Command::Action { actor: GOBLIN.into(), action: "hex-flare".into(), targets: vec![STRIKER.into()], slot: None, extra: false, choose: None };
     execute(&mut state, flare).unwrap();
     let private = crate::log::render(&state.log);
     let public = crate::log::render_public(&state.log);
@@ -209,7 +209,7 @@ fn the_public_view_hides_a_monsters_srd_clauses_and_shows_a_pcs() {
     turn_of(&mut state, CASTER);
     execute(&mut state, cast_at(CASTER, "magic-missile", None)).unwrap();
     turn_of(&mut state, GOBLIN);
-    let hex = Command::Action { actor: GOBLIN.into(), action: "hex-missile".into(), targets: vec![STRIKER.into()], slot: None, extra: false };
+    let hex = Command::Action { actor: GOBLIN.into(), action: "hex-missile".into(), targets: vec![STRIKER.into()], slot: None, extra: false, choose: None };
     execute(&mut state, hex).unwrap();
     let private = crate::log::render(&state.log);
     let public = crate::log::render_public(&state.log);
@@ -266,7 +266,7 @@ fn a_pcs_homebrew_attack_spell_asks_for_dice_under_pc_dice_ask() {
 fn a_monster_slot_is_refused() {
     let mut state = duel();
     turn_of(&mut state, GOBLIN);
-    let flare = Command::Action { actor: GOBLIN.into(), action: "hex-flare".into(), targets: vec![STRIKER.into()], slot: Some(1), extra: false };
+    let flare = Command::Action { actor: GOBLIN.into(), action: "hex-flare".into(), targets: vec![STRIKER.into()], slot: Some(1), extra: false, choose: None };
     let err = execute(&mut state, flare).unwrap_err().to_string();
     assert!(err.contains("monster") && err.contains("--slot is for PCs"), "{err}");
 }

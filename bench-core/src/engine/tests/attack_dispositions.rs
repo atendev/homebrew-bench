@@ -285,7 +285,7 @@ fn a_close_combat_shot_names_its_source_on_the_attack_event() {
         b[0].actions.push(ability("bow", vec![Effect::Attack(bow())], None));
         engage_duel(c);
     });
-    let resp = step(&mut state, StepRequest::Action { actor_id: "fighter".into(), action_id: "bow".into(), target_ids: vec!["goblin".into()], slot_level: None, extra: false }).unwrap();
+    let resp = step(&mut state, StepRequest::Action { actor_id: "fighter".into(), action_id: "bow".into(), target_ids: vec!["goblin".into()], slot_level: None, extra: false, choice: None }).unwrap();
     let attack = resp.events.iter().find(|e| e.kind == "attack").expect("attack event");
     assert!(attack.message.ends_with("(Disadvantage: ranged attack in close combat)"), "{}", attack.message);
 }
@@ -419,7 +419,7 @@ fn dropping_to_zero_hit_points_ends_concentration_without_a_save() {
 
 #[test]
 fn an_incapacitating_condition_ends_concentration() {
-    let condition = |condition| Effect::Condition(crate::effect::ConditionEffect { condition, duration: Duration::Permanent, ends_on_damage: false, source_ability: None, escape: None });
+    let condition = |condition| Effect::Condition(crate::effect::ConditionEffect { condition, duration: Duration::Permanent, ends_on_damage: false, source_ability: None, escape: None, while_: vec![] });
     let mut state = caster_and(true, "haste");
     act(&mut state, "mage", "haste", &["other"]).unwrap();
     assert!(state.combatants[0].concentration.is_some());

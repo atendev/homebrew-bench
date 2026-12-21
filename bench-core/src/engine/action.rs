@@ -16,12 +16,14 @@ pub(super) fn resolve_action(
     target_ids: &[String],
     slot_level: Option<u8>,
     extra: bool,
+    choice: Option<&str>,
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let actor_index = index_of(state, actor_id)?;
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
     if let Some(events) = summon_action(state, actor_id, action_id)? {
+        crate::choice::Reach::default().pick(action_id, choice).map_err(EngineError::Illegal)?;
         return Ok(events);
     }
     let repeat = if action_id == "repeat" { repeat_ability(state, actor_id) } else { None };
@@ -36,6 +38,7 @@ pub(super) fn resolve_action(
             .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?
     };
     if section != ActionSection::Reaction {
+        refuse_no_actions(state, actor_id)?;
         if let Some(active) = &state.active_turn {
             if active != actor_id {
                 return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
@@ -77,6 +80,12 @@ pub(super) fn resolve_action(
         Some(level) if !repeating => with_slot(state, actor_index, &action, level)?,
         _ => action.effects.clone(),
     };
+    let reached = crate::choice::reach(stat_block(state, &state.combatants[actor_index])?, &book_of(state)?, &effects);
+    let picked = reached.pick(action_id, choice).map_err(EngineError::Illegal)?.map(str::to_string);
+    let effects = match &picked {
+        Some(id) => crate::effect::splice(&effects, id),
+        None => effects,
+    };
     action_refusal(state, actor_index, &effects, target_ids.len())?;
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
@@ -89,6 +98,10 @@ pub(super) fn resolve_action(
     if extra {
         events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
     }
+    if let Some(id) = &picked {
+        events.push(event("choice", format!("{actor_id} chooses {id}"), actor_id, actor_id));
+    }
+    let was_choice = std::mem::replace(&mut state.choice, picked);
     let was_reacting = state.reactions.reacting;
     let was_origin = state.reactions.origin.replace(action_id.to_string());
     let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
@@ -103,6 +116,7 @@ pub(super) fn resolve_action(
             state.reactions.reacting = was_reacting;
             state.reactions.origin = was_origin.clone();
             state.by_spell = was_spell;
+            state.choice = was_choice.clone();
         }
         resolved?;
         if state.pending.is_some() {
@@ -112,6 +126,7 @@ pub(super) fn resolve_action(
     state.reactions.reacting = was_reacting;
     state.reactions.origin = was_origin;
     state.by_spell = was_spell;
+    state.choice = was_choice;
     state.rng = stream.state();
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {
@@ -189,6 +204,7 @@ pub(super) fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool)
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
     refuse_uncommanded(&state.combatants[i])?;
+    refuse_no_actions(state, actor_id)?;
     if state.active_turn.as_deref().is_some_and(|active| active != actor_id) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
@@ -256,6 +272,7 @@ pub(super) fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
 pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
     refuse_uncommanded(&state.combatants[i])?;
+    refuse_no_actions(state, actor_id)?;
     if !can_act(&state.combatants[i]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
@@ -301,7 +318,30 @@ pub(super) fn set_disengaged(state: &mut EncounterState, actor_id: &str, by: Opt
     Ok(event("disengage", message, actor_id, actor_id))
 }
 
+/// Drops the `while` modifiers whose condition has ended, so they don't pile up unseen.
+pub(super) fn drop_unheld_modifiers(state: &mut EncounterState) {
+    let held: Vec<bool> = state.active_modifiers.iter().map(|m| m.is_held(state)).collect();
+    let mut held = held.into_iter();
+    state.active_modifiers.retain(|_| held.next().unwrap_or(true));
+}
+
+/// Whether an `actions` `none` modifier stops `actor_id` taking actions, bonus actions and the
+/// extra action. Reactions, movement and concentration are untouched.
+pub fn no_actions(state: &EncounterState, actor_id: &str) -> bool {
+    state.modifiers_on(actor_id).any(|m| m.target == ModifierTarget::Actions)
+}
+
+pub(super) fn refuse_no_actions(state: &EncounterState, actor_id: &str) -> Result<(), EngineError> {
+    if no_actions(state, actor_id) {
+        return Err(EngineError::Illegal(format!("{actor_id} can't take actions or bonus actions")));
+    }
+    Ok(())
+}
+
 pub(super) fn extra_action_grant(state: &EncounterState, actor_id: &str) -> Option<Vec<ExtraActionUse>> {
+    if no_actions(state, actor_id) {
+        return None;
+    }
     let mut uses = Vec::new();
     let mut granted = false;
     let mut any = false;

@@ -96,6 +96,7 @@ impl<'a> Ctx<'a> {
             ),
             resource,
             area: None,
+            choice: None,
             disengage: None,
         })
     }

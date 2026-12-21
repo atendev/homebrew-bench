@@ -81,7 +81,7 @@ pub(super) fn resolve_effect(
                             let name = window.option(&id).ok_or_else(|| EngineError::Invalid(format!("{target_id} has no reaction {id} for this hit")))?.name.clone();
                             events.push(event("reaction", format!("REACTION {target_id}: {name} (hit by {actor_id})"), target_id, actor_id));
                             state.rng = stream.state();
-                            let resolved = resolve_action(state, target_id, &id, &[actor_id.to_string()], None, false);
+                            let resolved = resolve_action(state, target_id, &id, &[actor_id.to_string()], None, false, None);
                             events.extend(blame_reaction(state, target_id, &id, resolved)?);
                             *stream = Stream::from_state(state.rng.clone());
                             let ac = base_ac + ac_modifier(state, &state.combatants[target_index]);
@@ -166,6 +166,20 @@ pub(super) fn resolve_effect(
                         escape: condition.escape,
                     });
                     events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
+                    for held in &condition.while_ {
+                        state.active_modifiers.push(ActiveModifier {
+                            target: held.target.clone(),
+                            change: held.change.clone(),
+                            remaining: Duration::Permanent,
+                            source: Some(actor_id.into()),
+                            bearer: Some(target_id.clone()),
+                            source_ability: None,
+                            ends_on_damage: false,
+                            on_end: vec![],
+                            started_round: state.round,
+                            while_condition: Some(condition.condition),
+                        });
+                    }
                     if incapacitates(condition.condition) {
                         break_concentration(state, stream, target_id, events)?;
                     }
@@ -193,6 +207,7 @@ pub(super) fn resolve_effect(
                     ends_on_damage: modifier.ends_on_damage,
                     on_end: modifier.on_end.clone(),
                     started_round: state.round,
+                    while_condition: None,
                 });
             }
         }
@@ -273,6 +288,7 @@ pub(super) fn resolve_effect(
             state.combatants[i].action_economy.movement_used_feet += movement.move_feet;
             resolve_nested_action(state, stream, actor_id, &movement.attack_id, target_ids, events)?;
         }
+        Effect::ChooseOne(_) => return Err(EngineError::Invalid("an effect choice reached resolution with no option picked".into())),
         Effect::Multiattack(multi) => {
             resolve_multiattack_steps(state, stream, actor_id, multi.steps, target_ids, events)?;
         }
@@ -307,6 +323,22 @@ pub(super) fn resolve_effect(
             resolve_effect(state, stream, actor_id, *area.effect, &hit, events)?;
         }
         Effect::Zone(_) => return Err(EngineError::Invalid("a zone resolves only as a top-level effect of a spell".into())),
+        Effect::HitPointBands(bands) => {
+            for target_id in target_ids {
+                let target = &state.combatants[index_of(state, target_id)?];
+                if matches!(target.end_state, EndState::Dead | EndState::Vanished) {
+                    continue;
+                }
+                for effect in bands.applying(target.hp).to_vec() {
+                    resolve_effect(state, stream, actor_id, effect, std::slice::from_ref(target_id), events)?;
+                }
+            }
+        }
+        Effect::Dies => {
+            for target_id in target_ids {
+                die_outright(state, stream, target_id, events)?;
+            }
+        }
     }
     Ok(())
 }
@@ -374,6 +406,7 @@ pub(super) fn resolve_save(
             resolve_effect(state, stream, actor_id, effect, &[target_id.to_string()], events)?;
         }
         record_repeat_damage(state, actor_id, target_id, save);
+        record_save_count(state, actor_id, target_id, save);
         for damage in save.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
             let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
             let amount = adjust_damage(state, &target, amount, damage.damage_type);
@@ -515,7 +548,11 @@ pub(super) fn resolve_nested_action(
         .find(|a| a.id == action_id)
         .cloned()
         .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
-    for effect in action.effects {
+    let effects = match &state.choice {
+        Some(id) => crate::effect::splice(&action.effects, id),
+        None => action.effects,
+    };
+    for effect in effects {
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
     }
     Ok(())

@@ -20,6 +20,9 @@ pub enum Command {
         /// Spend the extra action a modifier grants (Haste) instead of the action.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         extra: bool,
+        /// The option of the action's `choose_one`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        choose: Option<String>,
     },
     Move {
         actor: String,

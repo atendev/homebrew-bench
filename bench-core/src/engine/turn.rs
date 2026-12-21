@@ -108,6 +108,7 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     if state.settings.end_of_turn_repeat_saves && active {
         ended.extend(process_repeat_saves(state, &current, &mut events)?);
     }
+    drop_unheld_modifiers(state);
     fire_ended(state, ended, &mut events)?;
     delayed::end_of_turn(state, &current, &mut events)?;
     state.rolled.clear();

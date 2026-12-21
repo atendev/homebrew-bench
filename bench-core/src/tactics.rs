@@ -74,6 +74,9 @@ pub struct Plan {
     pub reason: String,
     pub resource: Option<String>,
     pub area: Option<String>,
+    /// The option picked for the ability's `choose_one`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub choice: Option<String>,
     /// The Disengage taken before the plan's move, so stepping out provokes nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disengage: Option<DisengageBy>,
@@ -143,6 +146,9 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     let ctx = Ctx::new(state, constants, Some(section));
     let actor = ctx.combatant(actor_id)?;
     if !can_act(actor) || (section == Section::Bonus && actor.action_economy.bonus_action_used) {
+        return None;
+    }
+    if section != Section::Legendary && engine::no_actions(state, actor_id) {
         return None;
     }
     if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
@@ -234,7 +240,7 @@ fn zone_pass_chance(_state: &EncounterState, _actor_id: &str) -> f64 {
 /// every zone save still due before then. Of several escapable conditions it takes the best.
 pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>, constants: &PolicyConstants) -> Option<EscapePlan> {
     let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
-    if !can_act(actor) || actor.action_economy.action_used {
+    if !can_act(actor) || actor.action_economy.action_used || engine::no_actions(state, actor_id) {
         return None;
     }
     if actor.summon.as_ref().is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded) {
@@ -345,6 +351,8 @@ struct Ctx<'a> {
     summon_damage: std::cell::RefCell<std::collections::HashMap<String, Option<(f64, usize)>>>,
     /// `commanded_damage_of` results, keyed by the summon's id.
     commanded: std::cell::RefCell<std::collections::HashMap<String, f64>>,
+    /// Planning one option of an ability's `choose_one`.
+    choice_variant: bool,
 }
 
 /// Open nesting levels past which a control effect, an Opportunity Attack, the
@@ -499,7 +507,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default() }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), choice_variant: false }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost

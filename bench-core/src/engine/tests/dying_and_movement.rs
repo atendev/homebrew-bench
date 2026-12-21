@@ -223,7 +223,7 @@ fn breaking_concentration_ends_what_it_held() {
     state.combatants[0].concentration = Some("hold-person".into());
     state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
-    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(2), remaining: Duration::Concentration, source: Some("a".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0 });
+    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(2), remaining: Duration::Concentration, source: Some("a".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0, while_condition: None });
     let mut events = Vec::new();
     break_concentration(&mut state, &mut Stream::from_state(RngState::new(1)), "a", &mut events).unwrap();
     assert_eq!(state.combatants[1].conditions.len(), 1);
@@ -322,7 +322,7 @@ fn disengage_needs_the_active_turn_and_an_unused_action() {
 fn a_bonus_disengage_needs_no_target_and_leaves_the_action_unspent() {
     let mut state = provoking_encounter(0);
     state.stat_blocks.iter_mut().find(|s| s.id == "a").unwrap().stat_block.bonus_actions.push(nimble_escape());
-    let request = || StepRequest::Action { actor_id: "a".into(), action_id: "nimble-escape".into(), target_ids: vec![], slot_level: None, extra: false };
+    let request = || StepRequest::Action { actor_id: "a".into(), action_id: "nimble-escape".into(), target_ids: vec![], slot_level: None, extra: false, choice: None };
     let events = step_events(&mut state, request()).unwrap();
     let messages: Vec<&str> = events.iter().map(|e| e.message.as_str()).collect();
     assert_eq!(messages, ["a uses Nimble Escape to Disengage"]);

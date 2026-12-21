@@ -384,7 +384,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "dc4490762c8b6eb29d7f4aedd76b5f58bca560f2d5e2be6ac1eedb4294d67393",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -425,7 +425,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "c702adc5f515b41a510615530360870290092372f7acdbf8ef047d06bdb8d434",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -440,7 +440,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "637d8304ab949cd724b72dd5d4887dbceacfd2f3a9d61b471c05a326ff81bc4c",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -454,8 +454,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "a86477152ad1ab57bfbc6b5901338b28818cc356e1ede4ef5a62af40247f2956",
-          "provenance": "adopted"
+          "fingerprint": "01c3e283ed67ea85e9b927d4be9fe20a3f33475f9624fab5a203761fbf645610",
+          "provenance": "generated"
         }
       ]
     },
@@ -2026,8 +2026,8 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "de00ec4c2efd34211fe4db27c9b92aa89a3d9ed5659dbd6a241d54032e1f5a77",
-          "provenance": "adopted"
+          "fingerprint": "57c90bebfdcaf81728e0610a8a104f2c69ca8acd60e974f44ac4704dc64e4d0c",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2068,8 +2068,8 @@
           "ids_per_cast": 1.18,
           "members": [],
           "notes": [],
-          "fingerprint": "90545d49defb9f84b1cf58b3005427bccff1c2149ce14d621ec323d5d111ee27",
-          "provenance": "adopted"
+          "fingerprint": "38a67fa75f43719b9b1e45e2d13e63e8dd8c26407b5d5f85ec3243821ffa1b97",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2083,8 +2083,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "0539c1b222b42fd43de52cf058d41ae178a6fdf7273499a14dfb80ac6a01ed13",
-          "provenance": "adopted"
+          "fingerprint": "6ea42ac58b2b152050a48d7ac1f49897ce7bd83e93f2d809545f06eb4737fe48",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2098,8 +2098,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "35bb1e394270c39db3e2848a8b5e5284709d7d4eeb11dc9abb8d8a6b31d6231a",
-          "provenance": "adopted"
+          "fingerprint": "4fe6608eced412024c3071f0f9228955e0f1858aa86fd0287163f0a0d2a7112c",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2113,8 +2113,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "937c9f11a046aaab5500a750da8fb0a2f8a5bf45ad1e8ef0d03f385e3977b95e",
-          "provenance": "adopted"
+          "fingerprint": "a44bd65fe447267cd2650ef9fa11e880906036b2dffb519aa45092e98c18a78f",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2128,8 +2128,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "a22edbc07ac7bf321c796787913d2f05c506b07ecdec27035ad3978bb4b89a59",
-          "provenance": "adopted"
+          "fingerprint": "90fec923c4d91b13c07e27e6ae8757f4009e4d60493cf6b0878ba4d8fcdbfc41",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2143,8 +2143,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "458488f1874f381a7e05958e4d9c3e289b148ef8a76b9fe20063a779571c3011",
-          "provenance": "adopted"
+          "fingerprint": "3b4afca190d3a29f5d449ff51dd7ea980ab2aa6dd71bc314a2e39597fcd6dabf",
+          "provenance": "generated"
         },
         {
           "kind": "upcast",
@@ -2158,8 +2158,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "4ffc0512a9aab5e111535218c564d74273184824d90e67c246c1a89d3d275319",
-          "provenance": "adopted"
+          "fingerprint": "7c154b99d3b82ae78c371148b534b853c7150f0d41b89ead3d71cbe3a6a1fbcf",
+          "provenance": "generated"
         }
       ]
     },
@@ -3288,7 +3288,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "449fb1c21fcc1c5d68c9583844a729ab4513090d8bb0fd87f6f9c0d1bde36199",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -3329,7 +3329,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "599e77ff66136cb0f3114d6000db8412c2b785a27782e0ab2b5947991699aaca",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -3370,7 +3370,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "315dff93f7c7978aa5f2046bbcccd83da556df0653b5493064569bfdd8b5f5c4",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -3410,8 +3410,8 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "641ad62f21ebbe4effef430ceb3b5e47d4167139287a0c6dff04e465fb5d4269",
-          "provenance": "adopted"
+          "fingerprint": "ad2c08232551ae0fc17b23ded5f1a4b56f1119f595076d8159041a33d717ffac",
+          "provenance": "generated"
         }
       ]
     },
@@ -5203,7 +5203,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "dfd984dfc78c5b088a46cde3b7e30c3fe0db07782127c046b881e47346816cec",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -5244,7 +5244,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "1f8ce23718f28ee445f3f43f685aaeae074b1e25d1e9ffd1e19800a9db8b1f5b",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -5285,7 +5285,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "90ccc9f22ebe0e352335578f767f7f530bbdae30523eca9b0af8177dfdf28fc9",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -5325,8 +5325,8 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "8124c76c67080d32c01c19290fbf88aeac5208df8182db4497fc9649620dc9dd",
-          "provenance": "adopted"
+          "fingerprint": "8f82e32f07a72b0a35fd664f46ab19710650d80fe44c325ecc2c7d81b0afca90",
+          "provenance": "generated"
         }
       ]
     },
@@ -11442,7 +11442,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "d1d5d7031e79edd6c4f3ac2bac1e159e4eb66914f67b100d0c87297f638905fb",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -11483,7 +11483,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "ca9b65abab70a0f4f6548abdd3e43c20e250780715f702320765b66b82f249d2",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -11524,7 +11524,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "43f1a638c21529f67fd971853e34795922ee60c82c2a0da08df80822d423df60",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -11564,8 +11564,8 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "0f1dba116ff7e2e1df7b5cab351cedc116cdea4dceca5609c90132c5c6254cd3",
-          "provenance": "adopted"
+          "fingerprint": "f4226e7d0d0a950d739613c4b58476d62b478f8a225df04b3557bfc51398378e",
+          "provenance": "generated"
         }
       ]
     },
@@ -11623,15 +11623,42 @@
           "party_level": 17,
           "cast_level": 9,
           "control_spell_level": 9,
-          "status": "never_cast",
+          "status": "measured",
           "control_win_rate": 0.5883,
           "control_in_band": true,
-          "casts": 0,
+          "win_lift": {
+            "mean": 0.1517,
+            "low": 0.1069,
+            "high": 0.1964,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.18,
+            "low": 0.1132,
+            "high": 0.2468,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.1233,
+            "low": 0.0639,
+            "high": 0.1828,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.15,
+            "low": -0.1949,
+            "high": -0.1051,
+            "fights": 600
+          },
+          "casts": 457,
           "countered": 0,
+          "damage_per_cast": 58.09,
+          "healing_per_cast": 0.0,
+          "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "cb9956ec01c87f0291080cb04f252b7c26efc59565705cdfc0a5b6253930058b",
-          "provenance": "adopted"
+          "fingerprint": "9664381a32ef138253869a5e78251498cc266bcdb6c6b3e5089b85fbc32b3d29",
+          "provenance": "generated"
         }
       ]
     },
@@ -11893,7 +11920,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "214f8c63e1697f6b04453031d76bbff58d82db89bea068cc0ee56e2ee16df169",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -11934,7 +11961,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "7d66f32edd7bbcd16f27afe1894f1eeba552f4ce999cebb9c009cfe70a30b82a",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -11975,7 +12002,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "5d415bc718978555d44299de57e2a6099836113f290c5175e42cb32a2f564603",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -12015,8 +12042,8 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c082766bc91ed4afbd2da8b901bc5449e4106f5b42fd3225f2c091304bb5fb19",
-          "provenance": "adopted"
+          "fingerprint": "93bf39fb66d616e4b1c8b24f5e3e3ae941efc4d00a650e90e56ce8dbc2b89a9f",
+          "provenance": "generated"
         }
       ]
     },
@@ -12079,7 +12106,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "bdccac423fd78947007937524fbae6cd4fb5823f0795ea69c18a69fe24dcb48b",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -12094,7 +12121,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "4f920ec9623f523dac44261ad7bfe2e4e45d8fc927cc14fdf06e707a9287b0d0",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -12109,7 +12136,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "2a1f49572771761fee1545e9d86a6acb3efa9cd480504e331b2872c695123020",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -12123,8 +12150,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "d9d1d4c849ca62ca79a84782313b93a85b0e2d832956448a5b2ea203a881355b",
-          "provenance": "adopted"
+          "fingerprint": "9b63e7b7539d7ec71593437f85c366356e94c5fb71199825172f1eb4c0d26451",
+          "provenance": "generated"
         }
       ]
     },
@@ -12187,7 +12214,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "5eb8ba7763c10831fb14c01a19d8fa98a5e17a452add26aaf4cdaa665b9a061d",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -12229,7 +12256,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "b72d6d4928bc9794a5460845841ee80595ed37504d994f014ffafd1455c5c9eb",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -12271,7 +12298,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "c6c23acfce28d2bb6863c2eafbc9b0bea5668c08b9d7c568562d55c9f1d8d89e",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -12312,8 +12339,8 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ade1b261b74c24a7f0705f4a6b419a2121ea8e5934dfab56c3ad571eb4a0f3a1",
-          "provenance": "adopted"
+          "fingerprint": "eae638c497b2cf87677b59dbc46456b06bc55b945028ce6898ddae2734ee2a65",
+          "provenance": "generated"
         }
       ]
     },
@@ -13174,7 +13201,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "64b5da0edeedc9eaf7819a33194736c4306bd89ab519535f093136e9a473be5d",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -13215,7 +13242,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "7bab0af23abe4ea9c7a1fef73bd91af7b1bdccc9af8b68847f66c5fb6a537291",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -13256,7 +13283,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "bfc72ca8fc679c518feb682b82a0bd394412fe17bce9f504b884b1e38de73a91",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -13296,8 +13323,8 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "af28c2050b72bd30b50522b9228ab503e312fbf31b9c140262208f82ecfbb430",
-          "provenance": "adopted"
+          "fingerprint": "5b753d8ff992ef45593b586523dcee9da4eb13d1941b67843c9b6238ecf188a2",
+          "provenance": "generated"
         }
       ]
     },
@@ -13415,7 +13442,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "be285a3b01bef28d4e4d52f079a61abebe2d661f5c4a7ea3c4ba02f42501234b",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -13430,7 +13457,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "3ac264bba1680abae0b1d3378c32fade957fec4048945cb4d98ea494f1a71edd",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -13445,7 +13472,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "378048e86f831595f54b6990903a3d7b852f228f81bc3fc3529bbb5117ca35fa",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -13459,8 +13486,8 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "d876be8dae46403e744bca0b1cf52010fac99990178bd3a68fa0f2af8b4b186f",
-          "provenance": "adopted"
+          "fingerprint": "139497c76ff4d4990f5c321625711d0475a19edb13e5e754e0678fa2f3af1540",
+          "provenance": "generated"
         }
       ]
     },
@@ -14137,7 +14164,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "240e447b4a2dbd40f48c825980a02ed349d48223f24495ce04c5627613968f86",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -14178,7 +14205,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "2f074820866bf47f12293e52c5f9b0e249f46e176ecd6ddde1594ce5a58dec45",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -14219,7 +14246,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "38a94555aa0d18e2dca41cb4b2a77b3592c830756a9d03e58bd28c308ba2bce8",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -14259,8 +14286,56 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "46ee4d3df42e17c0f5790f9b50242fe4873f27972e6f9dd450fe3aa0b81b4771",
-          "provenance": "adopted"
+          "fingerprint": "8abc205f7f03e91df191dbff60b5ee4df0867d4f38e096d09d1c5fdf8a6d98f8",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
+      "id": "stinking-cloud",
+      "name": "Stinking Cloud",
+      "level": 3,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 5,
+          "cast_level": 3,
+          "control_spell_level": 3,
+          "status": "measured",
+          "control_win_rate": 0.6133,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0317,
+            "low": 0.0136,
+            "high": 0.0497,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0467,
+            "low": 0.0194,
+            "high": 0.0739,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0167,
+            "low": -0.0069,
+            "high": 0.0402,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.03,
+            "low": -0.0477,
+            "high": -0.0123,
+            "fights": 600
+          },
+          "casts": 143,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "e50a4b15c5ca3ab9503f4682db33b07a011a5e3f9e0c10ecc32522ceb008831d",
+          "provenance": "generated"
         }
       ]
     },
@@ -14844,7 +14919,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "02e3628124861e9593cb5d061491db52f763682e2a3563c3527f2a4e75e730ad",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -14886,7 +14961,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "13bb1add293a4c671f8cd50704af555ef120c3c0a2e0ff4daddf1fd7c5e39ead",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -14928,7 +15003,7 @@
           "members": [],
           "notes": [],
           "fingerprint": "0c54a647121a091f930aa2111814737ce7cdbc94df4c75a0f604ee144cc91f5b",
-          "provenance": "adopted"
+          "provenance": "generated"
         },
         {
           "kind": "cantrip",
@@ -14969,8 +15044,8 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "2e904db6b85df4c4a27099a5e9097d8a60e56ee35e52c05060e799f46ff4a621",
-          "provenance": "adopted"
+          "fingerprint": "65e6cea3780e4daffda8a9e7469858c7f609bfb754e6d174267d0a9d074b2cdd",
+          "provenance": "generated"
         }
       ]
     },
@@ -15950,7 +16025,7 @@
       "control_spell_level": 0,
       "member": "ancient-black-dragon",
       "shape": "single",
-      "fingerprint": "d7f59737db6b0130be5e430220c38d202406c303467ab5dd88b92f58d022298f",
+      "fingerprint": "f59dd5411433ff998dae83ba0aad18bc2b8954ec4fd1be727bfc8d6647d947eb",
       "outcomes": "1111111111121112111111211111111221111111111111111121111112111121112111112111111111111111111111111111"
     },
     {
@@ -15958,7 +16033,7 @@
       "control_spell_level": 0,
       "member": "ancient-blue-dragon",
       "shape": "single",
-      "fingerprint": "c56b095a6b35e0ade06725bdd0f803c1df896aa6c218588233cf1c328864e129",
+      "fingerprint": "5870a27aa9591ee7f16e664b4032fab2c1886b9b3b71aa98dc5841d3f5b35848",
       "outcomes": "1111112111112211112111111211111111111111212121212211111112112111111112221111121121111111212111111112"
     },
     {
@@ -15966,7 +16041,7 @@
       "control_spell_level": 0,
       "member": "ancient-copper-dragon",
       "shape": "single",
-      "fingerprint": "6c664a670b969f3a0711117486754cd90d2e1c7b5276e54a56cbd413caf385b0",
+      "fingerprint": "1d652a0feb482085c52386d80ff3ae487f9103276fd9014033116dbe50aad65a",
       "outcomes": "1111111111112111111111111111111111121111111111111211111111211111112111121122111121112111121211111111"
     },
     {
@@ -15974,7 +16049,7 @@
       "control_spell_level": 0,
       "member": "stone-golem",
       "shape": "group",
-      "fingerprint": "5a4b701a9c6225828eca57f6da3dbef8f92d9b3237ac321a067655cd11a8c25c",
+      "fingerprint": "d4859324da5e2a03bd9d125c29259f2fdf91a9db9768cedcc70a9633bf5502a8",
       "outcomes": "1111121111111112111211111121121111111111111111111111111112211111111121111111111121111111111111111111"
     },
     {
@@ -15982,7 +16057,7 @@
       "control_spell_level": 0,
       "member": "vampire-vampire",
       "shape": "group",
-      "fingerprint": "96c3b65ad8e39944b967f707b723077cc594cf252f72137186233d1c1f858cc9",
+      "fingerprint": "c71e619e066843afc2f7953253cbaafecc41c28a731e080db8252f91b6b2c86f",
       "outcomes": "1111111111111112111111211121111111111111111111121111211111111111111111121121111111121111111221111111"
     },
     {
@@ -15990,7 +16065,7 @@
       "control_spell_level": 0,
       "member": "young-bronze-dragon",
       "shape": "group",
-      "fingerprint": "27991f26f5de9f03a4d148b309ac5cd2b9be6d26b7d6dd8e7168af361322a090",
+      "fingerprint": "fc76a451da3d82bdb43df15d3b93b9e41aa94d83b16c19224266ca76d18351c6",
       "outcomes": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
     },
     {

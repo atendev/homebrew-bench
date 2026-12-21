@@ -71,6 +71,7 @@ fn attack_hits_and_deals_damage() {
         target_ids: vec!["fighter".into()],
         slot_level: None,
         extra: false,
+        choice: None,
     };
     let resp = step(&mut state, req).unwrap();
     assert!(!resp.events.is_empty());
@@ -120,6 +121,7 @@ fn pc_drops_to_zero_becomes_unconscious() {
         target_ids: vec!["fighter".into()],
         slot_level: None,
         extra: false,
+        choice: None,
     };
     step(&mut state, req).unwrap();
     assert_eq!(state.combatants[0].end_state, EndState::Unconscious);
@@ -161,6 +163,7 @@ fn monster_dies_at_zero() {
         target_ids: vec!["goblin".into()],
         slot_level: None,
         extra: false,
+        choice: None,
     };
     step(&mut state, req).unwrap();
     assert_eq!(state.combatants[1].end_state, EndState::Dead);
@@ -215,7 +218,7 @@ fn timed_modifier_applies_to_attack() {
         source_ability: None,
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     });
     let modifier = attack_modifier(&state, &state.combatants[0]).unwrap();
     assert_eq!(modifier, 5);
@@ -327,7 +330,7 @@ fn timed_advantage_and_a_disadvantage_condition_roll_straight() {
         source_ability: None,
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     });
     state.active_modifiers.push(ActiveModifier {
         target: ModifierTarget::AttackRolls,
@@ -338,7 +341,7 @@ fn timed_advantage_and_a_disadvantage_condition_roll_straight() {
         source_ability: None,
         ends_on_damage: false,
         on_end: vec![],
-        started_round: 0,
+        started_round: 0, while_condition: None,
     });
     assert_eq!(disposition(&state, &state.combatants[0], &state.combatants[1], &sword()), RollDisposition::Normal);
 }
@@ -438,6 +441,7 @@ fn multiattack_choice_resolves_k_distinct_picks() {
         target_ids: vec!["target".into()],
         slot_level: None,
         extra: false,
+        choice: None,
     };
     let resp = step(&mut state, req).unwrap();
     let attack_events: Vec<_> = resp.events.iter().filter(|e| e.kind == "attack").collect();
@@ -504,6 +508,7 @@ fn multiattack_alternatives_and_spell_slots() {
         target_ids: vec!["target".into()],
         slot_level: None,
         extra: false,
+        choice: None,
     };
     let resp = step(&mut state, req).unwrap();
     let count = |kind: &str| resp.events.iter().filter(|e| e.kind == kind).count();
@@ -537,7 +542,7 @@ fn multiattack_cast_requires_the_named_action() {
     let target = test_combatant("target", "target", 50, "ally");
     let mut state = test_encounter(vec![test_stat_block("target", "Target", 50, 10), attacker_block], vec![target, attacker]);
     state.active_turn = Some("attacker".into());
-    let req = StepRequest::Action { actor_id: "attacker".into(), action_id: "multiattack".into(), target_ids: vec!["target".into()], slot_level: None, extra: false };
+    let req = StepRequest::Action { actor_id: "attacker".into(), action_id: "multiattack".into(), target_ids: vec!["target".into()], slot_level: None, extra: false, choice: None };
     assert!(matches!(step(&mut state, req), Err(EngineError::NotFound(_))));
 }
 
@@ -580,6 +585,7 @@ fn concentration_breaks_on_damage() {
         target_ids: vec!["fighter".into()],
         slot_level: None,
         extra: false,
+        choice: None,
     };
     let resp = step(&mut state, req).unwrap();
     assert!(resp.events.iter().any(|e| e.kind == "concentration_save" || e.kind == "concentration"));
@@ -617,6 +623,7 @@ fn entered_damage_dice_mark_every_target_of_one_damage_roll() {
             target_ids: targets,
             slot_level: None,
             extra: false,
+            choice: None,
         },
     )
     .unwrap();
@@ -637,7 +644,7 @@ fn concentration_save_draws_after_the_action_on_the_same_stream() {
         expected.roll_die(6);
     }
     let save_roll = expected.roll_die(20);
-    let resp = step(&mut state, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false }).unwrap();
+    let resp = step(&mut state, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false, choice: None }).unwrap();
     let save = resp.events.iter().find(|e| e.kind == "concentration_save").expect("concentration save");
     assert_eq!(save.roll, Some(save_roll));
     assert_eq!(state.rng, expected.state());

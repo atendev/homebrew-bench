@@ -430,8 +430,7 @@
   },
   "blindness-deafness": {
     "agent_clauses": [
-      "The caster may choose the Deafened condition instead of Blinded. The engine applies Blinded, the version that changes combat rolls.",
-      "The SRD duration is 1 minute. The engine's until_save has no round cap, so the Blinded condition lasts until a repeat save succeeds; the cap would matter only after ten failed saves in a row."
+      "The SRD duration is 1 minute. The engine's until_save has no round cap, so the chosen condition lasts until a repeat save succeeds; the cap would matter only after ten failed saves in a row."
     ],
     "casting_time": "action",
     "concentration": false,
@@ -446,14 +445,41 @@
           "no_damage_on_success": false,
           "on_failure": [
             {
-              "condition": {
-                "condition": "blinded",
-                "duration": {
-                  "until_save": {
-                    "ability": "con"
+              "choose_one": {
+                "options": [
+                  {
+                    "id": "blinded",
+                    "effects": [
+                      {
+                        "condition": {
+                          "condition": "blinded",
+                          "duration": {
+                            "until_save": {
+                              "ability": "con"
+                            }
+                          },
+                          "source_ability": "blindness-deafness"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "deafened",
+                    "effects": [
+                      {
+                        "condition": {
+                          "condition": "deafened",
+                          "duration": {
+                            "until_save": {
+                              "ability": "con"
+                            }
+                          },
+                          "source_ability": "blindness-deafness"
+                        }
+                      }
+                    ]
                   }
-                },
-                "source_ability": "blindness-deafness"
+                ]
               }
             }
           ]
@@ -2779,13 +2805,31 @@
     "source": "SRD 5.2.1"
   },
   "power-word-kill": {
-    "agent_clauses": [
-      "If the target has 100 Hit Points or fewer, it dies instantly; otherwise it takes 12d12 Psychic damage."
-    ],
     "casting_time": "action",
     "concentration": false,
     "target_count": 1,
-    "effects": [],
+    "effects": [
+      {
+        "hit_point_bands": {
+          "bands": [
+            {
+              "max": 100,
+              "effects": [
+                "dies"
+              ]
+            }
+          ],
+          "otherwise": [
+            {
+              "damage": {
+                "dice": "12d12",
+                "type": "psychic"
+              }
+            }
+          ]
+        }
+      }
+    ],
     "id": "power-word-kill",
     "level": 9,
     "name": "Power Word Kill",
@@ -3574,6 +3618,55 @@
     "id": "starry-wisp",
     "level": 0,
     "name": "Starry Wisp",
+    "source": "SRD 5.2.1"
+  },
+  "stinking-cloud": {
+    "agent_clauses": [
+      "The cloud is Heavily Obscured."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "sphere": {
+              "radius": 20
+            }
+          },
+          "origin": "target_point",
+          "on": [
+            "start_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "dc": 0,
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "poisoned",
+                    "duration": "until_end_of_turn",
+                    "while": [
+                      {
+                        "target": "actions",
+                        "change": "none"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "damage": [],
+              "half_on_success": false,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "stinking-cloud",
+    "level": 3,
+    "name": "Stinking Cloud",
     "source": "SRD 5.2.1"
   },
   "sunbeam": {

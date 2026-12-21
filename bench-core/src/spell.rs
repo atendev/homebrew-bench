@@ -156,13 +156,38 @@ impl SpellEffect {
         spell.check_source()?;
         spell.check_roll_modifiers()?;
         spell.check_concentration_saves()?;
-        spell.check_target_count()?;
+        spell.check_choice()?;
         spell.check_delayed()?;
-        spell.check_zones()?;
         spell.check_scaling()?;
         spell.check_summons()?;
-        spell.check_repeat()?;
+        for variant in spell.variants() {
+            variant.check_target_count()?;
+            variant.check_zones()?;
+            variant.check_repeat()?;
+        }
         Ok(spell)
+    }
+
+    /// The entry once per option of its choice, or itself.
+    fn variants(&self) -> Vec<Self> {
+        crate::effect::variants(&self.effects).into_iter().map(|effects| Self { effects, ..self.clone() }).collect()
+    }
+
+    /// The options of the entry's `choose_one`, empty when it has none.
+    pub fn choice_ids(&self) -> Vec<String> {
+        crate::effect::first_choice(&self.effects).map_or_else(Vec::new, crate::effect::ChooseOne::ids)
+    }
+
+    /// A choice is in `effects` only, and not in a reaction spell, whose live use can't name one.
+    fn check_choice(&self) -> Result<(), String> {
+        let at = |e: String| format!("spell {}: {e}", self.id);
+        crate::effect::check_choices(&self.effects).map_err(at)?;
+        let mut found = 0;
+        self.delayed.iter().try_for_each(|d| d.effect.check_choices_at(Some("a delayed effect"), &mut found)).map_err(at)?;
+        if self.casting_time == CastingTime::Reaction && !self.choice_ids().is_empty() {
+            return Err(at("a reaction spell can't hold a choose_one: a reaction has no way to name the option".into()));
+        }
+        Ok(())
     }
 
     /// Refuses a roll modifier anywhere in the entry: it is a trait effect, and a spell's
@@ -208,7 +233,7 @@ impl SpellEffect {
     fn check_zones(&self) -> Result<(), String> {
         let mut zones = false;
         for (i, effect) in self.effects.iter().enumerate() {
-            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
+            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
             if let Effect::Zone(zone) = effect {
                 zones = true;
                 if let Some(d) = &zone.duration {
@@ -222,7 +247,7 @@ impl SpellEffect {
             }
         }
         for (i, delayed) in self.delayed.iter().enumerate() {
-            delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
+            delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).and_then(|()| delayed.effect.check_bands(true)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
         }
         if zones && self.target_count.is_some() {
             return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
@@ -310,6 +335,16 @@ impl SpellEffect {
             };
             if index >= len {
                 return Err(format!("spell {} scaling[{i}] has {field} {index}, which is out of range", self.id));
+            }
+            let target = match rule.delayed_index {
+                Some(_) => &self.delayed[index].effect,
+                None => &self.effects[index],
+            };
+            if matches!(rolled(target), Effect::ChooseOne(_)) {
+                return Err(format!("spell {} scaling[{i}] may not point at a choose_one", self.id));
+            }
+            if rolled(target).holds_hit_point_bands() {
+                return Err(format!("spell {} scaling[{i}] may not point at a Hit Point bands element", self.id));
             }
             if rule.delayed_index.is_some() && matches!(rule.per_slot, Scaling::ExtraEffects { .. }) {
                 return Err(format!("spell {} scaling[{i}] can't add extra_effects to a delayed effect", self.id));
@@ -428,7 +463,7 @@ fn rolled(effect: &Effect) -> &Effect {
 fn checked_effects<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<Effect>, D::Error> {
     let effects = Vec::<Effect>::deserialize(deserializer)?;
     effects.iter().try_for_each(Effect::check_dice).map_err(serde::de::Error::custom)?;
-    effects.iter().try_for_each(Effect::check_repeat_dc).map_err(serde::de::Error::custom)?;
+    crate::effect::variants(&effects).iter().flatten().try_for_each(Effect::check_repeat_dc).map_err(serde::de::Error::custom)?;
     Ok(effects)
 }
 
@@ -515,7 +550,8 @@ pub fn check_homebrew_list(spells: &[SpellEffect]) -> Result<(), String> {
         spell.check_source()?;
         spell.check_roll_modifiers()?;
         spell.check_concentration_saves()?;
-        spell.check_target_count()?;
+        spell.check_choice()?;
+        spell.variants().iter().try_for_each(SpellEffect::check_target_count)?;
         spell.check_summons()?;
         if !spell.is_homebrew() {
             return Err(format!("spell {} has source {}, and a homebrew spell must be homebrew", spell.id, spell.source));

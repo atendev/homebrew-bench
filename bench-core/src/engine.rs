@@ -66,6 +66,9 @@ pub enum StepRequest {
         /// Spend the extra action a modifier grants (Haste) instead of the action.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         extra: bool,
+        /// The option picked for the action's `choose_one` (`bench action --choose`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        choice: Option<String>,
     },
     Move {
         actor_id: String,
@@ -216,8 +219,8 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         return Err(EngineError::Pending("answer the pending prompt first".into()));
     }
     let events = match request {
-        StepRequest::Action { actor_id, action_id, target_ids, slot_level, extra } => {
-            resolve_action(state, &actor_id, &action_id, &target_ids, slot_level, extra)?
+        StepRequest::Action { actor_id, action_id, target_ids, slot_level, extra, choice } => {
+            resolve_action(state, &actor_id, &action_id, &target_ids, slot_level, extra, choice.as_deref())?
         }
         StepRequest::Move { actor_id, target_id, band, feet, opportunity, declined } => {
             move_combatant(state, &actor_id, target_id.as_deref(), band, feet, &opportunity, &declined)?

@@ -30,6 +30,7 @@ impl<'a> Ctx<'a> {
             reason,
             resource,
             area: None,
+            choice: None,
             disengage: None,
         }
     }
@@ -111,6 +112,7 @@ impl<'a> Ctx<'a> {
             targets: if targeted { targets } else { vec![] },
             resource,
             area: None,
+            choice: None,
             disengage: None,
         })
     }

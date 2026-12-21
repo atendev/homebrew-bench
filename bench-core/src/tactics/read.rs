@@ -255,6 +255,10 @@ pub(super) fn class_word(class: AreaClass) -> &'static str {
     }
 }
 
+/// What a condition whose `while` list takes the actor's `actions` is worth to the planner: the
+/// larger of the condition's own factor and this one, never the sum.
+pub(super) const NO_ACTION_FACTOR: f64 = 0.75;
+
 /// Share of a creature's next-turn threat a condition removes.
 pub(super) fn condition_factor(condition: Condition) -> f64 {
     match condition {
@@ -263,6 +267,10 @@ pub(super) fn condition_factor(condition: Condition) -> f64 {
         Condition::Charmed => 0.5,
         _ => 0.0,
     }
+}
+
+pub(super) fn takes_actions(c: &crate::effect::ConditionEffect) -> bool {
+    c.while_.iter().any(|w| w.target == crate::effect::ModifierTarget::Actions)
 }
 
 pub(super) fn damage_applies(target: &Combatant, actor_id: &str, d: &crate::effect::Damage) -> bool {

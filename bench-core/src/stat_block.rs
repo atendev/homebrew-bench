@@ -339,7 +339,8 @@ fn checked_entries<'de, D: Deserializer<'de>>(deserializer: D, reactions: bool) 
     let entries = Vec::<AbilityEntry>::deserialize(deserializer)?;
     for entry in &entries {
         check_trigger(entry, reactions)?;
-        for effect in &entry.effects {
+        crate::effect::check_choices(&entry.effects).map_err(|e| <D::Error as serde::de::Error>::custom(format!("{}: {e}", entry.id)))?;
+        for effect in &crate::effect::variants(&entry.effects).concat() {
             refuse_roll_modifier(entry, effect)?;
         }
         refuse_cast_below_spell_level(entry)?;
@@ -354,14 +355,14 @@ fn refuse_cast_below_spell_level<E: serde::de::Error>(entry: &AbilityEntry) -> R
     check_cast_levels(entry, &book).map_err(E::custom)
 }
 
-/// [`check_cast_levels`] over every ability a stat block lists.
+/// [`check_cast_levels`] and the effect-choice rules over every ability a stat block lists.
 pub fn check_block_casts(block: &StatBlock, book: &crate::spell::SpellBook) -> Result<(), String> {
-    let lists = [&block.traits, &block.actions, &block.bonus_actions, &block.reactions, &block.legendary_actions];
-    lists.into_iter().flatten().try_for_each(|entry| check_cast_levels(entry, book))
+    sections(block).try_for_each(|(_, entry)| check_cast_levels(entry, book))?;
+    crate::choice::check_block(block, book)
 }
 
 /// Each ability with the stat block section it sits in, as the section is named in the file.
-fn sections(block: &StatBlock) -> impl Iterator<Item = (&'static str, &AbilityEntry)> {
+pub(crate) fn sections(block: &StatBlock) -> impl Iterator<Item = (&'static str, &AbilityEntry)> {
     [
         ("traits", &block.traits),
         ("actions", &block.actions),
@@ -467,7 +468,7 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
-    effect.check_dice().and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
+    effect.check_dice().and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
 impl StatBlock {

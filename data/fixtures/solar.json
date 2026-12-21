@@ -81,42 +81,57 @@
       "name": "Flying Sword"
     },
     {
-      "agent_clauses": [
-        "If the creature has 100 Hit Points or fewer, it dies. It otherwise takes the modeled damage"
-      ],
       "desc": "Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 + 6) Piercing damage plus 36 (8d8) Radiant damage.",
       "effects": [
         {
           "saving_throw": {
             "ability": "dex",
             "creature_type_gate": null,
-            "damage": [
-              {
-                "dice": "4d8",
-                "magical": false,
-                "modifier": 6,
-                "type": "piercing"
-              },
-              {
-                "dice": "8d8",
-                "magical": false,
-                "modifier": 0,
-                "type": "radiant"
-              }
-            ],
+            "damage": [],
             "dc": 21,
             "half_on_success": false,
             "hp_gate": null,
             "immunity_after_success": false,
             "no_damage_on_success": true,
-            "on_failure": [],
+            "on_failure": [
+              {
+                "hit_point_bands": {
+                  "bands": [
+                    {
+                      "max": 100,
+                      "effects": [
+                        "dies"
+                      ]
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "damage": {
+                        "dice": "4d8",
+                        "magical": false,
+                        "modifier": 6,
+                        "type": "piercing"
+                      }
+                    },
+                    {
+                      "damage": {
+                        "dice": "8d8",
+                        "magical": false,
+                        "modifier": 0,
+                        "type": "radiant"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
             "repeat_save": null,
             "two_stage": null
           }
         }
       ],
       "id": "slaying-bow",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Slaying Bow"
     },
     {

@@ -13,6 +13,9 @@ pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_i
     if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (action_id == "command" || (state.combatants[i].summon.is_some() && !reaction)) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
+    if action_id == "command" || (state.combatants[i].summon.is_some() && !reaction) {
+        refuse_no_actions(state, actor_id)?;
+    }
     if action_id == "command" {
         let held: Vec<usize> = (0..state.combatants.len())
             .filter(|&j| state.combatants[j].end_state == EndState::Active)

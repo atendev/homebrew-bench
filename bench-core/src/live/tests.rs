@@ -42,6 +42,7 @@ fn attack(state: &EncounterState) -> Command {
         targets: vec![target.into()],
         slot: None,
         extra: false,
+        choose: None,
     }
 }
 
@@ -75,6 +76,7 @@ fn cast_at(actor: &str, action: &str, slot: Option<u8>) -> Command {
         targets: vec!["goblin-warrior".into()],
         slot,
         extra: false,
+        choose: None,
     }
 }
 
@@ -104,7 +106,7 @@ fn decline() -> Command {
 }
 
 fn swing(actor: &str, action: &str, target: &str) -> Command {
-    Command::Action { actor: actor.into(), action: action.into(), targets: vec![target.into()], slot: None, extra: false }
+    Command::Action { actor: actor.into(), action: action.into(), targets: vec![target.into()], slot: None, extra: false, choose: None }
 }
 
 const CASTER_FILE: &str = "party/standard/standard-caster-05.json";
@@ -133,3 +135,4 @@ mod spell_windows;
 mod settings;
 mod homebrew;
 mod refolds;
+mod choices;

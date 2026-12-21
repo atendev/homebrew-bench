@@ -279,9 +279,12 @@ pub struct SavingThrow {
     /// Unused by the engine and refused when written: a repeat save is a direct `until_save` duration on
     /// an `on_failure` element (ADR 0005). Kept so the 124 fixtures that spell it `null` still parse.
     pub repeat_save: Option<RepeatSave>,
+    /// Unused by the engine and refused when written: a failure count is `save_count`. Kept so the
+    /// fixtures that spell it `null` still parse.
     pub two_stage: Option<TwoStage>,
     #[serde(default)]
     pub immunity_after_success: bool,
+    /// Unused by the engine and refused when written: a Hit Point threshold is `hit_point_bands`.
     pub hp_gate: Option<u32>,
     pub creature_type_gate: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -295,6 +298,36 @@ pub struct SavingThrow {
     /// read with `settings.repeat_saves`. An upcast `extra_dice` reaches it when the die size matches.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "non_empty_repeat_damage")]
     pub repeat_damage: Vec<Damage>,
+    /// A failure count (ADR 0005): the repeat saves of the group this save lands are tallied, and when
+    /// the failures reach `failures` the group ends and `conditions` land. It needs the same one repeat-save
+    /// group as `repeat_damage`, and is read with `settings.repeat_saves`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save_count: Option<SaveCount>,
+}
+
+/// What a save's failed repeat saves add up to (ADR 0005).
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SaveCount {
+    /// Repeat saves passed before the group ends; the landing save never counts, since a success applies nothing.
+    #[serde(default = "one")]
+    pub successes: u32,
+    /// Failed saves, the landing failure included, that turn the group into `conditions`.
+    pub failures: u32,
+    /// The conditions that land on the bearer when the failures reach the count, with their written durations.
+    #[serde(deserialize_with = "non_empty_conditions")]
+    pub conditions: Vec<ConditionEffect>,
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn non_empty_conditions<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<ConditionEffect>, D::Error> {
+    let conditions = Vec::<ConditionEffect>::deserialize(deserializer)?;
+    if conditions.is_empty() {
+        return Err(serde::de::Error::custom("save_count needs at least one condition"));
+    }
+    Ok(conditions)
 }
 
 fn non_empty_repeat_damage<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<Damage>, D::Error> {
@@ -324,6 +357,11 @@ impl SavingThrow {
     /// take this save's DC: the one repeat-save group `repeat_damage` rides on. Refuses a save that has
     /// none, or whose elements mix abilities, lack a `source_ability` or mix them.
     pub fn repeat_group(&self) -> Result<(Ability, &str), String> {
+        self.group_for("repeat_damage")
+    }
+
+    /// `repeat_group`, with errors that name the `key` that needs the group.
+    fn group_for(&self, key: &str) -> Result<(Ability, &str), String> {
         let mut found: Vec<(Ability, Option<&str>)> = Vec::new();
         for effect in &self.on_failure {
             let (duration, source_ability) = match effect {
@@ -333,33 +371,63 @@ impl SavingThrow {
             };
             if let Duration::UntilSave { ability, dc, .. } = duration {
                 if dc.is_some() {
-                    return Err("repeat_damage needs its until_save elements to take the save's DC; drop the dc written on them".into());
+                    return Err(format!("{key} needs its until_save elements to take the save's DC; drop the dc written on them"));
                 }
                 found.push((*ability, source_ability));
             }
         }
-        let Some(&(ability, Some(name))) = found.first() else {
+        let Some(&(ability, Some(name))) = found.first().filter(|(_, name)| *name != Some("")) else {
             return Err(if found.is_empty() {
-                "repeat_damage needs a direct until_save condition or timed_modifier in the same on_failure, so there is a repeat save to deal it on".into()
+                format!("{key} needs a direct until_save condition or timed_modifier in the same on_failure, so there is a repeat save to ride on")
             } else {
-                "repeat_damage needs a source_ability on its until_save elements, so one repeat save covers them".into()
+                format!("{key} needs a source_ability on its until_save elements, so one repeat save covers them")
             });
         };
         if found.iter().any(|&(a, n)| a != ability || n != Some(name)) {
-            return Err("repeat_damage needs every until_save element of the same on_failure to use one save ability and one source_ability".into());
+            return Err(format!("{key} needs every until_save element of the same on_failure to use one save ability and one source_ability"));
         }
         Ok((ability, name))
     }
 
-    /// Refuses `repeat_damage` with no repeat-save group to ride on, and a written `repeat_save`.
+    /// Refuses `repeat_damage` with no repeat-save group to ride on, and a written `repeat_save`,
+    /// `two_stage` or `hp_gate`.
     fn check_repeat_damage(&self) -> Result<(), String> {
+        if self.hp_gate.is_some() {
+            return Err("hp_gate is not read; use a hit_point_bands effect".into());
+        }
         if self.repeat_save.is_some() {
             return Err("repeat_save is not read; use an until_save duration on an on_failure element".into());
+        }
+        if self.two_stage.is_some() {
+            return Err("two_stage is not read; use save_count for a failure count".into());
+        }
+        if let Some(count) = &self.save_count {
+            self.check_save_count(count)?;
         }
         if self.repeat_damage.is_empty() {
             return Ok(());
         }
         self.repeat_group().map(|_| ())
+    }
+
+    /// Refuses a `save_count` with no repeat-save group to ride on, a count that says nothing a plain
+    /// condition does not (`failures` is the landing failure, so 1 means \"on landing\"), and a listed
+    /// condition that ends on a save or reads the save's DC outside it.
+    fn check_save_count(&self, count: &SaveCount) -> Result<(), String> {
+        self.group_for("save_count")?;
+        if count.failures < 2 {
+            return Err("save_count failures counts the landing failure, so it needs 2 or more; a count of 1 is a condition on_failure".into());
+        }
+        if count.successes < 1 {
+            return Err("save_count successes needs 1 or more".into());
+        }
+        for condition in &count.conditions {
+            if matches!(condition.duration, Duration::UntilSave { .. }) {
+                return Err("a save_count condition cannot end on until_save: it lands after the group's saves are over".into());
+            }
+            Effect::Condition(condition.clone()).check_repeat_dc()?;
+        }
+        Ok(())
     }
 }
 
@@ -408,6 +476,19 @@ pub struct ConditionEffect {
     /// Entangle). It ends only this instance, and the action ends only the bearer's own condition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub escape: Option<Escape>,
+    /// Modifiers that apply only when this condition lands and end with it (Stinking Cloud's
+    /// Poisoned takes `actions none`). They land on the same creature, so a creature immune to
+    /// the condition gets none of them.
+    #[serde(default, rename = "while", skip_serializing_if = "Vec::is_empty")]
+    pub while_: Vec<WhileModifier>,
+}
+
+/// A timed modifier tied to a condition's life: it has no duration of its own and applies
+/// while the creature carries the condition that listed it.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct WhileModifier {
+    pub target: ModifierTarget,
+    pub change: ModifierChange,
 }
 
 /// How a creature ends its own condition by spending its action on a check (ADR 0005).
@@ -561,6 +642,9 @@ pub enum ModifierTarget {
     AbilityChecks { ability: Option<Ability> },
     DamageRolls,
     Reactions,
+    /// The bearer can't take an action, a Bonus Action or an extra action a modifier grants
+    /// (Stinking Cloud). Movement, Reactions and concentration are unaffected. Its change is `none`.
+    Actions,
     /// One extra action on each of the bearer's turns, limited to `only`; an empty list allows
     /// any action. Its change is `none`.
     ExtraAction {
@@ -682,6 +766,14 @@ impl ModifierTarget {
         matches!(self, ModifierTarget::AttackRolls | ModifierTarget::SavingThrows { .. })
     }
 
+    /// Whether the change `none` means something on this target: the ones that are switches, not amounts.
+    pub fn takes_none(&self) -> bool {
+        matches!(
+            self,
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. }
+        )
+    }
+
     /// The snake_case name used in state files and refusals.
     pub fn name(&self) -> String {
         match serde_json::to_value(self) {
@@ -700,6 +792,12 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
     }
     if matches!(target, ModifierTarget::ExtraDamage { .. }) && !matches!(change, ModifierChange::None) {
         return Err("extra_damage takes only the change none".into());
+    }
+    if *target == ModifierTarget::Actions && !matches!(change, ModifierChange::None) {
+        return Err("actions takes only the change none".into());
+    }
+    if matches!(change, ModifierChange::None) && !target.takes_none() {
+        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible and extra_damage, not {}", target.name()));
     }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
@@ -993,6 +1091,136 @@ pub enum Effect {
     CounterSpell(CounterSpell),
     /// Makes combatants from an inline stat block template (ADR 0026).
     Summon(crate::summon::Summon),
+    /// The first band whose `max` is at or above the target's current Hit Points applies, else
+    /// `otherwise`. Temporary Hit Points do not count.
+    HitPointBands(HitPointBands),
+    /// The target dies with no damage and no death saves. Only in a Hit Point band, in `otherwise`,
+    /// or directly in a saving throw's `on_failure`.
+    Dies,
+    /// The user picks one option per use, before any roll, and its `effects` resolve in this
+    /// element's place.
+    ChooseOne(ChooseOne),
+}
+
+/// The `choose_one` effect.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ChooseOne {
+    pub options: Vec<EffectOption>,
+}
+
+/// One option of a `choose_one`.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct EffectOption {
+    pub id: String,
+    pub effects: Vec<Effect>,
+}
+
+impl ChooseOne {
+    pub fn ids(&self) -> Vec<String> {
+        self.options.iter().map(|o| o.id.clone()).collect()
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.options.len() < 2 {
+            return Err("choose_one needs at least two options".into());
+        }
+        for (i, option) in self.options.iter().enumerate() {
+            if option.id.trim().is_empty() {
+                return Err("a choose_one option needs an id".into());
+            }
+            if option.effects.is_empty() {
+                return Err(format!("choose_one option {} has no effects", option.id));
+            }
+            if self.options[..i].iter().any(|o| o.id == option.id) {
+                return Err(format!("choose_one has two options with id {}", option.id));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `effects` with every `choose_one`, at any depth, replaced by the effects of its option `id`.
+/// A `choose_one` without that option is left in place.
+pub fn splice(effects: &[Effect], id: &str) -> Vec<Effect> {
+    effects.iter().flat_map(|e| e.clone().chosen(id)).collect()
+}
+
+fn splice_in_place(list: &mut Vec<Effect>, id: &str) {
+    *list = std::mem::take(list).into_iter().flat_map(|e| e.chosen(id)).collect();
+}
+
+/// The first `choose_one` in `effects`, at any depth.
+pub fn first_choice(effects: &[Effect]) -> Option<&ChooseOne> {
+    effects.iter().find_map(|e| match e {
+        Effect::ChooseOne(c) => Some(c),
+        Effect::Attack(a) => first_choice(&a.on_hit),
+        Effect::SavingThrow(s) => first_choice(&s.on_failure),
+        Effect::Area(a) => first_choice(std::slice::from_ref(&*a.effect)),
+        _ => None,
+    })
+}
+
+/// The effect lists a load check reads: one per option of the list's choice, or the list itself.
+pub fn variants(effects: &[Effect]) -> Vec<Vec<Effect>> {
+    match first_choice(effects) {
+        Some(choice) => choice.options.iter().map(|o| splice(effects, &o.id)).collect(),
+        None => vec![effects.to_vec()],
+    }
+}
+
+/// Refuses a malformed or misplaced `choose_one`, and more than one in one effect list.
+pub fn check_choices(effects: &[Effect]) -> Result<(), String> {
+    let mut found = 0;
+    effects.iter().try_for_each(|e| e.check_choices_at(None, &mut found))?;
+    if found > 1 {
+        return Err("one use of an ability can reach only one choose_one".into());
+    }
+    Ok(())
+}
+
+/// The `hit_point_bands` effect.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct HitPointBands {
+    pub bands: Vec<HitPointBand>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub otherwise: Vec<Effect>,
+}
+
+/// The effects for a target with `max` Hit Points or fewer.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct HitPointBand {
+    pub max: u32,
+    pub effects: Vec<Effect>,
+}
+
+impl HitPointBands {
+    /// The effects that apply to a target with `hp` Hit Points.
+    pub fn applying(&self, hp: i32) -> &[Effect] {
+        self.bands.iter().find(|b| i64::from(hp) <= i64::from(b.max)).map_or(&self.otherwise, |b| &b.effects)
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.bands.is_empty() {
+            return Err("hit_point_bands needs at least one band".into());
+        }
+        if self.bands.iter().any(|b| b.max == 0 || b.effects.is_empty()) {
+            return Err("a Hit Point band needs a max of 1 or more and at least one effect".into());
+        }
+        if self.bands.windows(2).any(|w| w[0].max >= w[1].max) {
+            return Err("Hit Point bands need strictly ascending max values".into());
+        }
+        Ok(())
+    }
+}
+
+/// The list an effect sits directly in, as `check_bands` reads it.
+#[derive(Clone, Copy)]
+enum Parent {
+    Other,
+    OnFailure { save_has_damage: bool },
+    Band,
+    /// An area in a damaging save's `on_failure`: neither bands nor `dies` may sit here.
+    DamagingArea,
 }
 
 /// The `counter_spell` effect.
@@ -1003,23 +1231,26 @@ pub struct CounterSpell {
 }
 
 impl Effect {
-    /// The effects nested in this one: an `on_hit`, `on_failure` or `on_end` list, or the one effect an
-    /// area or a zone wraps. Every walker below folds over this, so a new wrapper variant is added to
-    /// `child_list` alone.
-    pub fn children(&self) -> std::slice::Iter<'_, Effect> {
-        self.child_list().1.iter()
+    /// The effects nested in this one: an `on_hit`, `on_failure` or `on_end` list, every Hit Point
+    /// band's list and `otherwise`, or the one effect an area or a zone wraps. Every walker below folds
+    /// over this, so a new wrapper variant is added to `child_lists` and `children_mut` together.
+    pub fn children(&self) -> impl Iterator<Item = &Effect> {
+        self.child_lists().into_iter().flat_map(|(_, list)| list)
     }
 
     /// `children`, mutably.
-    pub fn children_mut(&mut self) -> std::slice::IterMut<'_, Effect> {
+    pub fn children_mut(&mut self) -> impl Iterator<Item = &mut Effect> {
         match self {
-            Effect::Attack(a) => a.on_hit.iter_mut(),
-            Effect::SavingThrow(s) => s.on_failure.iter_mut(),
-            Effect::TimedModifier(m) => m.on_end.iter_mut(),
-            Effect::Area(a) => std::slice::from_mut(&mut *a.effect).iter_mut(),
-            Effect::Zone(z) => std::slice::from_mut(&mut *z.effect).iter_mut(),
-            _ => [].iter_mut(),
+            Effect::Attack(a) => a.on_hit.iter_mut().collect(),
+            Effect::SavingThrow(s) => s.on_failure.iter_mut().collect(),
+            Effect::TimedModifier(m) => m.on_end.iter_mut().collect(),
+            Effect::Area(a) => vec![&mut *a.effect],
+            Effect::Zone(z) => vec![&mut *z.effect],
+            Effect::HitPointBands(h) => h.bands.iter_mut().flat_map(|b| &mut b.effects).chain(&mut h.otherwise).collect(),
+            Effect::ChooseOne(c) => c.options.iter_mut().flat_map(|o| &mut o.effects).collect(),
+            _ => Vec::new(),
         }
+        .into_iter()
     }
 
     /// The effect an area or a zone wraps. The cast-binding and scaling recursions stop at a wrapper
@@ -1032,24 +1263,77 @@ impl Effect {
         }
     }
 
-    /// The nested effects and the field they sit in, as a path names it: `on_hit[2]`, or `effect`
+    /// The nested effects and the fields they sit in, as a path names them: `on_hit[2]`, or `effect`
     /// for a wrapper's single effect.
-    fn child_list(&self) -> (&'static str, &[Effect]) {
+    fn child_lists(&self) -> Vec<(String, &[Effect])> {
         match self {
-            Effect::Attack(a) => ("on_hit", &a.on_hit),
-            Effect::SavingThrow(s) => ("on_failure", &s.on_failure),
-            Effect::TimedModifier(m) => ("on_end", &m.on_end),
-            Effect::Area(a) => ("effect", std::slice::from_ref(&*a.effect)),
-            Effect::Zone(z) => ("effect", std::slice::from_ref(&*z.effect)),
-            _ => ("", &[]),
+            Effect::Attack(a) => vec![("on_hit".into(), &a.on_hit[..])],
+            Effect::SavingThrow(s) => vec![("on_failure".into(), &s.on_failure[..])],
+            Effect::TimedModifier(m) => vec![("on_end".into(), &m.on_end[..])],
+            Effect::Area(a) => vec![("effect".into(), std::slice::from_ref(&*a.effect))],
+            Effect::Zone(z) => vec![("effect".into(), std::slice::from_ref(&*z.effect))],
+            Effect::HitPointBands(h) => h
+                .bands
+                .iter()
+                .enumerate()
+                .map(|(i, b)| (format!("bands[{i}].effects"), &b.effects[..]))
+                .chain([("otherwise".to_string(), &h.otherwise[..])])
+                .collect(),
+            Effect::ChooseOne(c) => c.options.iter().enumerate().map(|(i, o)| (format!("options[{i}].effects"), &o.effects[..])).collect(),
+            _ => Vec::new(),
         }
+    }
+
+    /// This effect with every `choose_one` in it, or itself, replaced by the effects of option `id`.
+    pub fn chosen(mut self, id: &str) -> Vec<Effect> {
+        match &mut self {
+            Effect::ChooseOne(c) => {
+                if let Some(i) = c.options.iter().position(|o| o.id == id) {
+                    return c.options.swap_remove(i).effects;
+                }
+            }
+            Effect::Attack(a) => splice_in_place(&mut a.on_hit, id),
+            Effect::SavingThrow(s) => splice_in_place(&mut s.on_failure, id),
+            Effect::Area(a) => {
+                if let [only] = a.effect.clone().chosen(id).as_slice() {
+                    *a.effect = only.clone();
+                }
+            }
+            _ => {}
+        }
+        vec![self]
+    }
+
+    /// `closed` names the wrapper above that no choice may sit in.
+    pub(crate) fn check_choices_at(&self, closed: Option<&str>, found: &mut u32) -> Result<(), String> {
+        let closed = match self {
+            Effect::ChooseOne(c) => {
+                if let Some(place) = closed {
+                    return Err(format!("choose_one may not sit inside {place}"));
+                }
+                c.check()?;
+                *found += 1;
+                Some("another choose_one")
+            }
+            Effect::Zone(_) => Some("a zone"),
+            Effect::TimedModifier(_) => Some("on_end"),
+            Effect::HitPointBands(_) => Some("a Hit Point band"),
+            _ => closed,
+        };
+        if let (Effect::Area(a), None) = (self, closed) {
+            if matches!(&*a.effect, Effect::ChooseOne(c) if c.options.iter().any(|o| o.effects.len() != 1)) {
+                return Err("a choose_one that is an area's effect needs exactly one effect per option".into());
+            }
+        }
+        self.children().try_for_each(|e| e.check_choices_at(closed, found))
     }
 
     /// The first path `find` returns for a nested effect, prefixed by where that effect sits.
     fn find_in_children(&self, find: fn(&Effect) -> Option<String>) -> Option<String> {
-        let (field, list) = self.child_list();
-        list.iter().enumerate().find_map(|(i, e)| {
-            find(e).map(|rest| if field == "effect" { format!(".effect{rest}") } else { format!(".{field}[{i}]{rest}") })
+        self.child_lists().into_iter().find_map(|(field, list)| {
+            list.iter().enumerate().find_map(|(i, e)| {
+                find(e).map(|rest| if field == "effect" { format!(".effect{rest}") } else { format!(".{field}[{i}]{rest}") })
+            })
         })
     }
 
@@ -1129,6 +1413,45 @@ impl Effect {
         matches!(self, Effect::Attack(_) | Effect::Area(_) | Effect::Zone(_))
     }
 
+    /// Refuses Hit Point bands that are malformed, nested in a band, in a zone, `on_end` or a delayed
+    /// effect, or directly in the `on_failure` of a save that deals damage (the engine lands
+    /// `on_failure` first), and a `dies` outside a band or an `on_failure`. `delayed` is true for a
+    /// delayed effect.
+    pub fn check_bands(&self, delayed: bool) -> Result<(), String> {
+        self.check_bands_at(Parent::Other, false, delayed)
+    }
+
+    fn check_bands_at(&self, parent: Parent, in_band: bool, closed: bool) -> Result<(), String> {
+        let (below, in_band_below, closed_below) = match self {
+            Effect::Dies if !matches!(parent, Parent::Band | Parent::OnFailure { .. }) => {
+                return Err("dies is only allowed in a Hit Point band, in otherwise, or directly in a saving throw's on_failure".into())
+            }
+            Effect::HitPointBands(h) => {
+                if in_band {
+                    return Err("Hit Point bands may not sit inside a band".into());
+                }
+                if closed {
+                    return Err("Hit Point bands are not allowed in a zone, on_end or a delayed effect".into());
+                }
+                if matches!(parent, Parent::OnFailure { save_has_damage: true } | Parent::DamagingArea) {
+                    return Err("Hit Point bands may not sit in the on_failure of a save with its own damage, which lands after them; write the damage as an on_failure element before the bands".into());
+                }
+                h.check()?;
+                (Parent::Band, true, closed)
+            }
+            Effect::SavingThrow(s) => (Parent::OnFailure { save_has_damage: !s.damage.is_empty() }, in_band, closed),
+            Effect::Area(_) if matches!(parent, Parent::OnFailure { save_has_damage: true } | Parent::DamagingArea) => (Parent::DamagingArea, in_band, closed),
+            Effect::TimedModifier(_) | Effect::Zone(_) => (Parent::Other, in_band, true),
+            _ => (Parent::Other, in_band, closed),
+        };
+        self.children().try_for_each(|e| e.check_bands_at(below, in_band_below, closed_below))
+    }
+
+    /// Whether this effect is Hit Point bands, here or in a nested effect.
+    pub fn holds_hit_point_bands(&self) -> bool {
+        matches!(self, Effect::HitPointBands(_)) || self.children().any(Effect::holds_hit_point_bands)
+    }
+
     /// Refuses a zone anywhere but the top level of a spell's `effects`, an empty `on`, and a zone
     /// that holds a zone or an area (ADR 0025). `top` is true only for a spell's own effect list.
     pub fn check_zones(&self, top: bool) -> Result<(), String> {
@@ -1188,8 +1511,10 @@ impl Effect {
 
     /// Refuses a die change on a target the engine rolls no d20 for, here or in a nested effect.
     pub fn check_dice(&self) -> Result<(), String> {
-        if let Effect::TimedModifier(m) = self {
-            check_die_target(&m.target, &m.change)?;
+        match self {
+            Effect::TimedModifier(m) => check_die_target(&m.target, &m.change)?,
+            Effect::Condition(c) => c.while_.iter().try_for_each(|m| check_die_target(&m.target, &m.change))?,
+            _ => {}
         }
         self.children().try_for_each(Effect::check_dice)
     }
@@ -1225,6 +1550,7 @@ impl Effect {
         let own = match self {
             Effect::TimedModifier(m) => matches!(m.duration, Duration::TriggeringAttack),
             Effect::Condition(c) => matches!(c.duration, Duration::TriggeringAttack),
+            Effect::SavingThrow(s) => s.save_count.iter().flat_map(|c| &c.conditions).any(|c| matches!(c.duration, Duration::TriggeringAttack)),
             _ => false,
         };
         own || self.children().any(Effect::holds_triggering_attack)
@@ -1286,6 +1612,24 @@ mod tests {
     fn zone_around(inner: serde_json::Value) -> Effect {
         serde_json::from_value(serde_json::json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": inner}}))
             .expect("a zone parses")
+    }
+
+    #[test]
+    fn actions_takes_only_none_and_none_stays_off_the_targets_that_read_a_number() {
+        assert!(check_die_target(&ModifierTarget::Actions, &ModifierChange::None).is_ok());
+        assert_eq!(check_die_target(&ModifierTarget::Actions, &ModifierChange::Add(1)).unwrap_err(), "actions takes only the change none");
+        for target in [ModifierTarget::Speed, ModifierTarget::ArmorClass, ModifierTarget::AttackRolls] {
+            let refused = check_die_target(&target, &ModifierChange::None).unwrap_err();
+            assert!(refused.contains("the change none belongs to"), "{refused}");
+        }
+    }
+
+    #[test]
+    fn a_bad_change_inside_while_is_refused_with_the_condition() {
+        let effect: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "poisoned", "duration": "until_end_of_turn",
+            "while": [{"target": "speed", "change": "none"}]}}))
+        .unwrap();
+        assert!(effect.check_dice().unwrap_err().contains("the change none belongs to"));
     }
 
     fn held_by_save() -> serde_json::Value {

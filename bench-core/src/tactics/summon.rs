@@ -74,6 +74,7 @@ impl<'a> Ctx<'a> {
             reason: format!("summons {made}, {per_round:.1} expected damage per round over {rounds:.2} of {h:.2} rounds at keep {k:.2}"),
             resource,
             area: None,
+            choice: None,
             disengage: None,
         })
     }
@@ -210,6 +211,7 @@ impl<'a> Ctx<'a> {
             reason: format!("commands {} summons, {damage:.1} expected damage against a Dodge worth 0.0", held.len()),
             resource: None,
             area: None,
+            choice: None,
             disengage: None,
         })
     }

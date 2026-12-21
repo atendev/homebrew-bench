@@ -587,9 +587,6 @@
       "name": "Mind Blank"
     },
     {
-      "agent_clauses": [
-        "If the target has 100 Hit Points or fewer, it dies instantly; otherwise it takes 12d12 Psychic damage."
-      ],
       "desc": "Level 9 spell. Cast Power Word Kill.",
       "effects": [
         {
@@ -601,7 +598,7 @@
         }
       ],
       "id": "power-word-kill",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Power Word Kill"
     },
     {
