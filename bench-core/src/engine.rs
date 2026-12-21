@@ -12,12 +12,14 @@ mod delayed;
 mod duration;
 mod movement;
 mod decider;
+pub(crate) mod pre_cast;
 mod reaction;
 mod repeat_save;
 mod resolve;
 mod rolls;
 mod scaling;
 mod summoned;
+mod targets;
 mod turn;
 mod zone;
 pub(crate) use zone::aura_reading;
@@ -36,6 +38,8 @@ use summoned::*;
 pub use turn::*;
 pub(crate) use rolls::*;
 pub use scaling::*;
+pub use targets::*;
+pub use pre_cast::{lasts, Declaration};
 
 use crate::encounter::Rolled;
 use crate::spell::DelayTrigger;
@@ -187,7 +191,7 @@ pub struct InitiativeOptions {
     pub surprised: Vec<String>,
     /// Long spells cast once the order is rolled, so they are up at round 1.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub pre_casts: Vec<crate::pre_cast::Declaration>,
+    pub pre_casts: Vec<Declaration>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -234,7 +238,7 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         StepRequest::RollInitiative(options) => {
             let pre_casts = options.pre_casts.clone();
             let mut events = roll_initiative(state, options)?;
-            events.extend(crate::pre_cast::at_start(state, &pre_casts)?);
+            events.extend(pre_cast::at_start(state, &pre_casts)?);
             events
         }
     };
