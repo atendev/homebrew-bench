@@ -60,12 +60,10 @@ pub(super) fn is_limited(block: &StatBlock, book: &SpellBook, ability: &AbilityE
 /// The slot a cast uses: its named slot level, or, when it names none and the caster has
 /// spell slots, the spell's own level, as the engine's `cast_level` and `spend_slot` read it.
 pub(super) fn cast_slot(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<u8> {
-    let level = match cast.slot_level {
-        Some(level) => level,
-        None if block.spell_slots.is_some() => book.get(&cast.spell_id)?.level,
-        None => 0,
-    };
-    (level > 0).then_some(level)
+    if cast.slot_level.is_none() && block.spell_slots.is_none() {
+        return None;
+    }
+    engine::cast_level_of(book, cast).ok().filter(|&level| level > 0)
 }
 
 /// The AC bonus n a hit-trigger reaction gives: its `armor_class` timed
