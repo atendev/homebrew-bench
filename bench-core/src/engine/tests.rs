@@ -25,6 +25,7 @@ mod source_durations;
 mod streams;
 mod nested_binding;
 mod summon;
+mod zone_summon;
 mod zones;
 
 use super::*;
