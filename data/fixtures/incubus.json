@@ -74,7 +74,7 @@
   "bonus_actions": [
     {
       "agent_clauses": [
-        "If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes the modeled damage"
+        "A creature within 5 feet of the Unconscious target can take an action to wake it"
       ],
       "desc": "Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.",
       "effects": [
@@ -82,20 +82,44 @@
           "saving_throw": {
             "ability": "wis",
             "creature_type_gate": null,
-            "damage": [
-              {
-                "dice": "4d8",
-                "magical": false,
-                "modifier": 0,
-                "type": "psychic"
-              }
-            ],
+            "damage": [],
             "dc": 15,
             "half_on_success": false,
             "hp_gate": null,
             "immunity_after_success": false,
             "no_damage_on_success": true,
-            "on_failure": [],
+            "on_failure": [
+              {
+                "hit_point_bands": {
+                  "bands": [
+                    {
+                      "max": 20,
+                      "effects": [
+                        {
+                          "condition": {
+                            "condition": "unconscious",
+                            "duration": {
+                              "hours": 1
+                            },
+                            "ends_on_damage": true
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "otherwise": [
+                    {
+                      "damage": {
+                        "dice": "4d8",
+                        "magical": false,
+                        "modifier": 0,
+                        "type": "psychic"
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
             "repeat_save": null,
             "two_stage": null
           }

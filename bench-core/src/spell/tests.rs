@@ -1130,3 +1130,79 @@ fn spares_opponents_loads_only_on_a_zone_that_holds_something_for_an_ally() {
     unknown["spares"] = "allies".into();
     assert!(SpellEffect::parse(zone_entry(true, unknown)).is_err());
 }
+
+fn band_save(damage: serde_json::Value, on_failure: serde_json::Value) -> serde_json::Value {
+    serde_json::json!({"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": damage, "on_failure": on_failure}})
+}
+
+fn one_band(max: u32) -> serde_json::Value {
+    serde_json::json!({"hit_point_bands": {"bands": [{"max": max, "effects": ["dies"]}]}})
+}
+
+fn refusal(effects: serde_json::Value, scaling: serde_json::Value) -> String {
+    parse_error(capped_entry(1, None, effects, scaling))
+}
+
+#[test]
+fn hit_point_bands_load_at_the_top_level_in_on_hit_in_on_failure_and_under_an_area() {
+    let area = serde_json::json!({"area": {"area": {"cone": {"size": 15}}, "origin": "self_", "effect": band_save(serde_json::json!([]), serde_json::json!([one_band(20)]))}});
+    let hit = serde_json::json!({"attack": {"modifier": 0, "target_count": 1, "damage": [], "on_hit": [one_band(20)]}});
+    for effect in [one_band(20), hit, band_save(serde_json::json!([]), serde_json::json!([one_band(20)])), band_save(serde_json::json!([]), serde_json::json!(["dies"])), area] {
+        SpellEffect::parse(capped_entry(1, None, serde_json::json!([effect]), serde_json::json!([]))).unwrap();
+    }
+}
+
+#[test]
+fn malformed_hit_point_bands_are_refused() {
+    let shape = |bands: serde_json::Value| refusal(serde_json::json!([{"hit_point_bands": {"bands": bands}}]), serde_json::json!([]));
+    assert!(shape(serde_json::json!([])).contains("at least one band"));
+    for bands in [serde_json::json!([{"max": 0, "effects": ["dies"]}]), serde_json::json!([{"max": 5, "effects": []}])] {
+        assert!(shape(bands).contains("max of 1 or more"));
+    }
+    for bands in [serde_json::json!([{"max": 20, "effects": ["dies"]}, {"max": 20, "effects": ["dies"]}]), serde_json::json!([{"max": 30, "effects": ["dies"]}, {"max": 20, "effects": ["dies"]}])] {
+        assert!(shape(bands).contains("strictly ascending"));
+    }
+}
+
+#[test]
+fn hit_point_bands_and_dies_are_refused_out_of_place() {
+    let zone = serde_json::json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": one_band(20)}});
+    let on_end = serde_json::json!({"timed_modifier": {"target": "speed", "change": {"add": 5}, "duration": {"rounds": 1}, "on_end": [one_band(20)]}});
+    let nested = serde_json::json!({"hit_point_bands": {"bands": [{"max": 20, "effects": [one_band(10)]}]}});
+    let damaging = band_save(serde_json::json!([{"dice": "1d6", "type": "fire"}]), serde_json::json!([one_band(20)]));
+    for (effect, reason) in [(zone, "zone"), (on_end, "on_end"), (nested, "inside a band"), (damaging, "its own damage"), (serde_json::json!("dies"), "dies is only allowed")] {
+        let err = refusal(serde_json::json!([effect]), serde_json::json!([]));
+        assert!(err.contains(reason), "{err}");
+    }
+    let mut delayed = capped_entry(1, None, serde_json::json!([]), serde_json::json!([]));
+    delayed["delayed"] = serde_json::json!([{"delay": "until_end_of_next_turn", "trigger": "always", "effect": one_band(20)}]);
+    assert!(parse_error(delayed).contains("delayed effect"));
+}
+
+#[test]
+fn a_written_hp_gate_is_refused_and_null_still_parses() {
+    let mut save = open_save();
+    save["saving_throw"]["hp_gate"] = 20.into();
+    assert!(refusal(serde_json::json!([save]), serde_json::json!([])).contains("hit_point_bands"));
+    save["saving_throw"]["hp_gate"] = serde_json::Value::Null;
+    SpellEffect::parse(capped_entry(1, None, serde_json::json!([save]), serde_json::json!([]))).unwrap();
+}
+
+#[test]
+fn a_scaling_row_may_not_point_at_hit_point_bands() {
+    let err = refusal(serde_json::json!([band_save(serde_json::json!([]), serde_json::json!([one_band(20)]))]),
+        serde_json::json!([{"effect_index": 0, "per_slot": {"extra_dice": {"dice": "1d6"}}}]));
+    assert!(err.contains("Hit Point bands"), "{err}");
+}
+
+#[test]
+fn the_band_walkers_visit_the_same_nodes_mutably() {
+    let mut effect: crate::effect::Effect = serde_json::from_value(serde_json::json!({"hit_point_bands": {
+        "bands": [{"max": 10, "effects": ["dies", "break_concentration"]}, {"max": 20, "effects": ["dies"]}],
+        "otherwise": [{"damage": {"dice": "1d6", "type": "fire"}}]}}))
+    .unwrap();
+    let read: Vec<String> = effect.children().map(|e| format!("{e:?}")).collect();
+    let written: Vec<String> = effect.children_mut().map(|e| format!("{e:?}")).collect();
+    assert_eq!(read.len(), 4);
+    assert_eq!(read, written);
+}

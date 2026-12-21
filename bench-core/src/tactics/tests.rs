@@ -795,3 +795,31 @@ mod debuffs;
 mod fills;
 mod summons_and_repeats;
 mod zones;
+
+/// Solar's Slaying Bow in miniature: a save that kills at 100 Hit Points or fewer, else deals damage.
+fn slaying() -> serde_json::Value {
+    serde_json::json!({"saving_throw": {"ability": "dex", "dc": 30, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+        "on_failure": [{"hit_point_bands": {"bands": [{"max": 100, "effects": ["dies"]}], "otherwise": [{"damage": {"dice": "12d8", "type": "radiant"}}]}}]}})
+}
+
+#[test]
+fn a_band_is_valued_as_the_one_the_target_is_in_now() {
+    let state = duel(["1d8", "1d8"], [100, 101]);
+    let bow: Effect = serde_json::from_value(slaying()).unwrap();
+    let killed = expected_damage(&state, "ogre", &bow, "a");
+    let hurt = expected_damage(&state, "ogre", &bow, "b");
+    assert!(killed > 90.0 && killed <= 100.0, "{killed}");
+    assert!(hurt > 45.0 && hurt <= 54.0, "{hurt}");
+}
+
+/// `strike_plan` takes the first usable target by threat, so a band kill further down is passed over.
+#[test]
+fn a_strike_takes_a_band_kill_only_when_no_bigger_threat_is_above_the_band() {
+    let pick = |pc_dice: [&str; 2]| {
+        let mut state = duel(pc_dice, [250, 90]);
+        snapshot(&mut state, "ogre").actions = vec![entry(serde_json::json!({"id": "bow", "name": "bow", "kind": "modeled", "effects": [slaying()]}))];
+        choose_action(&state, "ogre").targets
+    };
+    assert_eq!(pick(["1d8", "1d8"]), ["b"]);
+    assert_eq!(pick(["6d12", "1d4"]), ["a"]);
+}
