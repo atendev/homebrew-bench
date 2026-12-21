@@ -408,6 +408,19 @@ pub struct ConditionEffect {
     /// Entangle). It ends only this instance, and the action ends only the bearer's own condition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub escape: Option<Escape>,
+    /// Modifiers that apply only when this condition lands and end with it (Stinking Cloud's
+    /// Poisoned takes `actions none`). They land on the same creature, so a creature immune to
+    /// the condition gets none of them.
+    #[serde(default, rename = "while", skip_serializing_if = "Vec::is_empty")]
+    pub while_: Vec<WhileModifier>,
+}
+
+/// A timed modifier tied to a condition's life: it has no duration of its own and applies
+/// while the creature carries the condition that listed it.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct WhileModifier {
+    pub target: ModifierTarget,
+    pub change: ModifierChange,
 }
 
 /// How a creature ends its own condition by spending its action on a check (ADR 0005).
@@ -561,6 +574,9 @@ pub enum ModifierTarget {
     AbilityChecks { ability: Option<Ability> },
     DamageRolls,
     Reactions,
+    /// The bearer can't take an action, a Bonus Action or an extra action a modifier grants
+    /// (Stinking Cloud). Movement, Reactions and concentration are unaffected. Its change is `none`.
+    Actions,
     /// One extra action on each of the bearer's turns, limited to `only`; an empty list allows
     /// any action. Its change is `none`.
     ExtraAction {
@@ -682,6 +698,14 @@ impl ModifierTarget {
         matches!(self, ModifierTarget::AttackRolls | ModifierTarget::SavingThrows { .. })
     }
 
+    /// Whether the change `none` means something on this target: the ones that are switches, not amounts.
+    pub fn takes_none(&self) -> bool {
+        matches!(
+            self,
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. }
+        )
+    }
+
     /// The snake_case name used in state files and refusals.
     pub fn name(&self) -> String {
         match serde_json::to_value(self) {
@@ -700,6 +724,12 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
     }
     if matches!(target, ModifierTarget::ExtraDamage { .. }) && !matches!(change, ModifierChange::None) {
         return Err("extra_damage takes only the change none".into());
+    }
+    if *target == ModifierTarget::Actions && !matches!(change, ModifierChange::None) {
+        return Err("actions takes only the change none".into());
+    }
+    if matches!(change, ModifierChange::None) && !target.takes_none() {
+        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible and extra_damage, not {}", target.name()));
     }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
@@ -1188,8 +1218,10 @@ impl Effect {
 
     /// Refuses a die change on a target the engine rolls no d20 for, here or in a nested effect.
     pub fn check_dice(&self) -> Result<(), String> {
-        if let Effect::TimedModifier(m) = self {
-            check_die_target(&m.target, &m.change)?;
+        match self {
+            Effect::TimedModifier(m) => check_die_target(&m.target, &m.change)?,
+            Effect::Condition(c) => c.while_.iter().try_for_each(|m| check_die_target(&m.target, &m.change))?,
+            _ => {}
         }
         self.children().try_for_each(Effect::check_dice)
     }

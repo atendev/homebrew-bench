@@ -419,7 +419,7 @@ fn dropping_to_zero_hit_points_ends_concentration_without_a_save() {
 
 #[test]
 fn an_incapacitating_condition_ends_concentration() {
-    let condition = |condition| Effect::Condition(crate::effect::ConditionEffect { condition, duration: Duration::Permanent, ends_on_damage: false, source_ability: None, escape: None });
+    let condition = |condition| Effect::Condition(crate::effect::ConditionEffect { condition, duration: Duration::Permanent, ends_on_damage: false, source_ability: None, escape: None, while_: vec![] });
     let mut state = caster_and(true, "haste");
     act(&mut state, "mage", "haste", &["other"]).unwrap();
     assert!(state.combatants[0].concentration.is_some());

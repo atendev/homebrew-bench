@@ -108,7 +108,7 @@ fn a_failed_save_binds_the_spell_dc_into_the_condition_it_applies() {
         duration: Duration::Permanent,
         ends_on_damage: false,
         source_ability: None,
-        escape: Some(Escape { check: EscapeCheck::Best, dc: EscapeDc::Spell }),
+        escape: Some(Escape { check: EscapeCheck::Best, dc: EscapeDc::Spell }), while_: vec![],
     });
     let save = SavingThrow {
         ability: Ability::Str,
