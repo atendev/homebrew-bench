@@ -11,6 +11,7 @@ mod damage;
 mod delayed;
 mod duration;
 mod movement;
+mod decider;
 mod reaction;
 mod repeat_save;
 mod resolve;
@@ -28,6 +29,7 @@ pub(crate) use damage::*;
 use duration::*;
 use movement::*;
 pub(crate) use reaction::*;
+pub use decider::*;
 use repeat_save::*;
 use resolve::*;
 use summoned::*;
@@ -48,7 +50,6 @@ use crate::encounter::{
     ActionEconomy, ActiveModifier, Combatant, ConditionInstance, EndState, EncounterState,
     PcDice, PendingPrompt, RangeBand,
 };
-use crate::reaction::{ReactionAnswer, ReactionOption, ReactionWindow, WindowTrigger};
 use crate::rng::Stream;
 use crate::spell::SpellBook;
 use crate::stat_block::{Ability, Condition, DamageType, DeathSaves, StatBlock};

@@ -1,0 +1,7 @@
+# 064 Reaction decider behind a rules-owned interface: decision report
+
+1. **Where the types live.** Options: new `engine/decider.rs` (chosen), fold into `engine/reaction.rs`. Chosen to keep the 351-line module untouched. Maker: implementer.
+2. **Interface shape.** Round 1 made `ReactionDecider` an enum with a boxed `ReactionPolicy` variant. Gemini blocked: the decider must be the interface and live's queue must be its own adapter. Round 2: `ReactionDecider` is the trait (`decide(&mut self, state, window) -> Decision`, `boxed_clone`), with `PassAll`, `PolicyConstants` and `PromptAnswers`. `Box<dyn ReactionDecider>` has `Clone` and `Default` (PassAll). Maker: council seat, implementer.
+3. **Save format.** `Reactions` is `serde(skip)`/never stored, so no tag was needed. Maker: implementer.
+4. **Audit.** Round 1: claude 8, gemini 6 (2 blocking, fixed). Round 2: claude 7 (blocking: live journey not rerun, now run; take, decline and replay pass), gemini 8. Round 3: claude 8, gemini 8 (approved in round 2, doc-only changes since). Declined minors: equality only at `--fights 1` (the map's standard pass), import style, `Default for Box<dyn ReactionDecider>` style, engine test modules naming `PolicyConstants` (scope stated in the ticket).
+5. **Evidence.** Equality pass curve/panel/spells byte-identical (before and after the round-2 rework), `cargo test --workspace` 1,210 passed, live journey incl. reaction window. No regen.

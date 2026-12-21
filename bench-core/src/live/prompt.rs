@@ -1,3 +1,5 @@
+use std::collections::VecDeque;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -7,7 +9,7 @@ use super::{Applied, Command, LiveError};
 use crate::encounter::{EncounterState, PendingPrompt, PlayerDice};
 use crate::engine::{self, OpportunityAttack, StepRequest};
 use crate::log::LogLine;
-use crate::reaction::{ReactionAnswer, ReactionDecider, ReactionWindow, Reactions, WindowTrigger};
+use crate::engine::{Decision, ReactionAnswer, ReactionDecider, ReactionWindow, Reactions, WindowTrigger};
 
 /// A request a pending prompt holds, with everything its rerun needs. Stored as
 /// the prompt's metadata; fields at their defaults are left out, so dice
@@ -45,6 +47,25 @@ fn held_request<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Ste
     stored_request(&Value::deserialize(deserializer)?).map_err(serde::de::Error::custom)
 }
 
+/// Live: hit-window answers queued from earlier prompts, in window order. Opportunity
+/// Attack answers live in the held move's `opportunity` and `declined` lists, so an
+/// Opportunity Attack window always waits.
+#[derive(Debug, Clone)]
+pub(crate) struct PromptAnswers(pub(crate) VecDeque<ReactionAnswer>);
+
+impl ReactionDecider for PromptAnswers {
+    fn decide(&mut self, _state: &EncounterState, window: &ReactionWindow) -> Decision {
+        if matches!(window.trigger, WindowTrigger::Opportunity { .. }) {
+            return Decision::Wait;
+        }
+        self.0.pop_front().map_or(Decision::Wait, |answer| Decision::Answer { answer, reason: None })
+    }
+
+    fn boxed_clone(&self) -> Box<dyn ReactionDecider> {
+        Box::new(self.clone())
+    }
+}
+
 /// Resolve an engine request on a copy. If a PC roll found no face, or a
 /// reaction window found no answer, the copy is discarded and a prompt holds
 /// the request until `bench respond` answers it and it runs again. Prompts come
@@ -55,7 +76,7 @@ pub(super) fn run_engine(state: &mut EncounterState, held: Held) -> Result<Appli
         trial.pending = None;
     }
     trial.player_dice = PlayerDice { faces: held.faces.clone().into(), engine_fills_rest: held.engine_fills_rest, ..Default::default() };
-    trial.reactions = Reactions { decider: ReactionDecider::Queued(held.answers.clone().into()), ..Default::default() };
+    trial.reactions = Reactions { decider: Box::new(PromptAnswers(held.answers.clone().into())), ..Default::default() };
     let events = engine::step_events(&mut trial, held.request.clone())?;
     if let Some(window) = trial.reactions.waiting.take() {
         return Ok(reaction_prompt(state, held, window));

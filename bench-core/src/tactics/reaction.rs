@@ -413,3 +413,14 @@ impl<'a> Ctx<'a> {
         self.buff_score(&value)
     }
 }
+
+impl crate::engine::ReactionDecider for PolicyConstants {
+    fn decide(&mut self, state: &EncounterState, window: &ReactionWindow) -> crate::engine::Decision {
+        let (answer, reason) = decide_reaction(state, window, self);
+        crate::engine::Decision::Answer { answer, reason: Some(reason) }
+    }
+
+    fn boxed_clone(&self) -> Box<dyn crate::engine::ReactionDecider> {
+        Box::new(self.clone())
+    }
+}

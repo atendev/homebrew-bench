@@ -10,7 +10,7 @@ fn hit_windows_take_the_cheapest_reaction_that_stops_the_hit() {
     let hit = |total: i32, critical: bool| ReactionWindow {
         reactor_id: "brute".into(),
         trigger: WindowTrigger::Hit { attacker_id: "archer".into(), total, ac: 12, critical },
-        options: ["ward", "parry"].iter().map(|id| crate::reaction::ReactionOption { id: id.to_string(), name: id.to_string() }).collect(),
+        options: ["ward", "parry"].iter().map(|id| crate::engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect(),
     };
     let decide = |w: &ReactionWindow| decide_reaction(&state, w, &PolicyConstants::default());
     assert_eq!(decide(&hit(13, false)), (ReactionAnswer::Take("parry".into()), "brute: parry (13 vs AC 12+2 turns the hit into a miss)".into()));

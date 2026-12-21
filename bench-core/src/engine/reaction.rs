@@ -135,7 +135,7 @@ pub(super) fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id
 /// Name the reaction behind a failed resolution on `state.reactions.fault`; the innermost one wins.
 pub(super) fn blame_reaction<T>(state: &mut EncounterState, reactor_id: &str, ability_id: &str, result: Result<T, EngineError>) -> Result<T, EngineError> {
     if result.is_err() && state.reactions.fault.is_none() {
-        state.reactions.fault = Some(crate::reaction::ReactionFault { reactor_id: reactor_id.into(), ability_id: ability_id.into() });
+        state.reactions.fault = Some(crate::engine::ReactionFault { reactor_id: reactor_id.into(), ability_id: ability_id.into() });
     }
     result
 }
@@ -270,13 +270,13 @@ pub(super) fn ask(state: &mut EncounterState, window: ReactionWindow, events: &m
     let decision = decider.decide(state, &window);
     state.reactions.decider = decider;
     match decision {
-        crate::reaction::Decision::Answer { answer, reason } => {
+        crate::engine::Decision::Answer { answer, reason } => {
             if let Some(reason) = reason {
                 events.push(event("reaction_reason", reason, &window.reactor_id, &window.reactor_id));
             }
             Some(answer)
         }
-        crate::reaction::Decision::Wait => {
+        crate::engine::Decision::Wait => {
             state.reactions.waiting = Some(window);
             None
         }

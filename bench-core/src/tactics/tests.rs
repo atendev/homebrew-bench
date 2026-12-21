@@ -209,7 +209,7 @@ fn opportunity_window(reactor: &str, mover: &str, options: &[&str]) -> ReactionW
     ReactionWindow {
         reactor_id: reactor.into(),
         trigger: WindowTrigger::Opportunity { mover_id: mover.into() },
-        options: options.iter().map(|id| crate::reaction::ReactionOption { id: id.to_string(), name: id.to_string() }).collect(),
+        options: options.iter().map(|id| crate::engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect(),
     }
 }
 
@@ -238,7 +238,7 @@ fn counter_window(spell: &str, level: u8, target: &str) -> ReactionWindow {
     ReactionWindow {
         reactor_id: "brute".into(),
         trigger: WindowTrigger::SpellCast { caster_id: "archer".into(), spell_id: spell.into(), level, target_ids: vec![target.into()], origin: None },
-        options: vec![crate::reaction::ReactionOption { id: "counter".into(), name: "Counter".into() }],
+        options: vec![crate::engine::ReactionOption { id: "counter".into(), name: "Counter".into() }],
     }
 }
 
@@ -289,7 +289,7 @@ fn fire_at(id: &str, dice: &str) -> AbilityEntry {
 
 fn window_of(options: &[&str], spell: &str, level: u8) -> ReactionWindow {
     let mut window = counter_window(spell, level, "brute");
-    window.options = options.iter().map(|id| crate::reaction::ReactionOption { id: id.to_string(), name: id.to_string() }).collect();
+    window.options = options.iter().map(|id| crate::engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect();
     window
 }
 
