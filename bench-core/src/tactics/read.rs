@@ -273,15 +273,6 @@ pub(super) fn takes_actions(c: &crate::effect::ConditionEffect) -> bool {
     c.while_.iter().any(|w| w.target == crate::effect::ModifierTarget::Actions)
 }
 
-/// Average of an `NdM` expression; anything else averages to 0.
-pub fn dice_average(expr: &str) -> f64 {
-    let Some((n, m)) = expr.split_once('d') else { return 0.0 };
-    match (n.parse::<u32>(), m.parse::<u32>()) {
-        (Ok(n), Ok(m)) if m > 0 => f64::from(n) * (f64::from(m) + 1.0) / 2.0,
-        _ => 0.0,
-    }
-}
-
 pub(super) fn section_word(section: Section) -> &'static str {
     match section {
         Section::Action => "action",

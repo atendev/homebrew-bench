@@ -41,8 +41,8 @@ impl<'a> Ctx<'a> {
                 let mut dmg = 0.0;
                 let mut crit_dice = 0.0;
                 for d in attack.damage.iter().filter(|d| damage_applies(target, &actor.id, d)) {
-                    dmg += adjust_damage_mean(target_block, d.damage_type, dice_average(&d.dice) + f64::from(d.modifier));
-                    crit_dice += adjust_damage_mean(target_block, d.damage_type, dice_average(&d.dice));
+                    dmg += adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier));
+                    crit_dice += adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice));
                 }
                 let mut v = Value { damage: p_hit * dmg + p_crit * crit_dice, ..Default::default() };
                 for on_hit in &attack.on_hit {
@@ -59,7 +59,7 @@ impl<'a> Ctx<'a> {
                     .damage
                     .iter()
                     .filter(|d| damage_applies(target, &actor.id, d))
-                    .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_average(&d.dice) + f64::from(d.modifier)))
+                    .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier)))
                     .sum();
                 let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
                 let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
@@ -73,7 +73,7 @@ impl<'a> Ctx<'a> {
             }
             Effect::Damage(d) => {
                 let amount = if damage_applies(target, &actor.id, d) {
-                    adjust_damage_mean(target_block, d.damage_type, dice_average(&d.dice) + f64::from(d.modifier))
+                    adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier))
                 } else {
                     0.0
                 };
@@ -86,7 +86,7 @@ impl<'a> Ctx<'a> {
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
-            Effect::Heal(h) => Value { heal: h.dice.as_deref().map_or(0.0, dice_average) + f64::from(h.modifier), ..Default::default() },
+            Effect::Heal(h) => Value { heal: h.dice.as_deref().map_or(0.0, dice_mean) + f64::from(h.modifier), ..Default::default() },
             Effect::MoveThenAttack(m) => self.action_value(actor, block, &m.attack_id, target, depth, footing),
             Effect::UseAction(u) => self.action_value(actor, block, &u.action_id, target, depth, footing),
             Effect::Cast(cast) => match engine::bound_cast_effects(block, &self.book, cast) {
@@ -152,7 +152,7 @@ impl<'a> Ctx<'a> {
             .repeat_damage
             .iter()
             .filter(|d| damage_applies(target, &actor.id, d))
-            .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_average(&d.dice) + f64::from(d.modifier)))
+            .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier)))
             .sum();
         let ability = save.repeat_group().map_or(save.ability, |(ability, _)| ability);
         let tied = save.on_failure.iter().any(|e| {
@@ -631,7 +631,7 @@ impl<'a> Ctx<'a> {
             .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)), a))
             .fold(None, |best: Option<(f64, &AbilityEntry)>, c| if best.map_or(true, |b| c.0 > b.0 + 1e-9) { Some(c) } else { best })?
             .1;
-        let average = adjust_damage_mean(target_block, damage_type, dice_average(dice));
+        let average = adjust_damage_mean(target_block, damage_type, dice_mean(dice));
         let kind = Rolls::Rider { filter, average, by_spell: false };
         let per_round = self.roll_value(actor, block, &best.effects, target, kind, 0).0;
         let hits = if average > 0.0 { per_round / average } else { 0.0 };
