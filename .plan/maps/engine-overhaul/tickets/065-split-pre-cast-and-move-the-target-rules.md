@@ -35,3 +35,22 @@ Three more import cycles tie the rules side to modules above it. Cut each by mov
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/split-pre-cast-target-rules`. Commits: cec71fc1 (the split) and a fix commit after it (HEAD).
+
+Done:
+- `engine/pre_cast.rs` (declaration, start, `lasts`, `ready`, `inner`, carried state), `engine/targets.rs` (`TargetCount`, `rules_out`, `check_action_targets`, `block_of`, `sections`) and `spell/scaling.rs` (scaling fns returning `Result<_, String>`, wrapped in `engine/scaling.rs`). `pre_cast.rs` keeps `PreCast`, `cast`, `targets`, and re-exports `lasts` and `Declaration`.
+- Callers repointed (live.rs, tactics.rs, tactics/read.rs). cargo check clean; bench-core lib tests 1139 pass; other workspace tests pass; `baseline status` 0 stale.
+- Equality pass: curve, panel, spells `--full --fights 1 --threads 4` byte-identical before/after; `bench spell fireball` identical. Scratch in `/tmp/claude-1000/eq/` (may be gone; before/after binaries `bench-before`, `bench-after`, script `run.sh`). The fix commit changed only `check_action_targets` (kept the card's actions/bonus/reactions `sections`), so rerun fireball and spells equality only if cheap.
+
+Council: two seats (claude haiku, gemini-4-neon via delegate_task), auto mode. Round 1 dispatched on cec71fc1. Claude seat: DISAPPROVE 6, blocking `check_action_targets` used `stat_block::sections` (adds traits and legendary) — FIXED in the fix commit; minor (spell.rs scaled_effects+target_cap equal to `cast_effects(None)`, which only binds with a block) — rebut. Gemini seat: still running at handoff, thread titled "Council gemini seat 065 r1"; its verdict is unread. Rounds used: 1.
+
+Left:
+1. Read the gemini round 1 reply (task_status on its task, or t3_thread_read).
+2. Round 2 audit with both seats on `/tmp/claude-1000/eq/065-r2.diff` (53 lines, the fix) plus ledger rows.
+3. `deslop` pass (base `wayfinder/engine-overhaul-master`): check `engine/pre_cast.rs` for redundant imports (ModifierBearer etc. already in `use super::*`).
+4. Decision report to `assets/065-split-pre-cast-and-move-the-target-rules-report.md`, resolution in this file, Decisions line, timing close, push. No Co-Authored-By.
+
+Read first: engine/pre_cast.rs, engine/targets.rs, spell/scaling.rs, the fix commit diff.
