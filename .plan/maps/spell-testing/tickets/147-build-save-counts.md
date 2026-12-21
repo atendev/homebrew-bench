@@ -3,7 +3,7 @@ id: 147
 title: Build save counts
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -20,25 +20,6 @@ Build 116's `saving_throw.save_count { successes, failures, conditions }`: loade
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as 116's Resolution describes: `saving_throw.save_count` with loader rules, the engine tally (`EncounterState.save_tallies`), the `save_count` event and tally strings, the planner walk over (successes, failures), an ADR 0005 subsection and the CONTEXT term **Save count**. No entries, no regen; planner policy stays v18. Council approved in round 3 (claude 9, gemini 9, gpt skipped). Report: [../assets/147-build-save-counts-report.md](../assets/147-build-save-counts-report.md).
 
-## Handoff
-
-Branch `t3/147-build-save-counts-b` (HEAD of this commit). Deslop done. Council round 1 done; next is round 2.
-
-**Round 1:** claude (opus) DISAPPROVE 6, gemini-4-neon DISAPPROVE 6. get_usage: two-seat (gpt skipped, Copilot credits 17). All tests green after fixes (`cargo test --no-fail-fast`, 1083 lib).
-
-**Ledger:**
-- C1 (claude, blocking: held discounted twice, group modifiers not discounted): fixed for modifiers. Rebutted rest: value.rs `weighted_rounds` call uses concentration keep, not save chance, so no save discount exists in the base.
-- C2 (claude, minor: down bearer tally dropped): rebutted, `grouped_repeat_saves` builds groups from all instances, so `!rolled` implies nothing holds it.
-- C3 (claude, minor: walkers skip save_count.conditions): rebutted, holds_triggering_attack and check_repeat_dc cover them; casts/dice/zones/breaks are vacuous for conditions.
-- G1 (held not weighed by concentration; converted over-discounted): fixed.
-- G2 (DP reads round k after k-th save; mean not sum): rebutted and documented in ADR 0005. BUFF_HORIZON is 2, so reading before the save values Flesh to Stone's conversion at 0; 116 says "converted by k"; a sum would exceed the flat per-save condition value.
-- G3 (held included non-group effects): fixed. G4 (converted source_ability): fixed. G5 (passed save below successes dropped repeat damage): fixed.
-- G6 (minor: stale tally until next repeat save; missing tests): docs corrected, concentration test added; down-bearer and on_end tests declined as minor.
-
-**Left:** round 2 with both seats (own rows only, diff vs `wayfinder/spell-testing-master` minus `.plan`, Cargo.lock, in a temp file), decision report `assets/147-build-save-counts-report.md`, Timing close, resolution here (delete this section), commit, push, PR against `wayfinder/spell-testing-master`, DONE.
-
-**Report decisions:** policy stays v18 (bump stales 6,820 curve and 531 spell rows; no regen); tally is `EncounterState.save_tallies`, not per instance; `bench show` does not exist; known limit: counted save with successes 1 can price below plain save. Added beyond wip: triggering-attack walk and empty source_ability refusal.
-
-**Read first:** bench-core/src/tactics/value.rs `save_count_value`, engine/repeat_save.rs.
+Timing: wall 43m, active 36m, user 0s, wait 45s, blocked 0s | setup 30s, implement 8m, audit 19m (3 rounds), fix 8m | tools 118 (13 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 159k | cost $4.26 sonnet-5-5 + $1.24 opus-5-5
