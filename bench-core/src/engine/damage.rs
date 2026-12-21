@@ -165,3 +165,43 @@ pub(super) fn adjust_damage(state: &EncounterState, target: &Combatant, amount: 
     else if block.damage_resistances.contains(&damage_type) { amount / 2 }
     else { amount }
 }
+
+/// Rolls `dice` plus `modifier`, adds a second roll of `dice` on a critical hit, and returns the amount after the target's resistances.
+pub(super) fn adjusted_damage_roll(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    owner: &str,
+    target: &Combatant,
+    dice: &str,
+    modifier: i32,
+    critical: bool,
+    damage_type: DamageType,
+) -> Result<i32, EngineError> {
+    let mut amount = roll_dice(state, stream, owner, dice)? as i32 + modifier;
+    if critical {
+        amount += roll_dice(state, stream, owner, dice)? as i32;
+    }
+    Ok(adjust_damage(state, target, amount, damage_type))
+}
+
+/// Rolls, adjusts and applies each damage in `damages` that applies to `target`, one at a time. `half` halves each adjusted amount.
+pub(super) fn deal_damage_list(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    owner: &str,
+    target_id: &str,
+    target: &Combatant,
+    damages: &[crate::effect::Damage],
+    half: bool,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for damage in damages.iter().filter(|d| damage_applies(target, owner, d)) {
+        let mut amount = adjusted_damage_roll(state, stream, owner, target, &damage.dice, damage.modifier, false, damage.damage_type)?;
+        if half {
+            amount /= 2;
+        }
+        let marked = state.player_dice.all_entered_since(owner);
+        apply_damage(state, stream, target_id, amount, Some(owner), marked, false, events)?;
+    }
+    Ok(())
+}

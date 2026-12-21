@@ -303,12 +303,7 @@ pub(super) fn deal_repeat_damage(
         }
         let target = state.combatants[i].clone();
         events.push(event("repeat_damage", format!("{bearer} takes repeat-save damage from {name}"), &record.source, bearer));
-        for damage in record.damage.iter().filter(|d| damage_applies(&target, &record.source, d)) {
-            let amount = roll_dice(state, stream, &record.source, &damage.dice)? as i32 + damage.modifier;
-            let amount = adjust_damage(state, &target, amount, damage.damage_type);
-            let marked = state.player_dice.all_entered_since(&record.source);
-            apply_damage(state, stream, bearer, amount, Some(&record.source), marked, false, events)?;
-        }
+        deal_damage_list(state, stream, &record.source, bearer, &target, &record.damage, false, events)?;
     }
     Ok(())
 }

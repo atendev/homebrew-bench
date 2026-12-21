@@ -107,19 +107,11 @@ pub(super) fn resolve_effect(
                 if hit {
                     let mut damage = 0;
                     for die in attack.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
-                        let mut amount = roll_dice(state, stream, actor_id, &die.dice)? as i32 + die.modifier;
-                        if critical {
-                            amount += roll_dice(state, stream, actor_id, &die.dice)? as i32;
-                        }
-                        damage += adjust_damage(state, &target, amount, die.damage_type);
+                        damage += adjusted_damage_roll(state, stream, actor_id, &target, &die.dice, die.modifier, critical, die.damage_type)?;
                     }
                     let engaged = Within::Held.reaches(&actor, &target);
                     for rider in hit_riders(state, actor_id, &target.id, &attack, engaged) {
-                        let mut amount = roll_dice(state, stream, actor_id, &rider.dice)? as i32;
-                        if critical {
-                            amount += roll_dice(state, stream, actor_id, &rider.dice)? as i32;
-                        }
-                        let amount = adjust_damage(state, &target, amount, rider.damage_type);
+                        let amount = adjusted_damage_roll(state, stream, actor_id, &target, &rider.dice, 0, critical, rider.damage_type)?;
                         damage += amount;
                         let name = rider.name.as_deref().unwrap_or("a damage rider");
                         events.push(event("rider", format!("{name} adds {amount} {:?} damage to {}'s hit on {}", rider.damage_type, actor.name, target.name), actor_id, &target.id));
@@ -407,28 +399,11 @@ pub(super) fn resolve_save(
         }
         record_repeat_damage(state, actor_id, target_id, save);
         record_save_count(state, actor_id, target_id, save);
-        for damage in save.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
-            let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
-            let amount = adjust_damage(state, &target, amount, damage.damage_type);
-            let marked = state.player_dice.all_entered_since(actor_id);
-            apply_damage(state, stream, target_id, amount, Some(actor_id), marked, false, events)?;
-        }
+        deal_damage_list(state, stream, actor_id, target_id, &target, &save.damage, false, events)?;
     } else if save.no_damage_on_success {
         // no damage on success
-    } else if save.half_on_success {
-        for damage in save.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
-            let rolled = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
-            let amount = adjust_damage(state, &target, rolled, damage.damage_type) / 2;
-            let marked = state.player_dice.all_entered_since(actor_id);
-            apply_damage(state, stream, target_id, amount, Some(actor_id), marked, false, events)?;
-        }
     } else {
-        for damage in save.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
-            let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
-            let amount = adjust_damage(state, &target, amount, damage.damage_type);
-            let marked = state.player_dice.all_entered_since(actor_id);
-            apply_damage(state, stream, target_id, amount, Some(actor_id), marked, false, events)?;
-        }
+        deal_damage_list(state, stream, actor_id, target_id, &target, &save.damage, save.half_on_success, events)?;
     }
     Ok(())
 }
