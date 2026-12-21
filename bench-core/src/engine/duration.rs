@@ -107,32 +107,26 @@ pub(super) fn start_of_turn(state: &mut EncounterState, bearer: &str) {
     }
 }
 
+/// Counts a timed duration down one step and says whether it still runs. Rounds wait for their
+/// source's turn when `by_source`, and minutes, hours and days wait when `long`.
+fn counts_down(duration: &mut Duration, by_source: bool, long: bool) -> bool {
+    match duration {
+        Duration::Rounds(_) if by_source => true,
+        Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_) if long => true,
+        Duration::Rounds(n) | Duration::Minutes(n) | Duration::Hours(n) | Duration::Days(n) => {
+            *n = n.saturating_sub(1);
+            *n > 0
+        }
+        Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => true,
+    }
+}
+
 pub(super) fn decrement_durations(state: &mut EncounterState, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
     let long = state.settings.long_durations;
     let by_source = state.settings.round_durations;
     let mut ended = Vec::new();
     state.active_modifiers.retain_mut(|modifier| {
-        let keep = match &mut modifier.remaining {
-            Duration::Rounds(_) if by_source => true,
-            Duration::Rounds(n) => {
-                *n = n.saturating_sub(1);
-                *n > 0
-            }
-            Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_) if long => true,
-            Duration::Minutes(n) => {
-                *n = n.saturating_sub(1);
-                *n > 0
-            }
-            Duration::Hours(n) => {
-                *n = n.saturating_sub(1);
-                *n > 0
-            }
-            Duration::Days(n) => {
-                *n = n.saturating_sub(1);
-                *n > 0
-            }
-            Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => true,
-        };
+        let keep = counts_down(&mut modifier.remaining, by_source, long);
         if !keep {
             events.push(event("modifier_expire", "a timed modifier expired".into(), "engine", "engine"));
             ended.push(modifier.clone());
@@ -143,27 +137,7 @@ pub(super) fn decrement_durations(state: &mut EncounterState, events: &mut Vec<E
     for combatant in &mut state.combatants {
         let mut expired = Vec::new();
         for (idx, condition) in combatant.conditions.iter_mut().enumerate() {
-            let keep = match &mut condition.duration {
-                Duration::Rounds(_) if by_source => true,
-                Duration::Rounds(n) => {
-                    *n = n.saturating_sub(1);
-                    *n > 0
-                }
-                Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_) if long => true,
-                Duration::Minutes(n) => {
-                    *n = n.saturating_sub(1);
-                    *n > 0
-                }
-                Duration::Hours(n) => {
-                    *n = n.saturating_sub(1);
-                    *n > 0
-                }
-                Duration::Days(n) => {
-                    *n = n.saturating_sub(1);
-                    *n > 0
-                }
-                Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => true,
-            };
+            let keep = counts_down(&mut condition.duration, by_source, long);
             if !keep {
                 expired.push(idx);
             }
