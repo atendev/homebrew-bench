@@ -143,13 +143,10 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
 - [Measure phase 1](tickets/027-measure-phase-1.md)
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
-- [Summon inside a zone: should the zone fire it at every tick?](tickets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md)
-- [Do nested effects get the cast's DC, bonus and scaling?](tickets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md)
-- [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md)
 - [Engine: split the long functions](tickets/044-engine-split-the-long-functions.md)
 
