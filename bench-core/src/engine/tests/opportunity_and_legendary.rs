@@ -161,6 +161,18 @@ fn legendary_actions_spend_their_own_usage() {
 }
 
 #[test]
+fn an_imported_cooldown_legendary_action_is_refused_a_second_time_in_one_round() {
+    let mut state = legendary_encounter();
+    state.stat_blocks[1] = StatBlockSnapshot::from_stat_block("dragon".into(), fixture_block("lich"));
+    for action in ["disrupt-life", "frightening-gaze"] {
+        let mut state = state.clone();
+        let err = refused(&mut state, vec![lu("dragon", action, &["pc"]), lu("dragon", action, &["pc"])]);
+        assert!(err.contains(&format!("{action} is on cooldown")), "{action}: {err}");
+        end_turn_with(&mut state, vec![lu("dragon", action, &["pc"])]).unwrap();
+    }
+}
+
+#[test]
 fn a_holder_that_drops_partway_loses_its_remaining_uses() {
     let mut state = legendary_encounter();
     let mut knight = pc_block("knight", 200);

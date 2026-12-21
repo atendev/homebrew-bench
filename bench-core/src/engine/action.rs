@@ -90,44 +90,45 @@ pub(super) fn resolve_action(
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
-    let mut stream = Stream::from_state(state.rng.clone());
     let mut events = Vec::new();
-    if let Some(spell_id) = &repeated {
-        events.push(event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id));
-    }
-    if extra {
-        events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
-    }
-    if let Some(id) = &picked {
-        events.push(event("choice", format!("{actor_id} chooses {id}"), actor_id, actor_id));
-    }
-    let was_choice = std::mem::replace(&mut state.choice, picked);
-    let was_reacting = state.reactions.reacting;
-    let was_origin = state.reactions.origin.replace(action_id.to_string());
-    let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
-    state.reactions.reacting |= section == ActionSection::Reaction;
-    for effect in effects {
-        if matches!(effect, Effect::Disengage) {
-            events.push(set_disengaged(state, actor_id, Some(&action.name))?);
-            continue;
+    on_stream_ok(state, |state, stream| {
+        if let Some(spell_id) = &repeated {
+            events.push(event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id));
         }
-        let resolved = resolve_effect(state, &mut stream, actor_id, effect, target_ids, &mut events);
-        if resolved.is_err() {
-            state.reactions.reacting = was_reacting;
-            state.reactions.origin = was_origin.clone();
-            state.by_spell = was_spell;
-            state.choice = was_choice.clone();
+        if extra {
+            events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
         }
-        resolved?;
-        if state.pending.is_some() {
-            break;
+        if let Some(id) = &picked {
+            events.push(event("choice", format!("{actor_id} chooses {id}"), actor_id, actor_id));
         }
-    }
-    state.reactions.reacting = was_reacting;
-    state.reactions.origin = was_origin;
-    state.by_spell = was_spell;
-    state.choice = was_choice;
-    state.rng = stream.state();
+        let was_choice = std::mem::replace(&mut state.choice, picked);
+        let was_reacting = state.reactions.reacting;
+        let was_origin = state.reactions.origin.replace(action_id.to_string());
+        let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
+        state.reactions.reacting |= section == ActionSection::Reaction;
+        for effect in effects {
+            if matches!(effect, Effect::Disengage) {
+                events.push(set_disengaged(state, actor_id, Some(&action.name))?);
+                continue;
+            }
+            let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, &mut events);
+            if resolved.is_err() {
+                state.reactions.reacting = was_reacting;
+                state.reactions.origin = was_origin.clone();
+                state.by_spell = was_spell;
+                state.choice = was_choice.clone();
+            }
+            resolved?;
+            if state.pending.is_some() {
+                break;
+            }
+        }
+        state.reactions.reacting = was_reacting;
+        state.reactions.origin = was_origin;
+        state.by_spell = was_spell;
+        state.choice = was_choice;
+        Ok(())
+    })?;
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {
         _ if extra => economy.extra_action_used = true,
@@ -290,10 +291,10 @@ pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Opti
     let escape = instance.escape.expect("escapable_condition picks an instance with an escape");
     let modifier = escape_modifier(stat_block(state, &state.combatants[i])?, escape.check);
     let dc = escape_dc(&escape);
-    let mut stream = Stream::from_state(state.rng.clone());
-    let drawn = stream.roll_die(20);
-    let roll = player_roll(state, actor_id, 20, drawn);
-    state.rng = stream.state();
+    let roll = on_stream_ok(state, |state, stream| {
+        let drawn = stream.roll_die(20);
+        Ok(player_roll(state, actor_id, 20, drawn))
+    })?;
     let total = roll as i32 + modifier;
     let success = total >= dc;
     state.combatants[i].action_economy.action_used = true;

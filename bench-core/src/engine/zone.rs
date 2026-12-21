@@ -4,14 +4,6 @@ use super::*;
 use crate::effect::{ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{ZoneFired, ZoneInstance};
 
-/// Run `f` on the encounter stream, and keep the stream's position.
-fn on_stream<T>(state: &mut EncounterState, f: impl FnOnce(&mut EncounterState, &mut Stream) -> Result<T, EngineError>) -> Result<T, EngineError> {
-    let mut stream = Stream::from_state(state.rng.clone());
-    let result = f(state, &mut stream);
-    state.rng = stream.state();
-    result
-}
-
 fn rank(state: &EncounterState, id: &str) -> usize {
     state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX)
 }

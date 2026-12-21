@@ -111,6 +111,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Break the row, spell_report::Placement and table loop](tickets/100-break-the-row-spell-report-placement-and-table-loop.md): `Placement`, `Relation`, `Neighbour`, `Range` and `ReadsLike` moved verbatim into `spell_lift/row.rs` next to `Estimate`, so `row` no longer imports `spell_report`; a separate module would loop through `Estimate`. Spells table byte-identical.
 - [engine.rs: action and turn modules](tickets/042-engine-action-and-turn-modules.md): action and turn clusters moved whole into `engine/action.rs` (542 lines) and `engine/turn.rs` (439 lines); `engine.rs` went from 1,264 to 293 lines; tables, tests and live journey unchanged.
 - [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md): `StartSpec` carries `settings: EncounterSettings`; `EncounterSettings::current()` is the one list of current rules and `default()` stays the legacy set; curve, panel and lift byte-identical.
+- [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md): the `"monsters"` literal in `pre_cast.rs` (inside its test module) now uses `crate::batch::MONSTER_SIDE`; other `"monsters"` literals (the encounter.rs display-name arm, test fixtures) stay; no outcome change.
+- [Engine: one helper per repeated step](tickets/043-engine-one-helper-per-repeated-step.md): each repeated engine step has one helper (`adjusted_damage_roll` and `deal_damage_list`, `roll_save`, `take_reaction` and `push_agent_clauses`, `counts_down`, `on_stream_ok` beside `on_stream`); all 16 `Stream::from_state` sites keep commit-only-on-Ok; `Effect::Damage` keeps its own loop (one roll for many targets); curve, panel and spells byte-identical.
+- [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md): cli test binary runs fell from 237 to 176; seven live tests became one journey; nine duplicate pairs keep the rule in core and the CLI keeps envelope and exit code; `store.rs` `pre_one_versions_need_matching_minor` now tests the pre-1.0 minor rule; two core tests added (lich cooldown, homebrew spell clauses refuse).
 
 ## Not yet specified
 
@@ -138,19 +141,17 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
-- [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md)
-- [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md)
 - [Measure phase 1](tickets/027-measure-phase-1.md)
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
 - [Summon inside a zone: should the zone fire it at every tick?](tickets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md)
 - [Do nested effects get the cast's DC, bonus and scaling?](tickets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling.md)
-- [Engine: one helper per repeated step](tickets/043-engine-one-helper-per-repeated-step.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md)
 - [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md)
+- [Engine: split the long functions](tickets/044-engine-split-the-long-functions.md)
 
 ## Build tickets
 

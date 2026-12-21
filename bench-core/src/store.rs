@@ -258,5 +258,11 @@ mod tests {
     fn pre_one_versions_need_matching_minor() {
         assert!(compatible(ENGINE_VERSION));
         assert!(!compatible("99.0.0"));
+        let mut parts = ENGINE_VERSION.split('.');
+        let (major, minor) = (parts.next().unwrap(), parts.next().unwrap().parse::<u32>().unwrap());
+        if major == "0" {
+            assert!(compatible(&format!("0.{minor}.0")), "a pre-1.0 patch may differ");
+            assert!(!compatible(&format!("0.{}.0", minor + 1)), "a pre-1.0 minor may not");
+        }
     }
 }

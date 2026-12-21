@@ -93,26 +93,29 @@ pub(super) fn move_combatant(
     }
 
     let mut events = reasons;
-    let mut stream = Stream::from_state(state.rng.clone());
-    for (r, attack) in attacks {
-        let reactor_id = state.combatants[r].id.clone();
-        if let Some(usage) = &attack.usage {
-            let spent = spend_usage(state, r, &attack.id, usage);
-            blame_reaction(state, &reactor_id, &attack.id, spent)?;
+    let stopped = on_stream_ok(state, |state, stream| {
+        for (r, attack) in attacks {
+            let reactor_id = state.combatants[r].id.clone();
+            if let Some(usage) = &attack.usage {
+                let spent = spend_usage(state, r, &attack.id, usage);
+                blame_reaction(state, &reactor_id, &attack.id, spent)?;
+            }
+            events.push(event("reaction", format!("OPPORTUNITY ATTACK {reactor_id} on {actor_id} (reaction)"), &reactor_id, actor_id));
+            for effect in attack.effects {
+                let resolved = resolve_effect(state, stream, &reactor_id, effect, &[actor_id.to_string()], &mut events);
+                blame_reaction(state, &reactor_id, &attack.id, resolved)?;
+            }
+            state.combatants[r].action_economy.reaction_used = true;
+            if !can_act(&state.combatants[i]) {
+                return Ok(true);
+            }
         }
-        events.push(event("reaction", format!("OPPORTUNITY ATTACK {reactor_id} on {actor_id} (reaction)"), &reactor_id, actor_id));
-        for effect in attack.effects {
-            let resolved = resolve_effect(state, &mut stream, &reactor_id, effect, &[actor_id.to_string()], &mut events);
-            blame_reaction(state, &reactor_id, &attack.id, resolved)?;
-        }
-        state.combatants[r].action_economy.reaction_used = true;
-        if !can_act(&state.combatants[i]) {
-            state.rng = stream.state();
-            events.push(event("move_stopped", format!("{actor_id} does not finish its move"), actor_id, actor_id));
-            return Ok(events);
-        }
+        Ok(false)
+    })?;
+    if stopped {
+        events.push(event("move_stopped", format!("{actor_id} does not finish its move"), actor_id, actor_id));
+        return Ok(events);
     }
-    state.rng = stream.state();
 
     state.combatants[i].action_economy.movement_used_feet += cost;
     events.push(event("movement", format!("{actor_id} moves to {}", format!("{band:?}").to_lowercase()), actor_id, target_id.unwrap_or(actor_id)));

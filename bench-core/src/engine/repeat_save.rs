@@ -97,17 +97,14 @@ pub(super) fn roll_repeat_save(
         return Ok(false);
     }
     let modifier = lasting_save_modifier(state, &state.combatants[i], ability)?;
-    let (roll, note) = save_d20(state, stream, combatant_id, ability)?;
-    let (die, die_note) = save_dice(state, stream, combatant_id, ability)?;
-    let total = roll as i32 + modifier + die;
+    let save = roll_save(state, stream, combatant_id, ability, modifier)?;
     let (dc, against) = match dc {
         Some(dc) => (dc, format!("DC {dc}")),
         None => (10, "(no DC recorded, DC 10)".to_string()),
     };
-    let success = total >= dc;
-    let marked = state.player_dice.all_entered_since(combatant_id);
-    let message = format!("{combatant_id} {} repeat save {against}{note}{die_note}", if success { "passes" } else { "fails" });
-    events.push(EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("repeat_save", message, combatant_id, combatant_id) });
+    let success = save.total >= dc;
+    let message = format!("{combatant_id} {} repeat save {against}{}", if success { "passes" } else { "fails" }, save.notes);
+    events.push(EngineEvent { roll: Some(save.roll), total: Some(save.total), player_dice: save.marked, ..event("repeat_save", message, combatant_id, combatant_id) });
     Ok(success)
 }
 
@@ -121,19 +118,20 @@ pub(super) fn process_repeat_saves(state: &mut EncounterState, combatant_id: &st
         .filter(|(_, c)| matches!(c.duration, Duration::UntilSave { .. }))
         .map(|(idx, _)| idx)
         .collect();
-    let mut stream = Stream::from_state(state.rng.clone());
-    for idx in conditions_to_check.into_iter().rev() {
-        if let Duration::UntilSave { ability, .. } = state.combatants[i].conditions[idx].duration {
-            let saved = roll_repeat_save(state, &mut stream, combatant_id, ability, Some(10), events)?;
-            if let Some(zone_id) = state.combatants[i].conditions[idx].zone.clone() {
-                zone::note_repeat_save(state, combatant_id, &[zone_id]);
-            }
-            if saved {
-                state.combatants[i].conditions.remove(idx);
+    on_stream_ok(state, |state, stream| {
+        for idx in conditions_to_check.into_iter().rev() {
+            if let Duration::UntilSave { ability, .. } = state.combatants[i].conditions[idx].duration {
+                let saved = roll_repeat_save(state, stream, combatant_id, ability, Some(10), events)?;
+                if let Some(zone_id) = state.combatants[i].conditions[idx].zone.clone() {
+                    zone::note_repeat_save(state, combatant_id, &[zone_id]);
+                }
+                if saved {
+                    state.combatants[i].conditions.remove(idx);
+                }
             }
         }
-    }
-    state.rng = stream.state();
+        Ok(())
+    })?;
     Ok(Vec::new())
 }
 
@@ -169,57 +167,57 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
         members.push(idx);
     }
 
-    let mut stream = Stream::from_state(state.rng.clone());
-    let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
-    let mut failed: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
-    let mut passed_but_held: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
-    let mut counted: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
-    for group in groups {
-        let saved = roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)?;
-        let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
-        zone::note_repeat_save(state, combatant_id, &zone_ids);
-        let tally = group.shared.as_ref().and_then(|(source, name)| {
-            state.save_tallies.iter_mut().find(|t| t.is_group(combatant_id, source.as_deref(), name, group.ability, group.dc))
-        });
-        let ends = match tally {
-            None => saved,
-            Some(tally) => {
-                if saved { tally.successes += 1 } else { tally.failures += 1 }
-                let note = format!(" [save count: failures {} of {}, successes {} of {}]", tally.failures, tally.count.failures, tally.successes, tally.count.successes);
-                if let Some(last) = events.last_mut() {
-                    last.message.push_str(&note);
+    on_stream_ok(state, |state, stream| {
+        let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
+        let mut failed: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
+        let mut passed_but_held: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
+        let mut counted: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
+        for group in groups {
+            let saved = roll_repeat_save(state, stream, combatant_id, group.ability, group.dc, events)?;
+            let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
+            zone::note_repeat_save(state, combatant_id, &zone_ids);
+            let tally = group.shared.as_ref().and_then(|(source, name)| {
+                state.save_tallies.iter_mut().find(|t| t.is_group(combatant_id, source.as_deref(), name, group.ability, group.dc))
+            });
+            let ends = match tally {
+                None => saved,
+                Some(tally) => {
+                    if saved { tally.successes += 1 } else { tally.failures += 1 }
+                    let note = format!(" [save count: failures {} of {}, successes {} of {}]", tally.failures, tally.count.failures, tally.successes, tally.count.successes);
+                    if let Some(last) = events.last_mut() {
+                        last.message.push_str(&note);
+                    }
+                    saved && tally.successes >= tally.count.successes
                 }
-                saved && tally.successes >= tally.count.successes
+            };
+            if ends {
+                conditions_over.extend(group.conditions);
+                modifiers_over.extend(group.modifiers);
             }
-        };
-        if ends {
-            conditions_over.extend(group.conditions);
-            modifiers_over.extend(group.modifiers);
-        }
-        if let Some((source, name)) = group.shared {
-            if !saved {
-                failed.push((source.clone(), name.clone(), group.ability, group.dc));
-            } else if !ends {
-                passed_but_held.push((source.clone(), name.clone(), group.ability, group.dc));
+            if let Some((source, name)) = group.shared {
+                if !saved {
+                    failed.push((source.clone(), name.clone(), group.ability, group.dc));
+                } else if !ends {
+                    passed_but_held.push((source.clone(), name.clone(), group.ability, group.dc));
+                }
+                counted.push((source, name, group.ability, group.dc));
             }
-            counted.push((source, name, group.ability, group.dc));
         }
-    }
-    let mut idx = 0;
-    state.combatants[i].conditions.retain(|_| {
-        let keep = !conditions_over.contains(&idx);
-        idx += 1;
-        keep
-    });
-    let (mut ended, mut kept) = (Vec::new(), Vec::new());
-    for (idx, modifier) in std::mem::take(&mut state.active_modifiers).into_iter().enumerate() {
-        if modifiers_over.contains(&idx) { ended.push(modifier) } else { kept.push(modifier) }
-    }
-    state.active_modifiers = kept;
-    deal_repeat_damage(state, &mut stream, combatant_id, &failed, &passed_but_held, events)?;
-    convert_counted_groups(state, &mut stream, combatant_id, &counted, &mut ended, events)?;
-    state.rng = stream.state();
-    Ok(ended)
+        let mut idx = 0;
+        state.combatants[i].conditions.retain(|_| {
+            let keep = !conditions_over.contains(&idx);
+            idx += 1;
+            keep
+        });
+        let (mut ended, mut kept) = (Vec::new(), Vec::new());
+        for (idx, modifier) in std::mem::take(&mut state.active_modifiers).into_iter().enumerate() {
+            if modifiers_over.contains(&idx) { ended.push(modifier) } else { kept.push(modifier) }
+        }
+        state.active_modifiers = kept;
+        deal_repeat_damage(state, stream, combatant_id, &failed, &passed_but_held, events)?;
+        convert_counted_groups(state, stream, combatant_id, &counted, &mut ended, events)?;
+        Ok(ended)
+    })
 }
 
 /// Ends the tallied groups of `bearer` whose failures reached their count and lands their listed
@@ -302,12 +300,7 @@ pub(super) fn deal_repeat_damage(
         }
         let target = state.combatants[i].clone();
         events.push(event("repeat_damage", format!("{bearer} takes repeat-save damage from {name}"), &record.source, bearer));
-        for damage in record.damage.iter().filter(|d| damage_applies(&target, &record.source, d)) {
-            let amount = roll_dice(state, stream, &record.source, &damage.dice)? as i32 + damage.modifier;
-            let amount = adjust_damage(state, &target, amount, damage.damage_type);
-            let marked = state.player_dice.all_entered_since(&record.source);
-            apply_damage(state, stream, bearer, amount, Some(&record.source), marked, false, events)?;
-        }
+        deal_damage_list(state, stream, &record.source, bearer, &target, &record.damage, false, events)?;
     }
     Ok(())
 }
