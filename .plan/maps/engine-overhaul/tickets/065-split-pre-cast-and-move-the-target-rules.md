@@ -54,3 +54,5 @@ Left:
 4. Decision report to `assets/065-split-pre-cast-and-move-the-target-rules-report.md`, resolution in this file, Decisions line, timing close, push. No Co-Authored-By.
 
 Read first: engine/pre_cast.rs, engine/targets.rs, spell/scaling.rs, the fix commit diff.
+
+Gemini round 1 reply (read at handoff): DISAPPROVE 6. (1) blocking: the tree on disk differs from the diff file, because the fix commit landed first. Stale, answered by the fix commit. (2) blocking: no before/after CLI evidence for a live start with `--pre-cast`. Run `bench start --pre-cast` with the before and after binaries (a long spell such as `mage-armor`-like homebrew, see pre_cast.rs tests for a fixture) and compare, or point to the pre_cast.rs tests that drive `live::start`. (3) minor: two TargetCount tests in cast_card.rs test `of` directly, so moving them to `engine/targets.rs` would suit. Rounds used: 1.
