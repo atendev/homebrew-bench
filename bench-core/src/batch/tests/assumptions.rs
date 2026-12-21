@@ -170,3 +170,38 @@ fn bad_assumption_paths_are_rejected() {
     assert!(matches!(run(&s), Err(BatchError::Invalid(_))));
 }
 
+
+#[test]
+fn homebrew_spell_clauses_refuse_until_each_is_assumed_and_a_stray_path_is_invalid() {
+    let mut monster = fixture("ogre");
+    monster.actions.push(
+        serde_json::from_value(serde_json::json!({"id": "spark-darts", "name": "Spark Darts", "kind": "modeled", "usage": "at_will",
+            "effects": [{"cast": {"slot_level": null, "spell_id": "spark-darts", "upcast": false}}]}))
+        .unwrap(),
+    );
+    let dart = serde_json::json!({"damage": {"dice": "1d4", "modifier": 1, "type": "force", "magical": true}});
+    let spell = crate::spell::SpellEffect::parse(serde_json::json!({"id": "spark-darts", "name": "Spark Darts", "source": "homebrew",
+        "pasted_source": "Spark Darts. 1st-level evocation...", "level": 1, "casting_time": "action", "concentration": false,
+        "effects": [dart, dart, dart], "agent_clauses": ["Each dart sheds light.", "The goblin glows."], "upcast_clause": "One more dart per level."}))
+    .unwrap();
+    let paths = ["spells.spark-darts.agent_clauses.0", "spells.spark-darts.agent_clauses.1", "spells.spark-darts.upcast_clause"];
+    let assume_path = |s: &mut BatchSpec, path: &str| s.assumptions.push(StandingAssumption { path: path.into(), value: "ignored".into(), reason: "test".into() });
+    let mut s = spec(monster, vec![2], 1);
+    s.homebrew_spells = vec![spell];
+
+    assert_eq!(run(&s).unwrap_err(), BatchError::Unresolved(paths.map(String::from).to_vec()));
+    assume_path(&mut s, paths[0]);
+    assert_eq!(run(&s).unwrap_err(), BatchError::Unresolved(paths[1..].iter().map(|p| p.to_string()).collect()));
+    for path in &paths[1..] {
+        assume_path(&mut s, path);
+    }
+    let report = run(&s).unwrap();
+    assert_eq!(report.summary.findings.iter().filter(|f| f.kind == "ignored" && f.ability_id.starts_with("spells.")).count(), 3);
+
+    for (stray, why) in [("spells.other-spell.upcast_clause", "names no clause of a loaded homebrew spell"), ("spells.spark-darts", "is not a spell clause path")] {
+        let mut s = s.clone();
+        assume_path(&mut s, stray);
+        let message = invalid(run(&s).unwrap_err());
+        assert!(message.contains(why), "{stray}: {message}");
+    }
+}

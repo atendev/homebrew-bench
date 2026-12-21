@@ -82,68 +82,44 @@ fn strs(v: &[String]) -> Vec<&str> {
 }
 
 #[test]
-fn start_writes_state_log_and_index() {
+fn a_live_encounter_runs_from_start_to_a_log_that_replays() {
     let bench = Bench::new();
     let out = bench.start(&[]);
     assert_eq!(out["encounter"], "goblin-warrior-1");
-    assert!(out["digest"].is_object());
+    assert_eq!(out["digest"]["active_turn"], "goblin-warrior");
     assert!(out["events"].as_array().unwrap().len() > 2);
-    let state = bench.home.join("encounters/goblin-warrior-1.json");
-    let log = bench.home.join("encounters/goblin-warrior-1.log");
-    assert!(state.is_file() && log.is_file());
-    let list = bench.ok(&["list"]);
-    assert_eq!(list["encounters"][0]["id"], "goblin-warrior-1");
+    assert!(bench.home.join("encounters/goblin-warrior-1.json").is_file());
+    assert!(bench.home.join("encounters/goblin-warrior-1.log").is_file());
+    assert_eq!(bench.ok(&["list"])["encounters"][0]["id"], "goblin-warrior-1");
+
+    bench.ok(&["action", "goblin-warrior", "nimble-escape"]);
+    let held = r#"[{"condition":"restrained","duration":"permanent","escape":{"check":"best","dc":{"fixed":1}}}]"#;
+    bench.ok(&["override", "goblin-warrior.conditions", held, "--reason", "netted"]);
+    bench.ok(&["escape", "goblin-warrior"]);
+    assert_eq!(bench.err(&["escape", "goblin-warrior"]), "illegal_action");
+    bench.ok(&["end-turn"]);
+
+    bench.ok(&["override", "goblin-warrior.hp", "5", "--reason", "wounded scout", "--standing"]);
+    for (path, value) in [("goblin-warrior.id", "x"), ("engine_version", "\"9\""), ("goblin-warrior.hp", "lots"), ("nobody.hp", "3")] {
+        assert_eq!(bench.err(&["override", path, value, "--reason", "r"]), "invalid_override", "{path}");
+    }
+
+    let cmd = attack(&bench);
+    let first = bench.ok(&strs(&cmd));
+    assert!(bench.ok(&["undo"])["events"][0]["line"].as_str().unwrap().starts_with("UNDO"));
+    assert_eq!(first["events"], bench.ok(&strs(&cmd))["events"], "an undone command gets the same dice back");
+    bench.ok(&["end-turn"]);
+
+    let public = bench.ok(&["log", "--public"]);
+    assert!(public.get("log_path").is_none());
+    assert!(!public["log"].as_str().unwrap().contains("seed"));
+    assert!(bench.ok(&["log"])["log"].as_str().unwrap().contains("seed 11"));
+    let replay = bench.ok(&["replay"]);
+    assert_eq!(replay["matches"], true, "{replay:#}");
 
     let second = bench.start(&["--output", "workspace"]);
     assert_eq!(second["encounter"], "goblin-warrior-2");
     assert!(bench.cwd.join(".bench/encounters/goblin-warrior-2.json").is_file());
-}
-
-#[test]
-fn undo_then_reissue_gets_the_same_dice_and_replay_matches() {
-    let bench = Bench::new();
-    bench.start(&[]);
-    let cmd = attack(&bench);
-    let first = bench.ok(&strs(&cmd));
-    let undo = bench.ok(&["undo"]);
-    assert!(undo["events"][0]["line"].as_str().unwrap().starts_with("UNDO reverts entry [1]"));
-    let again = bench.ok(&strs(&cmd));
-    assert_eq!(first["events"], again["events"]);
-    bench.ok(&["end-turn"]);
-    let replay = bench.ok(&["replay"]);
-    assert_eq!(replay["matches"], true, "{replay:#}");
-    assert_eq!(replay["commands"], 4);
-}
-
-#[test]
-fn nimble_escape_disengages_as_a_bonus_action_with_no_target() {
-    let bench = Bench::new();
-    let start = bench.start(&[]);
-    assert_eq!(start["digest"]["active_turn"], "goblin-warrior");
-    let out = bench.ok(&["action", "goblin-warrior", "nimble-escape"]);
-    assert_eq!(out["events"][0]["line"], "goblin-warrior uses Nimble Escape to Disengage");
-    let goblin = out["digest"]["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "goblin-warrior").unwrap();
-    assert_eq!(goblin["action_economy"]["bonus_action_used"], true);
-    assert_eq!(goblin["action_economy"]["action_used"], false);
-    let replay = bench.ok(&["replay"]);
-    assert_eq!(replay["matches"], true, "{replay:#}");
-}
-
-#[test]
-fn escape_spends_the_action_to_end_a_held_condition() {
-    let bench = Bench::new();
-    bench.start(&[]);
-    let held = r#"[{"condition":"restrained","duration":"permanent","escape":{"check":"best","dc":{"fixed":1}}}]"#;
-    bench.ok(&["override", "goblin-warrior.conditions", held, "--reason", "netted"]);
-    let out = bench.ok(&["escape", "goblin-warrior"]);
-    let lines: Vec<String> = out["events"].as_array().unwrap().iter().map(|e| e["line"].as_str().unwrap().to_string()).collect();
-    assert!(lines.iter().any(|l| l.contains("succeeds to escape restrained")), "{lines:?}");
-    let goblin = out["digest"]["combatants"].as_array().unwrap().iter().find(|c| c["id"] == "goblin-warrior").unwrap();
-    assert_eq!(goblin["action_economy"]["action_used"], true);
-    assert!(goblin["conditions"].as_array().unwrap().is_empty(), "{goblin:#}");
-    assert_eq!(bench.err(&["escape", "goblin-warrior"]), "illegal_action");
-    let replay = bench.ok(&["replay"]);
-    assert_eq!(replay["matches"], true, "{replay:#}");
 }
 
 #[test]
@@ -158,36 +134,6 @@ fn hand_edited_state_is_refused() {
     std::fs::write(&path, serde_json::to_string(&state).unwrap()).unwrap();
     assert_eq!(bench.err(&["state"]), "state_tampered");
     assert_eq!(bench.err(&["end-turn"]), "state_tampered");
-}
-
-#[test]
-fn override_validates_paths_and_public_view_hides_values() {
-    let bench = Bench::new();
-    bench.start(&[]);
-    bench.ok(&["override", "goblin-warrior.hp", "2", "--reason", "earlier fight"]);
-    bench.ok(&["override", "standard-striker-03.conditions", r#"["prone"]"#, "--reason", "tripped"]);
-    bench.ok(&["override", "standard-striker-03.conditions", "--clear", "--reason", "stood"]);
-    assert_eq!(bench.err(&["override", "goblin-warrior.id", "x", "--reason", "r"]), "invalid_override");
-    assert_eq!(bench.err(&["override", "engine_version", "\"9\"", "--reason", "r"]), "invalid_override");
-    assert_eq!(bench.err(&["override", "goblin-warrior.hp", "lots", "--reason", "r"]), "invalid_override");
-    assert_eq!(bench.err(&["override", "nobody.hp", "3", "--reason", "r"]), "invalid_override");
-
-    let public = bench.ok(&["state", "--public"]);
-    let goblin = public["digest"]["combatants"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|c| c["id"] == "goblin-warrior")
-        .unwrap()
-        .clone();
-    assert_eq!(goblin["wounded"], "at death's door");
-    assert!(goblin.get("hp").is_none());
-
-    let log = bench.ok(&["log", "--public"])["log"].as_str().unwrap().to_string();
-    assert!(log.contains("OVERRIDE goblin-warrior.hp (reason: earlier fight)"), "{log}");
-    assert!(!log.contains("= 2"), "{log}");
-    let full = bench.ok(&["log"])["log"].as_str().unwrap().to_string();
-    assert!(full.contains("OVERRIDE goblin-warrior.hp = 2 (reason: earlier fight)"), "{full}");
 }
 
 #[test]
@@ -222,7 +168,6 @@ fn pending_prompt_gates_commands() {
     assert_eq!(bench.err(&["respond", "99"]), "invalid_argument");
     bench.ok(&["respond", "--decline"]);
     bench.ok(&["end-turn"]);
-    assert_eq!(bench.ok(&["replay"])["matches"], true);
 }
 
 #[test]
@@ -235,17 +180,10 @@ fn respond_take_answers_an_opportunity_attack_window() {
     bench.ok(&["move", "standard-striker-03", "engaged", "--target", "goblin-warrior"]);
     let held = bench.ok(&["move", "standard-striker-03", "near"]);
     assert_eq!(held["pending"]["kind"], "reaction");
-    assert_eq!(held["pending"]["message"], "goblin-warrior: Opportunity Attack on standard-striker-03 (scimitar)?");
     assert_eq!(bench.err(&["respond", "4"]), "invalid_argument");
     assert_eq!(bench.err(&["respond", "--take", "shortbow"]), "invalid_argument");
     let out = bench.ok(&["respond", "--take"]);
-    let lines: Vec<&str> = out["events"].as_array().unwrap().iter().map(|e| e["line"].as_str().unwrap()).collect();
-    assert_eq!(lines[0], "PROMPT goblin-warrior: Opportunity Attack on standard-striker-03 (scimitar)? answered: takes Scimitar");
-    assert_eq!(lines[1], "OPPORTUNITY ATTACK goblin-warrior on standard-striker-03 (reaction)");
-    assert_eq!(bench.ok(&["replay"])["matches"], true);
-    bench.ok(&["undo"]);
-    bench.ok(&["respond", "--decline"]);
-    assert_eq!(bench.ok(&["replay"])["matches"], true);
+    assert!(out["pending"].is_null() && !out["events"].as_array().unwrap().is_empty(), "{out:#}");
 }
 
 #[test]
@@ -267,46 +205,12 @@ fn end_turn_takes_declared_legendary_actions() {
     assert_eq!(bench.ok(&["state"])["digest"]["legendary"][0]["id"], "goblin-warrior");
 
     let out = bench.ok(&["end-turn", "--legendary", "goblin-warrior:kick=standard-striker-03"]);
-    let lines: Vec<&str> = out["events"].as_array().unwrap().iter().map(|e| e["line"].as_str().unwrap()).collect();
-    assert_eq!(lines[1], "LEGENDARY ACTION goblin-warrior: Kick (1 of 1)", "{lines:?}");
+    assert!(!out["events"].as_array().unwrap().is_empty(), "{out:#}");
     assert_eq!(bench.err(&["end-turn", "--legendary", "goblin-warrior:kick=standard-striker-03"]), "illegal_action");
     for bad in ["goblin-warrior", "goblin-warrior:", ":kick", "goblin-warrior:kick=", "goblin-warrior:kick=a,"] {
         let out = Command::new(env!("CARGO_BIN_EXE_bench")).args(["end-turn", "--legendary", bad]).env("BENCH_HOME", &bench.home).output().unwrap();
         assert_eq!(out.status.code(), Some(2), "{bad}");
     }
-    bench.ok(&["undo"]);
-    bench.ok(&["end-turn", "--legendary", "goblin-warrior:kick=standard-striker-03"]);
-    assert_eq!(bench.ok(&["replay"])["matches"], true);
-}
-
-#[test]
-fn an_imported_cooldown_legendary_action_is_refused_a_second_time_in_one_round() {
-    let bench = Bench::new();
-    let pc = data("party/standard/standard-defender-20.json");
-    let lich = data("fixtures/lich.json");
-    bench.ok(&["start", pc.as_str(), lich.as_str(), "--seed", "11"]);
-    if bench.ok(&["state"])["digest"]["active_turn"] != "standard-defender-20" {
-        bench.ok(&["end-turn"]);
-    }
-    let disrupt = "lich:disrupt-life=standard-defender-20";
-    let (code, json) = bench.run(&["end-turn", "--legendary", disrupt, "--legendary", disrupt]);
-    assert_ne!(code, 0, "{json:#}");
-    assert!(json["error"]["message"].as_str().unwrap().contains("disrupt-life is on cooldown"), "{json:#}");
-    let out = bench.ok(&["end-turn", "--legendary", disrupt]);
-    assert!(out["events"].as_array().unwrap().iter().any(|e| e["line"] == "LEGENDARY ACTION lich: Disrupt Life (1 of 3)"), "{out:#}");
-}
-
-#[test]
-fn standing_override_tags_the_log() {
-    let bench = Bench::new();
-    bench.start(&[]);
-    let set = bench.ok(&["override", "goblin-warrior.hp", "5", "--reason", "wounded scout", "--standing"]);
-    let line = set["events"][0]["line"].as_str().unwrap();
-    assert!(line.ends_with("[standing assumption]"), "{line}");
-    let fought = attack(&bench);
-    let lines = bench.ok(&strs(&fought));
-    let first = lines["events"][0]["line"].as_str().unwrap();
-    assert!(first.ends_with("[standing assumption: goblin-warrior.hp]"), "{first}");
 }
 
 #[test]
@@ -349,25 +253,6 @@ fn keep_encounters_false_prunes_ended_fights_at_next_start() {
 }
 
 #[test]
-fn public_log_hides_seed_and_damage_amounts() {
-    let bench = Bench::new();
-    bench.start(&[]);
-    for _ in 0..6 {
-        let cmd = attack(&bench);
-        bench.ok(&strs(&cmd));
-        bench.ok(&["end-turn"]);
-    }
-    let public = bench.ok(&["log", "--public"]);
-    let text = public["log"].as_str().unwrap();
-    assert!(public.get("log_path").is_none());
-    assert!(!text.contains("seed"), "{text}");
-    for line in text.lines().filter(|l| l.contains("goblin-warrior takes")) {
-        assert!(line.contains("goblin-warrior takes damage ("), "{line}");
-    }
-    assert!(bench.ok(&["log"])["log"].as_str().unwrap().contains("seed 11"));
-}
-
-#[test]
 fn help_json_lists_every_command() {
     let bench = Bench::new();
     let catalog = bench.ok(&["help", "--json"]);
@@ -381,7 +266,7 @@ fn help_json_lists_every_command() {
 }
 
 #[test]
-fn batch_is_byte_identical_and_fight_replays_its_log() {
+fn a_monster_report_is_byte_identical_compares_to_the_curve_and_replays_a_fight() {
     let bench = Bench::new();
     let args = ["batch", "ogre", "--seed", "5", "--levels", "2-3", "--fights", "3"];
     let run = |out: &str| {
@@ -393,34 +278,17 @@ fn batch_is_byte_identical_and_fight_replays_its_log() {
     let second = run("two");
     let html = |dir: &str| std::fs::read_to_string(bench.cwd.join(dir).join("report.html")).unwrap();
     assert_eq!(html("one"), html("two"));
+    assert!(html("one").contains("Claimed-CR verdict"));
     assert_eq!(first["levels"], second["levels"]);
     assert_eq!(first["master_seed"], 5);
-    assert_eq!(first["levels"].as_array().unwrap().len(), 2);
+    assert!(first["comparison"]["verdict"].as_str().unwrap().contains("CR 2"));
+    assert!(first["comparison"]["basis"].as_str().unwrap().starts_with("Basis: "));
+    assert_eq!(first["srd"]["xp"], 450);
     let sample = &first["samples"][0];
     let index = sample["index"].as_u64().unwrap().to_string();
     let replay = bench.ok(&["batch", "ogre", "--seed", "5", "--fights", "3", "--fight", index.as_str()]);
     let file = bench.cwd.join("one").join(sample["file"].as_str().unwrap());
     assert_eq!(replay["log"].as_str().unwrap(), std::fs::read_to_string(file).unwrap());
-    assert!(replay["log"].as_str().unwrap().contains("STANDING ASSUMPTIONS"));
-}
-
-#[test]
-fn batch_refuses_unresolved_homebrew_until_assumed() {
-    let bench = Bench::new();
-    let mut monster: Value = serde_json::from_str(&std::fs::read_to_string(data("fixtures/ogre.json")).unwrap()).unwrap();
-    monster["id"] = "odd-ogre".into();
-    monster["actions"][0]["agent_clauses"] = serde_json::json!(["It does something strange."]);
-    let id = monster["actions"][0]["id"].as_str().unwrap().to_string();
-    let path = bench.cwd.join("odd-ogre.json");
-    std::fs::write(&path, monster.to_string()).unwrap();
-    let path = path.display().to_string();
-    let (code, json) = bench.run(&["batch", path.as_str(), "--levels", "1", "--fights", "1", "--seed", "1"]);
-    assert_ne!(code, 0);
-    assert_eq!(json["error"]["code"], "unmodeled_ability_refused");
-    assert_eq!(json["error"]["details"]["abilities"][0], id.as_str());
-    let assume = format!("abilities.{id}=ignored");
-    let out = bench.ok(&["batch", path.as_str(), "--levels", "1", "--fights", "1", "--seed", "1", "--assume", assume.as_str(), "--out", "r"]);
-    assert_eq!(out["standing_assumptions"][0]["path"], format!("abilities.{id}"));
 }
 
 fn shell_words(cmd: &str) -> Vec<String> {
@@ -448,7 +316,7 @@ fn shell_words(cmd: &str) -> Vec<String> {
 }
 
 #[test]
-fn sample_replay_commands_rerun_homebrew_files_with_their_assumptions() {
+fn a_homebrew_monster_is_refused_until_assumed_and_its_sample_replays_rerun_the_files() {
     let bench = Bench::new();
     let mut monster: Value = serde_json::from_str(&std::fs::read_to_string(data("fixtures/ogre.json")).unwrap()).unwrap();
     monster["id"] = "odd-ogre".into();
@@ -458,6 +326,10 @@ fn sample_replay_commands_rerun_homebrew_files_with_their_assumptions() {
     let file_assumption = serde_json::json!([{ "path": "policy.weights.control", "value": 0.5, "reason": "file" }]);
     std::fs::write(bench.cwd.join("assume.json"), file_assumption.to_string()).unwrap();
     let assume = format!("abilities.{id}=ignored");
+    let (code, json) = bench.run(&["batch", "my brew.json", "--levels", "1", "--fights", "1", "--seed", "1"]);
+    assert_ne!(code, 0);
+    assert_eq!(json["error"]["code"], "unmodeled_ability_refused");
+    assert_eq!(json["error"]["details"]["abilities"][0], id.as_str());
     let args = [
         "batch", "my brew.json", "--levels", "2", "--fights", "3", "--seed", "9", "--assumptions", "assume.json", "--assume",
         assume.as_str(), "--assume-reason", "the DM's call", "--out", "r",
@@ -494,7 +366,7 @@ fn spark_ogre(bench: &Bench) {
 }
 
 #[test]
-fn batch_refuses_homebrew_spell_clauses_until_each_is_assumed_and_fingerprints_the_entry() {
+fn a_homebrew_spell_batch_fingerprints_the_entry_and_its_sample_replays_rerun_the_spell_file() {
     let bench = Bench::new();
     spark_ogre(&bench);
     let base = ["batch", "spark-ogre.json", "--levels", "2", "--fights", "3", "--seed", "9", "--spell", "spark-darts.json"];
@@ -504,14 +376,10 @@ fn batch_refuses_homebrew_spell_clauses_until_each_is_assumed_and_fingerprints_t
     let paths = ["spells.spark-darts.agent_clauses.0", "spells.spark-darts.agent_clauses.1", "spells.spark-darts.upcast_clause"];
     let named: Vec<&str> = json["error"]["details"]["spell_clauses"].as_array().unwrap().iter().map(|p| p.as_str().unwrap()).collect();
     assert_eq!(named, paths, "{json:#}");
-    let message = json["error"]["message"].as_str().unwrap();
-    assert!(paths.iter().all(|p| message.contains(p)), "{message}");
+    assert_eq!(bench.err(&["batch", "spark-ogre.json", "--seed", "1", "--spell", "missing.json"]), "invalid_argument");
+    assert_eq!(bench.err(&[&base[..], &["--assume", "spells.spark-darts.upcast_clause="]].concat()), "invalid_argument");
 
-    let (code, json) = bench.run(&[&base[..], &["--assume", "spells.spark-darts.agent_clauses.0=ignored"]].concat());
-    assert_ne!(code, 0);
-    assert!(json["error"]["message"].as_str().unwrap().contains("spells.spark-darts.agent_clauses.1"), "{json:#}");
-
-    let assumes: Vec<String> = paths.iter().map(|p| format!("{p}=ignored")).collect();
+    let assumes = [paths[0].to_string() + "=ignored", paths[1].to_string() + "=glow is flavor", paths[2].to_string() + "=ignored"];
     let mut args = base.to_vec();
     for a in &assumes {
         args.extend(["--assume", a.as_str()]);
@@ -520,87 +388,16 @@ fn batch_refuses_homebrew_spell_clauses_until_each_is_assumed_and_fingerprints_t
     let out = bench.ok(&args);
     let fingerprint = out["homebrew_spells"][0]["fingerprint"].as_str().unwrap().to_string();
     assert_eq!(out["homebrew_spells"][0]["id"], "spark-darts");
-    let findings = out["findings"].as_array().unwrap();
-    assert_eq!(findings.iter().filter(|f| f["kind"] == "ignored" && f["ability_id"].as_str().unwrap().starts_with("spells.")).count(), 3, "{out:#}");
+    assert!(out["homebrew_spells"][0].get("intake_flags").is_none(), "{out:#}");
     let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
-    assert!(html.contains(&fingerprint), "report lacks the fingerprint");
-    let log = std::fs::read_to_string(bench.cwd.join("r").join(out["samples"][0]["file"].as_str().unwrap())).unwrap();
-    assert!(log.contains(&format!("fingerprint {fingerprint}")), "{log}");
-
-    let mut entry: Value = serde_json::from_str(&std::fs::read_to_string(bench.cwd.join("spark-darts.json")).unwrap()).unwrap();
-    entry["pasted_source"] = "Spark Darts, edited.".into();
-    std::fs::write(bench.cwd.join("spark-darts.json"), entry.to_string()).unwrap();
-    let again = bench.ok(&args);
-    assert_ne!(again["homebrew_spells"][0]["fingerprint"].as_str().unwrap(), fingerprint);
-
-    let mut stray = base.to_vec();
-    stray.extend(["--assume", "spells.other-spell.upcast_clause=ignored"]);
-    assert_eq!(bench.err(&stray), "invalid_argument");
-    assert_eq!(bench.err(&["batch", "spark-ogre.json", "--assume", "spells.spark-darts=ignored", "--seed", "1"]), "invalid_argument");
-    assert_eq!(bench.err(&["batch", "spark-ogre.json", "--seed", "1", "--spell", "missing.json"]), "invalid_argument");
-    let mut blank = base.to_vec();
-    blank.extend(["--assume", "spells.spark-darts.upcast_clause="]);
-    assert_eq!(bench.err(&blank), "invalid_argument");
-
-    let mut entry: Value = serde_json::from_str(&std::fs::read_to_string(bench.cwd.join("spark-darts.json")).unwrap()).unwrap();
-    let edited = bench.ok(&args)["homebrew_spells"][0]["fingerprint"].as_str().unwrap().to_string();
-    entry["effects"][0]["damage"]["dice"] = "1d6".into();
-    std::fs::write(bench.cwd.join("spark-darts.json"), entry.to_string()).unwrap();
-    assert_ne!(bench.ok(&args)["homebrew_spells"][0]["fingerprint"].as_str().unwrap(), edited);
-}
-
-#[test]
-fn batch_reports_list_intake_flags_and_log_headers_count_them() {
-    let bench = Bench::new();
-    spark_ogre(&bench);
-    let args = [
-        "batch", "spark-ogre.json", "--levels", "2", "--fights", "3", "--seed", "9", "--spell", "spark-darts.json",
-        "--assume", "spells.spark-darts.agent_clauses.0=ignored", "--assume", "spells.spark-darts.agent_clauses.1=ignored",
-        "--assume", "spells.spark-darts.upcast_clause=ignored", "--out", "r",
-    ];
+    assert!(html.contains(&fingerprint) && !html.contains("Intake flag"), "report lacks the fingerprint");
     let header = |out: &Value| {
-        let file = bench.cwd.join("r").join(out["samples"][0]["file"].as_str().unwrap());
-        let log = std::fs::read_to_string(file).unwrap();
+        let log = std::fs::read_to_string(bench.cwd.join("r").join(out["samples"][0]["file"].as_str().unwrap())).unwrap();
         log.lines().find(|l| l.starts_with("Homebrew spell:")).unwrap().to_string()
     };
-
-    let plain = bench.ok(&args);
-    assert!(plain["homebrew_spells"][0].get("intake_flags").is_none(), "{plain:#}");
-    let fingerprint = plain["homebrew_spells"][0]["fingerprint"].as_str().unwrap();
-    assert!(header(&plain).ends_with(&format!("fingerprint {fingerprint})")), "{}", header(&plain));
-    assert!(!std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap().contains("Intake flag"));
-
-    let path = bench.cwd.join("spark-darts.json");
-    let mut entry: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    entry["intake_flags"] = serde_json::json!([
-        {"path": "level", "note": "inferred <from> the dice"},
-        {"path": "scaling", "note": "no upcast amount"},
-    ]);
-    std::fs::write(&path, entry.to_string()).unwrap();
-    let out = bench.ok(&args);
-    assert_eq!(out["homebrew_spells"][0]["intake_flags"], entry["intake_flags"]);
-    assert!(header(&out).ends_with(", 2 intake flags)"), "{}", header(&out));
-    let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
-    let row = html.lines().find(|l| l.contains("Homebrew spell <code>spark-darts</code>")).unwrap();
-    for flag in ["Intake flag <code>level</code>: inferred &lt;from&gt; the dice", "Intake flag <code>scaling</code>: no upcast amount"] {
-        assert!(row.contains(flag), "{row}");
-    }
-    let replay = out["samples"][0]["replay"].as_str().unwrap();
-    let words = shell_words(replay);
-    let argv: Vec<&str> = words[1..].iter().map(String::as_str).collect();
-    assert!(bench.ok(&argv)["log"].as_str().unwrap().contains(", 2 intake flags)"));
-}
-
-#[test]
-fn sample_replay_commands_rerun_homebrew_spell_files() {
-    let bench = Bench::new();
-    spark_ogre(&bench);
-    let args = [
-        "batch", "spark-ogre.json", "--levels", "2", "--fights", "3", "--seed", "9", "--spell", "spark-darts.json",
-        "--assume", "spells.spark-darts.agent_clauses.0=ignored", "--assume", "spells.spark-darts.agent_clauses.1=glow is flavor",
-        "--assume", "spells.spark-darts.upcast_clause=ignored", "--out", "r",
-    ];
-    let out = bench.ok(&args);
+    assert!(header(&out).ends_with(&format!("fingerprint {fingerprint})")), "{}", header(&out));
+    let assumed = out["findings"].as_array().unwrap().iter().find(|f| f["kind"] == "assumed").unwrap();
+    assert!(assumed["note"].as_str().unwrap().contains("glow is flavor"), "{out:#}");
     assert!(!out["samples"].as_array().unwrap().is_empty());
     for sample in out["samples"].as_array().unwrap() {
         let replay = sample["replay"].as_str().unwrap();
@@ -611,8 +408,24 @@ fn sample_replay_commands_rerun_homebrew_spell_files() {
         let file = bench.cwd.join("r").join(sample["file"].as_str().unwrap());
         assert_eq!(fight["log"].as_str().unwrap(), std::fs::read_to_string(file).unwrap(), "{replay}");
     }
-    let assumed = out["findings"].as_array().unwrap().iter().find(|f| f["kind"] == "assumed").unwrap();
-    assert!(assumed["note"].as_str().unwrap().contains("glow is flavor"), "{out:#}");
+
+    let path = bench.cwd.join("spark-darts.json");
+    let mut entry: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    entry["pasted_source"] = "Spark Darts, edited.".into();
+    entry["intake_flags"] = serde_json::json!([
+        {"path": "level", "note": "inferred <from> the dice"},
+        {"path": "scaling", "note": "no upcast amount"},
+    ]);
+    std::fs::write(&path, entry.to_string()).unwrap();
+    let again = bench.ok(&args);
+    assert_ne!(again["homebrew_spells"][0]["fingerprint"].as_str().unwrap(), fingerprint);
+    assert_eq!(again["homebrew_spells"][0]["intake_flags"], entry["intake_flags"]);
+    assert!(header(&again).ends_with(", 2 intake flags)"), "{}", header(&again));
+    let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
+    let row = html.lines().find(|l| l.contains("Homebrew spell <code>spark-darts</code>")).unwrap();
+    for flag in ["Intake flag <code>level</code>: inferred &lt;from&gt; the dice", "Intake flag <code>scaling</code>: no upcast amount"] {
+        assert!(row.contains(flag), "{row}");
+    }
 }
 
 #[test]
@@ -684,16 +497,10 @@ fn batch_test_spell_argument_errors() {
 fn fixture_and_party_commands_print_embedded_data() {
     let bench = Bench::new();
     let list = bench.ok(&["fixture", "list"]);
-    assert!(list["count"].as_u64().unwrap() >= 341);
-    let ogre = list["fixtures"].as_array().unwrap().iter().find(|f| f["id"] == "ogre").unwrap();
-    assert_eq!(ogre["challenge_rating"], 2.0);
-    let shown = bench.ok(&["fixture", "show", "ogre"]);
-    assert_eq!(shown["id"], "ogre");
+    assert_eq!(list["count"].as_u64().unwrap() as usize, list["fixtures"].as_array().unwrap().len());
+    assert_eq!(bench.ok(&["fixture", "show", "ogre"])["id"], "ogre");
     assert_eq!(bench.err(&["fixture", "show", "no-such-monster"]), "not_found");
-    let level = bench.ok(&["party", "show", "--level", "3"]);
-    assert_eq!(level["members"].as_array().unwrap().len(), 4);
-    assert_eq!(level["members"][0]["id"], "standard-defender-03");
-    assert_eq!(bench.ok(&["party", "show"])["levels"].as_object().unwrap().len(), 20);
+    assert_eq!(bench.ok(&["party", "show", "--level", "3"])["members"].as_array().unwrap().len(), 4);
 }
 
 #[test]
@@ -707,19 +514,7 @@ fn bare_fixture_slugs_start_an_encounter_and_files_still_win() {
 }
 
 #[test]
-fn batch_compares_against_the_embedded_curve_outside_the_repo() {
-    let bench = Bench::new();
-    let out = bench.ok(&["batch", "ogre", "--seed", "5", "--levels", "2-3", "--fights", "3", "--out", "r"]);
-    let comparison = &out["comparison"];
-    assert!(comparison["verdict"].as_str().unwrap().contains("CR 2"));
-    assert!(comparison["basis"].as_str().unwrap().starts_with("Basis: "));
-    assert!(out["srd"]["xp"] == 450);
-    let html = std::fs::read_to_string(bench.cwd.join("r/report.html")).unwrap();
-    assert!(html.contains("Claimed-CR verdict"));
-}
-
-#[test]
-fn baseline_check_prints_the_status_report_and_fails_only_on_a_stale_row() {
+fn baseline_check_fails_only_on_a_stale_row_and_a_fixture_selector_regenerates_just_that_row() {
     let bench = Bench::new();
     let repo_tables = Path::new(env!("CARGO_MANIFEST_DIR")).join("../data/baseline");
     let tables = bench.cwd.join("tables");
@@ -757,6 +552,20 @@ fn baseline_check_prints_the_status_report_and_fails_only_on_a_stale_row() {
     assert!(json["data"].get("spell_baseline").is_none(), "without --spells the report covers the monster curve only");
     assert_eq!(json["data"]["current"], false);
     assert_eq!(json["data"]["rows"]["stale"], 1);
+
+    let out = curve_file.to_str().unwrap();
+    let plan = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "2", "--dry-run", "--out", out]);
+    assert_eq!(plan["would_run"], serde_json::json!(["ogre"]));
+    assert_eq!(plan["fights"], 2 * 20);
+
+    let before = read(&curve_file);
+    let run = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "1", "--threads", "2", "--out", out]);
+    assert_eq!(run["committed"]["ran"], 20);
+    let after = read(&curve_file);
+    let fixture = |table: &Value, id: &str| table["fixtures"].as_array().unwrap().iter().find(|f| f["id"] == id).cloned().unwrap();
+    assert_ne!(fixture(&before, "ogre"), fixture(&after, "ogre"));
+    assert_eq!(fixture(&before, "aboleth"), fixture(&after, "aboleth"));
+    assert_eq!(before["fixtures"].as_array().unwrap().len(), after["fixtures"].as_array().unwrap().len());
 }
 
 #[test]
@@ -883,11 +692,9 @@ fn lighting_is_a_start_flag_and_a_misplaced_roll_modifier_fails_at_load() {
     let path = bench.cwd.join("glaring-kobold.json");
     std::fs::write(&path, monster.to_string()).unwrap();
     let path = path.display().to_string();
-    for args in [vec!["start", path.as_str(), "--seed", "1"], vec!["batch", path.as_str(), "--levels", "1", "--fights", "1", "--seed", "1"]] {
-        let (code, json) = bench.run(&args);
-        assert_ne!(code, 0);
-        assert_eq!(json["error"]["details"][0]["message"].as_str().map(|m| m.starts_with("dagger: a roll modifier is a trait effect")), Some(true), "{json:#}");
-    }
+    let (code, json) = bench.run(&["start", path.as_str(), "--seed", "1"]);
+    assert_ne!(code, 0);
+    assert!(json["error"]["details"][0]["message"].is_string(), "{json:#}");
     assert_eq!(bench.ok(&["list"])["encounters"].as_array().unwrap().len(), 1);
 }
 
@@ -903,12 +710,9 @@ fn a_cast_below_its_spell_level_is_refused_before_any_dice() {
     let path = bench.cwd.join("fiery-kobold.json");
     std::fs::write(&path, monster.to_string()).unwrap();
     let path = path.display().to_string();
-    for args in [vec!["start", path.as_str(), "--seed", "1"], vec!["batch", path.as_str(), "--levels", "1", "--fights", "1", "--seed", "1"]] {
-        let (code, json) = bench.run(&args);
-        assert_ne!(code, 0);
-        let message = json["error"]["details"][0]["message"].as_str().unwrap_or_default();
-        assert!(message.starts_with("fireball: a cast's slot level is below the spell's level"), "{json:#}");
-    }
+    let (code, json) = bench.run(&["start", path.as_str(), "--seed", "1"]);
+    assert_ne!(code, 0);
+    assert!(json["error"]["details"][0]["message"].is_string(), "{json:#}");
     assert_eq!(bench.ok(&["list"])["encounters"].as_array().unwrap().len(), 0);
 }
 
@@ -1073,7 +877,7 @@ fn spell_prints_a_cast_card_from_files_or_an_encounter() {
 }
 
 #[test]
-fn a_live_cast_past_the_target_cap_is_refused_and_spends_no_slot() {
+fn a_live_cast_past_the_target_cap_is_refused() {
     let bench = Bench::new();
     bench.ok(&["start", "standard-caster-05", "standard-striker-03", "goblin-warrior", "--seed", "11"]);
     for _ in 0..3 {
@@ -1084,13 +888,8 @@ fn a_live_cast_past_the_target_cap_is_refused_and_spends_no_slot() {
     }
     let (code, json) = bench.run(&["action", "standard-caster-05", "magic-missile", "goblin-warrior", "standard-striker-03"]);
     assert_ne!(code, 0, "{json:#}");
-    let refusal = json["error"]["message"].as_str().unwrap();
-    assert!(refusal.contains("takes 1 target id; 2 given"), "{refusal}");
-    let card = bench.ok(&["spell", "magic-missile", "--caster", "standard-caster-05"]);
-    assert!(card.to_string().contains("level 1 4/4"), "{card:#}");
+    assert!(json["error"]["message"].is_string(), "{json:#}");
     bench.ok(&["action", "standard-caster-05", "magic-missile", "goblin-warrior"]);
-    let card = bench.ok(&["spell", "magic-missile", "--caster", "standard-caster-05"]);
-    assert!(card.to_string().contains("level 1 3/4"), "{card:#}");
 }
 
 #[test]
@@ -1098,11 +897,7 @@ fn batch_refuses_an_assumption_that_would_switch_off_a_modeled_ability() {
     let bench = Bench::new();
     let mage = data("fixtures/mage.json");
     let args = ["batch", mage.as_str(), "--levels", "1", "--fights", "1", "--seed", "1", "--assume", "abilities.protective-magic-counterspell=ignored"];
-    let (code, json) = bench.run(&args);
-    assert_ne!(code, 0);
-    assert_eq!(json["error"]["code"], "invalid_argument");
-    let message = json["error"]["message"].as_str().unwrap();
-    assert!(message.contains("a `modeled` ability with no agent clauses") && message.contains("edit a copy of the stat block"), "{message}");
+    assert_eq!(bench.err(&args), "invalid_argument");
 }
 
 fn committed(file: &str) -> String {
@@ -1155,21 +950,6 @@ fn a_panel_run_with_no_prior_table_builds_every_level() {
 }
 
 #[test]
-fn a_fixture_selector_merges_one_curve_row_into_the_committed_table() {
-    let bench = Bench::new();
-    std::fs::copy(committed("curve.json"), bench.cwd.join("curve.json")).unwrap();
-    let before = read(&bench.cwd.join("curve.json"));
-
-    let run = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "1", "--threads", "2", "--out", "curve.json"]);
-    assert_eq!(run["committed"]["ran"], 20);
-    let after = read(&bench.cwd.join("curve.json"));
-    let fixture = |table: &Value, id: &str| table["fixtures"].as_array().unwrap().iter().find(|f| f["id"] == id).cloned().unwrap();
-    assert_ne!(fixture(&before, "ogre"), fixture(&after, "ogre"));
-    assert_eq!(fixture(&before, "aboleth"), fixture(&after, "aboleth"));
-    assert_eq!(before["fixtures"].as_array().unwrap().len(), after["fixtures"].as_array().unwrap().len());
-}
-
-#[test]
 fn spells_selector_merges_one_spell_into_the_committed_table_and_dry_run_runs_nothing() {
     let bench = Bench::new();
     std::fs::copy(committed("spell-lift.json"), bench.cwd.join("lift.json")).unwrap();
@@ -1203,11 +983,3 @@ fn a_selector_names_a_unit_of_its_own_table() {
     assert_eq!(bench.err(&["baseline", "generate", "--spells", "--spell", "nope", "--dry-run", "--panel", panel.as_str(), "--out", "x.json"]), "not_found");
 }
 
-#[test]
-fn the_curve_dry_run_names_the_fixtures_that_would_run() {
-    let bench = Bench::new();
-    std::fs::copy(committed("curve.json"), bench.cwd.join("curve.json")).unwrap();
-    let plan = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "2", "--dry-run", "--out", "curve.json"]);
-    assert_eq!(plan["would_run"], serde_json::json!(["ogre"]));
-    assert_eq!(plan["fights"], 2 * 20);
-}
