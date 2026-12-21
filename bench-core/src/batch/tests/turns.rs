@@ -21,7 +21,7 @@ fn engaged_assassin() -> EncounterState {
         pre_casts: vec![],
     };
     let (mut state, _) = live::start(start).unwrap();
-    state.reactions.decider = ReactionDecider::Policy(Box::new(PolicyConstants::default()));
+    state.reactions.decider = Box::new(PolicyConstants::default());
     let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
     for (a, b) in [(0, 1), (1, 0)] {
         state.combatants[a].engagement.push(ids[b].clone());

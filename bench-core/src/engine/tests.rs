@@ -582,7 +582,7 @@ fn windowed(attacker: StatBlock, defender: StatBlock, defender_side: &str, seed:
 
 fn answering(state: &EncounterState, answers: Vec<ReactionAnswer>) -> EncounterState {
     let mut state = state.clone();
-    state.reactions.decider = crate::engine::ReactionDecider::Queued(answers.into());
+    state.reactions.decider = Box::new(crate::live::PromptAnswers(answers.into()));
     state
 }
 
@@ -627,7 +627,7 @@ fn move_away(state: &mut EncounterState, opportunity: &[OpportunityAttack], decl
 
 fn by_policy(state: &EncounterState) -> EncounterState {
     let mut state = state.clone();
-    state.reactions.decider = crate::engine::ReactionDecider::Policy(Box::new(crate::tactics::PolicyConstants::default()));
+    state.reactions.decider = Box::new(crate::tactics::PolicyConstants::default());
     state
 }
 

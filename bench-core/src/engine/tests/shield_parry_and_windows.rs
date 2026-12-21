@@ -197,7 +197,7 @@ fn windows_stay_shut_when_the_encounter_does_not_open_them() {
     act(&mut state, "ogre", "greatclub", &[CASTER]).unwrap();
     assert!(state.reactions.waiting.is_none());
     let mut moving = provoking_encounter(1);
-    moving.reactions.decider = crate::engine::ReactionDecider::Queued(Default::default());
+    moving.reactions.decider = Box::new(crate::live::PromptAnswers(Default::default()));
     assert!(!move_away(&mut moving, &[], &[]).is_empty());
     assert!(moving.reactions.waiting.is_none());
 }

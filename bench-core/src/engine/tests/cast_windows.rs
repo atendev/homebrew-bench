@@ -343,7 +343,7 @@ fn a_reactor_that_cannot_react_or_has_no_usage_left_gets_no_window() {
 #[test]
 fn the_batch_policy_counters_and_logs_its_reason() {
     let mut state = counter_encounter(40, true);
-    state.reactions.decider = crate::engine::ReactionDecider::Policy(Box::new(crate::tactics::PolicyConstants::default()));
+    state.reactions.decider = Box::new(crate::tactics::PolicyConstants::default());
     let events = act(&mut state, "mage", "fireball", &["other"]).unwrap();
     assert!(events.iter().any(|e| e.kind == "reaction_reason" && e.message.starts_with("warlock: Counterspell on mage's fireball (expected ")), "{events:?}");
     assert!(kinds(&events).contains(&"spell_countered"));
