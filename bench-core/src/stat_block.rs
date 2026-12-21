@@ -339,7 +339,8 @@ fn checked_entries<'de, D: Deserializer<'de>>(deserializer: D, reactions: bool) 
     let entries = Vec::<AbilityEntry>::deserialize(deserializer)?;
     for entry in &entries {
         check_trigger(entry, reactions)?;
-        for effect in &entry.effects {
+        crate::effect::check_choices(&entry.effects).map_err(|e| <D::Error as serde::de::Error>::custom(format!("{}: {e}", entry.id)))?;
+        for effect in &crate::effect::variants(&entry.effects).concat() {
             refuse_roll_modifier(entry, effect)?;
         }
         refuse_cast_below_spell_level(entry)?;
@@ -354,14 +355,14 @@ fn refuse_cast_below_spell_level<E: serde::de::Error>(entry: &AbilityEntry) -> R
     check_cast_levels(entry, &book).map_err(E::custom)
 }
 
-/// [`check_cast_levels`] over every ability a stat block lists.
+/// [`check_cast_levels`] and the effect-choice rules over every ability a stat block lists.
 pub fn check_block_casts(block: &StatBlock, book: &crate::spell::SpellBook) -> Result<(), String> {
-    let lists = [&block.traits, &block.actions, &block.bonus_actions, &block.reactions, &block.legendary_actions];
-    lists.into_iter().flatten().try_for_each(|entry| check_cast_levels(entry, book))
+    sections(block).try_for_each(|(_, entry)| check_cast_levels(entry, book))?;
+    crate::choice::check_block(block, book)
 }
 
 /// Each ability with the stat block section it sits in, as the section is named in the file.
-fn sections(block: &StatBlock) -> impl Iterator<Item = (&'static str, &AbilityEntry)> {
+pub(crate) fn sections(block: &StatBlock) -> impl Iterator<Item = (&'static str, &AbilityEntry)> {
     [
         ("traits", &block.traits),
         ("actions", &block.actions),

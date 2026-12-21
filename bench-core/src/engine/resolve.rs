@@ -288,6 +288,7 @@ pub(super) fn resolve_effect(
             state.combatants[i].action_economy.movement_used_feet += movement.move_feet;
             resolve_nested_action(state, stream, actor_id, &movement.attack_id, target_ids, events)?;
         }
+        Effect::ChooseOne(_) => return Err(EngineError::Invalid("an effect choice reached resolution with no option picked".into())),
         Effect::Multiattack(multi) => {
             resolve_multiattack_steps(state, stream, actor_id, multi.steps, target_ids, events)?;
         }

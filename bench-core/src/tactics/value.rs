@@ -103,6 +103,18 @@ impl<'a> Ctx<'a> {
                 v
             }
             Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
+            Effect::ChooseOne(choice) => choice
+                .options
+                .iter()
+                .map(|option| {
+                    let mut v = Value::default();
+                    for e in &option.effects {
+                        v.add(self.effect_value(actor, block, e, target, depth, footing).0);
+                    }
+                    v
+                })
+                .max_by(|a, b| a.worth().total_cmp(&b.worth()))
+                .unwrap_or_default(),
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
                 let factor = if depth > 3 { 0.0 } else { self.forced_move_factor(target, target_block, m) };
