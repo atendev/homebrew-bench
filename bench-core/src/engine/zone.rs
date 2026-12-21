@@ -267,13 +267,13 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
 }
 
 /// Mark the events a firing resolves from the zone's source with the zone's spell and cast, so a tally credits
-/// the zone's spell for them. A cast or repeat starts a spell of its own, and a second save is another's: the mark
+/// the zone's spell for them. A cast, repeat or zone event starts a spell of its own, and a second save is another's: the mark
 /// stops there.
 fn credit_firing(zone: &ZoneInstance, events: &mut [EngineEvent]) {
     let mut saved = false;
     for e in events {
         let second_save = e.kind == "save" && std::mem::replace(&mut saved, true);
-        if second_save || e.actor_id.as_deref() != Some(zone.source.as_str()) || matches!(e.kind.as_str(), "cast" | "repeat") {
+        if second_save || e.actor_id.as_deref() != Some(zone.source.as_str()) || matches!(e.kind.as_str(), "cast" | "repeat" | "zone") {
             return;
         }
         e.source_spell = Some(zone.spell_id.clone());

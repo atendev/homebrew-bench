@@ -141,14 +141,12 @@ fn a_plans_kind_and_not_its_reason_decides_whether_a_heal_must_beat_the_best_att
         disengage: None,
     };
     let book = SpellBook::new(&[]).unwrap();
-    let pick = |heal_reason: &str, revive_reason: &str| {
-        let candidates = vec![plan(PlanKind::Strike, 5.0, "hits"), plan(PlanKind::Heal, 4.0, heal_reason), plan(PlanKind::Revive, 4.5, revive_reason)];
-        pick_best(block, &book, &[], candidates).unwrap().action_id
-    };
-    assert_eq!(pick("heals a", "revives a"), "Strike");
-    assert_eq!(pick("mends a", "raises a"), "Strike");
-    let candidates = vec![plan(PlanKind::Strike, 5.0, "hits"), plan(PlanKind::Revive, 6.0, "heals a")];
-    assert_eq!(pick_best(block, &book, &[], candidates).unwrap().action_id, "Revive");
+    let pick = |first: (PlanKind, &str)| pick_best(block, &book, &[], vec![plan(first.0, 5.0, first.1), plan(PlanKind::Strike, 5.0, "hits")]).unwrap().action_id;
+    assert_eq!(pick((PlanKind::Heal, "heals a")), "Strike");
+    assert_eq!(pick((PlanKind::Heal, "mends a")), "Strike");
+    assert_eq!(pick((PlanKind::Strike, "heals a")), "Strike");
+    assert_eq!(pick((PlanKind::Revive, "raises a")), "Revive");
+    assert_eq!(pick((PlanKind::Fill, "heals a")), "Fill");
 }
 
 #[test]
