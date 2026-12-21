@@ -12,6 +12,7 @@ fn public_view_hides_monster_temp_hp_amounts() {
         total: None,
         damage: None,
         player_dice: false,
+        ..Default::default()
     };
     let monster = event_line(&state, &gained("goblin-warrior"));
     assert_eq!(monster, LogLine::replaced("goblin-warrior gains 7 temporary HP", "goblin-warrior gains temporary HP"));
@@ -68,6 +69,7 @@ fn push_events_adds_each_event_with_its_line() {
         total: None,
         damage: None,
         player_dice: false,
+        ..Default::default()
     };
     let mut applied = Applied::none();
     applied.push_events(&state, vec![gained("goblin-warrior"), gained("standard-striker-03")]);

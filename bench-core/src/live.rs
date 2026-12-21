@@ -135,6 +135,7 @@ impl Applied {
                 total: None,
                 damage: None,
                 player_dice: false,
+                ..Default::default()
             },
             line,
         ));

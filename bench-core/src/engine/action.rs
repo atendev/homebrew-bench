@@ -158,7 +158,7 @@ fn run_action_effects(
     let mut events = Vec::new();
     on_stream_ok(state, |state, stream| {
         if let Some(spell_id) = &repeated {
-            events.push(event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id));
+            events.push(EngineEvent { source_spell: Some(spell_id.clone()), ..event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id) });
         }
         if extra {
             events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));

@@ -58,9 +58,31 @@ pub struct Movement {
     pub feet: u32,
 }
 
+/// What a plan does, for the rules that treat a kind of plan apart (`pick_best`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlanKind {
+    /// Attacks, saves and controls aimed at opponents, and any plan with no kind of its own.
+    Strike,
+    Heal,
+    Revive,
+    /// A heal or revive that fills extra slots (`fill_note` heads its reason). `pick_best` has never held these
+    /// to its heal rules, and ticket 059 keeps fight outcomes unchanged.
+    Fill,
+    Zone,
+    Summon,
+    /// The Bonus Action that commands held summons.
+    Command,
+    Modifier,
+    Teleport,
+    /// The Bonus Action a repeating spell grants.
+    Repeat,
+}
+
 /// The chosen move-plus-action plan and why.
 #[derive(Debug, Clone, Serialize)]
 pub struct Plan {
+    pub kind: PlanKind,
     pub actor_id: String,
     pub section: Section,
     pub action_id: String,
@@ -323,9 +345,9 @@ pub fn decide_reaction(state: &EncounterState, window: &ReactionWindow, constant
 /// or control plan. Revival is exempt and competes on score alone.
 fn pick_best(block: &StatBlock, book: &SpellBook, abilities: &[AbilityEntry], candidates: Vec<Plan>) -> Option<Plan> {
     let limited = |id: &str| abilities.iter().find(|a| a.id == id).is_some_and(|a| is_limited(block, book, a));
-    let heal = |p: &Plan| p.reason.starts_with("heals");
+    let heal = |p: &Plan| p.kind == PlanKind::Heal;
     let best_at_will = candidates.iter().filter(|p| !limited(&p.action_id)).map(|p| p.score).fold(f64::NEG_INFINITY, f64::max);
-    let best_offense = candidates.iter().filter(|p| !heal(p) && !p.reason.starts_with("revives")).map(|p| p.score).fold(0.0, f64::max);
+    let best_offense = candidates.iter().filter(|p| !heal(p) && p.kind != PlanKind::Revive).map(|p| p.score).fold(0.0, f64::max);
     let mut best: Option<Plan> = None;
     for plan in candidates {
         let barred = plan.score <= 0.0

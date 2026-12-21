@@ -8,10 +8,6 @@ use crate::engine::{self, EngineEvent};
 use crate::stat_block::DefaultResolution;
 use crate::tactics::{self, PolicyConstants};
 
-pub(super) fn heal_amount(message: &str) -> i32 {
-    message.rsplit_once(" regains ").and_then(|(_, rest)| rest.strip_suffix(" HP")).and_then(|n| n.parse::<i32>().ok()).unwrap_or(0)
-}
-
 /// What each combatant is called in a plan-failure warning: (id, label, role-keyed). A
 /// party member whose stat block id names a role no other member names is its
 /// capitalized role; everyone else, the monster included, is its name.
@@ -64,10 +60,15 @@ pub(super) struct Log {
     pub(super) plan_ids: Option<(String, u32)>,
 }
 
-/// The event kinds a zone's effect resolution emits after its `zone` event. `tally_casts` keeps crediting the zone's spell through them, up to a second `save`: a firing resolves against one creature, so a second save is another spell's.
-const ZONE_EFFECT_KINDS: [&str; 18] = [
-    "save", "damage", "heal", "condition", "condition_kept", "no_effect", "rider", "temp_hp", "modifier", "forced_move", "dies", "unconscious", "concentration", "repeat_save", "summon", "area", "revive", "destabilize",
-];
+impl CastTally {
+    fn credit(&mut self, e: &EngineEvent) {
+        match e.kind.as_str() {
+            "damage" => self.damage += e.damage.unwrap_or(0),
+            "heal" => self.healing += e.amount.unwrap_or(0),
+            _ => {}
+        }
+    }
+}
 
 impl Log {
     pub(super) fn new(enabled: bool) -> Self {
@@ -140,25 +141,16 @@ impl Log {
     }
 
     /// Count each party cast, and credit it with the damage and healing its caster's events show before the next cast.
-    /// A zone's firing credits the spell that cast the zone, wherever it falls.
+    /// An event that names its spell (a zone's firing) credits that spell, wherever it falls.
     /// A countered cast is marked and credited with nothing.
     pub(super) fn tally_casts(&mut self, state: &EncounterState, events: &[EngineEvent]) {
         let mut current: Option<(&str, &str)> = None;
-        let mut zone: Option<(&str, &str)> = None;
-        let mut saved = false;
         for e in events {
-            if let Some((source, spell)) = zone {
-                let second_save = e.kind == "save" && std::mem::replace(&mut saved, true);
-                if !second_save && e.actor_id.as_deref() == Some(source) && ZONE_EFFECT_KINDS.contains(&e.kind.as_str()) {
-                    let tally = self.casts.entry(spell.to_string()).or_default();
-                    match e.kind.as_str() {
-                        "damage" => tally.damage += e.damage.unwrap_or(0),
-                        "heal" => tally.healing += heal_amount(&e.message),
-                        _ => {}
-                    }
-                    continue;
-                }
-                zone = None;
+            let is_start = matches!(e.kind.as_str(), "cast" | "repeat");
+            let party_actor = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE));
+            if let Some(spell) = e.source_spell.as_deref().filter(|_| party_actor.is_some() && !is_start && e.kind != "zone") {
+                self.casts.entry(spell.to_string()).or_default().credit(e);
+                continue;
             }
             if e.kind == "spell_countered" {
                 if let Some((_, spell)) = current.filter(|(caster, _)| e.target_id.as_deref() == Some(*caster)) {
@@ -167,43 +159,29 @@ impl Log {
                 }
                 continue;
             }
-            let Some(actor) = e.actor_id.as_deref().filter(|id| state.combatants.iter().any(|c| c.id == *id && c.side_id == PARTY_SIDE)) else { continue };
+            let Some(actor) = party_actor else { continue };
             if e.kind == "zone" {
-                zone = e.message.strip_prefix("ZONE ").and_then(|rest| rest.split_once(" (")).map(|(spell, _)| (actor, spell));
-                saved = false;
                 continue;
             }
             let summoned = state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).filter(|l| !l.spell_id.is_empty());
             if let Some(link) = summoned {
-                let tally = self.casts.entry(link.spell_id.clone()).or_default();
-                match e.kind.as_str() {
-                    "damage" => tally.damage += e.damage.unwrap_or(0),
-                    "heal" => tally.healing += heal_amount(&e.message),
-                    _ => {}
-                }
+                self.casts.entry(link.spell_id.clone()).or_default().credit(e);
                 continue;
             }
-            if e.kind == "repeat" {
-                current = e.message.rsplit_once(" repeats ").map(|(_, spell)| (actor, spell));
-                continue;
-            }
-            if e.kind == "cast" {
-                current = e.message.rsplit_once(" casts ").map(|(_, spell)| (actor, spell));
-                if let Some((_, spell)) = current {
-                    let ids = self.plan_ids.as_ref().filter(|(caster, _)| caster == actor).map_or(1, |(_, n)| *n);
-                    let tally = self.casts.entry(spell.to_string()).or_default();
-                    tally.casts += 1;
-                    tally.ids += ids;
+            if is_start {
+                current = e.source_spell.as_deref().map(|spell| (actor, spell));
+                if e.kind == "cast" {
+                    if let Some((_, spell)) = current {
+                        let ids = self.plan_ids.as_ref().filter(|(caster, _)| caster == actor).map_or(1, |(_, n)| *n);
+                        let tally = self.casts.entry(spell.to_string()).or_default();
+                        tally.casts += 1;
+                        tally.ids += ids;
+                    }
                 }
                 continue;
             }
             let Some((_, spell)) = current.filter(|(caster, _)| *caster == actor) else { continue };
-            let tally = self.casts.entry(spell.to_string()).or_default();
-            match e.kind.as_str() {
-                "damage" => tally.damage += e.damage.unwrap_or(0),
-                "heal" => tally.healing += heal_amount(&e.message),
-                _ => {}
-            }
+            self.casts.entry(spell.to_string()).or_default().credit(e);
         }
     }
 

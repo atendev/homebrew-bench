@@ -115,7 +115,38 @@ fn healer_heals_only_low_ally_likely_downed() {
     state.combatants[1].hp = 0;
     state.combatants[1].end_state = EndState::Unconscious;
     let plan = choose_action(&state, "b");
-    assert!(plan.reason.starts_with("revives"), "{}", plan.reason);
+    assert_eq!(plan.kind, PlanKind::Revive, "{}", plan.reason);
+}
+
+#[test]
+fn a_plans_kind_and_not_its_reason_decides_whether_a_heal_must_beat_the_best_attack() {
+    let state = duel(["1d4", "1d4"], [20, 20]);
+    let block = &state.stat_blocks[0].stat_block;
+    let plan = |kind, score, reason: &str| Plan {
+        kind,
+        actor_id: "b".into(),
+        section: Section::Action,
+        action_id: format!("{kind:?}"),
+        targets: vec![],
+        movement: vec![],
+        picks: vec![],
+        expected_damage: 0.0,
+        control: 0.0,
+        survival: 0.0,
+        score,
+        reason: reason.into(),
+        resource: None,
+        area: None,
+        choice: None,
+        disengage: None,
+    };
+    let book = SpellBook::new(&[]).unwrap();
+    let pick = |first: (PlanKind, &str)| pick_best(block, &book, &[], vec![plan(first.0, 5.0, first.1), Plan { action_id: "Other".into(), ..plan(PlanKind::Strike, 5.0, "hits") }]).unwrap().action_id;
+    assert_eq!(pick((PlanKind::Heal, "heals a")), "Other");
+    assert_eq!(pick((PlanKind::Heal, "mends a")), "Other");
+    assert_eq!(pick((PlanKind::Strike, "heals a")), "Strike");
+    assert_eq!(pick((PlanKind::Revive, "raises a")), "Revive");
+    assert_eq!(pick((PlanKind::Fill, "heals a")), "Fill");
 }
 
 #[test]

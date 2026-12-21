@@ -180,12 +180,16 @@ pub(super) fn register(
         ZoneOrigin::TargetPoint => "a placed zone from",
     };
     let roster = instance.members.iter().chain(instance.fill.iter()).cloned().collect::<Vec<_>>();
-    events.push(event(
-        "zone",
-        format!("ZONE {} begins: {kind} {actor_id}; members {}", zone_name(&instance), if roster.is_empty() { "none".to_string() } else { roster.join(", ") }),
-        actor_id,
-        actor_id,
-    ));
+    events.push(EngineEvent {
+        source_spell: Some(instance.spell_id.clone()),
+        cast_id: Some(instance.cast),
+        ..event(
+            "zone",
+            format!("ZONE {} begins: {kind} {actor_id}; members {}", zone_name(&instance), if roster.is_empty() { "none".to_string() } else { roster.join(", ") }),
+            actor_id,
+            actor_id,
+        )
+    });
     let id = instance.id.clone();
     state.zones.push(instance);
     let pick = pick_of(state, &id);
@@ -242,10 +246,11 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
         return Ok(());
     }
     state.zone_fired.push(key);
-    events.push(event("zone", format!("ZONE {}: {} for {creature}", zone_name(&zone), moment.word()), &zone.source, creature));
+    events.push(EngineEvent { source_spell: Some(zone.spell_id.clone()), cast_id: Some(zone.cast), ..event("zone", format!("ZONE {}: {} for {creature}", zone_name(&zone), moment.word()), &zone.source, creature) });
     let held: Vec<(usize, usize)> = state.combatants.iter().enumerate().find(|(_, c)| c.id == creature).map(|(i, c)| vec![(i, c.conditions.len())]).unwrap_or_default();
     let mark = events.len();
     resolve_spell_effect(state, stream, &zone.source, (*zone.zone.effect).clone(), &[creature.to_string()], events)?;
+    credit_firing(&zone, &mut events[mark..]);
     for &(i, before) in &held {
         if zone.zone.hold.is_some() {
             for condition in &mut state.combatants[i].conditions[before..] {
@@ -255,6 +260,21 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
         keep_one_copy(state, i, before, &mut events[mark..]);
     }
     Ok(())
+}
+
+/// Mark the events a firing resolves from the zone's source with the zone's spell and cast, so a tally credits
+/// the zone's spell for them. A cast, repeat or zone event (zone, zone_hold, zone_skip) starts a spell of its own, and a second save is another's: the mark
+/// stops there.
+fn credit_firing(zone: &ZoneInstance, events: &mut [EngineEvent]) {
+    let mut saved = false;
+    for e in events {
+        let second_save = e.kind == "save" && std::mem::replace(&mut saved, true);
+        if second_save || e.actor_id.as_deref() != Some(zone.source.as_str()) || matches!(e.kind.as_str(), "cast" | "repeat") || e.kind.starts_with("zone") {
+            return;
+        }
+        e.source_spell = Some(zone.spell_id.clone());
+        e.cast_id = Some(zone.cast);
+    }
 }
 
 /// The living creatures that carry a condition the held zone `zone_id` applied, wherever they are: on its roster or off it.
