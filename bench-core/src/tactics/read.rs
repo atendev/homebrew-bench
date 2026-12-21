@@ -40,7 +40,7 @@ pub(super) fn fill_cap(block: &StatBlock, book: &SpellBook, ability: &AbilityEnt
                 let spell = book.get(&cast.spell_id)?;
                 let resolved = engine::cast_effects(spell, engine::cast_level(spell, cast).ok()?, Some(block)).ok()?;
                 resolved.target_cap?;
-                crate::cast_card::TargetCount::of(&resolved).max
+                crate::engine::TargetCount::of(&resolved).max
             }
             _ => None,
         })
