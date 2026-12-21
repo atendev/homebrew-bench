@@ -24,16 +24,15 @@ Build the `choose_one` effect per 117's Resolution, item 1 of "Tickets to add". 
 
 ## Handoff
 
-Branch `t3/choose-one-effects-auto-mode`, WIP commit before this one. No audit round yet (next is round 1). `cargo check -p bench-core` passes; no tests written or run. Tag for Timing: implement.
+Branch `t3/choose-one-effects-auto-mode-2b` (from `-1` at `a56e4a6`), the `wip:` commit before this one. No audit round yet (next is round 1). `cargo check --workspace --all-targets` is clean; no tests written or run. Phase: implement.
 
-**Done.** `Effect::ChooseOne`, `splice`/`chosen`/`variants`/`first_choice`/`check_choices` in `effect.rs`; spell and stat block load checks (per variant), reaction spell and scaling refusals; new `choice.rs` (`reach`, block rules, wired into `check_block_casts`); `value.rs` takes the best option; `resolve.rs` errors on an unspliced choice.
+**Done.** Schema, load checks, `choice.rs`. Engine: `StepRequest::Action.choice`, transient `EncounterState.choice`, splice in `resolve_action`, `commit_cast` and `resolve_nested_action`, `choice` event. Planner: per-option variants in `plan_for_inner`, `Plan.choice`, `wakes_at_once`. Live: `Command::Action.choose`, CLI `--choose`, old-save fill in `fold` and `respond`. `pre_cast::ready` refusal, cast card note, `TargetCount::of`. Blindness/Deafness data moved, choice clause dropped.
 
 **Left, in order.**
-1. Engine: `choice: Option<String>` (serde default) on `StepRequest::Action`; transient `#[serde(skip)]` field on `EncounterState` (like `by_spell`); `resolve_action` requires/refuses it via `choice::reach`, emits an event with the id, splices top effects. Also splice in `commit_cast` (per written element, so `rolled` indexes hold) and `resolve_nested_action`.
-2. Planner: wrap `plan_for`/`plan_for_inner` to plan each option with a spliced book (spliced spells first in `homebrew`) and block; `Plan.choice`, ties keep first; `batch/fight.rs` passes it. In variant only, `ends_on_damage` is worth 0 without another opponent able to act (one helper).
-3. Batch start calls `check_block_casts`; `pre_cast::ready` refuses choice spells.
-4. Live: `Command::Action.choose`, CLI `--choose`, unknown/missing lists options; `live/history.rs` `fold` fills first option (also a stored held request in `respond`); cast card prints options; `TargetCount::of` handles top-level choice.
-5. Blindness/Deafness onto `choose_one` (blinded first), clause dropped; ADR 0005 bullet; intake text.
-6. Tests listed in 117's "Tickets to add" 1; regen only stale rows.
+1. Batch start calls `check_block_casts` (`batch.rs`, or `batch/assumptions.rs` `prepare`).
+2. ADR 0005 bullet; intake text in `.agents/skills/homebrew-bench/`; `CONTEXT.md` if missing.
+3. Tests from 117 "Tickets to add" 1; update the `blindness-deafness` row at `bench-core/src/spell/tests.rs:475`; full test run; `scripts/slow-tests.sh`.
+4. `bench baseline status`; regen only stale spell rows (stop if more than the edited ones). Judge whether `RULES_EPOCH` needs a bump (no shipped row should change except Blindness/Deafness).
+5. deslop, council audit, report, PR, resolution, Timing close.
 
-**Read first.** 117 Resolution; `choice.rs`; `engine.rs` `resolve_action`; `engine/cast.rs`; `tactics/plan.rs`.
+**Read first.** 117 Resolution; `choice.rs`; `tactics/plan.rs`; `engine.rs` `resolve_action`.
