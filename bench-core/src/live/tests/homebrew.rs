@@ -246,7 +246,7 @@ fn a_state_saved_before_srd_clause_events_replays_and_only_gains_the_clause_line
 #[test]
 fn a_pcs_homebrew_attack_spell_asks_for_dice_under_pc_dice_ask() {
     let mut spec = homebrew_spec(vec![ember_bolt("action")], CASTER_ENTRANT, "actions", cast_entry("flare", "ember-bolt", Some(1), false));
-    spec.pc_dice = PcDice::Ask;
+    spec.settings.pc_dice = PcDice::Ask;
     let (mut state, _) = start(spec).unwrap();
     while let Some(p) = state.pending.clone() {
         execute(&mut state, Command::Respond { values: vec![10; p.remaining as usize], decline: false, take: None }).unwrap();
@@ -315,7 +315,7 @@ fn lingering_acid() -> crate::spell::SpellEffect {
 #[test]
 fn a_pcs_delayed_damage_asks_for_player_dice_and_hides_monster_numbers_in_public() {
     let mut spec = homebrew_spec(vec![lingering_acid()], CASTER_ENTRANT, "actions", cast_entry("ooze", "linger", Some(1), false));
-    spec.pc_dice = PcDice::Ask;
+    spec.settings.pc_dice = PcDice::Ask;
     let (mut state, _) = start(spec).unwrap();
     let roll_all = |state: &mut EncounterState, mut out: Outcome| {
         while state.pending.is_some() {

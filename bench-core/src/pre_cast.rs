@@ -228,8 +228,7 @@ fn harmful(m: &TimedModifier) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::effect::Lighting;
-    use crate::encounter::{PcDice, RangeBand, PARTY_SIDE};
+    use crate::encounter::{EncounterSettings, PcDice, RangeBand, PARTY_SIDE};
     use crate::live::{self, Entrant, StartSpec};
     use serde_json::{json, Value};
 
@@ -275,7 +274,7 @@ mod tests {
 
     fn declare(spell: &SpellEffect, pc_dice: PcDice, pre_casts: &[&str]) -> Result<(EncounterState, live::Outcome), live::LiveError> {
         let mut spec = spec(spell, 7);
-        spec.pc_dice = pc_dice;
+        spec.settings.pc_dice = pc_dice;
         spec.pre_casts = pre_casts.iter().map(|d| d.parse().unwrap()).collect();
         live::start(spec)
     }
@@ -435,17 +434,7 @@ mod tests {
             seed,
             surprised: vec![],
             individual_initiative: true,
-            pc_dice: PcDice::Engine,
-            lighting: Lighting::Unspecified,
-            reaction_windows: true,
-            spell_cast_windows: true,
-            teleport_near: true,
-            long_durations: true,
-            round_durations: true,
-            flat_save_bonuses: true,
-            repeat_saves: true,
-            end_of_turn_repeat_saves: true,
-            delayed_effects: true,
+            settings: EncounterSettings::current(),
             homebrew_spells: vec![spell.clone()],
             pre_casts: vec![],
         }
