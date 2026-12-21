@@ -156,6 +156,9 @@ pub(crate) enum Commands {
         /// Spend the extra action a modifier grants (Haste) instead of the action; Haste's allows one attack.
         #[arg(long)]
         extra: bool,
+        /// The option to take when the action holds a choice, such as `blinded`.
+        #[arg(long)]
+        choose: Option<String>,
         #[command(flatten)]
         at: At,
     },

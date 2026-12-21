@@ -170,7 +170,7 @@ fn a_dead_summoner_takes_its_summons_with_it() {
 }
 
 fn act(state: &mut EncounterState, actor: &str, action: &str) -> Result<Vec<EngineEvent>, EngineError> {
-    step_events(state, StepRequest::Action { actor_id: actor.into(), action_id: action.into(), target_ids: vec![], slot_level: None, extra: false })
+    step_events(state, StepRequest::Action { actor_id: actor.into(), action_id: action.into(), target_ids: vec![], slot_level: None, extra: false, choice: None })
 }
 
 fn link(state: &EncounterState, id: &str) -> crate::encounter::SummonLink {

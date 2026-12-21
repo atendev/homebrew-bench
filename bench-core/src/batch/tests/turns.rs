@@ -190,6 +190,7 @@ fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState,
         reason: String::new(),
         resource: None,
         area: None,
+            choice: None,
         disengage: None,
     };
     let result = execute(&mut state, &plan).map(|_| ()).map_err(|(_, error)| error.to_string());

@@ -8,7 +8,8 @@ use crate::effect::Lighting;
 use crate::encounter::StandingAssumption;
 use crate::spell::SpellEffect;
 use crate::effect::Effect;
-use crate::stat_block::{AbilityEntry, AbilityKind, DefaultResolution, StatBlock};
+use crate::spell::SpellBook;
+use crate::stat_block::{check_block_casts, AbilityEntry, AbilityKind, DefaultResolution, StatBlock};
 use crate::tactics::PolicyConstants;
 
 /// Split standing assumptions into policy constants and ability resolutions.
@@ -236,5 +237,8 @@ pub(super) fn prepare(spec: &BatchSpec) -> Result<(PolicyConstants, BTreeMap<Str
     if !missing.is_empty() {
         return Err(BatchError::NotFound(format!("party `{}` has no stat blocks for level {}", spec.party_name, missing.join(", "))));
     }
+    let book = SpellBook::new(&spec.homebrew_spells).map_err(|e| BatchError::Invalid(e.to_string()))?;
+    let party = spec.levels.iter().flat_map(|l| &spec.party[l]);
+    std::iter::once(&spec.monster).chain(party).try_for_each(|b| check_block_casts(b, &book)).map_err(BatchError::Invalid)?;
     Ok((constants, resolutions))
 }

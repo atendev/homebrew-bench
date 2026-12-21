@@ -121,6 +121,7 @@ impl<'a> Ctx<'a> {
             reason: format!("area effect, expected damage {:.1}, control {:.1}, ally harm {harm_damage:.1}", value.damage, value.control),
             resource,
             area: Some(area_note),
+            choice: None,
             disengage: None,
         })
     }

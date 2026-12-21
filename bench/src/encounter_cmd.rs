@@ -180,6 +180,7 @@ pub(crate) fn run(command: Commands) -> Result<String, CodedError> {
             targets,
             slot,
             extra,
+            choose,
             at,
         } => step(
             &at,
@@ -189,6 +190,7 @@ pub(crate) fn run(command: Commands) -> Result<String, CodedError> {
                 targets,
                 slot,
                 extra,
+                choose,
             },
         ),
         Commands::Disengage { actor, extra, at } => step(&at, Command::Disengage { actor, extra }),

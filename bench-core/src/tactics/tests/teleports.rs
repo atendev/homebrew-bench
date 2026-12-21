@@ -22,7 +22,7 @@ fn a_teleport_plan_targets_nobody_and_credits_exactly_what_the_engine_frees() {
     assert!((plan.survival - both).abs() < 1e-9, "{} vs {both}", plan.survival);
     engine::step_events(
         &mut state,
-        crate::engine::StepRequest::Action { actor_id: plan.actor_id.clone(), action_id: plan.action_id.clone(), target_ids: plan.targets.clone(), slot_level: None, extra: false },
+        crate::engine::StepRequest::Action { actor_id: plan.actor_id.clone(), action_id: plan.action_id.clone(), target_ids: plan.targets.clone(), slot_level: None, extra: false, choice: None },
     )
     .unwrap();
     for id in ["archer", "brute", "other"] {

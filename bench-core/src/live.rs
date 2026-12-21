@@ -167,6 +167,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
             targets,
             slot,
             extra,
+            choose,
         } => {
             crate::cast_card::check_action_targets(state, actor, action, *slot, targets.len()).map_err(LiveError::Invalid)?;
             run_engine(
@@ -177,6 +178,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
                     target_ids: targets.clone(),
                     slot_level: *slot,
                     extra: *extra,
+                    choice: choose.clone(),
                 }),
             )
         }

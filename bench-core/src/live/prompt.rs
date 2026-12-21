@@ -160,9 +160,17 @@ pub(super) fn respond(state: &mut EncounterState, values: &[u32], decline: bool,
     }
     held.engine_fills_rest |= decline;
     state.pending = None;
+    fill_choice(state, &mut held.request);
     let mut applied = run_engine(state, held)?;
     applied.items.insert(0, prompt_line(&prompt, &answer, false));
     Ok(applied)
+}
+
+/// A request held by a save made before the action held a choice takes the first option.
+fn fill_choice(state: &EncounterState, request: &mut StepRequest) {
+    if let StepRequest::Action { actor_id, action_id, choice: choice @ None, .. } = request {
+        *choice = crate::choice::first_option(state, actor_id, action_id);
+    }
 }
 
 fn unreadable(e: serde_json::Error) -> LiveError {
@@ -208,6 +216,7 @@ fn respond_reaction(
         ReactionAnswer::Take(id) => (format!("answered: takes {}", window.option(id).map_or(id.as_str(), |o| o.name.as_str())), false),
         ReactionAnswer::Pass => ("declined".to_string(), !state.is_party(&window.reactor_id)),
     };
+    fill_choice(state, &mut held.request);
     let mut applied = run_engine(state, held)?;
     applied.items.insert(0, prompt_line(prompt, &text, hidden));
     Ok(applied)

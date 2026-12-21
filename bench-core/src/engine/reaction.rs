@@ -31,7 +31,7 @@ pub(super) fn spell_cast_countered(
         state.rng = stream.state();
         state.reactions.casting = Some(spell_id.to_string());
         state.reactions.countered = false;
-        let resolved = resolve_action(state, &reactor_id, &id, std::slice::from_ref(&caster_id), None, false);
+        let resolved = resolve_action(state, &reactor_id, &id, std::slice::from_ref(&caster_id), None, false, None);
         state.reactions.casting = None;
         events.extend(blame_reaction(state, &reactor_id, &id, resolved)?);
         *stream = Stream::from_state(state.rng.clone());
