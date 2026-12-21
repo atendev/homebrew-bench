@@ -84,6 +84,7 @@ pub(super) fn resolve_attack(
             total: Some(total),
             damage: None,
             player_dice: marked,
+            ..Default::default()
         });
         if hit && state.settings.reaction_windows {
             let trigger = WindowTrigger::Hit { attacker_id: actor_id.into(), total, ac, critical };
@@ -102,6 +103,7 @@ pub(super) fn resolve_attack(
                         total: Some(total),
                         damage: None,
                         player_dice: false,
+                        ..Default::default()
                     });
                     push_agent_clauses(state, target_id, &id, &name, actor_id, events)?;
                 }

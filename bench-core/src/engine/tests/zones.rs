@@ -234,6 +234,20 @@ fn a_placed_zone_fires_appear_on_its_roster_and_restrains_on_a_failed_save() {
 }
 
 #[test]
+fn a_zones_firing_names_its_spell_and_cast_on_the_events_its_effect_resolves() {
+    let mut state = arena(tentacles());
+    let cast_events = act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
+    let cast = cast_events.iter().find(|e| e.kind == "cast");
+    assert_eq!(cast.and_then(|e| e.source_spell.as_deref()), Some("tentacles"), "{cast_events:?}");
+    end_turn(&mut state);
+    let events = end_turn(&mut state);
+    let damage = events.iter().find(|e| e.kind == "damage" && e.actor_id.as_deref() == Some("mage")).expect("the zone's damage");
+    assert_eq!((damage.source_spell.as_deref(), damage.cast_id), (Some("tentacles"), Some(state.zones[0].cast)), "{events:?}");
+    let start = events.iter().find(|e| e.kind == "start_turn" || e.kind == "end_turn");
+    assert!(start.is_none_or(|e| e.source_spell.is_none()), "{events:?}");
+}
+
+#[test]
 fn a_member_already_restrained_takes_the_damage_and_keeps_one_copy() {
     let mut state = arena(tentacles());
     act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();

@@ -108,6 +108,7 @@ impl<'a> Ctx<'a> {
         let survival = -harm_damage;
         let score = w.score(value.damage, value.control, survival, if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 });
         Some(Plan {
+            kind: PlanKind::Strike,
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),

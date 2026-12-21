@@ -80,6 +80,7 @@ impl<'a> Ctx<'a> {
         let (damage, control, survival) = (once.damage * n, once.control * n, -harm * n);
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
         Some(Plan {
+            kind: PlanKind::Zone,
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),

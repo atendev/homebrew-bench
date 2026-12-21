@@ -157,7 +157,7 @@ pub struct OpportunityAttack {
     pub attack_id: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EngineEvent {
     pub kind: String,
     pub message: String,
@@ -174,6 +174,15 @@ pub struct EngineEvent {
     /// Every die behind this event came from a face the user entered.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub player_dice: bool,
+    /// Hit points a `heal` event restores.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub amount: Option<i32>,
+    /// The spell a `cast`, `repeat` or `zone` event names, and the spell behind each event a zone's firing resolves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_spell: Option<String>,
+    /// The cast a zone's firing belongs to (the id the cast's zones share, ADR 0025).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cast_id: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
@@ -311,7 +320,7 @@ fn incapacitates(condition: Condition) -> bool {
 }
 fn index_of(state: &EncounterState, id: &str) -> Result<usize, EngineError> { state.combatants.iter().position(|c| c.id == id).ok_or_else(|| EngineError::NotFound(format!("combatant {id} not found"))) }
 fn stat_block<'a>(state: &'a EncounterState, c: &Combatant) -> Result<&'a StatBlock, EngineError> { state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).map(|s| &s.stat_block).ok_or_else(|| EngineError::NotFound(format!("stat block {} not found", c.stat_block_id))) }
-pub(crate) fn event(kind: &str, message: String, actor_id: &str, target_id: &str) -> EngineEvent { EngineEvent { kind: kind.into(), message, actor_id: Some(actor_id.into()), target_id: Some(target_id.into()), roll: None, total: None, damage: None, player_dice: false } }
+pub(crate) fn event(kind: &str, message: String, actor_id: &str, target_id: &str) -> EngineEvent { EngineEvent { kind: kind.into(), message, actor_id: Some(actor_id.into()), target_id: Some(target_id.into()), roll: None, total: None, damage: None, ..Default::default() } }
 fn response(state: &EncounterState, events: Vec<EngineEvent>) -> StepResponse { StepResponse { events, digest: serde_json::to_value(state).unwrap_or(serde_json::Value::Null), pending: state.pending.clone() } }
 
 #[cfg(test)]

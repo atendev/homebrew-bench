@@ -17,6 +17,7 @@ impl<'a> Ctx<'a> {
             reason.push_str(&format!(" clear of {avoided:.1} opportunity damage"));
         }
         Plan {
+            kind: PlanKind::Teleport,
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),
@@ -95,6 +96,7 @@ impl<'a> Ctx<'a> {
             notes.push(format!("lethargy -{:.1}", value.lethargy));
         }
         Some(Plan {
+            kind: PlanKind::Modifier,
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),

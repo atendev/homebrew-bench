@@ -31,6 +31,7 @@ pub(crate) fn apply_damage(
             total: None,
             damage: Some(amount),
             player_dice: marked,
+            ..Default::default()
         });
     }
     if remaining > 0 && !drops && is_concentrating(&state.combatants[i]) {
@@ -73,6 +74,7 @@ fn damage_while_down(
         total: None,
         damage: Some(amount),
         player_dice: marked,
+        ..Default::default()
     });
     if remaining >= state.combatants[i].max_hp {
         return die_from_massive_damage(state, stream, target_id, events);
@@ -126,6 +128,7 @@ fn concentration_check(
         total: Some(save.total),
         damage: None,
         player_dice: save.marked,
+        ..Default::default()
     });
     if !success {
         break_concentration(state, stream, target_id, events)?;

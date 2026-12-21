@@ -147,6 +147,7 @@ fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState,
     let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
     state.active_turn = Some(ids[0].clone());
     let plan = tactics::Plan {
+        kind: tactics::PlanKind::Strike,
         actor_id: ids[0].clone(),
         section: Section::Action,
         action_id: "rite".into(),

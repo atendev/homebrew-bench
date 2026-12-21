@@ -205,7 +205,7 @@ fn resolve_heal(
             state.combatants[i].death_saves = DeathSaves::default();
             events.push(EngineEvent { player_dice: marked, ..event("revive", format!("{target_id} regains consciousness"), actor_id, target_id) });
         }
-        events.push(EngineEvent { player_dice: marked, ..event("heal", format!("{target_id} regains {amount} HP"), actor_id, target_id) });
+        events.push(EngineEvent { player_dice: marked, amount: Some(amount), ..event("heal", format!("{target_id} regains {amount} HP"), actor_id, target_id) });
     }
     Ok(())
 }
@@ -321,7 +321,7 @@ fn resolve_cast(
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    events.push(event("cast", format!("{} casts {}", actor_id, cast.spell_id), actor_id, actor_id));
+    events.push(EngineEvent { source_spell: Some(cast.spell_id.clone()), ..event("cast", format!("{} casts {}", actor_id, cast.spell_id), actor_id, actor_id) });
     cast_spell(state, stream, actor_id, &cast, target_ids, events)?;
     Ok(())
 }
@@ -433,6 +433,7 @@ pub(super) fn save_succeeds(
         total: Some(save.total),
         damage: None,
         player_dice: save.marked,
+        ..Default::default()
     });
     Ok(success)
 }
@@ -530,6 +531,7 @@ pub(super) fn multiattack_choice_event(actor_id: &str, choice: &str) -> EngineEv
         total: None,
         damage: None,
         player_dice: false,
+        ..Default::default()
     }
 }
 
