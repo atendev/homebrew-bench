@@ -74,7 +74,7 @@ fn the_zone_command_and_a_joining_creature_fire_enter_and_undo_and_replay() {
     );
     let (mut state, _) = start(spec).unwrap();
     turn_of(&mut state, CASTER);
-    execute(&mut state, Command::Action { actor: CASTER.into(), action: "guardians".into(), targets: vec![], slot: Some(3), extra: false }).unwrap();
+    execute(&mut state, Command::Action { actor: CASTER.into(), action: "guardians".into(), targets: vec![], slot: Some(3), extra: false, choose: None }).unwrap();
     assert_eq!(state.zones.len(), 1);
     let zone = |creature: &str, enter: bool| Command::Zone { zone: "guardians".into(), creature: creature.into(), enter };
     let hp = |state: &EncounterState| state.combatants.iter().find(|c| c.id == GOBLIN).unwrap().hp;

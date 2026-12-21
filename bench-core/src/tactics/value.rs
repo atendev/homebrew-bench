@@ -24,6 +24,15 @@ impl<'a> Ctx<'a> {
             .unwrap_or_default()
     }
 
+    /// In a choice variant only, a condition that ends on damage is worth nothing while the target
+    /// is the one opponent able to act: the caster's side's next hit would end it.
+    fn wakes_at_once(&self, actor: &Combatant, target: &Combatant, condition: &crate::effect::ConditionEffect) -> bool {
+        self.choice_variant
+            && self.threat_nesting.get() == 0
+            && condition.ends_on_damage
+            && !self.opponents(actor).any(|o| o.id != target.id && engine::can_act(o))
+    }
+
     pub(super) fn effect_value(&self, actor: &Combatant, block: &StatBlock, effect: &Effect, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
         let Some(target_block) = self.block(target) else { return (Value::default(), vec![]) };
         let value = match effect {
@@ -73,7 +82,7 @@ impl<'a> Ctx<'a> {
             Effect::Condition(c) => {
                 let immune = target_block.condition_immunities.contains(&c.condition);
                 let has = target.conditions.iter().any(|x| x.condition == c.condition);
-                let factor = if immune || has || depth > 3 { 0.0 } else { condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 }) };
+                let factor = if immune || has || depth > 3 || self.wakes_at_once(actor, target, c) { 0.0 } else { condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 }) };
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
@@ -103,6 +112,18 @@ impl<'a> Ctx<'a> {
                 v
             }
             Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
+            Effect::ChooseOne(choice) => choice
+                .options
+                .iter()
+                .map(|option| {
+                    let mut v = Value::default();
+                    for e in &option.effects {
+                        v.add(self.effect_value(actor, block, e, target, depth, footing).0);
+                    }
+                    v
+                })
+                .max_by(|a, b| a.worth().total_cmp(&b.worth()))
+                .unwrap_or_default(),
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
                 let factor = if depth > 3 { 0.0 } else { self.forced_move_factor(target, target_block, m) };

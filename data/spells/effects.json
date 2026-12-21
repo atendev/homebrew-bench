@@ -430,8 +430,7 @@
   },
   "blindness-deafness": {
     "agent_clauses": [
-      "The caster may choose the Deafened condition instead of Blinded. The engine applies Blinded, the version that changes combat rolls.",
-      "The SRD duration is 1 minute. The engine's until_save has no round cap, so the Blinded condition lasts until a repeat save succeeds; the cap would matter only after ten failed saves in a row."
+      "The SRD duration is 1 minute. The engine's until_save has no round cap, so the chosen condition lasts until a repeat save succeeds; the cap would matter only after ten failed saves in a row."
     ],
     "casting_time": "action",
     "concentration": false,
@@ -446,14 +445,41 @@
           "no_damage_on_success": false,
           "on_failure": [
             {
-              "condition": {
-                "condition": "blinded",
-                "duration": {
-                  "until_save": {
-                    "ability": "con"
+              "choose_one": {
+                "options": [
+                  {
+                    "id": "blinded",
+                    "effects": [
+                      {
+                        "condition": {
+                          "condition": "blinded",
+                          "duration": {
+                            "until_save": {
+                              "ability": "con"
+                            }
+                          },
+                          "source_ability": "blindness-deafness"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "deafened",
+                    "effects": [
+                      {
+                        "condition": {
+                          "condition": "deafened",
+                          "duration": {
+                            "until_save": {
+                              "ability": "con"
+                            }
+                          },
+                          "source_ability": "blindness-deafness"
+                        }
+                      }
+                    ]
                   }
-                },
-                "source_ability": "blindness-deafness"
+                ]
               }
             }
           ]

@@ -101,6 +101,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
         reactions: Default::default(),
         rolled: vec![],
     by_spell: false,
+    choice: None,
     }
 }
 
@@ -121,6 +122,32 @@ fn choose_action(state: &EncounterState, actor: &str) -> Plan {
 
 fn entry(value: serde_json::Value) -> AbilityEntry {
     serde_json::from_value(value).unwrap()
+}
+
+fn hex(options: [(&str, &str); 2]) -> AbilityEntry {
+    let options = options.map(|(id, condition)| {
+        let condition = serde_json::json!({"condition": {"condition": condition, "duration": {"rounds": 2}, "ends_on_damage": condition == "unconscious"}});
+        serde_json::json!({"id": id, "effects": [condition]})
+    });
+    entry(serde_json::json!({"id": "hex", "name": "hex", "kind": "modeled", "effects": [{"saving_throw": {"ability": "wis", "dc": 18, "damage": [],
+        "half_on_success": false, "no_damage_on_success": false, "on_failure": [{"choose_one": {"options": options}}]}}]}))
+}
+
+fn choice_of(actor: &str, options: [(&str, &str); 2]) -> Option<String> {
+    let mut state = duel(["1d8", "1d8"], [30, 30]);
+    snapshot(&mut state, actor).actions = vec![hex(options)];
+    choose_action(&state, actor).choice
+}
+
+#[test]
+fn the_planner_takes_the_best_option_and_the_first_listed_on_a_tie() {
+    assert_eq!(choice_of("ogre", [("scare", "frightened"), ("sleep", "unconscious")]).as_deref(), Some("sleep"));
+    assert_eq!(choice_of("ogre", [("first", "poisoned"), ("second", "poisoned")]).as_deref(), Some("first"));
+}
+
+#[test]
+fn a_choice_does_not_put_a_lone_opponent_to_sleep() {
+    assert_eq!(choice_of("a", [("sleep", "unconscious"), ("scare", "frightened")]).as_deref(), Some("scare"));
 }
 
 fn ranged(id: &str, modifier: i32, dice: &str) -> AbilityEntry {

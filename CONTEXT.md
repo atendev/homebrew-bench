@@ -324,6 +324,14 @@ _Avoid_: Bonus damage, extra attack
 A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark). It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
 _Avoid_: Curse, brand
 
+**Turn-start modifier**:
+A timed modifier whose listed effects happen to its bearer at the start of each of the bearer's turns, with the creature that made the modifier as the actor (Bestow Curse's "save or Dodge" curse). A passed save leaves it in place for the next turn.
+_Avoid_: Start-of-turn zone, recurring effect
+
+**Forced Dodge**:
+A Dodge that an effect makes a creature take at the start of its turn. It spends the creature's Action and nothing else, and it gives the Dodge's usual benefit until the creature's next turn starts.
+_Avoid_: Lost turn, stun
+
 **Save count**:
 The `save_count` key on a saving throw: a tally of the repeat saves of the group the save lands. When the failures, the landing failure included, reach `failures`, the group ends and the listed `conditions` land (Flesh to Stone: three failures, Petrified); when the passed repeat saves reach `successes`, the group ends as an ordinary success does. It rides on the same repeat-save group as repeat-save damage, is read with `settings.repeat_saves`, and logs a `save_count` event on conversion (ADR 0005).
 _Avoid_: Two-stage save, failure track

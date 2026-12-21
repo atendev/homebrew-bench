@@ -154,6 +154,9 @@ fn ready(state: &EncounterState, caster_id: &str, spell_id: &str, slot_level: Op
         .get(spell_id)
         .cloned()
         .ok_or_else(|| EngineError::NotFound(format!("spell {spell_id} not found")))?;
+    if !spell.choice_ids().is_empty() {
+        return Err(EngineError::Illegal(format!("{spell_id} holds a choose_one, and a pre-cast names no option")));
+    }
     let level = engine::cast_level(&spell, &crate::effect::Cast { spell_id: spell_id.into(), slot_level, upcast: false })?;
     let block = state
         .combatants
@@ -292,6 +295,15 @@ mod tests {
             Err(e) => e.to_string(),
             Ok(_) => panic!("{pre_casts:?} was accepted"),
         }
+    }
+
+    #[test]
+    fn a_spell_with_a_choice_cannot_be_pre_cast() {
+        let option = |id: &str| json!({"id": id, "effects": [ac(2, json!({"hours": 8}), "self")]});
+        let spell = entry(json!({"effects": [{"choose_one": {"options": [option("a"), option("b")]}}]}));
+        let (caster, ..) = names(&spell);
+        let err = refusal(&spell, &[&format!("{caster}:ward")]);
+        assert!(err.contains("ward holds a choose_one, and a pre-cast names no option"), "{err}");
     }
 
     #[test]

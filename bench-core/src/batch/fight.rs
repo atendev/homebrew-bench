@@ -259,7 +259,7 @@ pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &Pol
                 }
                 None if section == Section::Action && uncommanded_summon(state, actor) => {
                     log.line("  Dodges: not commanded this round (a summon bound to the bonus action command)".to_string());
-                    let request = StepRequest::Action { actor_id: actor.into(), action_id: "dodge".into(), target_ids: vec![], slot_level: None, extra: false };
+                    let request = StepRequest::Action { actor_id: actor.into(), action_id: "dodge".into(), target_ids: vec![], slot_level: None, extra: false, choice: None };
                     match engine::step_events(state, request) {
                         Ok(events) => log.events(state, &events, damage),
                         Err(e) => log.line_with(|| format!("  dodge failed ({e}); no action taken")),
@@ -294,7 +294,7 @@ pub(super) fn execute(state: &mut EncounterState, plan: &tactics::Plan) -> Resul
     if let Some(by) = &plan.disengage {
         let actor_id = plan.actor_id.clone();
         let request = match by {
-            tactics::DisengageBy::Bonus(id) => StepRequest::Action { actor_id, action_id: id.clone(), target_ids: vec![], slot_level: None, extra: false },
+            tactics::DisengageBy::Bonus(id) => StepRequest::Action { actor_id, action_id: id.clone(), target_ids: vec![], slot_level: None, extra: false, choice: None },
             tactics::DisengageBy::Extra => StepRequest::Disengage { actor_id, extra: true },
         };
         spent = engine::step_events(state, request).map_err(|e| (vec![], e))?;
@@ -325,6 +325,7 @@ pub(super) fn execute_steps(state: &mut EncounterState, plan: &tactics::Plan, ev
                 target_ids: plan.targets.clone(),
                 slot_level: None,
                 extra: plan.section == Section::Extra,
+                choice: plan.choice.clone(),
             },
         ),
     };

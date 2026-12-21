@@ -134,6 +134,7 @@ fn test_encounter(
         reactions: Default::default(),
         rolled: vec![],
     by_spell: false,
+    choice: None,
     };
     state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
     state.active_turn = state.initiative_order.first().cloned();
@@ -219,7 +220,7 @@ fn attack_state(damage: Vec<Damage>, on_hit: Vec<Effect>, setup: impl FnOnce(&mu
 
 /// Hit points the fighter lost to one bite, asserting the attack was a plain (non-critical) hit.
 fn bite_damage(state: &mut EncounterState) -> i32 {
-    let resp = step(state, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false }).unwrap();
+    let resp = step(state, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false, choice: None }).unwrap();
     let attack = resp.events.iter().find(|e| e.kind == "attack").expect("attack event");
     assert_ne!(attack.roll, Some(20), "seed produced a critical hit; pick another seed");
     assert!(attack.message.ends_with("(hit)"), "{}", attack.message);
@@ -251,7 +252,7 @@ fn save_damage(dc: i32, half_on_success: bool, damage: Vec<Damage>, setup: impl 
     };
     let goblin = state.stat_blocks.iter_mut().find(|s| s.id == "goblin").unwrap();
     goblin.stat_block.actions[0].effects = vec![Effect::SavingThrow(save)];
-    step(&mut state, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false }).unwrap();
+    step(&mut state, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false, choice: None }).unwrap();
     100 - state.combatants.iter().find(|c| c.id == "fighter").unwrap().hp
 }
 
@@ -324,6 +325,7 @@ fn act(state: &mut EncounterState, actor: &str, action: &str, targets: &[&str]) 
             target_ids,
             slot_level: None,
             extra: false,
+            choice: None,
         },
     )
 }
@@ -704,7 +706,7 @@ fn hasted(casters: &[&str]) -> EncounterState {
 
 fn extra(state: &mut EncounterState, actor: &str, action: &str, targets: &[&str]) -> Result<Vec<EngineEvent>, EngineError> {
     let target_ids = targets.iter().map(|t| t.to_string()).collect();
-    step_events(state, StepRequest::Action { actor_id: actor.into(), action_id: action.into(), target_ids, slot_level: None, extra: true })
+    step_events(state, StepRequest::Action { actor_id: actor.into(), action_id: action.into(), target_ids, slot_level: None, extra: true, choice: None })
 }
 
 fn refusal(result: Result<Vec<EngineEvent>, EngineError>) -> String {
@@ -784,7 +786,7 @@ fn bite_on(state: &EncounterState, natural: impl Fn(u32) -> bool) -> (EncounterS
     for seed in 1..5000 {
         let mut trial = state.clone();
         trial.rng = RngState::new(seed);
-        let resp = step(&mut trial, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false }).unwrap();
+        let resp = step(&mut trial, StepRequest::Action { actor_id: "goblin".into(), action_id: "bite".into(), target_ids: vec!["fighter".into()], slot_level: None, extra: false, choice: None }).unwrap();
         let attack = resp.events.iter().find(|e| e.kind == "attack").expect("attack event").clone();
         if natural(attack.roll.unwrap()) {
             return (trial, attack, resp.events);

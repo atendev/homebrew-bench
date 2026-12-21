@@ -566,6 +566,10 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub by_spell: bool,
+    /// The option picked for the action being resolved. Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub choice: Option<String>,
 }
 
 /// Faces the user entered for PC rolls, consumed in draw order while one
@@ -902,6 +906,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
         reactions: Default::default(),
         rolled: vec![],
         by_spell: false,
+        choice: None,
     };
     Ok(Setup { state, surprised, warnings })
 }
@@ -1091,6 +1096,7 @@ mod tests {
             reactions: Default::default(),
             rolled: vec![],
             by_spell: false,
+            choice: None,
         };
         state.update_tamper_hash();
         let first = state.tamper_hash.clone();

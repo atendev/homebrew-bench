@@ -322,7 +322,7 @@ fn disengage_needs_the_active_turn_and_an_unused_action() {
 fn a_bonus_disengage_needs_no_target_and_leaves_the_action_unspent() {
     let mut state = provoking_encounter(0);
     state.stat_blocks.iter_mut().find(|s| s.id == "a").unwrap().stat_block.bonus_actions.push(nimble_escape());
-    let request = || StepRequest::Action { actor_id: "a".into(), action_id: "nimble-escape".into(), target_ids: vec![], slot_level: None, extra: false };
+    let request = || StepRequest::Action { actor_id: "a".into(), action_id: "nimble-escape".into(), target_ids: vec![], slot_level: None, extra: false, choice: None };
     let events = step_events(&mut state, request()).unwrap();
     let messages: Vec<&str> = events.iter().map(|e| e.message.as_str()).collect();
     assert_eq!(messages, ["a uses Nimble Escape to Disengage"]);

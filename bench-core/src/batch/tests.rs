@@ -24,6 +24,30 @@ fn spec(monster: StatBlock, levels: Vec<u8>, fights: u32) -> BatchSpec {
     }
 }
 
+#[test]
+fn a_batch_refuses_a_choice_reached_from_a_legendary_action() {
+    let mut monster = fixture("ogre");
+    monster.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Cha, save_dc: 12, attack_bonus: 4 });
+    monster.legendary_actions.push(serde_json::from_value(serde_json::json!({"id": "hex", "name": "Hex", "kind": "modeled",
+        "effects": [{"cast": {"spell_id": "blindness-deafness", "slot_level": 2, "upcast": false}}]})).unwrap());
+    let err = run(&spec(monster, vec![5], 1)).unwrap_err().to_string();
+    assert!(err.contains("hex in legendary_actions reaches a choose_one"), "{err}");
+}
+
+#[test]
+fn a_batch_refuses_to_pre_cast_a_spell_with_a_choice() {
+    let option = |id: &str| serde_json::json!({"id": id, "effects": [{"timed_modifier": {"target": "armor_class", "change": {"add": 2}, "duration": {"hours": 8}, "bearer": "self"}}]});
+    let spell = crate::spell::SpellEffect::parse(serde_json::json!({"id": "ward", "name": "Ward", "source": "homebrew", "pasted_source": "pasted", "level": 2,
+        "casting_time": "long", "concentration": false, "effects": [{"choose_one": {"options": [option("a"), option("b")]}}]}))
+    .unwrap();
+    let mut spec = spec(fixture("ogre"), vec![5], 1);
+    let caster = spec.party[&5].iter().find(|b| b.spell_slots.is_some()).unwrap().id.clone();
+    spec.homebrew_spells = vec![spell];
+    spec.pre_cast = Some(crate::pre_cast::PreCast { caster_block: caster, spell_id: "ward".into(), slot_level: None });
+    let err = run(&spec).unwrap_err().to_string();
+    assert!(err.contains("ward holds a choose_one, and a pre-cast names no option"), "{err}");
+}
+
 /// A fresh live fight of `monster` against the level 5 standard party.
 fn level_five_fight(monster: StatBlock) -> EncounterState {
     let mut entrants = vec![Entrant { stat_block: monster, side: MONSTER_SIDE.into(), band: RangeBand::Near }];

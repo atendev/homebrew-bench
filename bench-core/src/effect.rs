@@ -1097,6 +1097,85 @@ pub enum Effect {
     /// The target dies with no damage and no death saves. Only in a Hit Point band, in `otherwise`,
     /// or directly in a saving throw's `on_failure`.
     Dies,
+    /// The user picks one option per use, before any roll, and its `effects` resolve in this
+    /// element's place.
+    ChooseOne(ChooseOne),
+}
+
+/// The `choose_one` effect.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct ChooseOne {
+    pub options: Vec<EffectOption>,
+}
+
+/// One option of a `choose_one`.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct EffectOption {
+    pub id: String,
+    pub effects: Vec<Effect>,
+}
+
+impl ChooseOne {
+    pub fn ids(&self) -> Vec<String> {
+        self.options.iter().map(|o| o.id.clone()).collect()
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.options.len() < 2 {
+            return Err("choose_one needs at least two options".into());
+        }
+        for (i, option) in self.options.iter().enumerate() {
+            if option.id.trim().is_empty() {
+                return Err("a choose_one option needs an id".into());
+            }
+            if option.effects.is_empty() {
+                return Err(format!("choose_one option {} has no effects", option.id));
+            }
+            if self.options[..i].iter().any(|o| o.id == option.id) {
+                return Err(format!("choose_one has two options with id {}", option.id));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// `effects` with every `choose_one`, at any depth, replaced by the effects of its option `id`.
+/// A `choose_one` without that option is left in place.
+pub fn splice(effects: &[Effect], id: &str) -> Vec<Effect> {
+    effects.iter().flat_map(|e| e.clone().chosen(id)).collect()
+}
+
+fn splice_in_place(list: &mut Vec<Effect>, id: &str) {
+    *list = std::mem::take(list).into_iter().flat_map(|e| e.chosen(id)).collect();
+}
+
+/// The first `choose_one` in `effects`, at any depth.
+pub fn first_choice(effects: &[Effect]) -> Option<&ChooseOne> {
+    effects.iter().find_map(|e| match e {
+        Effect::ChooseOne(c) => Some(c),
+        Effect::Attack(a) => first_choice(&a.on_hit),
+        Effect::SavingThrow(s) => first_choice(&s.on_failure),
+        Effect::Area(a) => first_choice(std::slice::from_ref(&*a.effect)),
+        _ => None,
+    })
+}
+
+/// The effect lists a load check reads: one per option of the list's choice, or the list itself.
+pub fn variants(effects: &[Effect]) -> Vec<Vec<Effect>> {
+    match first_choice(effects) {
+        Some(choice) => choice.options.iter().map(|o| splice(effects, &o.id)).collect(),
+        None => vec![effects.to_vec()],
+    }
+}
+
+/// Refuses a malformed or misplaced `choose_one`, and more than one in one effect list.
+pub fn check_choices(effects: &[Effect]) -> Result<(), String> {
+    let mut found = 0;
+    effects.iter().try_for_each(|e| e.check_choices_at(None, &mut found))?;
+    if found > 1 {
+        return Err("one use of an ability can reach only one choose_one".into());
+    }
+    Ok(())
 }
 
 /// The `hit_point_bands` effect.
@@ -1168,6 +1247,7 @@ impl Effect {
             Effect::Area(a) => vec![&mut *a.effect],
             Effect::Zone(z) => vec![&mut *z.effect],
             Effect::HitPointBands(h) => h.bands.iter_mut().flat_map(|b| &mut b.effects).chain(&mut h.otherwise).collect(),
+            Effect::ChooseOne(c) => c.options.iter_mut().flat_map(|o| &mut o.effects).collect(),
             _ => Vec::new(),
         }
         .into_iter()
@@ -1199,8 +1279,53 @@ impl Effect {
                 .map(|(i, b)| (format!("bands[{i}].effects"), &b.effects[..]))
                 .chain([("otherwise".to_string(), &h.otherwise[..])])
                 .collect(),
+            Effect::ChooseOne(c) => c.options.iter().enumerate().map(|(i, o)| (format!("options[{i}].effects"), &o.effects[..])).collect(),
             _ => Vec::new(),
         }
+    }
+
+    /// This effect with every `choose_one` in it, or itself, replaced by the effects of option `id`.
+    pub fn chosen(mut self, id: &str) -> Vec<Effect> {
+        match &mut self {
+            Effect::ChooseOne(c) => {
+                if let Some(i) = c.options.iter().position(|o| o.id == id) {
+                    return c.options.swap_remove(i).effects;
+                }
+            }
+            Effect::Attack(a) => splice_in_place(&mut a.on_hit, id),
+            Effect::SavingThrow(s) => splice_in_place(&mut s.on_failure, id),
+            Effect::Area(a) => {
+                if let [only] = a.effect.clone().chosen(id).as_slice() {
+                    *a.effect = only.clone();
+                }
+            }
+            _ => {}
+        }
+        vec![self]
+    }
+
+    /// `closed` names the wrapper above that no choice may sit in.
+    pub(crate) fn check_choices_at(&self, closed: Option<&str>, found: &mut u32) -> Result<(), String> {
+        let closed = match self {
+            Effect::ChooseOne(c) => {
+                if let Some(place) = closed {
+                    return Err(format!("choose_one may not sit inside {place}"));
+                }
+                c.check()?;
+                *found += 1;
+                Some("another choose_one")
+            }
+            Effect::Zone(_) => Some("a zone"),
+            Effect::TimedModifier(_) => Some("on_end"),
+            Effect::HitPointBands(_) => Some("a Hit Point band"),
+            _ => closed,
+        };
+        if let (Effect::Area(a), None) = (self, closed) {
+            if matches!(&*a.effect, Effect::ChooseOne(c) if c.options.iter().any(|o| o.effects.len() != 1)) {
+                return Err("a choose_one that is an area's effect needs exactly one effect per option".into());
+            }
+        }
+        self.children().try_for_each(|e| e.check_choices_at(closed, found))
     }
 
     /// The first path `find` returns for a nested effect, prefixed by where that effect sits.

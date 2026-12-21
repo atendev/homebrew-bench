@@ -7,12 +7,12 @@ fn a_hasted_striker_spends_its_extra_action_with_extra() {
     spec.entrants.push(Entrant { stat_block: block("party/standard/standard-striker-03.json"), side: PARTY_SIDE.into(), band: RangeBand::Near });
     let (mut state, _) = start(spec).unwrap();
     turn_of(&mut state, CASTER);
-    execute(&mut state, Command::Action { actor: CASTER.into(), action: "haste".into(), targets: vec![STRIKER.into()], slot: None, extra: false }).unwrap();
+    execute(&mut state, Command::Action { actor: CASTER.into(), action: "haste".into(), targets: vec![STRIKER.into()], slot: None, extra: false, choose: None }).unwrap();
     turn_of(&mut state, STRIKER);
     execute(&mut state, Command::Move { actor: STRIKER.into(), target: Some("ogre".into()), band: RangeBand::Engaged, feet: None, opportunity: vec![] }).unwrap();
     let out = execute(&mut state, swing(STRIKER, "shortsword", "ogre")).unwrap();
     assert_eq!(out.digest["extra_action"], serde_json::json!(["one_attack", "disengage"]));
-    let extra = Command::Action { actor: STRIKER.into(), action: "shortsword".into(), targets: vec!["ogre".into()], slot: None, extra: true };
+    let extra = Command::Action { actor: STRIKER.into(), action: "shortsword".into(), targets: vec!["ogre".into()], slot: None, extra: true, choose: None };
     let out = execute(&mut state, extra.clone()).unwrap();
     assert!(lines(&out).contains(&format!("{STRIKER} uses its extra action")), "{:?}", lines(&out));
     assert!(out.digest.get("extra_action").is_none());
@@ -32,7 +32,7 @@ fn haste_cast_on_an_ally_lets_it_close_from_far() {
     turn_of(&mut slow, STRIKER);
     assert!(matches!(execute(&mut slow, close.clone()), Err(LiveError::Illegal(m)) if m.contains("requires 35 feet")), "35 feet is beyond a 30-foot Speed");
     turn_of(&mut state, CASTER);
-    let haste = Command::Action { actor: CASTER.into(), action: "haste".into(), targets: vec![STRIKER.into()], slot: None, extra: false };
+    let haste = Command::Action { actor: CASTER.into(), action: "haste".into(), targets: vec![STRIKER.into()], slot: None, extra: false, choose: None };
     assert!(lines(&execute(&mut state, haste).unwrap()).contains(&format!("{STRIKER} gains haste from {CASTER}")));
     assert_eq!((remaining_speed(&state, CASTER).unwrap(), remaining_speed(&state, STRIKER).unwrap()), (30, 60));
     turn_of(&mut state, STRIKER);
