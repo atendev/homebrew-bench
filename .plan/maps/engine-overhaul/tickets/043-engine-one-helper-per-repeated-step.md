@@ -3,9 +3,8 @@ id: 043
 title: "Engine: one helper per repeated step"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [042]
-claimed: true
 ---
 
 ## Question
@@ -37,3 +36,6 @@ The engine repeats several steps by copy and paste. Give each one implementation
 
 ## Resolution
 
+Decisions: Each repeated step has one helper: `adjusted_damage_roll` and `deal_damage_list` (damage), `roll_save` (save rolls), `take_reaction` and `push_agent_clauses` (reactions), `counts_down` (twin durations), `on_stream_ok` beside `on_stream` (16 stream sites, all keep commit-only-on-Ok; zone.rs keeps commit-on-error). `Effect::Damage` keeps its own loop (one roll, many targets). All three tables are byte-identical to fad13e5, debug and release. Report: `assets/043-engine-one-helper-per-repeated-step-report.md`.
+
+Timing: wall 30m, active 29m, user 0s, wait 45s, blocked 0s | setup 22m, audit 7m (1 round) | tools 83 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 125k | cost $2.49 sonnet-5-5 + $0.01 haiku-5-5

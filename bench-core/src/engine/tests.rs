@@ -22,6 +22,7 @@ mod riders;
 mod save_rolls_and_teleport;
 mod shield_parry_and_windows;
 mod source_durations;
+mod streams;
 mod summon;
 mod zones;
 

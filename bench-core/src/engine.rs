@@ -266,6 +266,23 @@ fn player_roll_in(state: &mut EncounterState, owner: &str, sides: u32, drawn: u3
     state.player_dice.take(owner, sides, drawn, group_start)
 }
 
+/// Run `f` on the encounter stream and keep the stream's position, even when `f` fails.
+fn on_stream<T>(state: &mut EncounterState, f: impl FnOnce(&mut EncounterState, &mut Stream) -> Result<T, EngineError>) -> Result<T, EngineError> {
+    let mut stream = Stream::from_state(state.rng.clone());
+    let result = f(state, &mut stream);
+    state.rng = stream.state();
+    result
+}
+
+/// Run `f` on the encounter stream and keep the stream's position only when `f` succeeds, so a
+/// failed step leaves the encounter's stream where it was.
+fn on_stream_ok<T>(state: &mut EncounterState, f: impl FnOnce(&mut EncounterState, &mut Stream) -> Result<T, EngineError>) -> Result<T, EngineError> {
+    let mut stream = Stream::from_state(state.rng.clone());
+    let value = f(state, &mut stream)?;
+    state.rng = stream.state();
+    Ok(value)
+}
+
 fn roll_dice(state: &mut EncounterState, stream: &mut Stream, owner: &str, expression: &str) -> Result<u32, EngineError> {
     let (count, sides) = crate::effect::parse_dice(expression).ok_or_else(|| EngineError::Invalid(format!("invalid dice expression {expression}")))?;
     let mut total = 0;

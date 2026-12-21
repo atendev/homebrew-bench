@@ -71,20 +71,17 @@ pub(crate) fn apply_damage(
         // Constitution save DC = max(10, damage / 2) to maintain concentration
         let dc = (remaining / 2).max(10);
         let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
-        let (roll, note) = save_d20(state, stream, target_id, Ability::Con)?;
-        let (die, die_note) = save_dice(state, stream, target_id, Ability::Con)?;
-        let modifier = modifier + die;
-        let success = roll as i32 + modifier >= dc;
-        let marked = state.player_dice.all_entered_since(target_id);
+        let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
+        let success = save.total >= dc;
         events.push(EngineEvent {
             kind: "concentration_save".into(),
-            message: format!("{target_id} {} concentration save DC {dc}{note}{die_note}", if success { "passes" } else { "fails" }),
+            message: format!("{target_id} {} concentration save DC {dc}{}", if success { "passes" } else { "fails" }, save.notes),
             actor_id: source_id.map(|s| s.into()),
             target_id: Some(target_id.into()),
-            roll: Some(roll),
-            total: Some(roll as i32 + modifier),
+            roll: Some(save.roll),
+            total: Some(save.total),
             damage: None,
-            player_dice: marked,
+            player_dice: save.marked,
         });
         if !success {
             break_concentration(state, stream, target_id, events)?;
@@ -164,4 +161,44 @@ pub(super) fn adjust_damage(state: &EncounterState, target: &Combatant, amount: 
     else if block.damage_vulnerabilities.contains(&damage_type) { amount * 2 }
     else if block.damage_resistances.contains(&damage_type) { amount / 2 }
     else { amount }
+}
+
+/// Rolls `dice` plus `modifier`, adds a second roll of `dice` on a critical hit, and returns the amount after the target's resistances.
+pub(super) fn adjusted_damage_roll(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    owner: &str,
+    target: &Combatant,
+    dice: &str,
+    modifier: i32,
+    critical: bool,
+    damage_type: DamageType,
+) -> Result<i32, EngineError> {
+    let mut amount = roll_dice(state, stream, owner, dice)? as i32 + modifier;
+    if critical {
+        amount += roll_dice(state, stream, owner, dice)? as i32;
+    }
+    Ok(adjust_damage(state, target, amount, damage_type))
+}
+
+/// Rolls, adjusts and applies each damage in `damages` that applies to `target`, one at a time. `half` halves each adjusted amount.
+pub(super) fn deal_damage_list(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    owner: &str,
+    target_id: &str,
+    target: &Combatant,
+    damages: &[crate::effect::Damage],
+    half: bool,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for damage in damages.iter().filter(|d| damage_applies(target, owner, d)) {
+        let mut amount = adjusted_damage_roll(state, stream, owner, target, &damage.dice, damage.modifier, false, damage.damage_type)?;
+        if half {
+            amount /= 2;
+        }
+        let marked = state.player_dice.all_entered_since(owner);
+        apply_damage(state, stream, target_id, amount, Some(owner), marked, false, events)?;
+    }
+    Ok(())
 }

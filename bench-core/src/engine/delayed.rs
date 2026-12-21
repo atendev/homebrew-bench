@@ -118,22 +118,22 @@ fn fire(state: &mut EncounterState, due: impl Fn(&PendingDelayed) -> bool, event
     if ready.is_empty() {
         return Ok(false);
     }
-    let mut stream = Stream::from_state(state.rng.clone());
-    let mut fired = false;
-    for pending in ready {
-        let alive = index_of(state, &pending.bearer).is_ok_and(|i| !state.combatants[i].end_state.is_gone());
-        // An earlier firing in this batch can have ended the concentration holding a later one.
-        let held = !pending.concentration
-            || index_of(state, &pending.source).is_ok_and(|i| state.combatants[i].concentration.as_deref() == Some(pending.spell_id.as_str()));
-        if !alive || !held {
-            continue;
+    on_stream_ok(state, |state, stream| {
+        let mut fired = false;
+        for pending in ready {
+            let alive = index_of(state, &pending.bearer).is_ok_and(|i| !state.combatants[i].end_state.is_gone());
+            // An earlier firing in this batch can have ended the concentration holding a later one.
+            let held = !pending.concentration
+                || index_of(state, &pending.source).is_ok_and(|i| state.combatants[i].concentration.as_deref() == Some(pending.spell_id.as_str()));
+            if !alive || !held {
+                continue;
+            }
+            let near = reach(state, &pending.bearer);
+            resolve(state, stream, &pending.spell_id, &pending.source, &pending.bearer, pending.effect, &near, events)?;
+            fired = true;
         }
-        let near = reach(state, &pending.bearer);
-        resolve(state, &mut stream, &pending.spell_id, &pending.source, &pending.bearer, pending.effect, &near, events)?;
-        fired = true;
-    }
-    state.rng = stream.state();
-    Ok(fired)
+        Ok(fired)
+    })
 }
 
 /// `bearer`'s turn starts, so an `until_end_of_next_turn` effect now ends with this turn.

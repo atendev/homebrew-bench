@@ -57,19 +57,20 @@ pub fn zone_engagement_changed(state: &mut EncounterState, creatures: &[&str]) -
 }
 
 pub fn end_concentration_on_leaving(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
-    let mut stream = Stream::from_state(state.rng.clone());
     let mut events = Vec::new();
-    for id in ids {
-        let i = index_of(state, id)?;
-        if state.combatants[i].concentration.is_some() {
-            break_concentration(state, &mut stream, id, &mut events)?;
-        } else if holds_by_concentration(state, id) {
-            events.push(event("concentration", format!("{id} leaves; the effects it held by concentration end"), id, id));
-            end_held(state, &mut stream, id, &mut events)?;
+    on_stream_ok(state, |state, stream| {
+        for id in ids {
+            let i = index_of(state, id)?;
+            if state.combatants[i].concentration.is_some() {
+                break_concentration(state, stream, id, &mut events)?;
+            } else if holds_by_concentration(state, id) {
+                events.push(event("concentration", format!("{id} leaves; the effects it held by concentration end"), id, id));
+                end_held(state, stream, id, &mut events)?;
+            }
+            vanish_summons(state, stream, id, None, &mut events)?;
         }
-        vanish_summons(state, &mut stream, id, None, &mut events)?;
-    }
-    state.rng = stream.state();
+        Ok(())
+    })?;
     Ok(events)
 }
 
@@ -88,11 +89,12 @@ pub(crate) fn cannot_concentrate(c: &Combatant) -> bool {
 /// `bench override` calls this after it leaves a concentrating creature unable
 /// to concentrate, which skips the engine's own paths.
 pub fn end_concentration(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
-    let mut stream = Stream::from_state(state.rng.clone());
     let mut events = Vec::new();
-    for id in ids {
-        break_concentration(state, &mut stream, id, &mut events)?;
-    }
-    state.rng = stream.state();
+    on_stream_ok(state, |state, stream| {
+        for id in ids {
+            break_concentration(state, stream, id, &mut events)?;
+        }
+        Ok(())
+    })?;
     Ok(events)
 }

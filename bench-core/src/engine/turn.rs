@@ -8,36 +8,37 @@ pub fn roll_initiative(
     state: &mut EncounterState,
     options: InitiativeOptions,
 ) -> Result<Vec<EngineEvent>, EngineError> {
-    let mut stream = Stream::from_state(state.rng.clone());
-    let mut rolls: HashMap<String, i32> = HashMap::new();
-    let mut grouped_rolls: HashMap<String, (u32, bool)> = HashMap::new();
-    let mut entered: HashMap<String, bool> = HashMap::new();
-    let entrants = state
-        .combatants
-        .iter()
-        .map(|c| Ok((c.id.clone(), c.stat_block_id.clone(), stat_block(state, c)?.initiative)))
-        .collect::<Result<Vec<_>, EngineError>>()?;
-    for (id, block_id, bonus) in entrants {
-        let (d20, marked) = match grouped_rolls.get(&block_id) {
-            Some(shared) if !options.individual => *shared,
-            _ => {
-                let first = stream.roll_die(20);
-                let first = player_roll(state, &id, 20, first);
-                let d20 = if options.surprised.contains(&id) {
-                    let second = stream.roll_die(20);
-                    first.min(player_roll_in(state, &id, 20, second, false))
-                } else {
-                    first
-                };
-                let shared = (d20, state.player_dice.all_entered_since(&id));
-                grouped_rolls.insert(block_id, shared);
-                shared
-            }
-        };
-        entered.insert(id.clone(), marked);
-        rolls.insert(id, d20 as i32 + bonus);
-    }
-    state.rng = stream.state();
+    let (rolls, entered) = on_stream_ok(state, |state, stream| {
+        let mut rolls: HashMap<String, i32> = HashMap::new();
+        let mut grouped_rolls: HashMap<String, (u32, bool)> = HashMap::new();
+        let mut entered: HashMap<String, bool> = HashMap::new();
+        let entrants = state
+            .combatants
+            .iter()
+            .map(|c| Ok((c.id.clone(), c.stat_block_id.clone(), stat_block(state, c)?.initiative)))
+            .collect::<Result<Vec<_>, EngineError>>()?;
+        for (id, block_id, bonus) in entrants {
+            let (d20, marked) = match grouped_rolls.get(&block_id) {
+                Some(shared) if !options.individual => *shared,
+                _ => {
+                    let first = stream.roll_die(20);
+                    let first = player_roll(state, &id, 20, first);
+                    let d20 = if options.surprised.contains(&id) {
+                        let second = stream.roll_die(20);
+                        first.min(player_roll_in(state, &id, 20, second, false))
+                    } else {
+                        first
+                    };
+                    let shared = (d20, state.player_dice.all_entered_since(&id));
+                    grouped_rolls.insert(block_id, shared);
+                    shared
+                }
+            };
+            entered.insert(id.clone(), marked);
+            rolls.insert(id, d20 as i32 + bonus);
+        }
+        Ok((rolls, entered))
+    })?;
     state.initiative_order = initiative_order(state, &rolls, !options.individual);
     state.initiative_rolls = rolls.clone();
     state.active_turn = state.initiative_order.first().cloned();
@@ -239,29 +240,29 @@ pub(super) fn roll_recharge(state: &mut EncounterState, combatant_id: &str, even
         .chain(block.legendary_actions.iter())
         .map(|a| (a.id.clone(), a.name.clone(), a.usage.clone()))
         .collect();
-    let mut stream = Stream::from_state(state.rng.clone());
-    let mut recharged_groups = HashMap::<String, bool>::new();
-    for (id, name, usage) in abilities {
-        if let Some(Usage::Recharge { dice, group }) = usage {
-            let group_key = group.clone().unwrap_or_else(|| id.clone());
-            if recharged_groups.contains_key(&group_key) {
-                continue;
-            }
-            let minimum = recharge_minimum(&dice)
-                .ok_or_else(|| EngineError::Illegal(format!("recharge dice '{dice}' on {name} is not 'N-6' or 'N'")))?;
-            let recharged = stream.roll_die(6) >= minimum;
-            recharged_groups.insert(group_key.clone(), recharged);
-            if recharged {
-                let key = format!("{combatant_id}:{group_key}");
-                if let Some(count) = state.combatants[i].resources.get_mut(&key) {
-                    *count = 1;
+    on_stream_ok(state, |state, stream| {
+        let mut recharged_groups = HashMap::<String, bool>::new();
+        for (id, name, usage) in abilities {
+            if let Some(Usage::Recharge { dice, group }) = usage {
+                let group_key = group.clone().unwrap_or_else(|| id.clone());
+                if recharged_groups.contains_key(&group_key) {
+                    continue;
                 }
-                events.push(event("recharge", format!("{combatant_id} recharges {}", name), combatant_id, combatant_id));
+                let minimum = recharge_minimum(&dice)
+                    .ok_or_else(|| EngineError::Illegal(format!("recharge dice '{dice}' on {name} is not 'N-6' or 'N'")))?;
+                let recharged = stream.roll_die(6) >= minimum;
+                recharged_groups.insert(group_key.clone(), recharged);
+                if recharged {
+                    let key = format!("{combatant_id}:{group_key}");
+                    if let Some(count) = state.combatants[i].resources.get_mut(&key) {
+                        *count = 1;
+                    }
+                    events.push(event("recharge", format!("{combatant_id} recharges {}", name), combatant_id, combatant_id));
+                }
             }
         }
-    }
-    state.rng = stream.state();
-    Ok(())
+        Ok(())
+    })
 }
 
 pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
@@ -272,15 +273,16 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
     if !stat_block(state, &state.combatants[i])?.dying {
         return Ok(());
     }
-    let mut stream = Stream::from_state(state.rng.clone());
-    let roll = stream.roll_die(20);
-    let roll = player_roll(state, combatant_id, 20, roll);
     // A death save is tied to no ability, so only no-ability save modifiers reach it. Dice
     // always do (ticket 093); flat bonuses only with `flat_save_bonuses`, so older saves
     // refold unchanged.
     let all_saves = |t: &ModifierTarget| matches!(t, ModifierTarget::SavingThrows { ability: None });
-    let (die, die_note) = bonus_dice(state, &mut stream, combatant_id, all_saves)?;
-    state.rng = stream.state();
+    let (roll, die, die_note) = on_stream_ok(state, |state, stream| {
+        let roll = stream.roll_die(20);
+        let roll = player_roll(state, combatant_id, 20, roll);
+        let (die, die_note) = bonus_dice(state, stream, combatant_id, all_saves)?;
+        Ok((roll, die, die_note))
+    })?;
     let marked = state.player_dice.all_entered_since(combatant_id);
     let flat = if state.settings.flat_save_bonuses { added(state, combatant_id, all_saves) } else { 0 };
     let total = roll as i32 + die + flat;
@@ -308,8 +310,7 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
     } else if state.combatants[i].death_saves.failures >= 3 {
         state.combatants[i].end_state = EndState::Dead;
         events.push(event("dies", format!("{combatant_id} dies"), combatant_id, combatant_id));
-        vanish_summons(state, &mut stream, combatant_id, None, events)?;
-        state.rng = stream.state();
+        on_stream_ok(state, |state, stream| vanish_summons(state, stream, combatant_id, None, events))?;
     }
     Ok(())
 }
@@ -411,17 +412,18 @@ pub fn use_legendary_action(
     target_ids: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let (action, used, budget) = spend_legendary(state, holder_id, action_id)?;
-    let mut stream = Stream::from_state(state.rng.clone());
     let mut events = vec![event(
         "legendary",
         format!("LEGENDARY ACTION {holder_id}: {} ({used} of {budget})", action.name),
         holder_id,
         holder_id,
     )];
-    for effect in action.effects {
-        resolve_effect(state, &mut stream, holder_id, effect, target_ids, &mut events)?;
-    }
-    state.rng = stream.state();
+    on_stream_ok(state, |state, stream| {
+        for effect in action.effects {
+            resolve_effect(state, stream, holder_id, effect, target_ids, &mut events)?;
+        }
+        Ok(())
+    })?;
     Ok(events)
 }
 

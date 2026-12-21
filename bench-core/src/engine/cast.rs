@@ -48,9 +48,7 @@ pub(crate) fn pre_cast_spell(
     target_ids: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = vec![event("cast", format!("{caster_id} casts {}", spell.id), caster_id, caster_id)];
-    let mut stream = Stream::from_state(state.rng.clone());
-    commit_cast(state, &mut stream, caster_id, spell, level, effects, target_ids, &mut events)?;
-    state.rng = stream.state();
+    on_stream_ok(state, |state, stream| commit_cast(state, stream, caster_id, spell, level, effects, target_ids, &mut events))?;
     let i = index_of(state, caster_id)?;
     if let Some(grant) = state.combatants[i].repeat.as_mut() {
         grant.armed = true;
@@ -67,9 +65,7 @@ pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEv
         let ended = tick_source_rounds(state, &first, &mut events);
         zone::tick_source(state, &first, &mut events);
         if ended.iter().any(|m| !m.on_end.is_empty()) {
-            let mut stream = Stream::from_state(state.rng.clone());
-            fire_on_end(state, &mut stream, ended, &mut events)?;
-            state.rng = stream.state();
+            on_stream_ok(state, |state, stream| fire_on_end(state, stream, ended, &mut events))?;
         }
     }
     start_of_turn(state, &first);
