@@ -430,7 +430,7 @@
   },
   "blindness-deafness": {
     "agent_clauses": [
-      "The SRD duration is 1 minute. The engine's until_save has no round cap, so the Blinded condition lasts until a repeat save succeeds; the cap would matter only after ten failed saves in a row."
+      "The SRD duration is 1 minute. The engine's until_save has no round cap, so the chosen condition lasts until a repeat save succeeds; the cap would matter only after ten failed saves in a row."
     ],
     "casting_time": "action",
     "concentration": false,
