@@ -43,7 +43,7 @@ impl TargetCount {
                     needs = true;
                     open = true;
                 }
-                Effect::SavingThrow(_) | Effect::Damage(_) | Effect::Condition(_) | Effect::Heal(_) | Effect::ForcedMove(_) | Effect::CounterSpell(_) => {
+                Effect::SavingThrow(_) | Effect::Damage(_) | Effect::Condition(_) | Effect::Heal(_) | Effect::ForcedMove(_) | Effect::CounterSpell(_) | Effect::HitPointBands(_) => {
                     needs = true;
                     open = true;
                 }
@@ -685,6 +685,12 @@ mod tests {
         assert!(TargetCount::of(&zone("self_")).accepts(0));
         assert_eq!(rolls(&placed.effects), "save");
         assert!(has_damage(&placed.effects));
+    }
+
+    #[test]
+    fn top_level_hit_point_bands_take_target_ids() {
+        let bands = engine::ResolvedCast { effects: serde_json::from_value(serde_json::json!([{"hit_point_bands": {"bands": [{"max": 20, "effects": ["dies"]}]}}])).unwrap(), target_cap: None };
+        assert_eq!(TargetCount::of(&bands).to_string(), "takes 1 or more target ids");
     }
 
     #[test]
