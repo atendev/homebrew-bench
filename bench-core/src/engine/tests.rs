@@ -9,6 +9,7 @@ mod delayed_effects;
 mod durations_and_turn_end_saves;
 mod dying_and_movement;
 mod escape;
+mod hit_point_bands;
 mod lighting;
 mod modifiers_and_haste;
 mod no_actions;
