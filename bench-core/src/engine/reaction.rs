@@ -103,7 +103,6 @@ pub(super) fn reaction_melee_cannot_reach(state: &EncounterState, caster: &Comba
 /// once, when the cast is held. Sight is not read.
 pub(super) fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, level: u8, target_ids: &[String], origin: Option<String>) -> Vec<ReactionWindow> {
     let caster = &state.combatants[caster];
-    let rank = |id: &str| state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX);
     let mut windows: Vec<ReactionWindow> = state
         .combatants
         .iter()
@@ -128,7 +127,7 @@ pub(super) fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id
             })
         })
         .collect();
-    windows.sort_by_key(|w| rank(&w.reactor_id));
+    windows.sort_by_key(|w| state.initiative_rank(&w.reactor_id));
     windows
 }
 
@@ -230,8 +229,7 @@ pub(super) fn opportunity_windows(state: &EncounterState, mover: usize, reactors
             })
         })
         .collect();
-    let rank = |id: &str| state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX);
-    windows.sort_by_key(|w| rank(&w.reactor_id));
+    windows.sort_by_key(|w| state.initiative_rank(&w.reactor_id));
     windows
 }
 

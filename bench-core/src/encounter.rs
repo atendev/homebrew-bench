@@ -689,6 +689,11 @@ impl PlayerDice {
 }
 
 impl EncounterState {
+    /// Where `id` sits in initiative order; a creature not in it ranks last.
+    pub fn initiative_rank(&self, id: &str) -> usize {
+        self.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX)
+    }
+
     /// The modifiers that apply to `bearer`. Among modifiers on one bearer with the same
     /// `source_ability` and the same `target`, only one applies: the most potent, else the
     /// most recent (PHB "Combining Spell Effects"). Potency is the size of the change in
