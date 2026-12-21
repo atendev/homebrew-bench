@@ -1,6 +1,6 @@
 # 151 Build Hit Point bands: decision report
 
-Branch `t3/hit-point-bands-auto-mode-3`. The design was settled by ticket 118. These are the choices made while building and auditing.
+Branch `t3/hit-point-bands-auto-mode-5`. The design was settled by ticket 118. These are the choices made while building and auditing.
 
 | # | Question | Options | Choice | Who |
 | --- | --- | --- | --- | --- |
@@ -21,11 +21,15 @@ Branch `t3/hit-point-bands-auto-mode-3`. The design was settled by ticket 118. T
 
 ## Audit
 
-AUDIT_LINE
+APPROVE at round 3 of 5. Claude 9, Gemini 10, GPT skipped (17 Copilot credits left, needs more than 20). Round 1: both approved with 8. Round 2: Gemini refused (7) because `dies` under an area in a damaging save still loaded; fixed in `80e82c7` with a failing test first.
 
 ## Declined minor problems
 
-DECLINED
+All three came from the Claude seat.
+
+- Refolding a save applies a hand-applied Power Word Kill twice. Ticket 118 accepted this.
+- The surfaced planner question has no ticket file here. The master adds it.
+- No positive test puts a band directly as an area's effect. The code paths read correct.
 
 ## Gates
 
