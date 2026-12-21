@@ -123,15 +123,6 @@ mod tests {
         blocks
     }
 
-    fn all_abilities(block: &StatBlock) -> impl Iterator<Item = &AbilityEntry> {
-        block
-            .traits
-            .iter()
-            .chain(&block.actions)
-            .chain(&block.bonus_actions)
-            .chain(&block.reactions)
-    }
-
     fn load_effects() -> HashMap<String, SpellEffect> {
         serde_json::from_str(crate::embedded::spell_effects_json()).expect("effects file parses")
     }
@@ -152,7 +143,7 @@ mod tests {
     #[test]
     fn blocks_have_no_unmodeled_abilities() {
         for (_, _, block) in load_blocks() {
-            for ability in all_abilities(&block) {
+            for ability in block.abilities() {
                 assert_ne!(
                     ability.kind,
                     AbilityKind::Unmodeled,
@@ -169,7 +160,7 @@ mod tests {
         let effects = load_effects();
         let mut casts = 0;
         for (_, _, block) in load_blocks() {
-            for ability in all_abilities(&block) {
+            for ability in block.abilities() {
                 for effect in &ability.effects {
                     if let crate::effect::Effect::Cast(cast) = effect {
                         casts += 1;
@@ -242,7 +233,7 @@ mod tests {
     }
 
     fn cast_ids(block: &StatBlock) -> Vec<String> {
-        all_abilities(block)
+        block.abilities()
             .flat_map(|a| a.effects.iter())
             .filter_map(|e| match e {
                 crate::effect::Effect::Cast(c) => Some(c.spell_id.clone()),
@@ -296,7 +287,7 @@ mod tests {
                 .spell_slots
                 .as_ref()
                 .map_or(0, |s| s.iter().rposition(|n| *n > 0).map_or(0, |i| i + 1));
-            for ability in all_abilities(block) {
+            for ability in block.abilities() {
                 for effect in &ability.effects {
                     if let crate::effect::Effect::Cast(c) = effect {
                         assert!(

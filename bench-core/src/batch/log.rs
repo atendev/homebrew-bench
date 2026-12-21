@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use super::assumptions::all_abilities;
 use super::{BatchSpec, CastTally, Outcome, PlanFailure};
 use crate::encounter::{EncounterState, PARTY_SIDE};
 use crate::engine::{self, EngineEvent};
@@ -86,7 +85,7 @@ impl Log {
         let combatant = state.combatants.iter().find(|c| c.id == actor_id);
         let block = combatant.and_then(|c| state.stat_blocks.iter().find(|s| s.id == c.stat_block_id)).map(|s| &s.stat_block);
         let action = block
-            .and_then(|b| b.traits.iter().chain(&b.actions).chain(&b.bonus_actions).chain(&b.reactions).chain(&b.legendary_actions).find(|a| a.id == ability_id))
+            .and_then(|b| b.abilities().find(|a| a.id == ability_id))
             .map_or_else(|| ability_id.to_string(), |a| a.name.clone());
         let labels = failure_labels(state);
         let (label, role_keyed) = labels.iter().find(|(id, _, _)| id == actor_id).map_or_else(|| (actor_id.to_string(), false), |(_, l, r)| (l.clone(), *r));
@@ -241,7 +240,7 @@ impl Log {
         ));
         self.line(format!("  Monster damage per round: {:.1}.", f64::from(damage) / f64::from(rounds.max(1))));
         self.line(format!("  PC deaths: {deaths}."));
-        for a in all_abilities(&spec.monster).filter(|a| a.default_resolution == Some(DefaultResolution::Skipped)) {
+        for a in spec.monster.abilities().filter(|a| a.default_resolution == Some(DefaultResolution::Skipped)) {
             self.line(format!("  Skipped mechanic warning: {} may change this result.", a.name));
         }
     }

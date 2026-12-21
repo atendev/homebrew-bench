@@ -233,11 +233,8 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
 pub(super) fn roll_recharge(state: &mut EncounterState, combatant_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let i = index_of(state, combatant_id)?;
     let block = stat_block(state, &state.combatants[i])?;
-    let abilities: Vec<(String, String, Option<Usage>)> = block.actions.iter()
-        .chain(block.traits.iter())
-        .chain(block.bonus_actions.iter())
-        .chain(block.reactions.iter())
-        .chain(block.legendary_actions.iter())
+    let abilities: Vec<(String, String, Option<Usage>)> = block
+        .abilities()
         .map(|a| (a.id.clone(), a.name.clone(), a.usage.clone()))
         .collect();
     on_stream_ok(state, |state, stream| {
