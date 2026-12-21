@@ -277,7 +277,7 @@ pub enum PcDice {
 }
 
 /// Per-encounter settings fixed at `bench start`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EncounterSettings {
     #[serde(default)]
     pub pc_dice: PcDice,
@@ -338,6 +338,27 @@ pub struct EncounterSettings {
     /// encounters set it; encounters saved before it existed leave it off and queue nothing.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub delayed_effects: bool,
+}
+
+impl EncounterSettings {
+    /// The rules `bench start` and batch run under: every rule flag on, engine dice, no
+    /// lighting. A new rule flag turns on here. `default()` is the legacy set that saves
+    /// from before the flags existed refold under.
+    pub fn current() -> Self {
+        Self {
+            pc_dice: PcDice::Engine,
+            lighting: crate::effect::Lighting::Unspecified,
+            reaction_windows: true,
+            spell_cast_windows: true,
+            teleport_near: true,
+            long_durations: true,
+            round_durations: true,
+            flat_save_bonuses: true,
+            repeat_saves: true,
+            end_of_turn_repeat_saves: true,
+            delayed_effects: true,
+        }
+    }
 }
 
 /// A delayed effect of a cast, waiting on its clock.
@@ -856,7 +877,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
         pending: None,
         rng: RngState::new(spec.seed),
         initiative_rolls: HashMap::new(),
-        settings: EncounterSettings { pc_dice: spec.pc_dice, lighting: spec.lighting, reaction_windows: spec.reaction_windows, spell_cast_windows: spec.spell_cast_windows, teleport_near: spec.teleport_near, long_durations: spec.long_durations, round_durations: spec.round_durations, flat_save_bonuses: spec.flat_save_bonuses, repeat_saves: spec.repeat_saves, end_of_turn_repeat_saves: spec.end_of_turn_repeat_saves, delayed_effects: spec.delayed_effects },
+        settings: spec.settings,
         ended: None,
         initial_snapshot: None,
         log: vec![],
@@ -883,7 +904,7 @@ pub struct Template {
 
 /// Build the part of `build` that does not depend on the fight's id or seed.
 pub fn prepare(spec: &StartSpec) -> Result<Template, LiveError> {
-    if spec.pc_dice == PcDice::Ask {
+    if spec.settings.pc_dice == PcDice::Ask {
         return Err(LiveError::Invalid("build rolls every die itself; use live::start to ask for player dice".into()));
     }
     let Setup { state, surprised, .. } = setup(spec)?;

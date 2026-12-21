@@ -1,10 +1,11 @@
+use crate::effect::Lighting;
 use super::*;
 use crate::digest;
 
 #[test]
 fn lighting_is_set_at_start_overridden_undone_and_replayed() {
     let mut lit = spec(PcDice::Engine);
-    lit.lighting = Lighting::Sunlight;
+    lit.settings.lighting = Lighting::Sunlight;
     let (mut state, started) = start(lit).unwrap();
     assert_eq!(state.settings.lighting, Lighting::Sunlight);
     assert_eq!(started.digest["lighting"], "sunlight");
@@ -32,7 +33,7 @@ fn a_pre_lighting_state_file_passes_the_tamper_check() {
     let path = std::env::temp_dir().join(format!("bench-pre-lighting-{}.json", std::process::id()));
     for lighting in [Lighting::Unspecified, Lighting::Sunlight] {
         let mut lit = spec(PcDice::Engine);
-        lit.lighting = lighting;
+        lit.settings.lighting = lighting;
         let (state, _) = start(lit).unwrap();
         std::fs::write(&path, serde_json::to_string(&state).unwrap()).unwrap();
         let loaded = crate::store::load(&path, crate::store::VersionCheck::Require);

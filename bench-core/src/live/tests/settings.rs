@@ -47,7 +47,7 @@ fn a_bare_until_save_set_by_override_rolls_at_dc_10_and_says_so() {
 #[test]
 fn a_state_without_repeat_saves_replays_and_still_rolls_against_dc_10() {
     let mut off = spec(PcDice::Engine);
-    off.repeat_saves = false;
+    off.settings.repeat_saves = false;
     let (mut state, _) = start(off).unwrap();
     turn_of(&mut state, "standard-striker-03");
     let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
@@ -61,7 +61,7 @@ fn a_state_without_repeat_saves_replays_and_still_rolls_against_dc_10() {
 #[test]
 fn a_state_without_end_of_turn_repeat_saves_rolls_at_the_turn_start_and_replays() {
     let mut off = spec(PcDice::Engine);
-    off.end_of_turn_repeat_saves = false;
+    off.settings.end_of_turn_repeat_saves = false;
     let (mut state, _) = start(off).unwrap();
     turn_of(&mut state, "standard-striker-03");
     let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
@@ -116,4 +116,14 @@ fn an_aura_die_added_by_override_rolls_and_replays_and_a_misplaced_one_is_refuse
     execute(&mut state, clear).unwrap();
     assert!(state.active_modifiers.is_empty());
     assert!(replay(&state).matches);
+}
+
+#[test]
+fn current_settings_turn_every_rule_flag_on_and_default_is_the_legacy_set() {
+    let current = serde_json::to_value(EncounterSettings::current()).unwrap();
+    let legacy = serde_json::to_value(EncounterSettings::default()).unwrap();
+    let flags: Vec<&String> = current.as_object().unwrap().keys().filter(|k| *k != "pc_dice").collect();
+    assert_eq!(flags.len(), 9, "{flags:?}");
+    assert!(flags.iter().all(|k| current[k.as_str()] == true), "{current}");
+    assert_eq!(legacy, serde_json::json!({ "pc_dice": "engine" }));
 }
