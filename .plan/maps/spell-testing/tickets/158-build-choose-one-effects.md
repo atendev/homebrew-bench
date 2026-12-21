@@ -3,9 +3,9 @@ id: 158
 title: Build choose-one effects
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -20,17 +20,6 @@ Build the `choose_one` effect per 117's Resolution, item 1 of "Tickets to add". 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+`choose_one` is built as 117 item 1 describes, and Blindness/Deafness is on it (`blinded` first). An ability with a choice is checked and planned as one ordinary variant per option. A reaction spell with a choice is refused at spell load; a choice reached from a trait, reaction, legendary action or `on_hit` is refused in `check_block_casts`, which batch now calls. Only the 8 Blindness/Deafness lift rows were stale; their values did not change, and `RULES_EPOCH` was not bumped. PR #75. Decision report: [../assets/158-build-choose-one-effects-report.md](../assets/158-build-choose-one-effects-report.md).
 
-## Handoff
-
-Branch `t3/choose-one-effects-auto-mode-2c` (from `-2b` at `f3b6d86`), the `wip:` commit before this one. No audit round yet (next is round 1). Phase: implement, nearly done.
-
-**Done.** All engine, planner, live and data work (see `git diff d005944`). Batch `prepare` calls `check_block_casts` on monster and party. ADR 0005 bullet, intake and live-mode text, `CONTEXT.md` already had the term. Tests: `live/tests/choices.rs`, plus cases in `pre_cast.rs`, `batch/tests.rs`, `tactics/tests.rs`, `spell/tests.rs`. `cargo test --workspace` passes (lib 1122).
-
-**Left, in order.**
-1. `scripts/slow-tests.sh`.
-2. `target/fast/bench baseline status` (JSON, large: print only `data.rows`, `data.spell_panel`, `data.reasons`; first look showed 2 `rows` keys, 5 `spell_panel` keys, 0 `reasons`). Regen only stale spell rows via `scripts/regen.sh` (stop if more than the edited ones). Judge `RULES_EPOCH` (no shipped row should change except Blindness/Deafness).
-3. deslop, council audit (base `wayfinder/spell-testing-master`), report, PR, resolution, Timing close.
-
-**Read first.** 117 Resolution; `bench-core/src/choice.rs`.
+Timing: wall 1h07m, active 41m, user 0s, wait 0s, blocked 0s | setup 21m, implement 12m, audit 6m (2 rounds) | tools 139 (9 subagent) | limits 0, compactions 0, handoffs 4 | ctx peak 188k | cost $5.47 sonnet-5-5 + $0.83 opus-5-5
