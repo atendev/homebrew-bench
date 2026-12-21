@@ -304,6 +304,14 @@ _Avoid_: Withdraw
 One row of an effect that depends on the target's current Hit Points: a highest Hit Point total and what happens to a creature at or below it. A creature gets the first band it fits and no other, or the "otherwise" result above every band. Temporary Hit Points do not count.
 _Avoid_: HP gate, threshold, execute range
 
+**Effect choice**:
+A set of named options in an ability, of which its user picks exactly one each time it uses the ability, before any roll (Eyebite's Asleep, Panicked or Sickened). Every target of that use gets the same option. A repeat is a new use, so it picks again.
+_Avoid_: Mode, variant, random effect
+
+**Saver bar**:
+The rule that a creature which succeeds on its save against one casting of a repeating spell can't be a target of that casting again (Eyebite). The save against the cast itself counts, as do the repeats'. A creature that failed may be targeted again. A new casting starts clean.
+_Avoid_: Immunity, save immunity (those outlast the casting)
+
 **Escape**:
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
 _Avoid_: Break free
