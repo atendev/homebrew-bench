@@ -141,9 +141,9 @@ fn a_plans_kind_and_not_its_reason_decides_whether_a_heal_must_beat_the_best_att
         disengage: None,
     };
     let book = SpellBook::new(&[]).unwrap();
-    let pick = |first: (PlanKind, &str)| pick_best(block, &book, &[], vec![plan(first.0, 5.0, first.1), plan(PlanKind::Strike, 5.0, "hits")]).unwrap().action_id;
-    assert_eq!(pick((PlanKind::Heal, "heals a")), "Strike");
-    assert_eq!(pick((PlanKind::Heal, "mends a")), "Strike");
+    let pick = |first: (PlanKind, &str)| pick_best(block, &book, &[], vec![plan(first.0, 5.0, first.1), Plan { action_id: "Other".into(), ..plan(PlanKind::Strike, 5.0, "hits") }]).unwrap().action_id;
+    assert_eq!(pick((PlanKind::Heal, "heals a")), "Other");
+    assert_eq!(pick((PlanKind::Heal, "mends a")), "Other");
     assert_eq!(pick((PlanKind::Strike, "heals a")), "Strike");
     assert_eq!(pick((PlanKind::Revive, "raises a")), "Revive");
     assert_eq!(pick((PlanKind::Fill, "heals a")), "Fill");
