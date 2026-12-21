@@ -223,7 +223,7 @@ fn every_capped_srd_spell_the_planners_can_plan_casts_at_each_level_without_a_re
             assert!(plan.targets.len() <= cap, "{} at {level}: {} ids over cap {cap}", spell.id, plan.targets.len());
             let result = engine::step_events(
                 &mut state,
-                crate::engine::StepRequest::Action { actor_id: plan.actor_id.clone(), action_id: plan.action_id.clone(), target_ids: plan.targets.clone(), slot_level: None, extra: false },
+                crate::engine::StepRequest::Action { actor_id: plan.actor_id.clone(), action_id: plan.action_id.clone(), target_ids: plan.targets.clone(), slot_level: None, extra: false, choice: None },
             );
             if let Err(e) = result {
                 panic!("{} at {level} was refused: {e} ({})", spell.id, plan.reason);

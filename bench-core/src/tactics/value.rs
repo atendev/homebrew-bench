@@ -24,6 +24,15 @@ impl<'a> Ctx<'a> {
             .unwrap_or_default()
     }
 
+    /// In a choice variant only, a condition that ends on damage is worth nothing while the target
+    /// is the one opponent able to act: the caster's side's next hit would end it.
+    fn wakes_at_once(&self, actor: &Combatant, target: &Combatant, condition: &crate::effect::ConditionEffect) -> bool {
+        self.choice_variant
+            && self.threat_nesting.get() == 0
+            && condition.ends_on_damage
+            && !self.opponents(actor).any(|o| o.id != target.id && engine::can_act(o))
+    }
+
     pub(super) fn effect_value(&self, actor: &Combatant, block: &StatBlock, effect: &Effect, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
         let Some(target_block) = self.block(target) else { return (Value::default(), vec![]) };
         let value = match effect {
@@ -73,7 +82,7 @@ impl<'a> Ctx<'a> {
             Effect::Condition(c) => {
                 let immune = target_block.condition_immunities.contains(&c.condition);
                 let has = target.conditions.iter().any(|x| x.condition == c.condition);
-                let factor = if immune || has || depth > 3 { 0.0 } else { condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 }) };
+                let factor = if immune || has || depth > 3 || self.wakes_at_once(actor, target, c) { 0.0 } else { condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 }) };
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }

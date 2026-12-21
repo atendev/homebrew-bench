@@ -26,7 +26,11 @@ impl TargetCount {
             return Self { min: 1, max: Some(max) };
         }
         let (mut needs, mut open, mut cap) = (false, false, 0);
-        for effect in &cast.effects {
+        let options = cast.effects.iter().flat_map(|e| match e {
+            Effect::ChooseOne(c) => c.options.iter().flat_map(|o| &o.effects).collect(),
+            e => vec![e],
+        });
+        for effect in options {
             match effect {
                 Effect::Attack(a) => {
                     needs = true;
@@ -229,6 +233,9 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
             notes.push(format!("`bench action` {targets}; the attack hits the first {n}."));
         }
     }
+    if !spell.choice_ids().is_empty() {
+        notes.push(format!("`bench action` needs `--choose` with one of: {}.", spell.choice_ids().join(", ")));
+    }
     if caster.is_none() && rolls != "none" {
         notes.push("The save DC and attack bonus come from the caster's spellcasting block; pass --caster to see them.".to_string());
     }
@@ -352,7 +359,7 @@ fn rolls(effects: &[Effect]) -> &'static str {
             Effect::SavingThrow(_) => *save = true,
             Effect::Area(a) => walk(&a.effect, save, attack),
             Effect::Zone(z) => walk(&z.effect, save, attack),
-            Effect::HitPointBands(_) => effect.children().for_each(|c| walk(c, save, attack)),
+            Effect::HitPointBands(_) | Effect::ChooseOne(_) => effect.children().for_each(|c| walk(c, save, attack)),
             _ => {}
         }
     }
@@ -373,7 +380,7 @@ fn has_damage(effects: &[Effect]) -> bool {
         Effect::Damage(_) => true,
         Effect::Area(a) => has_damage(std::slice::from_ref(&a.effect)),
         Effect::Zone(z) => has_damage(std::slice::from_ref(&z.effect)),
-        Effect::HitPointBands(_) => e.children().any(|c| has_damage(std::slice::from_ref(c))),
+        Effect::HitPointBands(_) | Effect::ChooseOne(_) => e.children().any(|c| has_damage(std::slice::from_ref(c))),
         _ => false,
     })
 }

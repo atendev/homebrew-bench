@@ -62,6 +62,9 @@ pub enum StepRequest {
         /// Spend the extra action a modifier grants (Haste) instead of the action.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         extra: bool,
+        /// The option picked for the action's `choose_one` (`bench action --choose`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        choice: Option<String>,
     },
     Move {
         actor_id: String,
@@ -281,8 +284,8 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         return Err(EngineError::Pending("answer the pending prompt first".into()));
     }
     let events = match request {
-        StepRequest::Action { actor_id, action_id, target_ids, slot_level, extra } => {
-            resolve_action(state, &actor_id, &action_id, &target_ids, slot_level, extra)?
+        StepRequest::Action { actor_id, action_id, target_ids, slot_level, extra, choice } => {
+            resolve_action(state, &actor_id, &action_id, &target_ids, slot_level, extra, choice.as_deref())?
         }
         StepRequest::Move { actor_id, target_id, band, feet, opportunity, declined } => {
             move_combatant(state, &actor_id, target_id.as_deref(), band, feet, &opportunity, &declined)?
@@ -316,12 +319,14 @@ fn resolve_action(
     target_ids: &[String],
     slot_level: Option<u8>,
     extra: bool,
+    choice: Option<&str>,
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let actor_index = index_of(state, actor_id)?;
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
     if let Some(events) = summon_action(state, actor_id, action_id)? {
+        crate::choice::Reach::default().pick(action_id, choice).map_err(EngineError::Illegal)?;
         return Ok(events);
     }
     let repeat = if action_id == "repeat" { repeat_ability(state, actor_id) } else { None };
@@ -378,6 +383,12 @@ fn resolve_action(
         Some(level) if !repeating => with_slot(state, actor_index, &action, level)?,
         _ => action.effects.clone(),
     };
+    let reached = crate::choice::reach(stat_block(state, &state.combatants[actor_index])?, &book_of(state)?, &effects);
+    let picked = reached.pick(action_id, choice).map_err(EngineError::Illegal)?.map(str::to_string);
+    let effects = match &picked {
+        Some(id) => crate::effect::splice(&effects, id),
+        None => effects,
+    };
     action_refusal(state, actor_index, &effects, target_ids.len())?;
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
@@ -390,6 +401,10 @@ fn resolve_action(
     if extra {
         events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
     }
+    if let Some(id) = &picked {
+        events.push(event("choice", format!("{actor_id} chooses {id}"), actor_id, actor_id));
+    }
+    let was_choice = std::mem::replace(&mut state.choice, picked);
     let was_reacting = state.reactions.reacting;
     let was_origin = state.reactions.origin.replace(action_id.to_string());
     let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
@@ -404,6 +419,7 @@ fn resolve_action(
             state.reactions.reacting = was_reacting;
             state.reactions.origin = was_origin.clone();
             state.by_spell = was_spell;
+            state.choice = was_choice.clone();
         }
         resolved?;
         if state.pending.is_some() {
@@ -413,6 +429,7 @@ fn resolve_action(
     state.reactions.reacting = was_reacting;
     state.reactions.origin = was_origin;
     state.by_spell = was_spell;
+    state.choice = was_choice;
     state.rng = stream.state();
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {

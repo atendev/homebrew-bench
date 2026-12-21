@@ -18,7 +18,47 @@ impl<'a> Ctx<'a> {
         Some(plan)
     }
 
+    /// The plan for one use of `ability`. One that reaches a `choose_one` is planned once per
+    /// option and takes the best score, the option listed first on a tie.
     pub(super) fn plan_for_inner(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
+        let reached = crate::choice::reach(block, &self.book, &ability.effects);
+        if reached.count == 0 {
+            return self.plan_written(actor, block, ability, section);
+        }
+        let mut best: Option<Plan> = None;
+        for id in &reached.ids {
+            if let Some(mut plan) = self.plan_option(actor, block, ability, section, &reached.spells, id) {
+                if best.as_ref().is_none_or(|b| plan.score > b.score) {
+                    plan.reason.push_str(&format!("; chooses {id}"));
+                    plan.choice = Some(id.clone());
+                    best = Some(plan);
+                }
+            }
+        }
+        best
+    }
+
+    /// Plans `ability` as the ordinary ability it is once option `id` is spliced into it, into the
+    /// block's abilities and into the `spells` it casts.
+    fn plan_option(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, spells: &[String], id: &str) -> Option<Plan> {
+        let splice = |entry: &mut AbilityEntry| entry.effects = crate::effect::splice(&entry.effects, id);
+        let mut homebrew: Vec<crate::spell::SpellEffect> = spells
+            .iter()
+            .filter_map(|s| self.book.get(s))
+            .map(|s| crate::spell::SpellEffect { effects: crate::effect::splice(&s.effects, id), ..s.clone() })
+            .collect();
+        homebrew.extend_from_slice(&self.state.homebrew_spells);
+        let mut block = block.clone();
+        block.actions.iter_mut().chain(&mut block.bonus_actions).for_each(splice);
+        let mut ability = ability.clone();
+        splice(&mut ability);
+        let book = SpellBook::new(&homebrew).unwrap_or_else(|_| SpellBook::homebrew_only(&homebrew));
+        let variant = Ctx { book, choice_variant: true, ..Ctx::new(self.state, self.constants, self.section) };
+        variant.threat_nesting.set(self.threat_nesting.get());
+        variant.plan_written(actor, &block, &ability, section)
+    }
+
+    fn plan_written(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
         let resource = usage_word(block, &self.book, ability);
         if let Some(summons) = top_summons(block, &self.book, &ability.effects) {
             return self.summon_plan(actor, block, ability, section, resource, &summons);
@@ -166,6 +206,7 @@ impl<'a> Ctx<'a> {
                 reason,
                 resource,
                 area: None,
+                choice: None,
                 disengage: disengaged.map(|d| d.0),
             });
         }

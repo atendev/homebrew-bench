@@ -74,6 +74,9 @@ pub struct Plan {
     pub reason: String,
     pub resource: Option<String>,
     pub area: Option<String>,
+    /// The option picked for the ability's `choose_one`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub choice: Option<String>,
     /// The Disengage taken before the plan's move, so stepping out provokes nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disengage: Option<DisengageBy>,
@@ -348,6 +351,8 @@ struct Ctx<'a> {
     summon_damage: std::cell::RefCell<std::collections::HashMap<String, Option<(f64, usize)>>>,
     /// `commanded_damage_of` results, keyed by the summon's id.
     commanded: std::cell::RefCell<std::collections::HashMap<String, f64>>,
+    /// Planning one option of an ability's `choose_one`.
+    choice_variant: bool,
 }
 
 /// Open nesting levels past which a control effect, an Opportunity Attack, the
@@ -502,7 +507,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default() }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), choice_variant: false }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost

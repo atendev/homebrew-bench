@@ -2,6 +2,7 @@
 //! and the uses that have no way to name an option.
 
 use crate::effect::{Effect, MultiattackStep};
+use crate::encounter::EncounterState;
 use crate::spell::SpellBook;
 use crate::stat_block::StatBlock;
 
@@ -26,6 +27,19 @@ impl Reach {
             self.ids = other.ids;
         }
         self.spells.extend(other.spells);
+    }
+
+    /// The option a use of `ability` named by `choice` takes: required when the ability reaches a
+    /// choice, refused when it reaches none.
+    pub fn pick<'a>(&self, ability: &str, choice: Option<&'a str>) -> Result<Option<&'a str>, String> {
+        let options = self.ids.join(", ");
+        match choice {
+            None if self.count == 0 => Ok(None),
+            None => Err(format!("{ability} needs a choice, one of: {options}")),
+            Some(_) if self.count == 0 => Err(format!("{ability} has no choice to make")),
+            Some(id) if self.ids.iter().any(|o| o == id) => Ok(Some(id)),
+            Some(id) => Err(format!("{ability} has no option {id}, only: {options}")),
+        }
     }
 }
 
@@ -93,6 +107,15 @@ fn steps_reach(block: &StatBlock, book: &SpellBook, steps: &[MultiattackStep], d
         }
     }
     out
+}
+
+/// The first option of the choice `action_id` of `actor_id` reaches: what a use saved before the
+/// spell held a choice applied.
+pub(crate) fn first_option(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<String> {
+    let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
+    let block = &state.stat_blocks.iter().find(|s| s.id == actor.stat_block_id)?.stat_block;
+    let action = crate::stat_block::sections(block).find(|(_, a)| a.id == action_id)?.1;
+    reach(block, &state.spell_book().ok()?, &action.effects).ids.into_iter().next()
 }
 
 /// Whether an attack written on the stat block, here or nested, reaches a choice on a hit.

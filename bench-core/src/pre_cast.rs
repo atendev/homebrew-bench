@@ -154,6 +154,9 @@ fn ready(state: &EncounterState, caster_id: &str, spell_id: &str, slot_level: Op
         .get(spell_id)
         .cloned()
         .ok_or_else(|| EngineError::NotFound(format!("spell {spell_id} not found")))?;
+    if !spell.choice_ids().is_empty() {
+        return Err(EngineError::Illegal(format!("{spell_id} holds a choose_one, and a pre-cast names no option")));
+    }
     let level = engine::cast_level(&spell, &crate::effect::Cast { spell_id: spell_id.into(), slot_level, upcast: false })?;
     let block = state
         .combatants

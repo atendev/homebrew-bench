@@ -40,7 +40,7 @@ fn removing_a_summoner_live_vanishes_its_summons() {
 fn live_refuses_an_uncommanded_summon_any_action_but_dodge() {
     let mut state = with_a_wolf(crate::summon::SummonCommand::BonusAction);
     state.active_turn = Some("wolf".into());
-    let action = |id: &str| Command::Action { actor: "wolf".into(), action: id.into(), targets: vec!["goblin-warrior".into()], slot: None, extra: false };
+    let action = |id: &str| Command::Action { actor: "wolf".into(), action: id.into(), targets: vec!["goblin-warrior".into()], slot: None, extra: false, choose: None };
     let name = state.combatants.iter().find(|c| c.id == "wolf").unwrap().stat_block_id.clone();
     let refused = state.stat_blocks.iter().find(|s| s.id == name).unwrap().stat_block.actions[0].id.clone();
     let err = execute(&mut state, action(&refused)).unwrap_err();

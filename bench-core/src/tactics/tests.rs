@@ -101,6 +101,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
         reactions: Default::default(),
         rolled: vec![],
     by_spell: false,
+    choice: None,
     }
 }
 

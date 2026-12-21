@@ -81,7 +81,7 @@ pub(super) fn resolve_effect(
                             let name = window.option(&id).ok_or_else(|| EngineError::Invalid(format!("{target_id} has no reaction {id} for this hit")))?.name.clone();
                             events.push(event("reaction", format!("REACTION {target_id}: {name} (hit by {actor_id})"), target_id, actor_id));
                             state.rng = stream.state();
-                            let resolved = resolve_action(state, target_id, &id, &[actor_id.to_string()], None, false);
+                            let resolved = resolve_action(state, target_id, &id, &[actor_id.to_string()], None, false, None);
                             events.extend(blame_reaction(state, target_id, &id, resolved)?);
                             *stream = Stream::from_state(state.rng.clone());
                             let ac = base_ac + ac_modifier(state, &state.combatants[target_index]);
@@ -548,7 +548,11 @@ pub(super) fn resolve_nested_action(
         .find(|a| a.id == action_id)
         .cloned()
         .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
-    for effect in action.effects {
+    let effects = match &state.choice {
+        Some(id) => crate::effect::splice(&action.effects, id),
+        None => action.effects,
+    };
+    for effect in effects {
         resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
     }
     Ok(())
