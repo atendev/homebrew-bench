@@ -395,9 +395,9 @@ impl SpellEffect {
         }
         let top = if self.level == 0 { 0 } else { self.level.max(9) };
         for level in self.level..=top {
-            let cast = crate::engine::cast_effects(self, level, None).map_err(|e| e.to_string())?;
-            let cap = cast.target_cap.unwrap_or(cap);
-            for effect in &cast.effects {
+            let cast = scaling::scaled_effects(self, level)?;
+            let cap = scaling::target_cap(self, level).unwrap_or(cap);
+            for effect in &cast {
                 if let Effect::Attack(a) = effect {
                     if a.target_count > cap {
                         return Err(format!("spell {} has target_count {cap} at level {level}, below an attack's {}", self.id, a.target_count));
@@ -589,6 +589,8 @@ pub fn load_homebrew<P: AsRef<std::path::Path>>(paths: &[P]) -> Result<Vec<Spell
     }
     Ok(loaded.into_iter().map(|(_, s)| s).collect())
 }
+
+pub(crate) mod scaling;
 
 #[cfg(test)]
 mod tests;

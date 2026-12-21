@@ -1399,6 +1399,9 @@ impl Effect {
     pub fn check_summons(&self) -> Result<(), String> {
         match self {
             Effect::Summon(s) => s.check(),
+            Effect::Zone(z) if z.effect.holds_summon() => {
+                Err("a summon may not sit inside a zone: it would fire once per member's own firing, so the count would follow the roster, not the cast".into())
+            }
             _ => self.children().try_for_each(Effect::check_summons),
         }
     }
@@ -1670,7 +1673,8 @@ mod tests {
         assert!(serde_json::from_value::<Effect>(summon.clone()).unwrap().check_summons().is_err(), "the bare summon is refused");
         let in_zone = zone_around(summon);
         assert!(in_zone.holds_summon());
-        assert!(in_zone.check_summons().is_err(), "a summon inside a zone is held to the summon rules");
+        let err = in_zone.check_summons().unwrap_err();
+        assert!(err.contains("inside a zone"), "a summon inside a zone is refused as such, not for its stat block: {err}");
     }
 
     #[test]

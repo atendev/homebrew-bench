@@ -640,6 +640,6 @@ impl<'a> Ctx<'a> {
         let mut effects: Vec<Effect> = Vec::new();
         let mut resolved = true;
         flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
-        move |target| resolved && self.block(target).is_some_and(|b| crate::cast_card::rules_out(&effects, &b.creature_type))
+        move |target| resolved && self.block(target).is_some_and(|b| crate::engine::rules_out(&effects, &b.creature_type))
     }
 }

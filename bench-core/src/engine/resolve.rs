@@ -27,302 +27,378 @@ pub(super) fn resolve_effect(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     match effect {
-        Effect::Attack(attack) => {
-            for target_id in target_ids.iter().take(attack.target_count.max(1) as usize) {
-                let retargeted = retarget_if_down(state, actor_id, target_id);
-                let target_id = &retargeted;
-                let target_index = index_of(state, target_id)?;
-                let target = state.combatants[target_index].clone();
-                let actor = state.combatants[index_of(state, actor_id)?].clone();
-                let advantage = disposition(state, &actor, &target, &attack);
-                let mut sources = lighting_sources(state, &actor, Roll::Attack);
-                if in_close_combat(state, &actor, &target, &attack, Within::Held) {
-                    sources.push((RollDisposition::Disadvantage, CLOSE_COMBAT.into()));
-                }
-                let note = disposition_note(advantage, sources);
-                let d20a = stream.roll_die(20);
-                let d20a = player_roll(state, actor_id, 20, d20a);
-                let d20b = stream.roll_die(20);
-                let d20b = if matches!(advantage, RollDisposition::Normal) { d20b } else { player_roll_in(state, actor_id, 20, d20b, false) };
-                let natural = match advantage {
-                    RollDisposition::Advantage => d20a.max(d20b),
-                    RollDisposition::Disadvantage => d20a.min(d20b),
-                    RollDisposition::Normal => d20a,
-                };
-                let (die, die_note) = bonus_dice(state, stream, actor_id, |t| *t == ModifierTarget::AttackRolls)?;
-                let note = note + &die_note;
-                let total = natural as i32 + attack.modifier + attack_modifier(state, &actor)? + die;
-                let base_ac = stat_block(state, &target)?.armor_class.first().map(|a| a.value).unwrap_or(10);
-                let ac = base_ac + ac_modifier(state, &target);
-                let natural_20 = natural == 20;
-                let mut hit = natural_20 || (natural != 1 && total >= ac);
-                let automatic = automatic_critical(&actor, &target);
-                let critical = natural_20 || automatic.is_some();
-                let why_critical = match automatic {
-                    Some(why) if hit && !natural_20 => format!(" (critical: {why}, within 5 feet)"),
-                    _ => String::new(),
-                };
-                let marked = state.player_dice.all_entered_since(actor_id);
-                events.push(EngineEvent {
-                    kind: "attack".into(),
-                    message: format!("{} attacks {}: {} vs AC {} ({}){why_critical}{note}", actor.name, target.name, total, ac, if hit { "hit" } else { "miss" }),
-                    actor_id: Some(actor_id.into()),
-                    target_id: Some(target_id.clone()),
-                    roll: Some(natural),
-                    total: Some(total),
-                    damage: None,
-                    player_dice: marked,
-                });
-                if hit && state.settings.reaction_windows {
-                    let trigger = WindowTrigger::Hit { attacker_id: actor_id.into(), total, ac, critical };
-                    if let Some(window) = hit_window(state, target_index, &attack, trigger) {
-                        let answer = ask(state, window.clone(), events);
-                        if let Some(ReactionAnswer::Take(id)) = answer {
-                            let name = take_reaction(state, stream, &window, &id, actor_id, "hit", None, events)?;
-                            let ac = base_ac + ac_modifier(state, &state.combatants[target_index]);
-                            hit = natural_20 || (natural != 1 && total >= ac);
-                            events.push(EngineEvent {
-                                kind: "attack_rechecked".into(),
-                                message: format!("{} attacks {}: {} vs AC {} ({}) after {name}", actor.name, target.name, total, ac, if hit { "hit" } else { "miss" }),
-                                actor_id: Some(actor_id.into()),
-                                target_id: Some(target_id.clone()),
-                                roll: None,
-                                total: Some(total),
-                                damage: None,
-                                player_dice: false,
-                            });
-                            push_agent_clauses(state, target_id, &id, &name, actor_id, events)?;
-                        }
-                    }
-                }
-                note_roll(state, actor_id, target_id, DelayTrigger::Hit, hit);
-                if hit {
-                    let mut damage = 0;
-                    for die in attack.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
-                        damage += adjusted_damage_roll(state, stream, actor_id, &target, &die.dice, die.modifier, critical, die.damage_type)?;
-                    }
-                    let engaged = Within::Held.reaches(&actor, &target);
-                    for rider in hit_riders(state, actor_id, &target.id, &attack, engaged) {
-                        let amount = adjusted_damage_roll(state, stream, actor_id, &target, &rider.dice, 0, critical, rider.damage_type)?;
-                        damage += amount;
-                        let name = rider.name.as_deref().unwrap_or("a damage rider");
-                        events.push(event("rider", format!("{name} adds {amount} {:?} damage to {}'s hit on {}", rider.damage_type, actor.name, target.name), actor_id, &target.id));
-                    }
-                    let marked = state.player_dice.all_entered_since(actor_id);
-                    apply_damage(state, stream, &target.id, damage, Some(actor_id), marked, critical, events)?;
-                    for effect in &attack.on_hit {
-                        resolve_effect(state, stream, actor_id, effect.clone(), &[target_id.clone()], events)?;
-                    }
-                }
-                end_triggering_attack(state, stream, target_id, events)?;
-            }
-        }
-        Effect::Damage(damage) => {
-            let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
-            let marked = state.player_dice.all_entered_since(actor_id);
-            for target_id in target_ids {
-                let target = state.combatants[index_of(state, target_id)?].clone();
-                if !damage_applies(&target, actor_id, &damage) {
-                    continue;
-                }
-                let amount = adjust_damage(state, &target, amount, damage.damage_type);
-                apply_damage(state, stream, target_id, amount, Some(actor_id), marked, false, events)?;
-            }
-        }
-        Effect::SavingThrow(save) => {
-            for target_id in target_ids {
-                resolve_save(state, stream, actor_id, target_id, &save, events)?;
-            }
-        }
-        Effect::Condition(condition) => {
-            for target_id in target_ids {
-                let index = index_of(state, target_id)?;
-                let immune = stat_block(state, &state.combatants[index])?.condition_immunities.contains(&condition.condition);
-                if !immune {
-                    state.combatants[index].conditions.push(ConditionInstance {
-                        condition: condition.condition,
-                        duration: condition.duration.clone(),
-                        source: Some(actor_id.into()),
-                        ends_on_damage: condition.ends_on_damage,
-                        started_round: state.round,
-                        source_ability: condition.source_ability.clone().filter(|_| state.settings.repeat_saves),
-                        zone: None,
-                        escape: condition.escape,
-                    });
-                    events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
-                    for held in &condition.while_ {
-                        state.active_modifiers.push(ActiveModifier {
-                            target: held.target.clone(),
-                            change: held.change.clone(),
-                            remaining: Duration::Permanent,
-                            source: Some(actor_id.into()),
-                            bearer: Some(target_id.clone()),
-                            source_ability: None,
-                            ends_on_damage: false,
-                            on_end: vec![],
-                            started_round: state.round,
-                            while_condition: Some(condition.condition),
-                        });
-                    }
-                    if incapacitates(condition.condition) {
-                        break_concentration(state, stream, target_id, events)?;
-                    }
-                }
-            }
-        }
-        Effect::TimedModifier(modifier) => {
-            let on_actor = modifier.bearer == ModifierBearer::Actor || matches!(modifier.duration, Duration::TriggeringAttack);
-            let bearers = if on_actor { vec![actor_id.to_string()] } else { target_ids.to_vec() };
-            if bearers.is_empty() {
-                let ability = modifier.source_ability.as_deref().unwrap_or("this ability");
-                return Err(EngineError::Illegal(format!("{ability} needs a target for its modifier")));
-            }
-            let what = modifier.source_ability.as_deref().unwrap_or("a timed modifier");
-            for bearer in bearers {
-                index_of(state, &bearer)?;
-                events.push(event("modifier", format!("{bearer} gains {what} from {actor_id}"), actor_id, &bearer));
-                state.active_modifiers.push(ActiveModifier {
-                    target: modifier.target.clone(),
-                    change: modifier.change.clone(),
-                    remaining: modifier.duration.clone(),
-                    source: Some(actor_id.into()),
-                    bearer: Some(bearer),
-                    source_ability: modifier.source_ability.clone(),
-                    ends_on_damage: modifier.ends_on_damage,
-                    on_end: modifier.on_end.clone(),
-                    started_round: state.round,
-                    while_condition: None,
-                });
-            }
-        }
-        Effect::ForcedMove(movement) => {
-            for target_id in target_ids {
-                apply_forced_move(state, actor_id, target_id, movement.feet, &movement.direction, events)?;
-                zone::after_change(state, stream, &[target_id.as_str()], &[target_id.as_str(), actor_id], events)?;
-            }
-        }
-        Effect::Heal(heal) => {
-            let rolled = match &heal.dice {
-                Some(dice) => roll_dice(state, stream, actor_id, dice)? as i32,
-                None => 0,
-            };
-            let amount = rolled + heal.modifier;
-            let marked = state.player_dice.all_entered_since(actor_id);
-            for target_id in target_ids {
-                let i = index_of(state, target_id)?;
-                state.combatants[i].hp = (state.combatants[i].hp.max(0) + amount).min(state.combatants[i].max_hp);
-                // Restore from unconscious if healed above 0
-                if state.combatants[i].hp > 0 && state.combatants[i].end_state == EndState::Unconscious {
-                    state.combatants[i].end_state = EndState::Active;
-                    state.combatants[i].death_saves = DeathSaves::default();
-                    events.push(EngineEvent { player_dice: marked, ..event("revive", format!("{target_id} regains consciousness"), actor_id, target_id) });
-                }
-                events.push(EngineEvent { player_dice: marked, ..event("heal", format!("{target_id} regains {amount} HP"), actor_id, target_id) });
-            }
-        }
-        Effect::TempHp(temp) => {
-            let amount = roll_dice(state, stream, actor_id, &temp.dice)? as i32 + temp.modifier;
-            let marked = state.player_dice.all_entered_since(actor_id);
-            for target_id in if target_ids.is_empty() {
-                vec![actor_id.to_string()]
-            } else {
-                target_ids.to_vec()
-            } {
-                let i = index_of(state, &target_id)?;
-                state.combatants[i].temp_hp = state.combatants[i].temp_hp.max(amount);
-                let message = format!("{target_id} gains {amount} temporary HP");
-                events.push(EngineEvent { player_dice: marked, ..event("temp_hp", message, actor_id, &target_id) });
-            }
-        }
-        Effect::Teleport(teleport) => {
-            let subjects = match teleport.subject {
-                TeleportSubject::Actor => vec![actor_id.to_string()],
-                TeleportSubject::Target => target_ids.to_vec(),
-            };
-            if subjects.is_empty() {
-                return Err(EngineError::Illegal("a teleport of its target needs a target".into()));
-            }
-            for subject in subjects {
-                let i = index_of(state, &subject)?;
-                if state.settings.teleport_near {
-                    let mut freed = state.combatants[i].engagement.clone();
-                    freed.extend(state.combatants.iter().filter(|c| c.engagement.contains(&subject)).map(|c| c.id.clone()));
-                    for other in freed {
-                        if let Some(band) = state.combatants[i].ranges.get_mut(&other) {
-                            *band = RangeBand::Near;
-                        }
-                        if let Some(band) = state.combatants.iter_mut().find(|c| c.id == other).and_then(|c| c.ranges.get_mut(&subject)) {
-                            *band = RangeBand::Near;
-                        }
-                    }
-                }
-                state.combatants[i].engagement.clear();
-                for c in &mut state.combatants {
-                    c.engagement.retain(|id| id != &subject);
-                }
-                events.push(event("teleport", format!("{subject} teleports up to {} feet", teleport.range), actor_id, &subject));
-                zone::after_change(state, stream, &[subject.as_str()], &[subject.as_str()], events)?;
-            }
-        }
-        Effect::MoveThenAttack(movement) => {
-            let i = index_of(state, actor_id)?;
-            if !movement_affordable(state, i, movement.move_feet) {
-                return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
-            }
-            state.combatants[i].action_economy.movement_used_feet += movement.move_feet;
-            resolve_nested_action(state, stream, actor_id, &movement.attack_id, target_ids, events)?;
-        }
+        Effect::Attack(attack) => resolve_attack(state, stream, actor_id, attack, target_ids, events)?,
+        Effect::Damage(damage) => resolve_damage(state, stream, actor_id, damage, target_ids, events)?,
+        Effect::SavingThrow(save) => resolve_saving_throw(state, stream, actor_id, save, target_ids, events)?,
+        Effect::Condition(condition) => resolve_condition(state, stream, actor_id, condition, target_ids, events)?,
+        Effect::TimedModifier(modifier) => resolve_timed_modifier(state, actor_id, modifier, target_ids, events)?,
+        Effect::ForcedMove(movement) => resolve_forced_move(state, stream, actor_id, movement, target_ids, events)?,
+        Effect::Heal(heal) => resolve_heal(state, stream, actor_id, heal, target_ids, events)?,
+        Effect::TempHp(temp) => resolve_temp_hp(state, stream, actor_id, temp, target_ids, events)?,
+        Effect::Teleport(teleport) => resolve_teleport(state, stream, actor_id, teleport, target_ids, events)?,
+        Effect::MoveThenAttack(movement) => resolve_move_then_attack(state, stream, actor_id, movement, target_ids, events)?,
         Effect::ChooseOne(_) => return Err(EngineError::Invalid("an effect choice reached resolution with no option picked".into())),
-        Effect::Multiattack(multi) => {
-            resolve_multiattack_steps(state, stream, actor_id, multi.steps, target_ids, events)?;
-        }
-        Effect::UseAction(use_action) => {
-            resolve_nested_action(state, stream, actor_id, &use_action.action_id, target_ids, events)?;
-        }
-        Effect::Cast(cast) => {
-            events.push(event("cast", format!("{} casts {}", actor_id, cast.spell_id), actor_id, actor_id));
-            cast_spell(state, stream, actor_id, &cast, target_ids, events)?;
-        }
+        Effect::Multiattack(multi) => resolve_multiattack(state, stream, actor_id, multi, target_ids, events)?,
+        Effect::UseAction(use_action) => resolve_use_action(state, stream, actor_id, use_action, target_ids, events)?,
+        Effect::Cast(cast) => resolve_cast(state, stream, actor_id, cast, target_ids, events)?,
         Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible => {}
-        Effect::BreakConcentration => {
-            for id in target_ids {
-                break_concentration(state, stream, id, events)?;
-            }
-        }
-        Effect::CounterSpell(counter) => {
-            for target_id in target_ids {
-                if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, events)? {
-                    let spell = state.reactions.casting.clone().unwrap_or_else(|| "the spell".into());
-                    events.push(event("spell_countered", format!("{target_id}'s {spell} is countered by {actor_id} (slot not expended)"), actor_id, target_id));
-                    state.reactions.countered = true;
-                }
-            }
-        }
+        Effect::BreakConcentration => resolve_break_concentration(state, stream, target_ids, events)?,
+        Effect::CounterSpell(counter) => resolve_counter_spell(state, stream, actor_id, counter, target_ids, events)?,
         Effect::Summon(summon) => resolve_summon(state, actor_id, &summon, events)?,
         Effect::Disengage => events.push(set_disengaged(state, actor_id, None)?),
-        Effect::Area(area) => {
-            events.push(event("area", format!("{} creates an area effect", actor_id), actor_id, actor_id));
-            let count = area.target_count.map_or(target_ids.len(), |n| n.max(1) as usize);
-            let hit: Vec<String> = target_ids.iter().take(count).cloned().collect();
-            resolve_effect(state, stream, actor_id, *area.effect, &hit, events)?;
-        }
+        Effect::Area(area) => resolve_area(state, stream, actor_id, area, target_ids, events)?,
         Effect::Zone(_) => return Err(EngineError::Invalid("a zone resolves only as a top-level effect of a spell".into())),
-        Effect::HitPointBands(bands) => {
-            for target_id in target_ids {
-                let target = &state.combatants[index_of(state, target_id)?];
-                if matches!(target.end_state, EndState::Dead | EndState::Vanished) {
-                    continue;
+        Effect::HitPointBands(bands) => resolve_hit_point_bands(state, stream, actor_id, bands, target_ids, events)?,
+        Effect::Dies => resolve_dies(state, stream, target_ids, events)?,
+    }
+    Ok(())
+}
+
+fn resolve_damage(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    damage: crate::effect::Damage,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
+    let marked = state.player_dice.all_entered_since(actor_id);
+    for target_id in target_ids {
+        let target = state.combatants[index_of(state, target_id)?].clone();
+        if !damage_applies(&target, actor_id, &damage) {
+            continue;
+        }
+        let amount = adjust_damage(state, &target, amount, damage.damage_type);
+        apply_damage(state, stream, target_id, amount, Some(actor_id), marked, false, events)?;
+    }
+    Ok(())
+}
+
+fn resolve_saving_throw(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    save: crate::effect::SavingThrow,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        resolve_save(state, stream, actor_id, target_id, &save, events)?;
+    }
+    Ok(())
+}
+
+fn resolve_condition(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    condition: crate::effect::ConditionEffect,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        let index = index_of(state, target_id)?;
+        let immune = stat_block(state, &state.combatants[index])?.condition_immunities.contains(&condition.condition);
+        if !immune {
+            state.combatants[index].conditions.push(ConditionInstance {
+                condition: condition.condition,
+                duration: condition.duration.clone(),
+                source: Some(actor_id.into()),
+                ends_on_damage: condition.ends_on_damage,
+                started_round: state.round,
+                source_ability: condition.source_ability.clone().filter(|_| state.settings.repeat_saves),
+                zone: None,
+                escape: condition.escape,
+            });
+            events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
+            for held in &condition.while_ {
+                state.active_modifiers.push(ActiveModifier {
+                    target: held.target.clone(),
+                    change: held.change.clone(),
+                    remaining: Duration::Permanent,
+                    source: Some(actor_id.into()),
+                    bearer: Some(target_id.clone()),
+                    source_ability: None,
+                    ends_on_damage: false,
+                    on_end: vec![],
+                    started_round: state.round,
+                    while_condition: Some(condition.condition),
+                });
+            }
+            if incapacitates(condition.condition) {
+                break_concentration(state, stream, target_id, events)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn resolve_timed_modifier(
+    state: &mut EncounterState,
+    actor_id: &str,
+    modifier: crate::effect::TimedModifier,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let on_actor = modifier.bearer == ModifierBearer::Actor || matches!(modifier.duration, Duration::TriggeringAttack);
+    let bearers = if on_actor { vec![actor_id.to_string()] } else { target_ids.to_vec() };
+    if bearers.is_empty() {
+        let ability = modifier.source_ability.as_deref().unwrap_or("this ability");
+        return Err(EngineError::Illegal(format!("{ability} needs a target for its modifier")));
+    }
+    let what = modifier.source_ability.as_deref().unwrap_or("a timed modifier");
+    for bearer in bearers {
+        index_of(state, &bearer)?;
+        events.push(event("modifier", format!("{bearer} gains {what} from {actor_id}"), actor_id, &bearer));
+        state.active_modifiers.push(ActiveModifier {
+            target: modifier.target.clone(),
+            change: modifier.change.clone(),
+            remaining: modifier.duration.clone(),
+            source: Some(actor_id.into()),
+            bearer: Some(bearer),
+            source_ability: modifier.source_ability.clone(),
+            ends_on_damage: modifier.ends_on_damage,
+            on_end: modifier.on_end.clone(),
+            started_round: state.round,
+            while_condition: None,
+        });
+    }
+    Ok(())
+}
+
+fn resolve_forced_move(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    movement: crate::effect::ForcedMove,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        apply_forced_move(state, actor_id, target_id, movement.feet, &movement.direction, events)?;
+        zone::after_change(state, stream, &[target_id.as_str()], &[target_id.as_str(), actor_id], events)?;
+    }
+    Ok(())
+}
+
+fn resolve_heal(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    heal: crate::effect::Heal,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let rolled = match &heal.dice {
+        Some(dice) => roll_dice(state, stream, actor_id, dice)? as i32,
+        None => 0,
+    };
+    let amount = rolled + heal.modifier;
+    let marked = state.player_dice.all_entered_since(actor_id);
+    for target_id in target_ids {
+        let i = index_of(state, target_id)?;
+        state.combatants[i].hp = (state.combatants[i].hp.max(0) + amount).min(state.combatants[i].max_hp);
+        // Restore from unconscious if healed above 0
+        if state.combatants[i].hp > 0 && state.combatants[i].end_state == EndState::Unconscious {
+            state.combatants[i].end_state = EndState::Active;
+            state.combatants[i].death_saves = DeathSaves::default();
+            events.push(EngineEvent { player_dice: marked, ..event("revive", format!("{target_id} regains consciousness"), actor_id, target_id) });
+        }
+        events.push(EngineEvent { player_dice: marked, ..event("heal", format!("{target_id} regains {amount} HP"), actor_id, target_id) });
+    }
+    Ok(())
+}
+
+fn resolve_temp_hp(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    temp: crate::effect::TempHp,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let amount = roll_dice(state, stream, actor_id, &temp.dice)? as i32 + temp.modifier;
+    let marked = state.player_dice.all_entered_since(actor_id);
+    for target_id in if target_ids.is_empty() {
+        vec![actor_id.to_string()]
+    } else {
+        target_ids.to_vec()
+    } {
+        let i = index_of(state, &target_id)?;
+        state.combatants[i].temp_hp = state.combatants[i].temp_hp.max(amount);
+        let message = format!("{target_id} gains {amount} temporary HP");
+        events.push(EngineEvent { player_dice: marked, ..event("temp_hp", message, actor_id, &target_id) });
+    }
+    Ok(())
+}
+
+fn resolve_teleport(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    teleport: crate::effect::Teleport,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let subjects = match teleport.subject {
+        TeleportSubject::Actor => vec![actor_id.to_string()],
+        TeleportSubject::Target => target_ids.to_vec(),
+    };
+    if subjects.is_empty() {
+        return Err(EngineError::Illegal("a teleport of its target needs a target".into()));
+    }
+    for subject in subjects {
+        let i = index_of(state, &subject)?;
+        if state.settings.teleport_near {
+            let mut freed = state.combatants[i].engagement.clone();
+            freed.extend(state.combatants.iter().filter(|c| c.engagement.contains(&subject)).map(|c| c.id.clone()));
+            for other in freed {
+                if let Some(band) = state.combatants[i].ranges.get_mut(&other) {
+                    *band = RangeBand::Near;
                 }
-                for effect in bands.applying(target.hp).to_vec() {
-                    resolve_effect(state, stream, actor_id, effect, std::slice::from_ref(target_id), events)?;
+                if let Some(band) = state.combatants.iter_mut().find(|c| c.id == other).and_then(|c| c.ranges.get_mut(&subject)) {
+                    *band = RangeBand::Near;
                 }
             }
         }
-        Effect::Dies => {
-            for target_id in target_ids {
-                die_outright(state, stream, target_id, events)?;
-            }
+        state.combatants[i].engagement.clear();
+        for c in &mut state.combatants {
+            c.engagement.retain(|id| id != &subject);
         }
+        events.push(event("teleport", format!("{subject} teleports up to {} feet", teleport.range), actor_id, &subject));
+        zone::after_change(state, stream, &[subject.as_str()], &[subject.as_str()], events)?;
+    }
+    Ok(())
+}
+
+fn resolve_move_then_attack(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    movement: crate::effect::MoveThenAttack,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let i = index_of(state, actor_id)?;
+    if !movement_affordable(state, i, movement.move_feet) {
+        return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
+    }
+    state.combatants[i].action_economy.movement_used_feet += movement.move_feet;
+    resolve_nested_action(state, stream, actor_id, &movement.attack_id, target_ids, events)?;
+    Ok(())
+}
+
+fn resolve_multiattack(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    multi: crate::effect::Multiattack,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    resolve_multiattack_steps(state, stream, actor_id, multi.steps, target_ids, events)?;
+    Ok(())
+}
+
+fn resolve_use_action(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    use_action: crate::effect::UseAction,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    resolve_nested_action(state, stream, actor_id, &use_action.action_id, target_ids, events)?;
+    Ok(())
+}
+
+fn resolve_cast(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    cast: crate::effect::Cast,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    events.push(event("cast", format!("{} casts {}", actor_id, cast.spell_id), actor_id, actor_id));
+    cast_spell(state, stream, actor_id, &cast, target_ids, events)?;
+    Ok(())
+}
+
+fn resolve_break_concentration(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for id in target_ids {
+        break_concentration(state, stream, id, events)?;
+    }
+    Ok(())
+}
+
+fn resolve_counter_spell(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    counter: crate::effect::CounterSpell,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, events)? {
+            let spell = state.reactions.casting.clone().unwrap_or_else(|| "the spell".into());
+            events.push(event("spell_countered", format!("{target_id}'s {spell} is countered by {actor_id} (slot not expended)"), actor_id, target_id));
+            state.reactions.countered = true;
+        }
+    }
+    Ok(())
+}
+
+fn resolve_area(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    area: crate::effect::AreaEffect,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    events.push(event("area", format!("{} creates an area effect", actor_id), actor_id, actor_id));
+    let count = area.target_count.map_or(target_ids.len(), |n| n.max(1) as usize);
+    let hit: Vec<String> = target_ids.iter().take(count).cloned().collect();
+    resolve_effect(state, stream, actor_id, *area.effect, &hit, events)?;
+    Ok(())
+}
+
+fn resolve_hit_point_bands(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    bands: crate::effect::HitPointBands,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        let target = &state.combatants[index_of(state, target_id)?];
+        if matches!(target.end_state, EndState::Dead | EndState::Vanished) {
+            continue;
+        }
+        for effect in bands.applying(target.hp).to_vec() {
+            resolve_effect(state, stream, actor_id, effect, std::slice::from_ref(target_id), events)?;
+        }
+    }
+    Ok(())
+}
+
+fn resolve_dies(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        die_outright(state, stream, target_id, events)?;
     }
     Ok(())
 }

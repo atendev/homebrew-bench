@@ -3,9 +3,8 @@ id: 065
 title: Split pre_cast and move the target rules to the rules side
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [042, 048]
-claimed: false
 ---
 
 ## Question
@@ -35,3 +34,6 @@ Three more import cycles tie the rules side to modules above it. Cut each by mov
 
 ## Resolution
 
+Split `pre_cast` into `engine/pre_cast.rs` (declaration, start, carried state) and the policy `pre_cast.rs`. `TargetCount`, `rules_out`, `check_action_targets` moved to `engine/targets.rs`. Spell scaling moved to `spell/scaling.rs`, so `spell.rs` no longer calls the engine. The three cycles are cut and the tables are byte-identical. Report: `assets/065-split-pre-cast-and-move-the-target-rules-report.md`.
+
+Timing: wall 27m, active 25m, user 0s, wait 1m, blocked 0s | implement 18m, audit 5m (3 rounds), fix 38s, record 2m | tools 95 (7 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $2.89 sonnet-5-5 + $0.02 haiku-5-5

@@ -10,6 +10,46 @@ pub(super) fn move_combatant(
     declined: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
+    let (others, cost) = price_move(state, i, actor_id, target_id, band, feet)?;
+    let provoked = provoked_reactors(state, i, band, &others);
+    let mut attacks = checked_opportunity_attacks(state, i, opportunity, &provoked)?;
+    let mut attacking: Vec<String> = opportunity.iter().map(|oa| oa.reactor_id.clone()).collect();
+    let mut reasons = Vec::new();
+    let mut held: Vec<String> = Vec::new();
+    if state.settings.reaction_windows {
+        match ask_opportunity_windows(state, i, &provoked, declined, &mut attacking, &mut attacks, &mut reasons)? {
+            Some(unanswered) => held = unanswered,
+            None => return Ok(vec![]),
+        }
+    }
+
+    let mut events = reasons;
+    let stopped = run_opportunity_attacks(state, i, actor_id, attacks, &mut events)?;
+    if stopped {
+        events.push(event("move_stopped", format!("{actor_id} does not finish its move"), actor_id, actor_id));
+        return Ok(events);
+    }
+
+    state.combatants[i].action_economy.movement_used_feet += cost;
+    events.push(event("movement", format!("{actor_id} moves to {}", format!("{band:?}").to_lowercase()), actor_id, target_id.unwrap_or(actor_id)));
+    for (other, _) in &others {
+        set_band(state, i, actor_id, other, band)?;
+    }
+    let touched: Vec<&str> = std::iter::once(actor_id).chain(others.iter().map(|(id, _)| id.as_str())).collect();
+    zone::after_change_own(state, &[actor_id], &touched, &mut events)?;
+    announce_open_opportunities(state, i, actor_id, &provoked, &attacking, declined, &held, &mut events)?;
+    Ok(events)
+}
+
+/// The other combatants a move reaches and what it costs: the greatest band change among those that price it.
+fn price_move(
+    state: &EncounterState,
+    i: usize,
+    actor_id: &str,
+    target_id: Option<&str>,
+    band: RangeBand,
+    feet: u32,
+) -> Result<(Vec<(String, bool)>, u32), EngineError> {
     // (combatant id, whether it prices the move)
     let others: Vec<(String, bool)> = match target_id {
         Some(id) => vec![(id.to_string(), true)],
@@ -32,7 +72,12 @@ pub(super) fn move_combatant(
     if feet < cost {
         return Err(EngineError::Illegal(format!("movement requires {cost} feet")));
     }
-    let provoked: Vec<String> = if band == RangeBand::Engaged {
+    Ok((others, cost))
+}
+
+/// The combatants the mover is engaged with that its move leaves behind.
+fn provoked_reactors(state: &EncounterState, i: usize, band: RangeBand, others: &[(String, bool)]) -> Vec<String> {
+    if band == RangeBand::Engaged {
         vec![]
     } else {
         others
@@ -40,8 +85,17 @@ pub(super) fn move_combatant(
             .map(|(id, _)| id.clone())
             .filter(|id| state.combatants[i].engagement.contains(id))
             .collect()
-    };
-    let mut attacks = opportunity
+    }
+}
+
+/// The named Opportunity Attacks, each checked against the provoked reactors, in the order named.
+fn checked_opportunity_attacks(
+    state: &EncounterState,
+    i: usize,
+    opportunity: &[OpportunityAttack],
+    provoked: &[String],
+) -> Result<Vec<(usize, crate::stat_block::AbilityEntry)>, EngineError> {
+    opportunity
         .iter()
         .enumerate()
         .map(|(n, oa)| {
@@ -65,34 +119,52 @@ pub(super) fn move_combatant(
             }
             Ok((r, attack))
         })
-        .collect::<Result<Vec<_>, EngineError>>()?;
-    let mut attacking: Vec<String> = opportunity.iter().map(|oa| oa.reactor_id.clone()).collect();
-    let mut reasons = Vec::new();
+        .collect()
+}
+
+/// Asks each open reaction window. `None` means a window went unanswered and the move waits; otherwise
+/// the reactors that passed with a reason logged.
+fn ask_opportunity_windows(
+    state: &mut EncounterState,
+    i: usize,
+    provoked: &[String],
+    declined: &[String],
+    attacking: &mut Vec<String>,
+    attacks: &mut Vec<(usize, crate::stat_block::AbilityEntry)>,
+    reasons: &mut Vec<EngineEvent>,
+) -> Result<Option<Vec<String>>, EngineError> {
     let mut held: Vec<String> = Vec::new();
-    if state.settings.reaction_windows {
-        let open: Vec<String> = provoked.iter().filter(|id| !attacking.contains(id) && !declined.contains(id)).cloned().collect();
-        for window in opportunity_windows(state, i, &open) {
-            let logged = reasons.len();
-            match ask(state, window.clone(), &mut reasons) {
-                None => return Ok(vec![]),
-                Some(ReactionAnswer::Pass) if reasons.len() > logged => held.push(window.reactor_id),
-                Some(ReactionAnswer::Pass) => {}
-                Some(ReactionAnswer::Take(id)) => {
-                    let reactor_id = window.reactor_id;
-                    if window.options.iter().all(|o| o.id != id) {
-                        return Err(EngineError::Invalid(format!("{reactor_id} has no Opportunity Attack {id}")));
-                    }
-                    let r = index_of(state, &reactor_id)?;
-                    let attack = opportunity_attack_action(stat_block(state, &state.combatants[r])?, Some(&id))
-                        .map_err(|why| EngineError::Illegal(format!("{reactor_id} cannot make an Opportunity Attack: {why}")))?;
-                    attacks.push((r, attack));
-                    attacking.push(reactor_id);
+    let open: Vec<String> = provoked.iter().filter(|id| !attacking.contains(id) && !declined.contains(id)).cloned().collect();
+    for window in opportunity_windows(state, i, &open) {
+        let logged = reasons.len();
+        match ask(state, window.clone(), reasons) {
+            None => return Ok(None),
+            Some(ReactionAnswer::Pass) if reasons.len() > logged => held.push(window.reactor_id),
+            Some(ReactionAnswer::Pass) => {}
+            Some(ReactionAnswer::Take(id)) => {
+                let reactor_id = window.reactor_id;
+                if window.options.iter().all(|o| o.id != id) {
+                    return Err(EngineError::Invalid(format!("{reactor_id} has no Opportunity Attack {id}")));
                 }
+                let r = index_of(state, &reactor_id)?;
+                let attack = opportunity_attack_action(stat_block(state, &state.combatants[r])?, Some(&id))
+                    .map_err(|why| EngineError::Illegal(format!("{reactor_id} cannot make an Opportunity Attack: {why}")))?;
+                attacks.push((r, attack));
+                attacking.push(reactor_id);
             }
         }
     }
+    Ok(Some(held))
+}
 
-    let mut events = reasons;
+/// Resolves the Opportunity Attacks in order. True when the mover could no longer act and its move stops.
+fn run_opportunity_attacks(
+    state: &mut EncounterState,
+    i: usize,
+    actor_id: &str,
+    attacks: Vec<(usize, crate::stat_block::AbilityEntry)>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<bool, EngineError> {
     let stopped = on_stream_ok(state, |state, stream| {
         for (r, attack) in attacks {
             let reactor_id = state.combatants[r].id.clone();
@@ -102,7 +174,7 @@ pub(super) fn move_combatant(
             }
             events.push(event("reaction", format!("OPPORTUNITY ATTACK {reactor_id} on {actor_id} (reaction)"), &reactor_id, actor_id));
             for effect in attack.effects {
-                let resolved = resolve_effect(state, stream, &reactor_id, effect, &[actor_id.to_string()], &mut events);
+                let resolved = resolve_effect(state, stream, &reactor_id, effect, &[actor_id.to_string()], events);
                 blame_reaction(state, &reactor_id, &attack.id, resolved)?;
             }
             state.combatants[r].action_economy.reaction_used = true;
@@ -112,18 +184,21 @@ pub(super) fn move_combatant(
         }
         Ok(false)
     })?;
-    if stopped {
-        events.push(event("move_stopped", format!("{actor_id} does not finish its move"), actor_id, actor_id));
-        return Ok(events);
-    }
+    Ok(stopped)
+}
 
-    state.combatants[i].action_economy.movement_used_feet += cost;
-    events.push(event("movement", format!("{actor_id} moves to {}", format!("{band:?}").to_lowercase()), actor_id, target_id.unwrap_or(actor_id)));
-    for (other, _) in &others {
-        set_band(state, i, actor_id, other, band)?;
-    }
-    let touched: Vec<&str> = std::iter::once(actor_id).chain(others.iter().map(|(id, _)| id.as_str())).collect();
-    zone::after_change_own(state, &[actor_id], &touched, &mut events)?;
+/// Notes each provoked reactor that may still make an Opportunity Attack, or why it cannot.
+#[allow(clippy::too_many_arguments)]
+fn announce_open_opportunities(
+    state: &EncounterState,
+    i: usize,
+    actor_id: &str,
+    provoked: &[String],
+    attacking: &[String],
+    declined: &[String],
+    held: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
     for reactor_id in provoked.iter().filter(|id| !attacking.contains(id) && !declined.contains(id) && !held.contains(id)) {
         let r = index_of(state, reactor_id)?;
         match opportunity_eligibility(state, r, i) {
@@ -142,7 +217,7 @@ pub(super) fn move_combatant(
             Err(Ineligible::Rule(_)) => {}
         }
     }
-    Ok(events)
+    Ok(())
 }
 
 pub(super) fn band_change_cost(current: RangeBand, band: RangeBand) -> u32 {
