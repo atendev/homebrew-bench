@@ -2,6 +2,7 @@ use super::history::fold;
 use super::prompt::stored_request;
 use super::*;
 use crate::encounter;
+use crate::encounter::EncounterSettings;
 use crate::encounter::{EndState, PARTY_SIDE};
 use super::lines::event_line;
 use crate::engine::{LegendaryUse, OpportunityAttack};
@@ -22,17 +23,7 @@ fn spec(pc_dice: PcDice) -> StartSpec {
         seed: 42,
         surprised: vec![],
         individual_initiative: true,
-        pc_dice,
-        lighting: Lighting::Unspecified,
-        reaction_windows: true,
-        spell_cast_windows: true,
-        teleport_near: true,
-        long_durations: true,
-        round_durations: true,
-        flat_save_bonuses: true,
-        repeat_saves: true,
-        end_of_turn_repeat_saves: true,
-        delayed_effects: true,
+        settings: EncounterSettings { pc_dice, ..EncounterSettings::current() },
         homebrew_spells: vec![],
         pre_casts: vec![],
     }

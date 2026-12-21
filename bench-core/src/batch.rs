@@ -20,7 +20,7 @@ use crate::tactics::{self, PolicyConstants};
 
 #[cfg(test)]
 use {
-    crate::encounter::{self, EncounterState, EndState, PcDice, RangeBand, PARTY_SIDE},
+    crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeBand, PARTY_SIDE},
     crate::engine::EngineEvent,
     crate::live::{Entrant, StartSpec},
     crate::reaction::ReactionDecider,

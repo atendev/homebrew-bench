@@ -108,6 +108,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Fixtures, party and effects behind a reference-data interface](tickets/023-reference-data-interface-for-fixtures-party-and-effects.md): `bench/build.rs` embeds fixtures, effects and party together with the baseline tables, and `bench-core/build.rs` is gone. `embedded::ReferenceData` gained `fixtures`, `spells` and `party`; `embedded::load_disk` is the disk adapter, used by tests and by `baseline` commands run inside a checkout, while `batch` and live mode keep the embedded data. One accessor family replaced the test file readers. After `touch data/spells/effects.json` a release build compiles only `bench` and takes 10.75 s (was 39.7 s); `cargo test --workspace --no-run` compiles only `bench` (1.28 s). Editing fireball's dice showed 5,456 stale spell rows with no rebuild. Panel, curve and spells tables are byte-identical. Report: `assets/023-reference-data-interface-for-fixtures-party-and-effects-report.md`.
 - [Spell journal saves the spell in flight](tickets/086-spell-journal-saves-the-spell-in-flight.md): a spell pass journals each panel-member job as it finishes (`spell/<id>/job/<n>`) and resumes at the unfinished jobs; the per-spell line is gone, and `N rows reused` counts jobs on a spell pass. A restored job re-registers its control run through the new `ControlCache::adopt`, so the stored controls table keeps its rows. Docs corrected. Moves no numbers. Report: `assets/086-spell-journal-saves-the-spell-in-flight-report.md`.
 - [One effect-tree walker](tickets/057-one-effect-tree-walker.md): `Effect::children()`, `children_mut()` and `wrapped_mut()` back all eleven walkers. Every walker now visits a zone's inner effect, so a summon inside a zone is checked, tagged and bound like one inside an area; no committed entry or fixture changed, `holds_triggering_attack` now also searches a timed modifier's `on_end` list (no committed row holds that input). `casts_in` is typed and the row-fingerprint closure uses it. `RULES_EPOCH` unchanged; curve and spells tables byte-identical; `status --spells` 0 stale; `verify --sample 8` ok. Report: `assets/057-one-effect-tree-walker-report.md`.
+- [Break the row, spell_report::Placement and table loop](tickets/100-break-the-row-spell-report-placement-and-table-loop.md): `Placement`, `Relation`, `Neighbour`, `Range` and `ReadsLike` moved verbatim into `spell_lift/row.rs` next to `Estimate`, so `row` no longer imports `spell_report`; a separate module would loop through `Estimate`. Spells table byte-identical.
+- [engine.rs: action and turn modules](tickets/042-engine-action-and-turn-modules.md): action and turn clusters moved whole into `engine/action.rs` (542 lines) and `engine/turn.rs` (439 lines); `engine.rs` went from 1,264 to 293 lines; tables, tests and live journey unchanged.
+- [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md): `StartSpec` carries `settings: EncounterSettings`; `EncounterSettings::current()` is the one list of current rules and `default()` stays the legacy set; curve, panel and lift byte-identical.
 
 ## Not yet specified
 
@@ -135,15 +138,19 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
-- [engine.rs: action and turn modules](tickets/042-engine-action-and-turn-modules.md)
-- [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md)
 - [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md)
 - [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md)
-- [Break the row, spell_report::Placement and table loop](tickets/100-break-the-row-spell-report-placement-and-table-loop.md)
 - [Measure phase 1](tickets/027-measure-phase-1.md)
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
 - [Summon inside a zone: should the zone fire it at every tick?](tickets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md)
 - [Do nested effects get the cast's DC, bonus and scaling?](tickets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling.md)
+- [Engine: one helper per repeated step](tickets/043-engine-one-helper-per-repeated-step.md)
+- [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
+- [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md)
+- [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
+- [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md)
+- [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md)
+- [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md)
 
 ## Build tickets
 

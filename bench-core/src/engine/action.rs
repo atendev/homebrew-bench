@@ -1,0 +1,542 @@
+//! Action entry: `resolve_action`, its caps and refusals, usage spending, escapes and extra actions.
+
+use super::*;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ActionSection {
+    Action,
+    Bonus,
+    Reaction,
+}
+
+pub(super) fn resolve_action(
+    state: &mut EncounterState,
+    actor_id: &str,
+    action_id: &str,
+    target_ids: &[String],
+    slot_level: Option<u8>,
+    extra: bool,
+) -> Result<Vec<EngineEvent>, EngineError> {
+    let actor_index = index_of(state, actor_id)?;
+    if !can_act(&state.combatants[actor_index]) {
+        return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
+    }
+    if let Some(events) = summon_action(state, actor_id, action_id)? {
+        return Ok(events);
+    }
+    let repeat = if action_id == "repeat" { repeat_ability(state, actor_id) } else { None };
+    let repeating = repeat.is_some();
+    let (action, section) = if let Some(ability) = repeat {
+        (ability, ActionSection::Bonus)
+    } else {
+        let block = stat_block(state, &state.combatants[actor_index])?;
+        block.actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Action))
+            .or_else(|| block.bonus_actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Bonus)))
+            .or_else(|| block.reactions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Reaction)))
+            .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?
+    };
+    if section != ActionSection::Reaction {
+        if let Some(active) = &state.active_turn {
+            if active != actor_id {
+                return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
+            }
+        }
+    }
+    let mut repeated = None;
+    if repeating {
+        let grant = state.combatants[actor_index].repeat.clone().ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
+        if !grant.armed {
+            return Err(EngineError::Illegal(format!("{actor_id}'s repeat starts on a later turn")));
+        }
+        let book = book_of(state)?;
+        if let Some(spell) = book.get(&grant.spell_id) {
+            check_target_cap(actor_id, spell, grant.level, target_ids.len())?;
+        }
+        repeated = Some(grant.spell_id);
+    }
+    if extra {
+        if section != ActionSection::Action {
+            return Err(EngineError::Illegal(format!("{actor_id}'s extra action can't take {action_id}, which is not an action")));
+        }
+        let uses = extra_action_left(state, actor_id)?;
+        if !extra_action_allows(&uses, &action) {
+            return Err(extra_action_refused(actor_id, &uses));
+        }
+    } else {
+        let economy = &state.combatants[actor_index].action_economy;
+        let (used, label) = match section {
+            ActionSection::Action => (economy.action_used, "action"),
+            ActionSection::Bonus => (economy.bonus_action_used, "bonus action"),
+            ActionSection::Reaction => (economy.reaction_used, "reaction"),
+        };
+        if used {
+            return Err(EngineError::Illegal(format!("{label} already used")));
+        }
+    }
+    let effects = match slot_level {
+        Some(level) if !repeating => with_slot(state, actor_index, &action, level)?,
+        _ => action.effects.clone(),
+    };
+    action_refusal(state, actor_index, &effects, target_ids.len())?;
+    if let Some(usage) = &action.usage {
+        spend_usage(state, actor_index, action_id, usage)?;
+    }
+    let mut stream = Stream::from_state(state.rng.clone());
+    let mut events = Vec::new();
+    if let Some(spell_id) = &repeated {
+        events.push(event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id));
+    }
+    if extra {
+        events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
+    }
+    let was_reacting = state.reactions.reacting;
+    let was_origin = state.reactions.origin.replace(action_id.to_string());
+    let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
+    state.reactions.reacting |= section == ActionSection::Reaction;
+    for effect in effects {
+        if matches!(effect, Effect::Disengage) {
+            events.push(set_disengaged(state, actor_id, Some(&action.name))?);
+            continue;
+        }
+        let resolved = resolve_effect(state, &mut stream, actor_id, effect, target_ids, &mut events);
+        if resolved.is_err() {
+            state.reactions.reacting = was_reacting;
+            state.reactions.origin = was_origin.clone();
+            state.by_spell = was_spell;
+        }
+        resolved?;
+        if state.pending.is_some() {
+            break;
+        }
+    }
+    state.reactions.reacting = was_reacting;
+    state.reactions.origin = was_origin;
+    state.by_spell = was_spell;
+    state.rng = stream.state();
+    let economy = &mut state.combatants[actor_index].action_economy;
+    match section {
+        _ if extra => economy.extra_action_used = true,
+        ActionSection::Action => economy.action_used = true,
+        ActionSection::Bonus => economy.bonus_action_used = true,
+        ActionSection::Reaction => economy.reaction_used = true,
+    }
+    Ok(events)
+}
+
+/// The action's effects with every leveled Cast set to the chosen slot level. Refused
+/// for a monster, which casts at its stat block's slot level (ADR 0022), and unless the
+/// caster has spell slots, the action casts a leveled spell no higher than the slot, and
+/// a slot of that level is left. A homebrew spell takes a higher slot only on a cast
+/// marked `upcast`.
+pub(super) fn with_slot(
+    state: &EncounterState,
+    actor_index: usize,
+    action: &crate::stat_block::AbilityEntry,
+    level: u8,
+) -> Result<Vec<Effect>, EngineError> {
+    let actor = &state.combatants[actor_index];
+    let block = stat_block(state, actor)?;
+    if block.class.is_none() {
+        return Err(EngineError::Invalid(format!(
+            "{} is a monster and casts at the slot level its stat block names, so --slot is for PCs only",
+            actor.id
+        )));
+    }
+    if block.spell_slots.is_none() {
+        return Err(EngineError::Invalid(format!(
+            "{} has no spell slots to choose from",
+            actor.id
+        )));
+    }
+    let spells = book_of(state)?;
+    let mut effects = action.effects.clone();
+    let mut leveled = false;
+    for effect in &mut effects {
+        let Effect::Cast(cast) = effect else { continue };
+        let Some(spell) = spells.get(&cast.spell_id).filter(|s| s.level > 0) else {
+            continue;
+        };
+        check_homebrew_upcast(&action.id, spell, cast, level)?;
+        cast.slot_level = Some(level);
+        cast_level(spell, cast)?;
+        leveled = true;
+    }
+    if !leveled {
+        return Err(EngineError::Invalid(format!(
+            "{} casts no leveled spell, so a slot level does not apply",
+            action.id
+        )));
+    }
+    spend_slot(actor, block, level)?;
+    Ok(effects)
+}
+
+/// A homebrew spell takes a slot above its own level only on a cast marked `upcast` (ADR 0022).
+pub fn check_homebrew_upcast(action_id: &str, spell: &crate::spell::SpellEffect, cast: &crate::effect::Cast, level: u8) -> Result<(), EngineError> {
+    if spell.is_undeclared_upcast(cast, level) {
+        return Err(EngineError::Invalid(format!(
+            "{action_id}'s cast of homebrew spell {} has upcast false, so a level {level} slot does nothing more than a level {} slot; pass --slot {} or set upcast true on the cast",
+            spell.id, spell.level, spell.level
+        )));
+    }
+    Ok(())
+}
+
+/// The Disengage action. The flag lasts until the actor's turn ends.
+pub(super) fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool) -> Result<Vec<EngineEvent>, EngineError> {
+    let i = index_of(state, actor_id)?;
+    if !can_act(&state.combatants[i]) {
+        return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
+    }
+    refuse_uncommanded(&state.combatants[i])?;
+    if state.active_turn.as_deref().is_some_and(|active| active != actor_id) {
+        return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
+    }
+    if extra {
+        let uses = extra_action_left(state, actor_id)?;
+        if !(uses.is_empty() || uses.contains(&ExtraActionUse::Disengage)) {
+            return Err(extra_action_refused(actor_id, &uses));
+        }
+        let economy = &mut state.combatants[i].action_economy;
+        economy.extra_action_used = true;
+        economy.disengaged = true;
+        return Ok(vec![
+            event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id),
+            event("disengage", format!("{actor_id} takes the Disengage action"), actor_id, actor_id),
+        ]);
+    }
+    let economy = &mut state.combatants[i].action_economy;
+    if economy.action_used {
+        return Err(EngineError::Illegal("action already used".into()));
+    }
+    economy.action_used = true;
+    economy.disengaged = true;
+    Ok(vec![event("disengage", format!("{actor_id} takes the Disengage action"), actor_id, actor_id)])
+}
+
+/// The modifier of an escape check for `combatant`: the stat block's `skills` entry (`athletics`,
+/// `acrobatics`, matched ignoring case) if it has one, else the raw ability modifier; `best` takes
+/// the higher of the two.
+pub(crate) fn escape_modifier(block: &StatBlock, check: EscapeCheck) -> i32 {
+    let skill = |name: &str, ability: Ability| {
+        block.skills.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map_or_else(|| block.ability_scores.modifier(ability), |(_, v)| *v)
+    };
+    let athletics = || skill("athletics", Ability::Str);
+    let acrobatics = || skill("acrobatics", Ability::Dex);
+    match check {
+        EscapeCheck::StrengthAthletics => athletics(),
+        EscapeCheck::DexterityAcrobatics => acrobatics(),
+        EscapeCheck::Best => athletics().max(acrobatics()),
+    }
+}
+
+/// The index of the condition an escape on `condition` would try: the first escapable instance
+/// of that condition, or of any.
+pub(crate) fn escapable_condition(combatant: &Combatant, condition: Option<Condition>) -> Option<usize> {
+    combatant.conditions.iter().position(|c| c.escape.is_some() && condition.map_or(true, |wanted| c.condition == wanted))
+}
+
+/// The DC an instance's escape rolls against. An escape still holding `spell` never took a DC and
+/// reads DC 10, as an unbound repeat save does.
+pub(crate) fn escape_dc(escape: &crate::effect::Escape) -> i32 {
+    match escape.dc {
+        EscapeDc::Fixed(dc) => dc,
+        EscapeDc::Spell => 10,
+    }
+}
+
+/// An uncommanded `bonus_action` summon may only Dodge: Disengage and Escape are refused like any other action.
+pub(super) fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
+    match &c.summon {
+        Some(l) if l.command == crate::summon::SummonCommand::BonusAction && !l.commanded => Err(EngineError::Illegal(format!("{} was not commanded: command first or Dodge", c.id))),
+        _ => Ok(()),
+    }
+}
+
+pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>) -> Result<Vec<EngineEvent>, EngineError> {
+    let i = index_of(state, actor_id)?;
+    refuse_uncommanded(&state.combatants[i])?;
+    if !can_act(&state.combatants[i]) {
+        return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
+    }
+    if state.active_turn.as_deref().is_some_and(|active| active != actor_id) {
+        return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
+    }
+    if state.combatants[i].action_economy.action_used {
+        return Err(EngineError::Illegal("action already used".into()));
+    }
+    let Some(index) = escapable_condition(&state.combatants[i], condition) else {
+        let what = condition.map_or("any condition".to_string(), |c| format!("{c:?}").to_lowercase());
+        return Err(EngineError::Illegal(format!("{actor_id} has no {what} it can escape")));
+    };
+    let instance = state.combatants[i].conditions[index].clone();
+    let escape = instance.escape.expect("escapable_condition picks an instance with an escape");
+    let modifier = escape_modifier(stat_block(state, &state.combatants[i])?, escape.check);
+    let dc = escape_dc(&escape);
+    let mut stream = Stream::from_state(state.rng.clone());
+    let drawn = stream.roll_die(20);
+    let roll = player_roll(state, actor_id, 20, drawn);
+    state.rng = stream.state();
+    let total = roll as i32 + modifier;
+    let success = total >= dc;
+    state.combatants[i].action_economy.action_used = true;
+    let name = format!("{:?}", instance.condition).to_lowercase();
+    let marked = state.player_dice.all_entered_since(actor_id);
+    let message = format!("{actor_id} {} to escape {name} (check {total} against DC {dc})", if success { "succeeds" } else { "fails" });
+    let mut events = vec![EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("escape", message, actor_id, actor_id) }];
+    if success {
+        state.combatants[i].conditions.remove(index);
+        events.push(event("condition_end", format!("{actor_id} is no longer {name}"), actor_id, actor_id));
+    }
+    Ok(events)
+}
+
+pub(super) fn set_disengaged(state: &mut EncounterState, actor_id: &str, by: Option<&str>) -> Result<EngineEvent, EngineError> {
+    let i = index_of(state, actor_id)?;
+    state.combatants[i].action_economy.disengaged = true;
+    let message = match by {
+        Some(name) => format!("{actor_id} uses {name} to Disengage"),
+        None => format!("{actor_id} disengages"),
+    };
+    Ok(event("disengage", message, actor_id, actor_id))
+}
+
+pub(super) fn extra_action_grant(state: &EncounterState, actor_id: &str) -> Option<Vec<ExtraActionUse>> {
+    let mut uses = Vec::new();
+    let mut granted = false;
+    let mut any = false;
+    for m in state.modifiers_on(actor_id) {
+        let ModifierTarget::ExtraAction { only } = &m.target else { continue };
+        granted = true;
+        any |= only.is_empty();
+        for u in only {
+            if !uses.contains(u) {
+                uses.push(*u);
+            }
+        }
+    }
+    granted.then(|| if any { vec![] } else { uses })
+}
+
+pub(super) fn extra_action_left(state: &EncounterState, actor_id: &str) -> Result<Vec<ExtraActionUse>, EngineError> {
+    let uses = extra_action_grant(state, actor_id).ok_or_else(|| EngineError::Illegal(format!("{actor_id} has no extra action")))?;
+    if state.combatants[index_of(state, actor_id)?].action_economy.extra_action_used {
+        return Err(EngineError::Illegal("extra action already used".into()));
+    }
+    Ok(uses)
+}
+
+pub(super) fn extra_action_refused(actor_id: &str, uses: &[ExtraActionUse]) -> EngineError {
+    let uses: Vec<&str> = uses.iter().map(|u| u.as_str()).collect();
+    EngineError::Illegal(format!("{actor_id}'s extra action allows only {}", uses.join(", ")))
+}
+
+/// The uses of the extra action `actor_id` can take now, or `None` when it has none: no
+/// `extra_action` modifier applies to it, it spent the extra action this turn, or it can't act.
+/// An empty list allows any action. Several applying modifiers give one extra action whose uses
+/// join, and any empty list among them allows any action.
+pub fn extra_action_uses(state: &EncounterState, actor_id: &str) -> Option<Vec<ExtraActionUse>> {
+    let c = state.combatants.iter().find(|c| c.id == actor_id)?;
+    if !can_act(c) || c.action_economy.extra_action_used {
+        return None;
+    }
+    extra_action_grant(state, actor_id)
+}
+
+/// Whether an extra action limited to `uses` may take `action` from the stat block's actions.
+/// `one_attack` allows an action whose effects are exactly one Attack with one target; an
+/// empty list allows any action. Disengage is the `disengage` use and not an action entry.
+pub fn extra_action_allows(uses: &[ExtraActionUse], action: &crate::stat_block::AbilityEntry) -> bool {
+    uses.is_empty()
+        || (uses.contains(&ExtraActionUse::OneAttack) && matches!(action.effects.as_slice(), [Effect::Attack(a)] if a.target_count == 1))
+}
+
+/// The resource a usage draws on: its group's pool when it names one, else the ability's own.
+pub(super) fn usage_key(actor_id: &str, ability_id: &str, usage: &Usage) -> String {
+    match usage {
+        Usage::Recharge { group: Some(group), .. } | Usage::PerDay { group: Some(group), .. } => format!("{actor_id}:{group}"),
+        _ => format!("{actor_id}:{ability_id}"),
+    }
+}
+
+pub(super) fn can_spend(state: &EncounterState, actor_index: usize, action_id: &str, usage: &Usage) -> Result<(), EngineError> {
+    let actor = &state.combatants[actor_index];
+    let key = usage_key(&actor.id, action_id, usage);
+    let resources = &actor.resources;
+    match usage {
+        Usage::AtWill => {}
+        Usage::Recharge { .. } => {
+            if resources.get(&key).copied().unwrap_or(1) <= 0 {
+                return Err(EngineError::Illegal(format!("{action_id} is not recharged")));
+            }
+        }
+        Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. } => {
+            if resources.get(&key).copied().unwrap_or(0) >= *uses as i32 {
+                return Err(EngineError::Illegal(format!("{action_id} has no uses remaining")));
+            }
+        }
+        Usage::CooldownUntilNextTurn => {
+            if resources.get(&key).copied().unwrap_or(1) <= 0 {
+                return Err(EngineError::Illegal(format!("{action_id} is on cooldown")));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn spend_usage(state: &mut EncounterState, actor_index: usize, action_id: &str, usage: &Usage) -> Result<(), EngineError> {
+    can_spend(state, actor_index, action_id, usage)?;
+    let key = usage_key(&state.combatants[actor_index].id, action_id, usage);
+    let resources = &mut state.combatants[actor_index].resources;
+    match usage {
+        Usage::AtWill => {}
+        Usage::Recharge { .. } => {
+            let remaining = resources.get(&key).copied().unwrap_or(1);
+            resources.insert(key, remaining - 1);
+        }
+        Usage::PerDay { .. } | Usage::PerRest { .. } => {
+            let used = resources.get(&key).copied().unwrap_or(0);
+            resources.insert(key, used + 1);
+        }
+        Usage::CooldownUntilNextTurn => {
+            resources.insert(key, 0);
+        }
+    }
+    Ok(())
+}
+
+/// Holds every cast the action will run to its cap before anything resolves, following
+/// multiattack steps and picks in the order `resolve_multiattack_steps` takes them.
+pub(super) fn check_action_caps(
+    state: &EncounterState,
+    actor_index: usize,
+    effects: &[Effect],
+    picks: &mut std::collections::VecDeque<Vec<usize>>,
+    given: usize,
+) -> Result<(), EngineError> {
+    for effect in effects {
+        match effect {
+            Effect::Cast(cast) => {
+                let book = book_of(state)?;
+                let Some(spell) = book.get(&cast.spell_id) else { continue };
+                check_target_cap(&state.combatants[actor_index].id, spell, cast_level(spell, cast)?, given)?;
+            }
+            Effect::Multiattack(multi) => check_step_caps(state, actor_index, &multi.steps, picks, given)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn check_step_caps(
+    state: &EncounterState,
+    actor_index: usize,
+    steps: &[crate::effect::MultiattackStep],
+    picks: &mut std::collections::VecDeque<Vec<usize>>,
+    given: usize,
+) -> Result<(), EngineError> {
+    use crate::effect::MultiattackStep;
+    let slot = |action_id: &str, cast: Option<&crate::effect::Cast>, picks: &mut std::collections::VecDeque<Vec<usize>>| -> Result<(), EngineError> {
+        if let Some(cast) = cast {
+            return check_action_caps(state, actor_index, &[Effect::Cast(cast.clone())], picks, given);
+        }
+        let block = stat_block(state, &state.combatants[actor_index])?;
+        let Some(action) = block.actions.iter().find(|a| a.id == action_id) else { return Ok(()) };
+        check_action_caps(state, actor_index, &action.effects, picks, given)
+    };
+    for step in steps {
+        match step {
+            MultiattackStep::Action { action_id, count, cast } => {
+                for _ in 0..*count {
+                    slot(action_id, cast.as_ref(), picks)?;
+                }
+            }
+            MultiattackStep::Choice { options, pick } => {
+                let pick = (*pick).min(options.len() as u32) as usize;
+                let chosen: Vec<usize> = match picks.pop_front() {
+                    Some(indexes) => indexes.into_iter().filter(|i| *i < options.len()).take(pick).collect(),
+                    None => (0..pick).collect(),
+                };
+                for opt in chosen.into_iter().map(|i| &options[i]) {
+                    for _ in 0..opt.count {
+                        slot(&opt.action_id, opt.cast.as_ref(), picks)?;
+                    }
+                }
+            }
+            MultiattackStep::Alternatives { sets } => {
+                let index = picks.pop_front().and_then(|v| v.first().copied()).unwrap_or(0);
+                if let Some(set) = sets.get(index) {
+                    check_step_caps(state, actor_index, set, picks, given)?;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Whether the ability can be used right now: its usage allows it and any spell slot is left.
+pub fn ability_ready(state: &EncounterState, actor_id: &str, ability: &crate::stat_block::AbilityEntry) -> bool {
+    let Ok(i) = index_of(state, actor_id) else { return false };
+    let actor = &state.combatants[i];
+    let Ok(block) = stat_block(state, actor) else { return false };
+    let left = |usage: &Usage, unspent: i32| actor.resources.get(&usage_key(actor_id, &ability.id, usage)).copied().unwrap_or(unspent);
+    let ready = match &ability.usage {
+        None | Some(Usage::AtWill) => true,
+        Some(usage @ (Usage::Recharge { .. } | Usage::CooldownUntilNextTurn)) => left(usage, 1) > 0,
+        Some(usage @ (Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. })) => left(usage, 0) < *uses as i32,
+    };
+    ready
+        && ability.effects.iter().all(|e| match e {
+            Effect::Cast(c) => book_of(state)
+                .and_then(|book| cast_level_of(&book, c))
+                .and_then(|level| spend_slot(actor, block, level))
+                .is_ok(),
+            _ => true,
+        })
+}
+
+pub(super) const MOVEMENT_UNAFFORDABLE: &str = "movement is unaffordable";
+
+pub(super) fn movement_affordable(state: &EncounterState, actor_index: usize, feet: u32) -> bool {
+    feet <= walk_speed(state, &state.combatants[actor_index]).saturating_sub(state.combatants[actor_index].action_economy.movement_used_feet)
+}
+
+/// What stops `actor_index` taking an action of `effects` on `given` targets before any effect
+/// rolls: it cannot act, a cast's target cap rejects the count, or a move-then-attack costs more
+/// movement than it has left. `resolve_action` raises this refusal, and the batch policy (v10,
+/// ADR 0019) calls it too, so the policy never takes a reaction the engine would refuse.
+pub(super) fn action_refusal(state: &EncounterState, actor_index: usize, effects: &[Effect], given: usize) -> Result<(), EngineError> {
+    let actor = &state.combatants[actor_index];
+    if !can_act(actor) {
+        return Err(EngineError::Illegal(format!("{} cannot act", actor.id)));
+    }
+    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), given)?;
+    let (moves, feet) = effects.iter().fold((0, 0), |(n, sum), e| match e {
+        Effect::MoveThenAttack(m) => (n + 1, sum + m.move_feet),
+        _ => (n, sum),
+    });
+    if moves > 0 && !movement_affordable(state, actor_index, feet) {
+        return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
+    }
+    Ok(())
+}
+
+/// Whether `reactor_id` can take the spell-cast reaction `ability` against `target_ids` (the
+/// caster): the ability is ready and `action_refusal` finds nothing against it. A reaction the
+/// engine refuses fails the whole command (`blame_reaction`), so the policy drops it unscored.
+pub(crate) fn reaction_refusal(state: &EncounterState, reactor_id: &str, ability: &crate::stat_block::AbilityEntry, target_ids: &[String]) -> Result<(), EngineError> {
+    let index = index_of(state, reactor_id)?;
+    if !ability_ready(state, reactor_id, ability) {
+        return Err(EngineError::Illegal(format!("{reactor_id}'s {} is not ready", ability.id)));
+    }
+    action_refusal(state, index, &ability.effects, target_ids.len())
+}
+
+/// The uses left in the per-day pool `ability` draws from, and that pool's group, when the
+/// ability is a grouped `per_day` usage. `None` for any other usage.
+pub(crate) fn per_day_group_left(state: &EncounterState, actor_id: &str, ability: &crate::stat_block::AbilityEntry) -> Option<(String, i32)> {
+    let Some(usage @ Usage::PerDay { uses, group: Some(group) }) = &ability.usage else { return None };
+    let i = index_of(state, actor_id).ok()?;
+    let spent = state.combatants[i].resources.get(&usage_key(actor_id, &ability.id, usage)).copied().unwrap_or(0);
+    Some((group.clone(), *uses as i32 - spent))
+}

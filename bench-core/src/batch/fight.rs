@@ -6,7 +6,7 @@ use super::assumptions::prepare;
 use super::log::Log;
 use super::{BatchError, BatchSpec, FightResult, Outcome, MONSTER_SIDE};
 use crate::baseline;
-use crate::encounter::{self, EncounterState, EndState, PcDice, RangeBand, PARTY_SIDE};
+use crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeBand, PARTY_SIDE};
 use crate::engine::{self, EngineEvent, StepRequest};
 use crate::live::{Entrant, StartSpec};
 use crate::pre_cast;
@@ -83,17 +83,7 @@ pub(super) fn start_spec(spec: &BatchSpec, level: u8) -> StartSpec {
         seed: 0,
         surprised: vec![],
         individual_initiative: true,
-        pc_dice: PcDice::Engine,
-        lighting: spec.lighting,
-        reaction_windows: true,
-        spell_cast_windows: true,
-        teleport_near: true,
-        long_durations: true,
-        round_durations: true,
-        flat_save_bonuses: true,
-        repeat_saves: true,
-        end_of_turn_repeat_saves: true,
-        delayed_effects: true,
+        settings: EncounterSettings { lighting: spec.lighting, ..EncounterSettings::current() },
         homebrew_spells: spec.homebrew_spells.clone(),
         pre_casts: vec![],
     }

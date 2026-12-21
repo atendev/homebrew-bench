@@ -10,14 +10,13 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::encounter::{
-    EncounterEnd, EncounterState,
+    EncounterEnd, EncounterSettings, EncounterState,
     PcDice, PendingPrompt, RangeBand,
 };
 use crate::engine::{EngineEvent, StepRequest};
 use crate::log::LogLine;
 use crate::rng::Stream;
 use crate::stat_block::StatBlock;
-use crate::effect::Lighting;
 
 mod command;
 mod history;
@@ -76,26 +75,7 @@ pub struct StartSpec {
     /// Combatant ids or side ids that start surprised.
     pub surprised: Vec<String>,
     pub individual_initiative: bool,
-    pub pc_dice: PcDice,
-    pub lighting: Lighting,
-    /// Open reaction windows (ADR 0018). `bench start` sets it; batch leaves it off.
-    pub reaction_windows: bool,
-    /// Open spell-cast windows (ADR 0019).
-    pub spell_cast_windows: bool,
-    /// A teleport leaves the pairs it frees at Near (ADR 0005).
-    pub teleport_near: bool,
-    /// Minutes, hours and days count against the round clock (ADR 0005).
-    pub long_durations: bool,
-    /// `rounds` durations end on their source's turn count (ADR 0005).
-    pub round_durations: bool,
-    /// Flat timed save bonuses reach concentration, repeat and death saves (ADR 0005).
-    pub flat_save_bonuses: bool,
-    /// Repeat saves use the original DC, reach timed modifiers and roll once per ability
-    /// (ADR 0005).
-    pub repeat_saves: bool,
-    /// Repeat saves roll at the end of the bearer's turn, not its start (ADR 0005).
-    pub end_of_turn_repeat_saves: bool,
-    pub delayed_effects: bool,
+    pub settings: EncounterSettings,
     /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
     /// Long spells cast before initiative, in order (ADR 0022).

@@ -3,9 +3,8 @@ id: 042
 title: "engine.rs: action and turn modules"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [041]
-claimed: false
 ---
 
 ## Question
@@ -21,11 +20,11 @@ Move the last two clusters out of `engine.rs`, leaving only the API facade and t
 
 ## Done when
 
-- [ ] `engine.rs` holds only the facade, the kernel and the `mod` lines: about 600 lines or fewer.
-- [ ] `git diff --color-moved=zebra` shows only moved blocks, `mod` and `use` lines, and visibility words.
-- [ ] Test names and pass count are unchanged.
-- [ ] Equality pass on all three tables, and the verification skill's live journey passes.
-- [ ] The report lists every engine file with its line count.
+- [x] `engine.rs` holds only the facade, the kernel and the `mod` lines: about 600 lines or fewer.
+- [x] `git diff --color-moved=zebra` shows only moved blocks, `mod` and `use` lines, and visibility words.
+- [x] Test names and pass count are unchanged.
+- [x] Equality pass on all three tables, and the verification skill's live journey passes.
+- [x] The report lists every engine file with its line count.
 
 ## Notes
 
@@ -37,3 +36,6 @@ Move the last two clusters out of `engine.rs`, leaving only the API facade and t
 
 ## Resolution
 
+Action and turn clusters moved whole into `engine/action.rs` (542 lines) and `engine/turn.rs` (439 lines). `engine.rs` went from 1,264 to 293 lines and keeps the facade, `book_of` and the kernel. Only visibility words, headers and `mod`/`use` lines changed. 1,159 tests pass, all three tables are byte-identical at `--fights 1`, and the live journey passes. Report: [042 report](../assets/042-engine-action-and-turn-modules-report.md).
+
+Timing: wall 16m, active 16m, user 0s, wait 0s, blocked 0s | setup 16m | tools 36 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 99k | cost $0.95 sonnet-5-5 + $0.01 haiku-5-5

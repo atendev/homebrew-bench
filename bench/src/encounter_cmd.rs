@@ -7,6 +7,7 @@ use bench_core::{
     encounter::{EncounterState, PcDice, RangeBand, PARTY_SIDE},
     engine::{LegendaryUse, OpportunityAttack},
     error::{CodedError, ErrorCode},
+    encounter::EncounterSettings,
     live::{self, Command, Entrant, LiveError, StartSpec},
     log, paths,
     schema::validate_value,
@@ -142,20 +143,14 @@ pub(crate) fn run(command: Commands) -> Result<String, CodedError> {
                 seed: seed.unwrap_or_else(rand::random),
                 surprised,
                 individual_initiative: !group_initiative,
-                pc_dice: match pc_dice {
-                    DiceMode::Engine => PcDice::Engine,
-                    DiceMode::Ask => PcDice::Ask,
+                settings: EncounterSettings {
+                    pc_dice: match pc_dice {
+                        DiceMode::Engine => PcDice::Engine,
+                        DiceMode::Ask => PcDice::Ask,
+                    },
+                    lighting: lighting.into(),
+                    ..EncounterSettings::current()
                 },
-                lighting: lighting.into(),
-                reaction_windows: true,
-                spell_cast_windows: true,
-                teleport_near: true,
-                long_durations: true,
-                round_durations: true,
-                flat_save_bonuses: true,
-                repeat_saves: true,
-                end_of_turn_repeat_saves: true,
-                delayed_effects: true,
                 homebrew_spells,
                 pre_casts,
             };

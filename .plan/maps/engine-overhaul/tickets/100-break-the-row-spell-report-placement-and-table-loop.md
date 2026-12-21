@@ -3,9 +3,8 @@ id: 100
 title: "Break the row, spell_report::Placement and table loop"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -24,3 +23,7 @@ claimed: false
 - Skills: `codebase-design`, `deslop`, `verify-homebrew-bench`.
 
 ## Resolution
+
+Timing: wall 12m, active 12m, user 0s, wait 0s, blocked 0s | setup 12m | tools 24 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 77k | cost $0.70 sonnet-5-5
+
+`Placement`, `Relation`, `Neighbour`, `Range` and `ReadsLike` moved verbatim into `spell_lift/row.rs`, next to `Estimate`, which they hold. `row` imports no `spell_report`, so the loop is gone (`spell_report` -> `table` -> `row`). Spells table at `--fights 1 --threads 4`: byte-identical before and after (394,320 bytes). 1,159 tests pass, no regen. Council (Claude seat) APPROVE 9/10 in round 1, 0 blocking, 2 minor declined (import order, a doc mention of `THIN_PEERS`). Report: [assets/100-break-the-row-spell-report-placement-and-table-loop-report.md](../assets/100-break-the-row-spell-report-placement-and-table-loop-report.md)

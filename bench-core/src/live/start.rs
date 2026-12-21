@@ -8,11 +8,11 @@ use crate::ENGINE_VERSION;
 pub fn start(spec: StartSpec) -> Result<(EncounterState, Outcome), LiveError> {
     let Setup { mut state, surprised, warnings } = encounter::setup(&spec)?;
     let mut applied = Applied::none();
-    let pc_dice = match spec.pc_dice {
+    let pc_dice = match spec.settings.pc_dice {
         PcDice::Engine => "engine",
         PcDice::Ask => "ask",
     };
-    let lighting = spec.lighting.as_str();
+    let lighting = spec.settings.lighting.as_str();
     applied.push(
         "start",
         None,
