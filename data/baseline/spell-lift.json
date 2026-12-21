@@ -14265,6 +14265,54 @@
       ]
     },
     {
+      "id": "stinking-cloud",
+      "name": "Stinking Cloud",
+      "level": 3,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 5,
+          "cast_level": 3,
+          "control_spell_level": 3,
+          "status": "measured",
+          "control_win_rate": 0.6133,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0317,
+            "low": 0.0136,
+            "high": 0.0497,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0467,
+            "low": 0.0194,
+            "high": 0.0739,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0167,
+            "low": -0.0069,
+            "high": 0.0402,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.03,
+            "low": -0.0477,
+            "high": -0.0123,
+            "fights": 600
+          },
+          "casts": 143,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "e50a4b15c5ca3ab9503f4682db33b07a011a5e3f9e0c10ecc32522ceb008831d",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
       "id": "sunbeam",
       "name": "Sunbeam",
       "level": 6,
