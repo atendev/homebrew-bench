@@ -103,6 +103,7 @@ fn a_live_encounter_runs_from_start_to_a_log_that_replays() {
     for (path, value) in [("goblin-warrior.id", "x"), ("engine_version", "\"9\""), ("goblin-warrior.hp", "lots"), ("nobody.hp", "3")] {
         assert_eq!(bench.err(&["override", path, value, "--reason", "r"]), "invalid_override", "{path}");
     }
+    bench.ok(&["override", "goblin-warrior.conditions", "--clear", "--reason", "stood"]);
 
     let cmd = attack(&bench);
     let first = bench.ok(&strs(&cmd));
@@ -497,7 +498,8 @@ fn batch_test_spell_argument_errors() {
 fn fixture_and_party_commands_print_embedded_data() {
     let bench = Bench::new();
     let list = bench.ok(&["fixture", "list"]);
-    assert_eq!(list["count"].as_u64().unwrap() as usize, list["fixtures"].as_array().unwrap().len());
+    let count = list["count"].as_u64().unwrap() as usize;
+    assert!(count > 0 && count == list["fixtures"].as_array().unwrap().len());
     assert_eq!(bench.ok(&["fixture", "show", "ogre"])["id"], "ogre");
     assert_eq!(bench.err(&["fixture", "show", "no-such-monster"]), "not_found");
     assert_eq!(bench.ok(&["party", "show", "--level", "3"])["members"].as_array().unwrap().len(), 4);

@@ -199,6 +199,8 @@ fn standing_override_records_an_assumption_and_tags_affected_lines() {
     );
     let public = crate::log::render_public(&state.log);
     assert!(public.contains("OVERRIDE goblin-warrior.hp (reason: wounded scout) [standing assumption]"), "{public}");
+    assert!(!public.contains("hp = 5"), "{public}");
+    assert!(crate::log::render(&state.log).contains("OVERRIDE goblin-warrior.hp = 5"));
     assert!(replay(&state).matches);
 
     execute(&mut state, Command::Undo).unwrap();
