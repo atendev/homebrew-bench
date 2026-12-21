@@ -120,6 +120,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Refuse a summon inside a zone at load (ADR 0026 amendment)](tickets/104-refuse-a-summon-inside-a-zone-at-load.md): The loader refuses a summon inside a zone at any nesting depth (`Effect::check_summons`; the error names the spell). ADR 0026 is amended and `engine/tests/zone_summon.rs` is three refusal tests. `bench baseline status` shows 0 stale rows, so no `RULES_EPOCH` bump and no regen. `zone::register` still tags a zone's inner summon, now unreachable; removing it is a separate cleanup.
 - [Engine: split the long functions](tickets/044-engine-split-the-long-functions.md): `resolve_effect` 292 to 35 lines, `move_combatant` 144 to 40, `resolve_action` 129 to 45 and `apply_damage` 110 to 44, bodies moved and not rewritten. The attack arm is `resolve_attack` in `engine/attack.rs`. Curve, panel and spells equality passes are byte-identical, so RNG order is unchanged. 0 stale. Report: `assets/044-engine-split-the-long-functions-report.md`.
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md): `pre_cast` splits into `engine/pre_cast.rs` (declaration, start, carried state) and the policy `pre_cast.rs` (choosing the cast and targets); `TargetCount`, `rules_out` and `check_action_targets` moved to `engine/targets.rs`; spell scaling moved to `spell/scaling.rs`, so `spell.rs` no longer imports the engine. The three cycles are cut, the three tables are byte-identical, and a live `--pre-cast` start is byte-identical. Report: `assets/065-split-pre-cast-and-move-the-target-rules-report.md`.
+- [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md): shared rules live in `rules.rs` (`damage_applies`, `adjust_damage`), `RangeBand::cost_to` and `::word`, `StatBlock::abilities()`, `SummonLink::is_uncommanded()` and `EncounterState::initiative_rank()`. The f64 and integer damage adjusters stay as two functions over one `scale`; the policy's `cast_slot` follows the engine (`engine::cast_level_of`), so a cast the engine rejects reads as no slot (no fixture hits it); `roll_recharge` keeps its own ability order (RNG order). The three tables are byte-identical after each concept, the canary sample passes, 0 stale. Report: `assets/062-one-rules-module-for-shared-math-report.md`.
+- [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md): `EngineEvent` carries `amount`, `source_spell` and `cast_id`, and `Plan` carries `kind: PlanKind`; `tally_casts` folds over fields and `pick_best` matches on kind; a test rewords a log line and the credit stays the same. `PlanKind::Fill` reproduces the old reason-prefix miss for multi-target heals, so no number moves; the three tables and the `--test-spell` outputs are byte-identical, 0 stale. Report: `assets/059-structured-engine-events-and-plan-kinds-report.md`.
 
 ## Not yet specified
 
@@ -153,6 +155,9 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md)
+- [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md)
+- [Fold the batch-only start channels into a batch-mode value on StartSpec](tickets/098-fold-the-batch-only-start-channels-into-startspec.md)
+- [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 
 ## Build tickets
 
@@ -257,6 +262,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Do nested effects get the cast's DC, bonus and scaling?](tickets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Refuse a summon inside a zone at load (ADR 0026 amendment)](tickets/104-refuse-a-summon-inside-a-zone-at-load.md)
+- [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md) (blocked by 042, 048)
 - [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md) (blocked by 062, 064)
 
