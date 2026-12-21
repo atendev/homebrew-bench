@@ -78,12 +78,7 @@ pub(super) fn resolve_effect(
                     if let Some(window) = hit_window(state, target_index, &attack, trigger) {
                         let answer = ask(state, window.clone(), events);
                         if let Some(ReactionAnswer::Take(id)) = answer {
-                            let name = window.option(&id).ok_or_else(|| EngineError::Invalid(format!("{target_id} has no reaction {id} for this hit")))?.name.clone();
-                            events.push(event("reaction", format!("REACTION {target_id}: {name} (hit by {actor_id})"), target_id, actor_id));
-                            state.rng = stream.state();
-                            let resolved = resolve_action(state, target_id, &id, &[actor_id.to_string()], None, false, None);
-                            events.extend(blame_reaction(state, target_id, &id, resolved)?);
-                            *stream = Stream::from_state(state.rng.clone());
+                            let name = take_reaction(state, stream, &window, &id, actor_id, "hit", None, events)?;
                             let ac = base_ac + ac_modifier(state, &state.combatants[target_index]);
                             hit = natural_20 || (natural != 1 && total >= ac);
                             events.push(EngineEvent {
@@ -96,10 +91,7 @@ pub(super) fn resolve_effect(
                                 damage: None,
                                 player_dice: false,
                             });
-                            let clauses = stat_block(state, &state.combatants[target_index])?.reactions.iter().find(|a| a.id == id).map(|a| a.agent_clauses.clone()).unwrap_or_default();
-                            for clause in clauses {
-                                events.push(event("agent_clause", format!("{target_id} {name}, agent clause: {clause}"), target_id, actor_id));
-                            }
+                            push_agent_clauses(state, target_id, &id, &name, actor_id, events)?;
                         }
                     }
                 }

@@ -22,38 +22,57 @@ pub(super) fn spell_cast_countered(
             Some(ReactionAnswer::Pass) => continue,
             None => return Ok(true),
         };
-        let name = window
-            .option(&id)
-            .ok_or_else(|| EngineError::Invalid(format!("{reactor_id} has no reaction {id} for this cast")))?
-            .name
-            .clone();
-        events.push(event("reaction", format!("REACTION {reactor_id}: {name} (cast by {caster_id})"), &reactor_id, &caster_id));
-        state.rng = stream.state();
-        state.reactions.casting = Some(spell_id.to_string());
-        state.reactions.countered = false;
-        let resolved = resolve_action(state, &reactor_id, &id, std::slice::from_ref(&caster_id), None, false, None);
-        state.reactions.casting = None;
-        events.extend(blame_reaction(state, &reactor_id, &id, resolved)?);
-        *stream = Stream::from_state(state.rng.clone());
+        let name = take_reaction(state, stream, &window, &id, &caster_id, "cast", Some(spell_id), events)?;
         if !state.player_dice.missing.is_empty() {
             // The counter's save waits on a player's die: hold the cast like a waiting window.
             return Ok(true);
         }
         let countered = std::mem::take(&mut state.reactions.countered);
-        let clauses = stat_block(state, &state.combatants[index_of(state, &reactor_id)?])?
-            .reactions
-            .iter()
-            .find(|a| a.id == id)
-            .map(|a| a.agent_clauses.clone())
-            .unwrap_or_default();
-        for clause in clauses {
-            events.push(event("agent_clause", format!("{reactor_id} {name}, agent clause: {clause}"), &reactor_id, &caster_id));
-        }
+        push_agent_clauses(state, &reactor_id, &id, &name, &caster_id, events)?;
         if countered {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// The reactor takes option `id` of `window` against `source_id`: logs it, runs the action on the
+/// encounter stream, blames a failed action on the reactor, and resyncs `stream`. `what` names the
+/// trigger ("cast" or "hit"). A `casting` spell is held in `state.reactions` while the action runs
+/// and its `countered` flag is cleared first. Returns the option's name.
+pub(super) fn take_reaction(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    window: &ReactionWindow,
+    id: &str,
+    source_id: &str,
+    what: &str,
+    casting: Option<&str>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<String, EngineError> {
+    let reactor_id = &window.reactor_id;
+    let name = window.option(id).ok_or_else(|| EngineError::Invalid(format!("{reactor_id} has no reaction {id} for this {what}")))?.name.clone();
+    events.push(event("reaction", format!("REACTION {reactor_id}: {name} ({what} by {source_id})"), reactor_id, source_id));
+    state.rng = stream.state();
+    if let Some(spell_id) = casting {
+        state.reactions.casting = Some(spell_id.to_string());
+        state.reactions.countered = false;
+    }
+    let resolved = resolve_action(state, reactor_id, id, &[source_id.to_string()], None, false, None);
+    if casting.is_some() {
+        state.reactions.casting = None;
+    }
+    events.extend(blame_reaction(state, reactor_id, id, resolved)?);
+    *stream = Stream::from_state(state.rng.clone());
+    Ok(name)
+}
+
+pub(super) fn push_agent_clauses(state: &EncounterState, reactor_id: &str, id: &str, name: &str, source_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    let clauses = stat_block(state, &state.combatants[index_of(state, reactor_id)?])?.reactions.iter().find(|a| a.id == id).map(|a| a.agent_clauses.clone()).unwrap_or_default();
+    for clause in clauses {
+        events.push(event("agent_clause", format!("{reactor_id} {name}, agent clause: {clause}"), reactor_id, source_id));
+    }
+    Ok(())
 }
 
 /// Whether a cast by `caster` meets a spell-cast trigger's `within_feet` for `reactor` (ADR 0017,
