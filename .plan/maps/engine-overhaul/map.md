@@ -135,11 +135,8 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
-- [engine.rs: action and turn modules](tickets/042-engine-action-and-turn-modules.md)
-- [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md)
 - [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md)
 - [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md)
-- [Break the row, spell_report::Placement and table loop](tickets/100-break-the-row-spell-report-placement-and-table-loop.md)
 - [Measure phase 1](tickets/027-measure-phase-1.md)
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
 - [Summon inside a zone: should the zone fire it at every tick?](tickets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md)
