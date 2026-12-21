@@ -114,6 +114,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md): the `"monsters"` literal in `pre_cast.rs` (inside its test module) now uses `crate::batch::MONSTER_SIDE`; other `"monsters"` literals (the encounter.rs display-name arm, test fixtures) stay; no outcome change.
 - [Engine: one helper per repeated step](tickets/043-engine-one-helper-per-repeated-step.md): each repeated engine step has one helper (`adjusted_damage_roll` and `deal_damage_list`, `roll_save`, `take_reaction` and `push_agent_clauses`, `counts_down`, `on_stream_ok` beside `on_stream`); all 16 `Stream::from_state` sites keep commit-only-on-Ok; `Effect::Damage` keeps its own loop (one roll for many targets); curve, panel and spells byte-identical.
 - [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md): cli test binary runs fell from 237 to 176; seven live tests became one journey; nine duplicate pairs keep the rule in core and the CLI keeps envelope and exit code; `store.rs` `pre_one_versions_need_matching_minor` now tests the pre-1.0 minor rule; two core tests added (lich cooldown, homebrew spell clauses refuse).
+- [Do nested effects get the cast's DC, bonus and scaling?](tickets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling.md): no, a latent gap with no row affected. `bind_effect`, `add_dice` and `add_modifier` never enter `on_hit`, `on_failure` or `on_end`, and no resolver fills in the DC; no catalog spell nests an effect that needs binding. 8 tests in `engine/tests/nested_binding.rs` pin it. The fix is a rules change (`RULES_EPOCH` 1 to 2, full regen about 46 min), surfaced as [103](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md) and optional. Report: `assets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling-report.md`.
+- [Summon inside a zone: should the zone fire it at every tick?](tickets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md): a zone resolves its inner effect once per member per moment per turn, so a zone's summon fires per member firing and the count follows the roster. That is an accident of ticket 057, not a rule. Fixed a defect: `zone::register` now tags a zone's summon with its spell id, so concentration loss removes it (no committed row holds a zone summon, no row moves). Recommended rules change, surfaced as [104](tickets/104-refuse-a-summon-inside-a-zone-at-load.md): the loader refuses a summon inside a zone (no epoch bump, no regen). Pinned in `engine/tests/zone_summon.rs`. Report: `assets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick-report.md`.
+- [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md): `reaction.rs` is gone; its eight types live in `engine/decider.rs`. `ReactionDecider` is a trait the engine owns, with three adapters: `PassAll` (engine default), `PolicyConstants` (batch, `tactics/reaction.rs`) and `PromptAnswers` (live, `live/prompt.rs`). The engine, `encounter.rs` and the types import nothing from `tactics`; engine test modules still name `PolicyConstants`. `Reactions` was never serialized, so the save format is unchanged. Curve, panel and spells byte-identical at `--fights 1`; the live journey passes, including a reaction prompt taken and declined, and replay. Report: `assets/064-reaction-decider-behind-a-rules-owned-interface-report.md`.
 
 ## Not yet specified
 
@@ -149,6 +152,8 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md)
 - [Engine: split the long functions](tickets/044-engine-split-the-long-functions.md)
+- [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
+- [Refuse a summon inside a zone at load (ADR 0026 amendment)](tickets/104-refuse-a-summon-inside-a-zone-at-load.md)
 
 ## Build tickets
 
@@ -251,6 +256,8 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Break the row, spell_report::Placement and table loop](tickets/100-break-the-row-spell-report-placement-and-table-loop.md)
 - [Summon inside a zone: should the zone fire it at every tick?](tickets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md)
 - [Do nested effects get the cast's DC, bonus and scaling?](tickets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling.md)
+- [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
+- [Refuse a summon inside a zone at load (ADR 0026 amendment)](tickets/104-refuse-a-summon-inside-a-zone-at-load.md)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md) (blocked by 042, 048)
 - [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md) (blocked by 062, 064)
 
