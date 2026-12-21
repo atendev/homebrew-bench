@@ -190,7 +190,7 @@ impl<'a> Ctx<'a> {
             .combatants
             .iter()
             .filter(|c| c.end_state == EndState::Active)
-            .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == actor.id && l.command == crate::summon::SummonCommand::BonusAction && !l.commanded))
+            .filter(|c| c.summon.as_ref().is_some_and(|l| l.summoner == actor.id && l.is_uncommanded()))
             .collect();
         if held.is_empty() {
             return None;

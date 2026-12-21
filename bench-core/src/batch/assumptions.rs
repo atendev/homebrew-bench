@@ -100,16 +100,6 @@ pub fn unresolved_spell_clauses(spells: &[SpellEffect], resolutions: &BTreeMap<S
     spell_clauses(spells).into_iter().map(|(path, _)| path).filter(|path| !resolutions.contains_key(path)).collect()
 }
 
-pub(super) fn all_abilities(block: &StatBlock) -> impl Iterator<Item = &AbilityEntry> {
-    block
-        .traits
-        .iter()
-        .chain(&block.actions)
-        .chain(&block.bonus_actions)
-        .chain(&block.reactions)
-        .chain(&block.legendary_actions)
-}
-
 /// Whether an assumption has anything to resolve on this ability: the engine cannot play it
 /// (`unmodeled`) or it carries agent clauses.
 pub(super) fn has_something_to_resolve(ability: &AbilityEntry) -> bool {
@@ -120,7 +110,7 @@ pub(super) fn has_something_to_resolve(ability: &AbilityEntry) -> bool {
 /// nothing to resolve. Spell clause paths are checked apart.
 pub fn check_ability_assumptions(monster: &StatBlock, resolutions: &BTreeMap<String, String>) -> Result<(), BatchError> {
     for id in resolutions.keys().filter(|k| !k.starts_with(SPELL_PATH)) {
-        let Some(ability) = all_abilities(monster).find(|a| &a.id == id) else {
+        let Some(ability) = monster.abilities().find(|a| &a.id == id) else {
             return Err(BatchError::Invalid(format!("`abilities.{id}` names no ability of {}", monster.name)));
         };
         if !has_something_to_resolve(ability) {
@@ -142,7 +132,7 @@ pub fn check_ability_assumptions(monster: &StatBlock, resolutions: &BTreeMap<Str
 /// Ids of abilities batch refuses: unmodeled or carrying agent clauses, with
 /// no imported default resolution and no standing assumption.
 pub fn unresolved(monster: &StatBlock, resolutions: &BTreeMap<String, String>) -> Vec<String> {
-    all_abilities(monster)
+    monster.abilities()
         .filter(|a| has_something_to_resolve(a))
         .filter(|a| a.default_resolution.is_none() && !resolutions.contains_key(&a.id))
         .map(|a| a.id.clone())
@@ -151,7 +141,7 @@ pub fn unresolved(monster: &StatBlock, resolutions: &BTreeMap<String, String>) -
 
 pub(super) fn findings(monster: &StatBlock, resolutions: &BTreeMap<String, String>, lighting: Lighting) -> Vec<Finding> {
     let mut out = Vec::new();
-    for a in all_abilities(monster) {
+    for a in monster.abilities() {
         let (kind, note) = if let Some(value) = resolutions.get(&a.id) {
             let kind = if value == "ignored" { "ignored" } else { "assumed" };
             let note = if kind == "ignored" && !a.effects.is_empty() && !a.agent_clauses.is_empty() {

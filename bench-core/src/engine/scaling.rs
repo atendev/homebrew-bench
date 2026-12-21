@@ -24,7 +24,7 @@ pub fn cast_level(
 }
 
 /// Cast level of a cast the effects file may not hold; an unknown spell keeps its slot level.
-pub(super) fn cast_level_of(book: &SpellBook, cast: &crate::effect::Cast) -> Result<u8, EngineError> {
+pub fn cast_level_of(book: &SpellBook, cast: &crate::effect::Cast) -> Result<u8, EngineError> {
     match book.get(&cast.spell_id) {
         Some(spell) => cast_level(spell, cast),
         None => Ok(cast.slot_level.unwrap_or(0)),

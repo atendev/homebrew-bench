@@ -6,7 +6,7 @@ use super::assumptions::prepare;
 use super::log::Log;
 use super::{BatchError, BatchSpec, FightResult, Outcome, MONSTER_SIDE};
 use crate::baseline;
-use crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeBand, PARTY_SIDE};
+use crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeBand, SummonLink, PARTY_SIDE};
 use crate::engine::{self, EngineEvent, StepRequest};
 use crate::live::{Entrant, StartSpec};
 use crate::pre_cast;
@@ -188,7 +188,7 @@ pub(super) fn move_zones(state: &mut EncounterState, actor: &str, constants: &Po
 
 /// A summon that waits on its summoner's command and has not had it (ADR 0026): its only legal action is Dodge.
 pub(super) fn uncommanded_summon(state: &EncounterState, actor: &str) -> bool {
-    state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).is_some_and(|l| l.command == crate::summon::SummonCommand::BonusAction && !l.commanded)
+    state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).is_some_and(SummonLink::is_uncommanded)
 }
 
 pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {

@@ -66,7 +66,7 @@ fn price_move(
     let cost = others
         .iter()
         .filter(|(_, counts)| *counts)
-        .map(|(id, _)| band_change_cost(state.combatants[i].ranges.get(id).copied().unwrap_or(RangeBand::Engaged), band))
+        .map(|(id, _)| state.combatants[i].ranges.get(id).copied().unwrap_or(RangeBand::Engaged).cost_to(band))
         .max()
         .unwrap_or(0);
     if feet < cost {
@@ -218,17 +218,6 @@ fn announce_open_opportunities(
         }
     }
     Ok(())
-}
-
-pub(super) fn band_change_cost(current: RangeBand, band: RangeBand) -> u32 {
-    match (current, band) {
-        (RangeBand::Engaged, RangeBand::Engaged)
-        | (RangeBand::Near, RangeBand::Near)
-        | (RangeBand::Far, RangeBand::Far) => 0,
-        (RangeBand::Engaged, RangeBand::Near) | (RangeBand::Near, RangeBand::Engaged) => 5,
-        (RangeBand::Near, RangeBand::Far) | (RangeBand::Far, RangeBand::Near) => 30,
-        (RangeBand::Engaged, RangeBand::Far) | (RangeBand::Far, RangeBand::Engaged) => 35,
-    }
 }
 
 pub(super) fn set_band(

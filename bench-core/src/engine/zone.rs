@@ -4,10 +4,6 @@ use super::*;
 use crate::effect::{ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{ZoneFired, ZoneInstance};
 
-fn rank(state: &EncounterState, id: &str) -> usize {
-    state.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX)
-}
-
 fn active(state: &EncounterState, id: &str) -> bool {
     index_of(state, id).is_ok_and(|i| state.combatants[i].end_state == EndState::Active)
 }
@@ -55,12 +51,12 @@ pub(crate) fn aura_reading(state: &EncounterState, source: &str, zone: &ZoneEffe
             .iter()
             .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active && band_to(bearer, c) == RangeBand::Engaged)
             .collect();
-        allies.sort_by_key(|c| rank(state, &c.id));
+        allies.sort_by_key(|c| state.initiative_rank(&c.id));
         let cap = zone.area.size_class_count();
         return (allies.iter().take(cap).map(|c| c.id.clone()).collect(), vec![]);
     }
     let mut opponents: Vec<&Combatant> = state.combatants.iter().filter(|c| c.side_id != bearer.side_id && c.end_state == EndState::Active).collect();
-    opponents.sort_by_key(|c| rank(state, &c.id));
+    opponents.sort_by_key(|c| state.initiative_rank(&c.id));
     let engaged: Vec<String> = opponents.iter().filter(|o| band_to(bearer, o) == RangeBand::Engaged).map(|o| o.id.clone()).collect();
     let mut fill: Vec<String> = Vec::new();
     let cap = zone.area.size_class_count();
@@ -86,7 +82,7 @@ pub(crate) fn aura_reading(state: &EncounterState, source: &str, zone: &ZoneEffe
                 .filter(|c| c.side_id == bearer.side_id && c.id != bearer.id && c.end_state == EndState::Active)
                 .filter(|c| foes.iter().any(|f| c.engagement.contains(*f) || state.combatants.iter().any(|o| &o.id == *f && o.engagement.contains(&c.id))))
                 .collect();
-            allies.sort_by_key(|c| rank(state, &c.id));
+            allies.sort_by_key(|c| state.initiative_rank(&c.id));
             for a in allies {
                 if engaged.len() + fill.len() >= cap {
                     break;
@@ -205,7 +201,7 @@ fn pick_list(state: &EncounterState, zone: &ZoneInstance) -> Option<Vec<String>>
     let n = zone.zone.pick?;
     let caster = side_of(state, &zone.source);
     let mut opponents: Vec<&String> = zone.members.iter().chain(zone.fill.iter()).filter(|id| active(state, id) && side_of(state, id) != caster).collect();
-    opponents.sort_by_key(|id| rank(state, id));
+    opponents.sort_by_key(|id| state.initiative_rank(id));
     opponents.truncate(n as usize);
     Some(opponents.into_iter().cloned().collect())
 }
@@ -447,7 +443,7 @@ pub(super) fn fire_source_turn(state: &mut EncounterState, source: &str, moment:
         for id in ids {
             let Some(zone) = state.zones.iter().find(|z| z.id == id) else { continue };
             let mut roster: Vec<String> = zone.members.iter().chain(zone.fill.iter()).cloned().collect();
-            roster.sort_by_key(|c| rank(state, c));
+            roster.sort_by_key(|c| state.initiative_rank(c));
             let pick = pick_of(state, &id);
             for creature in roster {
                 fire_picked(state, stream, &id, &creature, moment, pick.as_deref(), events)?;

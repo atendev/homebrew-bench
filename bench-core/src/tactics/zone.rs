@@ -63,7 +63,7 @@ impl<'a> Ctx<'a> {
                     (vec![], vec![], false, "bearer at far: no members".into())
                 };
                 if let Some(n) = zone.pick {
-                    foes.sort_by_key(|c| self.state.initiative_order.iter().position(|i| *i == c.id).unwrap_or(usize::MAX));
+                    foes.sort_by_key(|c| self.state.initiative_rank(&c.id));
                     foes.truncate(n as usize);
                 }
                 let sum = |list: &[&Combatant]| list.iter().fold(Value::default(), |mut acc, t| {

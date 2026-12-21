@@ -228,14 +228,6 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
     }
 }
 
-fn band_word(band: RangeBand) -> &'static str {
-    match band {
-        RangeBand::Engaged => "engaged",
-        RangeBand::Near => "near",
-        RangeBand::Far => "far",
-    }
-}
-
 fn remaining_speed(state: &EncounterState, actor: &str) -> Result<u32, LiveError> {
     let c = state
         .combatants

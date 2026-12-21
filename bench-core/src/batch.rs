@@ -38,7 +38,7 @@ mod srd;
 
 pub use assumptions::{check_ability_assumptions, resolve_assumptions, unresolved, unresolved_spell_clauses};
 pub(crate) use assumptions::{check_spell_clause_paths, homebrew_spell_rows, spell_clause_findings};
-use assumptions::{all_abilities, findings, lighting_row, prepare};
+use assumptions::{findings, lighting_row, prepare};
 use fight::{fight, play, templates};
 pub use fight::{fight_index, level_of, replay_fight, run_fights, FightChunks};
 pub use report_html::render_html;
@@ -374,7 +374,7 @@ fn sight_is_uneven(spec: &BatchSpec) -> bool {
     let fighters: Vec<&StatBlock> = std::iter::once(&spec.monster).chain(spec.levels.iter().filter_map(|l| spec.party.get(l)).flatten()).collect();
     let sees_in_dark = |b: &StatBlock| b.senses.darkvision.is_some() || b.senses.blindsight.is_some() || b.senses.truesight.is_some();
     let keyed = |b: &&StatBlock| {
-        all_abilities(b).any(|a| a.effects.iter().any(|e| matches!(e, Effect::RollModifier(m) if matches!(m.lighting, Lighting::Darkness | Lighting::DimLight))))
+        b.abilities().any(|a| a.effects.iter().any(|e| matches!(e, Effect::RollModifier(m) if matches!(m.lighting, Lighting::Darkness | Lighting::DimLight))))
     };
     fighters.iter().any(|b| sees_in_dark(b) != sees_in_dark(fighters[0])) || fighters.iter().any(keyed)
 }

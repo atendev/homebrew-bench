@@ -103,7 +103,7 @@ impl<'a> Ctx<'a> {
             let mut penalty = 0.0;
             let mut disengaged: Option<(DisengageBy, f64, f64)> = None;
             if melee && band != RangeBand::Engaged {
-                let cost = band_cost(band, RangeBand::Engaged);
+                let cost = band.cost_to(RangeBand::Engaged);
                 if self.movement_left(actor) < cost || section == Section::Legendary {
                     continue;
                 }
