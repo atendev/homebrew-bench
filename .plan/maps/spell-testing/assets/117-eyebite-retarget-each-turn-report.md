@@ -27,6 +27,8 @@ Council in auto mode with two seats, claude and gemini. gpt was skipped (Copilot
 | Round | claude | gemini |
 | --- | --- | --- |
 | 1 | APPROVE 8 | DISAPPROVE 7 |
+| 2 | APPROVE 8 | APPROVE 9 |
+| 3 | APPROVE 8 | APPROVE 9 |
 
 | Problem | Status |
 | --- | --- |
@@ -35,6 +37,8 @@ Council in auto mode with two seats, claude and gemini. gpt was skipped (Copilot
 | Dropping a spent Eyebite could free held creatures at no cost (claude) | rebutted for ordinary casts by `breaks_own_concentration`, now cited; the summon gap is a known limit |
 | The value of a recast while someone is held was not stated (claude) | rebutted by the same guard, now cited |
 | The diff claims tickets 119 and 151 (gemini) | rebutted: that is the master's commit b1a33e3, on the local `wayfinder/spell-testing-master` and not yet pushed |
+| The per-list load hook can't enforce the reach rules (claude, round 2) | fixed: the checks go in `check_block_casts` |
+| The `casting_time: reaction` refusal depends on the spell alone, so `check_block_casts` would miss a spell no stat block casts (claude, round 3) | declined as an edit, since it changes no rule: Build choose-one effects puts that one check at spell load |
 
 ## Skipped gates
 

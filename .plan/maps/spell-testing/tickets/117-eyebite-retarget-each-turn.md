@@ -3,9 +3,9 @@ id: 117
 title: Eyebite retarget each turn
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -92,15 +92,4 @@ Why add it: Eyebite needs it, Bestow Curse ([120](120-bestow-curse-choice-of-cur
 
 In both builds the regen covers only the rows `bench baseline status` names. If it names more than the edited and new spells, the build stops and asks. 120 stays open and unblocked: the shape is this one, and what is left to ask is whether each of the four curses can be expressed. Any build 120 creates is blocked by 1.
 
-## Handoff
-
-- **Branch:** `t3/eyebite-retarget-auto-mode`. The work is at 922e065 (`wip:`), this section in the commit after it.
-- **Done:** grilling (two rounds, one opus subagent, tree empty), the Resolution above, the decision report, and the `CONTEXT.md` terms Effect choice and Saver bar. Docs only, so deslop has nothing to remove and no tests ran.
-- **Audit:** no council round has been dispatched. Last round number: 0. `get_usage` at 2026-12-21T01:36Z gave two seats, claude and gemini. gpt was skipped (Copilot credits 17, needs more than 20).
-- **Left, in order:**
-  1. Council audit round 1 in auto mode, on `git diff origin/wayfinder/spell-testing-master...HEAD`.
-  2. Fix or rebut, up to five rounds. Record the verdict and any declined problems in the report.
-  3. On APPROVE: set `status: closed` and `claimed: false`, delete this section, run the `wf-time.py` close, commit, push, open a PR against `wayfinder/spell-testing-master` and link it. Leave `map.md` alone.
-  4. Return DONE with the Decisions line and the five surfaced tickets from "Tickets to add".
-- **Point the seats at:** row 15 of the report. The main thread decided it alone after the grilling: a choice is refused in reactions, legendary actions, a stat block attack's `on_hit`, and `--pre-cast`.
-- **Read first:** this ticket, the report, and ticket 090's Resolution (action repeat and `repeat_gain`).
+Timing: wall 15m, active 13m, user 0s, wait 1m, blocked 0s | setup 6m, audit 7m (3 rounds), fix 53s | tools 106 (30 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $5.75 opus-5-5
