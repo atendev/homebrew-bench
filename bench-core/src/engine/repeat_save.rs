@@ -172,6 +172,7 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
     let mut stream = Stream::from_state(state.rng.clone());
     let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
     let mut failed: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
+    let mut passed_but_held: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
     let mut counted: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
     for group in groups {
         let saved = roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)?;
@@ -198,6 +199,8 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
         if let Some((source, name)) = group.shared {
             if !saved {
                 failed.push((source.clone(), name.clone(), group.ability, group.dc));
+            } else if !ends {
+                passed_but_held.push((source.clone(), name.clone(), group.ability, group.dc));
             }
             counted.push((source, name, group.ability, group.dc));
         }
@@ -213,7 +216,7 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
         if modifiers_over.contains(&idx) { ended.push(modifier) } else { kept.push(modifier) }
     }
     state.active_modifiers = kept;
-    deal_repeat_damage(state, &mut stream, combatant_id, &failed, events)?;
+    deal_repeat_damage(state, &mut stream, combatant_id, &failed, &passed_but_held, events)?;
     convert_counted_groups(state, &mut stream, combatant_id, &counted, &mut ended, events)?;
     state.rng = stream.state();
     Ok(ended)
@@ -271,7 +274,8 @@ fn convert_counted_groups(
             &tally.source,
             bearer,
         ));
-        for condition in tally.count.conditions {
+        for mut condition in tally.count.conditions {
+            condition.source_ability.get_or_insert_with(|| tally.source_ability.clone());
             resolve_effect(state, stream, &tally.source, Effect::Condition(condition), &[bearer.to_string()], events)?;
         }
     }
@@ -279,15 +283,16 @@ fn convert_counted_groups(
 }
 
 /// The repeat-save damage of each failed group, in group order (ADR 0032). Records of this bearer whose
-/// group did not fail are dropped. A bearer that is down, or goes down on an earlier group, takes none.
+/// group neither failed nor is in `passed_but_held` (a save counted below its successes) are dropped. A bearer that is down, or goes down on an earlier group, takes none.
 pub(super) fn deal_repeat_damage(
     state: &mut EncounterState,
     stream: &mut Stream,
     bearer: &str,
     failed: &[(Option<String>, String, Ability, Option<i32>)],
+    passed_but_held: &[(Option<String>, String, Ability, Option<i32>)],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    let held = |r: &crate::encounter::RepeatDamage| failed.iter().any(|(source, name, ability, dc)| r.is_group(bearer, source.as_deref(), name, *ability, *dc));
+    let held = |r: &crate::encounter::RepeatDamage| failed.iter().chain(passed_but_held).any(|(source, name, ability, dc)| r.is_group(bearer, source.as_deref(), name, *ability, *dc));
     state.repeat_damage.retain(|r| r.bearer != bearer || held(r));
     for (source, name, ability, dc) in failed {
         let Some(record) = state.repeat_damage.iter().find(|r| r.is_group(bearer, source.as_deref(), name, *ability, *dc)).cloned() else { continue };

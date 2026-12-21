@@ -178,3 +178,43 @@ fn a_save_count_adds_the_converted_condition_over_the_held_one_and_needs_repeat_
     assert!(rider_on(&state, &stoned(4, 1, false)).control < counted, "a longer count converts less often");
     assert!(rider_on(&state, &stoned(2, 3, false)).control > counted, "more successes needed to end it, so more time to convert");
 }
+
+#[test]
+fn a_save_count_discounts_the_groups_modifiers_by_the_rounds_it_has_ended() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let mut counted = stoned(2, 1, false);
+    let mut plain = plain_stone();
+    for effect in [&mut counted, &mut plain] {
+        if let Effect::SavingThrow(s) = effect {
+            s.on_failure = vec![serde_json::from_value(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"until_save": {"ability": "wis"}}, "source_ability": "stone"}})).unwrap()];
+        }
+    }
+    let (counted, plain) = (rider_on(&state, &counted), rider_on(&state, &plain));
+    assert!(plain.damage > 0.0);
+    assert!(counted.damage < plain.damage, "{} vs {}", counted.damage, plain.damage);
+}
+
+#[test]
+fn a_concentration_tied_save_count_is_weighed_by_the_chance_concentration_holds() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let free = rider_on(&state, &stoned(4, 1, false)).control;
+    let tied = rider_on(&state, &stoned(4, 1, true)).control;
+    assert!(tied < free, "{tied} vs {free}");
+}
+
+#[test]
+fn a_save_count_leaves_the_parts_of_a_failure_outside_the_group_undiscounted() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let prone: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}})).unwrap();
+    let delta = |mut effect: Effect| {
+        let without = rider_on(&state, &effect).control;
+        if let Effect::SavingThrow(s) = &mut effect {
+            s.on_failure.push(prone.clone());
+        }
+        rider_on(&state, &effect).control - without
+    };
+    assert!((delta(stoned(2, 1, false)) - delta(plain_stone())).abs() < 1e-9);
+}

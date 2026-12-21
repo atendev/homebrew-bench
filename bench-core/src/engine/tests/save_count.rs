@@ -199,3 +199,25 @@ fn a_listed_condition_that_lasts_for_the_triggering_attack_is_seen_by_the_load_w
     }
     assert!(effect.holds_triggering_attack());
 }
+
+#[test]
+fn a_passed_save_below_the_success_count_keeps_the_repeat_damage_for_later_failures() {
+    let mut state = repeater(true);
+    cast(&mut state, stone(3, 2, serde_json::json!({"repeat_damage": [{"dice": "1d1", "type": "force"}]})));
+    soften(&mut state);
+    for r in &mut state.repeat_damage { r.dc = 1 }
+    repeat(&mut state);
+    assert_eq!(state.repeat_damage.len(), 1);
+}
+
+#[test]
+fn a_listed_condition_with_no_source_ability_takes_the_groups() {
+    let mut state = repeater(true);
+    let mut effect = stone(2, 1, serde_json::Value::Null);
+    if let Effect::SavingThrow(s) = &mut effect {
+        s.save_count.as_mut().unwrap().conditions[0].source_ability = None;
+    }
+    cast(&mut state, effect);
+    repeat(&mut state);
+    assert_eq!(state.combatants[0].conditions[0].source_ability.as_deref(), Some("stone"));
+}

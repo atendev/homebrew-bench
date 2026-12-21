@@ -463,8 +463,8 @@ impl RepeatDamage {
 }
 
 /// The failed and passed repeat saves of one repeat-save group that carries a `save_count` (ADR 0005),
-/// keyed like `RepeatDamage`. `failures` starts at 1, the landing failure. It is dropped when the group
-/// ends, by a success count, a conversion or any other way.
+/// keyed like `RepeatDamage`. `failures` starts at 1, the landing failure. A success count or a conversion drops
+/// it; a group ended any other way leaves it until the bearer's next repeat-save moment.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct SaveTally {
     pub bearer: String,

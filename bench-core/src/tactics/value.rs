@@ -138,15 +138,13 @@ impl<'a> Ctx<'a> {
         each * weighted_rounds(h, p, false)
     }
 
-    /// What a failed save's `save_count` changes in the value of the held instances the save already
+    /// What a failed save's `save_count` changes in the value of the repeat-save group the save already
     /// counted (ADR 0005), as a difference to add. A walk over the tally states (successes, failures) for
-    /// the buff horizon `H` finds, per round `k`, the chance the group has converted (`c_k`) and the chance
-    /// it has ended on its successes (`e_k`); the target is held the rest of the time. The value over the
-    /// horizon is the mean of `held × (1 - c_k - e_k) + converted × c_k`, against the flat held value the
-    /// save counted, so the difference is `converted × mean c - held × mean (c + e)`. `p` is the chance a
-    /// repeat save fails against the stored DC. A concentration-tied group, or a converted condition that
-    /// lasts for concentration, is also weighed by the chance the actor still concentrates by round `k`.
-    /// 0 without `repeat_saves`.
+    /// the buff horizon gives, per round `k` and after its repeat save, the chance the group has converted
+    /// (`c_k`) and the chance it has ended on its successes (`e_k`). The value is the mean over the rounds of
+    /// `held × (1 - c_k - e_k) + converted × c_k`, less the flat `held` already counted. A group tied to
+    /// concentration is weighed by the chance the actor still concentrates; converted conditions that last
+    /// for concentration stay weighed, and others only up to the round they converted. 0 without `repeat_saves`.
     pub(super) fn save_count_value(&self, actor: &Combatant, block: &StatBlock, target: &Combatant, save: &crate::effect::SavingThrow, depth: u8, footing: Footing) -> Value {
         let Some(count) = save.save_count.as_ref().filter(|_| self.state.settings.repeat_saves) else { return Value::default() };
         let Ok((ability, _)) = save.repeat_group() else { return Value::default() };
@@ -154,49 +152,65 @@ impl<'a> Ctx<'a> {
         if rounds == 0 {
             return Value::default();
         }
-        let tied = save.on_failure.iter().any(|e| {
-            let duration = match e {
-                Effect::Condition(c) => &c.duration,
-                Effect::TimedModifier(m) => &m.duration,
-                _ => return false,
-            };
-            matches!(duration, Duration::UntilSave { concentration: true, .. })
+        let group: Vec<&Effect> = save
+            .on_failure
+            .iter()
+            .filter(|e| match e {
+                Effect::Condition(c) => matches!(c.duration, Duration::UntilSave { .. }),
+                Effect::TimedModifier(m) => matches!(m.duration, Duration::UntilSave { .. }),
+                _ => false,
+            })
+            .collect();
+        let tied = group.iter().any(|e| match e {
+            Effect::Condition(c) => c.duration.held_by_concentration(),
+            Effect::TimedModifier(m) => m.duration.held_by_concentration(),
+            _ => false,
         });
-        let converted_tied = tied || count.conditions.iter().any(|c| matches!(c.duration, Duration::Concentration));
-        let keep = if converted_tied { self.concentration_keep(actor) } else { 1.0 };
+        let converted_tied = count.conditions.iter().any(|c| matches!(c.duration, Duration::Concentration));
+        let keep = if tied || converted_tied { self.concentration_keep(actor) } else { 1.0 };
+        let held_keep = if tied { keep } else { 1.0 };
         let p = 1.0 - self.save_success(target, ability, save.dc);
         let (successes, failures) = (count.successes as usize, count.failures as usize);
         let mut live = vec![vec![0.0f64; failures]; successes];
         live[0][1] = 1.0;
-        let (mut converted, mut ended) = (0.0, 0.0);
-        let (mut mean_converted, mut mean_kept, mut mean_ended) = (0.0, 0.0, 0.0);
+        // `reached` is the conversion mass, each part weighed by concentration up to the round it converted.
+        let (mut converted, mut reached, mut ended) = (0.0, 0.0, 0.0);
+        let (mut mean_converted, mut mean_held) = (0.0, 0.0);
         for k in 1..=rounds {
+            let kept = keep.powi(k as i32);
+            let held_kept = held_keep.powi(k as i32);
             let mut next = vec![vec![0.0f64; failures]; successes];
             for (s, row) in live.iter().enumerate() {
                 for (f, &mass) in row.iter().enumerate() {
                     if mass == 0.0 {
                         continue;
                     }
-                    if f + 1 >= failures { converted += mass * p } else { next[s][f + 1] += mass * p }
+                    if f + 1 >= failures {
+                        converted += mass * p;
+                        reached += mass * p * held_kept;
+                    } else {
+                        next[s][f + 1] += mass * p;
+                    }
                     if s + 1 >= successes { ended += mass * (1.0 - p) } else { next[s + 1][f] += mass * (1.0 - p) }
                 }
             }
             live = next;
-            mean_converted += converted;
-            mean_kept += converted * keep.powi(k as i32);
-            mean_ended += ended;
+            mean_converted += if converted_tied { converted * kept } else { reached };
+            mean_held += (1.0 - converted - ended) * held_kept;
         }
         let n = rounds as f64;
-        let held: Value = save.on_failure.iter().fold(Value::default(), |mut v, e| {
+        let mut held: Value = group.iter().fold(Value::default(), |mut v, e| {
             v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
             v
         });
+        let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
+        held.add(self.rider_value(actor, &modifiers, target, depth + 1));
         let landed: Value = count.conditions.iter().fold(Value::default(), |mut v, c| {
             v.add(self.effect_value(actor, block, &Effect::Condition(c.clone()), target, depth + 1, footing).0);
             v
         });
-        let mut delta = landed.scaled(mean_kept / n);
-        delta.add(held.scaled(-(mean_converted + mean_ended) / n));
+        let mut delta = landed.scaled(mean_converted / n);
+        delta.add(held.scaled(mean_held / n - 1.0));
         delta
     }
 

@@ -24,22 +24,21 @@ Build 116's `saving_throw.save_count { successes, failures, conditions }`: loade
 
 ## Handoff
 
-Branch `t3/147-build-save-counts`. Council round 0 used (no audit yet). Context limit hit before the audit.
+Branch `t3/147-build-save-counts-b` (HEAD of this commit). Deslop done. Council round 1 done; next is round 2.
 
-**Done (committed as wip, all tests green: 1077 lib tests, `nice -n 19 cargo test --no-fail-fast`):**
-- `effect.rs`: `SaveCount {successes (default 1), failures, conditions: Vec<ConditionEffect>}` on `SavingThrow.save_count`; `group_for(key)` is the shared one-group rule (`repeat_group` calls it); `check_save_count` and a `two_stage` refusal in `check_repeat_damage`.
-- `encounter.rs`: `SaveTally` record in `EncounterState.save_tallies` (a state record keyed by group like `RepeatDamage`, not a field on each instance; 141's pattern).
-- `engine/repeat_save.rs`: `landed_group`, `record_save_count`, tally update and `[save count: ...]` note in `grouped_repeat_saves`, `convert_counted_groups` (event `save_count`). `resolve.rs` calls `record_save_count`.
-- `tactics/value.rs`: `save_count_value` DP, added in the saving-throw arm.
-- Tests: `engine/tests/save_count.rs`, one in `tactics/tests/debuffs.rs`.
-- Docs: ADR 0005 bullet, CONTEXT "Save count", CHANGELOG. Engine 0.1.87.
+**Round 1:** claude (opus) DISAPPROVE 6, gemini-4-neon DISAPPROVE 6. get_usage: two-seat (gpt skipped, Copilot credits 17). All tests green after fixes (`cargo test --no-fail-fast`, 1083 lib).
 
-**Decisions to put in the report:** policy version stays v18, because a bump stales all 6,820 curve and 531 spell rows and this ticket has no regen (116 said bump; `status --spells` is current without it). `bench show` does not exist; the tally lives in state JSON and the `repeat_save` event text.
+**Ledger:**
+- C1 (claude, blocking: held discounted twice, group modifiers not discounted): fixed for modifiers. Rebutted rest: value.rs `weighted_rounds` call uses concentration keep, not save chance, so no save discount exists in the base.
+- C2 (claude, minor: down bearer tally dropped): rebutted, `grouped_repeat_saves` builds groups from all instances, so `!rolled` implies nothing holds it.
+- C3 (claude, minor: walkers skip save_count.conditions): rebutted, holds_triggering_attack and check_repeat_dc cover them; casts/dice/zones/breaks are vacuous for conditions.
+- G1 (held not weighed by concentration; converted over-discounted): fixed.
+- G2 (DP reads round k after k-th save; mean not sum): rebutted and documented in ADR 0005. BUFF_HORIZON is 2, so reading before the save values Flesh to Stone's conversion at 0; 116 says "converted by k"; a sum would exceed the flat per-save condition value.
+- G3 (held included non-group effects): fixed. G4 (converted source_ability): fixed. G5 (passed save below successes dropped repeat damage): fixed.
+- G6 (minor: stale tally until next repeat save; missing tests): docs corrected, concentration test added; down-bearer and on_end tests declined as minor.
 
-**Left, in order:**
-1. Run `deslop` on the diff against `wayfinder/spell-testing-master` (the branch is cut from it).
-2. Council audit (`get_usage` says two-seat: claude + gemini; gpt skipped, Copilot credits 17). Start at round 1.
-3. Decision report to `.plan/maps/spell-testing/assets/147-build-save-counts-report.md`, commit.
-4. Run the Timing close, record the resolution in this ticket (delete this Handoff section), commit, push without force, open a PR against `wayfinder/spell-testing-master` and link it, return DONE.
+**Left:** round 2 with both seats (own rows only, diff vs `wayfinder/spell-testing-master` minus `.plan`, Cargo.lock, in a temp file), decision report `assets/147-build-save-counts-report.md`, Timing close, resolution here (delete this section), commit, push, PR against `wayfinder/spell-testing-master`, DONE.
 
-Read first: `bench-core/src/engine/repeat_save.rs`, `bench-core/src/tactics/value.rs` (`save_count_value`), `bench-core/src/engine/tests/save_count.rs`.
+**Report decisions:** policy stays v18 (bump stales 6,820 curve and 531 spell rows; no regen); tally is `EncounterState.save_tallies`, not per instance; `bench show` does not exist; known limit: counted save with successes 1 can price below plain save. Added beyond wip: triggering-attack walk and empty source_ability refusal.
+
+**Read first:** bench-core/src/tactics/value.rs `save_count_value`, engine/repeat_save.rs.
