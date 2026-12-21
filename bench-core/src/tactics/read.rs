@@ -282,15 +282,6 @@ pub fn dice_average(expr: &str) -> f64 {
     }
 }
 
-pub(super) fn band_cost(from: RangeBand, to: RangeBand) -> u32 {
-    match (from, to) {
-        (a, b) if a == b => 0,
-        (RangeBand::Engaged, RangeBand::Near) | (RangeBand::Near, RangeBand::Engaged) => 5,
-        (RangeBand::Near, RangeBand::Far) | (RangeBand::Far, RangeBand::Near) => 30,
-        _ => 35,
-    }
-}
-
 pub(super) fn band_word(band: RangeBand) -> &'static str {
     match band {
         RangeBand::Engaged => "engaged",

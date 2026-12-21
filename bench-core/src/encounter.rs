@@ -27,6 +27,18 @@ pub enum RangeBand {
     Far,
 }
 
+impl RangeBand {
+    /// Feet of movement to change from this band to `to`.
+    pub fn cost_to(self, to: RangeBand) -> u32 {
+        match (self, to) {
+            (a, b) if a == b => 0,
+            (RangeBand::Engaged, RangeBand::Near) | (RangeBand::Near, RangeBand::Engaged) => 5,
+            (RangeBand::Near, RangeBand::Far) | (RangeBand::Far, RangeBand::Near) => 30,
+            _ => 35,
+        }
+    }
+}
+
 /// Engagement set for a combatant: which other combatants it is in melee with.
 pub type Engagement = Vec<String>;
 
