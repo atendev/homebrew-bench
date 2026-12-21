@@ -16,7 +16,7 @@ Auto mode. The main thread wrote two rounds of questions with recommendations. A
 
 | # | Question | Options | Choice | Maker |
 |---|---|---|---|---|
-| 1 | Worth adding? | General; Divine Word only; no | General: six SRD users, two of them in the party's kit | main thread rec, subagent accepted |
+| 1 | Worth adding? | General; Divine Word only; no | General: six SRD spells and monster actions, two of them in the party's kit | main thread rec, subagent accepted |
 | 2 | Shape | Real `hp_gate`; `hit_point_bands` wrapper; a key per effect | Wrapper with `bands` and `otherwise` | accepted |
 | 3 | Reading rule | as written | Current Hit Points, read once when the element resolves; first fitting band only | accepted; subagent added the non-empty and `max` >= 1 rules and the skipped targets |
 | 4 | Death | `dies` plus `drop_to_zero`; `dies` only; huge damage | `dies` only for now | subagent changed it: `drop_to_zero` has no user until Death Glare can require a Frightened target |
@@ -27,7 +27,7 @@ Auto mode. The main thread wrote two rounds of questions with recommendations. A
 | 9 | Massive-damage path leaves `hp` above 0? | Fix; leave | Leave: its callers run only at 0 or below | subagent withdrew its own round 1 point |
 | 10 | Where `dies` may stand | Bands only; also `on_failure` | Also `on_failure`, because homebrew uses "fail or die" | subagent rejected the rec |
 | 11 | Death Glare | Convert; defer | Defer to a grilling ticket | accepted |
-| 12 | Repeat-save DC in a band | as written | Enclosing save's DC, or the caster's DC at a spell's top level; written otherwise | accepted |
+| 12 | Repeat-save DC in a band | as written | Enclosing save's DC, or the caster's DC in a spell entry with no save around the bands (top level or under an area); written otherwise | accepted |
 | 13 | Upcast scaling into a band | Support; refuse | Refuse | accepted |
 | 14 | Planner | Value the current band; hold until weak | Current band, no holding | accepted |
 | 15 | Policy version | Bump; no bump | No bump. The arm is reachable only through rows whose own fingerprints change; a bump forces the full rebuild | subagent rejected the rec |
@@ -43,3 +43,8 @@ Skipped gates: no user interview and no commit question (auto mode, wayfinder-ma
 
 ## Audit
 
+- Seats: auto mode, two-seat. GPT skipped (Copilot credits 17 <= 20).
+- Round 1: Claude APPROVE 8 with three minor problems, Gemini APPROVE 8 with two. One was shared: Build Divine Word lacked its regen mark. The others: the count of six ignored three magic items, and the repeat-save DC rule did not say what happens under an area or in `otherwise`. All fixed.
+- Round 2, confirming the fixed hunks: Claude APPROVE 9, Gemini APPROVE 9, no problems.
+- Verdict: COUNCIL APPROVE | round 2 | claude 9 | gemini 9 | gpt skipped.
+- Declined minor problems: none.
