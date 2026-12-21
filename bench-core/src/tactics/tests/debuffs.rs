@@ -196,12 +196,37 @@ fn a_save_count_discounts_the_groups_modifiers_by_the_rounds_it_has_ended() {
 }
 
 #[test]
+fn a_concentration_tied_modifier_in_a_save_count_group_is_discounted_for_concentration_once() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    let share = |concentration: bool| {
+        let mut counted = stoned(4, 1, false);
+        let mut plain = plain_stone();
+        for effect in [&mut counted, &mut plain] {
+            if let Effect::SavingThrow(s) = effect {
+                s.on_failure = vec![serde_json::from_value(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"until_save": {"ability": "wis", "concentration": concentration}}, "source_ability": "stone"}})).unwrap()];
+            }
+        }
+        rider_on(&state, &counted).damage / rider_on(&state, &plain).damage
+    };
+    assert!((share(true) - share(false)).abs() < 1e-9, "{} vs {}", share(true), share(false));
+}
+
+#[test]
 fn a_concentration_tied_save_count_is_weighed_by_the_chance_concentration_holds() {
     let mut state = scorching_fight(100);
     state.settings.repeat_saves = true;
     let free = rider_on(&state, &stoned(4, 1, false)).control;
     let tied = rider_on(&state, &stoned(4, 1, true)).control;
     assert!(tied < free, "{tied} vs {free}");
+}
+
+#[test]
+fn a_save_count_is_worth_nothing_on_a_target_immune_to_the_whole_group() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = true;
+    snapshot(&mut state, "brute").condition_immunities.push(Condition::Restrained);
+    assert_eq!(rider_on(&state, &stoned(2, 1, false)).control, 0.0);
 }
 
 #[test]

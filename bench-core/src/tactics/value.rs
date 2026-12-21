@@ -161,6 +161,10 @@ impl<'a> Ctx<'a> {
                 _ => false,
             })
             .collect();
+        let immune = |c: &crate::effect::ConditionEffect| self.block(target).is_some_and(|b| b.condition_immunities.contains(&c.condition));
+        if group.iter().all(|e| matches!(e, Effect::Condition(c) if immune(c))) {
+            return Value::default();
+        }
         let tied = group.iter().any(|e| match e {
             Effect::Condition(c) => c.duration.held_by_concentration(),
             Effect::TimedModifier(m) => m.duration.held_by_concentration(),
@@ -175,7 +179,7 @@ impl<'a> Ctx<'a> {
         live[0][1] = 1.0;
         // `reached` is the conversion mass, each part weighed by concentration up to the round it converted.
         let (mut converted, mut reached, mut ended) = (0.0, 0.0, 0.0);
-        let (mut mean_converted, mut mean_held) = (0.0, 0.0);
+        let (mut mean_converted, mut mean_held, mut mean_alive) = (0.0, 0.0, 0.0);
         for k in 1..=rounds {
             let kept = keep.powi(k as i32);
             let held_kept = held_keep.powi(k as i32);
@@ -197,20 +201,23 @@ impl<'a> Ctx<'a> {
             live = next;
             mean_converted += if converted_tied { converted * kept } else { reached };
             mean_held += (1.0 - converted - ended) * held_kept;
+            mean_alive += 1.0 - converted - ended;
         }
         let n = rounds as f64;
-        let mut held: Value = group.iter().fold(Value::default(), |mut v, e| {
+        let held: Value = group.iter().fold(Value::default(), |mut v, e| {
             v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
             v
         });
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
-        held.add(self.rider_value(actor, &modifiers, target, depth + 1));
+        let riders = self.rider_value(actor, &modifiers, target, depth + 1);
         let landed: Value = count.conditions.iter().fold(Value::default(), |mut v, c| {
             v.add(self.effect_value(actor, block, &Effect::Condition(c.clone()), target, depth + 1, footing).0);
             v
         });
         let mut delta = landed.scaled(mean_converted / n);
         delta.add(held.scaled(mean_held / n - 1.0));
+        // A tied modifier's own value already carries the concentration discount.
+        delta.add(riders.scaled(mean_alive / n - 1.0));
         delta
     }
 
