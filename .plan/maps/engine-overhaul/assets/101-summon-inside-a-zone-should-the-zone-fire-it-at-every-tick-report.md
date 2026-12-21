@@ -13,3 +13,6 @@
 
 ## Checks
 Lib and workspace tests pass. No data file or row touched; curve, panel and spells tables unaffected (tagging a non-summon effect is a no-op).
+
+## Audit
+Two-seat council (claude, gemini; gpt out of quota), round 1: APPROVE. claude 8, gemini 10 (first Gemini run hung and was retried once, not a round). Declined, minor: the `while` loop in the fire-count test can skip the intermediate count check; `>= 1` in the tag test is loose (it failed before the fix); the "no committed row holds a zone summon" claim was unverifiable from the diff (checked with jq over data/: no hit).
