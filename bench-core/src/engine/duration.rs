@@ -37,9 +37,7 @@ pub(super) fn fire_on_end(state: &mut EncounterState, stream: &mut Stream, ended
 /// [`fire_on_end`] on the encounter stream.
 pub(super) fn fire_ended(state: &mut EncounterState, ended: Vec<ActiveModifier>, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     if ended.iter().any(|m| !m.on_end.is_empty()) {
-        let mut stream = Stream::from_state(state.rng.clone());
-        fire_on_end(state, &mut stream, ended, events)?;
-        state.rng = stream.state();
+        on_stream_ok(state, |state, stream| fire_on_end(state, stream, ended, events))?;
     }
     Ok(())
 }
