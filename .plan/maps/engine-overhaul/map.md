@@ -150,9 +150,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Measure phase 1](tickets/027-measure-phase-1.md)
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
-- [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
-- [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md)
 
