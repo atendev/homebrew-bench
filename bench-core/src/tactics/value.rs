@@ -59,6 +59,7 @@ impl<'a> Ctx<'a> {
                 }
                 v.add(self.rider_value(actor, &save.on_failure, target, depth + 1).scaled(p_fail));
                 v.damage += self.repeat_damage_value(actor, target, target_block, save) * p_fail;
+                v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
                 v
             }
             Effect::Damage(d) => {
@@ -135,6 +136,68 @@ impl<'a> Ctx<'a> {
         let p = (1.0 - self.save_success(target, ability, save.dc)) * keep;
         let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
         each * weighted_rounds(h, p, false)
+    }
+
+    /// What a failed save's `save_count` changes in the value of the held instances the save already
+    /// counted (ADR 0005), as a difference to add. A walk over the tally states (successes, failures) for
+    /// the buff horizon `H` finds, per round `k`, the chance the group has converted (`c_k`) and the chance
+    /// it has ended on its successes (`e_k`); the target is held the rest of the time. The value over the
+    /// horizon is the mean of `held × (1 - c_k - e_k) + converted × c_k`, against the flat held value the
+    /// save counted, so the difference is `converted × mean c - held × mean (c + e)`. `p` is the chance a
+    /// repeat save fails against the stored DC. A concentration-tied group, or a converted condition that
+    /// lasts for concentration, is also weighed by the chance the actor still concentrates by round `k`.
+    /// 0 without `repeat_saves`.
+    pub(super) fn save_count_value(&self, actor: &Combatant, block: &StatBlock, target: &Combatant, save: &crate::effect::SavingThrow, depth: u8, footing: Footing) -> Value {
+        let Some(count) = save.save_count.as_ref().filter(|_| self.state.settings.repeat_saves) else { return Value::default() };
+        let Ok((ability, _)) = save.repeat_group() else { return Value::default() };
+        let rounds = f64::from(BUFF_HORIZON).min(self.rounds_left(actor)).floor() as usize;
+        if rounds == 0 {
+            return Value::default();
+        }
+        let tied = save.on_failure.iter().any(|e| {
+            let duration = match e {
+                Effect::Condition(c) => &c.duration,
+                Effect::TimedModifier(m) => &m.duration,
+                _ => return false,
+            };
+            matches!(duration, Duration::UntilSave { concentration: true, .. })
+        });
+        let converted_tied = tied || count.conditions.iter().any(|c| matches!(c.duration, Duration::Concentration));
+        let keep = if converted_tied { self.concentration_keep(actor) } else { 1.0 };
+        let p = 1.0 - self.save_success(target, ability, save.dc);
+        let (successes, failures) = (count.successes as usize, count.failures as usize);
+        let mut live = vec![vec![0.0f64; failures]; successes];
+        live[0][1] = 1.0;
+        let (mut converted, mut ended) = (0.0, 0.0);
+        let (mut mean_converted, mut mean_kept, mut mean_ended) = (0.0, 0.0, 0.0);
+        for k in 1..=rounds {
+            let mut next = vec![vec![0.0f64; failures]; successes];
+            for (s, row) in live.iter().enumerate() {
+                for (f, &mass) in row.iter().enumerate() {
+                    if mass == 0.0 {
+                        continue;
+                    }
+                    if f + 1 >= failures { converted += mass * p } else { next[s][f + 1] += mass * p }
+                    if s + 1 >= successes { ended += mass * (1.0 - p) } else { next[s + 1][f] += mass * (1.0 - p) }
+                }
+            }
+            live = next;
+            mean_converted += converted;
+            mean_kept += converted * keep.powi(k as i32);
+            mean_ended += ended;
+        }
+        let n = rounds as f64;
+        let held: Value = save.on_failure.iter().fold(Value::default(), |mut v, e| {
+            v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
+            v
+        });
+        let landed: Value = count.conditions.iter().fold(Value::default(), |mut v, c| {
+            v.add(self.effect_value(actor, block, &Effect::Condition(c.clone()), target, depth + 1, footing).0);
+            v
+        });
+        let mut delta = landed.scaled(mean_kept / n);
+        delta.add(held.scaled(-(mean_converted + mean_ended) / n));
+        delta
     }
 
     /// The chances `attack` by `actor` hits `target` and crits it.

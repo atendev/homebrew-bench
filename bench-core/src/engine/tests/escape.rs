@@ -124,6 +124,7 @@ fn a_failed_save_binds_the_spell_dc_into_the_condition_it_applies() {
         damage: vec![],
         on_failure: vec![restrain],
         repeat_damage: vec![],
+        save_count: None,
     };
     let mut stream = Stream::from_state(state.rng.clone());
     resolve_effect(&mut state, &mut stream, "mage", Effect::SavingThrow(save), &["prisoner".to_string()], &mut vec![]).unwrap();

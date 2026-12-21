@@ -14,6 +14,7 @@ mod modifiers_and_haste;
 mod opportunity_and_legendary;
 mod repeat;
 mod repeat_damage;
+mod save_count;
 mod repeat_saves_and_holds;
 mod riders;
 mod save_rolls_and_teleport;
@@ -116,6 +117,7 @@ fn test_encounter(
         zones: vec![],
         zone_fired: vec![],
         repeat_damage: vec![],
+        save_tallies: vec![],
         homebrew_spells: vec![],
         command_history: vec![],
         pending: None,
@@ -243,6 +245,7 @@ fn save_damage(dc: i32, half_on_success: bool, damage: Vec<Damage>, setup: impl 
         damage,
         on_failure: vec![],
         repeat_damage: vec![],
+        save_count: None,
     };
     let goblin = state.stat_blocks.iter_mut().find(|s| s.id == "goblin").unwrap();
     goblin.stat_block.actions[0].effects = vec![Effect::SavingThrow(save)];
@@ -536,6 +539,7 @@ fn dex_save() -> crate::effect::SavingThrow {
         damage: vec![],
         on_failure: vec![],
         repeat_damage: vec![],
+        save_count: None,
     }
 }
 

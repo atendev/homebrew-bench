@@ -374,6 +374,7 @@ pub(super) fn resolve_save(
             resolve_effect(state, stream, actor_id, effect, &[target_id.to_string()], events)?;
         }
         record_repeat_damage(state, actor_id, target_id, save);
+        record_save_count(state, actor_id, target_id, save);
         for damage in save.damage.iter().filter(|d| damage_applies(&target, actor_id, d)) {
             let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
             let amount = adjust_damage(state, &target, amount, damage.damage_type);

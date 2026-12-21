@@ -462,6 +462,28 @@ impl RepeatDamage {
     }
 }
 
+/// The failed and passed repeat saves of one repeat-save group that carries a `save_count` (ADR 0005),
+/// keyed like `RepeatDamage`. `failures` starts at 1, the landing failure. It is dropped when the group
+/// ends, by a success count, a conversion or any other way.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct SaveTally {
+    pub bearer: String,
+    pub source: String,
+    pub source_ability: String,
+    pub ability: crate::stat_block::Ability,
+    pub dc: i32,
+    pub successes: u32,
+    pub failures: u32,
+    pub count: crate::effect::SaveCount,
+}
+
+impl SaveTally {
+    /// Whether this tally rides on the repeat-save group of `bearer` named by the rest.
+    pub fn is_group(&self, bearer: &str, source: Option<&str>, source_ability: &str, ability: crate::stat_block::Ability, dc: Option<i32>) -> bool {
+        self.bearer == bearer && source == Some(self.source.as_str()) && self.source_ability == source_ability && self.ability == ability && dc == Some(self.dc)
+    }
+}
+
 /// Full encounter state stored in `~/.bench/encounters/<id>.json`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct EncounterState {
@@ -491,6 +513,8 @@ pub struct EncounterState {
     pub zone_fired: Vec<ZoneFired>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repeat_damage: Vec<RepeatDamage>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub save_tallies: Vec<SaveTally>,
     /// Homebrew spell entries copied in at creation, so replay and the tamper check don't read the file.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::spell::checked_homebrew")]
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
@@ -851,6 +875,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
         zones: vec![],
         zone_fired: vec![],
         repeat_damage: vec![],
+        save_tallies: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
         command_history: vec![],
         pending: None,
@@ -1039,6 +1064,7 @@ mod tests {
             zones: vec![],
             zone_fired: vec![],
             repeat_damage: vec![],
+            save_tallies: vec![],
             homebrew_spells: vec![],
             command_history: vec![],
             pending: None,

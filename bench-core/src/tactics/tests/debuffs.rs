@@ -149,3 +149,32 @@ fn a_no_save_harmful_modifier_is_cast_on_an_opponent_while_haste_never_picks_one
     assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
     assert_eq!(plan.control, 0.0);
 }
+
+fn stoned(failures: u32, successes: u32, concentration: bool) -> Effect {
+    serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "wis", "dc": 15, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+        "on_failure": [{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "wis", "concentration": concentration}}, "source_ability": "stone"}}],
+        "save_count": {"failures": failures, "successes": successes, "conditions": [{"condition": "petrified", "duration": "permanent"}]}}}))
+    .unwrap()
+}
+
+fn plain_stone() -> Effect {
+    let mut effect = stoned(2, 1, false);
+    if let Effect::SavingThrow(s) = &mut effect {
+        s.save_count = None;
+    }
+    effect
+}
+
+#[test]
+fn a_save_count_adds_the_converted_condition_over_the_held_one_and_needs_repeat_saves() {
+    let mut state = scorching_fight(100);
+    state.settings.repeat_saves = false;
+    let off = rider_on(&state, &stoned(2, 1, false)).control;
+    assert_eq!(off, rider_on(&state, &plain_stone()).control, "ignored without repeat_saves");
+    state.settings.repeat_saves = true;
+    let base = rider_on(&state, &plain_stone()).control;
+    let counted = rider_on(&state, &stoned(2, 1, false)).control;
+    assert!(counted > base, "a likely conversion to Petrified is worth more than Restrained alone: {counted} vs {base}");
+    assert!(rider_on(&state, &stoned(4, 1, false)).control < counted, "a longer count converts less often");
+    assert!(rider_on(&state, &stoned(2, 3, false)).control > counted, "more successes needed to end it, so more time to convert");
+}

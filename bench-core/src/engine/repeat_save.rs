@@ -2,25 +2,36 @@
 
 use super::*;
 
+/// Whether an instance with this duration, source and `source_ability` belongs to the repeat-save group.
+fn in_group(duration: &Duration, source: &Option<String>, source_ability: &Option<String>, group: (Ability, i32, &str, &str)) -> bool {
+    let (ability, dc, source_id, name) = group;
+    matches!(duration, Duration::UntilSave { ability: a, dc: Some(d), .. } if *a == ability && *d == dc)
+        && source.as_deref() == Some(source_id)
+        && source_ability.as_deref() == Some(name)
+}
+
+/// The repeat-save group of `save` as it landed on `target_id` (the one `repeat_group` finds), or `None`
+/// without `settings.repeat_saves`, with no group, or when no instance of it landed (an immune bearer).
+fn landed_group<'a>(state: &EncounterState, actor_id: &str, target_id: &str, save: &'a crate::effect::SavingThrow) -> Option<(Ability, &'a str)> {
+    if !state.settings.repeat_saves {
+        return None;
+    }
+    let (ability, name) = save.repeat_group().ok()?;
+    let i = index_of(state, target_id).ok()?;
+    let group = (ability, save.dc, actor_id, name);
+    let landed = state.combatants[i].conditions.iter().any(|c| in_group(&c.duration, &c.source, &c.source_ability, group))
+        || state.active_modifiers.iter().any(|m| m.bearer() == Some(target_id) && in_group(&m.remaining, &m.source, &m.source_ability, group));
+    landed.then_some((ability, name))
+}
+
 /// Leaves the save's `repeat_damage` on `target_id` for its repeat-save group (ADR 0032), replacing an
 /// earlier record of the same group. Nothing is left without `settings.repeat_saves` or when no instance
 /// of the group landed.
 pub(super) fn record_repeat_damage(state: &mut EncounterState, actor_id: &str, target_id: &str, save: &crate::effect::SavingThrow) {
-    if !state.settings.repeat_saves || save.repeat_damage.is_empty() {
+    if save.repeat_damage.is_empty() {
         return;
     }
-    let Ok((ability, name)) = save.repeat_group() else { return };
-    let Ok(i) = index_of(state, target_id) else { return };
-    let same = |duration: &Duration, source: &Option<String>, source_ability: &Option<String>| {
-        matches!(duration, Duration::UntilSave { ability: a, dc: Some(dc), .. } if *a == ability && *dc == save.dc)
-            && source.as_deref() == Some(actor_id)
-            && source_ability.as_deref() == Some(name)
-    };
-    let landed = state.combatants[i].conditions.iter().any(|c| same(&c.duration, &c.source, &c.source_ability))
-        || state.active_modifiers.iter().any(|m| m.bearer() == Some(target_id) && same(&m.remaining, &m.source, &m.source_ability));
-    if !landed {
-        return;
-    }
+    let Some((ability, name)) = landed_group(state, actor_id, target_id, save) else { return };
     state.repeat_damage.retain(|r| !r.is_group(target_id, Some(actor_id), name, ability, Some(save.dc)));
     state.repeat_damage.push(crate::encounter::RepeatDamage {
         bearer: target_id.into(),
@@ -29,6 +40,24 @@ pub(super) fn record_repeat_damage(state: &mut EncounterState, actor_id: &str, t
         ability,
         dc: save.dc,
         damage: save.repeat_damage.clone(),
+    });
+}
+
+/// Starts the tally of the save's `save_count` on `target_id` for its repeat-save group (ADR 0005): one
+/// failure, the landing one, and no successes. It replaces an earlier tally of the same group.
+pub(super) fn record_save_count(state: &mut EncounterState, actor_id: &str, target_id: &str, save: &crate::effect::SavingThrow) {
+    let Some(count) = &save.save_count else { return };
+    let Some((ability, name)) = landed_group(state, actor_id, target_id, save) else { return };
+    state.save_tallies.retain(|t| !t.is_group(target_id, Some(actor_id), name, ability, Some(save.dc)));
+    state.save_tallies.push(crate::encounter::SaveTally {
+        bearer: target_id.into(),
+        source: actor_id.into(),
+        source_ability: name.into(),
+        ability,
+        dc: save.dc,
+        successes: 0,
+        failures: 1,
+        count: count.clone(),
     });
 }
 
@@ -143,15 +172,34 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
     let mut stream = Stream::from_state(state.rng.clone());
     let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
     let mut failed: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
+    let mut counted: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
     for group in groups {
         let saved = roll_repeat_save(state, &mut stream, combatant_id, group.ability, group.dc, events)?;
         let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
         zone::note_repeat_save(state, combatant_id, &zone_ids);
-        if saved {
+        let tally = group.shared.as_ref().and_then(|(source, name)| {
+            state.save_tallies.iter_mut().find(|t| t.is_group(combatant_id, source.as_deref(), name, group.ability, group.dc))
+        });
+        let ends = match tally {
+            None => saved,
+            Some(tally) => {
+                if saved { tally.successes += 1 } else { tally.failures += 1 }
+                let note = format!(" [save count: failures {} of {}, successes {} of {}]", tally.failures, tally.count.failures, tally.successes, tally.count.successes);
+                if let Some(last) = events.last_mut() {
+                    last.message.push_str(&note);
+                }
+                saved && tally.successes >= tally.count.successes
+            }
+        };
+        if ends {
             conditions_over.extend(group.conditions);
             modifiers_over.extend(group.modifiers);
-        } else if let Some((source, name)) = group.shared {
-            failed.push((source, name, group.ability, group.dc));
+        }
+        if let Some((source, name)) = group.shared {
+            if !saved {
+                failed.push((source.clone(), name.clone(), group.ability, group.dc));
+            }
+            counted.push((source, name, group.ability, group.dc));
         }
     }
     let mut idx = 0;
@@ -166,8 +214,69 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
     }
     state.active_modifiers = kept;
     deal_repeat_damage(state, &mut stream, combatant_id, &failed, events)?;
+    let mut ended = ended;
+    convert_counted_groups(state, &mut stream, combatant_id, &counted, &mut ended, events)?;
     state.rng = stream.state();
     Ok(ended)
+}
+
+/// Ends the tallied groups of `bearer` whose failures reached their count and lands their listed
+/// conditions, even if this turn's repeat damage downed the bearer. Tallies whose group has no instance
+/// left, or just ended on its successes, are dropped; a bearer's tally otherwise waits for its next save.
+/// `ended` gains the modifiers a conversion ends, for the caller to fire their `on_end`.
+fn convert_counted_groups(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    bearer: &str,
+    live: &[(Option<String>, String, Ability, Option<i32>)],
+    ended: &mut Vec<ActiveModifier>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let mut converted = Vec::new();
+    let mut kept = Vec::new();
+    for tally in std::mem::take(&mut state.save_tallies) {
+        if tally.bearer != bearer {
+            kept.push(tally);
+            continue;
+        }
+        let rolled = live.iter().any(|(source, name, ability, dc)| tally.is_group(bearer, source.as_deref(), name, *ability, *dc));
+        let group = (tally.ability, tally.dc, tally.source.as_str(), tally.source_ability.as_str());
+        let i = index_of(state, bearer)?;
+        let holds = state.combatants[i].conditions.iter().any(|c| in_group(&c.duration, &c.source, &c.source_ability, group))
+            || state.active_modifiers.iter().any(|m| m.bearer() == Some(bearer) && in_group(&m.remaining, &m.source, &m.source_ability, group));
+        if !rolled || !holds || tally.successes >= tally.count.successes {
+            continue;
+        }
+        if tally.failures >= tally.count.failures {
+            converted.push(tally);
+        } else {
+            kept.push(tally);
+        }
+    }
+    state.save_tallies = kept;
+    for tally in converted {
+        let i = index_of(state, bearer)?;
+        let group = (tally.ability, tally.dc, tally.source.as_str(), tally.source_ability.as_str());
+        state.combatants[i].conditions.retain(|c| !in_group(&c.duration, &c.source, &c.source_ability, group));
+        for modifier in std::mem::take(&mut state.active_modifiers) {
+            if modifier.bearer() == Some(bearer) && in_group(&modifier.remaining, &modifier.source, &modifier.source_ability, group) {
+                ended.push(modifier);
+            } else {
+                state.active_modifiers.push(modifier);
+            }
+        }
+        let names: Vec<String> = tally.count.conditions.iter().map(|c| format!("{:?}", c.condition)).collect();
+        events.push(event(
+            "save_count",
+            format!("{bearer} reaches {} failures of {}: {}", tally.count.failures, tally.source_ability, names.join(", ")),
+            &tally.source,
+            bearer,
+        ));
+        for condition in tally.count.conditions {
+            resolve_effect(state, stream, &tally.source, Effect::Condition(condition), &[bearer.to_string()], events)?;
+        }
+    }
+    Ok(())
 }
 
 /// The repeat-save damage of each failed group, in group order (ADR 0032). Records of this bearer whose
