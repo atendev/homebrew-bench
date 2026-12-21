@@ -174,6 +174,7 @@ fn the_loader_refuses_a_save_count_that_says_nothing_or_has_no_repeat_save_to_ri
     assert!(refused(serde_json::json!({"failures": 3, "conditions": [{"condition": "petrified", "duration": {"until_save": {"ability": "con", "dc": 12}}}]}), ok()).contains("until_save"));
     assert!(refused(count(3, 3), serde_json::json!([])).contains("save_count"));
     assert!(refused(count(3, 3), serde_json::json!([until("con", serde_json::Value::Null)])).contains("source_ability"));
+    assert!(refused(count(3, 3), serde_json::json!([until("con", "".into())])).contains("source_ability"));
     assert!(refused(count(3, 3), serde_json::json!([until("con", "stone".into()), until("wis", "stone".into())])).contains("one save ability"));
     assert!(refused(count(3, 3), serde_json::json!([until("con", "stone".into()), until("con", "other".into())])).contains("one save ability"));
     assert!(refused(count(3, 3), serde_json::json!([{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "con", "dc": 12}}, "source_ability": "stone"}}])).contains("drop the dc"));
@@ -187,4 +188,14 @@ fn the_loader_refuses_a_written_two_stage() {
     let on_failure = serde_json::json!([{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "con"}}, "source_ability": "stone"}}]);
     let error = try_spell(serde_json::json!({"failures": 3, "conditions": [petrified]}), on_failure, two_stage);
     assert!(error.is_err(), "{error:?}");
+}
+
+#[test]
+fn a_listed_condition_that_lasts_for_the_triggering_attack_is_seen_by_the_load_walk() {
+    let mut effect = stone(2, 1, serde_json::Value::Null);
+    assert!(!effect.holds_triggering_attack());
+    if let Effect::SavingThrow(s) = &mut effect {
+        s.save_count.as_mut().unwrap().conditions[0].duration = Duration::TriggeringAttack;
+    }
+    assert!(effect.holds_triggering_attack());
 }

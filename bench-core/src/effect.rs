@@ -375,7 +375,7 @@ impl SavingThrow {
                 found.push((*ability, source_ability));
             }
         }
-        let Some(&(ability, Some(name))) = found.first() else {
+        let Some(&(ability, Some(name))) = found.first().filter(|(_, name)| *name != Some("")) else {
             return Err(if found.is_empty() {
                 format!("{key} needs a direct until_save condition or timed_modifier in the same on_failure, so there is a repeat save to ride on")
             } else {
@@ -1288,6 +1288,7 @@ impl Effect {
         let own = match self {
             Effect::TimedModifier(m) => matches!(m.duration, Duration::TriggeringAttack),
             Effect::Condition(c) => matches!(c.duration, Duration::TriggeringAttack),
+            Effect::SavingThrow(s) => s.save_count.iter().flat_map(|c| &c.conditions).any(|c| matches!(c.duration, Duration::TriggeringAttack)),
             _ => false,
         };
         own || self.children().any(Effect::holds_triggering_attack)
