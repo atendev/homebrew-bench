@@ -2,7 +2,7 @@
 //!
 //! The engine lists the windows a trigger opens and asks the encounter's
 //! [`ReactionDecider`] about each one. Live mode answers from the user's or the
-//! agent's `bench respond`, and batch plugs in a [`ReactionPolicy`] that the
+//! agent's `bench respond`, and batch plugs in a [`ReactionDecider`] that the
 //! tactics side implements, so the engine imports nothing from `tactics`.
 
 use serde::{Deserialize, Serialize};

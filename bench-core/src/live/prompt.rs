@@ -47,10 +47,6 @@ fn held_request<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Ste
     stored_request(&Value::deserialize(deserializer)?).map_err(serde::de::Error::custom)
 }
 
-/// Resolve an engine request on a copy. If a PC roll found no face, or a
-/// reaction window found no answer, the copy is discarded and a prompt holds
-/// the request until `bench respond` answers it and it runs again. Prompts come
-/// in the order the engine met them.
 /// Live: hit-window answers queued from earlier prompts, in window order. Opportunity
 /// Attack answers live in the held move's `opportunity` and `declined` lists, so an
 /// Opportunity Attack window always waits.
@@ -70,6 +66,10 @@ impl ReactionDecider for PromptAnswers {
     }
 }
 
+/// Resolve an engine request on a copy. If a PC roll found no face, or a
+/// reaction window found no answer, the copy is discarded and a prompt holds
+/// the request until `bench respond` answers it and it runs again. Prompts come
+/// in the order the engine met them.
 pub(super) fn run_engine(state: &mut EncounterState, held: Held) -> Result<Applied, LiveError> {
     let mut trial = state.clone();
     if !matches!(held.request, StepRequest::Respond { .. }) {
