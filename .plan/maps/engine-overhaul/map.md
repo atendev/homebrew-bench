@@ -138,13 +138,10 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
-- [CLI tests become the journey layer](tickets/073-cli-tests-become-the-journey-layer.md)
-- [Use MONSTER_SIDE for the monsters literal in pre_cast.rs](tickets/099-use-monster-side-for-the-monsters-literal-in-pre-cast.md)
 - [Measure phase 1](tickets/027-measure-phase-1.md)
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
 - [Summon inside a zone: should the zone fire it at every tick?](tickets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md)
 - [Do nested effects get the cast's DC, bonus and scaling?](tickets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling.md)
-- [Engine: one helper per repeated step](tickets/043-engine-one-helper-per-repeated-step.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
