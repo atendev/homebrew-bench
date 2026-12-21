@@ -214,7 +214,6 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
     }
     state.active_modifiers = kept;
     deal_repeat_damage(state, &mut stream, combatant_id, &failed, events)?;
-    let mut ended = ended;
     convert_counted_groups(state, &mut stream, combatant_id, &counted, &mut ended, events)?;
     state.rng = stream.state();
     Ok(ended)
