@@ -354,20 +354,17 @@ pub(super) fn save_succeeds(
         events.push(event("save", message, actor_id, target_id));
         return Ok(false);
     }
-    let (roll, note) = save_d20(state, stream, target_id, ability)?;
-    let (die, die_note) = save_dice(state, stream, target_id, ability)?;
-    let modifier = modifier + die;
-    let success = roll as i32 + modifier >= dc;
-    let marked = state.player_dice.all_entered_since(target_id);
+    let save = roll_save(state, stream, target_id, ability, modifier)?;
+    let success = save.total >= dc;
     events.push(EngineEvent {
         kind: "save".into(),
-        message: format!("{target_id} {} the save{note}{die_note}", if success { "passes" } else { "fails" }),
+        message: format!("{target_id} {} the save{}", if success { "passes" } else { "fails" }, save.notes),
         actor_id: Some(actor_id.into()),
         target_id: Some(target_id.into()),
-        roll: Some(roll),
-        total: Some(roll as i32 + modifier),
+        roll: Some(save.roll),
+        total: Some(save.total),
         damage: None,
-        player_dice: marked,
+        player_dice: save.marked,
     });
     Ok(success)
 }

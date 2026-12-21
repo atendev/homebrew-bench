@@ -97,17 +97,14 @@ pub(super) fn roll_repeat_save(
         return Ok(false);
     }
     let modifier = lasting_save_modifier(state, &state.combatants[i], ability)?;
-    let (roll, note) = save_d20(state, stream, combatant_id, ability)?;
-    let (die, die_note) = save_dice(state, stream, combatant_id, ability)?;
-    let total = roll as i32 + modifier + die;
+    let save = roll_save(state, stream, combatant_id, ability, modifier)?;
     let (dc, against) = match dc {
         Some(dc) => (dc, format!("DC {dc}")),
         None => (10, "(no DC recorded, DC 10)".to_string()),
     };
-    let success = total >= dc;
-    let marked = state.player_dice.all_entered_since(combatant_id);
-    let message = format!("{combatant_id} {} repeat save {against}{note}{die_note}", if success { "passes" } else { "fails" });
-    events.push(EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("repeat_save", message, combatant_id, combatant_id) });
+    let success = save.total >= dc;
+    let message = format!("{combatant_id} {} repeat save {against}{}", if success { "passes" } else { "fails" }, save.notes);
+    events.push(EngineEvent { roll: Some(save.roll), total: Some(save.total), player_dice: save.marked, ..event("repeat_save", message, combatant_id, combatant_id) });
     Ok(success)
 }
 

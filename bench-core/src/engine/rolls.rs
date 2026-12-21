@@ -351,6 +351,21 @@ pub(super) fn save_dice(state: &mut EncounterState, stream: &mut Stream, saver_i
     bonus_dice(state, stream, saver_id, |t| reaches(t, Roll::Save(ability)))
 }
 
+/// One save roll: the d20, the bonus dice, and the total with `modifier`.
+pub(super) struct SaveRoll {
+    pub(super) roll: u32,
+    pub(super) total: i32,
+    pub(super) notes: String,
+    pub(super) marked: bool,
+}
+
+pub(super) fn roll_save(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, modifier: i32) -> Result<SaveRoll, EngineError> {
+    let (roll, note) = save_d20(state, stream, saver_id, ability)?;
+    let (die, die_note) = save_dice(state, stream, saver_id, ability)?;
+    let marked = state.player_dice.all_entered_since(saver_id);
+    Ok(SaveRoll { roll, total: roll as i32 + modifier + die, notes: format!("{note}{die_note}"), marked })
+}
+
 pub(super) fn added(state: &EncounterState, bearer: &str, on: impl Fn(&ModifierTarget) -> bool) -> i32 {
     state
         .modifiers_on(bearer)

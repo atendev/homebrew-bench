@@ -71,20 +71,17 @@ pub(crate) fn apply_damage(
         // Constitution save DC = max(10, damage / 2) to maintain concentration
         let dc = (remaining / 2).max(10);
         let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
-        let (roll, note) = save_d20(state, stream, target_id, Ability::Con)?;
-        let (die, die_note) = save_dice(state, stream, target_id, Ability::Con)?;
-        let modifier = modifier + die;
-        let success = roll as i32 + modifier >= dc;
-        let marked = state.player_dice.all_entered_since(target_id);
+        let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
+        let success = save.total >= dc;
         events.push(EngineEvent {
             kind: "concentration_save".into(),
-            message: format!("{target_id} {} concentration save DC {dc}{note}{die_note}", if success { "passes" } else { "fails" }),
+            message: format!("{target_id} {} concentration save DC {dc}{}", if success { "passes" } else { "fails" }, save.notes),
             actor_id: source_id.map(|s| s.into()),
             target_id: Some(target_id.into()),
-            roll: Some(roll),
-            total: Some(roll as i32 + modifier),
+            roll: Some(save.roll),
+            total: Some(save.total),
             damage: None,
-            player_dice: marked,
+            player_dice: save.marked,
         });
         if !success {
             break_concentration(state, stream, target_id, events)?;
