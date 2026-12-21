@@ -26,56 +26,10 @@ pub(super) fn resolve_action(
         crate::choice::Reach::default().pick(action_id, choice).map_err(EngineError::Illegal)?;
         return Ok(events);
     }
-    let repeat = if action_id == "repeat" { repeat_ability(state, actor_id) } else { None };
-    let repeating = repeat.is_some();
-    let (action, section) = if let Some(ability) = repeat {
-        (ability, ActionSection::Bonus)
-    } else {
-        let block = stat_block(state, &state.combatants[actor_index])?;
-        block.actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Action))
-            .or_else(|| block.bonus_actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Bonus)))
-            .or_else(|| block.reactions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Reaction)))
-            .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?
-    };
-    if section != ActionSection::Reaction {
-        refuse_no_actions(state, actor_id)?;
-        if let Some(active) = &state.active_turn {
-            if active != actor_id {
-                return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
-            }
-        }
-    }
-    let mut repeated = None;
-    if repeating {
-        let grant = state.combatants[actor_index].repeat.clone().ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
-        if !grant.armed {
-            return Err(EngineError::Illegal(format!("{actor_id}'s repeat starts on a later turn")));
-        }
-        let book = book_of(state)?;
-        if let Some(spell) = book.get(&grant.spell_id) {
-            check_target_cap(actor_id, spell, grant.level, target_ids.len())?;
-        }
-        repeated = Some(grant.spell_id);
-    }
-    if extra {
-        if section != ActionSection::Action {
-            return Err(EngineError::Illegal(format!("{actor_id}'s extra action can't take {action_id}, which is not an action")));
-        }
-        let uses = extra_action_left(state, actor_id)?;
-        if !extra_action_allows(&uses, &action) {
-            return Err(extra_action_refused(actor_id, &uses));
-        }
-    } else {
-        let economy = &state.combatants[actor_index].action_economy;
-        let (used, label) = match section {
-            ActionSection::Action => (economy.action_used, "action"),
-            ActionSection::Bonus => (economy.bonus_action_used, "bonus action"),
-            ActionSection::Reaction => (economy.reaction_used, "reaction"),
-        };
-        if used {
-            return Err(EngineError::Illegal(format!("{label} already used")));
-        }
-    }
+    let (action, section, repeating) = find_action(state, actor_id, actor_index, action_id)?;
+    refuse_out_of_turn(state, actor_id, section)?;
+    let repeated = if repeating { Some(armed_repeat(state, actor_index, actor_id, action_id, target_ids)?) } else { None };
+    refuse_spent_action(state, actor_index, actor_id, action_id, &action, section, extra)?;
     let effects = match slot_level {
         Some(level) if !repeating => with_slot(state, actor_index, &action, level)?,
         _ => action.effects.clone(),
@@ -90,6 +44,117 @@ pub(super) fn resolve_action(
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
+    let events = run_action_effects(state, actor_id, action_id, &action, effects, picked, &repeated, extra, section, target_ids)?;
+    let economy = &mut state.combatants[actor_index].action_economy;
+    match section {
+        _ if extra => economy.extra_action_used = true,
+        ActionSection::Action => economy.action_used = true,
+        ActionSection::Bonus => economy.bonus_action_used = true,
+        ActionSection::Reaction => economy.reaction_used = true,
+    }
+    Ok(events)
+}
+
+/// The action `action_id` names on the actor's stat block, or its repeat grant, with the section it sits in.
+fn find_action(
+    state: &EncounterState,
+    actor_id: &str,
+    actor_index: usize,
+    action_id: &str,
+) -> Result<(crate::stat_block::AbilityEntry, ActionSection, bool), EngineError> {
+    let repeat = if action_id == "repeat" { repeat_ability(state, actor_id) } else { None };
+    let repeating = repeat.is_some();
+    let (action, section) = if let Some(ability) = repeat {
+        (ability, ActionSection::Bonus)
+    } else {
+        let block = stat_block(state, &state.combatants[actor_index])?;
+        block.actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Action))
+            .or_else(|| block.bonus_actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Bonus)))
+            .or_else(|| block.reactions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Reaction)))
+            .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?
+    };
+    Ok((action, section, repeating))
+}
+
+/// A non-reaction action is refused outside the actor's own turn, or when it has no actions.
+fn refuse_out_of_turn(state: &EncounterState, actor_id: &str, section: ActionSection) -> Result<(), EngineError> {
+if section != ActionSection::Reaction {
+    refuse_no_actions(state, actor_id)?;
+    if let Some(active) = &state.active_turn {
+        if active != actor_id {
+            return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
+        }
+    }
+}
+    Ok(())
+}
+
+/// The spell a repeat grant casts again, refused until the grant is armed or above its target cap.
+fn armed_repeat(
+    state: &EncounterState,
+    actor_index: usize,
+    actor_id: &str,
+    action_id: &str,
+    target_ids: &[String],
+) -> Result<String, EngineError> {
+    let grant = state.combatants[actor_index].repeat.clone().ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
+    if !grant.armed {
+        return Err(EngineError::Illegal(format!("{actor_id}'s repeat starts on a later turn")));
+    }
+    let book = book_of(state)?;
+    if let Some(spell) = book.get(&grant.spell_id) {
+        check_target_cap(actor_id, spell, grant.level, target_ids.len())?;
+    }
+    Ok(grant.spell_id)
+}
+
+/// The action is refused when the extra action cannot take it or its section's economy is spent.
+fn refuse_spent_action(
+    state: &EncounterState,
+    actor_index: usize,
+    actor_id: &str,
+    action_id: &str,
+    action: &crate::stat_block::AbilityEntry,
+    section: ActionSection,
+    extra: bool,
+) -> Result<(), EngineError> {
+if extra {
+    if section != ActionSection::Action {
+        return Err(EngineError::Illegal(format!("{actor_id}'s extra action can't take {action_id}, which is not an action")));
+    }
+    let uses = extra_action_left(state, actor_id)?;
+    if !extra_action_allows(&uses, action) {
+        return Err(extra_action_refused(actor_id, &uses));
+    }
+} else {
+    let economy = &state.combatants[actor_index].action_economy;
+    let (used, label) = match section {
+        ActionSection::Action => (economy.action_used, "action"),
+        ActionSection::Bonus => (economy.bonus_action_used, "bonus action"),
+        ActionSection::Reaction => (economy.reaction_used, "reaction"),
+    };
+    if used {
+        return Err(EngineError::Illegal(format!("{label} already used")));
+    }
+}
+    Ok(())
+}
+
+/// Resolves the chosen effects in order inside the action's own frame (choice, origin, spell, reacting),
+/// restored whether they succeed or fail.
+#[allow(clippy::too_many_arguments)]
+fn run_action_effects(
+    state: &mut EncounterState,
+    actor_id: &str,
+    action_id: &str,
+    action: &crate::stat_block::AbilityEntry,
+    effects: Vec<Effect>,
+    picked: Option<String>,
+    repeated: &Option<String>,
+    extra: bool,
+    section: ActionSection,
+    target_ids: &[String],
+) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = Vec::new();
     on_stream_ok(state, |state, stream| {
         if let Some(spell_id) = &repeated {
@@ -129,13 +194,6 @@ pub(super) fn resolve_action(
         state.choice = was_choice;
         Ok(())
     })?;
-    let economy = &mut state.combatants[actor_index].action_economy;
-    match section {
-        _ if extra => economy.extra_action_used = true,
-        ActionSection::Action => economy.action_used = true,
-        ActionSection::Bonus => economy.bonus_action_used = true,
-        ActionSection::Reaction => economy.reaction_used = true,
-    }
     Ok(events)
 }
 

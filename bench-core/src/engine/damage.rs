@@ -13,44 +13,10 @@ pub(crate) fn apply_damage(
     let i = index_of(state, target_id)?;
     let down = matches!(state.combatants[i].end_state, EndState::Unconscious | EndState::Stable);
     if down && amount > 0 {
-        if state.combatants[i].end_state == EndState::Stable {
-            state.combatants[i].end_state = EndState::Unconscious;
-            events.push(event("destabilize", format!("{target_id} is no longer stable"), source_id.unwrap_or(target_id), target_id));
-        }
-        let remaining = soak_temp_hp(&mut state.combatants[i], amount);
-        events.push(EngineEvent {
-            kind: "damage".into(),
-            message: format!("{target_id} takes {amount} damage while down"),
-            actor_id: source_id.map(|s| s.into()),
-            target_id: Some(target_id.into()),
-            roll: None,
-            total: None,
-            damage: Some(amount),
-            player_dice: marked,
-        });
-        if remaining >= state.combatants[i].max_hp {
-            return die_from_massive_damage(state, stream, target_id, events);
-        }
-        let failures = if critical { 2 } else { 1 };
-        state.combatants[i].death_saves.failures += failures;
-        events.push(event("death_save", format!("{target_id} suffers {failures} death save failure(s) from the hit"), source_id.unwrap_or(target_id), target_id));
-        if state.combatants[i].death_saves.failures >= 3 {
-            state.combatants[i].end_state = EndState::Dead;
-            events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
-            vanish_summons(state, stream, target_id, None, events)?;
-        }
-        return Ok(());
+        return damage_while_down(state, stream, i, target_id, amount, source_id, marked, critical, events);
     }
     if amount > 0 {
-        let before = state.combatants[i].conditions.len();
-        state.combatants[i].conditions.retain(|c| !c.ends_on_damage);
-        let ended = take_modifiers(state, |m| m.ends_on_damage && m.bearer() == Some(target_id));
-        if state.combatants[i].conditions.len() < before {
-            events.push(event("condition_expire", format!("{target_id} is roused by the damage"), target_id, target_id));
-        } else if !ended.is_empty() {
-            events.push(event("modifier_expire", format!("the damage ends a timed modifier on {target_id}"), target_id, target_id));
-        }
-        fire_on_end(state, stream, ended, events)?;
+        wake_on_damage(state, stream, i, target_id, events)?;
     }
     let remaining = soak_temp_hp(&mut state.combatants[i], amount.max(0));
     state.combatants[i].hp -= remaining;
@@ -68,45 +34,122 @@ pub(crate) fn apply_damage(
         });
     }
     if remaining > 0 && !drops && is_concentrating(&state.combatants[i]) {
-        // Constitution save DC = max(10, damage / 2) to maintain concentration
-        let dc = (remaining / 2).max(10);
-        let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
-        let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
-        let success = save.total >= dc;
-        events.push(EngineEvent {
-            kind: "concentration_save".into(),
-            message: format!("{target_id} {} concentration save DC {dc}{}", if success { "passes" } else { "fails" }, save.notes),
-            actor_id: source_id.map(|s| s.into()),
-            target_id: Some(target_id.into()),
-            roll: Some(save.roll),
-            total: Some(save.total),
-            damage: None,
-            player_dice: save.marked,
-        });
-        if !success {
-            break_concentration(state, stream, target_id, events)?;
-        }
+        concentration_check(state, stream, i, target_id, remaining, source_id, events)?;
     }
     if drops && state.combatants[i].summon.is_some() {
         return vanish(state, stream, target_id, "it drops to 0 hit points", events);
     }
     if drops {
-        let dying = stat_block(state, &state.combatants[i])?.dying;
-        if dying && -state.combatants[i].hp >= state.combatants[i].max_hp {
-            return die_from_massive_damage(state, stream, target_id, events);
-        } else if dying {
-            state.combatants[i].hp = 0;
-            state.combatants[i].end_state = EndState::Unconscious;
-            state.combatants[i].death_saves = DeathSaves::default();
-            events.push(event("unconscious", format!("{target_id} falls unconscious"), target_id, target_id));
-        } else {
-            state.combatants[i].end_state = EndState::Dead;
-            events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
-        }
+        fall_at_zero(state, stream, i, target_id, events)?;
+    }
+    Ok(())
+}
+
+/// A hit on a combatant that is already down: temporary Hit Points soak it, a massive hit kills, anything
+/// else is a death save failure.
+#[allow(clippy::too_many_arguments)]
+fn damage_while_down(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    i: usize,
+    target_id: &str,
+    amount: i32,
+    source_id: Option<&str>,
+    marked: bool,
+    critical: bool,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    if state.combatants[i].end_state == EndState::Stable {
+        state.combatants[i].end_state = EndState::Unconscious;
+        events.push(event("destabilize", format!("{target_id} is no longer stable"), source_id.unwrap_or(target_id), target_id));
+    }
+    let remaining = soak_temp_hp(&mut state.combatants[i], amount);
+    events.push(EngineEvent {
+        kind: "damage".into(),
+        message: format!("{target_id} takes {amount} damage while down"),
+        actor_id: source_id.map(|s| s.into()),
+        target_id: Some(target_id.into()),
+        roll: None,
+        total: None,
+        damage: Some(amount),
+        player_dice: marked,
+    });
+    if remaining >= state.combatants[i].max_hp {
+        return die_from_massive_damage(state, stream, target_id, events);
+    }
+    let failures = if critical { 2 } else { 1 };
+    state.combatants[i].death_saves.failures += failures;
+    events.push(event("death_save", format!("{target_id} suffers {failures} death save failure(s) from the hit"), source_id.unwrap_or(target_id), target_id));
+    if state.combatants[i].death_saves.failures >= 3 {
+        state.combatants[i].end_state = EndState::Dead;
+        events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
+        vanish_summons(state, stream, target_id, None, events)?;
+    }
+    Ok(())
+}
+
+/// Damage ends the conditions and timed modifiers that end on damage.
+fn wake_on_damage(state: &mut EncounterState, stream: &mut Stream, i: usize, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    let before = state.combatants[i].conditions.len();
+    state.combatants[i].conditions.retain(|c| !c.ends_on_damage);
+    let ended = take_modifiers(state, |m| m.ends_on_damage && m.bearer() == Some(target_id));
+    if state.combatants[i].conditions.len() < before {
+        events.push(event("condition_expire", format!("{target_id} is roused by the damage"), target_id, target_id));
+    } else if !ended.is_empty() {
+        events.push(event("modifier_expire", format!("the damage ends a timed modifier on {target_id}"), target_id, target_id));
+    }
+    fire_on_end(state, stream, ended, events)?;
+    Ok(())
+}
+
+/// The Constitution save that keeps a concentrating combatant's spell, against half the damage taken.
+fn concentration_check(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    i: usize,
+    target_id: &str,
+    remaining: i32,
+    source_id: Option<&str>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    // Constitution save DC = max(10, damage / 2) to maintain concentration
+    let dc = (remaining / 2).max(10);
+    let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
+    let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
+    let success = save.total >= dc;
+    events.push(EngineEvent {
+        kind: "concentration_save".into(),
+        message: format!("{target_id} {} concentration save DC {dc}{}", if success { "passes" } else { "fails" }, save.notes),
+        actor_id: source_id.map(|s| s.into()),
+        target_id: Some(target_id.into()),
+        roll: Some(save.roll),
+        total: Some(save.total),
+        damage: None,
+        player_dice: save.marked,
+    });
+    if !success {
         break_concentration(state, stream, target_id, events)?;
-        if state.combatants[i].end_state == EndState::Dead {
-            vanish_summons(state, stream, target_id, None, events)?;
-        }
+    }
+    Ok(())
+}
+
+/// What a combatant that drops to 0 Hit Points becomes: dead, unconscious or gone, and what that ends.
+fn fall_at_zero(state: &mut EncounterState, stream: &mut Stream, i: usize, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    let dying = stat_block(state, &state.combatants[i])?.dying;
+    if dying && -state.combatants[i].hp >= state.combatants[i].max_hp {
+        return die_from_massive_damage(state, stream, target_id, events);
+    } else if dying {
+        state.combatants[i].hp = 0;
+        state.combatants[i].end_state = EndState::Unconscious;
+        state.combatants[i].death_saves = DeathSaves::default();
+        events.push(event("unconscious", format!("{target_id} falls unconscious"), target_id, target_id));
+    } else {
+        state.combatants[i].end_state = EndState::Dead;
+        events.push(event("dies", format!("{target_id} dies"), target_id, target_id));
+    }
+    break_concentration(state, stream, target_id, events)?;
+    if state.combatants[i].end_state == EndState::Dead {
+        vanish_summons(state, stream, target_id, None, events)?;
     }
     Ok(())
 }
