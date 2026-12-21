@@ -3,9 +3,9 @@ id: 119
 title: Maze Study-action Intelligence escape
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -63,15 +63,4 @@ The follow-up line in 099 about switching Banishment and Maze is covered by the 
 2. **Build Maze and switch Banishment to a seal**: task, AFK, regen, blocked by 1. Both entries, `maze` out of the absence test (`bench-core/src/spell/tests.rs:532`), and Banishment's "can still be attacked" clause removed. Expect Banishment's lift to jump: a failed save by a solo monster now wins by seal.
 3. **Phantasmal Force**: grilling. Damage each turn from an illusion that an Intelligence (Investigation) check against the spell save DC ends. It needs recurring damage tied to an escapable effect.
 
-## Handoff
-
-- Branch `t3/maze-escape-auto-mode`, at the `wip:` commit that adds this section. Pushed.
-- Done: grilling (two rounds), the Resolution above, the decision report, and the audit. Council APPROVE at round 2, the last round used: claude 9, gemini 9, gpt skipped (no Copilot credits). No open problems, none declined. No new council is needed unless the Resolution changes.
-- Left, in order:
-  1. Run the Timing close from the runner skill (`--slug spell-testing --ticket 119 --name 'Maze Study-action Intelligence escape'`, with this file as `--ticket-file`).
-  2. Delete this section, set `status: closed` and `claimed: false`, commit, push without forcing.
-  3. Open a PR against `wayfinder/spell-testing-master` and link it.
-  4. Return DONE. Leave `map.md` alone.
-- Decisions line: Maze's escape is an `intelligence_investigation` check on an optional `seal.escape`; success ends the spell; a seal that can still be escaped does not win the fight until the round cap; Banishment becomes seal plus Incapacitated.
-- Surfaced: the three tickets under "Tickets to add", plus the notes for 098 and 099.
-- Read first: this file only.
+Timing: wall 8m, active 7m, user 0s, wait 1m, blocked 0s | grill 3m, audit 2m (2 rounds), fix 1m | tools 68 (19 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.66 opus-5-5
