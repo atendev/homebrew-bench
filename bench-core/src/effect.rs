@@ -1117,7 +1117,7 @@ pub struct HitPointBand {
 impl HitPointBands {
     /// The effects that apply to a target with `hp` Hit Points.
     pub fn applying(&self, hp: i32) -> &[Effect] {
-        self.bands.iter().find(|b| hp <= b.max as i32).map_or(&self.otherwise, |b| &b.effects)
+        self.bands.iter().find(|b| i64::from(hp) <= i64::from(b.max)).map_or(&self.otherwise, |b| &b.effects)
     }
 
     fn check(&self) -> Result<(), String> {
@@ -1134,7 +1134,8 @@ impl HitPointBands {
     }
 }
 
-/// The list an effect sits directly in, as `check_bands` reads it. An area is transparent.
+/// The list an effect sits directly in, as `check_bands` reads it. An area passes on only a damaging
+/// save's `on_failure`, so bands stay refused there and `dies` must be direct.
 #[derive(Clone, Copy)]
 enum Parent {
     Other,
@@ -1313,7 +1314,7 @@ impl Effect {
                 (Parent::Band, true, closed)
             }
             Effect::SavingThrow(s) => (Parent::OnFailure { save_has_damage: !s.damage.is_empty() }, in_band, closed),
-            Effect::Area(_) => (parent, in_band, closed),
+            Effect::Area(_) if matches!(parent, Parent::OnFailure { save_has_damage: true }) => (parent, in_band, closed),
             Effect::TimedModifier(_) | Effect::Zone(_) => (Parent::Other, in_band, true),
             _ => (Parent::Other, in_band, closed),
         };

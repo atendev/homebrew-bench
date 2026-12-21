@@ -97,9 +97,9 @@ impl<'a> Ctx<'a> {
                 let applying = bands.applying(target.hp);
                 let mut v = Value::default();
                 for e in applying {
-                    v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
+                    v.add(self.effect_value(actor, block, e, target, depth, footing).0);
                 }
-                v.add(self.rider_value(actor, applying, target, depth + 1));
+                v.add(self.rider_value(actor, applying, target, depth));
                 v
             }
             Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
