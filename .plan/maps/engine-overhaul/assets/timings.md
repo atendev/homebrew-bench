@@ -394,3 +394,7 @@ HEAD 3d316f04 (0.1.88), release build, `nice -n 19` under the heavy-job lock, th
 | `bench baseline verify --sample 20 --threads 4` | canary | 66.8 s wall, 60 rows verified | |
 
 Dice parsing: 12.5 ns per `dice_mean` call, 31.0M calls in the bane run (3.3% of wall), 37.9M in the curve (2.5% of user CPU, 2.0% of wall). Details in `035-policy-profile.md`.
+
+### 077 Policy tests go through choose
+
+Timing: wall 29m, active 29m, user 0s, wait 0s, blocked 0s | implement 24m, record 4m | tools 47 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 127k | cost $1.46 sonnet-5-5 + $0.01 haiku-5-5
