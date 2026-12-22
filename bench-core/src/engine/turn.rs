@@ -87,6 +87,66 @@ pub(super) fn end_turn_events(state: &mut EncounterState, legendary: &[Legendary
     Ok(events)
 }
 
+/// Where in the turn a feature hook is called. Each point sits at one place in the generic turn code;
+/// a hook acts on the points it cares about and ignores the rest.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum TurnPoint {
+    /// End of turn, before anything else for the bearer ends.
+    EndOpen,
+    /// End of turn, before the bearer's own effects expire.
+    EndFire,
+    /// End of turn, after durations ticked: the bearer's end-of-turn saves.
+    EndResolve,
+    /// End of turn, after expired modifiers fired.
+    EndClose,
+    /// Start of the next turn, before the walk to the next creature.
+    StartPrepare,
+    /// The round counter just advanced.
+    StartNewRound,
+    /// A slot passed, with `round_durations` counting; `subject` is its creature.
+    StartSlot,
+    /// Every slot the walk passed is counted; sets `fired` when a hook felled the next creature.
+    StartSettle,
+    /// The next creature's turn is skipped.
+    StartSkipped,
+    /// The next creature's turn begins: its start-of-turn saves.
+    StartBegin,
+    /// The next creature's turn begins: effects that fire on it.
+    StartFire,
+}
+
+/// What a hook is told and what it hands back.
+pub(super) struct TurnCtx<'a> {
+    pub subject: &'a str,
+    pub passed: &'a [String],
+    pub new_round: bool,
+    /// Set by a hook whose effects felled a creature.
+    pub fired: bool,
+    /// Modifiers that ended, for the caller to fire.
+    pub ended: Vec<ActiveModifier>,
+}
+
+impl<'a> TurnCtx<'a> {
+    fn new(subject: &'a str) -> Self {
+        Self { subject, passed: &[], new_round: false, fired: false, ended: Vec::new() }
+    }
+}
+
+type TurnHook = fn(&mut EncounterState, TurnPoint, &mut TurnCtx, &mut Vec<EngineEvent>) -> Result<(), EngineError>;
+
+/// Feature hooks for the end of a turn, in the order they run at every point.
+const ON_TURN_END: [TurnHook; 4] = [summoned::on_turn_end, zone::on_turn_end, repeat_save::on_turn_end, delayed::on_turn_end];
+
+/// Feature hooks for the start of a turn, in the order they run at every point.
+const ON_TURN_START: [TurnHook; 3] = [zone::on_turn_start, repeat_save::on_turn_start, delayed::on_turn_start];
+
+fn run_hooks(hooks: &[TurnHook], state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    for hook in hooks {
+        hook(state, point, ctx, events)?;
+    }
+    Ok(())
+}
+
 /// The first half of an end-turn: end-of-turn effects for the active creature.
 /// The active turn stays set, so the legendary window that follows knows whose
 /// turn ended. Call [`start_next_turn`] after it.
@@ -95,24 +155,17 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     let mut events = vec![event("end_turn", format!("{current} ends its turn"), &current, &current)];
     if let Ok(i) = index_of(state, &current) {
         state.combatants[i].action_economy.disengaged = false;
-        if let Some(link) = state.combatants[i].summon.as_mut() {
-            link.commanded = false;
-        }
-        if let Some(grant) = state.combatants[i].repeat.as_mut() {
-            grant.armed = true;
-        }
     }
-    zone::fire_turn(state, &current, crate::effect::ZoneMoment::EndTurn, &mut events)?;
-    zone::fire_source_turn(state, &current, crate::effect::ZoneMoment::SourceEndTurn, &mut events)?;
+    let mut ctx = TurnCtx::new(&current);
+    run_hooks(&ON_TURN_END, state, TurnPoint::EndOpen, &mut ctx, &mut events)?;
+    run_hooks(&ON_TURN_END, state, TurnPoint::EndFire, &mut ctx, &mut events)?;
     let mut ended = end_of_turn(state, &current, &mut events);
     ended.extend(decrement_durations(state, &mut events));
-    let active = index_of(state, &current).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
-    if state.settings.end_of_turn_repeat_saves && active {
-        ended.extend(process_repeat_saves(state, &current, &mut events)?);
-    }
+    ctx.ended = ended;
+    run_hooks(&ON_TURN_END, state, TurnPoint::EndResolve, &mut ctx, &mut events)?;
     drop_unheld_modifiers(state);
-    fire_ended(state, ended, &mut events)?;
-    delayed::end_of_turn(state, &current, &mut events)?;
+    fire_ended(state, std::mem::take(&mut ctx.ended), &mut events)?;
+    run_hooks(&ON_TURN_END, state, TurnPoint::EndClose, &mut ctx, &mut events)?;
     state.rolled.clear();
     Ok(events)
 }
@@ -152,7 +205,8 @@ pub(super) fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]
 pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let current = state.active_turn.clone().ok_or_else(|| EngineError::Invalid("encounter has no active turn".into()))?;
     let mut events = Vec::new();
-    zone::new_turn(state);
+    let mut ctx = TurnCtx::new(&current);
+    run_hooks(&ON_TURN_START, state, TurnPoint::StartPrepare, &mut ctx, &mut events)?;
     let current_index = state.initiative_order.iter().position(|id| id == &current).unwrap_or(0);
     let order_len = state.initiative_order.len().max(1);
     let mut next_index = (current_index + 1) % order_len;
@@ -184,7 +238,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     let new_round = next_index <= current_index && (current_index != next_index || wrapped);
     if new_round {
         state.round += 1;
-        zone::tick_round(state, &mut events);
+        run_hooks(&ON_TURN_START, state, TurnPoint::StartNewRound, &mut ctx, &mut events)?;
         let ended = expire_long_durations(state, &mut events);
         fire_ended(state, ended, &mut events)?;
     }
@@ -194,14 +248,17 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     for (slot, id) in passed.iter().enumerate() {
         if state.settings.round_durations {
             ended.extend(tick_source_rounds(state, id, &mut events));
-            zone::tick_source(state, id, &mut events);
+            let mut slot_ctx = TurnCtx::new(id);
+            run_hooks(&ON_TURN_START, state, TurnPoint::StartSlot, &mut slot_ctx, &mut events)?;
         }
         if slot < skipped {
             ended.extend(end_source_turn(state, id, true, &mut events));
         }
     }
     fire_ended(state, ended, &mut events)?;
-    let fired = delayed::pass_slots(state, &passed, new_round, &mut events)?;
+    let mut settle = TurnCtx { passed: &passed, new_round, ..TurnCtx::new(&current) };
+    run_hooks(&ON_TURN_START, state, TurnPoint::StartSettle, &mut settle, &mut events)?;
+    let fired = settle.fired;
     state.active_turn = state.initiative_order.get(next_index).cloned();
     if let Some(next) = state.active_turn.clone() {
         let felled = fired && index_of(state, &next).is_ok_and(|i| state.combatants[i].end_state != EndState::Active);
@@ -209,7 +266,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
             let ended = end_source_turn(state, &next, true, &mut events);
             fire_ended(state, ended, &mut events)?;
-            delayed::skipped_turn(state, &next, &mut events)?;
+            run_hooks(&ON_TURN_START, state, TurnPoint::StartSkipped, &mut TurnCtx::new(&next), &mut events)?;
             events.extend(start_next_turn(state)?);
             return Ok(events);
         }
@@ -219,12 +276,10 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             reset_cooldowns(state, &next);
             roll_recharge(state, &next, &mut events)?;
             roll_death_saves(state, &next, &mut events)?;
-            if !state.settings.end_of_turn_repeat_saves {
-                let ended = process_repeat_saves(state, &next, &mut events)?;
-                fire_ended(state, ended, &mut events)?;
-            }
-            zone::fire_turn(state, &next, crate::effect::ZoneMoment::StartTurn, &mut events)?;
-            zone::fire_source_turn(state, &next, crate::effect::ZoneMoment::SourceStartTurn, &mut events)?;
+            let mut begin = TurnCtx::new(&next);
+            run_hooks(&ON_TURN_START, state, TurnPoint::StartBegin, &mut begin, &mut events)?;
+            fire_ended(state, std::mem::take(&mut begin.ended), &mut events)?;
+            run_hooks(&ON_TURN_START, state, TurnPoint::StartFire, &mut begin, &mut events)?;
         }
         events.push(event("start_turn", format!("{next} starts its turn"), &next, &next));
     }

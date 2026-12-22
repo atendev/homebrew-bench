@@ -290,3 +290,7 @@ No time claim. Equality pass (`baseline generate --fights 1 --threads 4`, curve 
 ### 098
 
 No time claim. Equality pass (`baseline generate`, `panel`, `generate --spells`, `--fights 1 --threads 4 --full`, fast build, before and after): curve, panel and lift `cmp`-identical. `bench batch` out folders and `--fight N` replays on ogre, adult-red-dragon, lich and mage identical.
+
+### 067
+
+No time claim. Equality pass (`baseline panel|generate [--spells] --fights 1 --threads 4`, fast binary before and after, scratch `--out`): `cmp` identical for all three tables. `cargo test -p bench-core` 1142 pass, about 9 s.
