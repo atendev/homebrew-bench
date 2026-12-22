@@ -402,3 +402,7 @@ Timing: wall 38m, active 35m, user 0s, wait 2m, blocked 0s | implement 23m, audi
 ### 078 Batch, live and lift tests go through their interfaces
 
 Timing: wall 47m, active 39m, wait 8m | implement 16m, audit 11m (2 rounds), fix 2m, record 10m, handoff 6m | tools 111 (8 subagent) | handoffs 1 | ctx peak 162k | cost $3.47 sonnet-5-5 + $0.02 haiku-5-5
+
+### 077 Policy tests go through choose
+
+Timing: wall 29m, active 29m, user 0s, wait 0s, blocked 0s | implement 24m, record 4m | tools 47 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 127k | cost $1.46 sonnet-5-5 + $0.01 haiku-5-5
