@@ -122,6 +122,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md): `pre_cast` splits into `engine/pre_cast.rs` (declaration, start, carried state) and the policy `pre_cast.rs` (choosing the cast and targets); `TargetCount`, `rules_out` and `check_action_targets` moved to `engine/targets.rs`; spell scaling moved to `spell/scaling.rs`, so `spell.rs` no longer imports the engine. The three cycles are cut, the three tables are byte-identical, and a live `--pre-cast` start is byte-identical. Report: `assets/065-split-pre-cast-and-move-the-target-rules-report.md`.
 - [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md): shared rules live in `rules.rs` (`damage_applies`, `adjust_damage`), `RangeBand::cost_to` and `::word`, `StatBlock::abilities()`, `SummonLink::is_uncommanded()` and `EncounterState::initiative_rank()`. The f64 and integer damage adjusters stay as two functions over one `scale`; the policy's `cast_slot` follows the engine (`engine::cast_level_of`), so a cast the engine rejects reads as no slot (no fixture hits it); `roll_recharge` keeps its own ability order (RNG order). The three tables are byte-identical after each concept, the canary sample passes, 0 stale. Report: `assets/062-one-rules-module-for-shared-math-report.md`.
 - [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md): `EngineEvent` carries `amount`, `source_spell` and `cast_id`, and `Plan` carries `kind: PlanKind`; `tally_casts` folds over fields and `pick_best` matches on kind; a test rewords a log line and the credit stays the same. `PlanKind::Fill` reproduces the old reason-prefix miss for multi-target heals, so no number moves; the three tables and the `--test-spell` outputs are byte-identical, 0 stale. Report: `assets/059-structured-engine-events-and-plan-kinds-report.md`.
+- [Fold the batch-only start channels into a batch-mode value on StartSpec](tickets/098-fold-the-batch-only-start-channels-into-startspec.md): `StartSpec.batch: Option<BatchMode>` carries the reaction decider and `retarget_downed` follows from it, so the fight loop no longer touches `EncounterState` after `start`. `execute` returns `PlanError { spent, error, fault }` and `Log::plan_failed` reads the fault from it (the engine still writes `reactions.fault` while an error unwinds, only `execute` reads it). Curve, panel and lift tables are byte-identical, and four monsters' `bench batch` out folders and `--fight N` replays too. Report: `assets/098-fold-the-batch-only-start-channels-into-startspec-report.md`.
+- [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md): the policy imports engine items only from the new `engine::query`, which re-exports the shared items and defines the policy-only reads and `state_with_summon`. The `movable_zones` and `repick_zone` forwarders are gone (their names remain as re-exports in `engine.rs`); most of the nine export wrappers had already become real functions. Three tables are byte-identical, no `RULES_EPOCH` bump, no regen. Report: `assets/066-an-engine-query-interface-for-the-policy-report.md`.
+- [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md): eleven named `TurnPoint`s in `finish_turn` and `start_next_turn` call the `ON_TURN_END` and `ON_TURN_START` hook lists in `engine/turn.rs`; the hooks live in the summon, zone, repeat-save and delayed modules, in the order read off the old inline code. Three tables are byte-identical, the canary sample passed (`verify --sample 20`, 60 rows), no epoch bump. Report: `assets/067-feature-hooks-for-turn-start-and-turn-end-report.md`.
 
 ## Not yet specified
 
@@ -148,13 +151,14 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
-- [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
 - [Measure phase 1](tickets/027-measure-phase-1.md)
-- [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
+- [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
+- [Feature hooks for casts and damage, and policy feature gates](tickets/068-feature-hooks-for-casts-and-damage.md)
+- [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
 
 ## Build tickets
 

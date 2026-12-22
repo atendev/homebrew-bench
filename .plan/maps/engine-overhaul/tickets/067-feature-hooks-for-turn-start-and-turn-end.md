@@ -3,9 +3,8 @@ id: 067
 title: Feature hooks for turn start and turn end
 type: task
 mode: AFK
-status: done
+status: closed
 blocked_by: [044, 057]
-claimed: true
 ---
 
 ## Question

@@ -5,7 +5,6 @@ type: task
 mode: AFK
 status: closed
 blocked_by: [059]
-claimed: true
 ---
 
 ## Question
