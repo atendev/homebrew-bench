@@ -1,23 +1,34 @@
 use super::*;
 
+/// The goblin and the striker each carry a "toughen" action that grants 7 temporary HP.
+fn temp_hp_spec() -> StartSpec {
+    let mut spec = spec(PcDice::Engine);
+    for entrant in &mut spec.entrants {
+        let toughen = serde_json::json!({"id": "toughen", "name": "Toughen", "effects": [{"temp_hp": {"dice": "1d1", "modifier": 6}}]});
+        entrant.stat_block.actions.push(serde_json::from_value(toughen).unwrap());
+    }
+    spec
+}
+
+/// `actor` takes "toughen" on its own turn, ending turns until it comes up.
+fn toughen(state: &mut EncounterState, actor: &str) -> Outcome {
+    while state.active_turn.as_deref() != Some(actor) {
+        execute(state, Command::end_turn()).unwrap();
+    }
+    execute(state, Command::Action { actor: actor.into(), action: "toughen".into(), targets: vec![], slot: None, extra: false, choose: None }).unwrap()
+}
+
 #[test]
 fn public_view_hides_monster_temp_hp_amounts() {
-    let (state, _) = start(spec(PcDice::Engine)).unwrap();
-    let gained = |target: &str| EngineEvent {
-        kind: "temp_hp".into(),
-        message: format!("{target} gains 7 temporary HP"),
-        actor_id: Some(target.into()),
-        target_id: Some(target.into()),
-        roll: None,
-        total: None,
-        damage: None,
-        player_dice: false,
-        ..Default::default()
-    };
-    let monster = event_line(&state, &gained("goblin-warrior"));
-    assert_eq!(monster, LogLine::replaced("goblin-warrior gains 7 temporary HP", "goblin-warrior gains temporary HP"));
-    let pc = event_line(&state, &gained("standard-striker-03"));
-    assert_eq!(pc, LogLine::same("standard-striker-03 gains 7 temporary HP"));
+    let (mut state, _) = start(temp_hp_spec()).unwrap();
+    let monster = toughen(&mut state, "goblin-warrior");
+    let pc = toughen(&mut state, "standard-striker-03");
+    assert!(lines(&monster).contains(&"goblin-warrior gains 7 temporary HP".to_string()), "{:?}", lines(&monster));
+    assert!(lines(&pc).contains(&"standard-striker-03 gains 7 temporary HP".to_string()), "{:?}", lines(&pc));
+    let public = crate::log::render_public(&state.log);
+    assert!(public.contains("goblin-warrior gains temporary HP"), "{public}");
+    assert!(!public.contains("goblin-warrior gains 7 temporary HP"), "{public}");
+    assert!(public.contains("standard-striker-03 gains 7 temporary HP"), "{public}");
 }
 
 #[test]
@@ -58,28 +69,9 @@ fn replay_matches_and_finds_divergence() {
 }
 
 #[test]
-fn push_events_adds_each_event_with_its_line() {
-    let (state, _) = start(spec(PcDice::Engine)).unwrap();
-    let gained = |target: &str| EngineEvent {
-        kind: "temp_hp".into(),
-        message: format!("{target} gains 7 temporary HP"),
-        actor_id: Some(target.into()),
-        target_id: Some(target.into()),
-        roll: None,
-        total: None,
-        damage: None,
-        player_dice: false,
-        ..Default::default()
-    };
-    let mut applied = Applied::none();
-    applied.push_events(&state, vec![gained("goblin-warrior"), gained("standard-striker-03")]);
-    let texts: Vec<_> = applied.items.iter().map(|(_, line)| line.clone()).collect();
-    assert_eq!(
-        texts,
-        vec![
-            LogLine::replaced("goblin-warrior gains 7 temporary HP", "goblin-warrior gains temporary HP"),
-            LogLine::same("standard-striker-03 gains 7 temporary HP"),
-        ]
-    );
-    assert_eq!(applied.items[0].0.kind, "temp_hp");
+fn a_commands_outcome_pairs_each_event_with_its_line() {
+    let (mut state, _) = start(temp_hp_spec()).unwrap();
+    let outcome = toughen(&mut state, "goblin-warrior");
+    let temp = outcome.events.iter().find(|e| e.event.kind == "temp_hp").expect("a temp_hp event");
+    assert_eq!(temp.line, "goblin-warrior gains 7 temporary HP");
 }

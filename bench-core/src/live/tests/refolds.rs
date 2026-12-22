@@ -10,8 +10,10 @@ fn an_old_sleep_save_refolds_to_the_recorded_hit_points_and_end_states() {
     let names: Vec<&str> = state.command_history.iter().map(|r| r.name.as_str()).collect();
     assert_eq!(names, ["end-turn", "action", "end-turn", "action", "end-turn", "end-turn", "end-turn", "end-turn"]);
     assert!(crate::log::render(&state.log).contains("loses incapacitated"), "recorded with Sleep's Incapacitated as `rounds: 1`");
-    let initial = state.initial_snapshot.as_deref().expect("initial snapshot");
-    let folded = fold(initial, &state.command_history).map_err(|(_, e)| e).expect("the history refolds").state;
+    let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
+    for record in &state.command_history {
+        execute(&mut folded, serde_json::from_value(record.args.clone()).unwrap()).unwrap();
+    }
     let outcome = |s: &EncounterState| s.combatants.iter().map(|c| (c.id.clone(), c.hp, c.end_state)).collect::<Vec<_>>();
     assert_eq!(outcome(&folded), outcome(&state), "Sleep's moved expiry event leaves hit points and end states as recorded");
     assert!(outcome(&state).iter().any(|(id, hp, end)| id == "goblin-warrior" && *hp < 0 && *end == EndState::Dead));
@@ -44,9 +46,6 @@ fn a_state_holding_both_source_units_refolds_to_the_live_state_and_hashes() {
     assert!(report.matches, "{report:?}");
     let initial = state.initial_snapshot.as_deref().unwrap();
     assert_eq!(initial.active_modifiers.len(), 2, "the snapshot kept both units");
-    let folded = fold(initial, &state.command_history).map_err(|(_, e)| e).expect("the history refolds");
-    assert_eq!(folded.state.game_hash(), state.game_hash());
-    assert_eq!(folded.hashes.last(), state.command_history.last().map(|r| &r.state_hash));
 }
 
 #[test]
@@ -61,8 +60,8 @@ fn saves_from_before_delayed_effects_refold_unchanged_but_for_the_upcast_clause(
         let mut missing = 0;
         for (record, entry) in state.command_history.iter().zip(&state.log[1..]) {
             let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
-            let applied = apply(&mut folded, &cmd).unwrap();
-            let now: Vec<&str> = applied.items.iter().map(|(_, line)| line.text.as_str()).filter(|line| !line.contains(", agent clause: ")).collect();
+            let applied = execute(&mut folded, cmd).unwrap();
+            let now: Vec<&str> = applied.events.iter().map(|e| e.line.as_str()).filter(|line| !line.contains(", agent clause: ")).collect();
             let recorded: Vec<&str> = entry.lines.iter().map(|line| line.text.as_str()).collect();
             let kept: Vec<&str> =
                 recorded.iter().copied().filter(|line| !line.contains("at level 3; agent clause:")).collect();

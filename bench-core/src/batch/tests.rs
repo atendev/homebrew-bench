@@ -61,6 +61,31 @@ fn fight_with_a_summon(summoned_side: &str) -> EncounterState {
     state
 }
 
+/// One `take_turn` of `actor` on a built state, returning the decision log. A constructed-state
+/// turn is the cheap stand-in for a long simulation (ticket 078 keeps these as its exception).
+fn turn_log(state: &mut EncounterState, actor: &str) -> String {
+    state.active_turn = Some(actor.into());
+    let mut log = Log::new(true);
+    let mut damage = 0;
+    take_turn(state, actor, &PolicyConstants::default(), &mut log, &mut damage);
+    log.finish().unwrap()
+}
+
+/// The per-spell credit the log tallies from a stream of events.
+fn tally(state: &EncounterState, events: &[EngineEvent]) -> std::collections::BTreeMap<String, CastTally> {
+    let mut log = Log::new(false);
+    log.tally_casts(state, events);
+    log.casts
+}
+
+/// The decision log of the end-of-turn step (legendary actions) on a built state.
+fn end_turn_log(state: &mut EncounterState) -> String {
+    let mut log = Log::new(true);
+    let mut damage = 0;
+    end_turn(state, &PolicyConstants::default(), &mut log, &mut damage).unwrap();
+    log.finish().unwrap()
+}
+
 fn summon_owner(state: &EncounterState, side: &str) -> String {
     state.combatants.iter().find(|c| c.side_id == side).unwrap().id.clone()
 }

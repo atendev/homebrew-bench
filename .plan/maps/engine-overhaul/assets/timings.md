@@ -398,3 +398,7 @@ Dice parsing: 12.5 ns per `dice_mean` call, 31.0M calls in the bane run (3.3% of
 ### 076 Engine tests go through step
 
 Timing: wall 38m, active 35m, user 0s, wait 2m, blocked 0s | implement 23m, audit 14m (2 rounds) | tools 93 (5 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $3.09 sonnet-5-5 + $0.01 haiku-5-5
+
+### 078 Batch, live and lift tests go through their interfaces
+
+Timing: wall 47m, active 39m, wait 8m | implement 16m, audit 11m (2 rounds), fix 2m, record 10m, handoff 6m | tools 111 (8 subagent) | handoffs 1 | ctx peak 162k | cost $3.47 sonnet-5-5 + $0.02 haiku-5-5

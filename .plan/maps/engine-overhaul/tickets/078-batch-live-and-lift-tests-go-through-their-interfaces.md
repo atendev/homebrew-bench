@@ -3,9 +3,8 @@ id: 078
 title: Batch, live and lift tests go through their interfaces
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [051, 053, 063, 072]
-claimed: true
 ---
 
 ## Question
@@ -30,3 +29,6 @@ Tests of the fight loop, of live mode and of the lift runner reach past each mod
 
 ## Resolution
 
+Batch, live and lift tests now go through their interfaces, three commits, tests only. Batch: six `Log::new` plus `take_turn` copies collapse into `turn_log`, `end_turn_log` and `tally` helpers in `batch/tests.rs` (the one `Log::new` site); those constructed-state tests and the `tally_casts` hand-built-stream tests stay as listed exceptions. Live: `fold`, `apply` and `event_line` tests drive `execute`, `replay` and the public log. Lift: shatter and zone credit tests go through `run`; the pre-cast and control-pairing tests and the `measured_row` tests stay as exceptions (a `Row` cannot show them). Lib tests 1149 before and after; workspace passes; `slow-tests.sh` finds no new slow test. Council: 3 rounds, claude 8, gemini 9. Report: [078 report](../assets/078-batch-live-and-lift-tests-go-through-their-interfaces-report.md).
+
+Timing: wall 47m, active 39m, user 0s, wait 8m, blocked 0s | implement 16m, audit 11m (2 rounds), fix 2m, record 10m, handoff 6m | tools 111 (8 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 162k | cost $3.47 sonnet-5-5 + $0.02 haiku-5-5
