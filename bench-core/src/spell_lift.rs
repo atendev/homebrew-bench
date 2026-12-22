@@ -1038,7 +1038,7 @@ mod tests {
     #[test]
     fn a_row_computed_with_a_shared_control_equals_the_row_with_its_own() {
         let party = batch::standard_party().unwrap();
-        let panel = panel_with(&["ogre"], &[]);
+        let panel = panel_with(&["hezrou"], &[]);
         let shared_level = headline_party_level(3);
         let cut = |name: &str| {
             let mut s = spec(name, vec![], &party, &panel, 2);
@@ -1142,10 +1142,10 @@ mod tests {
     #[test]
     fn a_real_zone_cast_is_credited_with_its_damage_per_cast() {
         let party = batch::standard_party().unwrap();
-        let panel = panel_with(&["ogre"], &[]);
+        let panel = panel_with(&["hezrou"], &[]);
         let spirit = srd("spirit-guardians");
         let plan = plan_rows(&spirit).into_iter().find(|p| p.party_level == 5).unwrap();
-        let member = member(&panel, 5, Shape::Single, "ogre");
+        let member = member(&panel, 5, Shape::Single, "hezrou");
         let fights = member_fights(&spec("spirit-guardians", vec![], &party, &panel, 2), &plan, member, true).unwrap();
         assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "zone firings credit the casting spell: {fights:?}");
     }
