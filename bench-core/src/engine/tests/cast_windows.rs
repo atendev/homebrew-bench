@@ -350,31 +350,40 @@ fn the_batch_policy_counters_and_logs_its_reason() {
     assert_eq!(state.combatants[2].hp, 60);
 }
 
+/// `id` takes its ability `action` with a fresh action, so one test can use several in a row.
+fn use_ability(state: &mut EncounterState, id: &str, action: &str) -> Result<Vec<EngineEvent>, EngineError> {
+    let i = combatant_index(state, id);
+    state.combatants[i].action_economy.action_used = false;
+    act(state, id, action, &[])
+}
+
 #[test]
 fn per_day_entries_sharing_a_group_draw_on_one_pool() {
     let shared = || Usage::PerDay { uses: 2, group: Some("magic".into()) };
     let mut block = test_stat_block("mage", "Mage", 30, 12);
-    block.reactions.push(ability("ward", vec![], Some(shared())));
-    block.reactions.push(ability("counter", vec![], Some(shared())));
-    block.reactions.push(ability("alone", vec![], Some(Usage::PerDay { uses: 2, group: None })));
+    block.actions.push(ability("ward", vec![], Some(shared())));
+    block.actions.push(ability("counter", vec![], Some(shared())));
+    block.actions.push(ability("alone", vec![], Some(Usage::PerDay { uses: 2, group: None })));
     let mut state = test_encounter(vec![block.clone()], vec![test_combatant("mage", "mage", 30, "enemy")]);
-    spend_usage(&mut state, 0, "ward", block.reactions[0].usage.as_ref().unwrap()).unwrap();
-    assert!(ability_ready(&state, "mage", &block.reactions[1]));
-    spend_usage(&mut state, 0, "counter", block.reactions[1].usage.as_ref().unwrap()).unwrap();
+    use_ability(&mut state, "mage", "ward").unwrap();
+    assert!(ability_ready(&state, "mage", &block.actions[1]));
+    use_ability(&mut state, "mage", "counter").unwrap();
     assert_eq!(state.combatants[0].resources["mage:magic"], 2);
-    assert!(!ability_ready(&state, "mage", &block.reactions[0]));
-    assert!(!ability_ready(&state, "mage", &block.reactions[1]));
-    assert!(spend_usage(&mut state, 0, "ward", block.reactions[0].usage.as_ref().unwrap()).is_err());
-    assert!(ability_ready(&state, "mage", &block.reactions[2]), "an entry with no group keeps its own count");
+    assert!(!ability_ready(&state, "mage", &block.actions[0]));
+    assert!(!ability_ready(&state, "mage", &block.actions[1]));
+    assert!(use_ability(&mut state, "mage", "ward").is_err());
+    assert!(ability_ready(&state, "mage", &block.actions[2]), "an entry with no group keeps its own count");
 }
 
 #[test]
-fn can_spend_agrees_with_spend_usage_and_changes_nothing() {
+fn can_spend_agrees_with_using_the_ability_and_changes_nothing() {
     let usage = Usage::PerDay { uses: 1, group: None };
-    let mut state = test_encounter(vec![test_stat_block("mage", "Mage", 30, 12)], vec![test_combatant("mage", "mage", 30, "enemy")]);
+    let mut block = test_stat_block("mage", "Mage", 30, 12);
+    block.actions.push(ability("bolt", vec![], Some(usage.clone())));
+    let mut state = test_encounter(vec![block], vec![test_combatant("mage", "mage", 30, "enemy")]);
     assert!(can_spend(&state, 0, "bolt", &usage).is_ok());
     assert!(state.combatants[0].resources.is_empty());
-    spend_usage(&mut state, 0, "bolt", &usage).unwrap();
+    use_ability(&mut state, "mage", "bolt").unwrap();
     assert!(can_spend(&state, 0, "bolt", &usage).is_err());
     assert_eq!(state.combatants[0].resources["mage:bolt"], 1);
 }

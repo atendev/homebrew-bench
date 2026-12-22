@@ -115,8 +115,7 @@ fn a_stunned_creature_fails_its_strength_repeat_save_without_a_die() {
         source_ability: None, zone: None, escape: None,
     });
     let before = state.rng.clone();
-    let mut events = vec![];
-    process_repeat_saves(&mut state, "saver", &mut events).unwrap();
+    let events = repeat(&mut state);
     assert_eq!(state.rng, before);
     assert_eq!(events[0].message, "saver fails the save automatically (stunned, Strength)");
     assert_eq!(events[0].kind, "repeat_save");

@@ -136,6 +136,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Engine tests go through step](tickets/076-engine-tests-go-through-step.md): engine tests call `resolve_effect`, `move_combatant`, `index_of` and similar through `engine::step_events`, with five routing helpers in `testing.rs`. No test was added or removed. About 130 private calls remain as listed exceptions; ticket 110 retargets them.
 - [Batch, live and lift tests go through their interfaces](tickets/078-batch-live-and-lift-tests-go-through-their-interfaces.md): batch, live and spell-lift tests go through `run_fights`, `replay_fight`, the live command interface and `run`. The `member_fights`, `measured_row` and `tally_casts` tests stay as listed exceptions. Details are in the ticket's Resolution.
 - [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md): 2 of 13 policy test files are retargeted at `tactics::choose`. Exact-float rule: a score stays exact only as a structural zero or when two plans share one quantity. A proportion of a computed value becomes an ordering, or a ratio with 1e-9 tolerance, asserted through the plan `choose` returns. Ticket 111 does the rest.
+- [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md): engine tests retarget concentration, recharge, repeat saves, usage, band and pre-cast calls through `step_events` and four new `testing.rs` helpers (`end_turn_of`, `start_turn_of`, `strike`, `engage`). The lib test count stays 1147: one duplicate rider test became a delayed-spell-attack test. Pure predicates, pure transforms, stream plumbing and `roll_death_saves` stay direct as listed exceptions. Death saves cannot be reached through `step_events`, surfaced as [112](tickets/112-death-saves-are-unreachable-through-step-events.md). Report: `assets/110-engine-tests-retarget-the-remaining-private-calls-report.md`.
+- [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md): the `Ctx` helpers and 9 of 11 listed policy test files now read plans from `tactics::choose` or reasons from `decide_reaction`, applying ticket 077's exact-float rule; `policy.rs` and `summons_and_repeats.rs` already did. Tactics tests went 195 to 196 (the restored Counterspell `cast_value` test). Three exceptions stay private (nesting-limit test, `pick_best`, `horizon`) and five weakened checks are declared in the report. `rounds_left` recursing without a nesting guard is surfaced as [113](tickets/113-rounds-left-recurses-without-a-nesting-guard.md). Report: `assets/111-policy-tests-go-through-choose-part-2-report.md`.
 
 ## Not yet specified
 
@@ -171,8 +173,8 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
-- [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md)
-- [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md)
+- [Engine: death saves are unreachable through step_events](tickets/112-death-saves-are-unreachable-through-step-events.md)
+- [Policy: rounds_left recurses without a nesting guard](tickets/113-rounds-left-recurses-without-a-nesting-guard.md)
 
 ## Build tickets
 
@@ -303,6 +305,8 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md)
 - [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md) (blocked by 049, 072)
 - [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md)
+- [Engine: death saves are unreachable through step_events](tickets/112-death-saves-are-unreachable-through-step-events.md)
+- [Policy: rounds_left recurses without a nesting guard](tickets/113-rounds-left-recurses-without-a-nesting-guard.md)
 - [Batch, live and lift tests go through their interfaces](tickets/078-batch-live-and-lift-tests-go-through-their-interfaces.md) (blocked by 051, 053, 063, 072)
 - [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md) (blocked by 072)
 - [Cover the untested branches](tickets/080-cover-the-untested-branches.md) (blocked by 072)

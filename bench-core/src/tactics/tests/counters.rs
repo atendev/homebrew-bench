@@ -1,5 +1,21 @@
 use super::*;
 
+fn number_after(reason: &str, label: &str) -> f64 {
+    let at = reason.find(label).unwrap_or_else(|| panic!("{reason}")) + label.len();
+    reason[at..].split(|c: char| !c.is_ascii_digit() && c != '.' && c != '-').next().unwrap().parse().unwrap()
+}
+
+fn held_reserve(state: &EncounterState) -> f64 {
+    let window = opportunity_window("brute", "archer", &["claw"]);
+    number_after(&decide_reaction(state, &window, &PolicyConstants::default()).1, "reserve ")
+}
+
+fn effects_of(state: &EncounterState, reactor: &str, reaction: &str) -> f64 {
+    let mut window = window_of(&[reaction], "fireball", 3);
+    window.reactor_id = reactor.into();
+    number_after(&decide_reaction(state, &window, &PolicyConstants::default()).1, "effects ")
+}
+
 #[test]
 fn hit_windows_take_the_cheapest_reaction_that_stops_the_hit() {
     let mut state = skirmish();
@@ -81,7 +97,7 @@ fn a_counter_must_beat_the_reserve_and_its_usage_cost() {
 fn a_held_shield_is_the_reserve_a_counter_must_beat() {
     let mut state = countering();
     snapshot(&mut state, "brute").reactions.push(ac_reaction("ward", 5, "any"));
-    let held = reserve(&state, "brute");
+    let held = held_reserve(&state);
     assert!(held > 1.0, "{held}");
     let window = counter_window("fireball", 3, "brute");
     let constants = PolicyConstants::default();
@@ -99,7 +115,7 @@ fn a_held_shield_is_the_reserve_a_counter_must_beat() {
 #[test]
 fn a_counter_pays_the_reserve_again_when_it_leaves_the_shared_pool_short() {
     let state = shared_pool(1);
-    let held = reserve(&state, "brute");
+    let held = held_reserve(&state);
     assert!(held > 1.0, "{held}");
     assert_eq!(use_term(&state), format!("{held:.1}"));
     let reason = decide_reaction(&state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()).1;
@@ -114,18 +130,11 @@ fn a_counter_pays_the_reserve_again_when_it_leaves_the_shared_pool_short() {
 
 #[test]
 fn a_counter_pays_no_use_cost_when_the_shared_pool_outlasts_the_fight() {
-    let state = shared_pool(30);
-    assert_eq!(use_term(&state), "0.0");
-    // Rounds left is the unrounded real number: a pool that holds exactly that many is enough.
-    let constants = PolicyConstants::default();
-    let rounds = {
-        let ctx = ctx(&state, &constants);
-        ctx.rounds_left(ctx.combatant("brute").unwrap()).min(ctx.rounds_left(ctx.combatant("archer").unwrap()))
-    };
-    assert!(rounds > 1.0 && rounds < 7.0, "{rounds}");
-    let uses = rounds.ceil() as u32 + 1;
-    assert_eq!(use_term(&shared_pool(uses)), "0.0", "{rounds}");
-    assert_ne!(use_term(&shared_pool(uses - 1)), "0.0", "{rounds}");
+    assert_eq!(use_term(&shared_pool(30)), "0.0");
+    let enough = (1..=30).find(|&uses| use_term(&shared_pool(uses)) == "0.0").unwrap();
+    assert!((3..=8).contains(&enough), "{enough}");
+    assert_ne!(use_term(&shared_pool(enough - 1)), "0.0");
+    assert!((enough..=30).all(|uses| use_term(&shared_pool(uses)) == "0.0"));
 }
 
 #[test]
@@ -152,16 +161,25 @@ fn an_unlimited_counter_and_a_counter_only_pool_pay_no_use_cost() {
 fn a_lone_casters_rounds_left_come_from_the_opposing_side() {
     let mut state = shared_pool(2);
     snapshot(&mut state, "brute").actions.clear();
-    let constants = PolicyConstants::default();
-    {
-        let ctx = ctx(&state, &constants);
-        assert_eq!(ctx.rounds_left(ctx.combatant("brute").unwrap()), f64::from(BUFF_HORIZON));
-    }
-    // The brute deals nothing, so its own rounds left is the buff horizon of 2 and the pool's one
-    // use left after the counter is short of it. The archer drops the brute inside one round.
     assert_ne!(use_term(&state), "0.0");
     combatant(&mut state, "brute").hp = 1;
     assert_eq!(use_term(&state), "0.0");
+}
+
+#[test]
+fn a_counter_values_a_casts_delayed_effects_only_with_the_setting_on() {
+    let mut state = countering();
+    set_counter_dc(&mut state, 14);
+    let expected = |state: &EncounterState| {
+        let reason = decide_reaction(state, &counter_window("acid-arrow", 2, "brute"), &PolicyConstants::default()).1;
+        let at = reason.find("(expected ").unwrap_or_else(|| panic!("{reason}")) + "(expected ".len();
+        reason[at..].split_whitespace().next().unwrap().parse::<f64>().unwrap()
+    };
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::DelayedEffects.gate(false);
+    let without = expected(&state);
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::DelayedEffects.gate(true);
+    let with = expected(&state);
+    assert!(with > without, "{with} vs {without}");
 }
 
 #[test]
@@ -194,7 +212,7 @@ fn a_damage_only_reaction_is_taken_when_its_effects_beat_the_costs_and_held_when
     assert!(reason.contains(&format!("<= reserve 0.0 + use 0.0 + cost {:.1})", effects + 1.0)), "{reason}");
     let mut with_ward = state.clone();
     snapshot(&mut with_ward, "brute").reactions.push(ac_reaction("ward", 5, "any"));
-    let held = reserve(&with_ward, "brute");
+    let held = held_reserve(&with_ward);
     constants.weights.resource_cost = 0.0;
     assert!(held > 0.0, "the ward must set a reserve: {held}");
     let expected = if effects > held { ReactionAnswer::Take("shot".into()) } else { ReactionAnswer::Pass };
@@ -276,7 +294,7 @@ fn a_limited_non_counter_reaction_pays_the_cost_and_the_use() {
     shot.usage = pool();
     brute.reactions.push(ward);
     brute.reactions.push(shot);
-    let held = reserve(&state, "brute");
+    let held = held_reserve(&state);
     assert!(held > 1.0, "{held}");
     let cost = PolicyConstants::default().weights.resource_cost;
     let effects = effects_of(&state, "brute", "shot");

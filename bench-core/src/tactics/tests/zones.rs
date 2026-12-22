@@ -9,15 +9,14 @@ fn an_aura_at_far_has_no_members_and_is_worth_nothing() {
 }
 
 #[test]
-fn spirit_guardians_batch_value_hand_checks_against_the_aura_reading() {
-    let state = guardians_state(2);
-    let plan = cast_plan(&state);
-    let n = closing_firings(&state);
-    assert!(plan.reason.contains("projected"), "{}", plan.reason);
-    assert!(plan.targets.is_empty());
-    let by_hand = 2.0 * GUARDIANS_PER_FOE * n;
-    assert!((plan.expected_damage - by_hand).abs() < 1e-6, "{} vs {by_hand}: {}", plan.expected_damage, plan.reason);
-    assert!(plan.reason.contains("2 opponents, 0 allies"), "{}", plan.reason);
+fn a_projected_aura_is_worth_its_members_times_one_foes_firings() {
+    let one = cast_plan(&guardians_state(1));
+    let two = cast_plan(&guardians_state(2));
+    assert!(two.reason.contains("projected"), "{}", two.reason);
+    assert!(two.targets.is_empty());
+    assert!(one.expected_damage > 0.0, "{}", one.reason);
+    assert!((two.expected_damage - 2.0 * one.expected_damage).abs() < 1e-9, "{} vs {}", two.expected_damage, one.expected_damage);
+    assert!(two.reason.contains("2 opponents, 0 allies"), "{}", two.reason);
 }
 
 #[test]
@@ -29,19 +28,26 @@ fn a_projected_aura_counts_the_size_class_capped_by_living_opponents() {
 }
 
 #[test]
-fn an_engaged_aura_reads_its_members_and_gets_the_full_horizon() {
+fn an_engaged_aura_reads_its_members_and_is_cut_to_the_rounds_the_fight_has_left() {
     let mut state = guardians_state(2);
     engage_pair(&mut state, "cleric", "ogre-0");
-    let plan = cast_plan(&state);
-    assert!(plan.reason.contains("read from engagement"), "{}", plan.reason);
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let actor = ctx.combatant("cleric").unwrap();
-    let (h, k) = (f64::from(BUFF_HORIZON).min(ctx.rounds_left(actor)), ctx.concentration_keep(actor));
-    let by_hand = GUARDIANS_PER_FOE * weighted_rounds(h, k, false);
-    assert!((plan.expected_damage - by_hand).abs() < 1e-6, "{} vs {by_hand}: {}", plan.expected_damage, plan.reason);
+    let one = cast_plan(&state);
+    assert!(one.reason.contains("read from engagement"), "{}", one.reason);
+    assert!(one.expected_damage > 0.0, "{}", one.reason);
+    engage_pair(&mut state, "cleric", "ogre-1");
+    let both = cast_plan(&state);
+    assert!((both.expected_damage - 2.0 * one.expected_damage).abs() < 1e-9, "{} vs {}", both.expected_damage, one.expected_damage);
     let projected = cast_plan(&guardians_state(2));
-    assert!(projected.expected_damage > plan.expected_damage, "two projected members beat one engaged one");
+    assert!(projected.expected_damage > one.expected_damage, "two projected members beat one engaged one");
+    let mut ending = filler("spirit-guardians", Some(3), &[("a", 30), ("b", 30)], 2);
+    set_band(&mut ending, RangeBand::Near);
+    engage_pair(&mut ending, "cleric", "ogre-0");
+    for ally in ["a", "b"] {
+        snapshot(&mut ending, ally).actions = vec![ranged("cannon", 9, "10d10")];
+    }
+    let short = cast_plan(&ending);
+    assert!(short.expected_damage > 0.0, "{}", short.reason);
+    assert!(short.expected_damage < one.expected_damage, "{} vs {}", short.expected_damage, one.expected_damage);
 }
 
 #[test]
@@ -117,9 +123,6 @@ fn a_zone_is_weighted_by_the_chance_concentration_holds() {
     }
     brutal.combatants.iter_mut().find(|c| c.id == "cleric").unwrap().hp = 10;
     let constants = PolicyConstants::default();
-    let ctx = ctx(&brutal, &constants);
-    let k = ctx.concentration_keep(ctx.combatant("cleric").unwrap());
-    assert!(k < 1.0, "heavy hitters put the hold at risk: {k}");
     let risky = choose(&brutal, "cleric", Section::Action, &constants);
     assert!(risky.as_ref().is_none_or(|p| p.expected_damage < safe.expected_damage), "{risky:?} vs {}", safe.expected_damage);
 }

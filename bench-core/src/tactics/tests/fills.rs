@@ -132,21 +132,18 @@ fn a_gated_modifier_save_drops_a_barred_target_and_fills_with_the_rest() {
 #[test]
 fn modifier_plan_reads_the_same_filter_when_handed_a_gated_save() {
     let mut state = filler("bane-like", Some(2), &[("a", 30)], 3);
-    let save: Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "cha", "damage": [], "dc": 0, "half_on_success": false,
+    let save: Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "cha", "damage": [], "dc": 15, "half_on_success": false,
         "no_damage_on_success": false, "creature_type_exclude": ["undead"],
         "on_failure": [{"timed_modifier": {"change": {"subtract_dice": "1d4"}, "duration": {"concentration": null}, "source_ability": "bane-like",
         "target": {"attack_rolls": null}}}]}}))
     .unwrap();
-    let Effect::SavingThrow(inner) = &save else { unreachable!() };
-    let modifiers: Vec<TimedModifier> = inner.on_failure.iter().filter_map(|e| if let Effect::TimedModifier(m) = e { Some(m.clone()) } else { None }).collect();
-    let ability = AbilityEntry { effects: vec![save.clone()], ..melee("bane-like", 0, "1d1") };
+    let ability = AbilityEntry { effects: vec![save], ..melee("bane-like", 0, "1d1") };
+    snapshot(&mut state, "cleric").actions = vec![ability];
+    let open = cast_plan(&state);
+    assert_eq!(open.targets, ["ogre-0"], "{}", open.reason);
     snapshot(&mut state, "ogre-0").creature_type = "undead".into();
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let actor = ctx.combatant("cleric").unwrap();
-    let block = ctx.block(actor).unwrap();
-    let plan = ctx.modifier_plan(actor, block, &ability, Section::Action, None, &modifiers).expect("a plan");
-    assert!(!plan.targets.contains(&"ogre-0".to_string()), "{} {:?}", plan.reason, plan.targets);
+    let plan = cast_plan(&state);
+    assert_eq!(plan.targets, ["ogre-1"], "{}", plan.reason);
 }
 
 #[test]

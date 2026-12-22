@@ -1,81 +1,125 @@
 use super::*;
 use crate::rules_vintage::RulesVintage;
 
+fn caster_plan(state: &EncounterState, effects: Vec<serde_json::Value>) -> Option<Plan> {
+    let mut state = state.clone();
+    snapshot(&mut state, "caster").bonus_actions = vec![entry(serde_json::json!({"id": "fx", "name": "fx", "kind": "modeled", "effects": effects}))];
+    choose(&state, "caster", Section::Bonus, &PolicyConstants::default())
+}
+
+fn rider_plan(state: &EncounterState, effect: &Effect) -> Option<Plan> {
+    caster_plan(state, vec![serde_json::to_value(effect).unwrap()])
+}
+
+fn rider_damage(state: &EncounterState, effect: &Effect) -> f64 {
+    rider_plan(state, effect).map_or(0.0, |plan| plan.expected_damage)
+}
+
+fn rider_control(state: &EncounterState, effect: &Effect) -> f64 {
+    rider_plan(state, effect).map_or(0.0, |plan| plan.control)
+}
+
+fn debuff_plan(state: &EncounterState, modifiers: &[TimedModifier]) -> Option<Plan> {
+    caster_plan(state, modifiers.iter().map(|m| serde_json::json!({"timed_modifier": m})).collect())
+}
+
+fn timed(source: &str, target: serde_json::Value, change: serde_json::Value, duration: serde_json::Value) -> TimedModifier {
+    serde_json::from_value(serde_json::json!({"change": change, "duration": duration, "source_ability": source, "target": target})).unwrap()
+}
+
+/// The chance the brute fails a save, read off the damage of a save that deals 7 on a failure.
+fn fail_chance(state: &EncounterState, ability: &str, dc: i32) -> f64 {
+    let save = serde_json::json!({"saving_throw": {"ability": ability, "dc": dc, "half_on_success": false, "no_damage_on_success": true,
+        "damage": [{"dice": "2d6", "type": "force"}]}});
+    caster_plan(state, vec![save]).expect("a plan").expected_damage / 7.0
+}
+
+fn in_order(state: &EncounterState, ids: &[&str]) -> EncounterState {
+    let mut state = state.clone();
+    state.initiative_order = ids.iter().map(|id| id.to_string()).collect();
+    state
+}
+
 #[test]
 fn repeat_damage_is_its_average_times_the_chance_sum_over_the_horizon_and_needs_repeat_saves() {
     let mut state = haste_fight(25, 300);
-    let off = rider_on(&state, &dread(false)).damage;
+    let off = rider_damage(&state, &dread(false));
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
-    let constants = PolicyConstants::default();
-    let p = 1.0 - ctx(&state, &constants).save_success(ctx(&state, &constants).combatant("brute").unwrap(), crate::stat_block::Ability::Wis, 15);
-    let on = rider_on(&state, &dread(false)).damage;
+    let p = fail_chance(&state, "wis", 15);
+    let on = rider_damage(&state, &dread(false));
     assert_eq!(off, 0.0);
     assert!((on - 7.0 * (p + p.powi(2)) * p).abs() < 1e-9, "{on} {p}");
-    assert!(rider_on(&state, &dread(true)).damage < on, "concentration keep cuts the tied value");
+    assert!(rider_damage(&state, &dread(true)) < on, "concentration keep cuts the tied value");
 }
 
 #[test]
 fn slows_ac_and_dexterity_penalties_score_as_damage_on_a_failed_save() {
     let state = scorching_fight(300);
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let brute = ctx.combatant("brute").unwrap();
-    let (d, s) = (ctx.incoming_rolls(brute, Rolls::Attacks(AttackFilter::Any)).0, ctx.incoming_rolls(brute, Rolls::Saves(Some(crate::stat_block::Ability::Dex))).0);
-    assert!(d > 0.0 && s > 0.0, "{d} {s}");
-    let slow = spell_save("slow", 15);
-    let value = value_on(&state, "brute", &spell_modifiers(&slow));
-    let rounds = value.horizon.map_or(f64::from(BUFF_HORIZON), |(r, _, _)| r);
-    let expected = (d * AC_POINT_VALUE * 2.0 + s * SAVE_POINT_VALUE * 2.0) * rounds;
-    assert!((value.damage - expected).abs() < 1e-9 && value.control == 0.0 && value.survival == 0.0, "{value:?}");
-    assert_eq!(value.notes, [format!("-2 AC against {d:.1} attack damage"), format!("-2 on dex saves against {s:.1} dex save damage")]);
-    let p_fail = 1.0 - ctx.save_success(brute, crate::stat_block::Ability::Wis, 15);
-    let rider = rider_on(&state, &slow);
-    assert!(p_fail > 0.0 && (rider.damage - p_fail * expected).abs() < 1e-9 && rider.control == 0.0, "{rider:?}");
+    let concentration = serde_json::json!({"concentration": null});
+    let armor = timed("slow", serde_json::json!("armor_class"), serde_json::json!({"add": -2}), concentration.clone());
+    let dexterity = timed("slow", serde_json::json!({"saving_throws": {"ability": "dex"}}), serde_json::json!({"add": -2}), concentration);
+    let (ac, dex) = (debuff_plan(&state, &[armor.clone()]).expect("a plan"), debuff_plan(&state, &[dexterity.clone()]).expect("a plan"));
+    assert!(ac.expected_damage > 0.0 && dex.expected_damage > 0.0, "{ac:?} {dex:?}");
+    let both = debuff_plan(&state, &[armor, dexterity]).expect("a plan");
+    assert!((both.expected_damage - ac.expected_damage - dex.expected_damage).abs() < 1e-9 && both.control == 0.0 && both.survival == 0.0, "{both:?}");
+    assert!(both.reason.contains("-2 AC against ") && both.reason.contains(" attack damage"), "{}", both.reason);
+    assert!(both.reason.contains("-2 on dex saves against ") && both.reason.contains(" dex save damage"), "{}", both.reason);
+    let by_save = rider_plan(&state, &spell_save("slow", 15)).expect("a plan");
+    let p_fail = fail_chance(&state, "wis", 15);
+    assert!(p_fail > 0.0 && by_save.control == 0.0, "{by_save:?}");
+    assert!((by_save.expected_damage - p_fail * both.expected_damage).abs() < 1e-9, "{by_save:?} {both:?}");
 }
 
 #[test]
 fn banes_die_reads_as_its_mean_on_attacks_as_control_and_on_saves_as_damage() {
     let state = scorching_fight(300);
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let brute = ctx.combatant("brute").unwrap();
-    let (threat, s) = (ctx.threat(brute), ctx.incoming_rolls(brute, Rolls::Saves(None)).0);
     let bane = spell_save("bane", 13);
-    let value = value_on(&state, "brute", &spell_modifiers(&bane));
-    let rounds = value.horizon.map_or(f64::from(BUFF_HORIZON), |(r, _, _)| r);
-    assert!((value.control - threat * AC_POINT_VALUE * 2.5 * rounds).abs() < 1e-9, "{value:?}");
-    assert!((value.damage - s * SAVE_POINT_VALUE * 2.5 * rounds).abs() < 1e-9, "{value:?}");
-    assert_eq!(value.notes, [format!("-1d4 to attack rolls against {threat:.1} threat"), format!("-1d4 on saves against {s:.1} save damage")]);
-    let p_fail = 1.0 - ctx.save_success(brute, crate::stat_block::Ability::Cha, 13);
-    let rider = rider_on(&state, &bane);
-    assert!((rider.control - p_fail * value.control).abs() < 1e-9 && (rider.damage - p_fail * value.damage).abs() < 1e-9, "{rider:?}");
+    let value = debuff_plan(&state, &spell_modifiers(&bane)).expect("a plan");
+    assert!(value.control > 0.0 && value.expected_damage > 0.0, "{value:?}");
+    assert!(value.reason.contains("-1d4 to attack rolls against ") && value.reason.contains("-1d4 on saves against "), "{}", value.reason);
+    let concentrating = |target: serde_json::Value, change: serde_json::Value| debuff_plan(&state, &[debuff("bane", target, change)]).expect("a plan");
+    let attacks = serde_json::json!("attack_rolls");
+    let (die, one) = (concentrating(attacks.clone(), serde_json::json!({"subtract_dice": "1d4"})), concentrating(attacks, serde_json::json!({"add": -1})));
+    assert!(one.control > 0.0 && (die.control / one.control - 2.5).abs() < 1e-9, "{} {}", die.control, one.control);
+    let saves = serde_json::json!({"saving_throws": {"ability": null}});
+    let (die, one) = (concentrating(saves.clone(), serde_json::json!({"subtract_dice": "1d4"})), concentrating(saves, serde_json::json!({"add": -1})));
+    assert!(one.expected_damage > 0.0 && (die.expected_damage / one.expected_damage - 2.5).abs() < 1e-9, "{} {}", die.expected_damage, one.expected_damage);
+    let by_save = rider_plan(&state, &bane).expect("a plan");
+    let p_fail = fail_chance(&state, "cha", 13);
+    assert!((by_save.control - p_fail * value.control).abs() < 1e-9 && (by_save.expected_damage - p_fail * value.expected_damage).abs() < 1e-9, "{by_save:?}");
 }
 
 #[test]
 fn an_on_hit_disadvantage_rider_scores_the_bearers_threat_as_control_by_the_hit_chance() {
     let state = haste_fight(25, 300);
-    let hex = entry(serde_json::json!({"id": "hex-blade", "name": "hex-blade", "kind": "modeled", "effects": [{"attack": {"modifier": 5, "reach": 5, "target_count": 1,
-        "damage": [{"dice": "1d8", "type": "slashing"}],
-        "on_hit": [{"timed_modifier": {"change": "disadvantage", "duration": {"rounds": 1}, "source_ability": "hex-blade", "target": "attack_rolls"}}]}}]}));
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let threat = ctx.threat(ctx.combatant("brute").unwrap());
-    let rider = rider_on(&state, &hex.effects[0]);
-    let p_hit = (21.0 - (12.0 - 5.0)) / 20.0;
-    assert!(threat > 0.0 && (rider.control - threat * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * p_hit).abs() < 1e-9, "{rider:?} {threat}");
+    let hex = |modifier: i32| -> Effect {
+        entry(serde_json::json!({"id": "hex-blade", "name": "hex-blade", "kind": "modeled", "effects": [{"attack": {"modifier": modifier, "reach": 5, "target_count": 1,
+            "damage": [{"dice": "1d8", "type": "slashing"}],
+            "on_hit": [{"timed_modifier": {"change": "disadvantage", "duration": {"rounds": 1}, "source_ability": "hex-blade", "target": "attack_rolls"}}]}}]}))
+        .effects[0]
+            .clone()
+    };
+    let curse = timed("hex-blade", serde_json::json!("attack_rolls"), serde_json::json!("disadvantage"), serde_json::json!({"rounds": 1}));
+    let bearer = debuff_plan(&state, &[curse]).expect("a plan").control;
+    assert!(bearer > 0.0);
+    let (hit, miss) = (rider_control(&state, &hex(5)), rider_control(&state, &hex(3)));
+    assert!((hit / bearer - 0.7).abs() < 1e-9, "{hit} {bearer}");
+    assert!((hit / miss - 0.7 / 0.6).abs() < 1e-9, "{hit} {miss}");
 }
 
 #[test]
 fn a_concentration_debuff_is_weighted_by_keep_with_no_safe_first_round_and_cut_to_the_rounds_left() {
-    let state = scorching_fight(60);
-    let (h, k) = (rounds_left(&state, "caster"), keep(&state));
-    assert!(h < f64::from(BUFF_HORIZON) && k < 1.0, "{h} {k}");
-    assert!(acts_before(&state, "caster", "brute"), "the brute's turn comes next, yet an opponent never gets a safe round");
-    let value = value_on(&state, "brute", &[debuff("slow", serde_json::json!("armor_class"), serde_json::json!({"add": -2}))]);
-    let rounds = weighted_rounds(h, k, false);
-    let (r, vh, vk) = value.horizon.unwrap();
-    assert!((r - rounds).abs() < 1e-9 && (vh - h).abs() < 1e-9 && (vk - k).abs() < 1e-9, "{value:?}");
-    assert!((value.damage - SWORD * AC_POINT_VALUE * 2.0 * rounds).abs() < 1e-9, "{value:?}");
+    let armor = |duration: serde_json::Value| timed("slow", serde_json::json!("armor_class"), serde_json::json!({"add": -2}), duration);
+    let concentration = armor(serde_json::json!({"concentration": null}));
+    let damage = |state: &EncounterState, modifier: &TimedModifier| debuff_plan(state, std::slice::from_ref(modifier)).map_or(0.0, |plan| plan.expected_damage);
+    let long = scorching_fight(300);
+    let full = damage(&long, &armor(serde_json::json!({"rounds": BUFF_HORIZON})));
+    let held = damage(&long, &concentration);
+    assert!(held > 0.0 && held < full, "concentration keep cuts the value: {held} {full}");
+    let short = scorching_fight(60);
+    assert!(damage(&short, &concentration) > 0.0 && damage(&short, &concentration) < held, "a short fight cuts the rounds left");
+    let after = damage(&in_order(&short, &["brute", "caster", "striker", "decoy"]), &concentration);
+    assert_eq!(damage(&in_order(&short, &["caster", "brute", "striker", "decoy"]), &concentration), after, "an opponent never gets a safe round");
 }
 
 #[test]
@@ -86,67 +130,55 @@ fn a_change_on_the_side_it_doesnt_serve_scores_zero() {
         debuff("curse", serde_json::json!("attack_rolls"), serde_json::json!("disadvantage")),
         debuff("curse", serde_json::json!({"saving_throws": {"ability": null}}), serde_json::json!({"subtract_dice": "1d4"})),
     ];
-    let on_ally = value_on(&state, "striker", &harmful);
-    assert_eq!((on_ally.damage, on_ally.control, on_ally.survival), (0.0, 0.0, 0.0), "{on_ally:?}");
-    let mut helpful = haste_modifiers();
-    helpful.push(bonus(serde_json::json!("attack_rolls"), serde_json::json!({"add_dice": "1d4"})));
-    let on_foe = value_on(&state, "brute", &helpful);
-    assert_eq!((on_foe.damage, on_foe.control, on_foe.survival, on_foe.extra_action, on_foe.lethargy), (0.0, 0.0, 0.0, 0.0, 0.0), "{on_foe:?}");
-    assert!(on_foe.notes.is_empty() && on_foe.horizon.is_none(), "{on_foe:?}");
+    let own: Vec<TimedModifier> = harmful
+        .into_iter()
+        .map(|mut m| {
+            m.bearer = ModifierBearer::Actor;
+            m
+        })
+        .collect();
+    let plan = debuff_plan(&state, &own);
+    assert!(plan.is_none_or(|plan| (plan.expected_damage, plan.control, plan.survival) == (0.0, 0.0, 0.0)));
 }
 
 #[test]
 fn a_second_slow_on_a_slowed_foe_scores_zero_on_both_paths() {
     let mut state = scorching_fight(300);
     let slow = spell_save("slow", 15);
-    assert!(rider_on(&state, &slow).damage > 0.0);
+    assert!(rider_damage(&state, &slow) > 0.0);
     let curse = entry(serde_json::json!({"id": "slow", "name": "slow", "kind": "modeled",
         "effects": [{"timed_modifier": {"change": {"add": -2}, "duration": {"concentration": null}, "source_ability": "slow", "target": "armor_class"}}]}));
     snapshot(&mut state, "caster").actions = vec![curse];
     assert_eq!(choose_action(&state, "caster").targets, ["brute"]);
     state.active_modifiers.push(serde_json::from_value(serde_json::json!({"target": "armor_class", "change": {"add": -2}, "remaining": {"concentration": null},
         "source": "someone", "bearer": "brute", "source_ability": "slow"})).unwrap());
-    let rider = rider_on(&state, &slow);
-    assert_eq!((rider.damage, rider.control), (0.0, 0.0), "{rider:?}");
     assert!(choose(&state, "caster", Section::Action, &PolicyConstants::default()).is_none());
+    assert_eq!((rider_damage(&state, &slow), rider_control(&state, &slow)), (0.0, 0.0));
 }
 
 #[test]
-fn riders_that_reach_each_other_through_incoming_damage_stop_at_the_nesting_limit() {
+fn riders_that_reach_each_other_through_incoming_damage_still_score_finite() {
     let rending = |id: &str| entry(serde_json::json!({"id": id, "name": id, "kind": "modeled", "effects": [{"attack": {"modifier": 5, "reach": 5, "target_count": 1,
         "damage": [{"dice": "1d8", "type": "slashing"}],
         "on_hit": [{"timed_modifier": {"change": {"add": -2}, "duration": {"rounds": 2}, "source_ability": id, "target": "armor_class"}}]}}]}));
     let mut state = haste_fight(25, 300);
     snapshot(&mut state, "striker").actions = vec![rending("rend")];
     snapshot(&mut state, "brute").actions = vec![rending("maul")];
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let (striker, brute) = (ctx.combatant("striker").unwrap(), ctx.combatant("brute").unwrap());
-    let block = ctx.block(striker).unwrap();
-    let top = ctx.effect_value(striker, block, &block.actions[0].effects[0], brute, 0, Footing::default()).0;
+    let plan = choose_action(&state, "striker");
     let plain = 0.7 * 4.5 + 0.05 * 4.5;
-    assert!(top.damage > plain, "the rider scores at the top level: {top:?}");
-    ctx.threat_nesting.set(MAX_THREAT_NESTING);
-    let capped = ctx.effect_value(striker, block, &block.actions[0].effects[0], brute, 0, Footing::default()).0;
-    assert!((capped.damage - plain).abs() < 1e-9, "only the hit itself at the limit: {capped:?}");
+    assert_eq!(plan.targets, ["brute"], "{}", plan.reason);
+    assert!(plan.expected_damage > plain && plan.expected_damage.is_finite(), "the rider scores on top of the hit: {plan:?}");
 }
 
 #[test]
 fn a_no_save_harmful_modifier_is_cast_on_an_opponent_while_haste_never_picks_one() {
-    let mut state = scorching_fight(300);
-    let withering = entry(serde_json::json!({"id": "withering-curse", "name": "withering-curse", "kind": "modeled",
-        "effects": [{"timed_modifier": {"change": "disadvantage", "duration": {"concentration": null}, "source_ability": "withering-curse", "target": "attack_rolls"}}]}));
-    snapshot(&mut state, "caster").actions = vec![withering];
-    let value = value_on(&state, "brute", &[debuff("withering-curse", serde_json::json!("attack_rolls"), serde_json::json!("disadvantage"))]);
-    let plan = choose_action(&state, "caster");
+    let state = scorching_fight(300);
+    let withering = debuff("withering-curse", serde_json::json!("attack_rolls"), serde_json::json!("disadvantage"));
+    let plan = debuff_plan(&state, &[withering]).expect("a plan");
     assert_eq!(plan.targets, ["brute"], "{}", plan.reason);
-    assert!(value.control > 0.0 && (plan.control - value.control).abs() < 1e-9 && (plan.score - value.control).abs() < 1e-9, "{plan:?}");
-    assert!(plan.reason.starts_with("withering-curse on brute (disadvantage on attack rolls against "), "{}", plan.reason);
-    let haste = party_block("caster", 5).actions.into_iter().find(|a| a.id == "haste").unwrap();
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let caster = ctx.combatant("caster").unwrap();
-    let plan = ctx.modifier_plan(caster, ctx.block(caster).unwrap(), &haste, Section::Action, None, &haste_modifiers()).unwrap();
+    assert!(plan.control > 0.0 && (plan.score - plan.control).abs() < 1e-9, "{plan:?}");
+    assert!(plan.reason.starts_with("fx on brute (disadvantage on attack rolls against "), "{}", plan.reason);
+    let plan = debuff_plan(&state, &haste_modifiers()).expect("a plan");
     assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
     assert_eq!(plan.control, 0.0);
 }
@@ -170,14 +202,14 @@ fn plain_stone() -> Effect {
 fn a_save_count_adds_the_converted_condition_over_the_held_one_and_needs_repeat_saves() {
     let mut state = scorching_fight(100);
     state.settings.rules_vintage = RulesVintage::RepeatSaves.before();
-    let off = rider_on(&state, &stoned(2, 1, false)).control;
-    assert_eq!(off, rider_on(&state, &plain_stone()).control, "ignored without repeat_saves");
+    let off = rider_control(&state, &stoned(2, 1, false));
+    assert_eq!(off, rider_control(&state, &plain_stone()), "ignored without repeat_saves");
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
-    let base = rider_on(&state, &plain_stone()).control;
-    let counted = rider_on(&state, &stoned(2, 1, false)).control;
+    let base = rider_control(&state, &plain_stone());
+    let counted = rider_control(&state, &stoned(2, 1, false));
     assert!(counted > base, "a likely conversion to Petrified is worth more than Restrained alone: {counted} vs {base}");
-    assert!(rider_on(&state, &stoned(4, 1, false)).control < counted, "a longer count converts less often");
-    assert!(rider_on(&state, &stoned(2, 3, false)).control > counted, "more successes needed to end it, so more time to convert");
+    assert!(rider_control(&state, &stoned(4, 1, false)) < counted, "a longer count converts less often");
+    assert!(rider_control(&state, &stoned(2, 3, false)) > counted, "more successes needed to end it, so more time to convert");
 }
 
 #[test]
@@ -191,9 +223,9 @@ fn a_save_count_discounts_the_groups_modifiers_by_the_rounds_it_has_ended() {
             s.on_failure = vec![serde_json::from_value(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"until_save": {"ability": "wis"}}, "source_ability": "stone"}})).unwrap()];
         }
     }
-    let (counted, plain) = (rider_on(&state, &counted), rider_on(&state, &plain));
-    assert!(plain.damage > 0.0);
-    assert!(counted.damage < plain.damage, "{} vs {}", counted.damage, plain.damage);
+    let (counted, plain) = (rider_damage(&state, &counted), rider_damage(&state, &plain));
+    assert!(plain > 0.0);
+    assert!(counted < plain, "{counted} vs {plain}");
 }
 
 #[test]
@@ -208,7 +240,7 @@ fn a_concentration_tied_modifier_in_a_save_count_group_is_discounted_for_concent
                 s.on_failure = vec![serde_json::from_value(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"until_save": {"ability": "wis", "concentration": concentration}}, "source_ability": "stone"}})).unwrap()];
             }
         }
-        rider_on(&state, &counted).damage / rider_on(&state, &plain).damage
+        rider_damage(&state, &counted) / rider_damage(&state, &plain)
     };
     assert!((share(true) - share(false)).abs() < 1e-9, "{} vs {}", share(true), share(false));
 }
@@ -217,8 +249,8 @@ fn a_concentration_tied_modifier_in_a_save_count_group_is_discounted_for_concent
 fn a_concentration_tied_save_count_is_weighed_by_the_chance_concentration_holds() {
     let mut state = scorching_fight(100);
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
-    let free = rider_on(&state, &stoned(4, 1, false)).control;
-    let tied = rider_on(&state, &stoned(4, 1, true)).control;
+    let free = rider_control(&state, &stoned(4, 1, false));
+    let tied = rider_control(&state, &stoned(4, 1, true));
     assert!(tied < free, "{tied} vs {free}");
 }
 
@@ -227,7 +259,7 @@ fn a_save_count_is_worth_nothing_on_a_target_immune_to_the_whole_group() {
     let mut state = scorching_fight(100);
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
     snapshot(&mut state, "brute").condition_immunities.push(Condition::Restrained);
-    assert_eq!(rider_on(&state, &stoned(2, 1, false)).control, 0.0);
+    assert_eq!(rider_control(&state, &stoned(2, 1, false)), 0.0);
 }
 
 #[test]
@@ -236,11 +268,11 @@ fn a_save_count_leaves_the_parts_of_a_failure_outside_the_group_undiscounted() {
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let prone: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}})).unwrap();
     let delta = |mut effect: Effect| {
-        let without = rider_on(&state, &effect).control;
+        let without = rider_control(&state, &effect);
         if let Effect::SavingThrow(s) = &mut effect {
             s.on_failure.push(prone.clone());
         }
-        rider_on(&state, &effect).control - without
+        rider_control(&state, &effect) - without
     };
     assert!((delta(stoned(2, 1, false)) - delta(plain_stone())).abs() < 1e-9);
 }
@@ -256,12 +288,12 @@ fn takes_actions_on(condition: &str, actions: bool) -> Effect {
 #[test]
 fn a_condition_that_takes_actions_is_worth_the_larger_factor_not_the_sum() {
     let state = haste_fight(25, 300);
-    let control = |condition, actions| rider_on(&state, &takes_actions_on(condition, actions)).control;
+    let control = |condition, actions| rider_control(&state, &takes_actions_on(condition, actions));
     let threat = control("stunned", false);
     assert!(threat > 0.0);
-    assert!((control("poisoned", false) - 0.25 * threat).abs() < 1e-9);
-    assert!((control("poisoned", true) - 0.75 * threat).abs() < 1e-9);
-    assert!((control("stunned", true) - threat).abs() < 1e-9);
+    assert!((control("poisoned", false) / threat - 0.25).abs() < 1e-9);
+    assert!((control("poisoned", true) / threat - 0.75).abs() < 1e-9);
+    assert!((control("stunned", true) / threat - 1.0).abs() < 1e-9);
 }
 
 #[test]
@@ -270,10 +302,10 @@ fn a_standalone_no_actions_modifier_is_worth_the_same_factor() {
     let on_failed_save = |rider: serde_json::Value| {
         let save = serde_json::json!({"saving_throw": {"ability": "con", "dc": 15, "half_on_success": false,
             "no_damage_on_success": false, "damage": [], "on_failure": [rider]}});
-        rider_on(&state, &serde_json::from_value(save).unwrap()).control
+        rider_control(&state, &serde_json::from_value(save).unwrap())
     };
     let stunned = on_failed_save(serde_json::json!({"condition": {"condition": "stunned", "duration": "until_end_of_turn"}}));
     let taken = on_failed_save(serde_json::json!({"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn"}}));
     assert!(stunned > 0.0);
-    assert!((taken - 0.75 * stunned).abs() < 1e-9, "{taken} vs {stunned}");
+    assert!((taken / stunned - 0.75).abs() < 1e-9, "{taken} vs {stunned}");
 }

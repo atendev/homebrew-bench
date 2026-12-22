@@ -34,7 +34,7 @@ use crate::effect::{Attack, Damage};
 use crate::encounter::StatBlockSnapshot;
 use crate::engine::{ReactionAnswer, ReactionOption, WindowTrigger};
 use crate::rng::RngState;
-pub(crate) use crate::testing::{block_of, cast_effect, combatant_index, end_turn_step, hp, move_step, test_combatant, test_encounter, test_stat_block};
+pub(crate) use crate::testing::{block_of, cast_effect, combatant_index, end_turn_of, end_turn_step, engage, hp, move_step, start_turn_of, strike, test_combatant, test_encounter, test_stat_block};
 
 fn recharge_state(dice: &str, seed: u64) -> EncounterState {
     let mut block = test_stat_block("drake", "Drake", 20, 12);
@@ -507,7 +507,7 @@ fn reasons(events: &[EngineEvent]) -> Vec<&str> {
 fn stepping_out(mover: StatBlock, reactor: StatBlock) -> EncounterState {
     let (m, r) = (mover.id.clone(), reactor.id.clone());
     let mut state = windowed(mover, reactor, "ally", 3);
-    set_band(&mut state, 0, &m, &r, RangeBand::Engaged).unwrap();
+    engage(&mut state, &m, &r);
     state.active_turn = Some(m);
     by_policy(&state)
 }
@@ -586,11 +586,7 @@ fn refusal(result: Result<Vec<EngineEvent>, EngineError>) -> String {
 }
 
 fn drop_concentration(state: &mut EncounterState, id: &str) -> Vec<EngineEvent> {
-    let mut stream = Stream::from_state(state.rng.clone());
-    let mut events = vec![];
-    break_concentration(state, &mut stream, id, &mut events).unwrap();
-    state.rng = stream.state();
-    events
+    end_concentration(state, &[id.to_string()]).unwrap()
 }
 
 fn end_turn(state: &mut EncounterState) {
@@ -878,8 +874,7 @@ fn four_saves(flat: bool, modifiers: &[ActiveModifier], seed: u64) -> [(i32, Rng
     let repeat = {
         let mut state = fresh();
         state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None });
-        let mut events = vec![];
-        process_repeat_saves(&mut state, "saver", &mut events).unwrap();
+        let events = repeat_saves_turn(&mut state, "saver");
         (total(&events, "repeat_save"), state.rng)
     };
     let death = {
@@ -918,10 +913,13 @@ fn dragging(ability: Ability, dc: Option<i32>, source_ability: Option<&str>, on_
 }
 
 fn repeat(state: &mut EncounterState) -> Vec<EngineEvent> {
-    let mut events = vec![];
-    let ended = process_repeat_saves(state, "saver", &mut events).unwrap();
-    fire_ended(state, ended, &mut events).unwrap();
-    events
+    repeat_saves_turn(state, "saver")
+}
+
+/// The turn on which `id` makes its repeat saves: its end with `EndOfTurnRepeatSaves`, its start before it.
+fn repeat_saves_turn(state: &mut EncounterState, id: &str) -> Vec<EngineEvent> {
+    let events = if state.settings.rules_vintage >= RulesVintage::EndOfTurnRepeatSaves { end_turn_of(state, id) } else { start_turn_of(state, id) };
+    events.unwrap().into_iter().filter(|e| e.kind != "end_turn" && e.kind != "start_turn").collect()
 }
 
 fn held_conditions(state: &EncounterState) -> Vec<Condition> {
@@ -955,10 +953,7 @@ fn srd_cast_landing(spell: &str, level: u8, landed: impl Fn(&EncounterState) -> 
 }
 
 fn other_repeats(state: &mut EncounterState) -> Vec<EngineEvent> {
-    let mut events = vec![];
-    let ended = process_repeat_saves(state, "other", &mut events).unwrap();
-    fire_ended(state, ended, &mut events).unwrap();
-    events
+    repeat_saves_turn(state, "other")
 }
 
 fn other_holds(state: &EncounterState, condition: Condition) -> bool {

@@ -125,8 +125,7 @@ fn hypnotic_patterns_speed_0_ends_with_its_conditions_on_damage() {
     act(&mut state, "mage", "hypnotic-pattern", &["other"]).unwrap();
     assert_eq!(speed_of(&state, "other"), 0);
     assert_eq!(state.combatants[1].conditions.len(), 2);
-    let mut stream = Stream::from_state(state.rng.clone());
-    apply_damage(&mut state, &mut stream, "other", 3, Some("mage"), false, false, &mut vec![]).unwrap();
+    strike(&mut state, "mage", "other", 3).unwrap();
     assert!(state.combatants[1].conditions.is_empty());
     assert!(state.active_modifiers.is_empty());
     assert_eq!(speed_of(&state, "other"), 30);

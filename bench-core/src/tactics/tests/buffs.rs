@@ -1,5 +1,61 @@
 use super::*;
 
+/// What the counter is worth to its reactor: the highest price on a limited use at which it
+/// still takes the reaction.
+fn worth(state: &EncounterState, window: &ReactionWindow) -> f64 {
+    let mut state = state.clone();
+    snapshot(&mut state, &window.reactor_id).reactions.iter_mut().for_each(limited_pool);
+    let takes = |price: f64| {
+        let mut constants = PolicyConstants::default();
+        constants.weights.resource_cost = price;
+        decide_reaction(&state, window, &constants).0 != ReactionAnswer::Pass
+    };
+    if !takes(0.0) {
+        return 0.0;
+    }
+    let (mut low, mut high) = (0.0, 1000.0);
+    for _ in 0..100 {
+        let mid = (low + high) / 2.0;
+        if takes(mid) {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    low
+}
+
+fn ogre_counters(mut state: EncounterState) -> EncounterState {
+    snapshot(&mut state, "ogre").reactions.push(entry(serde_json::json!({"id": "counter", "name": "Counter", "kind": "modeled",
+        "trigger": {"spell_cast": {"caster": "enemy"}},
+        "effects": [{"cast": {"spell_id": "counterspell", "slot_level": null, "upcast": false}}]})));
+    snapshot(&mut state, "ogre").spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Int, save_dc: 40, attack_bonus: 0 });
+    state
+}
+
+fn cast_window(spell: &str, level: u8, targets: &[&str]) -> ReactionWindow {
+    ReactionWindow {
+        reactor_id: "ogre".into(),
+        trigger: WindowTrigger::SpellCast {
+            caster_id: "standard-caster-05".into(),
+            spell_id: spell.into(),
+            level,
+            target_ids: targets.iter().map(|t| t.to_string()).collect(),
+            origin: None,
+        },
+        options: vec![engine::ReactionOption { id: "counter".into(), name: "Counter".into() }],
+    }
+}
+
+fn denied(state: &EncounterState, spell: &str, level: u8, targets: &[&str]) -> f64 {
+    worth(state, &cast_window(spell, level, targets))
+}
+
+fn revive(state: &EncounterState, origin: Option<&str>) -> (f64, String) {
+    let window = counter_window_from("cure-wounds", 1, "archer", origin);
+    (worth(state, &window), decide_reaction(state, &window, &PolicyConstants::default()).1)
+}
+
 #[test]
 fn a_limited_counter_denies_a_buff() {
     let state = countering();
@@ -9,7 +65,7 @@ fn a_limited_counter_denies_a_buff() {
 
 #[test]
 fn a_counter_values_a_buff_as_the_casters_plan_scores_it() {
-    let state = haste_party();
+    let state = ogre_counters(haste_party());
     let plan = choose_action(&state, "standard-caster-05");
     assert_eq!(plan.targets, ["squire"]);
     let value = denied(&state, "haste", 3, &["squire"]);
@@ -18,14 +74,14 @@ fn a_counter_values_a_buff_as_the_casters_plan_scores_it() {
 
 #[test]
 fn a_buff_already_on_its_target_is_nothing_to_deny() {
-    let mut state = haste_party();
+    let mut state = ogre_counters(haste_party());
     state.active_modifiers = hasted_by("someone", "squire");
     assert_eq!(denied(&state, "haste", 3, &["squire"]), 0.0);
 }
 
 #[test]
 fn a_buff_on_several_targets_is_worth_each_of_them_once() {
-    let mut state = haste_party();
+    let mut state = ogre_counters(haste_party());
     homebrew(&mut state, "group-ward", serde_json::json!([ac_bonus("target", "group-ward")]));
     let (caster, squire) = (denied(&state, "group-ward", 2, &["standard-caster-05"]), denied(&state, "group-ward", 2, &["squire"]));
     let both = denied(&state, "group-ward", 2, &["standard-caster-05", "squire", "squire"]);
@@ -34,7 +90,7 @@ fn a_buff_on_several_targets_is_worth_each_of_them_once() {
 
 #[test]
 fn a_self_buff_counts_once_whether_or_not_the_cast_names_a_target() {
-    let mut state = haste_party();
+    let mut state = ogre_counters(haste_party());
     homebrew(&mut state, "iron-skin", serde_json::json!([ac_bonus("self", "iron-skin")]));
     let bare = denied(&state, "iron-skin", 2, &[]);
     assert!(bare > 0.0);
@@ -43,7 +99,7 @@ fn a_self_buff_counts_once_whether_or_not_the_cast_names_a_target() {
 
 #[test]
 fn a_cast_that_also_attacks_counts_only_the_casters_own_modifiers() {
-    let mut state = haste_party();
+    let mut state = ogre_counters(haste_party());
     let bolt = serde_json::json!({"attack": {"attack_type": "ranged", "modifier": 5, "range": [60, 60], "target_count": 1,
         "damage": [{"dice": "2d6", "modifier": 0, "type": "fire"}], "on_hit": []}});
     homebrew(&mut state, "bolt", serde_json::json!([bolt]));
@@ -67,40 +123,41 @@ fn a_heal_counts_what_it_restores_and_a_revival_counts_the_ally_it_returns() {
     let archer = combatant(&mut state, "archer");
     archer.hp = 0;
     archer.end_state = EndState::Unconscious;
-    let constants = PolicyConstants::default();
-    let expected = {
-        let ctx = ctx(&state, &constants);
-        2.0 * ctx.revived_threat(ctx.combatant("archer").unwrap())
-    };
+    let (expected, reason) = revive(&state, None);
     assert!(expected > 0.0);
-    let reason = decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &constants).1;
+    snapshot(&mut state, "archer").actions = vec![ranged("bow", 5, "4d10")];
+    assert!(revive(&state, None).0 > expected, "a revival is worth the threat of the ally it returns");
     assert!(reason.contains(&format!("expected {expected:.1} = {expected:.1} × 1.00 + effects 0.0 >")), "{reason}");
 }
 
 #[test]
 fn a_revive_the_caster_can_redo_is_worth_one_round_of_the_revived_ally() {
-    let state = reviver(None);
-    let (one_round, reason) = revive_reason(&state, Some("mend"));
+    let (one_round, reason) = revive(&reviver(None), Some("mend"));
+    assert!(one_round > 0.0);
     assert!(reason.contains("on archer's cure-wounds revive 1 round (expected"), "{reason}");
     assert!(reason.contains(&format!("expected {one_round:.1} = {one_round:.1} × 1.00")), "{reason}");
-    let (_, reason) = revive_reason(&reviver(Some(serde_json::json!({"per_day": {"uses": 3}}))), Some("mend"));
+    let (limited, reason) = revive(&reviver(Some(serde_json::json!({"per_day": {"uses": 3}}))), Some("mend"));
     assert!(reason.contains("revive 1 round"), "a limited heal with a use left after this one: {reason}");
+    assert!((limited - one_round).abs() < 1e-9);
 }
 
 #[test]
 fn a_revive_the_caster_cannot_redo_keeps_the_planners_two_rounds() {
-    let (one_round, reason) = revive_reason(&reviver(None), None);
+    let (one_round, _) = revive(&reviver(None), Some("mend"));
+    let (value, reason) = revive(&reviver(None), None);
     assert!(!reason.contains("revive 1 round"), "{reason}");
-    assert!(reason.contains(&format!("expected {:.1} = {:.1} ×", 2.0 * one_round, 2.0 * one_round)), "{reason}");
+    assert!((value / one_round - 2.0).abs() < 1e-9, "{value} {one_round}");
+    let planners_two_rounds = |state: &EncounterState| {
+        let (value, reason) = revive(state, Some("mend"));
+        assert!(!reason.contains("revive 1 round"), "{reason}");
+        assert!(value > 0.0 && value == revive(state, None).0, "{value}");
+    };
     let mut state = reviver(Some(serde_json::json!({"per_day": {"uses": 2}})));
     combatant(&mut state, "archer").resources.insert("archer:mend".into(), 2);
-    let (one_round, reason) = revive_reason(&state, Some("mend"));
-    assert!(!reason.contains("revive 1 round"), "the second cast of a 2/day heal is the last: {reason}");
-    assert!(reason.contains(&format!("expected {:.1} = {:.1} ×", 2.0 * one_round, 2.0 * one_round)), "{reason}");
+    planners_two_rounds(&state);
     let mut state = reviver(None);
     combatant(&mut state, "archer").resources.insert("archer:slot:1".into(), 2);
-    let (_, reason) = revive_reason(&state, Some("mend"));
-    assert!(!reason.contains("revive 1 round"), "a cast with no slot left to redo it: {reason}");
+    planners_two_rounds(&state);
 }
 
 #[test]

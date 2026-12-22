@@ -56,13 +56,14 @@ fn a_condition_with_no_escape_never_plans_one() {
 
 #[test]
 fn two_advantage_sources_and_one_disadvantage_score_a_straight_roll() {
+    let baseline = choose_action(&claw_duel(["1d8", "1d8"], [20, 20]), "a").expected_damage;
     let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     afflict(&mut state, "a", Condition::Invisible);
     afflict(&mut state, "a", Condition::Poisoned);
     afflict(&mut state, "ogre", Condition::Restrained);
-    let sword = melee("sword", 5, "1d8").effects.remove(0);
-    // +5 against AC 12 hits on 7 or more: 0.7 × 4.5 plus a 0.05 critical's extra 4.5.
-    assert!((expected_damage(&state, "a", &sword, "ogre") - 3.375).abs() < 1e-9);
+    let plan = choose_action(&state, "a");
+    assert!(baseline > 0.0, "{baseline}");
+    assert!((plan.expected_damage - baseline).abs() < 1e-9, "{} vs {baseline}", plan.expected_damage);
 }
 
 #[test]
@@ -102,45 +103,46 @@ fn an_archer_engaged_only_with_an_incapacitated_brute_shoots_straight_without_st
 
 #[test]
 fn a_shot_reads_close_combat_from_where_the_plan_leaves_the_archer() {
-    let shot = |state: &EncounterState, moves: Moves| {
-        let constants = PolicyConstants::default();
-        let ctx = ctx(state, &constants);
-        let archer = ctx.combatant("archer").unwrap();
-        let bow = ranged("bow", 5, "2d6").effects.remove(0);
-        ctx.effect_value(archer, ctx.block(archer).unwrap(), &bow, ctx.combatant("brute").unwrap(), 0, Footing { moves }).0.damage
-    };
-    // Straight: 0.7 × 7 plus 0.05 × 7. Disadvantage: 0.7² × 7 plus 0.0025 × 7.
-    let (straight, disadvantage) = (5.25, 3.4475);
-    let engaged = skirmish();
-    assert!((shot(&engaged, Moves::Stays) - disadvantage).abs() < 1e-9);
-    assert!((shot(&engaged, Moves::Out) - straight).abs() < 1e-9);
+    let engaged = choose_action(&skirmish(), "archer");
+    assert!(engaged.movement.is_empty(), "{}", engaged.reason);
     let mut apart = skirmish();
     apart.combatants.iter_mut().for_each(|c| c.engagement.clear());
     apart.combatants.iter_mut().for_each(|c| c.ranges.values_mut().for_each(|b| *b = RangeBand::Near));
-    assert!((shot(&apart, Moves::Stays) - straight).abs() < 1e-9);
-    assert!((shot(&apart, Moves::In) - disadvantage).abs() < 1e-9);
+    let straight = choose_action(&apart, "archer");
+    assert!(straight.movement.is_empty(), "{}", straight.reason);
+    assert!(straight.expected_damage > engaged.expected_damage, "{} vs {}", straight.expected_damage, engaged.expected_damage);
+    assert!((straight.expected_damage - 0.7 * 7.0 - 0.05 * 7.0).abs() < 1e-9, "{}", straight.expected_damage);
+
+    let steps_out = choose_action(&escaping_archer(), "archer");
+    assert!(!steps_out.movement.is_empty(), "{}", steps_out.reason);
+    assert!((steps_out.expected_damage - (0.7 + 0.05) * 22.0).abs() < 1e-9, "{}", steps_out.expected_damage);
+}
+
+fn breath_damage(state: &EncounterState, ability: &str) -> f64 {
+    let mut state = state.clone();
+    snapshot(&mut state, "ogre").actions = vec![breath(ability)];
+    choose_action(&state, "ogre").expected_damage
 }
 
 #[test]
 fn a_dexterity_save_against_a_paralyzed_target_is_a_certain_failure() {
-    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
-    let fire = breath("dex").effects.remove(0);
+    let mut state = claw_duel(["1d8", "1d8"], [100, 100]);
+    state.combatants.retain(|c| c.id != "b");
+    let (dex, con) = (breath_damage(&state, "dex"), breath_damage(&state, "con"));
     afflict(&mut state, "a", Condition::Paralyzed);
-    assert!((expected_damage(&state, "ogre", &fire, "a") - 33.0).abs() < 1e-9);
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let a = ctx.combatant("a").unwrap();
-    assert_eq!(ctx.save_success(a, crate::stat_block::Ability::Dex, 15), 0.0);
-    assert_eq!(ctx.save_success(a, crate::stat_block::Ability::Con, 15), 0.3);
+    let (dex_paralyzed, con_paralyzed) = (breath_damage(&state, "dex"), breath_damage(&state, "con"));
+    assert!((dex_paralyzed - 33.0).abs() < 1e-9, "6d10 averages 33 and a certain failure takes all of it: {dex_paralyzed}");
+    assert!(dex_paralyzed > dex, "{dex_paralyzed} vs {dex}");
+    assert!((con_paralyzed - con).abs() < 1e-9, "{con_paralyzed} vs {con}");
 }
 
 #[test]
 fn a_restrained_target_saves_dexterity_at_disadvantage() {
-    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [100, 100]);
+    state.combatants.retain(|c| c.id != "b");
+    let (dex, str) = (breath_damage(&state, "dex"), breath_damage(&state, "str"));
     afflict(&mut state, "a", Condition::Restrained);
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let a = ctx.combatant("a").unwrap();
-    assert!((ctx.save_success(a, crate::stat_block::Ability::Dex, 15) - 0.09).abs() < 1e-9);
-    assert!((ctx.save_success(a, crate::stat_block::Ability::Str, 15) - 0.3).abs() < 1e-9);
+    let (dex_restrained, str_restrained) = (breath_damage(&state, "dex"), breath_damage(&state, "str"));
+    assert!(dex_restrained > dex, "{dex_restrained} vs {dex}");
+    assert!((str_restrained - str).abs() < 1e-9, "{str_restrained} vs {str}");
 }
