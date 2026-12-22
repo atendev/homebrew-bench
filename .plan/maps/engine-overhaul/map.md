@@ -157,7 +157,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
