@@ -171,8 +171,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
-- [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md)
-- [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md)
 
 ## Build tickets
 
