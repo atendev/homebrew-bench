@@ -122,8 +122,7 @@ fn resolved_damage(effect: Effect) -> i32 {
         vec![test_combatant("mage", "mage", 30, "ally"), test_combatant("ogre", "ogre", 59, "enemy")],
     );
     state.combatants[1].hp = 59;
-    let mut stream = Stream::from_state(state.rng.clone());
-    resolve_effect(&mut state, &mut stream, "mage", effect, &["ogre".to_string()], &mut vec![]).unwrap();
+    cast_effect(&mut state, "mage", effect, &["ogre"]).unwrap();
     59 - state.combatants[1].hp
 }
 

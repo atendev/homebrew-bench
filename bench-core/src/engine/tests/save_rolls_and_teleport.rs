@@ -5,7 +5,7 @@ use crate::rules_vintage::RulesVintage;
 fn haste_gives_its_bearer_advantage_on_dexterity_saves_and_the_caster_none() {
     let mut state = caster_and(true, "haste");
     act(&mut state, "mage", "haste", &["other"]).unwrap();
-    let disposition_of = |id: &str, ability| save_disposition(&state, &state.combatants[index_of(&state, id).unwrap()], ability);
+    let disposition_of = |id: &str, ability| save_disposition(&state, &state.combatants[combatant_index(&state, id)], ability);
     assert_eq!(disposition_of("other", Ability::Dex), RollDisposition::Advantage);
     assert_eq!(disposition_of("other", Ability::Str), RollDisposition::Normal);
     assert_eq!(disposition_of("mage", Ability::Dex), RollDisposition::Normal);
@@ -128,7 +128,7 @@ fn a_legacy_save_modifier_gives_no_advantage_as_on_0_1_5() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/engine-0.1.5-state.json");
     let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.5 state loads");
     assert!(state.active_modifiers.iter().any(|m| m.is_legacy() && matches!(m.change, ModifierChange::Advantage)));
-    let caster = &state.combatants[index_of(&state, CASTER).unwrap()];
+    let caster = &state.combatants[combatant_index(&state, CASTER)];
     assert_eq!(save_disposition(&state, caster, Ability::Dex), RollDisposition::Normal);
 }
 
@@ -154,9 +154,9 @@ fn an_attack_note_is_empty_when_lighting_is_cancelled() {
     let mut state = lit(fixture_block("kobold-warrior"), crate::effect::Lighting::Sunlight);
     state.combatants[1].conditions.push(sourced(Condition::Blinded, None));
     assert_eq!(disposition(&state, &state.combatants[0], &state.combatants[1], &sword()), RollDisposition::Normal);
-    let effect = stat_block(&state, &state.combatants[0]).unwrap().actions[0].effects[0].clone();
-    let mut events = vec![];
-    resolve_effect(&mut state, &mut Stream::from_seed(3), "kobold-warrior", effect, &["fighter".into()], &mut events).unwrap();
+    let action = block_of(&state, &state.combatants[0].id).actions[0].id.clone();
+    state.rng = RngState::new(3);
+    let events = act(&mut state, "kobold-warrior", &action, &["fighter"]).unwrap();
     let attack = events.into_iter().find(|e| e.kind == "attack").unwrap().message;
     assert!(!attack.contains("Sunlight"), "{attack}");
 }

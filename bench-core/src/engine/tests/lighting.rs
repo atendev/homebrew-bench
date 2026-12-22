@@ -20,9 +20,9 @@ fn a_cloaker_attacks_with_disadvantage_in_bright_light_and_sunlight() {
 #[test]
 fn a_lighting_attack_names_the_trait_and_others_do_not() {
     let dagger = |state: &mut EncounterState| {
-        let effect = stat_block(state, &state.combatants[0]).unwrap().actions[0].effects[0].clone();
-        let mut events = vec![];
-        resolve_effect(state, &mut Stream::from_seed(3), "kobold-warrior", effect, &["fighter".into()], &mut events).unwrap();
+        let action = block_of(state, &state.combatants[0].id).actions[0].id.clone();
+        state.rng = RngState::new(3);
+        let events = act(state, "kobold-warrior", &action, &["fighter"]).unwrap();
         events.into_iter().find(|e| e.kind == "attack").unwrap().message
     };
     let sunlit = dagger(&mut lit(fixture_block("kobold-warrior"), crate::effect::Lighting::Sunlight));

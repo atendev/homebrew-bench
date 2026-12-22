@@ -25,11 +25,10 @@ fn a_zones_damage_and_healing_credit_the_spell_that_cast_it_with_no_new_cast() {
         of_spell("spirit-guardians", healing(&caster, "Cleric regains 3 HP", 3)),
         of_spell("spirit-guardians", zone_event("damage", &caster, "ogre2 takes 5 damage", Some(5))),
     ];
-    let mut log = Log::new(false);
-    log.tally_casts(&state, &events);
-    let tally = &log.casts["spirit-guardians"];
+    let casts = tally(&state, &events);
+    let tally = &casts["spirit-guardians"];
     assert_eq!((tally.casts, tally.damage, tally.healing), (0, 13, 3));
-    assert_eq!(log.casts.len(), 1);
+    assert_eq!(casts.len(), 1);
 }
 
 #[test]
@@ -45,9 +44,8 @@ fn rewording_the_log_lines_leaves_the_credit_unchanged() {
             of_spell("spirit-guardians", zone_event("damage", &caster, hit, Some(8))),
         ];
         events.push(zone_event("damage", &caster, hit, Some(1)));
-        let mut log = Log::new(false);
-        log.tally_casts(&state, &events);
-        log.casts.iter().map(|(spell, t)| (spell.clone(), t.casts, t.damage, t.healing)).collect::<Vec<_>>()
+        let casts = tally(&state, &events);
+        casts.iter().map(|(spell, t)| (spell.clone(), t.casts, t.damage, t.healing)).collect::<Vec<_>>()
     };
     let before = stream("Cleric casts bless", "ZONE spirit-guardians (zone-1): end_turn for ogre1", "Cleric regains 3 HP", "ogre1 takes 8 damage");
     let after = stream("Cleric invokes bless", "the zone stirs", "Cleric is restored by 3", "ogre1 is hurt");
@@ -66,10 +64,9 @@ fn a_zones_credit_covers_only_the_events_that_name_its_spell() {
         zone_event("start_turn", "ogre1", "ogre1 starts its turn", None),
         zone_event("damage", &caster, "ogre1 takes 2 damage", Some(2)),
     ];
-    let mut log = Log::new(false);
-    log.tally_casts(&state, &events);
-    assert_eq!(log.casts["spirit-guardians"].damage, 8);
-    assert_eq!(log.casts["bless"].damage, 2, "damage that names no spell falls back to the caster's own cast");
+    let casts = tally(&state, &events);
+    assert_eq!(casts["spirit-guardians"].damage, 8);
+    assert_eq!(casts["bless"].damage, 2, "damage that names no spell falls back to the caster's own cast");
 }
 
 #[test]
@@ -80,7 +77,6 @@ fn a_zone_a_monster_bears_credits_no_party_spell() {
         of_spell("spirit-guardians", zone_event("zone", &monster, "ZONE spirit-guardians (zone-1): end_turn for Cleric", None)),
         of_spell("spirit-guardians", zone_event("damage", &monster, "Cleric takes 8 damage", Some(8))),
     ];
-    let mut log = Log::new(false);
-    log.tally_casts(&state, &events);
-    assert!(log.casts.is_empty());
+    let casts = tally(&state, &events);
+    assert!(casts.is_empty());
 }

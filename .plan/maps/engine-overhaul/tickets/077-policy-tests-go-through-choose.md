@@ -3,9 +3,8 @@ id: 077
 title: Policy tests go through choose
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [049, 072]
-claimed: false
 ---
 
 ## Question
@@ -31,3 +30,12 @@ About half of the policy's tests build its private `Ctx` and call private method
 
 ## Resolution
 
+Partial: forced_moves.rs and teleports.rs go through `choose` (plus shared helpers in tests.rs). Test count 195, unchanged; no test replaced or deleted. No new slow test.
+
+Exact-float rule: a score stays exact only when it is a structural zero (nothing to value) or when two plans share one quantity; a proportion of a computed value (`0.25 x threat`, hit-chance share) becomes an ordering or a ratio with 1e-9 tolerance, asserted through the plan `choose` returns.
+
+Left for a follow-up ticket (still build `Ctx`): tests.rs inline helpers `ctx`/`penalty`/`pick`/`reserve`/`use_term`/`effects_of`/`denied`/`revive_reason`/`value_on`/`expected_damage`/`rounds_left`/`keep`, and the files buffs, concentration_and_saves, counters, debuffs, escapes_and_advantage, fills, haste_and_marks, policy, step_outs, summons_and_repeats, zones. Also the `cast_value` Counterspell path of the delayed-effects test.
+
+Report: assets/077-policy-tests-go-through-choose-report.md
+
+Timing: wall 29m, active 29m, user 0s, wait 0s, blocked 0s | implement 24m, record 4m | tools 47 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 127k | cost $1.46 sonnet-5-5 + $0.01 haiku-5-5

@@ -80,10 +80,7 @@ fn a_restrained_creature_with_nothing_in_reach_spends_its_action_to_escape() {
         source_ability: None,
         zone: None, escape: Some(crate::effect::Escape { check: crate::effect::EscapeCheck::Best, dc: crate::effect::EscapeDc::Fixed(1) }),
     });
-    let mut log = Log::new(true);
-    let mut damage = 0;
-    take_turn(&mut state, "assassin", &PolicyConstants::default(), &mut log, &mut damage);
-    let log = log.finish().unwrap();
+    let log = turn_log(&mut state, "assassin");
     assert!(log.contains("DECISION assassin action: escape restrained"), "{log}");
     assert!(log.contains("assassin succeeds to escape restrained"), "{log}");
     assert!(state.combatants[0].conditions.is_empty());
@@ -109,11 +106,8 @@ fn hexing_ogre_turn() -> (EncounterState, String) {
     };
     let (mut state, _) = live::start(start).unwrap();
     let ogre = state.combatants[0].id.clone();
-    state.active_turn = Some(ogre.clone());
-    let mut log = Log::new(true);
-    let mut damage = 0;
-    take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
-    (state, log.finish().unwrap())
+    let log = turn_log(&mut state, &ogre);
+    (state, log)
 }
 
 #[test]

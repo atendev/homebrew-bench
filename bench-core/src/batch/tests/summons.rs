@@ -21,11 +21,7 @@ fn bound_summon_turn(commanded: bool) -> (EncounterState, String) {
     let link = wolf.summon.as_mut().unwrap();
     link.command = crate::summon::SummonCommand::BonusAction;
     link.commanded = commanded;
-    state.active_turn = Some("wolf".into());
-    let mut log = Log::new(true);
-    let mut damage = 0;
-    take_turn(&mut state, "wolf", &PolicyConstants::default(), &mut log, &mut damage);
-    let log = log.finish().unwrap();
+    let log = turn_log(&mut state, "wolf");
     (state, log)
 }
 
@@ -56,11 +52,7 @@ fn a_caster_casts_a_summon_spell_over_nothing_and_its_summon_joins_the_fight() {
     };
     let (mut state, _) = live::start(start).unwrap();
     let ogre = state.combatants.iter().find(|c| c.side_id == MONSTER_SIDE).unwrap().id.clone();
-    state.active_turn = Some(ogre.clone());
-    let mut log = Log::new(true);
-    let mut damage = 0;
-    take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
-    let log = log.finish().unwrap();
+    let log = turn_log(&mut state, &ogre);
     assert!(log.contains("summons 1,"), "{log}");
     let wolf = state.combatants.iter().find(|c| c.summon.is_some()).expect("the summon joined");
     assert_eq!(wolf.side_id, MONSTER_SIDE);
@@ -73,11 +65,7 @@ fn the_summoner_takes_the_command_bonus_action_and_its_summon_is_then_commanded(
     let link = state.combatants.iter_mut().find(|c| c.id == "wolf").unwrap().summon.as_mut().unwrap();
     link.command = crate::summon::SummonCommand::BonusAction;
     link.commanded = false;
-    state.active_turn = Some(ogre.clone());
-    let mut log = Log::new(true);
-    let mut damage = 0;
-    take_turn(&mut state, &ogre, &PolicyConstants::default(), &mut log, &mut damage);
-    let log = log.finish().unwrap();
+    let log = turn_log(&mut state, &ogre);
     assert!(log.contains("commands 1 summons"), "{log}");
     assert!(state.combatants.iter().find(|c| c.id == "wolf").unwrap().summon.as_ref().unwrap().commanded, "{log}");
     assert!(state.combatants.iter().find(|c| c.id == ogre).unwrap().action_economy.bonus_action_used, "{log}");
@@ -139,11 +127,10 @@ fn a_summons_damage_and_healing_credit_the_spell_that_made_it() {
         EngineEvent { amount: Some(3), ..event("heal", "wolf", "Wolf regains 3 HP", None) },
         event("damage", "wolf", "Wolf bites Ogre", Some(4)),
     ];
-    let mut log = Log::new(false);
-    log.tally_casts(&state, &events);
-    let tally = &log.casts["conjure_animals"];
+    let casts = tally(&state, &events);
+    let tally = &casts["conjure_animals"];
     assert_eq!((tally.casts, tally.damage, tally.healing), (1, 11, 3));
-    assert_eq!(log.casts.len(), 1);
+    assert_eq!(casts.len(), 1);
 }
 
 #[test]
@@ -162,9 +149,8 @@ fn a_repeats_damage_credits_the_spell_that_made_the_grant_with_no_new_cast() {
         ..Default::default()
     };
     let events = vec![EngineEvent { source_spell: Some("spiritual-weapon".into()), ..event("repeat", "Cleric repeats spiritual-weapon", None) }, event("damage", "Cleric hits Ogre", Some(9))];
-    let mut log = Log::new(false);
-    log.tally_casts(&state, &events);
-    let tally = &log.casts["spiritual-weapon"];
+    let casts = tally(&state, &events);
+    let tally = &casts["spiritual-weapon"];
     assert_eq!((tally.casts, tally.damage), (0, 9));
 }
 

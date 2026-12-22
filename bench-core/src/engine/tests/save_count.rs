@@ -15,9 +15,8 @@ fn stone(failures: u32, successes: u32, extra: serde_json::Value) -> Effect {
 }
 
 fn cast(state: &mut EncounterState, effect: Effect) {
-    let mut stream = Stream::from_seed(1);
-    resolve_effect(state, &mut stream, "fighter", effect, &["saver".to_string()], &mut vec![]).unwrap();
-    state.rng = stream.state();
+    state.rng = RngState::new(1);
+    cast_effect(state, "fighter", effect, &["saver"]).unwrap();
 }
 
 /// Lowers the stored DC of the group to 1, so the next repeat save always passes.

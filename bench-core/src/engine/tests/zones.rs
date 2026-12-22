@@ -46,7 +46,7 @@ fn arena(spell: crate::spell::SpellEffect) -> EncounterState {
 }
 
 fn engage(state: &mut EncounterState, a: &str, b: &str) {
-    let i = index_of(state, a).unwrap();
+    let i = combatant_index(state, a);
     state.combatants[i].engagement.push(b.to_string());
 }
 
@@ -55,7 +55,7 @@ fn kinds(events: &[EngineEvent]) -> Vec<&str> {
 }
 
 fn restrained(state: &EncounterState, id: &str) -> usize {
-    state.combatants[index_of(state, id).unwrap()].conditions.iter().filter(|c| c.condition == Condition::Restrained).count()
+    state.combatants[combatant_index(state, id)].conditions.iter().filter(|c| c.condition == Condition::Restrained).count()
 }
 
 fn end_turn(state: &mut EncounterState) -> Vec<EngineEvent> {
@@ -265,7 +265,7 @@ fn a_forced_move_or_teleport_takes_a_member_out_and_death_prunes_the_roster() {
     let mut events = vec![];
     zone::after_change_own(&mut state, &["ogre1"], &["ogre1"], &mut events).unwrap();
     assert_eq!(state.zones[0].members, vec!["ogre2".to_string()]);
-    let i = index_of(&state, "ogre2").unwrap();
+    let i = combatant_index(&state, "ogre2");
     state.combatants[i].end_state = EndState::Dead;
     zone::prune(&mut state, &mut events);
     assert!(state.zones[0].members.is_empty());
@@ -428,7 +428,7 @@ fn a_timed_concentration_zone_still_ends_when_concentration_does() {
 fn a_dead_aura_member_frees_its_cap_slot() {
     let mut state = guarded();
     assert_eq!(state.zones[0].members, vec!["ogre1".to_string()]);
-    let i = index_of(&state, "ogre1").unwrap();
+    let i = combatant_index(&state, "ogre1");
     state.combatants[i].end_state = EndState::Dead;
     let mut events = vec![];
     zone::prune(&mut state, &mut events);
@@ -544,12 +544,12 @@ fn two_casts_of_one_spell_are_still_two_zones_to_the_command() {
 #[test]
 fn break_concentration_ends_the_targets_concentration_on_a_failed_save() {
     let mut state = arena(quake(true));
-    let i = index_of(&state, "ogre1").unwrap();
+    let i = combatant_index(&state, "ogre1");
     state.combatants[i].concentration = Some("bless".into());
     let events = act(&mut state, "mage", "quake", &["ogre1", "ogre2"]).unwrap();
     assert!(state.combatants[i].concentration.is_none(), "{events:?}");
     assert!(events.iter().any(|e| e.kind == "concentration" && e.message == "ogre1 loses concentration"), "{events:?}");
-    assert!(state.combatants[index_of(&state, "mage").unwrap()].concentration.is_some(), "the caster keeps its own");
+    assert!(state.combatants[combatant_index(&state, "mage")].concentration.is_some(), "the caster keeps its own");
 }
 
 #[test]
@@ -560,7 +560,7 @@ fn a_zone_effect_may_break_concentration_directly() {
         "effects": [{"zone": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["appear"], "effect": "break_concentration"}}],
     }));
     let mut state = arena(direct);
-    let i = index_of(&state, "ogre1").unwrap();
+    let i = combatant_index(&state, "ogre1");
     state.combatants[i].concentration = Some("bless".into());
     act(&mut state, "mage", "snap", &["ogre1"]).unwrap();
     assert!(state.combatants[i].concentration.is_none());
@@ -625,7 +625,7 @@ fn a_movable_zone_is_ready_from_the_casters_second_turn_and_only_while_it_can_mo
     to_caster_turn(&mut state);
     assert_eq!(zone::movable(&state, "mage"), vec![state.zones[0].id.clone()]);
     assert!(zone::movable(&state, "ogre1").is_empty(), "only the caster's zones");
-    let m = index_of(&state, "mage").unwrap();
+    let m = combatant_index(&state, "mage");
     let free = state.combatants[m].clone();
     state.combatants[m].conditions.push(sourced(Condition::Restrained, Some("ogre1")));
     assert!(zone::movable(&state, "mage").is_empty(), "restrained gives walk speed 0");
@@ -693,7 +693,7 @@ fn the_planner_re_picks_a_movable_zone_by_the_area_pick_and_spares_the_casters_s
     let events = repick_zone(&mut state, &id, &picked).unwrap();
     assert_eq!(fired(&events, "ogre1", "enter"), 1, "{events:?}");
     assert_eq!(fired(&events, "ogre2", "enter"), 0, "{events:?}");
-    let down = index_of(&state, "ogre1").unwrap();
+    let down = combatant_index(&state, "ogre1");
     state.combatants[down].end_state = EndState::Dead;
     let after = crate::tactics::zone_repick(&state, &id, &constants).unwrap();
     assert_eq!(after, vec!["ogre2".to_string()], "a dead creature is not picked");
@@ -729,7 +729,7 @@ fn a_held_zone_does_nothing_for_a_second_creature_while_one_is_gripped() {
     assert_eq!(restrained(&state, "ogre1"), 1);
     assert_eq!(restrained(&state, "ogre2"), 0, "hold 1: the first Restrained closes the zone");
     assert_eq!(state.zones[0].members, vec!["ogre1".to_string(), "ogre2".to_string()], "ogre2 is still a member");
-    assert_eq!(state.combatants[index_of(&state, "ogre1").unwrap()].conditions[0].zone.as_deref(), Some("zone-1"));
+    assert_eq!(state.combatants[combatant_index(&state, "ogre1")].conditions[0].zone.as_deref(), Some("zone-1"));
 }
 
 #[test]
@@ -748,13 +748,13 @@ fn a_gripped_creature_counts_wherever_it_is_and_stops_counting_when_it_ends_dies
     cmd(&mut state, "grip", "ogre2", true).unwrap();
     assert_eq!(restrained(&state, "ogre2"), 0, "ogre1 is off the roster but still gripped");
 
-    let freed = index_of(&state, "ogre1").unwrap();
+    let freed = combatant_index(&state, "ogre1");
     let kept = state.combatants[freed].conditions.clone();
     state.combatants[freed].conditions.clear();
     cmd(&mut state, "grip", "ogre2", true).unwrap();
     assert_eq!(restrained(&state, "ogre2"), 1, "the condition ended, so the hold reopened");
 
-    let other = index_of(&state, "ogre2").unwrap();
+    let other = combatant_index(&state, "ogre2");
     state.combatants[other].conditions.clear();
     state.zone_fired.clear();
     state.combatants[freed].conditions = kept;
@@ -777,9 +777,9 @@ fn a_gripped_creature_stops_counting_when_the_zone_ends_but_its_condition_stays(
     zone::tick_round(&mut state, &mut events);
     zone::tick_round(&mut state, &mut events);
     assert!(state.zones.is_empty(), "{events:?}");
-    let ogre = &state.combatants[index_of(&state, "ogre1").unwrap()];
+    let ogre = &state.combatants[combatant_index(&state, "ogre1")];
     assert_eq!((ogre.conditions.len(), ogre.conditions[0].zone.clone()), (1, None), "the permanent condition stays and no longer belongs to a zone");
-    let mage = index_of(&state, "mage").unwrap();
+    let mage = combatant_index(&state, "mage");
     state.combatants[mage].action_economy.action_used = false;
     act(&mut state, "mage", "grip", &["ogre2"]).unwrap();
     assert_eq!(state.zones[0].id, "zone-1", "the id is reused");
@@ -822,7 +822,7 @@ fn a_zone_without_hold_leaves_the_repeat_save_out_of_the_once_per_turn_record() 
     let mut state = arena(tentacles());
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
     act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
-    let ogre = index_of(&state, "ogre1").unwrap();
+    let ogre = combatant_index(&state, "ogre1");
     assert_eq!(state.combatants[ogre].conditions[0].zone, None, "only a held zone tags its conditions");
     assert!(state.zone_fired.iter().any(|f| f.creature == "ogre1"), "the cast itself is on the record");
     state.zone_fired.clear();
@@ -881,8 +881,8 @@ fn a_tied_ranking_keeps_the_creature_already_in_the_movable_zone() {
     act(&mut state, "mage", "pack", &["ogre2"]).unwrap();
     to_caster_turn(&mut state);
     let id = state.zones[0].id.clone();
-    let hurt = index_of(&state, "ogre2").unwrap();
-    let other = index_of(&state, "ogre1").unwrap();
+    let hurt = combatant_index(&state, "ogre2");
+    let other = combatant_index(&state, "ogre1");
     state.combatants[other].hp = state.combatants[hurt].hp;
     assert_eq!(members(&state), vec!["ogre2".to_string()]);
     assert_eq!(crate::tactics::zone_repick(&state, &id, &constants).unwrap(), vec!["ogre2".to_string()], "equal rank keeps the member over the lower id");

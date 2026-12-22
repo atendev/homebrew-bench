@@ -34,7 +34,7 @@ use crate::effect::{Attack, Damage};
 use crate::encounter::StatBlockSnapshot;
 use crate::engine::{ReactionAnswer, ReactionOption, WindowTrigger};
 use crate::rng::RngState;
-pub(crate) use crate::testing::{hp, test_combatant, test_encounter, test_stat_block};
+pub(crate) use crate::testing::{block_of, cast_effect, combatant_index, end_turn_step, hp, move_step, test_combatant, test_encounter, test_stat_block};
 
 fn recharge_state(dice: &str, seed: u64) -> EncounterState {
     let mut block = test_stat_block("drake", "Drake", 20, 12);
@@ -418,10 +418,9 @@ fn dex_save() -> crate::effect::SavingThrow {
 }
 
 fn save_of(state: &mut EncounterState, saver: &str, seed: u64) -> (EngineEvent, RngState) {
-    let mut stream = Stream::from_seed(seed);
-    let mut events = vec![];
-    resolve_save(state, &mut stream, "fighter", saver, &dex_save(), &mut events).unwrap();
-    (events.into_iter().find(|e| e.kind == "save").unwrap(), stream.state())
+    state.rng = RngState::new(seed);
+    let events = cast_effect(state, "fighter", Effect::SavingThrow(dex_save()), &[saver]).unwrap();
+    (events.into_iter().find(|e| e.kind == "save").unwrap(), state.rng.clone())
 }
 
 fn save_trait(name: &str, disposition: &str) -> crate::stat_block::AbilityEntry {
@@ -491,7 +490,7 @@ fn windowed_move(claw_damage: i32) -> EncounterState {
 
 fn move_away(state: &mut EncounterState, opportunity: &[OpportunityAttack], declined: &[&str]) -> Vec<EngineEvent> {
     let declined: Vec<String> = declined.iter().map(|d| d.to_string()).collect();
-    move_combatant(state, "a", None, RangeBand::Far, 35, opportunity, &declined).unwrap()
+    move_step(state, "a", None, RangeBand::Far, 35, opportunity, &declined).unwrap()
 }
 
 fn by_policy(state: &EncounterState) -> EncounterState {
@@ -515,7 +514,7 @@ fn stepping_out(mover: StatBlock, reactor: StatBlock) -> EncounterState {
 
 fn step_out(state: &mut EncounterState) -> Vec<EngineEvent> {
     let mover = state.combatants[0].id.clone();
-    move_combatant(state, &mover, None, RangeBand::Near, 5, &[], &[]).unwrap()
+    move_step(state, &mover, None, RangeBand::Near, 5, &[], &[]).unwrap()
 }
 
 fn borne(bearer: &str, source: &str, ability: Option<&str>, target: ModifierTarget, change: ModifierChange) -> ActiveModifier {
@@ -549,11 +548,11 @@ fn caster_and(ally: bool, spell: &str) -> EncounterState {
 }
 
 fn speed_of(state: &EncounterState, id: &str) -> u32 {
-    walk_speed(state, &state.combatants[index_of(state, id).unwrap()])
+    walk_speed(state, &state.combatants[combatant_index(state, id)])
 }
 
 fn ac_of(state: &EncounterState, id: &str) -> i32 {
-    ac_modifier(state, &state.combatants[index_of(state, id).unwrap()])
+    ac_modifier(state, &state.combatants[combatant_index(state, id)])
 }
 
 fn hasted(casters: &[&str]) -> EncounterState {
@@ -599,7 +598,7 @@ fn end_turn(state: &mut EncounterState) {
 }
 
 fn incapacitated(state: &EncounterState, id: &str) -> bool {
-    state.combatants[index_of(state, id).unwrap()].conditions.iter().any(|c| c.condition == Condition::Incapacitated)
+    state.combatants[combatant_index(state, id)].conditions.iter().any(|c| c.condition == Condition::Incapacitated)
 }
 
 /// `fighter` (ally) attacks `goblin` (enemy); neither is engaged unless `setup` engages them.
@@ -692,10 +691,9 @@ fn saver_with(conditions: &[Condition]) -> EncounterState {
 
 /// The `saver` makes `save` against the fighter on `seed`: its save event, every event, and the stream after it.
 fn save_by(state: &mut EncounterState, save: crate::effect::SavingThrow, seed: u64) -> (EngineEvent, Vec<EngineEvent>, RngState) {
-    let mut stream = Stream::from_seed(seed);
-    let mut events = vec![];
-    resolve_save(state, &mut stream, "fighter", "saver", &save, &mut events).unwrap();
-    (events.iter().find(|e| e.kind == "save").unwrap().clone(), events, stream.state())
+    state.rng = RngState::new(seed);
+    let events = cast_effect(state, "fighter", Effect::SavingThrow(save), &["saver"]).unwrap();
+    (events.iter().find(|e| e.kind == "save").unwrap().clone(), events, state.rng.clone())
 }
 
 /// A blinker engaged by a fighter and a paladin, with the fighter also engaged by a cleric.
@@ -849,10 +847,9 @@ fn face_after(message: &str, label: &str) -> i32 {
 }
 
 fn fighter_swings(state: &mut EncounterState, seed: u64) -> (EngineEvent, RngState) {
-    let mut stream = Stream::from_seed(seed);
-    let mut events = vec![];
-    resolve_effect(state, &mut stream, "fighter", Effect::Attack(sword()), &["goblin".to_string()], &mut events).unwrap();
-    (events.into_iter().find(|e| e.kind == "attack").unwrap(), stream.state())
+    state.rng = RngState::new(seed);
+    let events = cast_effect(state, "fighter", Effect::Attack(sword()), &["goblin"]).unwrap();
+    (events.into_iter().find(|e| e.kind == "attack").unwrap(), state.rng.clone())
 }
 
 /// The total and the stream afterwards of a concentration, repeat, death and spell save,

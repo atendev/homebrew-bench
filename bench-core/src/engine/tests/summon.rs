@@ -22,11 +22,7 @@ fn party() -> EncounterState {
 }
 
 fn cast(state: &mut EncounterState, summon: Summon) -> Result<Vec<EngineEvent>, EngineError> {
-    let mut stream = Stream::from_state(state.rng.clone());
-    let mut events = vec![];
-    resolve_effect(state, &mut stream, "druid", Effect::Summon(summon), &[], &mut events)?;
-    state.rng = stream.state();
-    Ok(events)
+    cast_effect(state, "druid", Effect::Summon(summon), &[])
 }
 
 #[test]

@@ -13,10 +13,8 @@ fn weird(name: &str, dc: i32, repeat: &str) -> Effect {
 }
 
 fn cast(state: &mut EncounterState, effect: Effect) {
-    let mut stream = Stream::from_seed(1);
-    let mut events = vec![];
-    resolve_effect(state, &mut stream, "fighter", effect, &["saver".to_string()], &mut events).unwrap();
-    state.rng = stream.state();
+    state.rng = RngState::new(1);
+    cast_effect(state, "fighter", effect, &["saver"]).unwrap();
 }
 
 /// Lowers the stored DC of every group to 1, so the next repeat save always passes.

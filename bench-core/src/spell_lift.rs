@@ -998,6 +998,13 @@ mod tests {
         LiftSpec { homebrew, threads: 2, ..crate::testing::lift_spec(spell_id, party, panel, fights) }
     }
 
+    /// The headline row of one party level, from a whole `run` that skips every other level.
+    fn headline_at(mut spec: LiftSpec, level: u8) -> Row {
+        spec.skip_levels = (1..=20).filter(|&l| l != level).collect();
+        let report = run(&spec, &|_, _, _| {}).unwrap();
+        report.rows.into_iter().find(|r| r.plan.party_level == level && r.plan.kind == RowKind::Headline).expect("the headline row")
+    }
+
     #[test]
     fn a_long_spell_is_cast_before_initiative_in_every_spell_fight_and_in_no_control_fight() {
         let party = batch::standard_party().unwrap();
@@ -1131,23 +1138,17 @@ mod tests {
     fn casts_and_the_damage_they_raise_are_counted_per_fight() {
         let party = batch::standard_party().unwrap();
         let panel = panel_with(&["ogre"], &["giant-toad"]);
-        let shatter = srd("shatter");
-        let plan = plan_rows(&shatter).into_iter().find(|p| p.party_level == 3).unwrap();
-        let member = member(&panel, 3, Shape::Group, "giant-toad");
-        let fights = member_fights(&spec("shatter", vec![], &party, &panel, 8), &plan, member, true).unwrap();
-        assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "{fights:?}");
-        assert!(fights.iter().all(|f| f.healing == 0));
+        let row = headline_at(spec("shatter", vec![], &party, &panel, 8), 3);
+        assert!(row.casts.unwrap() > 0 && row.damage_per_cast.unwrap() > 0.0, "{row:?}");
+        assert_eq!(row.healing_per_cast, Some(0.0));
     }
 
     #[test]
     fn a_real_zone_cast_is_credited_with_its_damage_per_cast() {
         let party = batch::standard_party().unwrap();
         let panel = panel_with(&["hezrou"], &[]);
-        let spirit = srd("spirit-guardians");
-        let plan = plan_rows(&spirit).into_iter().find(|p| p.party_level == 5).unwrap();
-        let member = member(&panel, 5, Shape::Single, "hezrou");
-        let fights = member_fights(&spec("spirit-guardians", vec![], &party, &panel, 2), &plan, member, true).unwrap();
-        assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "zone firings credit the casting spell: {fights:?}");
+        let row = headline_at(spec("spirit-guardians", vec![], &party, &panel, 2), 5);
+        assert!(row.casts.unwrap() > 0 && row.damage_per_cast.unwrap() > 0.0, "zone firings credit the casting spell: {row:?}");
     }
 
     #[test]

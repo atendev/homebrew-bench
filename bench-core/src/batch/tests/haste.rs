@@ -11,14 +11,6 @@ fn hasting_ogre() -> StatBlock {
     ogre
 }
 
-fn turn_log(state: &mut EncounterState, actor: &str) -> String {
-    state.active_turn = Some(actor.into());
-    let mut log = Log::new(true);
-    let mut damage = 0;
-    take_turn(state, actor, &PolicyConstants::default(), &mut log, &mut damage);
-    log.finish().unwrap()
-}
-
 /// The level 5 caster takes its turn against the hasting ogre and hastes the striker.
 fn striker_hasted_by_the_caster() -> EncounterState {
     let mut state = level_five_fight(hasting_ogre());

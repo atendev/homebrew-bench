@@ -100,7 +100,7 @@ fn the_window_reads_the_casting_ability_after_its_use_is_spent_and_before_its_sl
         act(&mut state, "mage", "fireball", &["other"]).unwrap();
         let window = state.reactions.waiting.clone().expect("window");
         let WindowTrigger::SpellCast { origin, .. } = window.trigger else { panic!("not a spell-cast window") };
-        let ability = stat_block(&state, &state.combatants[0]).unwrap().actions[0].clone();
+        let ability = block_of(&state, &state.combatants[0].id).actions[0].clone();
         (origin, ability_ready(&state, "mage", &ability))
     };
     assert_eq!(held(None), (Some("fireball".into()), true));
