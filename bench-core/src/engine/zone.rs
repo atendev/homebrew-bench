@@ -644,3 +644,25 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
     }
     Ok(events)
 }
+
+pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if point == TurnPoint::EndFire {
+        fire_turn(state, ctx.subject, ZoneMoment::EndTurn, events)?;
+        fire_source_turn(state, ctx.subject, ZoneMoment::SourceEndTurn, events)?;
+    }
+    Ok(())
+}
+
+pub(super) fn on_turn_start(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    match point {
+        TurnPoint::StartPrepare => new_turn(state),
+        TurnPoint::StartNewRound => tick_round(state, events),
+        TurnPoint::StartSlot => tick_source(state, ctx.subject, events),
+        TurnPoint::StartFire => {
+            fire_turn(state, ctx.subject, ZoneMoment::StartTurn, events)?;
+            fire_source_turn(state, ctx.subject, ZoneMoment::SourceStartTurn, events)?;
+        }
+        _ => {}
+    }
+    Ok(())
+}

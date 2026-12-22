@@ -181,3 +181,21 @@ pub(super) fn pass_slots(state: &mut EncounterState, passed: &[String], new_roun
     }
     Ok(fired)
 }
+
+pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if point == TurnPoint::EndClose {
+        end_of_turn(state, ctx.subject, events)?;
+    }
+    Ok(())
+}
+
+pub(super) fn on_turn_start(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    match point {
+        TurnPoint::StartSettle => ctx.fired = pass_slots(state, ctx.passed, ctx.new_round, events)?,
+        TurnPoint::StartSkipped => {
+            skipped_turn(state, ctx.subject, events)?;
+        }
+        _ => {}
+    }
+    Ok(())
+}
