@@ -32,7 +32,7 @@ fn condition(unit: &str, source: Option<&str>) -> ConditionInstance {
 
 fn give(state: &mut EncounterState, unit: &str, source: &str, bearer: &str) {
     state.active_modifiers.push(modifier(unit, Some(source), bearer, serde_json::json!([])));
-    let i = index_of(state, bearer).unwrap();
+    let i = combatant_index(state, bearer);
     state.combatants[i].conditions.push(condition(unit, Some(source)));
 }
 
@@ -41,7 +41,7 @@ fn turn(state: &mut EncounterState) -> Vec<EngineEvent> {
 }
 
 fn down(state: &mut EncounterState, id: &str) {
-    let i = index_of(state, id).unwrap();
+    let i = combatant_index(state, id);
     state.combatants[i].end_state = EndState::Unconscious;
     state.combatants[i].hp = 0;
 }
@@ -251,7 +251,7 @@ fn a_source_expiry_at_the_bearers_own_turn_end_runs_before_the_repeat_saves() {
         state.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves;
         state.active_turn = Some("ogre".into());
         state.active_modifiers.push(modifier(unit, Some("ogre"), "ogre", serde_json::json!([])));
-        let i = index_of(&state, "ogre").unwrap();
+        let i = combatant_index(&state, "ogre");
         state.combatants[i].conditions.push(ConditionInstance {
             condition: Condition::Restrained,
             duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false },
@@ -296,7 +296,7 @@ fn a_rounds_duration_ends_at_its_start_round_plus_n_after_the_source_leaves() {
     state.active_modifiers.push(serde_json::from_value(serde_json::json!({
         "target": {"armor_class": null}, "change": {"add": -2}, "remaining": {"rounds": 3}, "source": "mage", "bearer": "ogre", "started_round": 1
     })).unwrap());
-    let ogre = index_of(&state, "ogre").unwrap();
+    let ogre = combatant_index(&state, "ogre");
     state.combatants[ogre].conditions.push(serde_json::from_value(serde_json::json!({"condition": "blinded", "duration": {"rounds": 3}, "source": "mage", "started_round": 1})).unwrap());
     turn(&mut state);
     assert_eq!((state.round, state.active_turn.as_deref()), (2, Some("mage")));

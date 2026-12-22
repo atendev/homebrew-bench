@@ -138,9 +138,9 @@ fn legendary_actions_follow_the_per_round_budget() {
     use_legendary_action(&mut state, "dragon", "smash", &targets).unwrap();
     use_legendary_action(&mut state, "dragon", "smash", &targets).unwrap();
     assert!(matches!(use_legendary_action(&mut state, "dragon", "smash", &targets), Err(EngineError::Illegal(_))));
-    end_turn_events(&mut state, &[]).unwrap();
+    end_turn_step(&mut state).unwrap();
     assert_eq!(state.active_turn.as_deref(), Some("dragon"));
-    end_turn_events(&mut state, &[]).unwrap();
+    end_turn_step(&mut state).unwrap();
     assert_eq!(legendary_uses_left(&state, "dragon"), Ok(2), "the budget reset at the dragon's turn start");
     use_legendary_action(&mut state, "dragon", "smash", &targets).unwrap();
 }
@@ -158,8 +158,8 @@ fn cooldown_abilities_come_back_at_the_start_of_the_owners_turn() {
     act(&mut state, "brute", "smash", &["pc"]).unwrap();
     let entry = state.stat_blocks[0].stat_block.actions[0].clone();
     assert!(!ability_ready(&state, "brute", &entry));
-    end_turn_events(&mut state, &[]).unwrap();
-    end_turn_events(&mut state, &[]).unwrap();
+    end_turn_step(&mut state).unwrap();
+    end_turn_step(&mut state).unwrap();
     assert_eq!(state.active_turn.as_deref(), Some("brute"));
     assert!(ability_ready(&state, "brute", &entry));
 }
@@ -237,14 +237,14 @@ fn moving_mirrors_the_band_on_the_target() {
     let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
     state.combatants[0].ranges.insert("b".into(), RangeBand::Near);
     state.combatants[1].ranges.insert("a".into(), RangeBand::Near);
-    move_combatant(&mut state, "a", Some("b"), RangeBand::Far, 30, &[], &[]).unwrap();
+    move_step(&mut state, "a", Some("b"), RangeBand::Far, 30, &[], &[]).unwrap();
     assert_eq!(state.combatants[1].ranges["a"], RangeBand::Far);
 }
 
 #[test]
 fn untargeted_move_changes_the_band_to_everyone() {
     let mut state = three_way_encounter();
-    let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
+    let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert_eq!(state.combatants[0].ranges["b"], RangeBand::Far);
     assert_eq!(state.combatants[0].ranges["c"], RangeBand::Far);
     assert_eq!(state.combatants[1].ranges["a"], RangeBand::Far);
@@ -259,10 +259,10 @@ fn untargeted_move_changes_the_band_to_everyone() {
 #[test]
 fn untargeted_move_costs_the_largest_single_pair() {
     let mut state = three_way_encounter();
-    let err = move_combatant(&mut state, "a", None, RangeBand::Far, 30, &[], &[]).unwrap_err();
+    let err = move_step(&mut state, "a", None, RangeBand::Far, 30, &[], &[]).unwrap_err();
     assert!(err.to_string().contains("35 feet"));
     assert_eq!(state.combatants[0].ranges["b"], RangeBand::Engaged);
-    move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
+    move_step(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert_eq!(state.combatants[0].action_economy.movement_used_feet, 35);
 }
 
@@ -270,7 +270,7 @@ fn untargeted_move_costs_the_largest_single_pair() {
 fn untargeted_move_skips_combatants_that_are_down() {
     let mut state = three_way_encounter();
     state.combatants[1].end_state = EndState::Dead;
-    let events = move_combatant(&mut state, "a", None, RangeBand::Far, 30, &[], &[]).unwrap();
+    let events = move_step(&mut state, "a", None, RangeBand::Far, 30, &[], &[]).unwrap();
     assert!(events.iter().all(|e| e.kind != "opportunity_attack"));
     assert_eq!(state.combatants[0].ranges["b"], RangeBand::Far);
     assert_eq!(state.combatants[0].ranges["c"], RangeBand::Far);
@@ -281,7 +281,7 @@ fn untargeted_move_skips_combatants_that_are_down() {
 #[test]
 fn untargeted_move_cannot_engage() {
     let mut state = three_way_encounter();
-    assert!(move_combatant(&mut state, "a", None, RangeBand::Engaged, 30, &[], &[]).is_err());
+    assert!(move_step(&mut state, "a", None, RangeBand::Engaged, 30, &[], &[]).is_err());
 }
 
 #[test]
@@ -291,7 +291,7 @@ fn disengage_spends_the_action_and_the_next_move_provokes_nothing() {
     assert!(events.iter().any(|e| e.kind == "disengage"), "{events:?}");
     assert!(state.combatants[0].action_economy.action_used);
     assert!(state.combatants[0].action_economy.disengaged);
-    let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
+    let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert!(events.iter().all(|e| e.kind != "opportunity_attack"), "{events:?}");
     assert_eq!(state.combatants[0].ranges["b"], RangeBand::Far);
 }
@@ -300,7 +300,7 @@ fn disengage_spends_the_action_and_the_next_move_provokes_nothing() {
 fn disengage_refuses_a_named_reactor_with_the_reason() {
     let mut state = provoking_encounter(0);
     step_events(&mut state, StepRequest::Disengage { actor_id: "a".into(), extra: false }).unwrap();
-    let err = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
+    let err = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
     assert!(err.to_string().contains("b cannot make an Opportunity Attack: a has disengaged"), "{err}");
     assert!(!state.combatants[1].action_economy.reaction_used);
 }
@@ -329,7 +329,7 @@ fn a_bonus_disengage_needs_no_target_and_leaves_the_action_unspent() {
     assert_eq!(events[0].kind, "disengage");
     let economy = &state.combatants[0].action_economy;
     assert!(economy.disengaged && economy.bonus_action_used && !economy.action_used);
-    let err = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
+    let err = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
     assert!(err.to_string().contains("a has disengaged"), "{err}");
     assert!(step_events(&mut state, request()).unwrap_err().to_string().contains("bonus action already used"));
 }
@@ -352,9 +352,9 @@ fn a_no_provoke_trait_means_no_notice_and_no_named_reactor() {
     let mut state = provoking_encounter(0);
     let snapshot = state.stat_blocks.iter_mut().find(|s| s.id == "a").unwrap();
     snapshot.stat_block.traits.push(no_provoke_trait());
-    let err = move_combatant(&mut state.clone(), "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
+    let err = move_step(&mut state.clone(), "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
     assert!(err.to_string().contains("b cannot make an Opportunity Attack: a does not provoke (Flyby)"), "{err}");
-    let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
+    let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert!(events.iter().all(|e| e.kind != "opportunity_attack"), "{events:?}");
     assert!(!state.combatants[1].action_economy.reaction_used);
 }
@@ -364,14 +364,14 @@ fn a_no_provoke_effect_outside_traits_still_counts() {
     let mut state = provoking_encounter(0);
     let snapshot = state.stat_blocks.iter_mut().find(|s| s.id == "a").unwrap();
     snapshot.stat_block.bonus_actions.push(no_provoke_trait());
-    let err = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
+    let err = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap_err();
     assert!(err.to_string().contains("a does not provoke (Flyby)"), "{err}");
 }
 
 #[test]
 fn named_reactor_attacks_before_the_move_and_spends_its_reaction() {
     let mut state = provoking_encounter(0);
-    let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap();
+    let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap();
     let kinds: Vec<_> = events.iter().map(|e| e.kind.as_str()).collect();
     let reaction = kinds.iter().position(|k| *k == "reaction").expect("reaction line");
     let movement = kinds.iter().position(|k| *k == "movement").expect("movement line");
@@ -393,7 +393,7 @@ fn a_miss_spends_the_reaction_too() {
     for seed in 1..20 {
         let mut state = state.clone();
         state.rng = RngState::new(seed);
-        let events = move_combatant(&mut state, "a", Some("b"), RangeBand::Near, 5, &[oa("b", None)], &[]).unwrap();
+        let events = move_step(&mut state, "a", Some("b"), RangeBand::Near, 5, &[oa("b", None)], &[]).unwrap();
         let attack = events.iter().find(|e| e.kind == "attack").unwrap();
         if attack.message.ends_with("(miss)") {
             assert!(state.combatants[1].action_economy.reaction_used);
@@ -406,7 +406,7 @@ fn a_miss_spends_the_reaction_too() {
 #[test]
 fn the_reaction_comes_back_on_the_reactors_own_turn() {
     let mut state = provoking_encounter(0);
-    move_combatant(&mut state, "a", Some("b"), RangeBand::Near, 5, &[oa("b", None)], &[]).unwrap();
+    move_step(&mut state, "a", Some("b"), RangeBand::Near, 5, &[oa("b", None)], &[]).unwrap();
     step(&mut state, StepRequest::end_turn()).unwrap();
     assert_eq!(state.active_turn.as_deref(), Some("b"));
     assert!(!state.combatants[1].action_economy.reaction_used);

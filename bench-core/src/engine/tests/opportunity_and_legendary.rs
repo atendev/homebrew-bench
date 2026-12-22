@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn a_downed_mover_stops_and_later_reactors_keep_their_reaction() {
     let mut state = provoking_encounter(50);
-    let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None), oa("c", None)], &[]).unwrap();
+    let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None), oa("c", None)], &[]).unwrap();
     assert_ne!(state.combatants[0].end_state, EndState::Active);
     assert_eq!(events.last().unwrap().kind, "move_stopped");
     assert!(events.iter().all(|e| e.kind != "movement" && e.kind != "opportunity_attack"));
@@ -18,7 +18,7 @@ fn an_ineligible_named_reactor_fails_the_whole_move() {
     let base = provoking_encounter(0);
     let refused = |state: &mut EncounterState, target: Option<&str>, band: RangeBand, named: &[OpportunityAttack], why: &str| {
         let before = serde_json::to_value(&*state).unwrap();
-        let err = move_combatant(state, "a", target, band, 35, named, &[]).unwrap_err();
+        let err = move_step(state, "a", target, band, 35, named, &[]).unwrap_err();
         assert!(matches!(err, EngineError::Illegal(_) | EngineError::Invalid(_)), "{err:?}");
         assert!(err.to_string().contains(why), "{err}");
         assert_eq!(serde_json::to_value(&*state).unwrap(), before);
@@ -48,7 +48,7 @@ fn notices_name_only_eligible_reactors() {
     let mut state = provoking_encounter(0);
     state.combatants[1].action_economy.reaction_used = true;
     state.combatants[2].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
-    let events = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
+    let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert!(events.iter().all(|e| e.kind != "opportunity_attack"), "{events:?}");
     let assumption = events.iter().find(|e| e.kind == "assumption").expect("sight assumption");
     assert_eq!(assumption.message, "ASSUMPTION c is blinded and cannot see a, so it makes no Opportunity Attack on a");
@@ -97,10 +97,10 @@ fn a_named_limited_attack_spends_its_use() {
     let snapshot = state.stat_blocks.iter_mut().find(|s| s.id == "b").unwrap();
     snapshot.stat_block.actions.push(weapon("gore", 100, 0, None, Some(Usage::PerDay { uses: 1, group: None })));
     state.combatants[1].resources.insert("b:gore".into(), 1);
-    let err = move_combatant(&mut state.clone(), "a", Some("b"), RangeBand::Near, 5, &[oa("b", Some("gore"))], &[]).unwrap_err();
+    let err = move_step(&mut state.clone(), "a", Some("b"), RangeBand::Near, 5, &[oa("b", Some("gore"))], &[]).unwrap_err();
     assert!(err.to_string().contains("no uses remaining"), "{err}");
     state.combatants[1].resources.remove("b:gore");
-    move_combatant(&mut state, "a", Some("b"), RangeBand::Near, 5, &[oa("b", Some("gore"))], &[]).unwrap();
+    move_step(&mut state, "a", Some("b"), RangeBand::Near, 5, &[oa("b", Some("gore"))], &[]).unwrap();
     assert_eq!(state.combatants[1].resources["b:gore"], 1);
 }
 
@@ -111,7 +111,7 @@ fn a_spent_named_attack_fails_before_any_attack_resolves() {
     snapshot.stat_block.actions.push(weapon("gore", 100, 0, None, Some(Usage::PerDay { uses: 1, group: None })));
     state.combatants[2].resources.insert("c:gore".into(), 1);
     let before = serde_json::to_value(&state).unwrap();
-    let err = move_combatant(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None), oa("c", Some("gore"))], &[]).unwrap_err();
+    let err = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None), oa("c", Some("gore"))], &[]).unwrap_err();
     assert!(err.to_string().contains("no uses remaining"), "{err}");
     assert_eq!(serde_json::to_value(&state).unwrap(), before);
 }

@@ -39,7 +39,7 @@ fn dex_save(state: &mut EncounterState, block: usize, bonus: i32) {
 }
 
 fn engage(state: &mut EncounterState, a: &str, b: &str) {
-    let (i, j) = (index_of(state, a).unwrap(), index_of(state, b).unwrap());
+    let (i, j) = (combatant_index(state, a), combatant_index(state, b));
     state.combatants[i].engagement.push(b.into());
     state.combatants[j].engagement.push(a.into());
 }
@@ -90,7 +90,7 @@ fn a_turn_end_runs_expiries_then_repeat_saves_then_delayed_effects() {
     let mut state = linger_arena(false, serde_json::json!("until_end_of_next_turn"));
     act(&mut state, "mage", "linger", &["ogre"]).unwrap();
     turn(&mut state);
-    let ogre = index_of(&state, "ogre").unwrap();
+    let ogre = combatant_index(&state, "ogre");
     for (condition, duration) in [
         (Condition::Restrained, Duration::UntilEndOfTurn),
         (Condition::Frightened, Duration::UntilSave { ability: Ability::Wis, dc: Some(30), concentration: false }),

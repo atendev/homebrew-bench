@@ -119,7 +119,7 @@ fn see_invisibility_is_cast_on_the_caster_without_concentration_and_lasts_an_hou
     state.settings.rules_vintage = RulesVintage::LongDurations;
     state.active_turn = Some("fighter".into());
     let cast = Effect::Cast(crate::effect::Cast { spell_id: "see-invisibility".into(), slot_level: None, upcast: false });
-    resolve_effect(&mut state, &mut Stream::from_state(RngState::new(1)), "fighter", cast, &[], &mut vec![]).unwrap();
+    cast_effect(&mut state, "fighter", cast, &[]).unwrap();
     assert!(state.combatants[0].concentration.is_none());
     assert!(sees(&state, &state.combatants[0], &state.combatants[1]));
     finish_turn(&mut state).unwrap();
@@ -424,15 +424,14 @@ fn an_incapacitating_condition_ends_concentration() {
     let mut state = caster_and(true, "haste");
     act(&mut state, "mage", "haste", &["other"]).unwrap();
     assert!(state.combatants[0].concentration.is_some());
-    let mut events = vec![];
-    resolve_effect(&mut state, &mut Stream::from_state(RngState::new(1)), "other", condition(Condition::Stunned), &["mage".to_string()], &mut events).unwrap();
+    let events = cast_effect(&mut state, "other", condition(Condition::Stunned), &["mage"]).unwrap();
     assert_eq!(state.combatants[0].concentration, None);
     assert!(events.iter().any(|e| e.message == "mage loses concentration"), "{events:?}");
     assert!(!state.active_modifiers.iter().any(|m| m.source.as_deref() == Some("mage") && matches!(m.remaining, Duration::Concentration)), "Haste ends");
 
     let mut prone = caster_and(true, "haste");
     act(&mut prone, "mage", "haste", &["other"]).unwrap();
-    resolve_effect(&mut prone, &mut Stream::from_state(RngState::new(1)), "other", condition(Condition::Prone), &["mage".to_string()], &mut vec![]).unwrap();
+    cast_effect(&mut prone, "other", condition(Condition::Prone), &["mage"]).unwrap();
     assert!(prone.combatants[0].concentration.is_some(), "Prone doesn't incapacitate");
 }
 
@@ -451,6 +450,6 @@ fn opportunity_attacks_use_the_sight_rule() {
 
     let mut blinded = provoking_encounter(0);
     blinded.combatants[1].conditions.push(sourced(Condition::Blinded, None));
-    let events = move_combatant(&mut blinded, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
+    let events = move_step(&mut blinded, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert!(events.iter().any(|e| e.message == "ASSUMPTION b is blinded and cannot see a, so it makes no Opportunity Attack on a"), "{events:?}");
 }

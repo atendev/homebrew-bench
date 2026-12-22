@@ -313,15 +313,12 @@ fn a_bearer_dropped_and_healed_back_during_its_turn_saves_at_its_end() {
     let mut state = legendary_encounter();
     state.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves;
     state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(1), None)];
-    let mut stream = Stream::from_state(state.rng.clone());
-    let mut events = vec![];
     let hit = fx(serde_json::json!({"damage": {"dice": "1d1", "modifier": 199, "type": "fire"}}));
-    resolve_effect(&mut state, &mut stream, "dragon", hit, &["pc".to_string()], &mut events).unwrap();
+    let events = cast_effect(&mut state, "dragon", hit, &["pc"]).unwrap();
     assert_eq!(state.combatants[0].end_state, EndState::Unconscious, "{events:?}");
     let heal = fx(serde_json::json!({"heal": {"modifier": 10, "spellcasting_modifier": false}}));
-    resolve_effect(&mut state, &mut stream, "knight", heal, &["pc".to_string()], &mut events).unwrap();
+    let events = cast_effect(&mut state, "knight", heal, &["pc"]).unwrap();
     assert_eq!(state.combatants[0].end_state, EndState::Active, "{events:?}");
-    state.rng = stream.state();
     assert!(kinds(&finish_turn(&mut state).unwrap()).contains(&"repeat_save"));
 }
 
