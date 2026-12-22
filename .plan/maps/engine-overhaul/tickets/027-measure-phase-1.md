@@ -37,4 +37,4 @@ Numbers: [timings.md](../assets/timings.md). Report: [027-measure-phase-1-report
 
 Declined minors: audit 95 + 48 + 36.5 s not summing to 178.4 s (separate runs, explained in the log); load not recorded for the full-run reruns (machine idle, stated).
 
-Timing: wall 51m, active 51m, user 0s, wait 0s, blocked 0s | implement 34m, audit 12m (2 rounds), fix 4m | tools 116 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 142k | cost $3.52 sonnet-5-5 + $0.04 haiku-5-5
+Timing: wall 53m, active 53m, user 0s, wait 1s, blocked 0s | implement 34m, audit 12m (2 rounds), fix 4m, record 1m | tools 136 (13 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 142k | cost $4.13 sonnet-5-5 + $0.05 haiku-5-5
