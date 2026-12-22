@@ -62,6 +62,7 @@ fn level_five_fight(monster: StatBlock) -> EncounterState {
         settings: EncounterSettings::current(),
         homebrew_spells: vec![],
         pre_casts: vec![],
+        batch: None,
     };
     live::start(start).unwrap().0
 }

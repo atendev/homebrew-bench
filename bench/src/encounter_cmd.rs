@@ -153,6 +153,7 @@ pub(crate) fn run(command: Commands) -> Result<String, CodedError> {
                 },
                 homebrew_spells,
                 pre_casts,
+                batch: None,
             };
             let (state, outcome) = live::start(spec).map_err(|e| coded(e, false))?;
             let (state_path, log_path) = store::files_for(&dir, &id);

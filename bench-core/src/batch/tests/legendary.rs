@@ -36,6 +36,7 @@ fn the_creature_up_next_spends_before_its_budget_resets() {
         settings: EncounterSettings::default(),
         homebrew_spells: vec![],
         pre_casts: vec![],
+        batch: None,
     })
     .unwrap();
     let ogre = state.combatants.iter().find(|c| c.side_id != PARTY_SIDE).unwrap().id.clone();

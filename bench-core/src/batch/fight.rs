@@ -6,7 +6,7 @@ use super::assumptions::prepare;
 use super::log::Log;
 use super::{BatchError, BatchSpec, FightResult, Outcome, MONSTER_SIDE};
 use crate::baseline;
-use crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeBand, SummonLink, PARTY_SIDE};
+use crate::encounter::{self, BatchMode, EncounterSettings, EncounterState, EndState, RangeBand, SummonLink, PARTY_SIDE};
 use crate::engine::{self, EngineEvent, StepRequest};
 use crate::live::{Entrant, StartSpec};
 use crate::pre_cast;
@@ -16,7 +16,7 @@ use crate::tactics::{self, PolicyConstants, Section};
 /// Play every fight without building a report or logs.
 pub fn run_fights(spec: &BatchSpec) -> Result<Vec<FightResult>, BatchError> {
     let (constants, _) = prepare(spec)?;
-    play(spec, &templates(spec, &spec.levels)?, &constants, 1)
+    play(spec, &templates(spec, &spec.levels, &constants)?, &constants, 1)
 }
 
 /// One party level's fights, played a range at a time. Each fight keeps the index it has in a run of
@@ -32,7 +32,7 @@ impl<'a> FightChunks<'a> {
     pub fn new(spec: &'a BatchSpec) -> Result<Self, BatchError> {
         let (constants, _) = prepare(spec)?;
         let level = *spec.levels.first().ok_or_else(|| BatchError::Invalid("a chunked run needs a party level".into()))?;
-        Ok(Self { spec, level, templates: templates(spec, &[level])?, constants })
+        Ok(Self { spec, level, templates: templates(spec, &[level], &constants)?, constants })
     }
 
     pub fn run(&self, fights: std::ops::Range<u32>) -> Result<Vec<FightResult>, BatchError> {
@@ -56,7 +56,7 @@ pub fn replay_fight(spec: &BatchSpec, index: u64) -> Result<FightResult, BatchEr
     if !spec.party.contains_key(&level) || index >= 20 * u64::from(spec.fights) {
         return Err(BatchError::NotFound(format!("fight {index} is outside levels 1-20 at {} fights per level", spec.fights)));
     }
-    fight(spec, &templates(spec, &[level])?, &constants, level, index, true)
+    fight(spec, &templates(spec, &[level], &constants)?, &constants, level, index, true)
 }
 
 pub fn fight_index(level: u8, i: u32, fights: u32) -> u64 {
@@ -68,7 +68,7 @@ pub fn level_of(index: u64, fights: u32) -> u8 {
 }
 
 /// The fight's encounter at a party level; the id and seed are filled in per fight.
-pub(super) fn start_spec(spec: &BatchSpec, level: u8) -> StartSpec {
+pub(super) fn start_spec(spec: &BatchSpec, constants: &PolicyConstants, level: u8) -> StartSpec {
     let mut entrants: Vec<Entrant> = (0..spec.monster_copies)
         .map(|_| Entrant { stat_block: spec.monster.clone(), side: MONSTER_SIDE.into(), band: RangeBand::Near })
         .collect();
@@ -85,17 +85,18 @@ pub(super) fn start_spec(spec: &BatchSpec, level: u8) -> StartSpec {
         settings: EncounterSettings { lighting: spec.lighting, ..EncounterSettings::current() },
         homebrew_spells: spec.homebrew_spells.clone(),
         pre_casts: vec![],
+        batch: Some(BatchMode { decider: Box::new(constants.clone()) }),
     }
 }
 
 pub(super) type Templates = BTreeMap<u8, encounter::Template>;
 
 /// One encounter per party level, built once for every fight of that level.
-pub(super) fn templates(spec: &BatchSpec, levels: &[u8]) -> Result<Templates, BatchError> {
+pub(super) fn templates(spec: &BatchSpec, levels: &[u8], constants: &PolicyConstants) -> Result<Templates, BatchError> {
     levels
         .iter()
         .map(|&level| {
-            let template = encounter::prepare(&start_spec(spec, level))
+            let template = encounter::prepare(&start_spec(spec, constants, level))
             .map_err(|e| BatchError::Invalid(e.to_string()))?;
             Ok((level, template))
         })
@@ -106,8 +107,6 @@ pub(super) fn fight(spec: &BatchSpec, templates: &Templates, constants: &PolicyC
     let seed = derive_fight_seed(spec.master_seed, index);
     let id = format!("{}-level-{level}-fight-{index}", spec.monster.id);
     let mut state = templates[&level].start(id, seed).map_err(|e| BatchError::Invalid(e.to_string()))?;
-    state.reactions.decider = Box::new(constants.clone());
-    state.player_dice.retarget_downed = true;
     let mut log = Log::new(with_log);
     log.header(spec, constants, level, index, seed);
     let mut monster_damage = 0;
@@ -233,15 +232,15 @@ pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &Pol
                             ran = true;
                             break;
                         }
-                        Err((spent, e)) if attempts < 2 => {
-                            log.events(state, &spent, damage);
-                            log.plan_failed(state, &plan, &e, during);
-                            log.line_with(|| format!("  plan failed ({e}); recomputing from the updated state"));
+                        Err(failure) if attempts < 2 => {
+                            log.events(state, &failure.spent, damage);
+                            log.plan_failed(state, &plan, &failure, during);
+                            log.line_with(|| format!("  plan failed ({}); recomputing from the updated state", failure.error));
                         }
-                        Err((spent, e)) => {
-                            log.events(state, &spent, damage);
-                            log.plan_failed(state, &plan, &e, during);
-                            log.line_with(|| format!("  plan failed again ({e}); no action taken"));
+                        Err(failure) => {
+                            log.events(state, &failure.spent, damage);
+                            log.plan_failed(state, &plan, &failure, during);
+                            log.line_with(|| format!("  plan failed again ({}); no action taken", failure.error));
                             break;
                         }
                     }
@@ -275,9 +274,17 @@ pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &Pol
     }
 }
 
-/// Run a plan. On failure, the error comes back with the events of a Disengage the plan already
-/// spent, so the log shows it.
-pub(super) fn execute(state: &mut EncounterState, plan: &tactics::Plan) -> Result<Vec<EngineEvent>, (Vec<EngineEvent>, engine::EngineError)> {
+/// A plan the engine refused: the error, the events of a Disengage the plan already spent so the
+/// log shows them, and the reaction the error came from when a reaction's ability raised it.
+#[derive(Debug)]
+pub(super) struct PlanError {
+    pub(super) spent: Vec<EngineEvent>,
+    pub(super) error: engine::EngineError,
+    pub(super) fault: Option<engine::ReactionFault>,
+}
+
+/// Run a plan.
+pub(super) fn execute(state: &mut EncounterState, plan: &tactics::Plan) -> Result<Vec<EngineEvent>, PlanError> {
     state.reactions.fault = None;
     let mut spent = Vec::new();
     if let Some(by) = &plan.disengage {
@@ -286,11 +293,11 @@ pub(super) fn execute(state: &mut EncounterState, plan: &tactics::Plan) -> Resul
             tactics::DisengageBy::Bonus(id) => StepRequest::Action { actor_id, action_id: id.clone(), target_ids: vec![], slot_level: None, extra: false, choice: None },
             tactics::DisengageBy::Extra => StepRequest::Disengage { actor_id, extra: true },
         };
-        spent = engine::step_events(state, request).map_err(|e| (vec![], e))?;
+        spent = engine::step_events(state, request).map_err(|error| PlanError { spent: vec![], error, fault: state.reactions.fault.take() })?;
     }
     let mut events = spent.clone();
-    if let Err(e) = execute_steps(state, plan, &mut events) {
-        return Err((spent, e));
+    if let Err(error) = execute_steps(state, plan, &mut events) {
+        return Err(PlanError { spent, error, fault: state.reactions.fault.take() });
     }
     Ok(events)
 }
@@ -349,12 +356,12 @@ pub(super) fn legendary_window(state: &mut EncounterState, constants: &PolicyCon
             log.line_with(|| format!("  {}", plan.log_line()));
             match execute(state, &plan) {
                 Ok(events) => log.events(state, &events, damage),
-                Err((_, e)) => {
-                    log.plan_failed(state, &plan, &e, "legendary action");
+                Err(failure) => {
+                    log.plan_failed(state, &plan, &failure, "legendary action");
                     if let Some(f) = log.failures.last_mut() {
                         f.lost = true;
                     }
-                    log.line_with(|| format!("  legendary action failed ({e})"));
+                    log.line_with(|| format!("  legendary action failed ({})", failure.error));
                 }
             }
         }
