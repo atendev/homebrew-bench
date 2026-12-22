@@ -8,17 +8,16 @@
 
 ## Decisions
 
-1. **How to reach `resolve_effect` through the interface.** Options: (a) a new `StepRequest` variant (production change); (b) build a spell or monster action per test; (c) one helper, `cast_effect`, that puts a one-effect probe action on the actor's stat block and runs `step_events(Action)`. Chose (c), made by the implementer: no production change, and the real slot, target-count, turn and action-economy path runs. Cost: the helper sets the active turn and clears the actor's action economy so one test can cast several effects in a row. A test of a turn or economy refusal calls `step_events` itself (the existing `act` helper does).
+1. **How to reach `resolve_effect` through the interface.** Options: (a) a new `StepRequest` variant (production change); (b) build a spell or monster action per test; (c) one helper, `cast_effect`, that puts a one-effect probe action on the actor's stat block and runs `step_events(Action)`. Chose (c), made by the implementer: no production change, and the real slot, target-count, turn and action-economy path runs. Cost: the helper sets the active turn and clears the actor's `action_used` so one test can cast several effects in a row; it puts the previous active turn back and removes the probe action afterwards. A test of a turn or economy refusal calls `step_events` itself (the existing `act` helper does).
 2. **RNG.** `cast_effect` continues from `state.rng`. A test that needs a seed writes `state.rng = RngState::new(seed)` first. This replaced `Stream::from_seed(seed)` plus a write-back; the draws are identical (the tests pass with the same seeds).
 3. **`by_spell` rider test.** The old test set `state.by_spell = true` by hand. The real path sets it when a spell is cast, so the test now registers a one-attack homebrew spell and casts it (`Effect::Cast`). That is a replacement in substance: the old setup was deleted, not kept beside it.
 4. **Moves and end of turn.** `move_combatant` and `end_turn_events` calls became `move_step` and `end_turn_step`, thin wrappers over `step_events`. The `Move` request carries the same arguments, so no test changed meaning.
 5. **Lookups.** `index_of(..).unwrap()` became `combatant_index` (panics with the id), and `stat_block(state, &state.combatants[0])` became `block_of`. Both live in `testing.rs`, so tests no longer call engine lookups.
-6. **Two tests needed edits beyond the call.** `a_bearer_dropped_and_healed_back_during_its_turn_saves_at_its_end` restores `active_turn` after the knight's cast, because the real path moves the turn. The riders spell case is decision 3.
+6. **One test needed an edit beyond the call.** The riders spell case is decision 3.
 
 ## Spot-checks (break the behavior once, see a test fail)
 
-- `resolve.rs` `by_spell` set to false in a cast: `riders::an_attack_a_spell_makes_outside_its_cast_never_carries_a_weapon_rider` fails.
-- `action.rs` action frame `by_spell` forced false: `repeat::a_repeat_is_a_spell_attack_so_a_weapon_rider_skips_it` fails.
+- `cast.rs:129` `by_spell` set to false while a spell casts: retargeted `riders::a_weapon_rider_skips_a_spell_attack_and_an_any_rider_does_not` and `riders::hex_cast_through_the_engine_rides_on_the_casters_fire_bolt_but_a_weapon_mark_does_not` fail.
 - `engine.rs` `Move` passes `feet + 1000`: a move test fails.
 Each break was reverted.
 
