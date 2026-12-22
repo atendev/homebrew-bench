@@ -4,38 +4,18 @@ use bench_core::baseline::{self, Baseline};
 use bench_core::batch::{self, Band, BatchSpec};
 use bench_core::embedded;
 use bench_core::engine;
-use bench_core::stat_block::StatBlock;
+use bench_core::testing::{self, fixture};
 use bench_core::verify::{self, Tables};
 
-fn fixture(id: &str) -> StatBlock {
-    embedded::install_from_disk();
-    serde_json::from_str(embedded::fixture_json(id).unwrap_or_else(|| panic!("no fixture {id}"))).unwrap()
-}
-
 fn committed() -> Baseline {
-    embedded::install_from_disk();
+    testing::data();
     baseline::embedded().expect("data/baseline/curve.json is committed").expect("curve parses")
 }
 
 fn spec(id: &str, levels: Vec<u8>, fights: u32) -> BatchSpec {
     let monster = fixture(id);
     let (_, assumptions) = baseline::ignoring_unresolved(&monster);
-    BatchSpec {
-        monster,
-        monster_copies: 1,
-        party_name: "standard".into(),
-        party: batch::standard_party().unwrap(),
-        levels,
-        fights,
-        max_rounds: batch::DEFAULT_MAX_ROUNDS,
-        master_seed: 7,
-        assumptions,
-        lighting: bench_core::effect::Lighting::Unspecified,
-        baseline: None,
-        invocation: None,
-        homebrew_spells: vec![],
-        pre_cast: None,
-    }
+    BatchSpec { party_name: "standard".into(), master_seed: 7, assumptions, ..testing::batch_spec(monster, levels, fights) }
 }
 
 #[test]
@@ -49,8 +29,7 @@ fn committed_curve_keeps_its_structure() {
 #[test]
 fn committed_spell_panel_keeps_its_structure_and_holds_to_the_band() {
     use bench_core::spell_panel::{self, Shape};
-    embedded::install_from_disk();
-    let panel = spell_panel::embedded().expect("data/baseline/spell-panel.json is committed").expect("panel parses");
+    let panel = testing::committed_panel();
     assert_eq!(panel.levels.iter().map(|l| l.party_level).collect::<Vec<_>>(), spell_panel::PANEL_LEVELS);
     for level in &panel.levels {
         assert!(level.single.len() <= spell_panel::PER_SHAPE && level.group.len() <= spell_panel::PER_SHAPE);
@@ -71,7 +50,7 @@ fn committed_spell_panel_keeps_its_structure_and_holds_to_the_band() {
 fn committed_spell_baseline_covers_every_srd_spell_row() {
     use bench_core::spell::SpellBook;
     use bench_core::spell_lift::{self, table};
-    embedded::install_from_disk();
+    testing::data();
     let table = table::embedded().expect("data/baseline/spell-lift.json is committed").expect("spell baseline parses");
     let book = SpellBook::srd().unwrap();
     let entries = book.srd_entries();

@@ -309,3 +309,21 @@ pub(super) fn apply_forced_move(
     events.push(event("forced_move", format!("{target_id} is moved {feet} feet"), target_id, target_id));
     Ok(())
 }
+
+/// With the `teleport_near` rule, a teleporting combatant leaves every engagement at `Near` range
+/// instead of the band it held.
+pub(super) fn near_after_teleport(state: &mut EncounterState, i: usize, subject: &str) {
+    if !state.settings.teleport_near {
+        return;
+    }
+    let mut freed = state.combatants[i].engagement.clone();
+    freed.extend(state.combatants.iter().filter(|c| c.engagement.iter().any(|e| e == subject)).map(|c| c.id.clone()));
+    for other in freed {
+        if let Some(band) = state.combatants[i].ranges.get_mut(&other) {
+            *band = RangeBand::Near;
+        }
+        if let Some(band) = state.combatants.iter_mut().find(|c| c.id == other).and_then(|c| c.ranges.get_mut(subject)) {
+            *band = RangeBand::Near;
+        }
+    }
+}

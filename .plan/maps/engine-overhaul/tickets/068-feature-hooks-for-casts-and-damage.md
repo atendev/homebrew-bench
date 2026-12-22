@@ -3,9 +3,8 @@ id: 068
 title: Feature hooks for casts and damage, and policy feature gates
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [049, 067]
-claimed: false
 ---
 
 ## Question
@@ -25,10 +24,10 @@ Finish what ticket 067 started. Move the feature logic that still sits in the en
 
 ## Done when
 
-- [ ] `on_cast_committed` and `on_damage` hooks exist and are called from fixed lists. The generic functions in the table name no feature, or the report says why one mention must stay.
-- [ ] The policy's summon and repeat adjustments sit in its summon module, behind one call from the planner.
-- [ ] Equality pass on all three tables, and a canary sample passes.
-- [ ] Tests are unchanged and pass. The verification skill's live journey passes, including a reaction window.
+- [x] `on_cast_committed` and `on_damage` hooks exist and are called from fixed lists. The generic functions in the table name no feature, or the report says why one mention must stay.
+- [x] The policy's summon and repeat adjustments sit in its summon module, behind one call from the planner.
+- [x] Equality pass on all three tables, and a canary sample passes.
+- [x] Tests are unchanged and pass. The verification skill's live journey passes, including a reaction window.
 
 ## Notes
 
@@ -40,3 +39,4 @@ Finish what ticket 067 started. Move the feature logic that still sits in the en
 
 ## Resolution
 
+Timing: wall 23m, active 22m, user 0s, wait 1m, blocked 0s | implement 20m, audit 2m (1 round) | tools 54 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 157k | cost $2.10 sonnet-5-5 + $0.01 haiku-5-5

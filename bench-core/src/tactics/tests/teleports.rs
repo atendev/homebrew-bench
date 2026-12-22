@@ -42,7 +42,7 @@ fn a_cast_of_a_teleport_spell_targets_nobody() {
 
 #[test]
 fn a_teleport_of_an_engaged_melee_only_target_scores_a_quarter_of_its_threat_at_any_range() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     engage(&mut state, "ogre", "a");
     for range in [0, 30, 120] {
         let (control, threat) = forced_move_control(&state, &send_away(range));
@@ -58,7 +58,7 @@ fn a_teleport_of_an_engaged_melee_only_target_scores_a_quarter_of_its_threat_at_
 #[test]
 fn a_teleport_of_a_target_engaged_on_either_list_alone_still_scores() {
     for holder in ["a", "ogre"] {
-        let mut state = duel(["1d8", "1d8"], [20, 20]);
+        let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
         let other = if holder == "a" { "ogre" } else { "a" };
         combatant(&mut state, holder).engagement.push(other.into());
         let (control, threat) = forced_move_control(&state, &send_away(30));
@@ -68,7 +68,7 @@ fn a_teleport_of_a_target_engaged_on_either_list_alone_still_scores() {
 
 #[test]
 fn a_teleport_of_an_unengaged_or_ranged_target_scores_nothing() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let (control, threat) = forced_move_control(&state, &send_away(30));
     assert!(threat > 0.0 && control == 0.0, "{control} {threat}");
     engage(&mut state, "ogre", "a");
@@ -79,7 +79,7 @@ fn a_teleport_of_an_unengaged_or_ranged_target_scores_nothing() {
 
 #[test]
 fn a_teleport_of_the_target_on_hit_scales_by_the_hit_chance() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     engage(&mut state, "ogre", "a");
     let slam: Effect = serde_json::from_value(serde_json::json!({"attack": {"modifier": 5, "reach": 5, "target_count": 1, "damage": [],
         "on_hit": [{"teleport": {"range": 30, "destination": "away", "subject": "target"}}]}}))

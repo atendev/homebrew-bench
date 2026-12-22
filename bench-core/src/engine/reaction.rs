@@ -36,6 +36,54 @@ pub(super) fn spell_cast_countered(
     Ok(false)
 }
 
+/// A landed attack opens a hit window for its target (ADR 0019). A reaction taken may change the
+/// target's AC, so the hit is rolled against it again.
+pub(super) fn reconsider_hit(state: &mut EncounterState, stream: &mut Stream, ctx: &HitCtx, hit: &mut bool, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if !state.settings.reaction_windows {
+        return Ok(());
+    }
+    let (actor, target) = (ctx.actor, ctx.target);
+    let (actor_id, target_id) = (actor.id.as_str(), target.id.as_str());
+    let trigger = WindowTrigger::Hit { attacker_id: actor_id.into(), total: ctx.total, ac: ctx.ac, critical: ctx.critical };
+    let Some(window) = hit_window(state, ctx.target_index, ctx.attack, trigger) else { return Ok(()) };
+    let Some(ReactionAnswer::Take(id)) = ask(state, window.clone(), events) else { return Ok(()) };
+    let name = take_reaction(state, stream, &window, &id, actor_id, "hit", None, events)?;
+    let ac = ctx.base_ac + ac_modifier(state, &state.combatants[ctx.target_index]);
+    let natural_20 = ctx.natural == 20;
+    *hit = natural_20 || (ctx.natural != 1 && ctx.total >= ac);
+    events.push(EngineEvent {
+        kind: "attack_rechecked".into(),
+        message: format!("{} attacks {}: {} vs AC {} ({}) after {name}", actor.name, target.name, ctx.total, ac, if *hit { "hit" } else { "miss" }),
+        actor_id: Some(actor_id.into()),
+        target_id: Some(target_id.into()),
+        roll: None,
+        total: Some(ctx.total),
+        damage: None,
+        player_dice: false,
+        ..Default::default()
+    });
+    push_agent_clauses(state, target_id, &id, &name, actor_id, events)
+}
+
+/// The `counter_spell` effect: each target's save, and a failed one marks the held cast countered.
+pub(super) fn resolve_counter_spell(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    counter: crate::effect::CounterSpell,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, events)? {
+            let spell = state.reactions.casting.clone().unwrap_or_else(|| "the spell".into());
+            events.push(event("spell_countered", format!("{target_id}'s {spell} is countered by {actor_id} (slot not expended)"), actor_id, target_id));
+            state.reactions.countered = true;
+        }
+    }
+    Ok(())
+}
+
 /// The reactor takes option `id` of `window` against `source_id`: logs it, runs the action on the
 /// encounter stream, blames a failed action on the reactor, and resyncs `stream`. `what` names the
 /// trigger ("cast" or "hit"). A `casting` spell is held in `state.reactions` while the action runs

@@ -294,3 +294,11 @@ No time claim. Equality pass (`baseline generate`, `panel`, `generate --spells`,
 ### 067
 
 No time claim. Equality pass (`baseline panel|generate [--spells] --fights 1 --threads 4`, fast binary before and after, scratch `--out`): `cmp` identical for all three tables. `cargo test -p bench-core` 1142 pass, about 9 s.
+
+### 068
+
+No time claim. Equality pass (`baseline panel|generate [--spells] --fights 1 --threads 4`, fast binary at HEAD before and after, scratch `--out`): panel, curve and lift byte-identical (`cmp`). `baseline verify --sample 20`: 60 rows, 0 moved. `cargo test -p bench-core -p bench` pass.
+
+### 072
+
+No time claim. Test-support refactor, no numbers moved. Slow-tests: none over 10 s. Workspace tests: lib 1142 pass, about 9 s.

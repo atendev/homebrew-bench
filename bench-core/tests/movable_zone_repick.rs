@@ -1,8 +1,8 @@
 //! A batch fight where the monster casts a `move: with_caster` zone (ADR 0025, 0028).
-use bench_core::batch::{fight_index, replay_fight, standard_party, BatchSpec, Party};
-use bench_core::effect::Lighting;
+use bench_core::batch::{fight_index, replay_fight, BatchSpec, Party};
 use bench_core::spell::SpellEffect;
 use bench_core::stat_block::{DamageType, SpeedValue, Spellcasting, StatBlock};
+use bench_core::testing;
 
 fn pack(cube: u32) -> SpellEffect {
     SpellEffect::parse(serde_json::json!({
@@ -19,7 +19,7 @@ fn pack(cube: u32) -> SpellEffect {
 
 /// An ogre that does nothing but cast `pack`, with hit points and slots to hold the zone for the whole fight.
 fn caster() -> StatBlock {
-    let mut block: StatBlock = serde_json::from_str(bench_core::embedded::fixture_json("ogre").unwrap()).unwrap();
+    let mut block = testing::fixture("ogre");
     block.hit_points.average = 2000;
     block.spell_slots = Some(vec![0, 0, 20]);
     block.spellcasting = Some(Spellcasting { ability: serde_json::from_str("\"wis\"").unwrap(), save_dc: 16, attack_bonus: 6 });
@@ -31,7 +31,7 @@ fn caster() -> StatBlock {
 
 /// A party member that neither acts nor moves, so it never breaks the caster's concentration and never walks out of the zone.
 fn dummy(id: &str, hit_points: i32, resists_slashing: bool) -> StatBlock {
-    let mut block = standard_party().unwrap().remove(&1).unwrap().remove(0);
+    let mut block = testing::standard_party().remove(&1).unwrap().remove(0);
     block.id = id.into();
     block.name = id.into();
     block.actions.clear();
@@ -49,20 +49,11 @@ fn dummy(id: &str, hit_points: i32, resists_slashing: bool) -> StatBlock {
 /// The caster fights a level 1 party of `dummies`, the first fight of the batch.
 fn replay(cube: u32, dummies: Vec<StatBlock>, max_rounds: u32) -> String {
     let spec = BatchSpec {
-        monster: caster(),
-        monster_copies: 1,
         party_name: "dummies".into(),
         party: Party::from([(1, dummies)]),
-        levels: vec![1],
-        fights: 1,
         max_rounds,
-        master_seed: 42,
-        assumptions: vec![],
-        lighting: Lighting::Unspecified,
-        baseline: None,
-        invocation: None,
         homebrew_spells: vec![pack(cube)],
-        pre_cast: None,
+        ..testing::batch_spec(caster(), vec![1], 1)
     };
     replay_fight(&spec, fight_index(1, 0, 1)).unwrap().log.expect("a replay keeps its log")
 }
@@ -84,7 +75,7 @@ fn members(line: &str) -> Vec<&str> {
 
 #[test]
 fn a_stable_roster_logs_no_zone_move_on_any_re_pick() {
-    bench_core::embedded::install_from_disk();
+    testing::data();
     // A small cube takes two of three equal opponents; the re-pick must not move a roster that has no reason to change.
     // The explicit keep-current tie-break is pinned by the unit test `a_tied_ranking_keeps_the_creature_already_in_the_movable_zone`.
     let dummies = vec![dummy("dummy-a", 500, false), dummy("dummy-b", 500, false), dummy("dummy-c", 500, false)];
@@ -108,7 +99,7 @@ fn a_stable_roster_logs_no_zone_move_on_any_re_pick() {
 
 #[test]
 fn a_movable_zone_re_picks_at_the_casters_second_turn_and_logs_a_roster_change() {
-    bench_core::embedded::install_from_disk();
+    testing::data();
     // Two frail opponents are the best pick at the cast. Once a zone save wounds one, its damage is capped at its hit points,
     // so the sturdy, slashing-resistant third opponent outranks it and the re-pick swaps them.
     let dummies = vec![dummy("dummy-a", 20, false), dummy("dummy-b", 20, false), dummy("dummy-c", 500, true)];

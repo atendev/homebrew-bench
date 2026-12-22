@@ -832,17 +832,7 @@ mod tests {
         SpellBook::srd().unwrap().get(id).unwrap().clone()
     }
 
-    fn homebrew(id: &str, level: u8, casting_time: &str, extra: serde_json::Value) -> SpellEffect {
-        let mut entry = serde_json::json!({
-            "id": id, "name": "Test Spell", "source": "homebrew", "pasted_source": "pasted", "level": level,
-            "casting_time": casting_time, "concentration": false,
-            "effects": [{"saving_throw": {"ability": "dex", "damage": [{"dice": "2d6", "magical": true, "type": "fire"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}}],
-        });
-        for (k, v) in extra.as_object().unwrap() {
-            entry[k] = v.clone();
-        }
-        SpellEffect::parse(entry).unwrap()
-    }
+    use crate::testing::{committed_panel, homebrew_spell as homebrew, member, panel_with};
 
     fn rows(spell: &SpellEffect) -> Vec<(RowKind, u8, Option<u8>, u8)> {
         plan_rows(spell).iter().map(|p| (p.kind, p.party_level, p.cast_level, p.control_spell_level)).collect()
@@ -1005,28 +995,14 @@ mod tests {
     }
 
     fn spec<'a>(spell_id: &str, homebrew: Vec<SpellEffect>, party: &'a Party, panel: &'a SpellPanel, fights: u32) -> LiftSpec<'a> {
-        LiftSpec {
-            spell_id: spell_id.into(),
-            homebrew,
-            party_name: "standard".into(),
-            party,
-            panel,
-            fights,
-            max_rounds: batch::DEFAULT_MAX_ROUNDS,
-            assumptions: vec![],
-            lighting: Lighting::Unspecified,
-            threads: 2,
-            invocation: None,
-            baseline: None,
-            skip_levels: vec![],
-        }
+        LiftSpec { homebrew, threads: 2, ..crate::testing::lift_spec(spell_id, party, panel, fights) }
     }
 
     #[test]
     fn a_long_spell_is_cast_before_initiative_in_every_spell_fight_and_in_no_control_fight() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
-        let member = &panel.level(5).unwrap().single[0];
+        let panel = panel_with(&["ogre"], &[]);
+        let member = member(&panel, 5, Shape::Single, "ogre");
         let ward = homebrew("ward", 3, "long", serde_json::json!({
             "concentration": true,
             "effects": [{"temp_hp": {"dice": "1d4", "modifier": 4}}, {"heal": {"modifier": 10}}],
@@ -1047,9 +1023,8 @@ mod tests {
     #[test]
     fn control_fights_repeat_across_spells_and_pair_with_their_spell_fights() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
-        let level = panel.level(5).unwrap();
-        let member = &level.single[0];
+        let panel = panel_with(&["ogre"], &[]);
+        let member = member(&panel, 5, Shape::Single, "ogre");
         let plan = |s: &SpellEffect| plan_rows(s).into_iter().find(|p| p.party_level == 5).unwrap();
         let (fireball, other) = (srd("fireball"), homebrew("ember-lance", 3, "action", serde_json::json!({})));
         let a = member_fights(&spec("fireball", vec![], &party, &panel, 6), &plan(&fireball), member, false).unwrap();
@@ -1063,12 +1038,8 @@ mod tests {
     #[test]
     fn a_row_computed_with_a_shared_control_equals_the_row_with_its_own() {
         let party = batch::standard_party().unwrap();
-        let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = panel_with(&["hezrou"], &[]);
         let shared_level = headline_party_level(3);
-        for level in &mut panel.levels {
-            level.single.truncate(1);
-            level.group.clear();
-        }
         let cut = |name: &str| {
             let mut s = spec(name, vec![], &party, &panel, 2);
             s.skip_levels = (1..=20).filter(|&l| l != shared_level).collect();
@@ -1088,12 +1059,7 @@ mod tests {
     }
 
     fn one_member_panel() -> SpellPanel {
-        let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
-        for level in &mut panel.levels {
-            level.single.truncate(1);
-            level.group.clear();
-        }
-        panel
+        panel_with(&["hezrou"], &[])
     }
 
     fn one_level_spec<'a>(party: &'a Party, panel: &'a SpellPanel, fights: u32) -> LiftSpec<'a> {
@@ -1164,11 +1130,11 @@ mod tests {
     #[test]
     fn casts_and_the_damage_they_raise_are_counted_per_fight() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = panel_with(&["ogre"], &["giant-toad"]);
         let shatter = srd("shatter");
         let plan = plan_rows(&shatter).into_iter().find(|p| p.party_level == 3).unwrap();
-        let level = panel.level(3).unwrap();
-        let fights = member_fights(&spec("shatter", vec![], &party, &panel, 8), &plan, &level.group[0], true).unwrap();
+        let member = member(&panel, 3, Shape::Group, "giant-toad");
+        let fights = member_fights(&spec("shatter", vec![], &party, &panel, 8), &plan, member, true).unwrap();
         assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "{fights:?}");
         assert!(fights.iter().all(|f| f.healing == 0));
     }
@@ -1176,10 +1142,10 @@ mod tests {
     #[test]
     fn a_real_zone_cast_is_credited_with_its_damage_per_cast() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = panel_with(&["hezrou"], &[]);
         let spirit = srd("spirit-guardians");
         let plan = plan_rows(&spirit).into_iter().find(|p| p.party_level == 5).unwrap();
-        let member = &panel.level(5).unwrap().single[0];
+        let member = member(&panel, 5, Shape::Single, "hezrou");
         let fights = member_fights(&spec("spirit-guardians", vec![], &party, &panel, 2), &plan, member, true).unwrap();
         assert!(fights.iter().any(|f| f.casts > 0 && f.damage > 0), "zone firings credit the casting spell: {fights:?}");
     }
@@ -1187,19 +1153,19 @@ mod tests {
     #[test]
     fn an_abilities_assumption_is_refused_by_the_run_and_the_replay_before_any_fight() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = panel_with(&["ogre"], &[]);
         let mut s = spec("shatter", vec![], &party, &panel, 2);
         s.assumptions.push(StandingAssumption { path: "abilities.bite".into(), value: "ignored".into(), reason: "test".into() });
         let want = "spell lift fights the fixed spell panel; `abilities.<id>` assumptions apply only to a monster batch";
         assert_eq!(run(&s, &|_, _, _| panic!("a job ran")).unwrap_err(), BatchError::Invalid(want.into()));
-        let member = &panel.level(5).unwrap().single[0];
+        let member = member(&panel, 5, Shape::Single, "ogre");
         assert_eq!(replay_fight(&s, 5, &member.id, Shape::Single, 0).unwrap_err(), BatchError::Invalid(want.into()));
     }
 
     #[test]
     fn a_whole_run_returns_one_row_per_plan_and_replays_its_sample() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = committed_panel();
         let ritual = homebrew("ritual", 2, "long", serde_json::json!({}));
         let report = run(&spec("ritual", vec![ritual], &party, &panel, 4), &|_, _, _| {}).unwrap();
         assert_eq!(report.rows.len(), 1);
@@ -1222,7 +1188,7 @@ mod tests {
     #[test]
     fn an_unresolved_homebrew_clause_or_a_stray_spell_assumption_refuses_the_run() {
         let party = batch::standard_party().unwrap();
-        let panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let panel = committed_panel();
         let clause = homebrew("clause", 2, "action", serde_json::json!({"agent_clauses": ["The target is also dazed."]}));
         let refused = run(&spec("clause", vec![clause.clone()], &party, &panel, 2), &|_, _, _| {});
         assert!(matches!(refused, Err(BatchError::Unresolved(ref ids)) if ids == &["spells.clause.agent_clauses.0".to_string()]), "{refused:?}");
@@ -1236,7 +1202,7 @@ mod tests {
     #[test]
     fn a_run_places_its_measured_rows_flags_a_stale_spell_baseline_and_shows_homebrew_entries() {
         let party = batch::standard_party().unwrap();
-        let mut panel = spell_panel::embedded().expect("a committed panel").unwrap();
+        let mut panel = committed_panel();
         for level in &mut panel.levels {
             level.group.truncate(2);
         }

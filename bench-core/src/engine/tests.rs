@@ -30,142 +30,10 @@ mod zones;
 
 use super::*;
 use crate::effect::{Attack, Damage};
-use crate::encounter::{Side, StatBlockSnapshot};
+use crate::encounter::StatBlockSnapshot;
 use crate::engine::{ReactionAnswer, ReactionOption, WindowTrigger};
 use crate::rng::RngState;
-use crate::stat_block::{
-    AbilityScores, ArmorClass, HitPoints, Senses, Size, SpeedValue,
-};
-
-fn test_stat_block(id: &str, name: &str, hp: i32, ac: i32) -> StatBlock {
-    StatBlock {
-        id: id.into(),
-        name: name.into(),
-        source: "test".into(),
-        schema_version: "1".into(),
-        size: Size::Medium,
-        size_choice: vec![],
-        creature_type: "humanoid".into(),
-        alignment: "neutral".into(),
-        armor_class: vec![ArmorClass { value: ac, source: None }],
-        hit_points: HitPoints { average: hp, dice: format!("{hp}d8") },
-        speeds: {
-            let mut m = HashMap::new();
-            m.insert("walk".into(), SpeedValue { feet: 30, hover: false });
-            m
-        },
-        ability_scores: AbilityScores {
-            strength: 10,
-            dexterity: 10,
-            constitution: 10,
-            intelligence: 10,
-            wisdom: 10,
-            charisma: 10,
-        },
-        saving_throws: HashMap::new(),
-        skills: HashMap::new(),
-        initiative: 0,
-        proficiency_bonus: 2,
-        damage_vulnerabilities: vec![],
-        damage_resistances: vec![],
-        damage_immunities: vec![],
-        condition_immunities: vec![],
-        senses: Senses { passive_perception: 10, ..Default::default() },
-        languages: vec![],
-        challenge_rating: None,
-        xp: None,
-        lair_xp: None,
-        traits: vec![],
-        actions: vec![],
-        bonus_actions: vec![],
-        reactions: vec![],
-        legendary_actions: vec![],
-        legendary_uses_per_round: 0,
-        class: None,
-        level: None,
-        spell_slots: None,
-        dying: false,
-        death_saves: DeathSaves::default(),
-        gear: vec![],
-        spellcasting: None,
-        notes: vec![],
-        pasted_source: None,
-        intake_flags: vec![],
-    }
-}
-
-fn test_encounter(
-    stat_blocks: Vec<StatBlock>,
-    combatants: Vec<Combatant>,
-) -> EncounterState {
-    let stat_block_snapshots: Vec<StatBlockSnapshot> = stat_blocks
-        .into_iter()
-        .map(|s| StatBlockSnapshot::from_stat_block(s.id.clone(), s))
-        .collect();
-    let mut state = EncounterState {
-        id: "test-enc".into(),
-        engine_version: "0.1.0".into(),
-        origin_directory: "/tmp".into(),
-        stat_blocks: stat_block_snapshots,
-        sides: vec![
-            Side { id: "ally".into(), name: "Allies".into() },
-            Side { id: "enemy".into(), name: "Enemies".into() },
-        ],
-        combatants,
-        round: 1,
-        initiative_order: vec![],
-        active_turn: None,
-        active_effects: vec![],
-        active_modifiers: vec![],
-        standing_assumptions: vec![],
-        pending_delayed: vec![],
-        zones: vec![],
-        zone_fired: vec![],
-        repeat_damage: vec![],
-        save_tallies: vec![],
-        homebrew_spells: vec![],
-        command_history: vec![],
-        pending: None,
-        rng: RngState::new(1),
-        initiative_rolls: HashMap::new(),
-        settings: Default::default(),
-        ended: None,
-        initial_snapshot: None,
-        log: vec![],
-        tamper_hash: String::new(),
-        player_dice: Default::default(),
-        reactions: Default::default(),
-        rolled: vec![],
-    by_spell: false,
-    choice: None,
-    };
-    state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
-    state.active_turn = state.initiative_order.first().cloned();
-    state.update_tamper_hash();
-    state
-}
-
-fn test_combatant(id: &str, stat_block_id: &str, hp: i32, side: &str) -> Combatant {
-    Combatant {
-        id: id.into(),
-        stat_block_id: stat_block_id.into(),
-        name: id.into(),
-        side_id: side.into(),
-        hp,
-        temp_hp: 0,
-        max_hp: hp,
-        conditions: vec![],
-        concentration: None,
-        resources: HashMap::new(),
-        action_economy: ActionEconomy::default(),
-        engagement: vec![],
-        ranges: HashMap::new(),
-        end_state: EndState::Active,
-        death_saves: DeathSaves::default(),
-        summon: None,
-        repeat: None,
-    }
-}
+pub(crate) use crate::testing::{hp, test_combatant, test_encounter, test_stat_block};
 
 fn recharge_state(dice: &str, seed: u64) -> EncounterState {
     let mut block = test_stat_block("drake", "Drake", 20, 12);
@@ -506,9 +374,7 @@ fn refused(state: &mut EncounterState, legendary: Vec<LegendaryUse>) -> String {
     err.to_string()
 }
 
-fn fixture_block(id: &str) -> StatBlock {
-    serde_json::from_str(crate::embedded::fixture_json(id).unwrap()).unwrap()
-}
+pub(crate) use crate::testing::fixture as fixture_block;
 
 fn lit(monster: StatBlock, lighting: crate::effect::Lighting) -> EncounterState {
     let id = monster.id.clone();

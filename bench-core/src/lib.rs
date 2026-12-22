@@ -35,6 +35,8 @@ pub mod spell_report;
 pub mod store;
 pub mod stat_block;
 pub mod summon;
+#[cfg(any(test, feature = "testing"))]
+pub mod testing;
 pub mod tactics;
 pub mod verify;
 

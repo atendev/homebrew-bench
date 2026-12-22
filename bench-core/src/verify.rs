@@ -301,7 +301,7 @@ mod tests {
     #[test]
     fn the_canary_replays_a_stopped_cell_and_refuses_one_that_the_rule_would_not_stop_there() {
         let party = batch::standard_party().unwrap();
-        let fixtures: Vec<StatBlock> = vec![serde_json::from_str(crate::embedded::fixture_json("aboleth").unwrap()).unwrap()];
+        let fixtures: Vec<StatBlock> = vec![crate::testing::fixture("aboleth")];
         let spec = spell_panel::GenerateSpec { fixtures: fixtures.clone(), party_name: "standard".into(), party: &party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 1 };
         let mut panel = spell_panel::generate(&spec, &crate::regen::Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(panel.levels[0].cells[0].member.fights, 20);

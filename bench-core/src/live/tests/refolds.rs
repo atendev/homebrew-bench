@@ -83,10 +83,9 @@ fn a_save_with_a_trigger_less_delayed_entry_loads_only_without_the_setting() {
 
     let mut on = state.clone();
     on.settings.delayed_effects = true;
-    let edited = std::env::temp_dir().join(format!("bench-no-trigger-{}.json", std::process::id()));
-    std::fs::write(&edited, serde_json::to_string(&on).unwrap()).unwrap();
+    let dir = crate::testing::TempDir::new("no-trigger");
+    let edited = dir.write("state.json", &serde_json::to_string(&on).unwrap());
     let refused = crate::store::load(&edited, crate::store::VersionCheck::Require);
-    std::fs::remove_file(&edited).unwrap();
     let err = format!("{:?}", refused.expect_err("a trigger-less entry is refused with the setting on"));
     assert!(err.contains("without a trigger"), "{err}");
 }

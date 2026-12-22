@@ -186,3 +186,17 @@ pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mu
     }
     Ok(())
 }
+
+/// A summoned combatant dropped to 0 Hit Points vanishes instead of falling.
+pub(super) fn on_damage(state: &mut EncounterState, stream: &mut Stream, ctx: &DamageCtx, events: &mut Vec<EngineEvent>) -> Result<bool, EngineError> {
+    if !ctx.drops || state.combatants[ctx.i].summon.is_none() {
+        return Ok(false);
+    }
+    vanish(state, stream, ctx.target_id, "it drops to 0 hit points", events)?;
+    Ok(true)
+}
+
+/// A summon the spell's effect holds is tagged with the spell that cast it.
+pub(super) fn on_cast_effect(_state: &mut EncounterState, _stream: &mut Stream, ctx: &CastCtx, effect: Effect, _events: &mut Vec<EngineEvent>) -> Result<Option<Effect>, EngineError> {
+    Ok(Some(tag_summon(effect, &ctx.spell.id)))
+}

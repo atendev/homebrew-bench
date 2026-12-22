@@ -86,28 +86,9 @@ pub(super) fn resolve_attack(
             player_dice: marked,
             ..Default::default()
         });
-        if hit && state.settings.reaction_windows {
-            let trigger = WindowTrigger::Hit { attacker_id: actor_id.into(), total, ac, critical };
-            if let Some(window) = hit_window(state, target_index, &attack, trigger) {
-                let answer = ask(state, window.clone(), events);
-                if let Some(ReactionAnswer::Take(id)) = answer {
-                    let name = take_reaction(state, stream, &window, &id, actor_id, "hit", None, events)?;
-                    let ac = base_ac + ac_modifier(state, &state.combatants[target_index]);
-                    hit = natural_20 || (natural != 1 && total >= ac);
-                    events.push(EngineEvent {
-                        kind: "attack_rechecked".into(),
-                        message: format!("{} attacks {}: {} vs AC {} ({}) after {name}", actor.name, target.name, total, ac, if hit { "hit" } else { "miss" }),
-                        actor_id: Some(actor_id.into()),
-                        target_id: Some(target_id.clone()),
-                        roll: None,
-                        total: Some(total),
-                        damage: None,
-                        player_dice: false,
-                        ..Default::default()
-                    });
-                    push_agent_clauses(state, target_id, &id, &name, actor_id, events)?;
-                }
-            }
+        if hit {
+            let ctx = HitCtx { actor: &actor, target: &target, target_index, attack: &attack, natural, total, base_ac, ac, critical };
+            hooks::on_hit(state, stream, &ctx, &mut hit, events)?;
         }
         note_roll(state, actor_id, target_id, DelayTrigger::Hit, hit);
         if hit {

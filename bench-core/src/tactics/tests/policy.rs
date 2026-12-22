@@ -2,13 +2,13 @@ use super::*;
 
 #[test]
 fn target_priority_prefers_higher_threat() {
-    let state = duel(["1d4", "2d12"], [20, 20]);
+    let state = claw_duel(["1d4", "2d12"], [20, 20]);
     assert_eq!(choose_action(&state, "ogre").targets, vec!["b"]);
 }
 
 #[test]
 fn target_ties_break_on_immediate_damage() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let b = state.stat_blocks.iter_mut().find(|s| s.id == "b").unwrap();
     b.stat_block.damage_resistances.push(DamageType::Slashing);
     assert_eq!(choose_action(&state, "ogre").targets, vec!["a"]);
@@ -16,7 +16,7 @@ fn target_ties_break_on_immediate_damage() {
 
 #[test]
 fn target_ties_break_on_lowest_hp_fraction_then_id() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     state.combatants[2].hp = 10;
     assert_eq!(choose_action(&state, "ogre").targets, vec!["b"]);
     state.combatants[2].hp = 20;
@@ -25,7 +25,7 @@ fn target_ties_break_on_lowest_hp_fraction_then_id() {
 
 #[test]
 fn downed_opponents_are_not_targets_unless_enabled() {
-    let mut state = duel(["1d4", "2d12"], [20, 20]);
+    let mut state = claw_duel(["1d4", "2d12"], [20, 20]);
     state.combatants[2].end_state = EndState::Unconscious;
     state.combatants[2].hp = 0;
     assert_eq!(choose_action(&state, "ogre").targets, vec!["a"]);
@@ -37,7 +37,7 @@ fn downed_opponents_are_not_targets_unless_enabled() {
 
 #[test]
 fn melee_plan_moves_in_only_when_needed() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let plan = choose_action(&state, "ogre");
     assert_eq!(plan.movement.len(), 1);
     assert_eq!(plan.movement[0].band, RangeBand::Engaged);
@@ -47,7 +47,7 @@ fn melee_plan_moves_in_only_when_needed() {
 
 #[test]
 fn melee_is_illegal_without_movement_and_fallback_closes() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     for c in &mut state.combatants {
         for band in c.ranges.values_mut() {
             *band = RangeBand::Far;
@@ -61,7 +61,7 @@ fn melee_is_illegal_without_movement_and_fallback_closes() {
 
 #[test]
 fn limited_use_only_when_it_beats_at_will() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let ogre = state.stat_blocks.iter_mut().find(|s| s.id == "ogre").unwrap();
     let mut weak = melee("weak-burst", 5, "1d4");
     weak.usage = Some(Usage::PerDay { uses: 1, group: None });
@@ -78,7 +78,7 @@ fn limited_use_only_when_it_beats_at_will() {
 
 #[test]
 fn multiattack_choice_picks_best_options() {
-    let mut state = duel(["1d8", "1d8"], [40, 40]);
+    let mut state = claw_duel(["1d8", "1d8"], [40, 40]);
     let ogre = state.stat_blocks.iter_mut().find(|s| s.id == "ogre").unwrap();
     ogre.stat_block.actions.push(melee("bite", 5, "4d10"));
     ogre.stat_block.actions.push(AbilityEntry {
@@ -100,7 +100,7 @@ fn multiattack_choice_picks_best_options() {
 
 #[test]
 fn healer_heals_only_low_ally_likely_downed() {
-    let mut state = duel(["1d8", "1d8"], [30, 30]);
+    let mut state = claw_duel(["1d8", "1d8"], [30, 30]);
     let heal = AbilityEntry {
         effects: vec![Effect::Cast(crate::effect::Cast { spell_id: "cure-wounds".into(), slot_level: Some(1), upcast: false })],
         ..melee("cure", 0, "1d1")
@@ -120,7 +120,7 @@ fn healer_heals_only_low_ally_likely_downed() {
 
 #[test]
 fn a_plans_kind_and_not_its_reason_decides_whether_a_heal_must_beat_the_best_attack() {
-    let state = duel(["1d4", "1d4"], [20, 20]);
+    let state = claw_duel(["1d4", "1d4"], [20, 20]);
     let block = &state.stat_blocks[0].stat_block;
     let plan = |kind, score, reason: &str| Plan {
         kind,
@@ -175,7 +175,7 @@ fn a_slotless_leveled_cast_uses_a_slot_only_when_the_caster_has_slots() {
 
 #[test]
 fn bare_heal_is_self_only_and_never_revives() {
-    let mut state = duel(["1d8", "1d8"], [30, 30]);
+    let mut state = claw_duel(["1d8", "1d8"], [30, 30]);
     let second_wind = AbilityEntry {
         effects: vec![Effect::Heal(crate::effect::Heal { dice: Some("1d10".into()), modifier: 1, spellcasting_modifier: true })],
         usage: Some(Usage::PerRest { rest: crate::effect::RestLength::Short, uses: 1 }),
@@ -226,7 +226,7 @@ fn breath_shape_is_read_from_prose() {
             "damage": [{"dice": "17d6", "type": "fire"}]}}]
     }))
     .unwrap();
-    let mut state = duel(["1d8", "1d8"], [80, 80]);
+    let mut state = claw_duel(["1d8", "1d8"], [80, 80]);
     state.stat_blocks.iter_mut().find(|s| s.id == "ogre").unwrap().stat_block.actions.push(breath);
     let plan = choose_action(&state, "ogre");
     assert_eq!(plan.action_id, "fire-breath");
@@ -247,7 +247,7 @@ fn fingerprint_changes_with_any_constant() {
 
 #[test]
 fn decisions_are_deterministic() {
-    let state = duel(["1d8", "1d8"], [20, 20]);
+    let state = claw_duel(["1d8", "1d8"], [20, 20]);
     let a = choose_action(&state, "ogre").log_line();
     let b = choose_action(&state, "ogre").log_line();
     assert_eq!(a, b);

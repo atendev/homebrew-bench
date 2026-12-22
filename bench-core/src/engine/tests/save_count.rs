@@ -31,10 +31,6 @@ fn soften(state: &mut EncounterState) {
     for t in &mut state.save_tallies { t.dc = 1 }
 }
 
-fn hp(state: &EncounterState) -> i32 {
-    state.combatants[0].hp
-}
-
 fn tally(state: &EncounterState) -> (u32, u32) {
     (state.save_tallies[0].failures, state.save_tallies[0].successes)
 }
@@ -103,7 +99,7 @@ fn the_conversion_lands_even_when_the_repeat_damage_downs_the_bearer() {
     state.combatants[0].hp = 3;
     cast(&mut state, stone(2, 1, serde_json::json!({"repeat_damage": [{"dice": "9d1", "type": "force"}]})));
     repeat(&mut state);
-    assert!(hp(&state) <= 0 && state.combatants[0].end_state != EndState::Active);
+    assert!(hp(&state, "saver") <= 0 && state.combatants[0].end_state != EndState::Active);
     assert!(held_conditions(&state).contains(&Condition::Petrified));
     assert!(state.save_tallies.is_empty());
 }

@@ -666,3 +666,10 @@ pub(super) fn on_turn_start(state: &mut EncounterState, point: TurnPoint, ctx: &
     }
     Ok(())
 }
+
+/// A zone effect goes up as a zone and is consumed; every other effect passes on.
+pub(super) fn on_cast_effect(state: &mut EncounterState, stream: &mut Stream, ctx: &CastCtx, effect: Effect, events: &mut Vec<EngineEvent>) -> Result<Option<Effect>, EngineError> {
+    let Effect::Zone(zone) = effect else { return Ok(Some(effect)) };
+    register(state, stream, ctx.actor_id, ctx.spell, ctx.level, ctx.cast, zone, ctx.target_ids, events)?;
+    Ok(None)
+}

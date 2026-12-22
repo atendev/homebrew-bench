@@ -258,7 +258,7 @@ mod tests {
             .iter()
             .map(|b| Entrant { stat_block: b.clone(), side: PARTY_SIDE.into(), band: RangeBand::Near })
             .chain([Entrant {
-                stat_block: serde_json::from_str(crate::embedded::fixture_json("ogre").unwrap()).unwrap(),
+                stat_block: crate::testing::fixture("ogre"),
                 side: crate::batch::MONSTER_SIDE.into(),
                 band: RangeBand::Near,
             }])

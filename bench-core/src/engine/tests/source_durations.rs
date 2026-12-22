@@ -7,12 +7,7 @@ const THIS: &str = "until_end_of_source_turn";
 
 /// Mage, ogre and imp in that initiative order, mage first to act, every setting off.
 fn arena() -> EncounterState {
-    let mut state = test_encounter(
-        vec![slotted_caster("linger", Some(1)), test_stat_block("ogre", "Ogre", 500, 1), test_stat_block("imp", "Imp", 500, 1)],
-        vec![test_combatant("mage", "mage", 30, "ally"), test_combatant("ogre", "ogre", 500, "enemy"), test_combatant("imp", "imp", 500, "enemy")],
-    );
-    state.stat_blocks[0].stat_block.id = "mage".into();
-    state
+    crate::testing::arena(slotted_caster("linger", Some(1)), 30, &[("ogre", "Ogre"), ("imp", "Imp")], vec![])
 }
 
 fn modifier(unit: &str, source: Option<&str>, bearer: &str, on_end: serde_json::Value) -> ActiveModifier {
@@ -50,7 +45,7 @@ fn down(state: &mut EncounterState, id: &str) {
     state.combatants[i].hp = 0;
 }
 
-fn held(state: &EncounterState) -> (usize, usize) {
+fn holds(state: &EncounterState) -> (usize, usize) {
     (state.active_modifiers.len(), state.combatants.iter().map(|c| c.conditions.len()).sum())
 }
 
@@ -75,9 +70,9 @@ fn a_downed_sources_skipped_slot_converts_and_ends_the_unit_in_one_pass() {
     state.active_modifiers.push(serde_json::from_value(serde_json::json!({
         "target": {"armor_class": null}, "change": {"add": -2}, "remaining": {"rounds": 1}, "source": "mage", "bearer": "ogre", "started_round": 1
     })).unwrap());
-    assert_eq!(held(&state), (2, 1));
+    assert_eq!(holds(&state), (2, 1));
     let events = turn(&mut state);
-    assert_eq!(held(&state), (0, 0), "{events:?}");
+    assert_eq!(holds(&state), (0, 0), "{events:?}");
 }
 
 #[test]
@@ -88,7 +83,7 @@ fn a_downed_sources_pass_ends_the_unit_with_round_durations_off() {
     down(&mut state, "mage");
     give(&mut state, NEXT, "mage", "ogre");
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0));
+    assert_eq!(holds(&state), (0, 0));
 }
 
 #[test]
@@ -100,7 +95,7 @@ fn a_self_cast_on_the_casters_own_turn_lasts_through_the_following_turn() {
     ])))
     .unwrap()];
     act(&mut state, "mage", "linger", &[]).unwrap();
-    assert_eq!((held(&state).0, unit_of(&state)), (1, NEXT.to_string()), "landed on the caster's own turn");
+    assert_eq!((holds(&state).0, unit_of(&state)), (1, NEXT.to_string()), "landed on the caster's own turn");
     turn(&mut state);
     turn(&mut state);
     assert_eq!(unit_of(&state), NEXT, "the turn under way when it landed does not count");
@@ -108,7 +103,7 @@ fn a_self_cast_on_the_casters_own_turn_lasts_through_the_following_turn() {
     assert_eq!(state.active_turn.as_deref(), Some("mage"));
     assert_eq!(unit_of(&state), THIS, "the caster's turn starts and converts it");
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0), "the caster's following turn ends it");
+    assert_eq!(holds(&state), (0, 0), "the caster's following turn ends it");
 }
 
 #[test]
@@ -117,13 +112,13 @@ fn a_reaction_cast_on_an_enemys_turn_ends_at_the_end_of_the_casters_coming_turn(
     state.active_turn = Some("ogre".into());
     give(&mut state, NEXT, "mage", "ogre");
     turn(&mut state);
-    assert_eq!(held(&state), (1, 1), "the ogre's own turn end leaves it");
+    assert_eq!(holds(&state), (1, 1), "the ogre's own turn end leaves it");
     turn(&mut state);
     assert_eq!(state.active_turn.as_deref(), Some("mage"));
     assert_eq!(unit_of(&state), THIS);
-    assert_eq!(held(&state), (1, 1));
+    assert_eq!(holds(&state), (1, 1));
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0));
+    assert_eq!(holds(&state), (0, 0));
 }
 
 #[test]
@@ -154,9 +149,9 @@ fn the_round_clock_fallback_covers_both_units_on_modifiers_and_conditions() {
             state.combatants[1].conditions.push(condition(unit, source));
             turn(&mut state);
             turn(&mut state);
-            assert_eq!(held(&state), (1, 1), "{unit} {source:?}: the round has not passed");
+            assert_eq!(holds(&state), (1, 1), "{unit} {source:?}: the round has not passed");
             turn(&mut state);
-            assert_eq!((state.round, held(&state)), (2, (0, 0)), "{unit} {source:?}");
+            assert_eq!((state.round, holds(&state)), (2, (0, 0)), "{unit} {source:?}");
         }
     }
 }
@@ -168,9 +163,9 @@ fn a_source_that_leaves_the_order_after_conversion_falls_back_to_the_round_clock
     give(&mut state, THIS, "mage", "ogre");
     state.initiative_order.retain(|id| id != "mage");
     turn(&mut state);
-    assert_eq!(held(&state), (1, 1));
+    assert_eq!(holds(&state), (1, 1));
     turn(&mut state);
-    assert_eq!((state.round, held(&state)), (2, (0, 0)));
+    assert_eq!((state.round, holds(&state)), (2, (0, 0)));
 }
 
 #[test]
@@ -178,7 +173,7 @@ fn the_stored_form_landed_on_the_sources_own_turn_ends_at_that_turns_end() {
     let mut state = arena();
     give(&mut state, THIS, "mage", "ogre");
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0));
+    assert_eq!(holds(&state), (0, 0));
 }
 
 #[test]
@@ -187,14 +182,14 @@ fn a_source_downed_in_its_own_turn_still_ends_the_effect_and_a_later_pass_ends_t
     give(&mut state, THIS, "mage", "ogre");
     down(&mut state, "mage");
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0), "the turn end of a downed source");
+    assert_eq!(holds(&state), (0, 0), "the turn end of a downed source");
 
     let mut state = arena();
     state.active_turn = Some("imp".into());
     down(&mut state, "mage");
     give(&mut state, THIS, "mage", "ogre");
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0), "a later downed pass");
+    assert_eq!(holds(&state), (0, 0), "a later downed pass");
 }
 
 #[test]
@@ -204,11 +199,11 @@ fn the_active_creature_in_the_passed_list_only_converts_and_its_real_turn_end_en
     give(&mut state, NEXT, "mage", "ogre");
     turn(&mut state);
     assert_eq!(state.active_turn.as_deref(), Some("mage"));
-    assert_eq!(held(&state), (1, 1), "the start of its turn only converts");
+    assert_eq!(holds(&state), (1, 1), "the start of its turn only converts");
     assert_eq!(unit_of(&state), THIS);
     assert_eq!(state.combatants[1].conditions[0].duration.clone().into_unit(), THIS);
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0));
+    assert_eq!(holds(&state), (0, 0));
 }
 
 #[test]
@@ -227,7 +222,7 @@ fn a_condition_converts_and_ends_through_the_same_paths_as_a_modifier() {
     state.combatants[1].conditions.push(condition(NEXT, Some("mage")));
     state.combatants[2].conditions.push(condition(THIS, Some("mage")));
     turn(&mut state);
-    assert_eq!(held(&state), (0, 0), "the downed pass ends both");
+    assert_eq!(holds(&state), (0, 0), "the downed pass ends both");
 }
 
 #[test]
@@ -245,7 +240,7 @@ fn a_state_holding_both_units_survives_a_serde_round_trip_and_plays_on_the_same(
         turn(&mut state);
         assert_eq!(serde_json::to_value(&back.active_modifiers).unwrap(), serde_json::to_value(&state.active_modifiers).unwrap());
     }
-    assert_eq!(held(&back), (0, 0));
+    assert_eq!(holds(&back), (0, 0));
 }
 
 #[test]
@@ -304,14 +299,14 @@ fn a_rounds_duration_ends_at_its_start_round_plus_n_after_the_source_leaves() {
     state.combatants[ogre].conditions.push(serde_json::from_value(serde_json::json!({"condition": "blinded", "duration": {"rounds": 3}, "source": "mage", "started_round": 1})).unwrap());
     turn(&mut state);
     assert_eq!((state.round, state.active_turn.as_deref()), (2, Some("mage")));
-    assert_eq!(held(&state), (1, 1), "mage's slot counted one turn");
+    assert_eq!(holds(&state), (1, 1), "mage's slot counted one turn");
     state.initiative_order.retain(|c| c != "mage");
     state.active_turn = Some("imp".into());
     turn(&mut state);
     assert_eq!(state.round, 3);
-    assert_eq!(held(&state), (1, 1), "round 3 is before 1 + 3");
+    assert_eq!(holds(&state), (1, 1), "round 3 is before 1 + 3");
     turn(&mut state);
     turn(&mut state);
     assert_eq!(state.round, 4);
-    assert_eq!(held(&state), (0, 0), "round 4 is 1 + 3");
+    assert_eq!(holds(&state), (0, 0), "round 4 is 1 + 3");
 }

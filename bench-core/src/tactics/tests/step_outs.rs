@@ -183,7 +183,7 @@ fn a_reserve_never_exceeds_the_largest_single_hit() {
 
 #[test]
 fn a_knight_with_parry_attacks_the_level_11_party_above_its_largest_hit() {
-    let knight: StatBlock = serde_json::from_str(crate::embedded::fixture_json("knight").unwrap()).unwrap();
+    let knight = crate::testing::fixture("knight");
     let mut blocks = vec![knight.clone()];
     let mut combatants = vec![fighter("knight", "monsters", knight.hit_points.average)];
     for archetype in crate::party::ARCHETYPES {

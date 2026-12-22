@@ -15,7 +15,7 @@ pub(super) fn break_concentration(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     let i = index_of(state, target_id)?;
-    state.combatants[i].repeat = None;
+    hooks::on_concentration_broken(state, i);
     if let Some(spell) = state.combatants[i].concentration.take() {
         events.push(event("concentration", format!("{target_id} loses concentration"), target_id, target_id));
         end_held(state, stream, target_id, events)?;
@@ -97,4 +97,44 @@ pub fn end_concentration(state: &mut EncounterState, ids: &[String]) -> Result<V
         Ok(())
     })?;
     Ok(events)
+}
+
+/// Damage that leaves a concentrating combatant standing asks it for a Constitution save.
+pub(super) fn on_damage(state: &mut EncounterState, stream: &mut Stream, ctx: &DamageCtx, events: &mut Vec<EngineEvent>) -> Result<bool, EngineError> {
+    if ctx.remaining > 0 && !ctx.drops && is_concentrating(&state.combatants[ctx.i]) {
+        concentration_check(state, stream, ctx.i, ctx.target_id, ctx.remaining, ctx.source_id, events)?;
+    }
+    Ok(false)
+}
+
+/// The Constitution save that keeps a concentrating combatant's spell, against half the damage taken.
+fn concentration_check(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    i: usize,
+    target_id: &str,
+    remaining: i32,
+    source_id: Option<&str>,
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    // Constitution save DC = max(10, damage / 2) to maintain concentration
+    let dc = (remaining / 2).max(10);
+    let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
+    let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
+    let success = save.total >= dc;
+    events.push(EngineEvent {
+        kind: "concentration_save".into(),
+        message: format!("{target_id} {} concentration save DC {dc}{}", if success { "passes" } else { "fails" }, save.notes),
+        actor_id: source_id.map(|s| s.into()),
+        target_id: Some(target_id.into()),
+        roll: Some(save.roll),
+        total: Some(save.total),
+        damage: None,
+        player_dice: save.marked,
+        ..Default::default()
+    });
+    if !success {
+        break_concentration(state, stream, target_id, events)?;
+    }
+    Ok(())
 }
