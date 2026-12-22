@@ -68,6 +68,26 @@ pub(super) fn on_cast_committed(state: &mut EncounterState, i: usize, spell: &cr
     state.combatants[i].repeat = Some(crate::encounter::RepeatGrant { spell_id: spell.id.clone(), level, armed });
 }
 
+/// A cast before the fight's first turn leaves the grant usable at once.
+pub(super) fn on_pre_cast(state: &mut EncounterState, i: usize) {
+    if let Some(grant) = state.combatants[i].repeat.as_mut() {
+        grant.armed = true;
+    }
+}
+
+/// A bearer's turn ending arms its repeat grant.
+pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, _events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if point != TurnPoint::EndOpen {
+        return Ok(());
+    }
+    if let Ok(i) = index_of(state, ctx.subject) {
+        if let Some(grant) = state.combatants[i].repeat.as_mut() {
+            grant.armed = true;
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn on_concentration_broken(state: &mut EncounterState, i: usize) {
     state.combatants[i].repeat = None;
 }

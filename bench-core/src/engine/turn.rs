@@ -136,7 +136,7 @@ impl<'a> TurnCtx<'a> {
 type TurnHook = fn(&mut EncounterState, TurnPoint, &mut TurnCtx, &mut Vec<EngineEvent>) -> Result<(), EngineError>;
 
 /// Feature hooks for the end of a turn, in the order they run at every point.
-const ON_TURN_END: [TurnHook; 4] = [summoned::on_turn_end, zone::on_turn_end, repeat_save::on_turn_end, delayed::on_turn_end];
+const ON_TURN_END: [TurnHook; 5] = [summoned::on_turn_end, zone::on_turn_end, repeat::on_turn_end, repeat_save::on_turn_end, delayed::on_turn_end];
 
 /// Feature hooks for the start of a turn, in the order they run at every point.
 const ON_TURN_START: [TurnHook; 3] = [zone::on_turn_start, repeat_save::on_turn_start, delayed::on_turn_start];

@@ -141,8 +141,8 @@ pub(super) fn die_outright(state: &mut EncounterState, stream: &mut Stream, targ
     }
     target.hp = 0;
     target.temp_hp = 0;
-    if target.summon.is_some() {
-        return vanish(state, stream, target_id, "it dies", events);
+    if hooks::on_dies_outright(state, stream, i, target_id, events)? {
+        return Ok(());
     }
     end_life(state, stream, target_id, format!("{target_id} dies"), events)
 }

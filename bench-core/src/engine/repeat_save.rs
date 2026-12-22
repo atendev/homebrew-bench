@@ -306,23 +306,14 @@ pub(super) fn deal_repeat_damage(
     Ok(())
 }
 
-/// A bearer's turn ending arms its repeat grant; with `end_of_turn_repeat_saves` it also makes its saves.
+/// With `end_of_turn_repeat_saves` a bearer's turn ending makes its repeat saves.
 pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
-    match point {
-        TurnPoint::EndOpen => {
-            if let Ok(i) = index_of(state, ctx.subject) {
-                if let Some(grant) = state.combatants[i].repeat.as_mut() {
-                    grant.armed = true;
-                }
-            }
-        }
-        TurnPoint::EndResolve => {
-            let active = index_of(state, ctx.subject).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
-            if state.settings.rules_vintage >= RulesVintage::EndOfTurnRepeatSaves && active {
-                ctx.ended.extend(process_repeat_saves(state, ctx.subject, events)?);
-            }
-        }
-        _ => {}
+    if point != TurnPoint::EndResolve {
+        return Ok(());
+    }
+    let active = index_of(state, ctx.subject).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
+    if state.settings.rules_vintage >= RulesVintage::EndOfTurnRepeatSaves && active {
+        ctx.ended.extend(process_repeat_saves(state, ctx.subject, events)?);
     }
     Ok(())
 }
