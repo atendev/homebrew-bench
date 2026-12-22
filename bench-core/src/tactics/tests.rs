@@ -188,24 +188,6 @@ fn ctx<'a>(state: &'a EncounterState, constants: &'a PolicyConstants) -> Ctx<'a>
     Ctx::new(state, constants, Some(Section::Action))
 }
 
-fn penalty(state: &EncounterState) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    ctx.step_out_penalty(ctx.combatant("archer").unwrap(), &[ctx.combatant("brute").unwrap()])
-}
-
-fn pick(state: &EncounterState, reactor: &str, mover: &str) -> OpportunityPick {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    ctx.opportunity_value(ctx.combatant(reactor).unwrap(), ctx.combatant(mover).unwrap()).unwrap()
-}
-
-fn reserve(state: &EncounterState, reactor: &str) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    ctx.reaction_reserve(ctx.combatant(reactor).unwrap())
-}
-
 fn opportunity_window(reactor: &str, mover: &str, options: &[&str]) -> ReactionWindow {
     ReactionWindow {
         reactor_id: reactor.into(),
@@ -294,15 +276,6 @@ fn window_of(options: &[&str], spell: &str, level: u8) -> ReactionWindow {
     window
 }
 
-fn effects_of(state: &EncounterState, reactor: &str, reaction: &str) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    let reactor = ctx.combatant(reactor).unwrap();
-    let block = ctx.block(reactor).unwrap();
-    let reaction = block.reactions.iter().find(|r| r.id == reaction).unwrap();
-    ctx.reaction_effects_value(reactor, block, reaction, ctx.combatant("archer").unwrap())
-}
-
 fn limited_pool(reaction: &mut AbilityEntry) {
     reaction.usage = Some(Usage::PerDay { uses: 3, group: None });
 }
@@ -313,13 +286,6 @@ fn haste_party() -> EncounterState {
     let mut state = caster_with(vec![squire]);
     only_haste(&mut state);
     state
-}
-
-fn denied(state: &EncounterState, spell: &str, level: u8, targets: &[&str]) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    let ids: Vec<String> = targets.iter().map(|t| t.to_string()).collect();
-    ctx.cast_value(ctx.combatant("standard-caster-05").unwrap(), spell, level, &ids, None).0
 }
 
 fn homebrew(state: &mut EncounterState, id: &str, effects: serde_json::Value) {
@@ -354,17 +320,6 @@ fn reviver(usage: Option<serde_json::Value>) -> EncounterState {
     archer.hp = 0;
     archer.end_state = EndState::Unconscious;
     state
-}
-
-fn revive_reason(state: &EncounterState, origin: Option<&str>) -> (f64, String) {
-    let constants = PolicyConstants::default();
-    let one_round = {
-        let ctx = ctx(state, &constants);
-        ctx.revived_threat(ctx.combatant("archer").unwrap())
-    };
-    assert!(one_round > 0.0);
-    let reason = decide_reaction(state, &counter_window_from("cure-wounds", 1, "archer", origin), &constants).1;
-    (one_round, reason)
 }
 
 /// The ogre's only action carries the one effect, and the plan `choose` makes of it comes back.
@@ -477,12 +432,6 @@ fn haste_fight(caster_zap: i32, brute_hp: i32) -> EncounterState {
     encounter(vec![caster, striker, decoy, brute], combatants)
 }
 
-fn value_on(state: &EncounterState, bearer: &str, modifiers: &[TimedModifier]) -> BearerValue {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    ctx.bearer_value(&BuffOutlook::new(ctx.combatant("caster").unwrap()), ctx.combatant(bearer).unwrap(), modifiers.iter())
-}
-
 const SWORD: f64 = 7.0;
 
 const DECOY: i32 = 10;
@@ -516,14 +465,6 @@ fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
 fn bind(state: &mut EncounterState, id: &str, dc: i32) {
     let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
     c.conditions[0].escape = Some(crate::effect::Escape { check: crate::effect::EscapeCheck::StrengthAthletics, dc: crate::effect::EscapeDc::Fixed(dc) });
-}
-
-fn expected_damage(state: &EncounterState, actor: &str, effect: &Effect, target: &str) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    let actor = ctx.combatant(actor).unwrap();
-    let block = ctx.block(actor).unwrap();
-    ctx.effect_value(actor, block, effect, ctx.combatant(target).unwrap(), 0, Footing::default()).0.damage
 }
 
 fn misty_step() -> AbilityEntry {
@@ -579,18 +520,6 @@ fn short_fight() -> EncounterState {
     encounter(vec![a, b, x, y], vec![fighter("a", "party", 20), fighter("b", "party", 20), fighter("x", "monsters", 30), fighter("y", "monsters", 20)])
 }
 
-fn rounds_left(state: &EncounterState, actor: &str) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    ctx.rounds_left(ctx.combatant(actor).unwrap())
-}
-
-fn acts_before(state: &EncounterState, actor: &str, bearer: &str) -> bool {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    ctx.acts_before_opponents(ctx.combatant(actor).unwrap(), ctx.combatant(bearer).unwrap())
-}
-
 /// A Con +2 caster with 80 HP and AC 12, an ally and a brute with a +5 2d6 claw. The brute
 /// ranks whichever of the two deals more first.
 fn vigil(caster_first: bool) -> EncounterState {
@@ -602,12 +531,6 @@ fn vigil(caster_first: bool) -> EncounterState {
     let mut brute = block("brute", 300, 12);
     brute.actions.push(melee("claw", 5, "2d6"));
     encounter(vec![caster, ally, brute], vec![fighter("caster", "party", 80), fighter("ally", "party", 80), fighter("brute", "monsters", 300)])
-}
-
-fn keep(state: &EncounterState) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    ctx.concentration_keep(ctx.combatant("caster").unwrap())
 }
 
 fn blast(id: &str, amount: i32, area: bool) -> AbilityEntry {
@@ -680,13 +603,6 @@ fn dread(concentration: bool) -> Effect {
         "on_failure": [{"condition": {"condition": "frightened", "duration": {"until_save": {"ability": "wis", "concentration": concentration}}, "source_ability": "dread"}}],
         "repeat_damage": [{"dice": "2d6", "type": "force"}]}}))
     .unwrap()
-}
-
-fn rider_on(state: &EncounterState, effect: &Effect) -> Value {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    let caster = ctx.combatant("caster").unwrap();
-    ctx.effect_value(caster, ctx.block(caster).unwrap(), effect, ctx.combatant("brute").unwrap(), 0, Footing::default()).0
 }
 
 /// A caster whose only action casts `spell` at `slot`, with `allies` (id, hp) beside it and
