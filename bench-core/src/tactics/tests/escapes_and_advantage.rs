@@ -112,6 +112,10 @@ fn a_shot_reads_close_combat_from_where_the_plan_leaves_the_archer() {
     assert!(straight.movement.is_empty(), "{}", straight.reason);
     assert!(straight.expected_damage > engaged.expected_damage, "{} vs {}", straight.expected_damage, engaged.expected_damage);
     assert!((straight.expected_damage - 0.7 * 7.0 - 0.05 * 7.0).abs() < 1e-9, "{}", straight.expected_damage);
+
+    let steps_out = choose_action(&escaping_archer(), "archer");
+    assert!(!steps_out.movement.is_empty(), "{}", steps_out.reason);
+    assert!((steps_out.expected_damage - (0.7 + 0.05) * 22.0).abs() < 1e-9, "{}", steps_out.expected_damage);
 }
 
 fn breath_damage(state: &EncounterState, ability: &str) -> f64 {

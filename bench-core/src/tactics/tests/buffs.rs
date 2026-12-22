@@ -125,6 +125,8 @@ fn a_heal_counts_what_it_restores_and_a_revival_counts_the_ally_it_returns() {
     archer.end_state = EndState::Unconscious;
     let (expected, reason) = revive(&state, None);
     assert!(expected > 0.0);
+    snapshot(&mut state, "archer").actions = vec![ranged("bow", 5, "4d10")];
+    assert!(revive(&state, None).0 > expected, "a revival is worth the threat of the ally it returns");
     assert!(reason.contains(&format!("expected {expected:.1} = {expected:.1} × 1.00 + effects 0.0 >")), "{reason}");
 }
 

@@ -385,7 +385,7 @@ fn a_mark_is_cut_to_the_rounds_the_target_survives_and_read_after_resistance() {
     let mut resistant = marking_fight(300);
     snapshot(&mut resistant, "brute").damage_resistances = vec![crate::stat_block::DamageType::Necrotic];
     let plain = at(300);
-    let resisted = mark_damage(&resistant, "1d6");
+    let resisted = mark_damage(&with_second_foe(resistant), "1d6");
     assert!(resisted > 0.0 && (resisted - plain / 2.0).abs() < 1e-9, "{resisted} {plain}");
 }
 
