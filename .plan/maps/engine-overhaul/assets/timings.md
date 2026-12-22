@@ -380,3 +380,17 @@ Bane's regen is 5,400 fights, half the audit's 10,800 (controls are shared now),
 | Edit-to-green loop at 40 s or less | 32.3 s; the restore loop 38.9 s | met, thin margin on the second |
 
 Nothing is missed. Surfaced from the numbers: clean release build is 18% slower and the clean test build 3.6x slower than the audit (not targeted); per-fight CPU did not move.
+
+### 035 Profile the policy and pre-parse dice
+
+HEAD 3d316f04 (0.1.88), release build, `nice -n 19` under the heavy-job lock, threads 1 for the timed runs, load 1.3 to 4.2 at the start of each run (machine otherwise idle). No code changed, so there is no after: the numbers below are the before the next ticket compares against.
+
+| Row | Command | Time | Note |
+|---|---|---|---|
+| Bane, 5 fights, 1 thread (the ticket's command) | `bench batch --test-spell bane --threads 1 --fights 5` | 18.99 s wall, 18.73 s user (twice: 18.99 s, 18.99 s; load 0.8) | audit 17.81 s; 027 section 18.9 s. No after: nothing changed |
+| Bane, 3 fights, 1 thread | `bench batch --test-spell bane --threads 1 --fights 3` | 11.78 s wall, 11.78 s user | probe build 16.1 s (timers) |
+| Curve, 1 fight, 1 thread | `bench baseline generate --fights 1 --threads 1` | 23.3 s wall, 19.1 s user | probe build 30.0 s |
+| Three tables, `--fights 1 --threads 4` | curve / panel / spells | 6.3 s / about 10 s / 25.2 s wall | the equality inputs, before binary |
+| `bench baseline verify --sample 20 --threads 4` | canary | 66.8 s wall, 60 rows verified | |
+
+Dice parsing: 12.5 ns per `dice_mean` call, 31.0M calls in the bane run (3.3% of wall), 37.9M in the curve (2.5% of user CPU, 2.0% of wall). Details in `035-policy-profile.md`.
