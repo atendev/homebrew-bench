@@ -16,3 +16,7 @@ Outcome: profile done (timing probes), dice parsing measured at 2.5 to 3.3% of a
 ## Files
 
 `assets/035-policy-profile.md` (results), `assets/035-probe.patch` and `assets/035-probe.rs` (the temporary probes, reverted), `assets/timings.md` (035 section).
+
+## Audit
+
+Council (claude + gemini, two seats, auto), 4 rounds. Final: claude 8 APPROVE (round 4), gemini 9 APPROVE (round 2; its two wording minors fixed after). Declined: the claude seat's note that the waiver is unconfirmed (it is the master's brief, quoted in decision 7).
