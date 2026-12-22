@@ -125,6 +125,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Fold the batch-only start channels into a batch-mode value on StartSpec](tickets/098-fold-the-batch-only-start-channels-into-startspec.md): `StartSpec.batch: Option<BatchMode>` carries the reaction decider and `retarget_downed` follows from it, so the fight loop no longer touches `EncounterState` after `start`. `execute` returns `PlanError { spent, error, fault }` and `Log::plan_failed` reads the fault from it (the engine still writes `reactions.fault` while an error unwinds, only `execute` reads it). Curve, panel and lift tables are byte-identical, and four monsters' `bench batch` out folders and `--fight N` replays too. Report: `assets/098-fold-the-batch-only-start-channels-into-startspec-report.md`.
 - [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md): the policy imports engine items only from the new `engine::query`, which re-exports the shared items and defines the policy-only reads and `state_with_summon`. The `movable_zones` and `repick_zone` forwarders are gone (their names remain as re-exports in `engine.rs`); most of the nine export wrappers had already become real functions. Three tables are byte-identical, no `RULES_EPOCH` bump, no regen. Report: `assets/066-an-engine-query-interface-for-the-policy-report.md`.
 - [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md): eleven named `TurnPoint`s in `finish_turn` and `start_next_turn` call the `ON_TURN_END` and `ON_TURN_START` hook lists in `engine/turn.rs`; the hooks live in the summon, zone, repeat-save and delayed modules, in the order read off the old inline code. Three tables are byte-identical, the canary sample passed (`verify --sample 20`, 60 rows), no epoch bump. Report: `assets/067-feature-hooks-for-turn-start-and-turn-end-report.md`.
+- [Feature hooks for casts and damage, and policy feature gates](tickets/068-feature-hooks-for-casts-and-damage.md): `engine/hooks.rs` holds the fixed hook lists and `engine/repeat.rs` holds the repeat grant. The policy's summon and repeat adjustments sit in `tactics/summon.rs`. Panel, curve and lift tables are byte-identical.
+- [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md): `bench-core/src/testing.rs` (feature `testing`) holds the one fixture, party, `BatchSpec`, `LiftSpec`, panel (`panel_with`), self-cleaning `TempDir`, `hp`, `arena` and data helpers. Spell-lift tests name their panel member. No `bench-spell-book-*` file is left.
 
 ## Not yet specified
 
@@ -157,6 +159,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
+- [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md)
 
 ## Build tickets
 
@@ -269,6 +272,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 
 - [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md) (blocked by 044, 057)
 - [Feature hooks for casts and damage, and policy feature gates](tickets/068-feature-hooks-for-casts-and-damage.md) (blocked by 049, 067)
+- [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md) (blocked by 068)
 - [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (grilling, blocked by 027)
 - [Crate split: rules and policy](tickets/070-crate-split-rules-and-policy.md) (blocked by 023, 053, 063, 064, 065, 066, 068, 069)
 - [Crate split: sim and live](tickets/071-crate-split-sim-and-live.md) (blocked by 070)
