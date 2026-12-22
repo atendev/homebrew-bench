@@ -117,11 +117,7 @@ fn binding_a_cast_reaches_an_area_and_a_zone_but_not_a_hit_list_today() {
 }
 
 fn hit(state: &mut EncounterState, id: &str, amount: i32) -> Vec<EngineEvent> {
-    let mut stream = Stream::from_state(state.rng.clone());
-    let mut events = vec![];
-    apply_damage(state, &mut stream, id, amount, Some("ogre"), false, false, &mut events).unwrap();
-    state.rng = stream.state();
-    events
+    strike(state, "ogre", id, amount).unwrap()
 }
 
 fn end_of(state: &EncounterState, id: &str) -> EndState {
@@ -149,8 +145,7 @@ fn losing_concentration_vanishes_only_the_summons_of_that_spell() {
     other.stat_block["id"] = json!("bat");
     cast(&mut state, other).unwrap();
     state.combatants[1].concentration = Some("conjure".into());
-    let mut stream = Stream::from_state(state.rng.clone());
-    break_concentration(&mut state, &mut stream, "druid", &mut vec![]).unwrap();
+    end_concentration(&mut state, &["druid".to_string()]).unwrap();
     assert_eq!(end_of(&state, "wolf"), EndState::Vanished);
     assert_eq!(end_of(&state, "bat"), EndState::Active);
 }

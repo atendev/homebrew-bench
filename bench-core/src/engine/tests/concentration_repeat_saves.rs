@@ -35,9 +35,8 @@ fn lethargy() -> Vec<Effect> {
 fn a_tied_condition_ends_when_the_casters_concentration_breaks() {
     let mut state = concentrating(true);
     state.combatants[0].conditions = vec![tied_condition(Condition::Paralyzed, Some(40), None)];
-    let mut stream = Stream::from_seed(1);
-    let mut events = vec![];
-    apply_damage(&mut state, &mut stream, "fighter", 90, Some("saver"), false, false, &mut events).unwrap();
+    state.rng = RngState::new(1);
+    let events = strike(&mut state, "fighter", "fighter", 90).unwrap();
     assert!(events.iter().any(|e| e.kind == "concentration_save"), "{events:?}");
     assert!(state.combatants[1].concentration.is_none(), "a DC 45 save fails");
     assert!(held_conditions(&state).is_empty());

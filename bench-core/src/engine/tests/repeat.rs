@@ -103,16 +103,14 @@ fn losing_concentration_or_casting_another_spell_ends_the_grant() {
     assert!(act(&mut state, "mage", "repeat", &["ogre1"]).is_err());
 
     let mut state = cast_and_return(2);
-    let mut stream = Stream::from_state(state.rng.clone());
-    break_concentration(&mut state, &mut stream, "mage", &mut vec![]).unwrap();
+    end_concentration(&mut state, &["mage".to_string()]).unwrap();
     assert!(grant(&state).is_none());
 }
 
 #[test]
 fn a_caster_who_is_down_has_no_grant() {
     let mut state = cast_and_return(2);
-    let mut stream = Stream::from_state(state.rng.clone());
-    apply_damage(&mut state, &mut stream, "mage", 500, Some("ogre1"), false, false, &mut vec![]).unwrap();
+    strike(&mut state, "ogre1", "mage", 500).unwrap();
     assert!(grant(&state).is_none());
     assert!(act(&mut state, "mage", "repeat", &["ogre1"]).is_err());
 }
@@ -120,8 +118,11 @@ fn a_caster_who_is_down_has_no_grant() {
 #[test]
 fn a_pre_cast_grant_is_ready_on_the_casters_first_turn() {
     let mut state = arena(2);
-    let spell = blade();
-    pre_cast_spell(&mut state, "mage", &spell, 2, vec![], &[]).unwrap();
+    let mut long_blade = serde_json::to_value(blade()).unwrap();
+    long_blade["casting_time"] = serde_json::json!("long");
+    state.homebrew_spells = vec![crate::spell::SpellEffect::parse(long_blade).unwrap()];
+    let declaration = Declaration { caster: "mage".into(), spell_id: "blade".into(), slot_level: Some(2), targets: vec![] };
+    pre_cast::at_start(&mut state, &[declaration]).unwrap();
     assert!(grant(&state).unwrap().armed);
 }
 

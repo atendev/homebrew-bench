@@ -214,8 +214,7 @@ fn ending_concentration_drops_the_delayed_effect() {
     let mut state = linger_arena(true, serde_json::json!("until_end_of_next_turn"));
     act(&mut state, "mage", "linger", &["ogre"]).unwrap();
     assert_eq!(state.pending_delayed.len(), 1);
-    let mut stream = Stream::from_state(state.rng.clone());
-    end_held(&mut state, &mut stream, "mage", &mut Vec::new()).unwrap();
+    end_concentration(&mut state, &["mage".to_string()]).unwrap();
     assert!(state.pending_delayed.is_empty());
 }
 

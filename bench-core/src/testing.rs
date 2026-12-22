@@ -377,3 +377,34 @@ pub fn block_of<'a>(state: &'a EncounterState, id: &str) -> &'a StatBlock {
     let block_id = &state.combatants[combatant_index(state, id)].stat_block_id;
     &state.stat_blocks.iter().find(|s| &s.id == block_id).unwrap_or_else(|| panic!("no stat block {block_id}")).stat_block
 }
+
+/// `id` ends its turn through `engine::step_events`, so its end-of-turn rules run and the next creature starts its turn.
+pub fn end_turn_of(state: &mut EncounterState, id: &str) -> Result<Vec<crate::engine::EngineEvent>, crate::engine::EngineError> {
+    state.active_turn = Some(id.into());
+    end_turn_step(state)
+}
+
+/// `id` starts its turn through `engine::step_events`: the creature before it in initiative ends its turn. A lone creature ends its own.
+pub fn start_turn_of(state: &mut EncounterState, id: &str) -> Result<Vec<crate::engine::EngineEvent>, crate::engine::EngineError> {
+    let order = &state.initiative_order;
+    let at = order.iter().position(|c| c == id).unwrap_or_else(|| panic!("{id} is not in the initiative order"));
+    let before = order[(at + order.len() - 1) % order.len()].clone();
+    end_turn_of(state, &before)
+}
+
+/// `source` deals `amount` flat force damage to `target` through `cast_effect`.
+pub fn strike(state: &mut EncounterState, source: &str, target: &str, amount: i32) -> Result<Vec<crate::engine::EngineEvent>, crate::engine::EngineError> {
+    let effect = serde_json::from_value(serde_json::json!({"damage": {"dice": "1d1", "modifier": amount - 1, "type": "force"}})).expect("a damage effect");
+    cast_effect(state, source, effect, &[target])
+}
+
+/// `a` and `b` stand engaged: each holds the other in `ranges` at `Engaged` and in `engagement`.
+pub fn engage(state: &mut EncounterState, a: &str, b: &str) {
+    for (me, other) in [(a, b), (b, a)] {
+        let i = combatant_index(state, me);
+        state.combatants[i].ranges.insert(other.into(), crate::encounter::RangeBand::Engaged);
+        if !state.combatants[i].engagement.iter().any(|e| e == other) {
+            state.combatants[i].engagement.push(other.into());
+        }
+    }
+}
