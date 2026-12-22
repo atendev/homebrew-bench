@@ -32,7 +32,7 @@ impl<'a> Ctx<'a> {
             return best;
         }
         let n = foes.len() as f64;
-        for a in block.actions.iter().filter(|a| !a.effects.is_empty() && engine::ability_ready(self.state, &c.id, a)) {
+        for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
             let mut parts = ThreatParts::default();
             for f in &foes {
                 let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
@@ -88,7 +88,7 @@ impl<'a> Ctx<'a> {
             let Some(block) = self.block(foe) else { continue };
             let focused = self.ranked_opponents(foe, None).first().is_some_and(|t| t.id == caster.id);
             let mut best: Option<((f64, f64), f64)> = None;
-            for a in block.actions.iter().filter(|a| !a.effects.is_empty() && engine::ability_ready(self.state, &foe.id, a)) {
+            for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a)) {
                 let attacks = if focused { self.roll_value(foe, block, &a.effects, caster, Rolls::Attacks(AttackFilter::Any), 0) } else { (0.0, 0.0) };
                 let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { Rolls::AreaSaves }, 0).0;
                 if best.map_or(true, |(b, s)| attacks.0 + saves > b.0 + s + 1e-9) {
@@ -131,7 +131,7 @@ impl<'a> Ctx<'a> {
     /// may recast (ADR 0031).
     pub(super) fn breaks_own_concentration(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> bool {
         let concentration = ability.effects.iter().any(|e| match e {
-            Effect::Cast(c) => engine::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
+            Effect::Cast(c) => query::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
             _ => false,
         });
         let own = Some(actor.id.as_str());

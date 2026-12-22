@@ -30,7 +30,7 @@ impl<'a> Ctx<'a> {
         self.choice_variant
             && self.threat_nesting.get() == 0
             && condition.ends_on_damage
-            && !self.opponents(actor).any(|o| o.id != target.id && engine::can_act(o))
+            && !self.opponents(actor).any(|o| o.id != target.id && query::can_act(o))
     }
 
     pub(super) fn effect_value(&self, actor: &Combatant, block: &StatBlock, effect: &Effect, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
@@ -89,7 +89,7 @@ impl<'a> Ctx<'a> {
             Effect::Heal(h) => Value { heal: h.dice.as_deref().map_or(0.0, dice_mean) + f64::from(h.modifier), ..Default::default() },
             Effect::MoveThenAttack(m) => self.action_value(actor, block, &m.attack_id, target, depth, footing),
             Effect::UseAction(u) => self.action_value(actor, block, &u.action_id, target, depth, footing),
-            Effect::Cast(cast) => match engine::bound_cast_effects(block, &self.book, cast) {
+            Effect::Cast(cast) => match query::bound_cast_effects(block, &self.book, cast) {
                 Some((effects, _)) if depth < 4 => {
                     let mut v = self.delayed_value(actor, block, cast, target, depth + 1, footing);
                     for e in &effects {
@@ -260,8 +260,8 @@ impl<'a> Ctx<'a> {
             Moves::In => Within::HeldAnd(&target.id),
             Moves::Out => Within::Nobody,
         };
-        let disposition = engine::disposition_with(self.state, actor, target, attack, within);
-        let bonus = engine::mean_attack_bonus(self.state, actor);
+        let disposition = query::disposition_with(self.state, actor, target, attack, within);
+        let bonus = query::mean_attack_bonus(self.state, actor);
         let base = ((f64::from(21 - (ac - attack.modifier)) + bonus) / 20.0).clamp(0.05, 0.95);
         match disposition {
             RollDisposition::Advantage => (1.0 - (1.0 - base).powi(2), 1.0 - 0.95f64.powi(2)),
@@ -277,11 +277,11 @@ impl<'a> Ctx<'a> {
         if !self.state.settings.delayed_effects || depth > 4 {
             return total;
         }
-        let delayed = engine::bound_cast_delayed(block, &self.book, cast);
+        let delayed = query::bound_cast_delayed(block, &self.book, cast);
         if delayed.is_empty() {
             return total;
         }
-        let Some((effects, _)) = engine::bound_cast_effects(block, &self.book, cast) else { return total };
+        let Some((effects, _)) = query::bound_cast_effects(block, &self.book, cast) else { return total };
         for entry in &delayed {
             let source = effects.get(entry.effect_index).map(|e| match e {
                 Effect::Area(area) => &*area.effect,
@@ -318,14 +318,14 @@ impl<'a> Ctx<'a> {
     /// reads: the stat block's save, timed save bonuses, Advantage and Disadvantage, and the
     /// automatic Strength and Dexterity failures. A save has no natural 1 or 20 rule.
     pub(super) fn save_success(&self, saver: &Combatant, ability: crate::stat_block::Ability, dc: i32) -> f64 {
-        if engine::automatic_save_failure(saver, ability).is_some() {
+        if query::automatic_save_failure(saver, ability).is_some() {
             return 0.0;
         }
         let Some(block) = self.block(saver) else { return 0.0 };
         let modifier = block.saving_throws.get(&ability).copied().unwrap_or_else(|| block.ability_scores.modifier(ability));
-        let bonus = engine::mean_save_bonus(self.state, saver, ability);
+        let bonus = query::mean_save_bonus(self.state, saver, ability);
         let p = ((f64::from(21 - (dc - modifier)) + bonus) / 20.0).clamp(0.0, 1.0);
-        match engine::save_disposition(self.state, saver, ability) {
+        match query::save_disposition(self.state, saver, ability) {
             RollDisposition::Advantage => 1.0 - (1.0 - p).powi(2),
             RollDisposition::Disadvantage => p * p,
             RollDisposition::Normal => p,
@@ -362,7 +362,7 @@ impl<'a> Ctx<'a> {
         if m.direction.eq_ignore_ascii_case("pull") || m.feet < 5 || !melee_only(target_block, &self.book) {
             return 0.0;
         }
-        if m.feet >= 35 && engine::walk_speed(self.state, target) < 35 {
+        if m.feet >= 35 && query::walk_speed(self.state, target) < 35 {
             1.0
         } else {
             SHORT_DISPLACEMENT_SHARE
@@ -481,7 +481,7 @@ impl<'a> Ctx<'a> {
             let lethargic = !opposed
                 && concentration
                 && can_act(bearer)
-                && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if engine::STOPS_ACTING.contains(&c.condition)));
+                && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if query::STOPS_ACTING.contains(&c.condition)));
             let term = self.modifier_term(actor, bearer, m, opposed);
             if term.is_none() && !lethargic {
                 continue;
@@ -609,7 +609,7 @@ impl<'a> Ctx<'a> {
         block
             .actions
             .iter()
-            .filter(|a| !a.effects.is_empty() && engine::extra_action_allows(only, a) && engine::ability_ready(self.state, &bearer.id, a))
+            .filter(|a| !a.effects.is_empty() && query::extra_action_allows(only, a) && query::ability_ready(self.state, &bearer.id, a))
             .map(|a| self.ability_value(bearer, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)))
             .fold(0.0, f64::max)
     }
@@ -627,7 +627,7 @@ impl<'a> Ctx<'a> {
         let best = block
             .actions
             .iter()
-            .filter(|a| !a.effects.is_empty() && engine::ability_ready(self.state, &actor.id, a))
+            .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &actor.id, a))
             .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)), a))
             .fold(None, |best: Option<(f64, &AbilityEntry)>, c| if best.map_or(true, |b| c.0 > b.0 + 1e-9) { Some(c) } else { best })?
             .1;

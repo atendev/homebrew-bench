@@ -90,7 +90,7 @@ impl<'a> Ctx<'a> {
     }
 
     fn strike_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, own: &BearerValue) -> Option<Plan> {
-        let repeating = ability.id == engine::REPEAT_ABILITY_ID;
+        let repeating = ability.id == query::REPEAT_ABILITY_ID;
         let melee = !repeating && needs_engaged(block, &self.book, &ability.effects, 0);
         let ranged = !repeating && has_ranged_attack(block, &self.book, &ability.effects, 0);
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, Footing::default()).0.damage;

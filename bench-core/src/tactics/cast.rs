@@ -63,7 +63,7 @@ impl<'a> Iterator for ThroughCasts<'a, '_> {
             };
             let bound = match &*effect {
                 Effect::Cast(_) if depth >= self.limit => Some(None),
-                Effect::Cast(cast) => Some(engine::bound_cast_effects(self.block, self.book, cast)),
+                Effect::Cast(cast) => Some(query::bound_cast_effects(self.block, self.book, cast)),
                 _ => None,
             };
             let Some(bound) = bound else { return Some(Reached { look: Look::Effect(effect), depth, root }) };

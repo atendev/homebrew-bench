@@ -47,7 +47,7 @@ impl<'a> Ctx<'a> {
                 (Value { damage: pick.expected_damage, control: pick.control, ..Default::default() }, -pick.survival, pick.targets, false, note)
             }
             ZoneOrigin::Self_ => {
-                let (engaged, fill) = engine::aura_reading(self.state, &actor.id, zone);
+                let (engaged, fill) = query::aura_reading(self.state, &actor.id, zone);
                 let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter_map(|id| self.combatant(id)).collect();
                 let (mut foes, allies, closing, note): (Vec<&Combatant>, Vec<&Combatant>, bool, String) = if !read.is_empty() {
                     let (f, a) = read.into_iter().partition(|c| c.side_id != actor.side_id);

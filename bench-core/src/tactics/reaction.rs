@@ -5,7 +5,7 @@ impl<'a> Ctx<'a> {
         self.nested(|| {
             reactors
                 .iter()
-                .filter(|r| engine::opportunity_eligible(self.state, &r.id, &mover.id))
+                .filter(|r| query::opportunity_eligible(self.state, &r.id, &mover.id))
                 .filter_map(|r| self.opportunity_decision(r, mover).taken())
                 .sum()
         })
@@ -21,7 +21,7 @@ impl<'a> Ctx<'a> {
         self.nested(|| {
             let block = self.block(reactor)?;
             let mut best: Option<(f64, usize, &AbilityEntry)> = None;
-            for attack in engine::opportunity_attack_candidates(block) {
+            for attack in query::opportunity_attack_candidates(block) {
                 let damage = self.ability_value(reactor, block, attack, mover, 0, Footing::default()).0.damage;
                 let order = block.actions.iter().position(|a| a.id == attack.id).unwrap_or(usize::MAX);
                 let better = best.map_or(true, |(d, o, _)| damage > d + 1e-9 || ((damage - d).abs() <= 1e-9 && order < o));
@@ -46,7 +46,7 @@ impl<'a> Ctx<'a> {
                     Some(ReactionTrigger::HitByAttackRoll { attack }) => Some((r, attack)),
                     _ => None,
                 })
-                .filter(|(r, _)| engine::ability_ready(self.state, &reactor.id, r))
+                .filter(|(r, _)| query::ability_ready(self.state, &reactor.id, r))
                 .map(|(r, filter)| {
                     let n = ac_bonus(block, &self.book, r);
                     if n <= 0 {
@@ -69,7 +69,7 @@ impl<'a> Ctx<'a> {
             let best = block
                 .actions
                 .iter()
-                .filter(|a| !a.effects.is_empty() && engine::ability_ready(self.state, &foe.id, a))
+                .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a))
                 .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0))
                 .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b });
             expected += best.0;
@@ -115,7 +115,7 @@ impl<'a> Ctx<'a> {
                 Effect::UseAction(u) => add(nested(&u.action_id), 1.0),
                 Effect::MoveThenAttack(m) => add(nested(&m.attack_id), 1.0),
                 Effect::Cast(c) => {
-                    if let Some((fx, _)) = engine::bound_cast_effects(block, &self.book, c) {
+                    if let Some((fx, _)) = query::bound_cast_effects(block, &self.book, c) {
                         let inside = match kind {
                             Rolls::Rider { filter, average, .. } => Rolls::Rider { filter, average, by_spell: true },
                             other => other,
@@ -245,7 +245,7 @@ impl<'a> Ctx<'a> {
             return hold("no reaction offered".into());
         }
         let legal: Vec<(usize, &AbilityEntry)> =
-            offered.into_iter().filter(|(_, r)| engine::reaction_refusal(self.state, reactor_id, r, std::slice::from_ref(&caster.id)).is_ok()).collect();
+            offered.into_iter().filter(|(_, r)| query::reaction_refusal(self.state, reactor_id, r, std::slice::from_ref(&caster.id)).is_ok()).collect();
         if legal.is_empty() {
             return hold("no offered reaction the engine would resolve".into());
         }
@@ -297,7 +297,7 @@ impl<'a> Ctx<'a> {
                 Effect::CounterSpell(_) => {}
                 Effect::Cast(cast) => {
                     value.add(self.delayed_value(reactor, block, cast, caster, 0, Footing::default()));
-                    flat.extend(engine::bound_cast_effects(block, &self.book, cast).map(|(effects, _)| effects).unwrap_or_default().into_iter().filter(|e| !matches!(e, Effect::CounterSpell(_))));
+                    flat.extend(query::bound_cast_effects(block, &self.book, cast).map(|(effects, _)| effects).unwrap_or_default().into_iter().filter(|e| !matches!(e, Effect::CounterSpell(_))));
                 }
                 other => flat.push(other.clone()),
             }
@@ -316,7 +316,7 @@ impl<'a> Ctx<'a> {
     /// counts, since the fight ends when either side falls. A counter-only pool, an unlimited
     /// counter and a pool that stays full enough are not charged.
     pub(super) fn counter_spends_scarce_use(&self, reactor: &Combatant, caster: &Combatant, block: &StatBlock, counter: &AbilityEntry) -> bool {
-        let Some((group, left)) = engine::per_day_group_left(self.state, &reactor.id, counter) else { return false };
+        let Some((group, left)) = query::per_day_group_left(self.state, &reactor.id, counter) else { return false };
         let shares_with_reserve = block.reactions.iter().filter(|r| r.id != counter.id).any(|r| {
             matches!(r.usage.as_ref(), Some(Usage::PerDay { group: Some(g), .. }) if *g == group)
                 && matches!(r.trigger, Some(ReactionTrigger::HitByAttackRoll { .. }))
@@ -337,7 +337,7 @@ impl<'a> Ctx<'a> {
             .effects
             .iter()
             .flat_map(|effect| match effect {
-                Effect::Cast(cast) => engine::bound_cast_effects(block, &self.book, cast).map(|(effects, _)| effects).unwrap_or_default(),
+                Effect::Cast(cast) => query::bound_cast_effects(block, &self.book, cast).map(|(effects, _)| effects).unwrap_or_default(),
                 other => vec![other.clone()],
             })
             .filter_map(|effect| match effect {
@@ -356,11 +356,11 @@ impl<'a> Ctx<'a> {
     pub(super) fn cast_value(&self, caster: &Combatant, spell_id: &str, level: u8, target_ids: &[String], origin: Option<&str>) -> (f64, bool) {
         let Some(block) = self.block(caster) else { return (0.0, false) };
         let cast = crate::effect::Cast { spell_id: spell_id.to_string(), slot_level: Some(level), upcast: false };
-        let Some((effects, _)) = engine::bound_cast_effects(block, &self.book, &cast) else { return (0.0, false) };
+        let Some((effects, _)) = query::bound_cast_effects(block, &self.book, &cast) else { return (0.0, false) };
         let w = &self.constants.weights;
         let can_redo = origin
             .and_then(|id| block.actions.iter().chain(&block.bonus_actions).chain(&block.reactions).find(|a| a.id == id))
-            .is_some_and(|ability| engine::ability_ready(self.state, &caster.id, ability));
+            .is_some_and(|ability| query::ability_ready(self.state, &caster.id, ability));
         let mut redone = false;
         let delivered: f64 = target_ids
             .iter()
@@ -414,13 +414,13 @@ impl<'a> Ctx<'a> {
     }
 }
 
-impl crate::engine::ReactionDecider for PolicyConstants {
-    fn decide(&mut self, state: &EncounterState, window: &ReactionWindow) -> crate::engine::Decision {
+impl query::ReactionDecider for PolicyConstants {
+    fn decide(&mut self, state: &EncounterState, window: &ReactionWindow) -> query::Decision {
         let (answer, reason) = decide_reaction(state, window, self);
-        crate::engine::Decision::Answer { answer, reason: Some(reason) }
+        query::Decision::Answer { answer, reason: Some(reason) }
     }
 
-    fn boxed_clone(&self) -> Box<dyn crate::engine::ReactionDecider> {
+    fn boxed_clone(&self) -> Box<dyn query::ReactionDecider> {
         Box::new(self.clone())
     }
 }

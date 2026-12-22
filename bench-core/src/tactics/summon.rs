@@ -21,18 +21,8 @@ impl<'a> Ctx<'a> {
     pub(super) fn summon_round_damage_uncached(&self, actor: &Combatant, summon: &crate::summon::Summon) -> Option<(f64, usize)> {
         let count = usize::try_from(summon.count.as_u64()?).ok()?.min(10);
         let block: StatBlock = serde_json::from_value(summon.stat_block.clone()).ok()?;
-        let mut state = self.state.clone();
-        crate::encounter::add_snapshot(&mut state.stat_blocks, &block).ok()?;
         let id = "summon-preview".to_string();
-        let mut c = crate::encounter::new_combatant(id.clone(), block.name.clone(), &block, &actor.side_id);
-        c.summon = Some(crate::encounter::SummonLink { summoner: actor.id.clone(), spell_id: summon.spell_id.clone(), command: summon.command, commanded: true });
-        for o in state.combatants.iter_mut().filter(|o| o.side_id != actor.side_id) {
-            c.ranges.insert(o.id.clone(), RangeBand::Near);
-            o.ranges.insert(id.clone(), RangeBand::Near);
-        }
-        let at = state.initiative_order.iter().position(|i| *i == actor.id).map_or(state.initiative_order.len(), |p| p + 1);
-        state.initiative_order.insert(at, id.clone());
-        state.combatants.push(c);
+        let state = query::state_with_summon(self.state, actor, &block, summon, &id)?;
         Some((Self::commanded_damage(&state, &id, self.constants), count))
     }
 
@@ -85,7 +75,7 @@ impl<'a> Ctx<'a> {
     /// horizon. The second value names what is lost, empty when nothing is.
     pub(super) fn dismissal_cost(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> (f64, String) {
         let casts_concentration = ability.effects.iter().any(|e| match e {
-            Effect::Cast(c) => engine::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
+            Effect::Cast(c) => query::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
             _ => false,
         });
         let Some(spell) = actor.concentration.as_deref().filter(|_| casts_concentration) else { return (0.0, String::new()) };
@@ -102,7 +92,7 @@ impl<'a> Ctx<'a> {
             lost += held.iter().map(|c| self.commanded_damage_of(c)).sum::<f64>() * rounds;
             named.push(format!("{} summons", held.len()));
         }
-        if let Some(per_round) = self.repeat_value(actor, block, engine::repeat_ability(self.state, &actor.id)) {
+        if let Some(per_round) = self.repeat_value(actor, block, query::repeat_ability(self.state, &actor.id)) {
             lost += per_round * self.repeat_rounds(actor);
             named.push("its repeat".to_string());
         }
@@ -129,7 +119,7 @@ impl<'a> Ctx<'a> {
     /// beats every other Bonus Action plan (ADR 0030). Not on the cast turn.
     pub(super) fn repeat_plan(&self, actor: &Combatant, block: &StatBlock) -> Option<Plan> {
         let grant = actor.repeat.as_ref().filter(|g| g.armed)?;
-        let ability = engine::repeat_ability(self.state, &actor.id)?;
+        let ability = query::repeat_ability(self.state, &actor.id)?;
         let mut plan = self.plan_for_inner(actor, block, &ability, Section::Bonus)?;
         plan.kind = PlanKind::Repeat;
         plan.reason = format!("repeats {}: {}", grant.spell_id, plan.reason);
@@ -143,10 +133,10 @@ impl<'a> Ctx<'a> {
         for effect in &ability.effects {
             let Effect::Cast(cast) = effect else { continue };
             let Some(spell) = self.book.get(&cast.spell_id).filter(|s| s.repeat) else { continue };
-            let level = engine::cast_level(spell, cast).ok()?;
-            let bound = engine::cast_effects(spell, level, Some(block)).ok()?.effects;
+            let level = query::cast_level(spell, cast).ok()?;
+            let bound = query::cast_effects(spell, level, Some(block)).ok()?.effects;
             let repeat = AbilityEntry {
-                id: engine::REPEAT_ABILITY_ID.into(),
+                id: query::REPEAT_ABILITY_ID.into(),
                 name: spell.name.clone(),
                 desc: None,
                 kind: crate::stat_block::AbilityKind::Modeled,
