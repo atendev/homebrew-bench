@@ -1,6 +1,32 @@
 use super::*;
 
 impl<'a> Ctx<'a> {
+    /// A summon that was not commanded takes no plan of its own: it may only Dodge.
+    pub(super) fn held_back(actor: &Combatant) -> bool {
+        actor.summon.as_ref().is_some_and(SummonLink::is_uncommanded)
+    }
+
+    /// The Bonus plans summons and repeats add: the command that readies held summons, and the
+    /// Bonus Action a repeating spell grants.
+    pub(super) fn summon_bonus_plans(&self, actor: &Combatant, block: &StatBlock) -> Vec<Plan> {
+        self.command_plan(actor).into_iter().chain(self.repeat_plan(actor, block)).collect()
+    }
+
+    /// Adjusts `plan` for what its ability does to summons and repeats: less the summons a new
+    /// concentration cast would dismiss, plus the value of a repeat it grants.
+    pub(super) fn adjust_for_summons(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, plan: &mut Plan) {
+        let (lost, held) = self.dismissal_cost(actor, block, ability);
+        if lost > 0.0 {
+            plan.survival -= lost;
+            plan.score -= self.constants.weights.survival * lost;
+            plan.reason.push_str(&format!("; dismisses {held} (-{lost:.1})"));
+        }
+        if let Some((gain, spell)) = self.repeat_gain(actor, block, ability) {
+            plan.score += gain;
+            plan.reason.push_str(&format!("; {spell} repeats on later turns (+{gain:.1})"));
+        }
+    }
+
     /// Expected damage per round the best plan of a commanded summon deals, from `state`.
     pub(super) fn commanded_damage(state: &EncounterState, id: &str, constants: &PolicyConstants) -> f64 {
         choose(state, id, Section::Action, constants).map_or(0.0, |p| p.expected_damage)

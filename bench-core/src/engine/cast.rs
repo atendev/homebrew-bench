@@ -102,11 +102,8 @@ pub(super) fn commit_cast(
         }
         state.combatants[i].concentration = Some(spell_id.into());
         events.push(event("concentration", format!("{} begins concentrating on {}", actor_id, spell_id), actor_id, actor_id));
-        if spell.repeat {
-            let armed = state.active_turn.as_deref() != Some(actor_id);
-            state.combatants[i].repeat = Some(crate::encounter::RepeatGrant { spell_id: spell_id.into(), level, armed });
-        }
     }
+    hooks::on_cast_committed(state, i, spell, level);
     for clause in &spell.agent_clauses {
         events.push(event("agent_clause", format!("{actor_id} {spell_id}, agent clause: {clause}"), actor_id, actor_id));
     }
@@ -129,7 +126,7 @@ pub(super) fn commit_cast(
     };
     let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
     let mut rolled = Vec::new();
-    let cast = zone::next_cast(state);
+    let ctx = CastCtx::new(state, actor_id, spell, level, target_ids);
     let was_spell = std::mem::replace(&mut state.by_spell, true);
     for element in effects {
         let mark = state.rolled.len();
@@ -138,9 +135,10 @@ pub(super) fn commit_cast(
             None => vec![element],
         };
         for effect in spliced {
-            let resolved = match effect {
-                Effect::Zone(zone) => zone::register(state, stream, actor_id, spell, level, cast, zone, target_ids, events),
-                effect => resolve_effect(state, stream, actor_id, tag_summon(effect, spell_id), target_ids, events),
+            let resolved = match hooks::on_cast_effect(state, stream, &ctx, effect, events) {
+                Ok(Some(effect)) => resolve_effect(state, stream, actor_id, effect, target_ids, events),
+                Ok(None) => Ok(()),
+                Err(e) => Err(e),
             };
             if resolved.is_err() {
                 state.by_spell = was_spell;
@@ -151,30 +149,6 @@ pub(super) fn commit_cast(
     }
     state.by_spell = was_spell;
     delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
-}
-
-/// The id of the Bonus Action a repeating spell gives its caster, in a plan and in the engine's action list.
-pub const REPEAT_ABILITY_ID: &str = "repeat";
-
-/// The Bonus Action a repeating spell gives its caster, bound at the cast level (ADR 0030).
-/// `None` when the caster holds no grant. Whether it is usable this turn is the grant's `armed` flag.
-pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::stat_block::AbilityEntry> {
-    let actor = &state.combatants[index_of(state, actor_id).ok()?];
-    let grant = actor.repeat.as_ref()?;
-    let book = book_of(state).ok()?;
-    let spell = book.get(&grant.spell_id)?;
-    let cast = cast_effects(spell, grant.level, Some(stat_block(state, actor).ok()?)).ok()?;
-    Some(crate::stat_block::AbilityEntry {
-        id: REPEAT_ABILITY_ID.into(),
-        name: format!("Repeat {}", spell.name),
-        desc: Some(format!("Repeat {} at level {}.", spell.name, grant.level)),
-        kind: crate::stat_block::AbilityKind::Modeled,
-        effects: cast.effects,
-        agent_clauses: vec![],
-        default_resolution: None,
-        usage: None,
-        trigger: None,
-    })
 }
 
 pub(super) fn note_roll(state: &mut EncounterState, actor_id: &str, target_id: &str, kind: DelayTrigger, met: bool) {

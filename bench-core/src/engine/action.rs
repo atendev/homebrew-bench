@@ -22,16 +22,16 @@ pub(super) fn resolve_action(
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
-    if let Some(events) = summon_action(state, actor_id, action_id)? {
+    if let Some(events) = hooks::intercept_action(state, actor_id, action_id)? {
         crate::choice::Reach::default().pick(action_id, choice).map_err(EngineError::Illegal)?;
         return Ok(events);
     }
-    let (action, section, repeating) = find_action(state, actor_id, actor_index, action_id)?;
+    let (action, section, granted) = find_action(state, actor_id, actor_index, action_id)?;
     refuse_out_of_turn(state, actor_id, section)?;
-    let repeated = if repeating { Some(armed_repeat(state, actor_index, actor_id, action_id, target_ids)?) } else { None };
+    let casting = if granted { hooks::on_granted_action(state, actor_index, actor_id, action_id, target_ids)? } else { None };
     refuse_spent_action(state, actor_index, actor_id, action_id, &action, section, extra)?;
     let effects = match slot_level {
-        Some(level) if !repeating => with_slot(state, actor_index, &action, level)?,
+        Some(level) if !granted => with_slot(state, actor_index, &action, level)?,
         _ => action.effects.clone(),
     };
     let reached = crate::choice::reach(stat_block(state, &state.combatants[actor_index])?, &book_of(state)?, &effects);
@@ -44,7 +44,7 @@ pub(super) fn resolve_action(
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
-    let events = run_action_effects(state, actor_id, action_id, &action, effects, picked, &repeated, extra, section, target_ids)?;
+    let events = run_action_effects(state, actor_id, action_id, &action, effects, picked, &casting, extra, section, target_ids)?;
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {
         _ if extra => economy.extra_action_used = true,
@@ -55,16 +55,16 @@ pub(super) fn resolve_action(
     Ok(events)
 }
 
-/// The action `action_id` names on the actor's stat block, or its repeat grant, with the section it sits in.
+/// The action `action_id` names on the actor's stat block, or one a feature grants, with the section it sits in.
 fn find_action(
     state: &EncounterState,
     actor_id: &str,
     actor_index: usize,
     action_id: &str,
 ) -> Result<(crate::stat_block::AbilityEntry, ActionSection, bool), EngineError> {
-    let repeat = if action_id == "repeat" { repeat_ability(state, actor_id) } else { None };
-    let repeating = repeat.is_some();
-    let (action, section) = if let Some(ability) = repeat {
+    let grant = hooks::granted_action(state, actor_id, action_id);
+    let granted = grant.is_some();
+    let (action, section) = if let Some(ability) = grant {
         (ability, ActionSection::Bonus)
     } else {
         let block = stat_block(state, &state.combatants[actor_index])?;
@@ -73,7 +73,7 @@ fn find_action(
             .or_else(|| block.reactions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Reaction)))
             .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?
     };
-    Ok((action, section, repeating))
+    Ok((action, section, granted))
 }
 
 /// A non-reaction action is refused outside the actor's own turn, or when it has no actions.
@@ -87,25 +87,6 @@ if section != ActionSection::Reaction {
     }
 }
     Ok(())
-}
-
-/// The spell a repeat grant casts again, refused until the grant is armed or above its target cap.
-fn armed_repeat(
-    state: &EncounterState,
-    actor_index: usize,
-    actor_id: &str,
-    action_id: &str,
-    target_ids: &[String],
-) -> Result<String, EngineError> {
-    let grant = state.combatants[actor_index].repeat.clone().ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
-    if !grant.armed {
-        return Err(EngineError::Illegal(format!("{actor_id}'s repeat starts on a later turn")));
-    }
-    let book = book_of(state)?;
-    if let Some(spell) = book.get(&grant.spell_id) {
-        check_target_cap(actor_id, spell, grant.level, target_ids.len())?;
-    }
-    Ok(grant.spell_id)
 }
 
 /// The action is refused when the extra action cannot take it or its section's economy is spent.
@@ -150,16 +131,14 @@ fn run_action_effects(
     action: &crate::stat_block::AbilityEntry,
     effects: Vec<Effect>,
     picked: Option<String>,
-    repeated: &Option<String>,
+    casting: &Option<String>,
     extra: bool,
     section: ActionSection,
     target_ids: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = Vec::new();
     on_stream_ok(state, |state, stream| {
-        if let Some(spell_id) = &repeated {
-            events.push(EngineEvent { source_spell: Some(spell_id.clone()), ..event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id) });
-        }
+        hooks::on_action_begin(actor_id, casting, &mut events);
         if extra {
             events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
         }
@@ -169,7 +148,7 @@ fn run_action_effects(
         let was_choice = std::mem::replace(&mut state.choice, picked);
         let was_reacting = state.reactions.reacting;
         let was_origin = state.reactions.origin.replace(action_id.to_string());
-        let was_spell = std::mem::replace(&mut state.by_spell, repeated.is_some());
+        let was_spell = std::mem::replace(&mut state.by_spell, casting.is_some());
         state.reactions.reacting |= section == ActionSection::Reaction;
         for effect in effects {
             if matches!(effect, Effect::Disengage) {

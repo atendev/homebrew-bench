@@ -1,0 +1,73 @@
+//! The repeat grant: a concentration spell that gives its caster a Bonus Action to cast it again.
+
+use super::*;
+
+/// The id of the Bonus Action a repeating spell gives its caster, in a plan and in the engine's action list.
+pub const REPEAT_ABILITY_ID: &str = "repeat";
+
+/// The Bonus Action a repeating spell gives its caster, bound at the cast level (ADR 0030).
+/// `None` when the caster holds no grant. Whether it is usable this turn is the grant's `armed` flag.
+pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::stat_block::AbilityEntry> {
+    let actor = &state.combatants[index_of(state, actor_id).ok()?];
+    let grant = actor.repeat.as_ref()?;
+    let book = book_of(state).ok()?;
+    let spell = book.get(&grant.spell_id)?;
+    let cast = cast_effects(spell, grant.level, Some(stat_block(state, actor).ok()?)).ok()?;
+    Some(crate::stat_block::AbilityEntry {
+        id: REPEAT_ABILITY_ID.into(),
+        name: format!("Repeat {}", spell.name),
+        desc: Some(format!("Repeat {} at level {}.", spell.name, grant.level)),
+        kind: crate::stat_block::AbilityKind::Modeled,
+        effects: cast.effects,
+        agent_clauses: vec![],
+        default_resolution: None,
+        usage: None,
+        trigger: None,
+    })
+}
+
+/// The repeat action, when `action_id` names it and the caster holds a grant.
+pub(super) fn granted_action(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<crate::stat_block::AbilityEntry> {
+    if action_id == REPEAT_ABILITY_ID { repeat_ability(state, actor_id) } else { None }
+}
+
+/// The spell a repeat grant casts again, refused until the grant is armed or above its target cap.
+pub(super) fn on_granted_action(
+    state: &EncounterState,
+    actor_index: usize,
+    actor_id: &str,
+    action_id: &str,
+    target_ids: &[String],
+) -> Result<Option<String>, EngineError> {
+    if action_id != REPEAT_ABILITY_ID {
+        return Ok(None);
+    }
+    let grant = state.combatants[actor_index].repeat.clone().ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
+    if !grant.armed {
+        return Err(EngineError::Illegal(format!("{actor_id}'s repeat starts on a later turn")));
+    }
+    let book = book_of(state)?;
+    if let Some(spell) = book.get(&grant.spell_id) {
+        check_target_cap(actor_id, spell, grant.level, target_ids.len())?;
+    }
+    Ok(Some(grant.spell_id))
+}
+
+pub(super) fn on_action_begin(actor_id: &str, casting: &Option<String>, events: &mut Vec<EngineEvent>) {
+    if let Some(spell_id) = casting {
+        events.push(EngineEvent { source_spell: Some(spell_id.clone()), ..event("repeat", format!("{actor_id} repeats {spell_id}"), actor_id, actor_id) });
+    }
+}
+
+/// A repeating concentration spell arms its grant on a later turn, or at once when cast off-turn.
+pub(super) fn on_cast_committed(state: &mut EncounterState, i: usize, spell: &crate::spell::SpellEffect, level: u8) {
+    if !(spell.concentration && spell.repeat) {
+        return;
+    }
+    let armed = state.active_turn.as_deref() != Some(state.combatants[i].id.as_str());
+    state.combatants[i].repeat = Some(crate::encounter::RepeatGrant { spell_id: spell.id.clone(), level, armed });
+}
+
+pub(super) fn on_concentration_broken(state: &mut EncounterState, i: usize) {
+    state.combatants[i].repeat = None;
+}

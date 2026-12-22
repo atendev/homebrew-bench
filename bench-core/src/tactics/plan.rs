@@ -5,16 +5,7 @@ impl<'a> Ctx<'a> {
     /// actor holds through its current concentration are lost value (ADR 0012, ticket 092).
     pub(super) fn plan_for(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
         let mut plan = self.plan_for_inner(actor, block, ability, section)?;
-        let (lost, held) = self.dismissal_cost(actor, block, ability);
-        if lost > 0.0 {
-            plan.survival -= lost;
-            plan.score -= self.constants.weights.survival * lost;
-            plan.reason.push_str(&format!("; dismisses {held} (-{lost:.1})"));
-        }
-        if let Some((gain, spell)) = self.repeat_gain(actor, block, ability) {
-            plan.score += gain;
-            plan.reason.push_str(&format!("; {spell} repeats on later turns (+{gain:.1})"));
-        }
+        self.adjust_for_summons(actor, block, ability, &mut plan);
         Some(plan)
     }
 
