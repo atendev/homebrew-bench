@@ -144,16 +144,16 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), BatchError> {
 mod tests {
     use super::*;
 
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("bench-journal-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
+    use crate::testing::TempDir;
+
+    fn scratch(name: &str) -> TempDir {
+        TempDir::new(&format!("journal-{name}"))
     }
 
     #[test]
     fn a_reopened_journal_hands_back_the_rows_it_recorded() {
-        let out = scratch("reopen").join("curve.json");
+        let dir = scratch("reopen");
+        let out = dir.path().join("curve.json");
         let first = Journal::open(&out, "d1".into(), false).unwrap();
         first.record("a", &vec![1, 2]).unwrap();
         first.record("b", &vec![3]).unwrap();
@@ -167,7 +167,8 @@ mod tests {
 
     #[test]
     fn rows_with_another_digest_are_ignored_and_dropped() {
-        let out = scratch("digest").join("curve.json");
+        let dir = scratch("digest");
+        let out = dir.path().join("curve.json");
         let first = Journal::open(&out, "old".into(), false).unwrap();
         first.record("a", &1).unwrap();
         drop(first);
@@ -179,7 +180,8 @@ mod tests {
 
     #[test]
     fn a_torn_last_line_is_dropped_and_the_next_row_starts_on_its_own_line() {
-        let out = scratch("torn").join("curve.json");
+        let dir = scratch("torn");
+        let out = dir.path().join("curve.json");
         let first = Journal::open(&out, "d".into(), false).unwrap();
         first.record("a", &1).unwrap();
         drop(first);
@@ -196,7 +198,8 @@ mod tests {
 
     #[test]
     fn discard_starts_clean() {
-        let out = scratch("discard").join("curve.json");
+        let dir = scratch("discard");
+        let out = dir.path().join("curve.json");
         let first = Journal::open(&out, "d".into(), false).unwrap();
         first.record("a", &1).unwrap();
         drop(first);
@@ -207,14 +210,15 @@ mod tests {
     #[test]
     fn a_disk_error_is_an_io_error() {
         let dir = scratch("io");
-        std::fs::write(dir.join("blocker"), b"").unwrap();
-        let err = Journal::open(&dir.join("blocker").join("curve.json"), "d".into(), false).err().expect("the parent is a file");
+        std::fs::write(dir.path().join("blocker"), b"").unwrap();
+        let err = Journal::open(&dir.path().join("blocker").join("curve.json"), "d".into(), false).err().expect("the parent is a file");
         assert!(matches!(err, BatchError::Io(_)), "{err:?}");
     }
 
     #[test]
     fn finish_removes_the_journal() {
-        let out = scratch("finish").join("curve.json");
+        let dir = scratch("finish");
+        let out = dir.path().join("curve.json");
         let journal = Journal::open(&out, "d".into(), false).unwrap();
         journal.finish().unwrap();
         assert!(!journal_path(&out).exists());
@@ -239,7 +243,8 @@ mod tests {
     #[test]
     fn a_stopped_run_resumes_from_its_journal_and_matches_an_uninterrupted_run() {
         let items = items(8);
-        let out = scratch("resume").join("curve.json");
+        let dir = scratch("resume");
+        let out = dir.path().join("curve.json");
         let stopped = Journal::open(&out, "d".into(), false).unwrap();
         assert!(square_all(&items, &stopped, Some(5), &AtomicUsize::new(0)).is_err());
         drop(stopped);
@@ -251,14 +256,15 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 3, "only rows 5 to 7 run again");
         assert_eq!(resumed.counts(), (5, 3));
 
-        let clean = Journal::open(&scratch("clean").join("curve.json"), "d".into(), false).unwrap();
+        let clean = Journal::open(&scratch("clean").path().join("curve.json"), "d".into(), false).unwrap();
         assert_eq!(rows, square_all(&items, &clean, None, &AtomicUsize::new(0)).unwrap());
     }
 
     #[test]
     fn a_row_journaled_under_other_inputs_is_not_reused() {
         let items = items(4);
-        let out = scratch("stale").join("curve.json");
+        let dir = scratch("stale");
+        let out = dir.path().join("curve.json");
         let old = Journal::open(&out, "fights=1".into(), false).unwrap();
         square_all(&items, &old, None, &AtomicUsize::new(0)).unwrap();
         drop(old);
@@ -274,24 +280,24 @@ mod tests {
     #[test]
     fn the_atomic_write_replaces_the_file_instead_of_truncating_it() {
         let dir = scratch("atomic");
-        let out = dir.join("table.json");
+        let out = dir.path().join("table.json");
         std::fs::write(&out, "old\n").unwrap();
-        let keeper = dir.join("old-inode");
+        let keeper = dir.path().join("old-inode");
         std::fs::hard_link(&out, &keeper).unwrap();
         write_atomic(&out, b"new\n").unwrap();
         assert_eq!(std::fs::read_to_string(&out).unwrap(), "new\n");
         assert_eq!(std::fs::read_to_string(&keeper).unwrap(), "old\n");
-        let leftovers: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).filter(|n| n.to_string_lossy().contains(".tmp-")).collect();
+        let leftovers: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).filter(|n| n.to_string_lossy().contains(".tmp-")).collect();
         assert!(leftovers.is_empty(), "{leftovers:?}");
     }
 
     #[test]
     fn a_failed_atomic_write_leaves_the_old_file_and_no_temp_file() {
         let dir = scratch("failed");
-        let out = dir.join("table.json");
+        let out = dir.path().join("table.json");
         std::fs::create_dir(&out).unwrap();
         assert!(write_atomic(&out, b"new").is_err());
         assert!(out.is_dir());
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 }

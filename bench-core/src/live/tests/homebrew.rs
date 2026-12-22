@@ -1,11 +1,7 @@
 use super::*;
 
 fn homebrew(id: &str, casting_time: &str, effects: Value, scaling: Value) -> crate::spell::SpellEffect {
-    crate::spell::SpellEffect::parse(serde_json::json!({
-        "id": id, "name": id, "source": "homebrew", "pasted_source": format!("{id}, as pasted"),
-        "level": 1, "casting_time": casting_time, "concentration": false, "effects": effects, "scaling": scaling,
-    }))
-    .unwrap()
+    crate::testing::homebrew_spell(id, 1, casting_time, serde_json::json!({"effects": effects, "scaling": scaling}))
 }
 
 fn ember_bolt(casting_time: &str) -> crate::spell::SpellEffect {
@@ -49,7 +45,7 @@ fn give_spellcasting(spec: &mut StartSpec, entrant: usize) {
         Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Int, save_dc: 12, attack_bonus: 4 });
 }
 
-fn hp(state: &mut EncounterState, id: &str, value: i64) {
+fn set_hp(state: &mut EncounterState, id: &str, value: i64) {
     let set = Command::Override { path: format!("{id}.hp"), value: Some(Value::from(value)), reason: "test".into(), rule: None, standing: false };
     execute(state, set).unwrap();
 }
@@ -120,14 +116,14 @@ fn start_warns_on_a_cast_no_loaded_file_supplies() {
     assert!(serde_json::to_value(&quiet).unwrap().get("warnings").is_none());
 }
 
-fn duel() -> EncounterState {
+fn caster_duel() -> EncounterState {
     let mut spec = homebrew_spec(vec![ember_bolt("action")], CASTER_ENTRANT, "actions", cast_entry("flare", "ember-bolt", Some(1), false));
     give_spellcasting(&mut spec, GOBLIN_ENTRANT);
     spec.entrants[GOBLIN_ENTRANT].stat_block.actions.push(cast_entry("hex-flare", "ember-bolt", None, false));
     let (mut state, out) = start(spec).unwrap();
     assert!(out.warnings.is_empty(), "{:?}", out.warnings);
-    hp(&mut state, GOBLIN, 500);
-    hp(&mut state, STRIKER, 500);
+    set_hp(&mut state, GOBLIN, 500);
+    set_hp(&mut state, STRIKER, 500);
     state
 }
 
@@ -137,7 +133,7 @@ fn resolved_homebrew(out: &Outcome) -> bool {
 
 #[test]
 fn a_pc_and_a_monster_cast_a_homebrew_spell_and_a_saved_encounter_replays_without_the_file() {
-    let mut state = duel();
+    let mut state = caster_duel();
     assert_eq!(state.homebrew_spells.len(), 1);
     let line = state.log[0].lines.iter().find(|l| l.text.starts_with("SPELL ember-bolt")).expect("spell line");
     assert!(line.text.contains(&ember_bolt("action").fingerprint()), "{}", line.text);
@@ -178,8 +174,8 @@ fn clause_duel() -> EncounterState {
     give_spellcasting(&mut spec, GOBLIN_ENTRANT);
     spec.entrants[GOBLIN_ENTRANT].stat_block.actions.push(cast_entry("hex-flare", "ember-bolt", None, false));
     let (mut state, _) = start(spec).unwrap();
-    hp(&mut state, GOBLIN, 500);
-    hp(&mut state, STRIKER, 500);
+    set_hp(&mut state, GOBLIN, 500);
+    set_hp(&mut state, STRIKER, 500);
     state
 }
 
@@ -204,8 +200,8 @@ fn the_public_view_hides_a_monsters_cast_clauses_and_shows_a_pcs() {
 fn the_public_view_hides_a_monsters_srd_clauses_and_shows_a_pcs() {
     let entry = cast_entry("hex-missile", "magic-missile", None, false);
     let (mut state, _) = start(homebrew_spec(vec![], GOBLIN_ENTRANT, "actions", entry)).unwrap();
-    hp(&mut state, GOBLIN, 500);
-    hp(&mut state, STRIKER, 500);
+    set_hp(&mut state, GOBLIN, 500);
+    set_hp(&mut state, STRIKER, 500);
     turn_of(&mut state, CASTER);
     execute(&mut state, cast_at(CASTER, "magic-missile", None)).unwrap();
     turn_of(&mut state, GOBLIN);
@@ -251,7 +247,7 @@ fn a_pcs_homebrew_attack_spell_asks_for_dice_under_pc_dice_ask() {
     while let Some(p) = state.pending.clone() {
         execute(&mut state, Command::Respond { values: vec![10; p.remaining as usize], decline: false, take: None }).unwrap();
     }
-    hp(&mut state, GOBLIN, 500);
+    set_hp(&mut state, GOBLIN, 500);
     turn_of(&mut state, CASTER);
     let asked = execute(&mut state, cast_at(CASTER, "flare", None)).unwrap();
     let prompt = asked.pending.clone().expect("dice prompt");
@@ -264,7 +260,7 @@ fn a_pcs_homebrew_attack_spell_asks_for_dice_under_pc_dice_ask() {
 
 #[test]
 fn a_monster_slot_is_refused() {
-    let mut state = duel();
+    let mut state = caster_duel();
     turn_of(&mut state, GOBLIN);
     let flare = Command::Action { actor: GOBLIN.into(), action: "hex-flare".into(), targets: vec![STRIKER.into()], slot: Some(1), extra: false, choose: None };
     let err = execute(&mut state, flare).unwrap_err().to_string();
@@ -275,7 +271,7 @@ fn a_monster_slot_is_refused() {
 fn a_pc_slot_above_a_homebrew_level_scales_only_on_an_upcast_cast() {
     let darts = |upcast: bool| {
         let (mut state, _) = start(homebrew_spec(vec![spark_darts()], CASTER_ENTRANT, "actions", cast_entry("darts", "spark-darts", Some(1), upcast))).unwrap();
-        hp(&mut state, GOBLIN, 500);
+        set_hp(&mut state, GOBLIN, 500);
         turn_of(&mut state, CASTER);
         state
     };
@@ -294,7 +290,7 @@ fn a_pc_slot_above_a_homebrew_level_scales_only_on_an_upcast_cast() {
 
 #[test]
 fn bench_add_holds_a_stat_block_to_the_encounters_homebrew_rules() {
-    let mut state = duel();
+    let mut state = caster_duel();
     let mut late = block("fixtures/goblin-warrior.json");
     late.id = "goblin-hexer".into();
     late.bonus_actions.push(cast_entry("flare", "ember-bolt", None, false));
@@ -400,7 +396,7 @@ fn start_allows_a_declared_homebrew_upcast_and_an_undeclared_srd_one() {
 
 #[test]
 fn bench_add_refuses_an_undeclared_homebrew_upcast() {
-    let mut state = duel();
+    let mut state = caster_duel();
     let mut late = block("fixtures/goblin-warrior.json");
     late.id = "goblin-hexer".into();
     late.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Int, save_dc: 12, attack_bonus: 4 });

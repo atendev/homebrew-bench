@@ -39,21 +39,7 @@ fn tentacles() -> crate::spell::SpellEffect {
 
 /// Mage and an ally pc against two ogres, in that initiative order, mage to act.
 fn arena(spell: crate::spell::SpellEffect) -> EncounterState {
-    let id = spell.id.clone();
-    let mut state = test_encounter(
-        vec![
-            slotted_caster(&id, Some(spell.level)),
-            test_stat_block("ogre1", "Ogre", 500, 1),
-            test_stat_block("ogre2", "Ogre", 500, 1),
-            pc_block("pc", 500),
-        ],
-        vec![
-            test_combatant("mage", "mage", 30, "ally"),
-            test_combatant("ogre1", "ogre1", 500, "enemy"),
-            test_combatant("ogre2", "ogre2", 500, "enemy"),
-            test_combatant("pc", "pc", 500, "ally"),
-        ],
-    );
+    let mut state = crate::testing::arena(slotted_caster(&spell.id, Some(spell.level)), 30, &[("ogre1", "Ogre"), ("ogre2", "Ogre")], vec![pc_block("pc", 500)]);
     state.homebrew_spells = vec![spell];
     state
 }
@@ -61,10 +47,6 @@ fn arena(spell: crate::spell::SpellEffect) -> EncounterState {
 fn engage(state: &mut EncounterState, a: &str, b: &str) {
     let i = index_of(state, a).unwrap();
     state.combatants[i].engagement.push(b.to_string());
-}
-
-fn hp(state: &EncounterState, id: &str) -> i32 {
-    state.combatants[index_of(state, id).unwrap()].hp
 }
 
 fn kinds(events: &[EngineEvent]) -> Vec<&str> {
@@ -614,10 +596,6 @@ fn pack() -> crate::spell::SpellEffect {
     }))
 }
 
-fn held(condition: Condition) -> ConditionInstance {
-    ConditionInstance { condition, duration: Duration::Permanent, source: Some("ogre1".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }
-}
-
 fn members(state: &EncounterState) -> Vec<String> {
     let mut m = state.zones[0].members.clone();
     m.sort();
@@ -648,10 +626,10 @@ fn a_movable_zone_is_ready_from_the_casters_second_turn_and_only_while_it_can_mo
     assert!(zone::movable(&state, "ogre1").is_empty(), "only the caster's zones");
     let m = index_of(&state, "mage").unwrap();
     let free = state.combatants[m].clone();
-    state.combatants[m].conditions.push(held(Condition::Restrained));
+    state.combatants[m].conditions.push(sourced(Condition::Restrained, Some("ogre1")));
     assert!(zone::movable(&state, "mage").is_empty(), "restrained gives walk speed 0");
     state.combatants[m] = free;
-    state.combatants[m].conditions.push(held(Condition::Stunned));
+    state.combatants[m].conditions.push(sourced(Condition::Stunned, Some("ogre1")));
     assert!(zone::movable(&state, "mage").is_empty(), "a stunned caster cannot act");
 }
 

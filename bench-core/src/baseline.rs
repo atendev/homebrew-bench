@@ -1216,15 +1216,13 @@ mod tests {
         assert_eq!(status.stale.len(), status.total);
         assert!(status.stale[0].reasons[0].starts_with("the rules epoch is"));
 
-        let dir = std::env::temp_dir().join(format!("bench-curve-epoch-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let out = dir.join("curve.json");
+        let dir = crate::testing::TempDir::new("curve-epoch");
+        let out = dir.path().join("curve.json");
         let old = Journal::open(&out, curve_journal_digest(&now_for(&fixtures, &party, &spells, &constants)), false).unwrap();
         old.record("fixture/a", &1u32).unwrap();
         drop(old);
         let next = Journal::open(&out, curve_journal_digest(&later), false).unwrap();
         assert_eq!(next.take::<u32>("fixture/a"), None);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

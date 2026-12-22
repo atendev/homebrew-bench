@@ -1,0 +1,298 @@
+//! Shared test support: reference data, fixtures, spec builders, panels, scratch folders and encounter states.
+//!
+//! Compiled for unit tests and, with the `testing` feature, for integration tests.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use crate::batch::{self, BatchSpec, Party};
+use crate::effect::Lighting;
+use crate::embedded;
+use crate::encounter::{
+    ActionEconomy, Combatant, EncounterState, EndState, Side, StatBlockSnapshot,
+};
+use crate::rng::RngState;
+use crate::spell::SpellEffect;
+use crate::spell_lift::LiftSpec;
+use crate::spell_panel::{self, Member, Shape, SpellPanel};
+use crate::stat_block::{AbilityScores, ArmorClass, DeathSaves, HitPoints, Senses, Size, SpeedValue, StatBlock};
+
+/// Reads the reference data from the checked-in `data/` folder. Every helper below calls it first.
+pub fn data() {
+    embedded::install_from_disk();
+}
+
+pub fn fixture(id: &str) -> StatBlock {
+    data();
+    serde_json::from_str(embedded::fixture_json(id).unwrap_or_else(|| panic!("no fixture {id}"))).unwrap()
+}
+
+pub fn standard_party() -> Party {
+    data();
+    batch::standard_party().unwrap()
+}
+
+/// A one-copy batch of `monster` against the standard party: master seed 42, no assumptions.
+pub fn batch_spec(monster: StatBlock, levels: Vec<u8>, fights: u32) -> BatchSpec {
+    BatchSpec {
+        monster,
+        monster_copies: 1,
+        party_name: "standard".into(),
+        party: standard_party(),
+        levels,
+        fights,
+        max_rounds: batch::DEFAULT_MAX_ROUNDS,
+        master_seed: 42,
+        assumptions: vec![],
+        lighting: Lighting::Unspecified,
+        baseline: None,
+        invocation: None,
+        homebrew_spells: vec![],
+        pre_cast: None,
+    }
+}
+
+/// A one-thread lift of `spell_id` over `panel`: no assumptions, no baseline, no skipped levels.
+pub fn lift_spec<'a>(spell_id: &str, party: &'a Party, panel: &'a SpellPanel, fights: u32) -> LiftSpec<'a> {
+    LiftSpec {
+        spell_id: spell_id.into(),
+        homebrew: vec![],
+        party_name: "standard".into(),
+        party,
+        panel,
+        fights,
+        max_rounds: batch::DEFAULT_MAX_ROUNDS,
+        assumptions: vec![],
+        lighting: Lighting::Unspecified,
+        threads: 1,
+        invocation: None,
+        baseline: None,
+        skip_levels: vec![],
+    }
+}
+
+/// The committed spell panel. Its members change when the panel is regenerated, so name a member with `panel_with`.
+pub fn committed_panel() -> SpellPanel {
+    data();
+    spell_panel::embedded().expect("data/baseline/spell-panel.json is committed").expect("the panel parses")
+}
+
+/// The committed panel with every level's members replaced by the named fixtures, so a regen never changes what a test fights.
+pub fn panel_with(singles: &[&str], groups: &[&str]) -> SpellPanel {
+    let mut panel = committed_panel();
+    let base_seed = panel.base_seed;
+    let member = |id: &str, shape: Shape| Member {
+        id: id.into(),
+        cr: fixture(id).challenge_rating.unwrap_or(0.0),
+        copies: shape.copies(),
+        seed: spell_panel::member_seed(base_seed, id, shape),
+        spellcaster: false,
+        fights: panel.fights,
+        wins: panel.fights / 2,
+        deaths: 0,
+        win_rate: 0.5,
+    };
+    for level in &mut panel.levels {
+        level.single = singles.iter().map(|id| member(id, Shape::Single)).collect();
+        level.group = groups.iter().map(|id| member(id, Shape::Group)).collect();
+    }
+    panel
+}
+
+/// The member of `panel` named `id` at `party_level` in `shape`.
+pub fn member<'a>(panel: &'a SpellPanel, party_level: u8, shape: Shape, id: &str) -> &'a Member {
+    let level = panel.level(party_level).unwrap_or_else(|| panic!("no panel level {party_level}"));
+    let members = if shape == Shape::Single { &level.single } else { &level.group };
+    members.iter().find(|m| m.id == id).unwrap_or_else(|| panic!("no {id} in the panel at level {party_level}"))
+}
+
+/// A scratch folder under the system temp dir, removed when it drops.
+pub struct TempDir(PathBuf);
+
+impl TempDir {
+    pub fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("bench-test-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        TempDir(dir)
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub fn write(&self, name: &str, contents: &str) -> PathBuf {
+        let path = self.0.join(name);
+        std::fs::write(&path, contents).unwrap();
+        path
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A homebrew spell with an area save for its default effect. `extra` overrides or adds top-level fields.
+pub fn homebrew_spell(id: &str, level: u8, casting_time: &str, extra: serde_json::Value) -> SpellEffect {
+    let mut entry = serde_json::json!({
+        "id": id, "name": id, "source": "homebrew", "pasted_source": format!("{id}, as pasted"), "level": level,
+        "casting_time": casting_time, "concentration": false,
+        "effects": [{"saving_throw": {"ability": "dex", "damage": [{"dice": "2d6", "magical": true, "type": "fire"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}}],
+    });
+    for (k, v) in extra.as_object().unwrap() {
+        entry[k] = v.clone();
+    }
+    SpellEffect::parse(entry).unwrap()
+}
+
+pub fn hp(state: &EncounterState, id: &str) -> i32 {
+    state.combatants.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no combatant {id}")).hp
+}
+
+/// A caster (`mage`, an ally) against `foes` (id, name; 500 hp, enemies), then any `more_allies` (each its own stat block id and combatant id, 500 hp).
+pub fn arena(mut caster: StatBlock, caster_hp: i32, foes: &[(&str, &str)], more_allies: Vec<StatBlock>) -> EncounterState {
+    caster.id = "mage".into();
+    let mut blocks = vec![caster];
+    let mut combatants = vec![test_combatant("mage", "mage", caster_hp, "ally")];
+    for (id, name) in foes {
+        blocks.push(test_stat_block(id, name, 500, 1));
+        combatants.push(test_combatant(id, id, 500, "enemy"));
+    }
+    for ally in more_allies {
+        combatants.push(test_combatant(&ally.id, &ally.id, 500, "ally"));
+        blocks.push(ally);
+    }
+    test_encounter(blocks, combatants)
+}
+
+pub fn test_stat_block(id: &str, name: &str, hp: i32, ac: i32) -> StatBlock {
+    StatBlock {
+        id: id.into(),
+        name: name.into(),
+        source: "test".into(),
+        schema_version: "1".into(),
+        size: Size::Medium,
+        size_choice: vec![],
+        creature_type: "humanoid".into(),
+        alignment: "neutral".into(),
+        armor_class: vec![ArmorClass { value: ac, source: None }],
+        hit_points: HitPoints { average: hp, dice: format!("{hp}d8") },
+        speeds: {
+            let mut m = HashMap::new();
+            m.insert("walk".into(), SpeedValue { feet: 30, hover: false });
+            m
+        },
+        ability_scores: AbilityScores {
+            strength: 10,
+            dexterity: 10,
+            constitution: 10,
+            intelligence: 10,
+            wisdom: 10,
+            charisma: 10,
+        },
+        saving_throws: HashMap::new(),
+        skills: HashMap::new(),
+        initiative: 0,
+        proficiency_bonus: 2,
+        damage_vulnerabilities: vec![],
+        damage_resistances: vec![],
+        damage_immunities: vec![],
+        condition_immunities: vec![],
+        senses: Senses { passive_perception: 10, ..Default::default() },
+        languages: vec![],
+        challenge_rating: None,
+        xp: None,
+        lair_xp: None,
+        traits: vec![],
+        actions: vec![],
+        bonus_actions: vec![],
+        reactions: vec![],
+        legendary_actions: vec![],
+        legendary_uses_per_round: 0,
+        class: None,
+        level: None,
+        spell_slots: None,
+        dying: false,
+        death_saves: DeathSaves::default(),
+        gear: vec![],
+        spellcasting: None,
+        notes: vec![],
+        pasted_source: None,
+        intake_flags: vec![],
+    }
+}
+
+pub fn test_encounter(
+    stat_blocks: Vec<StatBlock>,
+    combatants: Vec<Combatant>,
+) -> EncounterState {
+    let stat_block_snapshots: Vec<StatBlockSnapshot> = stat_blocks
+        .into_iter()
+        .map(|s| StatBlockSnapshot::from_stat_block(s.id.clone(), s))
+        .collect();
+    let mut state = EncounterState {
+        id: "test-enc".into(),
+        engine_version: "0.1.0".into(),
+        origin_directory: "/tmp".into(),
+        stat_blocks: stat_block_snapshots,
+        sides: vec![
+            Side { id: "ally".into(), name: "Allies".into() },
+            Side { id: "enemy".into(), name: "Enemies".into() },
+        ],
+        combatants,
+        round: 1,
+        initiative_order: vec![],
+        active_turn: None,
+        active_effects: vec![],
+        active_modifiers: vec![],
+        standing_assumptions: vec![],
+        pending_delayed: vec![],
+        zones: vec![],
+        zone_fired: vec![],
+        repeat_damage: vec![],
+        save_tallies: vec![],
+        homebrew_spells: vec![],
+        command_history: vec![],
+        pending: None,
+        rng: RngState::new(1),
+        initiative_rolls: HashMap::new(),
+        settings: Default::default(),
+        ended: None,
+        initial_snapshot: None,
+        log: vec![],
+        tamper_hash: String::new(),
+        player_dice: Default::default(),
+        reactions: Default::default(),
+        rolled: vec![],
+    by_spell: false,
+    choice: None,
+    };
+    state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
+    state.active_turn = state.initiative_order.first().cloned();
+    state.update_tamper_hash();
+    state
+}
+
+pub fn test_combatant(id: &str, stat_block_id: &str, hp: i32, side: &str) -> Combatant {
+    Combatant {
+        id: id.into(),
+        stat_block_id: stat_block_id.into(),
+        name: id.into(),
+        side_id: side.into(),
+        hp,
+        temp_hp: 0,
+        max_hp: hp,
+        conditions: vec![],
+        concentration: None,
+        resources: HashMap::new(),
+        action_economy: ActionEconomy::default(),
+        engagement: vec![],
+        ranges: HashMap::new(),
+        end_state: EndState::Active,
+        death_saves: DeathSaves::default(),
+        summon: None,
+        repeat: None,
+    }
+}

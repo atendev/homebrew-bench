@@ -30,10 +30,6 @@ fn soften(state: &mut EncounterState) {
     for r in &mut state.repeat_damage { r.dc = 1 }
 }
 
-fn hp(state: &EncounterState) -> i32 {
-    state.combatants[0].hp
-}
-
 #[test]
 fn one_failed_group_deals_its_damage_once_however_many_instances_it_holds() {
     let mut state = repeater(true);
@@ -41,10 +37,10 @@ fn one_failed_group_deals_its_damage_once_however_many_instances_it_holds() {
     assert_eq!((state.combatants[0].conditions.len(), state.active_modifiers.len(), state.repeat_damage.len()), (1, 1, 1));
     let events = repeat(&mut state);
     assert_eq!(kinds(&events), ["repeat_save", "repeat_damage", "damage"]);
-    assert_eq!(hp(&state), 47);
+    assert_eq!(hp(&state, "saver"), 47);
     assert_eq!(state.repeat_damage.len(), 1);
     repeat(&mut state);
-    assert_eq!(hp(&state), 44);
+    assert_eq!(hp(&state, "saver"), 44);
 }
 
 #[test]
@@ -55,7 +51,7 @@ fn a_passed_repeat_save_deals_nothing_and_drops_the_record() {
     assert_eq!(state.repeat_damage.len(), 1);
     let events = repeat(&mut state);
     assert!(!kinds(&events).contains(&"repeat_damage"));
-    assert_eq!((hp(&state), state.repeat_damage.len()), (50, 0));
+    assert_eq!((hp(&state, "saver"), state.repeat_damage.len()), (50, 0));
 }
 
 #[test]
@@ -66,7 +62,7 @@ fn two_groups_deal_in_group_order_and_each_keeps_its_own_record() {
     let events = repeat(&mut state);
     let dealt: Vec<&str> = events.iter().filter(|e| e.kind == "repeat_damage").map(|e| e.message.as_str()).collect();
     assert_eq!(dealt, ["saver takes repeat-save damage from first", "saver takes repeat-save damage from second"]);
-    assert_eq!(hp(&state), 43);
+    assert_eq!(hp(&state, "saver"), 43);
 }
 
 #[test]
@@ -76,7 +72,7 @@ fn a_group_that_passes_keeps_the_other_groups_damage_coming() {
     soften(&mut state);
     cast(&mut state, weird("second", 40, "5d1"));
     repeat(&mut state);
-    assert_eq!((hp(&state), state.repeat_damage.len(), state.repeat_damage[0].source_ability.as_str()), (45, 1, "second"));
+    assert_eq!((hp(&state, "saver"), state.repeat_damage.len(), state.repeat_damage[0].source_ability.as_str()), (45, 1, "second"));
 }
 
 #[test]
@@ -87,7 +83,7 @@ fn a_bearer_downed_by_the_first_group_takes_nothing_from_the_next() {
     cast(&mut state, weird("second", 40, "9d1"));
     let events = repeat(&mut state);
     assert_eq!(events.iter().filter(|e| e.kind == "repeat_damage").count(), 1);
-    assert_eq!(hp(&state), 0);
+    assert_eq!(hp(&state, "saver"), 0);
 }
 
 #[test]
@@ -98,7 +94,7 @@ fn a_bearer_that_is_down_takes_no_repeat_damage() {
     state.combatants[0].hp = 0;
     let events = repeat(&mut state);
     assert!(!events.iter().any(|e| e.kind == "repeat_damage"));
-    assert_eq!(hp(&state), 0);
+    assert_eq!(hp(&state, "saver"), 0);
 }
 
 #[test]
@@ -107,7 +103,7 @@ fn without_repeat_saves_the_key_is_ignored() {
     cast(&mut state, weird("weird", 40, "3d1"));
     assert!(state.repeat_damage.is_empty());
     repeat(&mut state);
-    assert_eq!(hp(&state), 50);
+    assert_eq!(hp(&state, "saver"), 50);
 }
 
 #[test]
@@ -190,7 +186,7 @@ fn the_repeat_damage_takes_the_player_dice_of_a_pc_source() {
     let damage: Vec<_> = events.iter().filter(|e| e.kind == "damage").collect();
     assert_eq!(damage.len(), 1);
     assert!(damage[0].player_dice && damage[0].damage == Some(9), "{damage:?}");
-    assert_eq!(hp(&state), 41);
+    assert_eq!(hp(&state, "saver"), 41);
 }
 
 #[test]

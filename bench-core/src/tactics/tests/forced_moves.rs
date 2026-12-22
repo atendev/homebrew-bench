@@ -20,7 +20,7 @@ fn the_fingerprint_carries_policy_version_17() {
 
 #[test]
 fn a_push_scores_a_quarter_of_a_melee_only_targets_threat() {
-    let state = duel(["1d8", "1d8"], [20, 20]);
+    let state = claw_duel(["1d8", "1d8"], [20, 20]);
     let (control, threat) = forced_move_control(&state, &shove(10, "push"));
     assert!(threat > 0.0);
     assert_eq!(control, 0.25 * threat);
@@ -29,7 +29,7 @@ fn a_push_scores_a_quarter_of_a_melee_only_targets_threat() {
 
 #[test]
 fn a_push_to_far_scores_the_whole_threat_of_a_slow_melee_only_target() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let (control, threat) = forced_move_control(&state, &shove(35, "push"));
     assert_eq!(control, threat);
     snapshot(&mut state, "a").speeds.get_mut("walk").unwrap().feet = 35;
@@ -38,7 +38,7 @@ fn a_push_to_far_scores_the_whole_threat_of_a_slow_melee_only_target() {
 
 #[test]
 fn a_pull_or_a_target_with_a_ranged_attack_scores_no_forced_movement() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     assert_eq!(forced_move_control(&state, &shove(40, "pull")).0, 0.0);
     snapshot(&mut state, "a").bonus_actions = vec![ranged("dagger-throw", 5, "1d4")];
     assert_eq!(forced_move_control(&state, &shove(10, "push")).0, 0.0);
@@ -48,7 +48,7 @@ fn a_pull_or_a_target_with_a_ranged_attack_scores_no_forced_movement() {
 
 #[test]
 fn a_shove_on_hit_scales_by_the_hit_chance() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let shoving = entry(serde_json::json!({"id": "slam", "name": "slam", "kind": "modeled", "effects": [{"attack": {"modifier": 5, "reach": 5,
         "target_count": 1, "damage": [], "on_hit": [{"forced_move": {"feet": 10, "direction": "push"}}]}}]}));
     snapshot(&mut state, "ogre").actions = vec![shoving];

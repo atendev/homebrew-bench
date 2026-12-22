@@ -1,28 +1,7 @@
 use super::*;
 use crate::live;
 
-fn fixture(id: &str) -> StatBlock {
-    serde_json::from_str(crate::embedded::fixture_json(id).unwrap()).unwrap()
-}
-
-fn spec(monster: StatBlock, levels: Vec<u8>, fights: u32) -> BatchSpec {
-    BatchSpec {
-        monster,
-        monster_copies: 1,
-        party_name: "standard".into(),
-        party: standard_party().unwrap(),
-        levels,
-        fights,
-        max_rounds: DEFAULT_MAX_ROUNDS,
-        master_seed: 42,
-        assumptions: vec![],
-        lighting: Lighting::Unspecified,
-        baseline: None,
-        invocation: None,
-        homebrew_spells: vec![],
-        pre_cast: None,
-    }
-}
+use crate::testing::{batch_spec as spec, fixture};
 
 #[test]
 fn a_batch_refuses_a_choice_reached_from_a_legendary_action() {

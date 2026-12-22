@@ -298,7 +298,6 @@ mod tests {
     use crate::batch;
     use crate::spell_lift::{self, RowStatus};
     use crate::spell_lift::table::{read_rows_status, table_status, SpellRowStatus};
-    use crate::spell_panel;
     use std::sync::OnceLock;
 
     fn party() -> &'static Party {
@@ -326,7 +325,7 @@ mod tests {
     /// The committed panel cut to its single members and one group member a level, stamped for the
     /// cut, so a stale panel level does not decide these tests.
     fn cut_panel() -> SpellPanel {
-        let mut panel = spell_panel::embedded().expect("the spell panel is committed").expect("the panel parses");
+        let mut panel = crate::testing::committed_panel();
         for level in &mut panel.levels {
             level.group.truncate(1);
         }
@@ -382,21 +381,7 @@ mod tests {
         assert_eq!(table.fights_per_member, 1);
         let again: SpellBaseline = serde_json::from_str(&serde_json::to_string(&table).unwrap()).unwrap();
         assert_eq!(serde_json::to_value(&again).unwrap(), serde_json::to_value(&table).unwrap());
-        let lift = LiftSpec {
-            spell_id: "sleep".into(),
-            homebrew: vec![],
-            party_name: "standard".into(),
-            party: &party,
-            panel: &panel,
-            fights: 1,
-            max_rounds: batch::DEFAULT_MAX_ROUNDS,
-            assumptions: vec![],
-            lighting: Lighting::Unspecified,
-            threads: 1,
-            invocation: None,
-            baseline: None,
-            skip_levels: vec![],
-        };
+        let lift = crate::testing::lift_spec("sleep", &party, &panel, 1);
         let direct = spell_lift::run(&lift, &|_, _, _| {}).unwrap();
         assert_eq!(sleep.win_lift, direct.rows[0].win_lift);
         assert_eq!(sleep.control_win_rate, direct.rows[0].control_win_rate);
@@ -433,7 +418,8 @@ mod tests {
     fn a_resumed_spell_pass_skips_the_jobs_the_stopped_pass_finished() {
         let (panel, party) = (panel(), party());
         let one = spec(party, panel, &["sleep"]);
-        let out = std::env::temp_dir().join(format!("bench-spell-journal-{}", std::process::id())).join("spell-lift.json");
+        let dir = crate::testing::TempDir::new("spell-journal");
+        let out = dir.path().join("spell-lift.json");
         let journal = || Journal::open(&out, one.journal_digest().unwrap(), false).unwrap();
         let (first_labels, ran_labels) = (Mutex::new(Vec::new()), Mutex::new(Vec::new()));
         let first = generate(&one, &Regen::full(), &|_, _, label| first_labels.lock().unwrap().push(label.to_owned()), Some(&journal())).unwrap();
@@ -453,7 +439,6 @@ mod tests {
         let bytes = |t: &SpellBaseline| serde_json::to_string_pretty(t).unwrap();
         assert_eq!(bytes(&resumed.table), bytes(&first.table));
         assert_eq!(bytes(&resumed.table), bytes(&sleep_alone()), "the table is that of an uninterrupted run");
-        let _ = std::fs::remove_dir_all(out.parent().unwrap());
     }
 
     #[test]

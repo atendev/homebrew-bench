@@ -655,22 +655,15 @@ mod tests {
     fn the_spell_baseline_is_current_only_for_a_run_with_its_rows_and_settings() {
         let t = table(&[(3, &[Some(0.0)])]);
         let party = crate::batch::standard_party().unwrap();
-        let panel = crate::spell_panel::embedded().unwrap().unwrap();
+        let panel = crate::testing::committed_panel();
         let assume = |path: &str| crate::encounter::StandingAssumption { path: path.into(), value: "ignored".into(), reason: "t".into() };
         let mut spec = LiftSpec {
             spell_id: "tested".into(),
-            homebrew: vec![],
-            party_name: "standard".into(),
-            party: &party,
-            panel: &panel,
             fights: t.fights_per_member,
             max_rounds: t.max_rounds,
             assumptions: vec![assume("spells.tested.upcast_clause"), assume("policy.healing_threshold")],
-            lighting: Lighting::Unspecified,
-            threads: 1,
-            invocation: None,
             baseline: Some(&t),
-            skip_levels: vec![],
+            ..crate::testing::lift_spec("tested", &party, &panel, 0)
         };
         let read = SpellRowStatus::default();
         assert!(baseline_use(&t, &read, &spec).stale.is_empty(), "a spell's own clauses and policy constants are not stale by themselves");

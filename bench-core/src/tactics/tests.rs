@@ -107,7 +107,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
 }
 
 /// A monster with a claw against PCs whose threat is set by their weapon dice.
-fn duel(pc_dice: [&str; 2], pc_hp: [i32; 2]) -> EncounterState {
+fn claw_duel(pc_dice: [&str; 2], pc_hp: [i32; 2]) -> EncounterState {
     let mut m = block("ogre", 50, 12);
     m.actions.push(melee("claw", 5, "2d8"));
     let mut a = block("a", pc_hp[0], 12);
@@ -135,7 +135,7 @@ fn hex(options: [(&str, &str); 2]) -> AbilityEntry {
 }
 
 fn choice_of(actor: &str, options: [(&str, &str); 2]) -> Option<String> {
-    let mut state = duel(["1d8", "1d8"], [30, 30]);
+    let mut state = claw_duel(["1d8", "1d8"], [30, 30]);
     snapshot(&mut state, actor).actions = vec![hex(options)];
     choose_action(&state, actor).choice
 }
@@ -323,8 +323,7 @@ fn denied(state: &EncounterState, spell: &str, level: u8, targets: &[&str]) -> f
 }
 
 fn homebrew(state: &mut EncounterState, id: &str, effects: serde_json::Value) {
-    state.homebrew_spells.push(serde_json::from_value(serde_json::json!({"id": id, "name": id, "level": 2, "casting_time": "action",
-        "concentration": false, "source": "homebrew", "pasted_source": "x", "effects": effects})).unwrap());
+    state.homebrew_spells.push(crate::testing::homebrew_spell(id, 2, "action", serde_json::json!({"effects": effects, "pasted_source": "x"})));
 }
 
 fn ac_bonus(bearer: &str, source: &str) -> serde_json::Value {
@@ -832,7 +831,7 @@ fn slaying() -> serde_json::Value {
 
 #[test]
 fn a_band_is_valued_as_the_one_the_target_is_in_now() {
-    let state = duel(["1d8", "1d8"], [100, 101]);
+    let state = claw_duel(["1d8", "1d8"], [100, 101]);
     let bow: Effect = serde_json::from_value(slaying()).unwrap();
     let killed = expected_damage(&state, "ogre", &bow, "a");
     let hurt = expected_damage(&state, "ogre", &bow, "b");
@@ -844,7 +843,7 @@ fn a_band_is_valued_as_the_one_the_target_is_in_now() {
 #[test]
 fn a_strike_takes_a_band_kill_only_when_no_bigger_threat_is_above_the_band() {
     let pick = |pc_dice: [&str; 2]| {
-        let mut state = duel(pc_dice, [250, 90]);
+        let mut state = claw_duel(pc_dice, [250, 90]);
         snapshot(&mut state, "ogre").actions = vec![entry(serde_json::json!({"id": "bow", "name": "bow", "kind": "modeled", "effects": [slaying()]}))];
         choose_action(&state, "ogre").targets
     };

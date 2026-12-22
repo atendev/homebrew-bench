@@ -1,15 +1,16 @@
 //! Every committed SRD fixture must deserialize into the canonical stat block schema.
 
 use bench_core::embedded;
+use bench_core::testing;
 use bench_core::stat_block::StatBlock;
 
 fn fixture_text(id: &str) -> &'static str {
-    embedded::install_from_disk();
+    testing::data();
     embedded::fixture_json(id).unwrap_or_else(|| panic!("no fixture {id}"))
 }
 
 fn fixture_files() -> embedded::Table {
-    embedded::install_from_disk();
+    testing::data();
     embedded::fixtures()
 }
 
@@ -119,7 +120,7 @@ fn casts_in(value: &serde_json::Value, out: &mut Vec<bench_core::effect::Cast>) 
 
 #[test]
 fn fixture_and_party_casts_upcast_exactly_above_the_spell_level() {
-    embedded::install_from_disk();
+    testing::data();
     let effects: serde_json::Value = serde_json::from_str(embedded::spell_effects_json()).unwrap();
     let mut faults = Vec::new();
     let mut checked = 0;
