@@ -157,8 +157,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
-- [Feature hooks for casts and damage, and policy feature gates](tickets/068-feature-hooks-for-casts-and-damage.md)
-- [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md)
 
 ## Build tickets
 
