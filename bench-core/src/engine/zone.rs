@@ -1,6 +1,7 @@
 //! Zones: a spell's area that stays for the spell's duration (ADR 0025).
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::effect::{ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{ZoneFired, ZoneInstance};
 
@@ -109,14 +110,15 @@ fn next_id(state: &EncounterState) -> String {
 }
 
 /// Rounds a zone lasts, or none when its spell's concentration holds it. A duration in minutes, hours
-/// or days counts only under `settings.long_durations`; without it the zone is not timed.
+/// or days counts only from the `LongDurations` rules vintage on; without it the zone is not timed.
 fn rounds_of(state: &EncounterState, duration: &Option<crate::effect::Duration>) -> Option<u32> {
     use crate::effect::Duration as D;
+    let long = state.settings.rules_vintage >= RulesVintage::LongDurations;
     match duration.as_ref()? {
         D::Rounds(n) => Some(*n),
-        D::Minutes(n) => state.settings.long_durations.then(|| n.saturating_mul(10)),
-        D::Hours(n) => state.settings.long_durations.then(|| n.saturating_mul(600)),
-        D::Days(n) => state.settings.long_durations.then(|| n.saturating_mul(14_400)),
+        D::Minutes(n) => long.then(|| n.saturating_mul(10)),
+        D::Hours(n) => long.then(|| n.saturating_mul(600)),
+        D::Days(n) => long.then(|| n.saturating_mul(14_400)),
         _ => None,
     }
 }
@@ -141,7 +143,7 @@ pub(super) fn register(
 ) -> Result<(), EngineError> {
     zone.effect = Box::new(super::summoned::tag_summon(*zone.effect, &spell.id));
     let caster_side = side_of(state, actor_id).map(str::to_string);
-    let by_source = state.settings.round_durations && state.initiative_order.iter().any(|id| id == actor_id);
+    let by_source = state.settings.rules_vintage >= RulesVintage::RoundDurations && state.initiative_order.iter().any(|id| id == actor_id);
     let rounds_left = rounds_of(state, &zone.duration);
     let mut instance = ZoneInstance {
         id: next_id(state),

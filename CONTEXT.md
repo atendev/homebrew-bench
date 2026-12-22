@@ -85,7 +85,7 @@ A cast whose cast level is above the spell's own level. Scaling rules in the spe
 _Avoid_: Overcast, higher-level casting
 
 **Modifier**:
-A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When one spell puts its modifier on the same bearer more than once, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. With `settings.flat_save_bonuses` on, a flat bonus and a die on attack rolls or saving throws are not compared with each other, so a "+1d4+1" written as two modifiers keeps both, and concentration, repeat and death saves read flat save bonuses as spell saves do; a death save takes only a bonus to all saves. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
+A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When one spell puts its modifier on the same bearer more than once, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. From the `FlatSaveBonuses` rules vintage on, a flat bonus and a die on attack rolls or saving throws are not compared with each other, so a "+1d4+1" written as two modifiers keeps both, and concentration, repeat and death saves read flat save bonuses as spell saves do; a death save takes only a bonus to all saves. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
 _Avoid_: Buff, debuff, status
 
 **Attacks against**:
@@ -93,7 +93,7 @@ A modifier target for the rolls other creatures make when they attack the bearer
 _Avoid_: Defensive disadvantage
 
 **Round duration**:
-A `rounds: N` modifier or condition. With `settings.round_durations` on, it ends when the creature that applied it starts its Nth turn after it landed, so Shield lasts until its caster's next turn starts, however many enemies act first. A downed source's slot still counts. With no source in the initiative order it ends on the round clock instead, N rounds after it landed. Saves from before the setting keep the per-turn decrement.
+A `rounds: N` modifier or condition. From the `RoundDurations` rules vintage on, it ends when the creature that applied it starts its Nth turn after it landed, so Shield lasts until its caster's next turn starts, however many enemies act first. A downed source's slot still counts. With no source in the initiative order it ends on the round clock instead, N rounds after it landed. Older vintages keep the per-turn decrement.
 _Avoid_: Round count, duration tick
 
 **Source turn duration**:
@@ -101,7 +101,7 @@ An `until_end_of_source_next_turn` or `until_end_of_source_turn` modifier or con
 _Avoid_: Caster duration
 
 **Delayed effect**:
-A part of a spell that happens after the cast, such as Acid Arrow's later acid or Ice Knife's explosion. It has a trigger (always, a hit, or a failed save), met per target, and a clock: at once, at the end of the target's next turn, or when the source starts its Nth turn. With `settings.delayed_effects` on, the engine queues one per target that met the trigger and fires it on its clock. A countered cast queues nothing, ending the source's concentration drops what that spell queued, and a dead target drops a timed one.
+A part of a spell that happens after the cast, such as Acid Arrow's later acid or Ice Knife's explosion. It has a trigger (always, a hit, or a failed save), met per target, and a clock: at once, at the end of the target's next turn, or when the source starts its Nth turn. From the `DelayedEffects` rules vintage on, the engine queues one per target that met the trigger and fires it on its clock. A countered cast queues nothing, ending the source's concentration drops what that spell queued, and a dead target drops a timed one.
 _Avoid_: Lingering damage, damage over time (nothing repeats), rider
 
 **Repeat grant**:
@@ -109,7 +109,7 @@ What a repeating spell (`repeat: true`) gives its caster while the spell lasts: 
 _Avoid_: Repeat save (a different thing), recast, follow-up attack
 
 **Repeat save**:
-The save a creature rolls to end a condition or modifier that lasts until a save. With `settings.end_of_turn_repeat_saves` on, it rolls at the end of the creature's own turn, after what expires there; saves from before that setting roll it at the start of the turn. A creature that is down at that moment rolls nothing. With `settings.repeat_saves` on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Saves from before the setting roll DC 10 for each condition and never for a modifier. With `until_save.concentration`, the effect also ends when its caster loses concentration, whichever comes first.
+The save a creature rolls to end a condition or modifier that lasts until a save. From the `EndOfTurnRepeatSaves` rules vintage on, it rolls at the end of the creature's own turn, after what expires there; older vintages roll it at the start of the turn. A creature that is down at that moment rolls nothing. From the `RepeatSaves` rules vintage on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all; an effect that names no ability rolls alone. Older vintages roll DC 10 for each condition and never for a modifier. With `until_save.concentration`, the effect also ends when its caster loses concentration, whichever comes first.
 _Avoid_: Recurring save, escape roll
 
 **Bearer**:
@@ -224,6 +224,10 @@ _Avoid_: Stamp, version stamp
 A number in every row fingerprint, raised by hand when a change to the engine can move fight outcomes. Raising it makes every row stale. Release versions are not part of it.
 _Avoid_: Engine version, baseline version, policy epoch
 
+**Rules vintage**:
+The step in the engine's chain of live-rule changes that a live encounter runs under. `bench start` records the newest; batch always runs the newest. A save replays under its own vintage on any later engine. Each step is named after the rule it adds.
+_Avoid_: Rules epoch (that is reference data), rules level, rules version, legacy flags
+
 **Spell closure**:
 The spell entries a row's fights can cast: those of every fixture in them, of the party at the row's level and of any tested spell, followed through summons and anything a spell grants. Editing a spell stales only the rows whose closure holds it.
 _Avoid_: Spell dependencies
@@ -333,11 +337,11 @@ A Dodge that an effect makes a creature take at the start of its turn. It spends
 _Avoid_: Lost turn, stun
 
 **Save count**:
-The `save_count` key on a saving throw: a tally of the repeat saves of the group the save lands. When the failures, the landing failure included, reach `failures`, the group ends and the listed `conditions` land (Flesh to Stone: three failures, Petrified); when the passed repeat saves reach `successes`, the group ends as an ordinary success does. It rides on the same repeat-save group as repeat-save damage, is read with `settings.repeat_saves`, and logs a `save_count` event on conversion (ADR 0005).
+The `save_count` key on a saving throw: a tally of the repeat saves of the group the save lands. When the failures, the landing failure included, reach `failures`, the group ends and the listed `conditions` land (Flesh to Stone: three failures, Petrified); when the passed repeat saves reach `successes`, the group ends as an ordinary success does. It rides on the same repeat-save group as repeat-save damage, is read from the `RepeatSaves` rules vintage on, and logs a `save_count` event on conversion (ADR 0005).
 _Avoid_: Two-stage save, failure track
 
 **Repeat-save damage**:
-The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read with `settings.repeat_saves`. A `repeat_damage` event is logged per failed group (ADR 0032).
+The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read from the `RepeatSaves` rules vintage on. A `repeat_damage` event is logged per failed group (ADR 0032).
 _Avoid_: Ongoing damage, DoT
 
 **No-action modifier**:

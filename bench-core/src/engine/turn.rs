@@ -1,6 +1,7 @@
 //! Turn lifecycle: initiative, turn start and end, recharge, death saves, legendary actions and prompt answers.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 /// Roll initiative and initialize the first turn. PC d20s go through the
 /// player dice like every other PC roll, so `pc_dice = ask` prompts for them.
@@ -246,7 +247,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     // turn start. The slots before it belong to creatures too hurt to act and pass whole.
     let mut ended = Vec::new();
     for (slot, id) in passed.iter().enumerate() {
-        if state.settings.round_durations {
+        if state.settings.rules_vintage >= RulesVintage::RoundDurations {
             ended.extend(tick_source_rounds(state, id, &mut events));
             let mut slot_ctx = TurnCtx::new(id);
             run_hooks(&ON_TURN_START, state, TurnPoint::StartSlot, &mut slot_ctx, &mut events)?;
@@ -340,7 +341,7 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
         Ok((roll, die, die_note))
     })?;
     let marked = state.player_dice.all_entered_since(combatant_id);
-    let flat = if state.settings.flat_save_bonuses { added(state, combatant_id, all_saves) } else { 0 };
+    let flat = if state.settings.rules_vintage >= RulesVintage::FlatSaveBonuses { added(state, combatant_id, all_saves) } else { 0 };
     let total = roll as i32 + die + flat;
     let message = if roll == 20 {
         state.combatants[i].hp = 1;

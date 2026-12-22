@@ -1,4 +1,4 @@
-//! The delayed-effect queue behind `settings.delayed_effects` (ADR 0005).
+//! The delayed-effect queue that runs from the `DelayedEffects` rules vintage on (ADR 0005).
 
 use super::*;
 use crate::effect::AreaOrigin;

@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn the_horizon_names_every_duration_with_no_catch_all() {
@@ -65,7 +66,7 @@ fn both_cast_valuations_count_delayed_effects_only_with_the_setting_on() {
     let ids = vec!["ogre".to_string()];
     let mut values = Vec::new();
     for on in [false, true] {
-        state.settings.delayed_effects = on;
+        state.settings.rules_vintage = RulesVintage::DelayedEffects.gate(on);
         let ctx = Ctx::new(&state, &constants, None);
         let actor = ctx.combatant(&state.combatants[1].id).unwrap();
         let caster = ctx.block(actor).unwrap();
@@ -88,7 +89,7 @@ fn an_area_cast_plan_counts_delayed_damage_only_with_the_setting_on() {
     let damage: Vec<f64> = [false, true]
         .into_iter()
         .map(|on| {
-            state.settings.delayed_effects = on;
+            state.settings.rules_vintage = RulesVintage::DelayedEffects.gate(on);
             let ctx = Ctx::new(&state, &constants, None);
             let actor = ctx.combatant(&caster.id).unwrap();
             ctx.plan_for(actor, ctx.block(actor).unwrap(), sphere, Section::Action).unwrap().expected_damage

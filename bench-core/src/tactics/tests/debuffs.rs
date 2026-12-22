@@ -1,10 +1,11 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn repeat_damage_is_its_average_times_the_chance_sum_over_the_horizon_and_needs_repeat_saves() {
     let mut state = haste_fight(25, 300);
     let off = rider_on(&state, &dread(false)).damage;
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let constants = PolicyConstants::default();
     let p = 1.0 - ctx(&state, &constants).save_success(ctx(&state, &constants).combatant("brute").unwrap(), crate::stat_block::Ability::Wis, 15);
     let on = rider_on(&state, &dread(false)).damage;
@@ -168,10 +169,10 @@ fn plain_stone() -> Effect {
 #[test]
 fn a_save_count_adds_the_converted_condition_over_the_held_one_and_needs_repeat_saves() {
     let mut state = scorching_fight(100);
-    state.settings.repeat_saves = false;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves.before();
     let off = rider_on(&state, &stoned(2, 1, false)).control;
     assert_eq!(off, rider_on(&state, &plain_stone()).control, "ignored without repeat_saves");
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let base = rider_on(&state, &plain_stone()).control;
     let counted = rider_on(&state, &stoned(2, 1, false)).control;
     assert!(counted > base, "a likely conversion to Petrified is worth more than Restrained alone: {counted} vs {base}");
@@ -182,7 +183,7 @@ fn a_save_count_adds_the_converted_condition_over_the_held_one_and_needs_repeat_
 #[test]
 fn a_save_count_discounts_the_groups_modifiers_by_the_rounds_it_has_ended() {
     let mut state = scorching_fight(100);
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let mut counted = stoned(2, 1, false);
     let mut plain = plain_stone();
     for effect in [&mut counted, &mut plain] {
@@ -198,7 +199,7 @@ fn a_save_count_discounts_the_groups_modifiers_by_the_rounds_it_has_ended() {
 #[test]
 fn a_concentration_tied_modifier_in_a_save_count_group_is_discounted_for_concentration_once() {
     let mut state = scorching_fight(100);
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let share = |concentration: bool| {
         let mut counted = stoned(4, 1, false);
         let mut plain = plain_stone();
@@ -215,7 +216,7 @@ fn a_concentration_tied_modifier_in_a_save_count_group_is_discounted_for_concent
 #[test]
 fn a_concentration_tied_save_count_is_weighed_by_the_chance_concentration_holds() {
     let mut state = scorching_fight(100);
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let free = rider_on(&state, &stoned(4, 1, false)).control;
     let tied = rider_on(&state, &stoned(4, 1, true)).control;
     assert!(tied < free, "{tied} vs {free}");
@@ -224,7 +225,7 @@ fn a_concentration_tied_save_count_is_weighed_by_the_chance_concentration_holds(
 #[test]
 fn a_save_count_is_worth_nothing_on_a_target_immune_to_the_whole_group() {
     let mut state = scorching_fight(100);
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     snapshot(&mut state, "brute").condition_immunities.push(Condition::Restrained);
     assert_eq!(rider_on(&state, &stoned(2, 1, false)).control, 0.0);
 }
@@ -232,7 +233,7 @@ fn a_save_count_is_worth_nothing_on_a_target_immune_to_the_whole_group() {
 #[test]
 fn a_save_count_leaves_the_parts_of_a_failure_outside_the_group_undiscounted() {
     let mut state = scorching_fight(100);
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let prone: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}})).unwrap();
     let delta = |mut effect: Effect| {
         let without = rider_on(&state, &effect).control;

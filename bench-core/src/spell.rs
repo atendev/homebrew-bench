@@ -51,7 +51,7 @@ pub enum DelayTrigger {
     FailedSave,
 }
 
-/// An effect that resolves after the cast, with `settings.delayed_effects` (ADR 0005).
+/// An effect that resolves after the cast, from the `DelayedEffects` rules vintage on (ADR 0005).
 /// `delay` is `instant`, `until_end_of_next_turn` or `rounds: N`.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DelayedEffect {

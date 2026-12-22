@@ -302,3 +302,7 @@ No time claim. Equality pass (`baseline panel|generate [--spells] --fights 1 --t
 ### 072
 
 No time claim. Test-support refactor, no numbers moved. Slow-tests: none over 10 s. Workspace tests: lib 1142 pass, about 9 s.
+
+### 061
+
+No time claim. Flag-to-vintage collapse, no numbers moved. Workspace tests: lib 1148 pass, about 9 s. No test over 10 s added.

@@ -1,6 +1,7 @@
 //! Effect resolution: one effect, its saves, and the multiattack steps that run actions.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 /// Resolves one effect a spell makes outside its cast turn (a zone moment, a delayed effect), so
 /// an attack roll inside it counts as a spell's (`weapon` riders skip it, ADR 0031).
@@ -107,7 +108,7 @@ fn resolve_condition(
                 source: Some(actor_id.into()),
                 ends_on_damage: condition.ends_on_damage,
                 started_round: state.round,
-                source_ability: condition.source_ability.clone().filter(|_| state.settings.repeat_saves),
+                source_ability: condition.source_ability.clone().filter(|_| state.settings.rules_vintage >= RulesVintage::RepeatSaves),
                 zone: None,
                 escape: condition.escape,
             });
@@ -428,7 +429,7 @@ pub(super) fn resolve_save(
     if !success {
         for effect in &save.on_failure {
             let mut effect = effect.clone();
-            if state.settings.repeat_saves {
+            if state.settings.rules_vintage >= RulesVintage::RepeatSaves {
                 bind_repeat_dc(&mut effect, save.dc);
             }
             bind_escape_dc(&mut effect, save.dc);

@@ -1,0 +1,138 @@
+//! The rules vintage: which step of the live-rule chain an encounter runs under (ADR 0035).
+
+use serde::{Deserialize, Serialize};
+
+use crate::effect::Lighting;
+use crate::encounter::{EncounterSettings, PcDice};
+
+/// The step in the chain of live-rule changes that an encounter runs under. Each step is named
+/// after the rule it adds and includes every step before it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash, schemars::JsonSchema)]
+pub enum RulesVintage {
+    /// Saves from before any rule flag existed.
+    #[default]
+    Original,
+    /// The engine opens reaction windows (ADR 0018).
+    ReactionWindows,
+    /// The engine opens a window for each leveled cast by an enemy (ADR 0019).
+    SpellCastWindows,
+    /// A teleport writes Near into the range entries of every pair it frees (ADR 0005).
+    TeleportNear,
+    /// `minutes`, `hours` and `days` durations count against the round clock (ADR 0005).
+    LongDurations,
+    /// A `rounds: N` effect ends on its source's Nth turn after it landed (ADR 0005).
+    RoundDurations,
+    /// Concentration, repeat and death saves read flat timed save bonuses (ADR 0005).
+    FlatSaveBonuses,
+    /// A repeat save rolls against the DC that landed the effect (ADR 0005).
+    RepeatSaves,
+    /// An `until_save` instance rolls its repeat save at the end of the bearer's turn (ADR 0005).
+    EndOfTurnRepeatSaves,
+    /// A cast's `delayed` effects resolve on their own clock (ADR 0005).
+    DelayedEffects,
+}
+
+impl RulesVintage {
+    /// What `bench start` and batch run under.
+    pub const CURRENT: Self = Self::DelayedEffects;
+
+    const CHAIN: [Self; 10] = [
+        Self::Original,
+        Self::ReactionWindows,
+        Self::SpellCastWindows,
+        Self::TeleportNear,
+        Self::LongDurations,
+        Self::RoundDurations,
+        Self::FlatSaveBonuses,
+        Self::RepeatSaves,
+        Self::EndOfTurnRepeatSaves,
+        Self::DelayedEffects,
+    ];
+
+    /// The step just before this one; `Original` has none and stays itself.
+    pub fn before(self) -> Self {
+        Self::CHAIN[(self as usize).saturating_sub(1)]
+    }
+
+    /// This step if `on`, the one before it otherwise.
+    pub fn gate(self, on: bool) -> Self {
+        if on { self } else { self.before() }
+    }
+}
+
+/// The on-disk form of the settings: one boolean per step, true up to the vintage and left out
+/// above it, as every engine before the vintage wrote them.
+#[derive(Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename = "EncounterSettings")]
+pub(crate) struct SettingsWire {
+    #[serde(default)]
+    pc_dice: PcDice,
+    #[serde(default, skip_serializing_if = "Lighting::is_unspecified")]
+    lighting: Lighting,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    reaction_windows: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    spell_cast_windows: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    teleport_near: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    long_durations: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    round_durations: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    flat_save_bonuses: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    repeat_saves: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    end_of_turn_repeat_saves: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    delayed_effects: bool,
+}
+
+impl SettingsWire {
+    fn keys(&self) -> [bool; 9] {
+        [
+            self.reaction_windows,
+            self.spell_cast_windows,
+            self.teleport_near,
+            self.long_durations,
+            self.round_durations,
+            self.flat_save_bonuses,
+            self.repeat_saves,
+            self.end_of_turn_repeat_saves,
+            self.delayed_effects,
+        ]
+    }
+}
+
+impl From<EncounterSettings> for SettingsWire {
+    fn from(s: EncounterSettings) -> Self {
+        let on = |step: RulesVintage| s.rules_vintage >= step;
+        Self {
+            pc_dice: s.pc_dice,
+            lighting: s.lighting,
+            reaction_windows: on(RulesVintage::ReactionWindows),
+            spell_cast_windows: on(RulesVintage::SpellCastWindows),
+            teleport_near: on(RulesVintage::TeleportNear),
+            long_durations: on(RulesVintage::LongDurations),
+            round_durations: on(RulesVintage::RoundDurations),
+            flat_save_bonuses: on(RulesVintage::FlatSaveBonuses),
+            repeat_saves: on(RulesVintage::RepeatSaves),
+            end_of_turn_repeat_saves: on(RulesVintage::EndOfTurnRepeatSaves),
+            delayed_effects: on(RulesVintage::DelayedEffects),
+        }
+    }
+}
+
+impl TryFrom<SettingsWire> for EncounterSettings {
+    type Error = String;
+
+    fn try_from(wire: SettingsWire) -> Result<Self, String> {
+        let keys = wire.keys();
+        let steps = keys.iter().take_while(|on| **on).count();
+        if keys[steps..].iter().any(|on| *on) {
+            return Err("the rule keys in settings are not a prefix of the rules vintage chain, which no engine writes".into());
+        }
+        Ok(Self { pc_dice: wire.pc_dice, lighting: wire.lighting, rules_vintage: RulesVintage::CHAIN[steps] })
+    }
+}

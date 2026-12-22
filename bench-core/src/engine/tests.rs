@@ -29,6 +29,7 @@ mod zone_summon;
 mod zones;
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::effect::{Attack, Damage};
 use crate::encounter::StatBlockSnapshot;
 use crate::engine::{ReactionAnswer, ReactionOption, WindowTrigger};
@@ -443,7 +444,7 @@ fn windowed(attacker: StatBlock, defender: StatBlock, defender_side: &str, seed:
         vec![attacker, defender],
         vec![test_combatant(&a, &a, a_hp, "enemy"), test_combatant(&d, &d, d_hp, defender_side)],
     );
-    state.settings.reaction_windows = true;
+    state.settings.rules_vintage = RulesVintage::ReactionWindows;
     state.rng = RngState::new(seed);
     state
 }
@@ -464,7 +465,7 @@ fn ogre_on_caster(keep: impl Fn(u32, i32) -> bool) -> EncounterState {
     for seed in 1..2000 {
         let state = windowed(fixture_block("ogre"), party_block(CASTER), "ally", seed);
         let mut probe = state.clone();
-        probe.settings.reaction_windows = false;
+        probe.settings.rules_vintage = RulesVintage::ReactionWindows.before();
         let (roll, total) = attack_roll(&act(&mut probe, "ogre", "greatclub", &[CASTER]).unwrap());
         if keep(roll, total) {
             return state;
@@ -484,7 +485,7 @@ fn knight_state(seed: u64) -> EncounterState {
 /// `a` moves away from `b` and `c`, initiative a, b, c, with windows on.
 fn windowed_move(claw_damage: i32) -> EncounterState {
     let mut state = provoking_encounter(claw_damage);
-    state.settings.reaction_windows = true;
+    state.settings.rules_vintage = RulesVintage::ReactionWindows;
     answering(&state, vec![])
 }
 
@@ -728,7 +729,7 @@ const SELF_TELEPORT: &str = r#"{"teleport": {"range": 30, "destination": "unoccu
 
 fn ranged_blinker_state(effect: serde_json::Value, teleport_near: bool) -> EncounterState {
     let mut state = blinker_state(effect);
-    state.settings.teleport_near = teleport_near;
+    state.settings.rules_vintage = RulesVintage::TeleportNear.gate(teleport_near);
     for (a, b, band) in [("blinker", "fighter", RangeBand::Engaged), ("blinker", "paladin", RangeBand::Engaged), ("fighter", "cleric", RangeBand::Engaged), ("blinker", "cleric", RangeBand::Far), ("paladin", "cleric", RangeBand::Far)] {
         state.combatants.iter_mut().find(|c| c.id == a).unwrap().ranges.insert(b.into(), band);
         state.combatants.iter_mut().find(|c| c.id == b).unwrap().ranges.insert(a.into(), band);
@@ -756,7 +757,7 @@ fn counter_encounter(counter_dc: i32, gate: bool) -> EncounterState {
         vec![slotted_caster("fireball", Some(3)), counterer("warlock", counter_dc), test_stat_block("other", "Other", 60, 12)],
         vec![test_combatant("mage", "mage", 30, "enemy"), test_combatant("warlock", "warlock", 30, "ally"), test_combatant("other", "other", 60, "ally")],
     );
-    state.settings.spell_cast_windows = gate;
+    state.settings.rules_vintage = RulesVintage::SpellCastWindows.gate(gate);
     state
 }
 
@@ -859,7 +860,7 @@ fn fighter_swings(state: &mut EncounterState, seed: u64) -> (EngineEvent, RngSta
 fn four_saves(flat: bool, modifiers: &[ActiveModifier], seed: u64) -> [(i32, RngState); 4] {
     let fresh = || {
         let mut state = saver_with(&[]);
-        state.settings.flat_save_bonuses = flat;
+        state.settings.rules_vintage = RulesVintage::FlatSaveBonuses.gate(flat);
         state.rng = Stream::from_seed(seed).state();
         state.active_modifiers = modifiers.to_vec();
         state
@@ -907,7 +908,7 @@ fn flat_on(ability: Option<Ability>, n: i32) -> ActiveModifier {
 
 fn repeater(on: bool) -> EncounterState {
     let mut state = saver_with(&[]);
-    state.settings.repeat_saves = on;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves.gate(on);
     state
 }
 
@@ -945,8 +946,8 @@ fn srd_cast_landing(spell: &str, level: u8, landed: impl Fn(&EncounterState) -> 
             vec![slotted_caster(spell, Some(level)), test_stat_block("other", "Other", 400, 12)],
             vec![test_combatant("mage", "mage", 30, "enemy"), test_combatant("other", "other", 400, "ally")],
         );
-        state.settings.repeat_saves = true;
-        state.settings.end_of_turn_repeat_saves = true;
+        state.settings.rules_vintage = RulesVintage::RepeatSaves;
+        state.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves;
         state.rng = Stream::from_seed(seed).state();
         act(&mut state, "mage", spell, &["other"]).unwrap();
         if landed(&state) {
@@ -1042,7 +1043,7 @@ fn long_state(long_durations: bool) -> EncounterState {
         vec![test_stat_block("fighter", "Fighter", 20, 16), test_stat_block("goblin", "Goblin", 7, 15)],
         vec![test_combatant("fighter", "fighter", 20, "ally"), test_combatant("goblin", "goblin", 7, "enemy")],
     );
-    state.settings.long_durations = long_durations;
+    state.settings.rules_vintage = RulesVintage::LongDurations.gate(long_durations);
     state
 }
 
@@ -1059,7 +1060,7 @@ fn round_state(round_durations: bool) -> EncounterState {
         vec![test_stat_block("fighter", "Fighter", 20, 16), test_stat_block("goblin", "Goblin", 7, 15), test_stat_block("ogre", "Ogre", 59, 11)],
         vec![test_combatant("fighter", "fighter", 20, "ally"), test_combatant("goblin", "goblin", 7, "enemy"), test_combatant("ogre", "ogre", 59, "enemy")],
     );
-    state.settings.round_durations = round_durations;
+    state.settings.rules_vintage = RulesVintage::RoundDurations.gate(round_durations);
     state
 }
 
@@ -1073,7 +1074,7 @@ fn rounds_condition(state: &mut EncounterState, rounds: u32, source: Option<&str
 
 fn turn_ender() -> EncounterState {
     let mut state = repeater(true);
-    state.settings.end_of_turn_repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves;
     state
 }
 

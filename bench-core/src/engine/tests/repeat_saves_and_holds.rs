@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn without_repeat_saves_each_condition_rolls_alone_against_dc_10_and_modifiers_never_roll() {
@@ -36,7 +37,7 @@ fn a_failed_save_writes_its_dc_into_its_direct_on_failure_effects_only_with_repe
     ]}}));
     for (on, written, source_ability) in [(true, Some(17), Some("web")), (false, None, None)] {
         let mut state = saver_with(&[Condition::Stunned]);
-        state.settings.repeat_saves = on;
+        state.settings.rules_vintage = RulesVintage::RepeatSaves.gate(on);
         let mut stream = Stream::from_seed(1);
         let mut events = vec![];
         resolve_effect(&mut state, &mut stream, "fighter", save.clone(), &["saver".to_string()], &mut events).unwrap();
@@ -57,7 +58,7 @@ fn a_dc_0_spell_save_stores_the_casters_spell_save_dc() {
         "on_failure": [{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "str"}}}}]
     }}])).unwrap();
     let mut state = answering(&clause_encounter(spell, 40), vec![ReactionAnswer::Pass]);
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let other = state.combatants.iter().position(|c| c.id == "other").unwrap();
     state.combatants[other].conditions.push(sourced(Condition::Stunned, None));
     let dc = stat_block(&state, &state.combatants[0]).unwrap().spellcasting.as_ref().unwrap().save_dc;
