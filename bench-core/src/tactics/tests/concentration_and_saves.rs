@@ -1,41 +1,103 @@
 use super::*;
 use crate::rules_vintage::RulesVintage;
 
+fn buff_plan(state: &EncounterState, caster: &str, modifiers: &[TimedModifier]) -> Option<Plan> {
+    let mut state = state.clone();
+    let effects: Vec<serde_json::Value> = modifiers.iter().map(|m| serde_json::json!({"timed_modifier": m})).collect();
+    snapshot(&mut state, caster).bonus_actions = vec![entry(serde_json::json!({"id": "buff", "name": "buff", "kind": "modeled", "effects": effects}))];
+    choose(&state, caster, Section::Bonus, &PolicyConstants::default())
+}
+
+fn own(mut modifier: TimedModifier) -> TimedModifier {
+    modifier.bearer = ModifierBearer::Actor;
+    modifier
+}
+
+/// The chance `caster` keeps concentration through a round, read off what a concentration buff
+/// is worth against the same buff timed: they differ by the keep weights of the two rounds.
+fn held(state: &EncounterState, caster: &str) -> f64 {
+    let probe = |duration: serde_json::Value| {
+        let modifier: TimedModifier = serde_json::from_value(serde_json::json!({"bearer": "self", "change": {"add": 2}, "duration": duration,
+            "source_ability": "probe", "target": "attack_rolls"}))
+        .unwrap();
+        buff_plan(state, caster, &[modifier]).map_or(0.0, |plan| plan.expected_damage)
+    };
+    let timed = probe(serde_json::json!({"rounds": 2}));
+    assert!(timed > 0.0);
+    let ratio = probe(serde_json::json!({"concentration": null})) / timed;
+    ((1.0 + 8.0 * ratio).sqrt() - 1.0) / 2.0
+}
+
+fn curse() -> TimedModifier {
+    serde_json::from_value(serde_json::json!({"change": {"add": -2}, "duration": {"rounds": 2}, "source_ability": "curse", "target": "attack_rolls"})).unwrap()
+}
+
+fn curse_control(state: &EncounterState) -> f64 {
+    buff_plan(state, "caster", &[curse()]).map_or(0.0, |plan| plan.control)
+}
+
+fn two_foes() -> EncounterState {
+    let mut state = haste_fight(25, 300);
+    let mut twin = block("brute2", 300, 12);
+    twin.actions.push(melee("claw", 5, "2d6"));
+    state.stat_blocks.push(crate::encounter::StatBlockSnapshot::from_stat_block("brute2".into(), twin));
+    state.combatants.push(fighter("brute2", "monsters", 300));
+    state
+}
+
+fn striker_haste(state: &EncounterState) -> f64 {
+    let mut modifiers = haste_modifiers();
+    modifiers.iter_mut().for_each(|m| m.on_end.clear());
+    let plan = buff_plan(state, "caster", &modifiers).expect("a plan");
+    assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
+    plan.expected_damage
+}
+
+fn in_order(state: &EncounterState, ids: &[&str]) -> EncounterState {
+    let mut state = state.clone();
+    state.initiative_order = ids.iter().map(|id| id.to_string()).collect();
+    state
+}
+
 #[test]
-fn rounds_left_is_the_opponents_hit_points_over_the_sides_damage() {
-    let mut state = short_fight();
-    assert!((rounds_left(&state, "a") - (30.0 + 20.0) / (10.0 + 15.0)).abs() < 1e-9);
-    snapshot(&mut state, "a").actions.push(mender("mend", 40));
-    assert!((rounds_left(&state, "a") - 2.0).abs() < 1e-9, "healing doesn't shorten the fight");
-    for id in ["a", "b"] {
-        snapshot(&mut state, id).actions = vec![mender("mend", 40)];
+fn the_rounds_left_are_the_opponents_hit_points_over_the_sides_damage() {
+    let full = curse_control(&haste_fight(25, 300));
+    assert!(full > 0.0);
+    assert!((curse_control(&haste_fight(25, 42)) / full - 0.5).abs() < 1e-9, "the sides deal 42 a round: a 42 HP foe lasts one of the two rounds");
+    assert!(curse_control(&haste_fight(25, 21)) < curse_control(&haste_fight(25, 42)));
+    let mut healing = haste_fight(25, 42);
+    snapshot(&mut healing, "striker").actions.push(mender("mend", 40));
+    assert_eq!(curse_control(&healing), curse_control(&haste_fight(25, 42)), "healing doesn't shorten the fight");
+    for id in ["caster", "striker", "decoy"] {
+        snapshot(&mut healing, id).actions = vec![mender("mend", 40)];
     }
-    assert_eq!(rounds_left(&state, "a"), f64::from(BUFF_HORIZON));
+    assert!((curse_control(&healing) / full - 1.0).abs() < 1e-9, "a side that deals no damage fights the whole horizon");
 }
 
 #[test]
 fn a_bearer_acts_first_when_its_turn_comes_before_any_able_opponents() {
-    let mut state = short_fight();
-    let order = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-    state.initiative_order = order(&["a", "b", "x", "y"]);
-    assert!(acts_before(&state, "a", "b"));
-    assert!(!acts_before(&state, "a", "a"), "the actor's own buff");
-    state.initiative_order = order(&["b", "y", "a", "x"]);
-    assert!(!acts_before(&state, "a", "b"), "x comes up first, wrapping");
-    afflict(&mut state, "x", Condition::Stunned);
-    assert!(acts_before(&state, "a", "b"), "a stunned foe is skipped");
-    state.initiative_order = order(&["b", "x", "y"]);
-    assert!(!acts_before(&state, "a", "b"), "an actor out of the order");
+    let state = two_foes();
+    let first = striker_haste(&in_order(&state, &["caster", "striker", "decoy", "brute", "brute2"]));
+    let after = striker_haste(&in_order(&state, &["caster", "brute", "striker", "decoy", "brute2"]));
+    assert!(first > after, "{first} {after}");
+    let mut stunned = state.clone();
+    afflict(&mut stunned, "brute", Condition::Stunned);
+    assert_eq!(
+        striker_haste(&in_order(&stunned, &["caster", "brute", "striker", "decoy", "brute2"])),
+        striker_haste(&in_order(&stunned, &["caster", "striker", "decoy", "brute", "brute2"])),
+        "a stunned foe is skipped"
+    );
+    assert_eq!(striker_haste(&in_order(&state, &["brute", "brute2", "striker", "decoy"])), after, "an actor out of the order");
 }
 
 #[test]
 fn an_opponent_aiming_elsewhere_without_saves_leaves_concentration_safe() {
-    assert_eq!(keep(&vigil(false)), 1.0);
+    assert!((held(&vigil(false), "caster") - 1.0).abs() < 1e-9);
 }
 
 #[test]
 fn each_expected_hit_on_the_caster_is_a_dc_10_constitution_save() {
-    let k = keep(&vigil(true));
+    let k = held(&vigil(true), "caster");
     assert!((k - KEEP_DC_10.powf(CLAW_HITS)).abs() < 1e-9, "{k}");
 }
 
@@ -43,9 +105,9 @@ fn each_expected_hit_on_the_caster_is_a_dc_10_constitution_save() {
 fn save_damage_sets_the_dc_at_half_and_can_make_the_save_hopeless() {
     let mut state = vigil(true);
     snapshot(&mut state, "brute").actions = vec![blast("blast", 53, false)];
-    assert_eq!(keep(&state), 0.0, "DC 26 against Con +2");
+    assert_eq!(held(&state, "caster"), 0.0, "DC 26 against Con +2");
     snapshot(&mut state, "brute").actions = vec![blast("blast", 30, false)];
-    let k = keep(&state);
+    let k = held(&state, "caster");
     assert!((k - 8.0 / 20.0).abs() < 1e-9, "DC 15 against Con +2: {k}");
 }
 
@@ -53,9 +115,9 @@ fn save_damage_sets_the_dc_at_half_and_can_make_the_save_hopeless() {
 fn counted_damage_that_would_drop_the_caster_breaks_concentration() {
     let mut state = vigil(true);
     snapshot(&mut state, "brute").actions = vec![blast("blast", 20, false)];
-    assert!(keep(&state) > 0.0);
+    assert!(held(&state, "caster") > 0.0);
     state.combatants.iter_mut().find(|c| c.id == "caster").unwrap().hp = 20;
-    assert_eq!(keep(&state), 0.0);
+    assert_eq!(held(&state, "caster"), 0.0);
 }
 
 #[test]
@@ -64,16 +126,16 @@ fn an_opponent_picks_its_action_by_the_damage_counted_on_the_caster() {
     let multiattack = entry(serde_json::json!({"id": "multiattack", "name": "Multiattack", "kind": "modeled",
         "effects": [{"multiattack": {"steps": [{"action": {"action_id": "claw", "count": 20}}]}}]}));
     snapshot(&mut state, "brute").actions = vec![multiattack, melee("claw", 5, "2d6"), blast("breath", 53, true)];
-    assert_eq!(keep(&state), 0.0, "the breath catches the caster at DC 26 though the brute ranks the ally first");
+    assert_eq!(held(&state, "caster"), 0.0, "the breath catches the caster at DC 26 though the brute ranks the ally first");
 }
 
 #[test]
 fn a_single_target_save_counts_only_from_an_opponent_aiming_at_the_caster() {
     let mut state = vigil(false);
     snapshot(&mut state, "brute").actions = vec![blast("bolt", 30, false)];
-    assert_eq!(keep(&state), 1.0);
+    assert!((held(&state, "caster") - 1.0).abs() < 1e-9);
     snapshot(&mut state, "caster").actions = vec![flat("zap", 20)];
-    assert!((keep(&state) - 8.0 / 20.0).abs() < 1e-9, "DC 15 against Con +2");
+    assert!((held(&state, "caster") - 8.0 / 20.0).abs() < 1e-9, "DC 15 against Con +2");
 }
 
 #[test]
@@ -90,7 +152,7 @@ fn advantage_on_constitution_saves_squares_the_failure_chance() {
         on_end: vec![],
         started_round: 0, while_condition: None,
     });
-    let k = keep(&state);
+    let k = held(&state, "caster");
     let fail = 1.0 - KEEP_DC_10;
     assert!((k - (1.0 - fail * fail).powf(CLAW_HITS)).abs() < 1e-9, "{k}");
 }
@@ -98,44 +160,32 @@ fn advantage_on_constitution_saves_squares_the_failure_chance() {
 #[test]
 fn an_attack_die_scores_as_its_mean_like_a_flat_bonus() {
     let state = haste_fight(25, 300);
-    let die = value_on(&state, "striker", &[bonus(serde_json::json!("attack_rolls"), serde_json::json!({"add_dice": "1d4"}))]);
-    let two = value_on(&state, "striker", &[bonus(serde_json::json!("attack_rolls"), serde_json::json!({"add": 2}))]);
-    assert!(two.damage > 0.0 && (die.damage / two.damage - 1.25).abs() < 1e-9, "{die:?} {two:?}");
-    assert_eq!(die.notes, ["+1d4 to attack rolls"]);
+    let worth = |change: serde_json::Value| buff_plan(&state, "striker", &[own(bonus(serde_json::json!("attack_rolls"), change))]).expect("a plan");
+    let (die, two) = (worth(serde_json::json!({"add_dice": "1d4"})), worth(serde_json::json!({"add": 2})));
+    assert!(two.expected_damage > 0.0 && (die.expected_damage / two.expected_damage - 1.25).abs() < 1e-9, "{} {}", die.reason, two.reason);
+    assert!(die.reason.contains("+1d4 to attack rolls"), "{}", die.reason);
 }
 
 #[test]
-fn a_positive_save_bonus_scores_save_point_value_per_point_of_incoming_save_damage() {
+fn a_positive_save_bonus_scores_in_proportion_to_the_incoming_save_damage() {
     let state = spitting_fight();
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let saves = ctx.incoming_rolls(ctx.combatant("striker").unwrap(), Rolls::Saves(None)).0;
-    assert!(saves > 0.0);
-    let saving = |change: serde_json::Value| value_on(&state, "striker", &[bonus(serde_json::json!({"saving_throws": {"ability": null}}), change)]);
-    let die = saving(serde_json::json!({"add_dice": "1d4"}));
-    let two = saving(serde_json::json!({"add": 2}));
-    let rounds = die.horizon.map_or(f64::from(BUFF_HORIZON), |(r, _, _)| r);
-    assert!((die.survival - saves * SAVE_POINT_VALUE * 2.5 * rounds).abs() < 1e-9, "{die:?}");
-    assert!((two.survival - saves * SAVE_POINT_VALUE * 2.0 * rounds).abs() < 1e-9, "{two:?}");
-    assert_eq!(die.notes, [format!("+1d4 on saves against {saves:.1} save damage")]);
+    let saving = |ability: serde_json::Value, change: serde_json::Value| buff_plan(&state, "striker", &[own(bonus(serde_json::json!({"saving_throws": {"ability": ability}}), change))]);
+    let die = saving(serde_json::Value::Null, serde_json::json!({"add_dice": "1d4"})).expect("a plan");
+    let two = saving(serde_json::Value::Null, serde_json::json!({"add": 2})).expect("a plan");
+    assert!(two.survival > 0.0 && (die.survival / two.survival - 1.25).abs() < 1e-9, "{} {}", die.reason, two.reason);
+    assert!(die.reason.contains("+1d4 on saves against ") && die.reason.contains(" save damage"), "{}", die.reason);
     for debuff in [serde_json::json!({"subtract_dice": "1d4"}), serde_json::json!({"add": -2})] {
-        let value = saving(debuff);
-        assert_eq!((value.damage, value.survival), (0.0, 0.0), "{value:?}");
+        assert!(saving(serde_json::Value::Null, debuff).is_none());
     }
-    let wis = value_on(&state, "striker", &[bonus(serde_json::json!({"saving_throws": {"ability": "wis"}}), serde_json::json!({"add_dice": "1d4"}))]);
-    assert_eq!(wis.survival, 0.0, "a Wisdom bonus doesn't help against a Dexterity save");
+    assert!(saving(serde_json::json!("wis"), serde_json::json!({"add_dice": "1d4"})).is_none(), "a Wisdom bonus doesn't help against a Dexterity save");
 }
 
 #[test]
 fn the_policy_concentration_save_chance_matches_the_engine_with_a_flat_bonus_on() {
-    let constants = PolicyConstants::default();
-    let mut state = spitting_fight();
-    state.active_modifiers.push(active("striker", serde_json::json!({"saving_throws": {"ability": null}}), serde_json::json!({"add": 3})));
-    combatant(&mut state, "striker").concentration = Some("web".into());
-    let policy = {
-        let ctx = ctx(&state, &constants);
-        ctx.save_success(ctx.combatant("striker").unwrap(), crate::stat_block::Ability::Con, 10)
-    };
+    let mut state = vigil(true);
+    state.active_modifiers.push(active("caster", serde_json::json!({"saving_throws": {"ability": null}}), serde_json::json!({"add": 3})));
+    combatant(&mut state, "caster").concentration = Some("web".into());
+    let policy = held(&state, "caster").powf(1.0 / CLAW_HITS);
     let mut seeds = std::collections::BTreeMap::new();
     for seed in 0..1000 {
         seeds.entry(crate::rng::Stream::from_seed(seed).roll_die(20)).or_insert(seed);
@@ -146,7 +196,7 @@ fn the_policy_concentration_save_chance_matches_the_engine_with_a_flat_bonus_on(
             let mut fight = state.clone();
             fight.settings.rules_vintage = RulesVintage::FlatSaveBonuses.gate(flat);
             let mut events = vec![];
-            engine::apply_damage(&mut fight, &mut crate::rng::Stream::from_seed(**seed), "striker", 5, Some("brute"), false, false, &mut events).unwrap();
+            engine::apply_damage(&mut fight, &mut crate::rng::Stream::from_seed(**seed), "caster", 5, Some("brute"), false, false, &mut events).unwrap();
             events.iter().any(|e| e.kind == "concentration_save" && e.message.contains("passes"))
         });
         passed.count() as f64 / 20.0
@@ -157,20 +207,15 @@ fn the_policy_concentration_save_chance_matches_the_engine_with_a_flat_bonus_on(
 
 #[test]
 fn save_and_hit_chances_read_a_die_as_its_mean() {
-    let constants = PolicyConstants::default();
     let chances = |change: Option<serde_json::Value>| {
-        let mut state = spitting_fight();
-        let striker = state.stat_blocks.iter_mut().find(|s| s.id == "striker").unwrap();
-        striker.stat_block.actions = vec![melee("sword", 3, "2d6")];
+        let mut saving = vigil(true);
+        let mut swinging = spitting_fight();
+        snapshot(&mut swinging, "striker").actions = vec![melee("sword", 3, "2d6")];
         if let Some(change) = change {
-            state.active_modifiers.push(active("striker", serde_json::json!({"saving_throws": {"ability": null}}), change.clone()));
-            state.active_modifiers.push(active("striker", serde_json::json!("attack_rolls"), change));
+            saving.active_modifiers.push(active("caster", serde_json::json!({"saving_throws": {"ability": null}}), change.clone()));
+            swinging.active_modifiers.push(active("striker", serde_json::json!("attack_rolls"), change));
         }
-        let ctx = ctx(&state, &constants);
-        let (striker, brute) = (ctx.combatant("striker").unwrap(), ctx.combatant("brute").unwrap());
-        let block = ctx.block(striker).unwrap();
-        let damage = ctx.ability_value(striker, block, &block.actions[0], brute, 0, Footing::default()).0.damage;
-        (ctx.save_success(striker, crate::stat_block::Ability::Dex, 13), damage)
+        (held(&saving, "caster").powf(1.0 / CLAW_HITS), choose_action(&swinging, "striker").expected_damage)
     };
     let (save_die, hit_die) = chances(Some(serde_json::json!({"add_dice": "1d4"})));
     let (save_two, hit_two) = chances(Some(serde_json::json!({"add": 2})));

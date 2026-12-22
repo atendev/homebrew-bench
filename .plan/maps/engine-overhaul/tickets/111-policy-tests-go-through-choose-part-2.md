@@ -3,7 +3,7 @@ id: 111
 title: "Policy tests go through choose, part 2"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -14,10 +14,10 @@ Ticket 077 retargeted 2 of 13 policy test files. Retarget the helpers in `tests.
 
 ## Done when
 
-- [ ] Policy tests build states and call `tactics::choose` (or `decide_reaction`), or are listed as exceptions with a reason.
-- [ ] The Counterspell coverage is back.
-- [ ] A shallow test that a new interface-level test replaces is deleted, not kept beside it.
-- [ ] The test count change is explained. Everything passes.
+- [x] Policy tests build states and call `tactics::choose` (or `decide_reaction`), or are listed as exceptions with a reason.
+- [x] The Counterspell coverage is back.
+- [x] A shallow test that a new interface-level test replaces is deleted, not kept beside it.
+- [x] The test count change is explained. Everything passes.
 
 ## Notes
 
@@ -25,4 +25,8 @@ Skills: tdd, deslop, verify-homebrew-bench. Source: [077 report](../assets/077-p
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Done: all listed helpers and files go through `choose` or `decide_reaction`; three exceptions stay private (nesting-limit test, pure `pick_best`, `horizon`). Counterspell coverage restored by `a_counter_values_a_casts_delayed_effects_only_with_the_setting_on`. Test count 195 -> 196 (the new test); rewrites are 1:1, shallow Ctx tests replaced are deleted. Weakened coverage is listed in the report. No new slow test.
+
+Report: assets/111-policy-tests-go-through-choose-part-2-report.md
+
+Timing: wall 57m, active 18m, user 0s, wait 39m, blocked 0s | implement 49m, audit 2m (2 rounds), fix 2m, gate 2m | tools 239 (202 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 143k | cost $8.25 sonnet-5-5 + $0.03 haiku-5-5

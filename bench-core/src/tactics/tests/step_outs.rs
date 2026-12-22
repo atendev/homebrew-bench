@@ -1,19 +1,41 @@
 use super::*;
 
+fn step_out(state: &EncounterState) -> Plan {
+    let mut state = state.clone();
+    snapshot(&mut state, "archer").bonus_actions.clear();
+    choose_action(&state, "archer")
+}
+
+fn step_out_cost(state: &EncounterState) -> f64 {
+    let plan = step_out(state);
+    assert_eq!(plan.movement.len(), 1, "{}", plan.reason);
+    -plan.survival
+}
+
+fn opportunity(state: &EncounterState, mover: &str) -> (ReactionAnswer, f64, f64, String) {
+    let (answer, reason) = decide_reaction(state, &opportunity_window("brute", mover, &["claw", "bite", "rake"]), &PolicyConstants::default());
+    let number = |label: &str| {
+        let at = reason.find(label).unwrap_or_else(|| panic!("{reason}")) + label.len();
+        reason[at..].split(|c: char| !c.is_ascii_digit() && c != '.').next().unwrap().parse::<f64>().unwrap()
+    };
+    (answer, number("expected "), number("reserve "), reason.clone())
+}
+
+fn held_reserve(state: &EncounterState) -> f64 {
+    opportunity(state, "archer").2
+}
+
 #[test]
 fn the_step_out_penalty_is_the_value_of_the_attacks_the_decider_takes() {
     let mut state = skirmish();
     snapshot(&mut state, "archer").actions = vec![ranged("bow", 5, "4d10")];
-    let value = pick(&state, "brute", "archer").value;
+    let value = step_out_cost(&state);
     assert!(value > 0.0);
-    assert_eq!(penalty(&state), value);
     let (answer, reason) = decide_reaction(&state, &opportunity_window("brute", "archer", &["claw"]), &PolicyConstants::default());
     assert_eq!(answer, ReactionAnswer::Take("claw".into()));
     assert_eq!(reason, format!("brute: Opportunity Attack on archer (claw, expected {value:.1} > reserve 0.0)"));
     let plan = choose_action(&state, "archer");
-    assert_eq!(plan.movement.len(), 1, "{}", plan.reason);
     assert!(plan.reason.contains(&format!("despite {value:.1} opportunity damage")), "{}", plan.reason);
-    assert!((plan.survival + value).abs() < 1e-9, "{}", plan.survival);
 }
 
 #[test]
@@ -31,15 +53,18 @@ fn step_outs_that_draw_no_attack_price_zero() {
     ];
     for (i, setup) in setups.into_iter().enumerate() {
         let mut state = skirmish();
+        snapshot(&mut state, "archer").actions = vec![ranged("bow", 5, "4d10")];
         setup(&mut state);
-        assert_eq!(penalty(&state), 0.0, "setup {i}");
+        let plan = step_out(&state);
+        assert_eq!(plan.survival, 0.0, "setup {i}: {}", plan.reason);
+        assert!(!plan.reason.contains("opportunity damage"), "setup {i}: {}", plan.reason);
     }
 }
 
 #[test]
 fn a_free_bonus_disengage_steps_out_without_the_penalty() {
     let state = escaping_archer();
-    let avoided = penalty(&state);
+    let avoided = step_out_cost(&state);
     assert!(avoided > 0.0);
     assert!(choose(&state, "archer", Section::Bonus, &PolicyConstants::default()).is_none(), "never a standalone Disengage");
     let plan = choose_action(&state, "archer");
@@ -80,7 +105,7 @@ fn a_recharge_disengage_counts_its_resource_cost() {
     let hasten = &mut snapshot(&mut state, "archer").bonus_actions[0];
     hasten.id = "hasten".into();
     hasten.usage = Some(Usage::Recharge { dice: "5-6".into(), group: None });
-    let avoided = penalty(&state);
+    let avoided = step_out_cost(&state);
     let mut constants = PolicyConstants::default();
     constants.weights.resource_cost = avoided + 1.0;
     let plan = choose(&state, "archer", Section::Action, &constants).unwrap();
@@ -126,11 +151,15 @@ fn a_free_disengage_caps_what_a_teleport_avoids() {
 fn an_attack_that_drops_the_mover_adds_its_threat() {
     let mut state = skirmish();
     state.combatants[0].hp = 1;
-    let constants = PolicyConstants::default();
-    let threat = ctx(&state, &constants).threat(&state.combatants[0]);
-    let p = pick(&state, "brute", "archer");
-    assert!(p.drops && threat > 0.0);
-    assert!((p.value - (1.0 + threat)).abs() < 1e-9, "{} vs 1 + {threat}", p.value);
+    let weak = opportunity(&state, "archer");
+    assert!(weak.3.contains(", likely drops it"), "{}", weak.3);
+    snapshot(&mut state, "archer").actions = vec![ranged("bow", 5, "8d10")];
+    let strong = opportunity(&state, "archer");
+    assert!(strong.1 > weak.1 + 1.0, "the mover's threat is part of the value: {} vs {}", strong.1, weak.1);
+    state.combatants[0].hp = 20;
+    let mut other = state.clone();
+    snapshot(&mut other, "archer").actions = vec![ranged("bow", 5, "1d4")];
+    assert_eq!(opportunity(&state, "archer").1, opportunity(&other, "archer").1, "a mover that is not dropped adds no threat");
 }
 
 #[test]
@@ -141,32 +170,32 @@ fn the_opportunity_attack_is_the_best_melee_leaf_with_ties_in_stat_block_order()
     brute.actions.push(melee("rake", 5, "2d10"));
     brute.actions.insert(0, entry(serde_json::json!({"id": "multiattack", "name": "Multiattack", "kind": "modeled",
         "effects": [{"multiattack": {"steps": [{"action": {"action_id": "rake", "count": 1}}, {"action": {"action_id": "claw", "count": 1}}]}}]})));
-    assert_eq!(pick(&state, "brute", "archer").attack_id, "bite");
+    assert_eq!(opportunity(&state, "archer").0, ReactionAnswer::Take("bite".into()));
 }
 
 #[test]
 fn the_reserve_counts_only_matching_attack_rolls() {
     let mut state = skirmish();
     snapshot(&mut state, "brute").reactions.push(ac_reaction("guard", 2, "any"));
-    assert!(reserve(&state, "brute") > 0.0);
+    assert!(held_reserve(&state) > 0.0);
     snapshot(&mut state, "archer").actions = vec![entry(serde_json::json!({
         "id": "breath", "name": "Breath", "kind": "modeled",
         "effects": [{"saving_throw": {"ability": "dex", "dc": 15, "half_on_success": true, "no_damage_on_success": false,
             "repeat_save": null, "two_stage": null, "hp_gate": null, "creature_type_gate": null, "damage": [{"dice": "8d6", "type": "fire"}]}}]}))];
-    assert_eq!(reserve(&state, "brute"), 0.0, "save damage adds nothing");
+    assert_eq!(held_reserve(&state), 0.0, "save damage adds nothing");
     let (answer, _) = decide_reaction(&state, &opportunity_window("brute", "archer", &["claw"]), &PolicyConstants::default());
     assert_eq!(answer, ReactionAnswer::Take("claw".into()));
     snapshot(&mut state, "archer").actions = vec![AbilityEntry {
         effects: vec![Effect::Heal(crate::effect::Heal { dice: Some("2d8".into()), modifier: 3, spellcasting_modifier: false })],
         ..melee("mend", 0, "1d1")
     }];
-    assert_eq!(reserve(&state, "brute"), 0.0, "healing adds nothing");
+    assert_eq!(held_reserve(&state), 0.0, "healing adds nothing");
 
     let mut state = skirmish();
     snapshot(&mut state, "brute").reactions.push(ac_reaction("parry", 2, "melee"));
-    assert_eq!(reserve(&state, "brute"), 0.0, "Parry ignores the bow");
+    assert_eq!(held_reserve(&state), 0.0, "Parry ignores the bow");
     snapshot(&mut state, "archer").actions.push(melee("knife", 5, "1d4"));
-    assert!(reserve(&state, "brute") > 0.0, "Parry counts the knife");
+    assert!(held_reserve(&state) > 0.0, "Parry counts the knife");
 }
 
 #[test]
@@ -178,11 +207,11 @@ fn a_reserve_never_exceeds_the_largest_single_hit() {
         entry(serde_json::json!({"id": "volley", "name": "Volley", "kind": "modeled",
             "effects": [{"multiattack": {"steps": [{"action": {"action_id": "bow", "count": 8}}]}}]})),
     ];
-    assert!((reserve(&state, "brute") - 3.5).abs() < 1e-9, "{}", reserve(&state, "brute"));
+    assert!((held_reserve(&state) - 3.5).abs() < 1e-9, "{}", held_reserve(&state));
 }
 
 #[test]
-fn a_knight_with_parry_attacks_the_level_11_party_above_its_largest_hit() {
+fn a_knight_with_parry_attacks_the_level_11_party_members_worth_more_than_its_reserve() {
     let knight = crate::testing::fixture("knight");
     let mut blocks = vec![knight.clone()];
     let mut combatants = vec![fighter("knight", "monsters", knight.hit_points.average)];
@@ -198,23 +227,26 @@ fn a_knight_with_parry_attacks_the_level_11_party_above_its_largest_hit() {
         engage(&mut state, "knight", id);
     }
     state.combatants.iter_mut().find(|c| c.id == "standard-caster-11").unwrap().hp = 1;
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let knight = ctx.combatant("knight").unwrap();
-    let (_, largest) = ctx.incoming_rolls(knight, Rolls::Attacks(AttackFilter::Melee));
-    let held = ctx.reaction_reserve(knight);
-    assert!(held > 0.0 && held <= largest + 1e-9, "{held} vs {largest}");
-    let mut above = 0;
+    let attacks: Vec<String> = snapshot(&mut state, "knight").actions.iter().map(|a| a.id.clone()).collect();
+    let attacks: Vec<&str> = attacks.iter().map(String::as_str).collect();
+    let number = |reason: &str, label: &str| {
+        let at = reason.find(label).unwrap_or_else(|| panic!("{reason}")) + label.len();
+        reason[at..].split(|c: char| !c.is_ascii_digit() && c != '.').next().unwrap().parse::<f64>().unwrap()
+    };
+    let mut taken = 0;
     for id in &ids {
-        let decision = ctx.opportunity_decision(knight, ctx.combatant(id).unwrap());
-        let value = decision.pick.as_ref().unwrap().value;
-        assert_eq!(decision.taken().is_some(), value > held, "{id}");
-        if value > largest {
-            assert!(decision.taken().is_some(), "{id}");
-            above += 1;
+        let (answer, reason) = decide_reaction(&state, &opportunity_window("knight", id, &attacks), &PolicyConstants::default());
+        assert!(number(&reason, "reserve ") > 0.0, "the parry must set a reserve: {reason}");
+        let value = number(&reason, "expected ");
+        match answer {
+            ReactionAnswer::Take(_) => {
+                assert!(value >= number(&reason, "reserve "), "{reason}");
+                taken += 1;
+            }
+            ReactionAnswer::Pass => assert!(value <= number(&reason, "reserve ") + 0.05, "{reason}"),
         }
     }
-    assert!(above > 0, "no party member is worth more than the largest hit {largest}");
+    assert!(taken > 0, "the knight attacks no party member worth more than its reserve");
 }
 
 #[test]
