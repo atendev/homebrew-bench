@@ -367,12 +367,15 @@ fn revive_reason(state: &EncounterState, origin: Option<&str>) -> (f64, String) 
     (one_round, reason)
 }
 
-fn forced_move_control(state: &EncounterState, effect: &Effect) -> (f64, f64) {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    let (ogre, a) = (ctx.combatant("ogre").unwrap(), ctx.combatant("a").unwrap());
-    let block = ctx.block(ogre).unwrap();
-    (ctx.effect_value(ogre, block, effect, a, 0, Footing::default()).0.control, ctx.threat(a))
+/// The ogre's only action carries the one effect, and the plan `choose` makes of it comes back.
+fn lone_effect_plan(state: &EncounterState, effect: serde_json::Value) -> Option<Plan> {
+    let mut state = state.clone();
+    snapshot(&mut state, "ogre").actions = vec![entry(serde_json::json!({"id": "fx", "name": "fx", "kind": "modeled", "effects": [effect]}))];
+    choose(&state, "ogre", Section::Action, &PolicyConstants::default())
+}
+
+fn control_of(state: &EncounterState, effect: serde_json::Value) -> f64 {
+    lone_effect_plan(state, effect).map_or(0.0, |plan| plan.control)
 }
 
 fn party_block(archetype: &str, level: u8) -> StatBlock {
@@ -529,11 +532,9 @@ fn misty_step() -> AbilityEntry {
 }
 
 fn teleport_value(state: &EncounterState) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    let archer = ctx.combatant("archer").unwrap();
-    let teleport = misty_step().effects.remove(0);
-    ctx.effect_value(archer, ctx.block(archer).unwrap(), &teleport, ctx.combatant("brute").unwrap(), 0, Footing::default()).0.survival
+    let mut state = state.clone();
+    snapshot(&mut state, "archer").actions = vec![misty_step()];
+    choose(&state, "archer", Section::Action, &PolicyConstants::default()).map_or(0.0, |plan| plan.survival)
 }
 
 /// The archer holds Misty Step and is engaged by two brutes.
@@ -553,8 +554,8 @@ fn blinker() -> EncounterState {
     state
 }
 
-fn send_away(range: u32) -> Effect {
-    serde_json::from_value(serde_json::json!({"teleport": {"range": range, "destination": "away", "subject": "target"}})).unwrap()
+fn send_away(range: u32) -> serde_json::Value {
+    serde_json::json!({"teleport": {"range": range, "destination": "away", "subject": "target"}})
 }
 
 fn flat(id: &str, amount: i32) -> AbilityEntry {

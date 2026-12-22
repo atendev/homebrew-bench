@@ -11,13 +11,8 @@ fn the_horizon_names_every_duration_with_no_catch_all() {
     assert_eq!(horizon(&Duration::Rounds(9)), BUFF_HORIZON);
 }
 
-/// The ogre's only action is a bare shove; its plan's `control` is what the policy credits the shove.
 fn shove_control(state: &EncounterState, feet: u32, direction: &str) -> f64 {
-    let mut state = state.clone();
-    let slam = entry(serde_json::json!({"id": "shove", "name": "shove", "kind": "modeled",
-        "effects": [{"forced_move": {"feet": feet, "direction": direction}}]}));
-    snapshot(&mut state, "ogre").actions = vec![slam];
-    choose(&state, "ogre", Section::Action, &PolicyConstants::default()).map_or(0.0, |plan| plan.control)
+    control_of(state, serde_json::json!({"forced_move": {"feet": feet, "direction": direction}}))
 }
 
 #[test]
