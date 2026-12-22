@@ -6,6 +6,9 @@ fn a_teleport_scores_the_opportunity_attacks_it_avoids() {
     snapshot(&mut state, "archer").actions = vec![misty_step()];
     let plan = choose_action(&state, "archer");
     assert!(plan.survival > 0.0, "{}", plan.reason);
+    let (_, hit) = decide_reaction(&state, &opportunity_window("brute", "archer", &["claw"]), &PolicyConstants::default());
+    let avoided = hit.split("expected ").nth(1).and_then(|rest| rest.split(' ').next()).expect("an expected value");
+    assert!(plan.reason.contains(&format!("teleports clear of {avoided} opportunity damage")), "{} vs {hit}", plan.reason);
     assert_eq!(teleport_value(&state), plan.survival);
     assert!(plan.reason.contains(&format!("teleports clear of {:.1} opportunity damage", plan.survival)), "{}", plan.reason);
 }
@@ -105,17 +108,21 @@ fn a_shot_that_teleports_stays_put_rather_than_pay_the_attacks_its_teleport_avoi
     let plan = choose_action(&state, "archer");
     assert!(plan.movement.is_empty(), "{}", plan.reason);
     assert!(plan.reason.contains("teleports clear of "), "{}", plan.reason);
+    assert_eq!(plan.action_id, "blink-shot");
+    assert!(plan.expected_damage > 0.0 && plan.survival > 0.0, "the shot's damage and the teleport's credit both count: {}", plan.reason);
 }
 
 #[test]
 fn a_teleport_avoids_nothing_the_reactors_would_not_take() {
     let mut state = skirmish();
-    snapshot(&mut state, "archer").actions = vec![misty_step(), melee("knife", 5, "6d10")];
+    snapshot(&mut state, "archer").actions = vec![melee("knife", 5, "6d10")];
+    snapshot(&mut state, "archer").bonus_actions = vec![misty_step()];
+    let credit = |state: &EncounterState| choose(state, "archer", Section::Bonus, &PolicyConstants::default()).map_or(0.0, |plan| plan.survival);
+    assert!(credit(&state) > 0.0, "with no Parry to hold for, the brute takes the attack");
     snapshot(&mut state, "brute").reactions.push(ac_reaction("parry", 2, "melee"));
     let (answer, _) = decide_reaction(&state, &opportunity_window("brute", "archer", &["claw"]), &PolicyConstants::default());
     assert_eq!(answer, ReactionAnswer::Pass, "the brute holds its reaction for Parry");
-    let plan = choose_action(&state, "archer");
-    assert!(!plan.reason.contains("teleports clear"), "{}", plan.reason);
+    assert_eq!(credit(&state), 0.0);
     let mut state = skirmish();
     state.combatants.iter_mut().for_each(|c| c.engagement.clear());
     assert_eq!(teleport_value(&state), 0.0, "nothing to avoid unengaged");

@@ -28,8 +28,11 @@ fn a_push_is_worth_more_to_a_melee_only_target_the_further_it_sends_it() {
 fn a_push_out_of_a_slow_targets_reach_is_worth_more_than_one_it_can_close() {
     let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let far = shove_control(&state, 35, "push");
-    snapshot(&mut state, "a").speeds.get_mut("walk").unwrap().feet = 35;
-    assert!(shove_control(&state, 35, "push") < far);
+    for id in ["a", "b"] {
+        snapshot(&mut state, id).speeds.get_mut("walk").unwrap().feet = 35;
+    }
+    let near = shove_control(&state, 35, "push");
+    assert!(near > 0.0 && near < far, "{near} {far}");
 }
 
 #[test]
@@ -56,7 +59,7 @@ fn a_shove_on_hit_scales_by_the_hit_chance() {
 }
 
 #[test]
-fn both_cast_valuations_count_delayed_effects_only_with_the_setting_on() {
+fn a_cast_plan_counts_delayed_effects_only_with_the_setting_on() {
     let mut state = caster_with(vec![]);
     let caster = state.combatants[1].id.clone();
     let arrow = entry(serde_json::json!({"id": "arrow", "name": "arrow", "kind": "modeled",
