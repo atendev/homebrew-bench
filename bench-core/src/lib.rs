@@ -27,6 +27,7 @@ pub mod regen;
 pub mod rules;
 pub mod rng;
 pub mod row_fingerprint;
+pub mod rules_vintage;
 pub mod schema;
 pub mod spell;
 pub mod spell_lift;

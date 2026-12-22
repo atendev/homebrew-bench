@@ -2,6 +2,7 @@
 //! `~/.bench/index` that lets any directory find any encounter.
 
 use std::path::{Path, PathBuf};
+use crate::rules_vintage::RulesVintage;
 
 use serde::{Deserialize, Serialize};
 
@@ -148,7 +149,7 @@ pub fn load(path: &Path, version: VersionCheck) -> Result<EncounterState, CodedE
             format!("{} does not match the state schema at `{}`: {}", path.display(), e.path(), e.inner()),
         )
     })?;
-    if version == VersionCheck::Require && !compatible(&state.engine_version) {
+    if version == VersionCheck::Require && !loadable(&state.engine_version, ENGINE_VERSION) {
         return Err(CodedError::new(
             ErrorCode::EngineVersionMismatch,
             format!(
@@ -158,7 +159,7 @@ pub fn load(path: &Path, version: VersionCheck) -> Result<EncounterState, CodedE
             ),
         ));
     }
-    if state.settings.delayed_effects {
+    if state.settings.rules_vintage >= RulesVintage::DelayedEffects {
         if let Some(spell) = state.homebrew_spells.iter().find(|s| s.delayed.iter().any(|d| d.trigger.is_none())) {
             return Err(CodedError::new(
                 ErrorCode::StateTampered,
@@ -193,17 +194,16 @@ pub fn check(state: &EncounterState, path: &Path) -> Result<(), CodedError> {
     Ok(())
 }
 
-/// Same major and minor version (or same minor and patch before 1.0).
-pub fn compatible(recorded: &str) -> bool {
-    let parts = |v: &str| v.split('.').map(str::to_string).collect::<Vec<_>>();
-    let (a, b) = (parts(recorded), parts(ENGINE_VERSION));
-    if a.len() < 2 || b.len() < 2 {
-        return recorded == ENGINE_VERSION;
-    }
-    if b[0] == "0" {
-        a[0] == b[0] && a[1] == b[1]
-    } else {
-        a[0] == b[0]
+/// A save loads on an engine at least as new as the one that wrote it (ADR 0035). Versions with
+/// fewer than two parts, or a part that is not a number, load only on an exact match.
+pub fn loadable(recorded: &str, running: &str) -> bool {
+    let parse = |v: &str| -> Option<Vec<u64>> {
+        let parts = v.split('.').map(|p| p.parse().ok()).collect::<Option<Vec<u64>>>()?;
+        (parts.len() >= 2).then_some(parts)
+    };
+    match (parse(recorded), parse(running)) {
+        (Some(a), Some(b)) => a <= b,
+        _ => recorded == running,
     }
 }
 
@@ -255,14 +255,17 @@ mod tests {
     }
 
     #[test]
-    fn pre_one_versions_need_matching_minor() {
-        assert!(compatible(ENGINE_VERSION));
-        assert!(!compatible("99.0.0"));
-        let mut parts = ENGINE_VERSION.split('.');
-        let (major, minor) = (parts.next().unwrap(), parts.next().unwrap().parse::<u32>().unwrap());
-        if major == "0" {
-            assert!(compatible(&format!("0.{minor}.0")), "a pre-1.0 patch may differ");
-            assert!(!compatible(&format!("0.{}.0", minor + 1)), "a pre-1.0 minor may not");
+    fn loadable_accepts_this_engine_or_a_newer_one() {
+        for (recorded, running) in [("0.1.4", "0.2.0"), ("0.1.85", "0.1.86"), ("0.1.86", "0.1.86"), ("1.0.0", "1.2.0"), ("garbage", "garbage")] {
+            assert!(loadable(recorded, running), "{recorded} should load on {running}");
+        }
+        assert!(loadable(ENGINE_VERSION, ENGINE_VERSION));
+    }
+
+    #[test]
+    fn loadable_refuses_a_save_from_a_newer_engine() {
+        for (recorded, running) in [("0.2.0", "0.1.86"), ("0.1.87", "0.1.86"), ("1.0.0", "0.9.0"), ("garbage", "0.1.86")] {
+            assert!(!loadable(recorded, running), "{recorded} should not load on {running}");
         }
     }
 }

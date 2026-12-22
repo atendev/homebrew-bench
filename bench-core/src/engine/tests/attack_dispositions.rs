@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn blinded_and_petrified_targets_give_advantage() {
@@ -115,7 +116,7 @@ fn see_invisible_helps_neither_a_blinded_observer_nor_one_in_darkness() {
 #[test]
 fn see_invisibility_is_cast_on_the_caster_without_concentration_and_lasts_an_hour_of_rounds() {
     let mut state = duel(|_, c| c[1].conditions.push(sourced(Condition::Invisible, None)));
-    state.settings.long_durations = true;
+    state.settings.rules_vintage = RulesVintage::LongDurations;
     state.active_turn = Some("fighter".into());
     let cast = Effect::Cast(crate::effect::Cast { spell_id: "see-invisibility".into(), slot_level: None, upcast: false });
     resolve_effect(&mut state, &mut Stream::from_state(RngState::new(1)), "fighter", cast, &[], &mut vec![]).unwrap();

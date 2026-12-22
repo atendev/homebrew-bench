@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 impl<'a> Ctx<'a> {
     pub(super) fn ability_value(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
@@ -145,7 +146,7 @@ impl<'a> Ctx<'a> {
     /// `Σ_{k=1..H} p^k` over the buff horizon `H`, `p` being the chance a repeat save fails and, for a
     /// concentration-tied repeat save, the actor keeps concentration (ADR 0032). 0 without `repeat_saves`.
     pub(super) fn repeat_damage_value(&self, actor: &Combatant, target: &Combatant, target_block: &StatBlock, save: &crate::effect::SavingThrow) -> f64 {
-        if !self.state.settings.repeat_saves || save.repeat_damage.is_empty() {
+        if self.state.settings.rules_vintage < RulesVintage::RepeatSaves || save.repeat_damage.is_empty() {
             return 0.0;
         }
         let each: f64 = save
@@ -177,7 +178,7 @@ impl<'a> Ctx<'a> {
     /// concentration is weighed by the chance the actor still concentrates; converted conditions that last
     /// for concentration stay weighed, and others only up to the round they converted. 0 without `repeat_saves`.
     pub(super) fn save_count_value(&self, actor: &Combatant, block: &StatBlock, target: &Combatant, save: &crate::effect::SavingThrow, depth: u8, footing: Footing) -> Value {
-        let Some(count) = save.save_count.as_ref().filter(|_| self.state.settings.repeat_saves) else { return Value::default() };
+        let Some(count) = save.save_count.as_ref().filter(|_| self.state.settings.rules_vintage >= RulesVintage::RepeatSaves) else { return Value::default() };
         let Ok((ability, _)) = save.repeat_group() else { return Value::default() };
         let rounds = f64::from(BUFF_HORIZON).min(self.rounds_left(actor)).floor() as usize;
         if rounds == 0 {
@@ -274,7 +275,7 @@ impl<'a> Ctx<'a> {
     /// trigger is met. A delayed area counts everyone it would reach, the caster's own side against it.
     pub(super) fn delayed_value(&self, actor: &Combatant, block: &StatBlock, cast: &crate::effect::Cast, target: &Combatant, depth: u8, footing: Footing) -> Value {
         let mut total = Value::default();
-        if !self.state.settings.delayed_effects || depth > 4 {
+        if self.state.settings.rules_vintage < RulesVintage::DelayedEffects || depth > 4 {
             return total;
         }
         let delayed = query::bound_cast_delayed(block, &self.book, cast);

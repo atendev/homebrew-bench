@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn a_stat_block_fly_takes_one_id_at_level_3_and_two_at_level_4() {
@@ -276,16 +277,6 @@ fn without_end_of_turn_repeat_saves_the_save_rolls_at_the_bearers_turn_start() {
 }
 
 #[test]
-fn end_of_turn_repeat_saves_without_repeat_saves_roll_at_dc_10() {
-    let mut state = repeater(false);
-    state.settings.end_of_turn_repeat_saves = true;
-    state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(40), None)];
-    let events = finish_turn(&mut state).unwrap();
-    assert_eq!(kinds(&events), ["end_turn", "repeat_save"]);
-    assert!(events[1].message.ends_with(" repeat save DC 10"), "{}", events[1].message);
-}
-
-#[test]
 fn a_turn_end_save_fires_its_on_end_in_one_batch_after_the_expired_modifiers() {
     let mut state = turn_ender();
     state.active_modifiers.push(dragging(Ability::Wis, Some(1), Some("slow"), lands("blinded")));
@@ -320,7 +311,7 @@ fn a_bearer_that_is_down_when_its_turn_ends_makes_no_repeat_save() {
 #[test]
 fn a_bearer_dropped_and_healed_back_during_its_turn_saves_at_its_end() {
     let mut state = legendary_encounter();
-    state.settings.end_of_turn_repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves;
     state.combatants[0].conditions = vec![held(Condition::Poisoned, Ability::Wis, Some(1), None)];
     let mut stream = Stream::from_state(state.rng.clone());
     let mut events = vec![];
@@ -360,8 +351,8 @@ fn turn_end_saves_and_their_on_end_come_before_the_legendary_window_and_the_next
     let events = (0..60)
         .map(|seed| {
             let mut state = legendary_encounter();
-            state.settings.repeat_saves = true;
-            state.settings.end_of_turn_repeat_saves = true;
+            state.settings.rules_vintage = RulesVintage::RepeatSaves;
+            state.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves;
             state.rng = Stream::from_seed(seed).state();
             state.active_modifiers.push(ActiveModifier { bearer: Some("pc".into()), source: Some("dragon".into()), ..dragging(Ability::Wis, Some(1), Some("slow"), lands("blinded")) });
             end_turn_with(&mut state, vec![lu("dragon", "wing", &["pc"])]).unwrap()

@@ -1,11 +1,12 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn an_engine_0_1_4_state_passes_the_tamper_check_and_refolds_without_windows() {
     let (path, state) = old_state();
     crate::store::check(&state, &path).unwrap();
     assert_eq!(state.engine_version, "0.1.4");
-    assert!(!state.settings.reaction_windows);
+    assert!((state.settings.rules_vintage < RulesVintage::ReactionWindows));
     let on_disk: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(serde_json::to_value(&state).unwrap(), on_disk, "re-serializes unchanged");
     let names: Vec<&str> = state.command_history.iter().map(|r| r.name.as_str()).collect();
@@ -67,4 +68,62 @@ fn an_engine_0_1_24_goblin_refolds_with_its_unmodeled_nimble_escape() {
     assert!(!crate::log::render(&state.log).contains("Disengage"));
     let report = replay(&state);
     assert!(report.matches, "{report:?}");
+}
+
+/// Each committed save and the command a replay first diverges at. Every divergence is a rule change that has no vintage step: the Haste
+/// cast (0.1.5, 0.1.6), the Sleep expiry event, the SRD clause text. None is a vintage fault.
+const COMMITTED_SAVES: [(&str, Option<usize>); 8] = [
+    ("engine-0.1.4-state.json", None),
+    ("engine-0.1.5-state.json", Some(2)),
+    ("engine-0.1.6-state.json", Some(4)),
+    ("engine-0.1.24-state.json", None),
+    ("engine-0.1.45-sleep-state.json", Some(1)),
+    ("pre-delayed-acid-arrow.json", None),
+    ("pre-delayed-vitriolic-sphere.json", None),
+    ("pre-srd-clauses.json", Some(5)),
+];
+
+fn committed(file: &str) -> (std::path::PathBuf, EncounterState) {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(file);
+    let state = crate::store::load(&path, crate::store::VersionCheck::Require).unwrap_or_else(|e| panic!("{file}: {}", e.message));
+    (path, state)
+}
+
+#[test]
+fn every_committed_save_loads_rehashes_and_replays_to_its_recorded_hashes() {
+    for (file, diverges_at) in COMMITTED_SAVES {
+        let (path, state) = committed(file);
+        crate::store::check(&state, &path).unwrap_or_else(|e| panic!("{file}: {}", e.message));
+        let on_disk: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(serde_json::to_value(&state).unwrap(), on_disk, "{file} re-serializes byte for byte");
+        let report = replay(&state);
+        assert_eq!(report.first_divergence, diverges_at, "{file}: {report:?}");
+    }
+}
+
+#[test]
+fn an_old_save_and_a_current_one_both_take_a_step_and_still_replay() {
+    let (_, mut old) = committed("engine-0.1.4-state.json");
+    let (mut current, _) = start(spec(PcDice::Engine)).unwrap();
+    assert_eq!(old.settings.rules_vintage, RulesVintage::Original);
+    assert_eq!(current.settings.rules_vintage, RulesVintage::CURRENT);
+    for state in [&mut old, &mut current] {
+        execute(state, Command::end_turn()).unwrap();
+        assert!(replay(state).matches);
+    }
+}
+
+#[test]
+fn a_save_from_a_newer_engine_is_refused_naming_both_versions() {
+    let (path, mut state) = committed("engine-0.1.4-state.json");
+    state.engine_version = "99.0.0".into();
+    let dir = std::env::temp_dir().join(format!("vintage-newer-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let copy = dir.join(path.file_name().unwrap());
+    std::fs::write(&copy, serde_json::to_string_pretty(&state).unwrap()).unwrap();
+    let err = crate::store::load(&copy, crate::store::VersionCheck::Require).unwrap_err();
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(err.code, crate::error::ErrorCode::EngineVersionMismatch, "{}", err.message);
+    let message = err.message;
+    assert!(message.contains("99.0.0") && message.contains(crate::ENGINE_VERSION), "{message}");
 }

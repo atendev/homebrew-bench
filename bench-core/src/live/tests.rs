@@ -3,6 +3,7 @@ use super::prompt::stored_request;
 use super::*;
 use crate::encounter;
 use crate::encounter::EncounterSettings;
+use crate::rules_vintage::RulesVintage;
 use crate::encounter::{EndState, PARTY_SIDE};
 use super::lines::event_line;
 use crate::engine::{LegendaryUse, OpportunityAttack};

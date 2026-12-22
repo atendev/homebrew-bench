@@ -1,11 +1,12 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn an_old_sleep_save_refolds_to_the_recorded_hit_points_and_end_states() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/engine-0.1.45-sleep-state.json");
     let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.45 state loads");
     crate::store::check(&state, &path).unwrap();
-    assert!(!state.settings.round_durations);
+    assert!((state.settings.rules_vintage < RulesVintage::RoundDurations));
     let names: Vec<&str> = state.command_history.iter().map(|r| r.name.as_str()).collect();
     assert_eq!(names, ["end-turn", "action", "end-turn", "action", "end-turn", "end-turn", "end-turn", "end-turn"]);
     assert!(crate::log::render(&state.log).contains("loses incapacitated"), "recorded with Sleep's Incapacitated as `rounds: 1`");
@@ -53,7 +54,7 @@ fn saves_from_before_delayed_effects_refold_unchanged_but_for_the_upcast_clause(
     for (file, dropped) in [("pre-delayed-acid-arrow.json", 1), ("pre-delayed-vitriolic-sphere.json", 0)] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(file);
         let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.59 state loads");
-        assert!(!state.settings.delayed_effects);
+        assert!((state.settings.rules_vintage < RulesVintage::DelayedEffects));
         assert!(replay(&state).matches, "{file}: {:?}", replay(&state));
 
         let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
@@ -82,7 +83,7 @@ fn a_save_with_a_trigger_less_delayed_entry_loads_only_without_the_setting() {
     assert!(replay(&state).matches, "{:?}", replay(&state));
 
     let mut on = state.clone();
-    on.settings.delayed_effects = true;
+    on.settings.rules_vintage = RulesVintage::DelayedEffects;
     let dir = crate::testing::TempDir::new("no-trigger");
     let edited = dir.write("state.json", &serde_json::to_string(&on).unwrap());
     let refused = crate::store::load(&edited, crate::store::VersionCheck::Require);

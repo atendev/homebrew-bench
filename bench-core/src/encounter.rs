@@ -8,6 +8,7 @@ use crate::engine::{self, InitiativeOptions, StepRequest};
 use crate::live::{LiveError, StartSpec};
 use crate::ENGINE_VERSION;
 use crate::rng::RngState;
+use crate::rules_vintage::RulesVintage;
 use crate::stat_block::{Condition, StatBlock};
 
 /// One side in an encounter (party or monsters).
@@ -80,11 +81,11 @@ pub struct ConditionInstance {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ends_on_damage: bool,
     /// The round the condition was applied, read by `minutes`, `hours` and `days` durations
-    /// when `settings.long_durations` is true. With `settings.round_durations`, each tick of a
+    /// from the `LongDurations` rules vintage on. From the `RoundDurations` rules vintage on, each tick of a
     /// `rounds` count moves it on by one, so it plus the count stays the end round.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
-    /// The ability or spell that applied the condition. With `settings.repeat_saves`,
+    /// The ability or spell that applied the condition. From the `RepeatSaves` rules vintage on,
     /// instances that share it, the source, the save ability and the DC roll one repeat save.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_ability: Option<String>,
@@ -120,7 +121,7 @@ pub struct ActiveModifier {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_end: Vec<crate::effect::Effect>,
     /// The round the modifier was applied, read by `minutes`, `hours` and `days` durations
-    /// when `settings.long_durations` is true. With `settings.round_durations`, each tick of a
+    /// from the `LongDurations` rules vintage on. From the `RoundDurations` rules vintage on, each tick of a
     /// `rounds` count moves it on by one, so it plus the count stays the end round.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub started_round: u32,
@@ -315,88 +316,24 @@ pub enum PcDice {
     Ask,
 }
 
-/// Per-encounter settings fixed at `bench start`.
+/// Per-encounter settings fixed at `bench start`. On disk each rules vintage step is one boolean
+/// key (ADR 0035), so a save keeps the bytes its hashes were taken over.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(try_from = "crate::rules_vintage::SettingsWire", into = "crate::rules_vintage::SettingsWire")]
+#[schemars(with = "crate::rules_vintage::SettingsWire")]
 pub struct EncounterSettings {
-    #[serde(default)]
     pub pc_dice: PcDice,
-    /// The whole encounter's lighting, read by roll modifiers on traits. Left out when
-    /// `unspecified`, so state files written before it existed keep their hashes.
-    #[serde(default, skip_serializing_if = "crate::effect::Lighting::is_unspecified")]
+    /// The whole encounter's lighting, read by roll modifiers on traits.
     pub lighting: crate::effect::Lighting,
-    /// The engine opens reaction windows (ADR 0018). `bench start` sets it; batch
-    /// encounters and live encounters saved before it existed leave it off, so
-    /// their histories refold as recorded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub reaction_windows: bool,
-    /// The engine opens a window for each leveled cast by an enemy (ADR 0019). `bench start`
-    /// and batch encounters set it; encounters saved before it existed leave it off, because
-    /// `undo` and `replay` drop the prompts a window would add.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub spell_cast_windows: bool,
-    /// A teleport writes Near into the range entries of every pair it frees (ADR 0005).
-    /// `bench start` and batch encounters set it; encounters saved before it existed leave
-    /// it off, so their bands stay unchanged and their histories refold as recorded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub teleport_near: bool,
-    /// `minutes`, `hours` and `days` durations count against the round clock (ADR 0005): a
-    /// minute is 10 rounds, an hour 600, a day 14,400. `bench start` and batch encounters
-    /// set it; encounters saved before it existed leave it off and keep the per-turn
-    /// decrement, so their histories refold as recorded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub long_durations: bool,
-    /// A `rounds: N` modifier or condition ends when the creature that applied it starts its
-    /// Nth turn after it landed (ADR 0005); with no source in the initiative order it ends
-    /// on the round clock. `bench start` and batch encounters set it; encounters saved
-    /// before it existed leave it off and keep the per-turn decrement, so their histories
-    /// refold as recorded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub round_durations: bool,
-    /// Concentration, repeat and death saves read flat timed save bonuses (ADR 0005), and a
-    /// flat `add` and a die from one `source_ability` on attack rolls or saving throws both
-    /// apply. `bench start` and batch encounters set it; encounters saved before it existed
-    /// leave it off and keep dice-only reads on those saves, so their histories refold as
-    /// recorded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub flat_save_bonuses: bool,
-    /// A repeat save rolls against the DC of the save that landed the effect, timed
-    /// modifiers with `until_save` get repeat saves too, and instances from one ability
-    /// share one roll (ADR 0005). `bench start` and batch encounters set it; encounters
-    /// saved before it existed leave it off and keep DC 10, condition-only, per-instance
-    /// saves, so their histories refold as recorded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub repeat_saves: bool,
-    /// An `until_save` instance rolls its repeat save at the end of the bearer's own turn
-    /// instead of at its start (ADR 0005). It picks only the timing; `repeat_saves` picks
-    /// how the save rolls. `bench start` and batch encounters set it; encounters saved
-    /// before it existed leave it off and keep the start-of-turn roll, so their histories
-    /// refold as recorded.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub end_of_turn_repeat_saves: bool,
-    /// A cast's `delayed` effects resolve on their own clock (ADR 0005). `bench start` and batch
-    /// encounters set it; encounters saved before it existed leave it off and queue nothing.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub delayed_effects: bool,
+    /// The live rules the encounter plays under. `Default` is `Original`, which saves from before
+    /// the rule keys existed refold under.
+    pub rules_vintage: crate::rules_vintage::RulesVintage,
 }
 
 impl EncounterSettings {
-    /// The rules `bench start` and batch run under: every rule flag on, engine dice, no
-    /// lighting. A new rule flag turns on here. `default()` is the legacy set that saves
-    /// from before the flags existed refold under.
+    /// The rules `bench start` and batch run under: the newest vintage, engine dice, no lighting.
     pub fn current() -> Self {
-        Self {
-            pc_dice: PcDice::Engine,
-            lighting: crate::effect::Lighting::Unspecified,
-            reaction_windows: true,
-            spell_cast_windows: true,
-            teleport_near: true,
-            long_durations: true,
-            round_durations: true,
-            flat_save_bonuses: true,
-            repeat_saves: true,
-            end_of_turn_repeat_saves: true,
-            delayed_effects: true,
-        }
+        Self { pc_dice: PcDice::Engine, lighting: crate::effect::Lighting::Unspecified, rules_vintage: RulesVintage::CURRENT }
     }
 }
 
@@ -484,7 +421,7 @@ pub struct ZoneInstance {
     /// Rounds the zone has left; absent, it lasts while its spell is held.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rounds_left: Option<u32>,
-    /// Whether the rounds count the caster's turns (`settings.round_durations`) rather than the round clock.
+    /// Whether the rounds count the caster's turns (the `RoundDurations` rules vintage) rather than the round clock.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_source: bool,
     /// The cast that put the zone up; the zones of one cast share a roster.
@@ -700,7 +637,7 @@ impl EncounterState {
     /// either direction: the largest `add` magnitude, so -3 beats -1 and +3 beats +1, and
     /// for a `set` on Speed the farthest from the bearer's walk speed, so a 0 beats a 10 on a
     /// 30-foot walker and a 60 beats a 40. Modifiers with no `source_ability` always apply.
-    /// With `settings.flat_save_bonuses`, a flat `add` and a die on attack rolls or saving
+    /// From the `FlatSaveBonuses` rules vintage on, a flat `add` and a die on attack rolls or saving
     /// throws don't compete, so a "+1d4+1" written as two modifiers keeps both.
     pub fn modifiers_on<'a>(&'a self, bearer: &'a str) -> impl Iterator<Item = &'a ActiveModifier> + 'a {
         let walk = self
@@ -715,7 +652,7 @@ impl EncounterState {
             let Some(ability) = m.source_ability.as_deref() else { return true };
             let winner = on()
                 .filter(|(_, o)| o.source_ability.as_deref() == Some(ability) && o.target == m.target)
-                .filter(|(_, o)| !(self.settings.flat_save_bonuses && m.stacks_beside(o)))
+                .filter(|(_, o)| !(self.settings.rules_vintage >= RulesVintage::FlatSaveBonuses && m.stacks_beside(o)))
                 .max_by_key(|(j, o)| (o.potency(walk), *j))
                 .map(|(j, _)| j);
             winner == Some(*i)

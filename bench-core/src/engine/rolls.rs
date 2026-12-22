@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 /// Roll disposition for an attack roll with `attack` from every source (PHB Appendix C and ch. 1,
 /// read through ADR 0017): the actor's and target's conditions, Invisible on either side as sight
@@ -300,7 +301,7 @@ pub(crate) fn save_modifier(state: &EncounterState, target: &Combatant, ability:
 pub(super) fn lasting_save_modifier(state: &EncounterState, saver: &Combatant, ability: Ability) -> Result<i32, EngineError> {
     let block = stat_block(state, saver)?;
     let base = block.saving_throws.get(&ability).copied().unwrap_or_else(|| block.ability_scores.modifier(ability));
-    let flat = if state.settings.flat_save_bonuses { save_modifier(state, saver, ability) } else { 0 };
+    let flat = if state.settings.rules_vintage >= RulesVintage::FlatSaveBonuses { save_modifier(state, saver, ability) } else { 0 };
     Ok(base + flat)
 }
 

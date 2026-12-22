@@ -1,9 +1,10 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::stat_block::Ability;
 
 fn arena(spell: &str, slot: Option<u8>) -> EncounterState {
     let mut state = crate::testing::arena(slotted_caster(spell, slot), 30, &[("ogre", "Ogre"), ("imp", "Imp")], vec![]);
-    state.settings.delayed_effects = true;
+    state.settings.rules_vintage = RulesVintage::DelayedEffects;
     state
 }
 
@@ -68,7 +69,7 @@ fn a_missed_acid_arrow_queues_nothing() {
 #[test]
 fn an_encounter_without_the_setting_queues_nothing() {
     let mut state = arena("acid-arrow", None);
-    state.settings.delayed_effects = false;
+    state.settings.rules_vintage = RulesVintage::DelayedEffects.before();
     act(&mut state, "mage", "acid-arrow", &["ogre"]).unwrap();
     assert!(state.pending_delayed.is_empty());
     assert!(state.rolled.is_empty());
@@ -87,8 +88,6 @@ fn a_turn_under_way_when_the_effect_lands_does_not_count() {
 #[test]
 fn a_turn_end_runs_expiries_then_repeat_saves_then_delayed_effects() {
     let mut state = linger_arena(false, serde_json::json!("until_end_of_next_turn"));
-    state.settings.repeat_saves = true;
-    state.settings.end_of_turn_repeat_saves = true;
     act(&mut state, "mage", "linger", &["ogre"]).unwrap();
     turn(&mut state);
     let ogre = index_of(&state, "ogre").unwrap();
@@ -181,7 +180,7 @@ fn a_countered_cast_queues_nothing() {
     let mut mage = slotted_caster("acid-arrow", None);
     mage.id = "mage".into();
     state.stat_blocks[0].stat_block = mage;
-    state.settings.delayed_effects = true;
+    state.settings.rules_vintage = RulesVintage::DelayedEffects;
     let mut state = answering(&state, vec![ReactionAnswer::Take("counterspell".into())]);
     let events = act(&mut state, "mage", "acid-arrow", &["other"]).unwrap();
     assert_eq!(hp(&state, "other"), 60, "{events:?}");
@@ -308,7 +307,7 @@ fn the_entry_check_refuses_bad_delayed_entries() {
 fn a_save_from_before_the_setting_loads_a_delayed_entry_without_a_trigger() {
     let mut state = linger_arena(false, serde_json::json!("until_end_of_next_turn"));
     state.homebrew_spells[0].delayed[0].trigger = None;
-    state.settings.delayed_effects = false;
+    state.settings.rules_vintage = RulesVintage::DelayedEffects.before();
     let text = serde_json::to_string(&state.homebrew_spells).unwrap();
     let spells = crate::spell::checked_homebrew(&mut serde_json::Deserializer::from_str(&text)).unwrap();
     assert!(spells[0].delayed[0].trigger.is_none());

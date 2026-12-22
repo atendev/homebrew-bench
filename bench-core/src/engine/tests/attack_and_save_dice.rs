@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn a_die_on_attack_rolls_is_drawn_after_the_d20s_and_added() {
@@ -129,7 +130,7 @@ fn the_flat_save_setting_splits_only_flat_against_die_on_attacks_and_saves() {
     for (target, changes, off, on) in cases {
         for (flat, expected) in [(false, off), (true, on)] {
             let mut state = duel(|_, _| {});
-            state.settings.flat_save_bonuses = flat;
+            state.settings.rules_vintage = RulesVintage::FlatSaveBonuses.gate(flat);
             state.active_modifiers = changes.iter().map(|c| dice("fighter", "boon", target.clone(), c.clone())).collect();
             let kept: Vec<&ModifierChange> = state.modifiers_on("fighter").map(|m| &m.change).collect();
             assert_eq!(kept.len(), expected, "{changes:?} on {target:?}, setting {flat}: {kept:?}");

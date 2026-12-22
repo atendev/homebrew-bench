@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn a_hit_the_caster_can_shield_waits_on_a_window_naming_shield() {
@@ -30,7 +31,7 @@ fn taking_shield_turns_the_same_hit_into_a_miss_and_spends_the_reaction_and_slot
     let mut declined = answering(&base, vec![ReactionAnswer::Pass]);
     act(&mut declined, "ogre", "greatclub", &[CASTER]).unwrap();
     let mut before = base.clone();
-    before.settings.reaction_windows = false;
+    before.settings.rules_vintage = RulesVintage::ReactionWindows.before();
     act(&mut before, "ogre", "greatclub", &[CASTER]).unwrap();
     assert!(declined.combatants[1].hp < declined.combatants[1].max_hp);
     assert_eq!(declined.combatants[1].hp, before.combatants[1].hp);
@@ -153,13 +154,13 @@ fn a_mover_downed_by_a_window_attack_stops() {
 #[test]
 fn passing_every_window_moves_like_before_with_the_notices() {
     let mut passing = provoking_encounter(1);
-    passing.settings.reaction_windows = true;
+    passing.settings.rules_vintage = RulesVintage::ReactionWindows;
     let mut before = provoking_encounter(1);
     let passed = move_away(&mut passing, &[], &[]);
     let old = move_away(&mut before, &[], &[]);
     assert_eq!(serde_json::to_value(&passed).unwrap(), serde_json::to_value(&old).unwrap());
     assert_eq!(passed.iter().filter(|e| e.kind == "opportunity_attack").count(), 2);
-    assert_eq!(passing.game_hash(), { before.settings.reaction_windows = true; before.game_hash() });
+    assert_eq!(passing.game_hash(), { before.settings.rules_vintage = RulesVintage::ReactionWindows; before.game_hash() });
 }
 
 #[test]
@@ -193,7 +194,7 @@ fn a_window_attack_that_hits_the_moving_caster_opens_shield_inside_the_move() {
 #[test]
 fn windows_stay_shut_when_the_encounter_does_not_open_them() {
     let mut state = answering(&shieldable(), vec![]);
-    state.settings.reaction_windows = false;
+    state.settings.rules_vintage = RulesVintage::ReactionWindows.before();
     act(&mut state, "ogre", "greatclub", &[CASTER]).unwrap();
     assert!(state.reactions.waiting.is_none());
     let mut moving = provoking_encounter(1);
@@ -279,7 +280,7 @@ fn of_two_reactions_that_stop_the_hit_the_one_without_a_slot_wins() {
     for seed in 1..2000 {
         let state = windowed(fixture_block("ogre"), caster.clone(), "ally", seed);
         let mut probe = state.clone();
-        probe.settings.reaction_windows = false;
+        probe.settings.rules_vintage = RulesVintage::ReactionWindows.before();
         let (roll, total) = attack_roll(&act(&mut probe, "ogre", "greatclub", &[CASTER]).unwrap());
         if roll == 20 || !(12..14).contains(&total) {
             continue;
@@ -299,7 +300,7 @@ fn a_mage_casts_shield_through_protective_magic_when_it_stops_the_hit() {
         let state = windowed(fixture_block("ogre"), fixture_block("mage"), "ally", seed);
         let ac = fixture_block("mage").armor_class[0].value;
         let mut probe = state.clone();
-        probe.settings.reaction_windows = false;
+        probe.settings.rules_vintage = RulesVintage::ReactionWindows.before();
         let (roll, total) = attack_roll(&act(&mut probe, "ogre", "greatclub", &["mage"]).unwrap());
         if roll == 20 || !(ac..ac + 5).contains(&total) {
             continue;
