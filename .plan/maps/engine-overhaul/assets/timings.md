@@ -318,3 +318,65 @@ No time claim. Docs and test-comment change, no numbers moved. Workspace tests: 
 ### 005
 
 No time claim. Cleanup only, no numbers moved. Workspace tests: lib 1147 pass, about 9 s. No test over 10 s added.
+
+### 027 Measure phase 1
+
+HEAD 2b229946 (version 0.1.88), cargo and rustc 1.100.1. Method: a `git archive` copy with its own `target/`, every heavy command under `flock <git-common-dir>/heavy-job.lock nice -n 19`, jobs 6, test threads 4. Timed with a small Python wrapper (wall, user and sys CPU of the child). Load: the machine was otherwise idle (`top`: 90% idle, no other cargo or bench process; the one-minute load at the start of each run is in the Load column and is mostly the previous step of this ticket's own runs). The cgroup caps the container at 8 CPUs (`cpu.max 800000/100000`), so jobs 6 is not throttled.
+
+Before = the audits (architecture M3/M7/M8/M14, quality section 7), a quiet 16-core machine. Edit = append `#[allow(dead_code)] fn timing_probe_N() -> u32 { N }` to `bench-core/src/engine.rs`, then rebuild.
+
+| Row | Command | Before (audit) | After (HEAD) | Load | Note |
+|---|---|---|---|---|---|
+| Clean release build | `cargo build --release` | 42.7 s | 50.5 s | 3.3 | 18% slower than the audit (+20% against the 41.9 s the 0.1.86 control took the same day, load 2.0), so the growth is HEAD's added code, not the machine |
+| Release build after an engine edit | `cargo build --release`, edit | 32.7 s | 41.2 s | 3.8 | `release` stays non-incremental, as designed |
+| `fast` clean build | `cargo build --profile fast -p bench` | n/a (no such profile) | 50.5 s | 1.1 | |
+| `fast` build after an engine edit | same, edit; two edits | n/a (incremental release 3.8 s) | 3.9 s, 3.9 s | 3.5 | |
+| Clean test build | `cargo test --no-run` | 28.6 s (the 0.1.86 control built clean here the same day: 28.6 s, `027-raw-timings.log`) | 102.4 s; rerun in a fresh target dir 101.0 s (load 1.2) | 4.4, 1.2 | `bench-core` builds at `opt-level = 2` since ticket 095. The rerun on a quiet machine confirms it: AGENTS.md's 65 to 80 s is out of date (user CPU 465 s) |
+| No-op test build | `cargo test --no-run` | 0.08 s | 0.1 s | 7.4 | |
+| Test build after an engine edit | `cargo test --no-run`, edit; three edits | 20.6 s | 9.2 s, 8.6 s; restore 8.7 s | 7.4 | non-incremental before, incremental now; 2.3x faster. AGENTS.md says about 11 s |
+| Full test run, tests only | `cargo test --no-fail-fast`, after a build | 178.4 s wall, 394 s user (audit quality section 7, binaries built, run one after another) | 21.1 s, 20.1 s; rerun for the per-binary split: 19.6 s, 19.8 s | 5.0, 4.7 | 1,228 tests pass, 0 fail, 6 ignored, the same binaries as the audit (lib, cli, install, skill, verify, calibration, fixtures, movable_zone_repick, spell_row_fingerprints, doc-tests). The binaries run one after another, each with a test-thread pool of 4. Split from the rerun (`027-raw-timings.log`, `## added after council round 2`): lib 1,147 tests 8.96 s, cli 37 tests 6.26 s, verify 1.07 s, spell_row_fingerprints 1.11 s, calibration 0.45 s, install 0.43 s, the rest under 0.1 s each; their sum is about 18.4 s and the other 1 s is process start. The workloads differ by one test: the audit's 36.5 s `a_fixture_regenerates_to_its_committed_row` moved to `bench baseline verify` (ticket 025), and the lib now has 1,147 tests against the audit's 1,005, so the speedup is not from fewer tests, but one 36.5 s test is no longer in `cargo test`. The step-by-step path: the audit's 178.4 s (before ticket 006) became about 65 s after ticket 006 (that ticket's own measurement, section above); the same-day control, 0.1.86 commit 8f2df56, which already contains ticket 006 (opt-level 0, 1,027 lib tests, built clean in a `git archive` and run with `cargo test --no-fail-fast`), took 63.1 s wall here (lib 25.0 s, calibration 33.0 s, cli 3.2 s; its one cli and one calibration test fail, the run still completes); HEAD takes 19.6 to 21.1 s. The same-machine controls of the clean builds, passes and bane batch match the audit within 1 to 10%, so the audit's figures are comparable and the 178.4 s to about 20 s gain (8.9x) holds, split as: ticket 006 about 178 to 63 s; tickets 025 and 095 about 63 to 20 s, of which 32.6 s is the calibration test that moved to the canary (ticket 025) and the lib drop from 25.0 s (1,027 tests) to 8.96 s (1,147 tests) is ticket 095's opt-level 2 for bench-core. The cli binary went the other way, 3.19 s (40 tests, 1 failing) to 6.26 s (37 tests), and that is unexplained (the control's cli binary has one failing test and HEAD's none, so the two are not exactly like for like; the cli tests spawn the `bench` binary; it goes into the surfaced research ticket). Load at the start of the control and rerun full runs was not recorded; the machine was otherwise idle. The target (`cargo test` at 30 s or less) is judged on what `cargo test` runs now |
+| Full test run right after a restore build | same | 178.4 s (build excluded, as above) | 35.3 s | 6.4 | includes about 9 s of rebuild |
+| Edit-to-green loop | edit `engine.rs`, then `cargo test --no-fail-fast` (build and all tests) | about 199 s (a sum of the audit machine's 20.6 s edit build and 178.4 s run, not a measured loop; no control loop was run on this machine) | 32.3 s; the restore loop 38.9 s | 4.7, 4.2 | |
+| Curve, 1 fight, 1 thread | `bench baseline generate --out <scratch> --fights 1 --threads 1` | 19.19 s wall, 18.17 s user | 24.1 s wall, 18.9 s user (disk); 20.0 s wall, 19.2 s user (tmpfs) | 2.3 | 6,820 fights. x100: 1,817 CPU-s (audit); 1,890 to 1,920 CPU-s now |
+| Panel, 1 fight, 1 thread | `bench baseline panel --out <scratch> --fights 1 --threads 1` | 27.65 s wall | 97.6 s wall, 37.6 s user (disk); 24.2 s wall, 22.9 s user (tmpfs) | 3.1, 1.3 | x100: about 2,590 CPU-s (audit); on tmpfs about 2,290 CPU-s now, on disk about 3,760 CPU-s. The disk run costs more user CPU and far more wall (overlay filesystem writes); the pre-journal control binary shows the same penalty (below), so the penalty is not the journal (cause not pinned down). Compare same-medium runs |
+| Spells, 1 fight, 1 thread | `bench baseline generate --spells --out <scratch> --fights 1 --threads 1` | 67.71 s wall | 95.5 s wall, 65.2 s user (disk); 69.3 s wall, 63.4 s user (tmpfs) | 1.6 | x100: 6,670 CPU-s (audit); 6,340 to 6,520 CPU-s now (-4%) |
+
+Same-day control: a clean `git archive` build of 8f2df56 (0.1.86, before tickets 007 and 008) on this machine, same commands, `--threads 1`, no journal (it has none).
+
+| Control run | Wall | User | HEAD user | Change |
+|---|---|---|---|---|
+| curve, 1 fight | 21.8 s | 18.3 s | 18.9 s | +3% |
+| panel, 1 fight, disk | 91.2 s | 41.8 s | 37.6 s | -10% |
+| panel, 1 fight, tmpfs | 26.1 s | 26.0 s | 22.9 s | -12% |
+| curve, 1 fight, tmpfs | 18.3 s | 18.3 s | 19.2 s | +5% |
+| spells, 1 fight | 67.2 s | 65.6 s | 65.2 s | 0% |
+| `bench batch --test-spell bane --fights 5 --threads 1` (twice) | 17.8 s, 17.7 s | 17.8 s, 17.7 s | 18.9 s, 19.1 s | +7% (audit: 17.81 s) |
+
+Reading: per-fight CPU is unchanged from the audit, same medium against same medium. Phase 1 did not make a single fight cheaper. Against the same-day control no pass moved by more than 12% (curve +3% disk, +5% tmpfs; panel -10% disk, -12% tmpfs; spells 0%). Against the audit's stored numbers the panel on disk is +45% in user CPU (3,760 vs 2,590 CPU-s) and the curve +4 to 6%; the disk control binary shows the same panel penalty (41.8 s user), so it is the medium and the machine, not HEAD. On disk, every HEAD pass also shows wall time above user time (curve 24.1 vs 18.9 s, panel 97.6 vs 37.6 s, spells 95.5 vs 65.2 s); the control shows it for the panel (91.2 vs 41.8 s) and a little for the curve (21.8 vs 18.3 s, against HEAD's 24.1 vs 18.9 s), but not for its spells pass (67.2 vs 65.6 s), and no tmpfs control was run for spells. That disk wall overhead is unexplained and goes into the surfaced research ticket. Tickets 007 and 008 reported 32% and 40% less user CPU; neither shows at HEAD on this machine (curve +3%, spells 0% against the control). The gains of phase 1 are in how much work a regen does (rows reused, controls shared), not in the speed of a fight.
+
+#### Incremental cases
+
+Raw log labels: `A_` version bump, `B_` holy-aura, `C_` banishment (the raw log's `C_build_bane` and `C_regen_bane_t4` are banishment: the first edit missed bane's entry and hit the next spell), `D_` bane, `E_` spider. Regens use `--threads 4`; the spider regens take about 1 s because the spider's fights are one or two rounds long. `status` and dry-run outputs are copied into the raw log under `## captured output`.
+
+Run in the scratch copy with its own `data/` (the repo's `data/baseline` stayed clean: `git status --short data/baseline` prints nothing). Release binary, tables at 100 fights.
+
+| Case | What changed | Stale after | Work to regen | Time |
+|---|---|---|---|---|
+| Version bump | workspace version 0.1.88 to 0.1.89 | 0 rows in all three tables; `generate`, `panel` and `generate --spells` dry-runs: 0 rows, 0 fights | none | rebuild 41.1 s (load 2.2) |
+| One spell no curve fight casts (holy-aura) | one agent clause in `data/spells/effects.json` | 1 spell row (lift holy-aura at level 8 for party level 15); curve and panel current | 6 units, 600 fights | rebuild 11.3 s; regen `generate --spells --threads 4` 4.3 s (10.0 s user) |
+| A heavier spell (banishment, 6 rows) | one agent clause | 6 rows | 36 units, 3,600 fights | rebuild 11.2 s; regen 17.4 s (59.6 s user) |
+| The costliest spell (bane, 9 rows; the audit's M9 worst case) | its name | 9 rows | 54 units, 5,400 fights | rebuild about 11 s; regen 87.2 s (304.7 s user), 4 threads |
+| One fixture (spider) | hit points average 1 to 2 | 20 curve rows, then 9 panel cells; no lift row | curve 1 unit, 2,000 fights, regen 1.1 s; panel 9 units, 900 fights, regen 0.6 s | rebuild about 11 s; afterwards all tables current, 0 stale lift rows |
+| Canary | `bench baseline verify --sample 40 --threads 4` | 0 moved | 120 rows, 53,930 fights (seed 1797943848) | 132.1 s wall, 496 s user (first run; not timed in the raw log). Logged rerun, a different random sample: 120 rows, 54,010 fights (seed 1797945363), 160.5 s wall, 609.6 s user, load 3.95 at start (right after a release build), 0 moved, rc 0 |
+
+Bane's regen is 5,400 fights, half the audit's 10,800 (controls are shared now), at 56 ms per fight (user), against the audit's 32 ms per fight at one thread. The regen has no same-command control (the 0.1.86 binary has no stored-control path), and the batch control above is +7%, so the gap from 32 ms to 56 ms per fight is not explained. It is the measured cost of the worst-case one-spell regen (met either way) and goes into the surfaced research ticket.
+
+#### Targets
+
+| Target | Measured | Verdict |
+|---|---|---|
+| `cargo test` at 30 s or less | 19.6 to 21.1 s (35.3 s when it also rebuilds after a restore) | met |
+| A one-spell regen at 2 minutes or less | 4.3 s (holy-aura), 17.4 s (banishment), 87.2 s (bane, the worst case) at 4 threads | met |
+| Edit-to-green loop at 40 s or less | 32.3 s; the restore loop 38.9 s | met, thin margin on the second |
+
+Nothing is missed. Surfaced from the numbers: clean release build is 18% slower and the clean test build 3.6x slower than the audit (not targeted); per-fight CPU did not move.
