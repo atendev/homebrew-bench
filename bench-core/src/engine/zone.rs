@@ -524,7 +524,7 @@ pub(super) fn held_by(state: &EncounterState, source: &str) -> bool {
 
 /// The ids of `source`'s movable zones due a re-pick at the start of its turn: a placed zone with `move: with_caster`, from
 /// the caster's second turn of the spell on, while the caster can move (walk speed above 0 and able to act).
-pub(super) fn movable(state: &EncounterState, source: &str) -> Vec<String> {
+pub(crate) fn movable(state: &EncounterState, source: &str) -> Vec<String> {
     let Ok(i) = index_of(state, source) else { return vec![] };
     let caster = &state.combatants[i];
     if walk_speed(state, caster) == 0 || !can_act(caster) {
@@ -536,7 +536,7 @@ pub(super) fn movable(state: &EncounterState, source: &str) -> Vec<String> {
 /// Put `picked`, the cast's area pick run again, in place of a movable zone's roster. A creature the pick drops leaves
 /// under the usual leave rule and keeps any condition that lasts until the spell ends; a creature it adds joins and fires
 /// `enter`, subject to the once-per-turn record; a creature it keeps fires nothing (ADR 0025, movable zones).
-pub(super) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
+pub(crate) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = Vec::new();
     prune(state, &mut events);
     let Some(n) = state.zones.iter().position(|z| z.id == zone_id) else { return Err(EngineError::NotFound(format!("no zone {zone_id}"))) };
@@ -643,4 +643,26 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
         }
     }
     Ok(events)
+}
+
+pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if point == TurnPoint::EndFire {
+        fire_turn(state, ctx.subject, ZoneMoment::EndTurn, events)?;
+        fire_source_turn(state, ctx.subject, ZoneMoment::SourceEndTurn, events)?;
+    }
+    Ok(())
+}
+
+pub(super) fn on_turn_start(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    match point {
+        TurnPoint::StartPrepare => new_turn(state),
+        TurnPoint::StartNewRound => tick_round(state, events),
+        TurnPoint::StartSlot => tick_source(state, ctx.subject, events),
+        TurnPoint::StartFire => {
+            fire_turn(state, ctx.subject, ZoneMoment::StartTurn, events)?;
+            fire_source_turn(state, ctx.subject, ZoneMoment::SourceStartTurn, events)?;
+        }
+        _ => {}
+    }
+    Ok(())
 }

@@ -273,6 +273,7 @@ mod tests {
             settings: EncounterSettings::current(),
             homebrew_spells: vec![spell.clone()],
             pre_casts: vec![],
+            batch: None,
         }
     }
 

@@ -82,6 +82,8 @@ pub struct StartSpec {
     pub homebrew_spells: Vec<crate::spell::SpellEffect>,
     /// Long spells cast before initiative, in order (ADR 0022).
     pub pre_casts: Vec<crate::pre_cast::Declaration>,
+    /// Set by batch fights. Only [`encounter::prepare`](crate::encounter::prepare) and `build` read it; `live::start` leaves it alone.
+    pub batch: Option<crate::encounter::BatchMode>,
 }
 
 /// Result of `bench replay`.

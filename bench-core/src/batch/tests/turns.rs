@@ -19,6 +19,7 @@ fn engaged_assassin() -> EncounterState {
         settings: EncounterSettings::current(),
         homebrew_spells: vec![],
         pre_casts: vec![],
+        batch: None,
     };
     let (mut state, _) = live::start(start).unwrap();
     state.reactions.decider = Box::new(PolicyConstants::default());
@@ -50,7 +51,7 @@ fn a_disengage_spent_before_a_failed_plan_leaves_a_free_step_out() {
     let constants = PolicyConstants::default();
     let mut plan = tactics::choose(&state, "assassin", Section::Action, &constants).unwrap();
     plan.movement.iter_mut().for_each(|m| m.feet = 0);
-    let (spent, _) = execute(&mut state, &plan).unwrap_err();
+    let spent = execute(&mut state, &plan).unwrap_err().spent;
     assert_eq!(spent.iter().map(|e| e.message.as_str()).collect::<Vec<_>>(), ["assassin uses Cunning Action to Disengage"], "the failed plan still reports the Disengage it spent");
     let economy = &state.combatants[0].action_economy;
     assert!(economy.disengaged && economy.bonus_action_used);
@@ -104,6 +105,7 @@ fn hexing_ogre_turn() -> (EncounterState, String) {
         settings: EncounterSettings::current(),
         homebrew_spells: vec![],
         pre_casts: vec![],
+        batch: None,
     };
     let (mut state, _) = live::start(start).unwrap();
     let ogre = state.combatants[0].id.clone();
@@ -142,6 +144,7 @@ fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState,
         settings: EncounterSettings::current(),
         homebrew_spells: vec![],
         pre_casts: vec![],
+        batch: None,
     };
     let (mut state, _) = live::start(start).unwrap();
     let ids: Vec<String> = state.combatants.iter().map(|c| c.id.clone()).collect();
@@ -164,7 +167,7 @@ fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState,
             choice: None,
         disengage: None,
     };
-    let result = execute(&mut state, &plan).map(|_| ()).map_err(|(_, error)| error.to_string());
+    let result = execute(&mut state, &plan).map(|_| ()).map_err(|failure| failure.error.to_string());
     (state, result)
 }
 

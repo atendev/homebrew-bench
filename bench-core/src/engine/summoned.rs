@@ -173,3 +173,16 @@ pub(super) fn vanish(state: &mut EncounterState, stream: &mut Stream, id: &str, 
     events.push(event("vanish", format!("{id} vanishes ({why})"), id, id));
     Ok(())
 }
+
+/// A summoner's turn ending withdraws its `command`.
+pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, _events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if point != TurnPoint::EndOpen {
+        return Ok(());
+    }
+    if let Ok(i) = index_of(state, ctx.subject) {
+        if let Some(link) = state.combatants[i].summon.as_mut() {
+            link.commanded = false;
+        }
+    }
+    Ok(())
+}

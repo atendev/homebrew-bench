@@ -181,15 +181,6 @@ pub(super) fn opportunity_eligibility(state: &EncounterState, reactor: usize, mo
     }
 }
 
-/// Whether `reactor_id` may make an Opportunity Attack on `mover_id` under the
-/// engine's one eligibility rule. The batch policy prices step-outs with it.
-pub(crate) fn opportunity_eligible(state: &EncounterState, reactor_id: &str, mover_id: &str) -> bool {
-    match (index_of(state, reactor_id), index_of(state, mover_id)) {
-        (Ok(r), Ok(m)) => opportunity_eligibility(state, r, m).is_ok(),
-        _ => false,
-    }
-}
-
 /// The checks every reaction shares: the reactor can act, nothing forbids it
 /// reactions, and its reaction is unspent.
 pub(super) fn can_react(state: &EncounterState, r: &Combatant) -> Result<(), String> {

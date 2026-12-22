@@ -2,9 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use super::fight::PlanError;
 use super::{BatchSpec, CastTally, Outcome, PlanFailure};
 use crate::encounter::{EncounterState, PARTY_SIDE};
-use crate::engine::{self, EngineEvent};
+use crate::engine::EngineEvent;
 use crate::stat_block::DefaultResolution;
 use crate::tactics::{self, PolicyConstants};
 
@@ -77,9 +78,8 @@ impl Log {
 
     /// Record a refused plan against whichever ability raised the error. `lost` starts
     /// false; the caller sets it once it knows no plan ran in that slot.
-    pub(super) fn plan_failed(&mut self, state: &mut EncounterState, plan: &tactics::Plan, error: &engine::EngineError, during: &'static str) {
-        let fault = state.reactions.fault.take();
-        let (actor_id, ability_id) = match &fault {
+    pub(super) fn plan_failed(&mut self, state: &EncounterState, plan: &tactics::Plan, failure: &PlanError, during: &'static str) {
+        let (actor_id, ability_id) = match &failure.fault {
             Some(f) => (f.reactor_id.as_str(), f.ability_id.as_str()),
             None => (plan.actor_id.as_str(), plan.action_id.as_str()),
         };
@@ -94,9 +94,9 @@ impl Log {
             combatant: label,
             role_keyed,
             action,
-            error: replace_ids(&error.to_string(), &labels),
+            error: replace_ids(&failure.error.to_string(), &labels),
             during,
-            as_reaction: fault.is_some(),
+            as_reaction: failure.fault.is_some(),
             lost: false,
         });
     }

@@ -22,7 +22,8 @@ mod summoned;
 mod targets;
 mod turn;
 mod zone;
-pub(crate) use zone::aura_reading;
+pub(crate) mod query;
+pub(crate) use zone::{movable as movable_zones, repick as repick_zone};
 pub use action::*;
 use attack::*;
 pub use cast::*;
@@ -40,6 +41,8 @@ pub(crate) use rolls::*;
 pub use scaling::*;
 pub use targets::*;
 pub use pre_cast::{lasts, Declaration};
+#[cfg(test)]
+pub(crate) use query::{opportunity_eligible, reaction_refusal};
 
 use crate::encounter::Rolled;
 use crate::spell::DelayTrigger;

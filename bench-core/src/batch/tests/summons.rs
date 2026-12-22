@@ -52,6 +52,7 @@ fn a_caster_casts_a_summon_spell_over_nothing_and_its_summon_joins_the_fight() {
         settings: EncounterSettings::current(),
         homebrew_spells: vec![spell],
         pre_casts: vec![],
+        batch: None,
     };
     let (mut state, _) = live::start(start).unwrap();
     let ogre = state.combatants.iter().find(|c| c.side_id == MONSTER_SIDE).unwrap().id.clone();

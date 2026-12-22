@@ -286,3 +286,11 @@ No recompile after an effects.json edit. Command: `touch data/spells/effects.jso
 ### 057
 
 No time claim. Equality pass (`baseline generate --fights 1 --threads 4`, curve about 2 min under the release `regen.sh` build; spells and curve again on the fast build, both tables in 26 s wall): `cmp` identical before and after. `cargo test -p bench-core --no-fail-fast`: 1,064 lib tests pass, about 9 s.
+
+### 098
+
+No time claim. Equality pass (`baseline generate`, `panel`, `generate --spells`, `--fights 1 --threads 4 --full`, fast build, before and after): curve, panel and lift `cmp`-identical. `bench batch` out folders and `--fight N` replays on ogre, adult-red-dragon, lich and mage identical.
+
+### 067
+
+No time claim. Equality pass (`baseline panel|generate [--spells] --fights 1 --threads 4`, fast binary before and after, scratch `--out`): `cmp` identical for all three tables. `cargo test -p bench-core` 1142 pass, about 9 s.

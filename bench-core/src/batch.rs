@@ -388,7 +388,7 @@ pub fn run(spec: &BatchSpec) -> Result<BatchReport, BatchError> {
 /// the report and logs are the same at any thread count.
 pub fn run_with_threads(spec: &BatchSpec, threads: usize) -> Result<BatchReport, BatchError> {
     let (constants, resolutions) = prepare(spec)?;
-    let templates = templates(spec, &spec.levels)?;
+    let templates = templates(spec, &spec.levels, &constants)?;
     let results = play(spec, &templates, &constants, threads)?;
     let cells: Vec<Cell> = spec
         .levels
