@@ -51,13 +51,13 @@ fn fight_index_is_global_and_level_major() {
 fn a_template_draws_nothing_and_starts_like_a_fresh_build() {
     let mut s = spec(fixture("ogre"), vec![3], 1);
     s.monster_copies = 2;
-    let templates = templates(&s, &s.levels).unwrap();
+    let templates = templates(&s, &s.levels, &PolicyConstants::default()).unwrap();
     assert_eq!(templates[&3].cursor(), 0, "building the template drew from the RNG");
     for index in [0, 7] {
         let seed = derive_fight_seed(s.master_seed, index);
         let id = format!("fight-{index}");
         let started = templates[&3].start(id.clone(), seed).unwrap();
-        let built = encounter::build(&StartSpec { id, seed, ..start_spec(&s, 3) }).unwrap();
+        let built = encounter::build(&StartSpec { id, seed, ..start_spec(&s, &PolicyConstants::default(), 3) }).unwrap();
         assert_eq!(serde_json::to_value(&started).unwrap(), serde_json::to_value(&built).unwrap());
     }
 }

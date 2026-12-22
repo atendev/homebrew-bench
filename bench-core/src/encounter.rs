@@ -964,6 +964,13 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
     Ok(Setup { state, surprised, warnings })
 }
 
+/// What a batch fight adds to the encounter it starts: its reaction decider, and attacks aimed at
+/// a downed creature moving to a living opponent. Neither is stored.
+#[derive(Debug, Clone)]
+pub struct BatchMode {
+    pub decider: Box<dyn engine::ReactionDecider>,
+}
+
 /// Build an encounter and roll initiative, with no log, hashes or replay snapshot.
 pub fn build(spec: &StartSpec) -> Result<EncounterState, LiveError> {
     prepare(spec)?.start(spec.id.clone(), spec.seed)
@@ -974,6 +981,7 @@ pub fn build(spec: &StartSpec) -> Result<EncounterState, LiveError> {
 pub struct Template {
     state: EncounterState,
     initiative: InitiativeOptions,
+    batch: Option<BatchMode>,
 }
 
 /// Build the part of `build` that does not depend on the fight's id or seed.
@@ -983,7 +991,7 @@ pub fn prepare(spec: &StartSpec) -> Result<Template, LiveError> {
     }
     let Setup { state, surprised, .. } = setup(spec)?;
     let initiative = InitiativeOptions { individual: spec.individual_initiative, surprised, pre_casts: spec.pre_casts.clone() };
-    Ok(Template { state, initiative })
+    Ok(Template { state, initiative, batch: spec.batch.clone() })
 }
 
 impl Template {
@@ -995,6 +1003,10 @@ impl Template {
         engine::step(&mut state, StepRequest::RollInitiative(self.initiative.clone()))?;
         state.player_dice = PlayerDice::default();
         state.reactions = Default::default();
+        if let Some(batch) = &self.batch {
+            state.reactions.decider = batch.decider.clone();
+            state.player_dice.retarget_downed = true;
+        }
         Ok(state)
     }
 

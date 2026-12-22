@@ -26,6 +26,7 @@ fn spec(pc_dice: PcDice) -> StartSpec {
         settings: EncounterSettings { pc_dice, ..EncounterSettings::current() },
         homebrew_spells: vec![],
         pre_casts: vec![],
+        batch: None,
     }
 }
 

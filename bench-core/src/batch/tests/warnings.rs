@@ -225,6 +225,7 @@ fn labels_resolve_roles_only_for_unique_party_members() {
         settings: EncounterSettings { lighting: s.lighting, ..EncounterSettings::current() },
         homebrew_spells: vec![],
         pre_casts: vec![],
+        batch: None,
     })
     .unwrap();
     let labels = failure_labels(&state);

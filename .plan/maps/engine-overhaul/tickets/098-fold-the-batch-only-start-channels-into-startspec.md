@@ -3,7 +3,7 @@ id: 098
 title: "Fold the batch-only start channels into a batch-mode value on StartSpec"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [059]
 claimed: true
 ---
@@ -26,3 +26,7 @@ Ticket 053 found that the fight loop sets `reactions.decider` and `player_dice.r
 - Skills: `codebase-design`, `deslop`, `verify-homebrew-bench`.
 
 ## Resolution
+
+`StartSpec` now carries `batch: Option<BatchMode>` (the reaction decider; `retarget_downed` follows from it). `Template::start` applies it after initiative, so the fight loop no longer touches `EncounterState` after `start`; `templates` and `start_spec` take the policy constants. `execute` returns a `PlanError { spent, error, fault }` and `Log::plan_failed` reads the fault from it, not from `state.reactions.fault`. The engine still writes that field while an error unwinds (`blame_reaction`); only `execute` reads it. No engine file touched. Equality: curve, spell-panel and spell-lift byte-identical at `--fights 1 --threads 4`; `bench batch` out folders and `--fight N` replays byte-identical on four monsters. `cargo test` 1223 pass, no test added or removed. No regen, no `RULES_EPOCH` bump. Council round 2 approved (claude 9, gemini 9; gpt out of quota). Report: `assets/098-fold-the-batch-only-start-channels-into-startspec-report.md`.
+
+Timing: wall 24m, active 22m, user 0s, wait 2m, blocked 0s | setup 1m, implement 19m, audit 2m (1 round), fix 1m | tools 52 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 138k | cost $1.75 sonnet-5-5 + $0.01 haiku-5-5
