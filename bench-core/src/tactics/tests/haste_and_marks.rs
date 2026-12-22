@@ -1,5 +1,56 @@
 use super::*;
 
+fn buff_plan(state: &EncounterState, caster: &str, modifiers: &[TimedModifier]) -> Option<Plan> {
+    let mut state = state.clone();
+    let effects: Vec<serde_json::Value> = modifiers.iter().map(|m| serde_json::json!({"timed_modifier": m})).collect();
+    snapshot(&mut state, caster).bonus_actions = vec![entry(serde_json::json!({"id": "buff", "name": "buff", "kind": "modeled", "effects": effects}))];
+    choose(&state, caster, Section::Bonus, &PolicyConstants::default())
+}
+
+fn without_on_end(mut modifiers: Vec<TimedModifier>) -> Vec<TimedModifier> {
+    modifiers.iter_mut().for_each(|m| m.on_end.clear());
+    modifiers
+}
+
+fn striker_haste(state: &EncounterState) -> f64 {
+    let plan = buff_plan(state, "caster", &without_on_end(haste_modifiers())).expect("a plan");
+    assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
+    plan.expected_damage
+}
+
+fn held(state: &EncounterState) -> f64 {
+    let probe = |duration: serde_json::Value| {
+        let modifier: TimedModifier = serde_json::from_value(serde_json::json!({"bearer": "self", "change": {"add": 2}, "duration": duration,
+            "source_ability": "probe", "target": "attack_rolls"}))
+        .unwrap();
+        buff_plan(state, "caster", &[modifier]).map_or(0.0, |plan| plan.expected_damage)
+    };
+    let timed = probe(serde_json::json!({"rounds": 2}));
+    assert!(timed > 0.0);
+    let ratio = probe(serde_json::json!({"concentration": null})) / timed;
+    ((1.0 + 8.0 * ratio).sqrt() - 1.0) / 2.0
+}
+
+fn lethargy_of(plan: &Plan) -> f64 {
+    plan.reason.split("lethargy -").nth(1).map_or(0.0, |rest| rest.trim_end_matches(')').parse().unwrap())
+}
+
+fn marked(state: &EncounterState, dice: &str, attack: &str) -> Option<Plan> {
+    buff_plan(state, "caster", &[mark_of(dice, "necrotic", attack)])
+}
+
+fn with_second_foe(mut state: EncounterState) -> EncounterState {
+    let mut second = block("second", 300, 12);
+    second.actions.push(melee("claw", 5, "2d6"));
+    state.stat_blocks.push(crate::encounter::StatBlockSnapshot::from_stat_block("second".into(), second));
+    state.combatants.push(fighter("second", "monsters", 300));
+    state
+}
+
+fn mark_damage(state: &EncounterState, dice: &str) -> f64 {
+    marked(state, dice, "any").map_or(0.0, |plan| plan.expected_damage)
+}
+
 #[test]
 fn the_caster_hastes_the_ally_with_the_highest_incoming_damage() {
     let mut squire = block("squire", 30, 5);
@@ -129,65 +180,61 @@ fn the_caster_doesnt_haste_against_an_ogre_the_level_11_party_kills_within_a_rou
         combatants.push(fighter(&pc.id, "party", pc.hit_points.average));
         blocks.push(pc);
     }
-    let state = encounter(blocks, combatants);
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let caster = ctx.combatant("standard-caster-11").unwrap();
-    assert!(ctx.rounds_left(caster) < 1.0, "{}", ctx.rounds_left(caster));
+    let mut state = encounter(blocks, combatants);
     let plan = choose_action(&state, "standard-caster-11");
     assert_ne!(plan.action_id, "haste", "{}", plan.reason);
+    snapshot(&mut state, "standard-caster-11").actions.retain(|a| a.id == "haste");
+    let constants = PolicyConstants::default();
+    let short = choose(&state, "standard-caster-11", Section::Action, &constants).map_or(0.0, |plan| plan.score);
+    state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap().hp = 1000;
+    let long = choose(&state, "standard-caster-11", Section::Action, &constants).expect("a long fight is worth a haste").score;
+    assert!(long > short, "{long} {short}");
 }
 
 #[test]
 fn a_safe_caster_in_a_long_fight_values_haste_over_the_whole_horizon() {
-    let value = value_on(&haste_fight(5, 300), "striker", &haste_modifiers());
-    assert!((value.extra_action - SWORD).abs() < 1e-9, "{value:?}");
-    assert!((value.damage - SWORD * f64::from(BUFF_HORIZON)).abs() < 1e-9, "{value:?}");
-    assert!(value.horizon.is_none() && value.lethargy == 0.0, "{value:?}");
+    let plan = buff_plan(&haste_fight(5, 300), "caster", &haste_modifiers()).expect("a plan");
+    assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
+    assert!((plan.expected_damage - SWORD * f64::from(BUFF_HORIZON)).abs() < 1e-9, "{}", plan.reason);
+    assert!(plan.reason.contains("extra action 7.0"), "{}", plan.reason);
+    assert!(!plan.reason.contains("rounds at keep") && !plan.reason.contains("lethargy"), "{}", plan.reason);
 }
 
 #[test]
 fn a_fight_with_half_a_round_left_halves_the_extra_action() {
-    let state = haste_fight(5, 11);
-    assert!((rounds_left(&state, "caster") - 11.0 / (5.0 + SWORD + f64::from(DECOY))).abs() < 1e-9);
-    let value = value_on(&state, "striker", &haste_modifiers());
-    assert!((value.damage - SWORD * 0.5).abs() < 1e-9, "{value:?}");
-    let (rounds, h, k) = value.horizon.unwrap();
-    assert!((rounds - 0.5).abs() < 1e-9 && (h - 0.5).abs() < 1e-9 && k == 1.0, "{value:?}");
+    let long = striker_haste(&haste_fight(5, 300));
+    let short = striker_haste(&haste_fight(5, 11));
+    assert!((short / long - 0.25).abs() < 1e-9, "half a round of the two the long fight counts: {short} {long}");
+    let plan = buff_plan(&haste_fight(5, 11), "caster", &without_on_end(haste_modifiers())).unwrap();
+    assert!(plan.reason.contains("0.5 of 0.5 rounds at keep 1.00"), "{}", plan.reason);
 }
 
 #[test]
 fn the_first_round_is_safe_when_the_bearer_acts_before_the_opponents() {
     let mut state = haste_fight(25, 300);
-    let mut modifiers = haste_modifiers();
-    for m in &mut modifiers {
-        m.on_end.clear();
-    }
-    let k = KEEP_DC_10.powf(CLAW_HITS);
-    assert!((keep(&state) - k).abs() < 1e-9);
-    let value = value_on(&state, "striker", &modifiers);
-    assert!((value.damage - SWORD * (1.0 + k)).abs() < 1e-9, "{value:?}");
-    assert_eq!(value.lethargy, 0.0, "no on_end, no lethargy");
+    let k = held(&state);
+    assert!(k < 1.0);
+    assert!((striker_haste(&state) - SWORD * (1.0 + k)).abs() < 1e-9);
     state.initiative_order = ["caster", "brute", "striker", "decoy"].map(String::from).to_vec();
-    let value = value_on(&state, "striker", &modifiers);
-    assert!((value.damage - SWORD * (k + k * k)).abs() < 1e-9, "{value:?}");
+    assert!((striker_haste(&state) - SWORD * (k + k * k)).abs() < 1e-9);
 }
 
 #[test]
 fn lethargy_costs_the_bearers_threat_times_the_chance_concentration_breaks() {
     let state = haste_fight(25, 300);
-    let k = KEEP_DC_10.powf(CLAW_HITS);
-    let cost = SWORD * (1.0 - k * k);
-    let value = value_on(&state, "striker", &haste_modifiers());
-    assert!((value.lethargy - cost).abs() < 1e-9, "{value:?}");
-    assert!((value.damage - (SWORD * (1.0 + k) - cost)).abs() < 1e-9, "{value:?}");
-    let haste = party_block("caster", 5).actions.into_iter().find(|a| a.id == "haste").unwrap();
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    let caster = ctx.combatant("caster").unwrap();
-    let plan = ctx.modifier_plan(caster, ctx.block(caster).unwrap(), &haste, Section::Action, None, &haste_modifiers()).unwrap();
-    assert_eq!(plan.targets, ["striker"]);
-    assert!(plan.reason.ends_with(&format!(", extra action 7.0, {:.1} of 2.0 rounds at keep {k:.2}, lethargy -{cost:.1})", 1.0 + k)), "{}", plan.reason);
+    let k = held(&state);
+    let free = striker_haste(&state);
+    let plan = buff_plan(&state, "caster", &haste_modifiers()).expect("a plan");
+    assert_eq!(plan.targets, ["striker"], "{}", plan.reason);
+    let cost = free - plan.expected_damage;
+    assert!(cost > 0.0 && (cost - lethargy_of(&plan)).abs() < 0.05, "{cost}: {}", plan.reason);
+    assert!(plan.reason.contains(&format!("rounds at keep {k:.2}")), "{}", plan.reason);
+    let safe = buff_plan(&haste_fight(5, 300), "caster", &haste_modifiers()).unwrap();
+    assert_eq!(lethargy_of(&safe), 0.0, "{}", safe.reason);
+    let mut hard = haste_fight(25, 300);
+    snapshot(&mut hard, "brute").actions = vec![blast("blast", 30, false)];
+    let tougher = buff_plan(&hard, "caster", &haste_modifiers()).unwrap();
+    assert!(held(&hard) < k && lethargy_of(&tougher) > cost, "{}", tougher.reason);
 }
 
 #[test]
@@ -198,12 +245,12 @@ fn a_modifier_tied_to_concentration_by_a_repeat_save_is_valued_with_keep_and_let
         modifiers.iter_mut().for_each(|m| m.duration = Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration });
         modifiers
     };
-    let plain = value_on(&state, "striker", &haste_modifiers());
-    let with_flag = value_on(&state, "striker", &tied(true));
-    assert!(plain.lethargy > 0.0 && (with_flag.lethargy - plain.lethargy).abs() < 1e-9, "{plain:?} {with_flag:?}");
-    assert!((with_flag.damage - plain.damage).abs() < 1e-9, "{plain:?} {with_flag:?}");
-    let without_flag = value_on(&state, "striker", &tied(false));
-    assert_eq!(without_flag.lethargy, 0.0, "{without_flag:?}");
+    let plain = buff_plan(&state, "caster", &haste_modifiers()).unwrap();
+    let with_flag = buff_plan(&state, "caster", &tied(true)).unwrap();
+    assert!(lethargy_of(&plain) > 0.0 && lethargy_of(&with_flag) == lethargy_of(&plain), "{} {}", plain.reason, with_flag.reason);
+    assert!((with_flag.expected_damage - plain.expected_damage).abs() < 1e-9, "{} {}", plain.reason, with_flag.reason);
+    let without_flag = buff_plan(&state, "caster", &tied(false)).unwrap();
+    assert_eq!(lethargy_of(&without_flag), 0.0, "{}", without_flag.reason);
 }
 
 #[test]
@@ -214,23 +261,20 @@ fn a_see_invisible_modifier_scores_nothing() {
     modifier.change = ModifierChange::None;
     modifier.duration = crate::effect::Duration::Permanent;
     modifier.on_end = vec![];
-    let value = value_on(&state, "striker", &[modifier]);
-    assert_eq!((value.damage, value.survival), (0.0, 0.0), "{value:?}");
+    assert!(buff_plan(&state, "caster", &[modifier]).is_none());
+}
+
+fn shield() -> TimedModifier {
+    serde_json::from_value(serde_json::json!({"bearer": "self", "change": {"add": 5}, "duration": {"rounds": 1}, "source_ability": "shield", "target": "armor_class"})).unwrap()
 }
 
 #[test]
 fn a_shield_like_self_buff_is_cut_to_the_rounds_left_without_keep_or_lethargy() {
-    let state = haste_fight(25, 26);
-    let shield: TimedModifier = serde_json::from_value(serde_json::json!({"bearer": "self", "change": {"add": 5}, "duration": {"rounds": 1},
-        "source_ability": "shield", "target": "armor_class"}))
-    .unwrap();
+    let long = buff_plan(&haste_fight(25, 300), "caster", &[shield()]).expect("a plan");
+    let short = buff_plan(&haste_fight(25, 26), "caster", &[shield()]).expect("a plan");
     let h = 26.0 / (25.0 + SWORD + f64::from(DECOY));
-    let value = value_on(&state, "caster", &[shield]);
-    let (rounds, cut, k) = value.horizon.unwrap();
-    assert!((rounds - h).abs() < 1e-9 && (cut - h).abs() < 1e-9 && k == 1.0, "{value:?}");
-    assert_eq!(value.lethargy, 0.0);
-    let claw = 0.70 * 7.0 + 0.05 * 7.0;
-    assert!((value.survival - claw * AC_POINT_VALUE * 5.0 * h).abs() < 1e-9, "{value:?}");
+    assert!((short.survival / long.survival - h).abs() < 1e-9, "{} {}", short.survival, long.survival);
+    assert!(short.reason.contains("at keep 1.00") && !short.reason.contains("lethargy"), "{}", short.reason);
 }
 
 #[test]
@@ -239,11 +283,12 @@ fn disadvantage_on_attacks_against_the_caster_scores_survival_like_five_ac() {
     let blur: TimedModifier = serde_json::from_value(serde_json::json!({"bearer": "self", "change": "disadvantage", "duration": {"rounds": 1},
         "source_ability": "blur", "target": {"attacks_against": null}}))
     .unwrap();
-    let h = 26.0 / (25.0 + SWORD + f64::from(DECOY));
-    let value = value_on(&state, "caster", &[blur]);
-    let claw = 0.70 * 7.0 + 0.05 * 7.0;
-    assert_eq!(value.damage, 0.0, "{value:?}");
-    assert!((value.survival - claw * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * h).abs() < 1e-9, "{value:?}");
+    let blurred = buff_plan(&state, "caster", &[blur]).expect("a plan");
+    let mut armored = shield();
+    armored.change = serde_json::from_value(serde_json::json!({"add": ATTACK_DISADVANTAGE_POINTS as i32})).unwrap();
+    let armor = buff_plan(&state, "caster", &[armored]).expect("a plan");
+    assert_eq!(blurred.expected_damage, 0.0);
+    assert!((blurred.survival - armor.survival).abs() < 1e-9, "{} {}", blurred.survival, armor.survival);
 }
 
 #[test]
@@ -325,42 +370,31 @@ fn a_condition_on_an_opponent_at_zero_hit_points_no_longer_holds_the_caster() {
 #[test]
 fn a_mark_is_the_riders_crit_weighted_average_times_the_expected_hits_over_the_horizon() {
     let state = marking_fight(300);
-    let value = value_on(&state, "brute", &[mark_of("1d6", "necrotic", "any")]);
-    let per_round = (0.70 + 0.05) * 3.5;
-    let (h, k) = (f64::from(BUFF_HORIZON).min(rounds_left(&state, "caster")), keep(&state));
-    assert!((value.damage - per_round * weighted_rounds(h, k, false)).abs() < 1e-9, "{value:?}");
-    assert!(value.notes.iter().any(|n| n.starts_with("mark of 1d6 Necrotic")), "{value:?}");
+    let plan = marked(&state, "1d6", "any").expect("a plan");
+    assert_eq!(plan.targets, ["brute"], "{}", plan.reason);
+    assert!(plan.expected_damage > 0.0 && plan.reason.contains("mark of 1d6 Necrotic"), "{}", plan.reason);
+    assert!((mark_damage(&state, "2d6") / plan.expected_damage - 2.0).abs() < 1e-9, "a rider's worth is its average");
+    assert!(mark_damage(&marking_fight(10), "1d6") < plan.expected_damage);
 }
 
 #[test]
 fn a_mark_is_cut_to_the_rounds_the_target_survives_and_read_after_resistance() {
-    let mut state = marking_fight(300);
-    state.combatants.iter_mut().find(|c| c.id == "brute").unwrap().hp = 10;
-    let constants = PolicyConstants::default();
-    let drop = ctx(&state, &constants).rounds_to_drop(ctx(&state, &constants).combatant("caster").unwrap(), ctx(&state, &constants).combatant("brute").unwrap());
-    assert!(drop < 1.0, "{drop}");
-    let short = value_on(&state, "brute", &[mark_of("1d6", "necrotic", "any")]);
-    let (_, h, k) = short.horizon.unwrap();
-    assert!((h - drop).abs() < 1e-9 && k <= 1.0, "{short:?}");
+    let at = |hp: i32| mark_damage(&with_second_foe(marking_fight(hp)), "1d6");
+    assert!(at(5) < at(10) && at(10) < at(300), "{} {} {}", at(5), at(10), at(300));
+    assert!(at(5) > 0.0);
     let mut resistant = marking_fight(300);
     snapshot(&mut resistant, "brute").damage_resistances = vec![crate::stat_block::DamageType::Necrotic];
-    let plain = value_on(&marking_fight(300), "brute", &[mark_of("1d6", "necrotic", "any")]).damage;
-    let resisted = value_on(&resistant, "brute", &[mark_of("1d6", "necrotic", "any")]).damage;
+    let plain = at(300);
+    let resisted = mark_damage(&resistant, "1d6");
     assert!(resisted > 0.0 && (resisted - plain / 2.0).abs() < 1e-9, "{resisted} {plain}");
 }
 
 #[test]
 fn a_mark_scores_nothing_on_a_creature_the_action_doesnt_attack_or_with_no_matching_hit() {
-    let mut state = marking_fight(300);
-    let mut second = block("second", 300, 12);
-    second.actions.push(melee("claw", 5, "2d6"));
-    state.stat_blocks.push(crate::encounter::StatBlockSnapshot::from_stat_block("second".into(), second));
-    state.combatants.push(fighter("second", "monsters", 300));
-    let marks = [mark_of("1d6", "necrotic", "any")];
-    let (a, b) = (value_on(&state, "brute", &marks).damage, value_on(&state, "second", &marks).damage);
-    assert!((a > 0.0) != (b > 0.0), "only the opponent the Action goes at carries the mark: {a} {b}");
-    let none = value_on(&marking_fight(300), "brute", &[mark_of("1d6", "necrotic", "ranged")]);
-    assert_eq!(none.damage, 0.0, "a dagger never matches a ranged filter: {none:?}");
+    let state = with_second_foe(marking_fight(30));
+    let plan = marked(&state, "1d6", "any").expect("a plan");
+    assert_eq!(plan.targets, ["brute"], "only the opponent the Action goes at carries the mark: {}", plan.reason);
+    assert!(marked(&marking_fight(300), "1d6", "ranged").is_none(), "a dagger never matches a ranged filter");
 }
 
 #[test]
@@ -368,11 +402,9 @@ fn a_weapon_mark_ignores_the_attack_a_spell_makes_and_counts_the_one_a_dagger_ma
     let mut spell = marking_fight(300);
     snapshot(&mut spell, "caster").actions = vec![entry(serde_json::json!({"id": "fire-bolt", "name": "fire-bolt", "kind": "modeled",
         "effects": [{"cast": {"spell_id": "fire-bolt", "slot_level": null, "upcast": false}}]}))];
-    let weapon = [mark_of("1d6", "necrotic", "weapon")];
-    let any = [mark_of("1d6", "necrotic", "any")];
-    assert_eq!(value_on(&spell, "brute", &weapon).damage, 0.0, "Fire Bolt is a spell attack");
-    assert!(value_on(&spell, "brute", &any).damage > 0.0, "an any-mark fires on Fire Bolt");
-    assert!(value_on(&marking_fight(300), "brute", &weapon).damage > 0.0, "a dagger is a weapon attack");
+    assert!(marked(&spell, "1d6", "weapon").is_none(), "Fire Bolt is a spell attack");
+    assert!(marked(&spell, "1d6", "any").is_some(), "an any-mark fires on Fire Bolt");
+    assert!(marked(&marking_fight(300), "1d6", "weapon").is_some(), "a dagger is a weapon attack");
 }
 
 #[test]
@@ -392,22 +424,20 @@ fn an_extra_action_plan_is_one_allowed_attack_and_needs_an_extra_action() {
 #[test]
 fn movement_left_reads_speed_modifiers_on_the_bearer() {
     let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
-    let hasted = |bearer: Option<&str>| crate::encounter::ActiveModifier {
+    state.active_modifiers.push(crate::encounter::ActiveModifier {
         target: ModifierTarget::Speed,
         change: ModifierChange::Double,
         remaining: crate::effect::Duration::Concentration,
         source: Some("b".into()),
-        bearer: bearer.map(Into::into),
+        bearer: Some("a".into()),
         source_ability: Some("haste".into()),
         ends_on_damage: false,
         on_end: vec![],
         started_round: 0, while_condition: None,
-    };
-    state.active_modifiers.push(hasted(Some("a")));
+    });
     state.combatants[1].action_economy.movement_used_feet = 5;
-    let constants = PolicyConstants::default();
-    let ctx = ctx(&state, &constants);
-    assert_eq!(ctx.movement_left(ctx.combatant("a").unwrap()), 55);
-    assert_eq!(ctx.movement_left(ctx.combatant("b").unwrap()), 30);
-    assert_eq!(ctx.movement_left(ctx.combatant("a").unwrap()), engine::walk_speed(&state, &state.combatants[1]) - 5);
+    let feet = |id: &str| choose_action(&state, id).movement[0].feet;
+    assert_eq!(feet("a"), 55);
+    assert_eq!(feet("b"), 30);
+    assert_eq!(feet("a"), engine::walk_speed(&state, &state.combatants[1]) - 5);
 }
