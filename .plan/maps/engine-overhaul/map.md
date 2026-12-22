@@ -159,8 +159,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
-- [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md)
-- [Give the replay-divergent committed saves their own vintage step, or accept and document them](tickets/107-replay-divergent-committed-saves.md)
 
 ## Build tickets
 
