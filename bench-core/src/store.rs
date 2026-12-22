@@ -256,7 +256,7 @@ mod tests {
 
     #[test]
     fn loadable_accepts_this_engine_or_a_newer_one() {
-        for (recorded, running) in [("0.1.4", "0.2.0"), ("0.1.85", "0.1.86"), ("0.1.86", "0.1.86"), ("1.0.0", "1.2.0"), ("garbage", "garbage")] {
+        for (recorded, running) in [("0.1.4", "0.2.0"), ("0.1.85", "0.1.86"), ("0.1.86", "0.1.86"), ("1.0.0", "1.2.0"), ("garbage", "garbage"), ("1", "1")] {
             assert!(loadable(recorded, running), "{recorded} should load on {running}");
         }
         assert!(loadable(ENGINE_VERSION, ENGINE_VERSION));
@@ -264,7 +264,7 @@ mod tests {
 
     #[test]
     fn loadable_refuses_a_save_from_a_newer_engine() {
-        for (recorded, running) in [("0.2.0", "0.1.86"), ("0.1.87", "0.1.86"), ("1.0.0", "0.9.0"), ("garbage", "0.1.86")] {
+        for (recorded, running) in [("0.2.0", "0.1.86"), ("0.1.87", "0.1.86"), ("1.0.0", "0.9.0"), ("garbage", "0.1.86"), ("2", "1")] {
             assert!(!loadable(recorded, running), "{recorded} should not load on {running}");
         }
     }

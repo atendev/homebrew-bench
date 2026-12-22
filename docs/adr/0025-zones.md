@@ -50,7 +50,7 @@ Built from ticket 096 (Conjure spells as zones) as ticket 111.
 - In batch no foe walks into a placed zone and a member never leaves on its own, so repeat damage reads low and high at once. No net is claimed.
 - A melee member stays in a zone even when the creature it is engaged with stands outside the area. The fill reading is coarse.
 - A zone that runs out by its own `duration` while its spell still holds concentration releases no condition tied to that concentration; the condition ends when the caster stops concentrating.
-- A zone lasting minutes, hours or days has no clock unless `settings.long_durations` is on, so it holds until concentration ends or the encounter does.
+- A zone lasting minutes, hours or days has no clock before the `LongDurations` rules vintage, so it holds until concentration ends or the encounter does.
 - A creature that escapes a placed zone's condition does not walk out, so it saves again at the next `end_turn`.
 - The planner reads no zone yet: no shipped entry carries one, so no baseline moves. Planning and the first entries come in later tickets.
 

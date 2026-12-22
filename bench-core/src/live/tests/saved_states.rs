@@ -102,6 +102,14 @@ fn every_committed_save_loads_rehashes_and_replays_to_its_recorded_hashes() {
 }
 
 #[test]
+fn every_committed_save_stays_loadable_when_the_engine_reaches_0_2_0() {
+    for (file, _) in COMMITTED_SAVES {
+        let (_, state) = committed(file);
+        assert!(crate::store::loadable(&state.engine_version, "0.2.0"), "{file} ({})", state.engine_version);
+    }
+}
+
+#[test]
 fn an_old_save_and_a_current_one_both_take_a_step_and_still_replay() {
     let (_, mut old) = committed("engine-0.1.4-state.json");
     let (mut current, _) = start(spec(PcDice::Engine)).unwrap();
@@ -126,4 +134,18 @@ fn a_save_from_a_newer_engine_is_refused_naming_both_versions() {
     assert_eq!(err.code, crate::error::ErrorCode::EngineVersionMismatch, "{}", err.message);
     let message = err.message;
     assert!(message.contains("99.0.0") && message.contains(crate::ENGINE_VERSION), "{message}");
+}
+
+#[test]
+fn a_save_whose_rule_keys_skip_a_step_is_refused_as_tampered() {
+    let (path, _) = committed("engine-0.1.4-state.json");
+    let mut json: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    json["settings"] = serde_json::json!({ "pc_dice": "engine", "reaction_windows": true, "teleport_near": true });
+    let dir = std::env::temp_dir().join(format!("vintage-skipped-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let copy = dir.join(path.file_name().unwrap());
+    std::fs::write(&copy, serde_json::to_string_pretty(&json).unwrap()).unwrap();
+    let err = crate::store::load(&copy, crate::store::VersionCheck::Require).unwrap_err();
+    std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(err.code, crate::error::ErrorCode::StateTampered, "{}", err.message);
 }
