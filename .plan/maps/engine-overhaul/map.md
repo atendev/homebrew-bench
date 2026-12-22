@@ -132,6 +132,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Replay-divergent committed saves](tickets/107-replay-divergent-committed-saves.md): all four divergent saves (0.1.5, 0.1.6, 0.1.45, `pre-srd-clauses`) are accepted and documented in ADR 0035 ("Accepted divergences"), `CONTEXT.md` and `saved_states.rs`, with no vintage step, because a step would change what current saves compute. No numbers move.
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md): `thiserror` and two test-only warnings are gone and the build prints none. The policy-text test builds from `POLICY_VERSION` and the version-17 test is deleted. The AGENTS.md baseline rule covers stamps and fingerprints. The `shape`, orphan-comment and `live.rs` comment items were already gone. No numbers move.
 - [Measure phase 1](tickets/027-measure-phase-1.md): all three targets are met: `cargo test` 19.6 to 21.1 s, a one-spell regen 4.3 s (holy-aura), 17.4 s (banishment) and 87.2 s (bane, worst case), and the edit-to-green loop 32.3 s. Per-fight CPU is unchanged, within 12% of a same-day 0.1.86 control. `cargo test` went 178 s to about 65 s (ticket 006) to about 20 s (tickets 025 and 095). The clean test build takes 101 s, and AGENTS.md now says so. Numbers in `assets/timings.md`.
+- [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md): dice parsing is not hot (about 2.5 to 3.3% of a run), so no code changed. `samply` is blocked by `perf_event_paranoid` 2, so timing probes stood in (`assets/035-policy-profile.md`). The time sits in `threat`'s subtree (694k calls, about 60% of the probed bane run, with `rider_value` called 15.1M times), which is ticket 036's target. Bane `--fights 5` at 1 thread took 18.99 s before.
 
 ## Not yet specified
 
@@ -157,7 +158,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
@@ -225,6 +225,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Panel early rejection](tickets/034-panel-early-rejection.md) (blocked by 019, 028)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md) (blocked by 029, 049)
 - [Policy valuation cache and hot maps](tickets/036-policy-valuation-cache-and-hot-maps.md) (blocked by 035)
+- [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md) (blocked by 036, needs a user step: lower `perf_event_paranoid`)
 
 ### Phase 3: decompose the giant files
 
