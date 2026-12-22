@@ -3,7 +3,7 @@ id: 005
 title: Clean build warnings, dead code and version-literal tests
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -35,3 +35,6 @@ Make the build quiet so new warnings show, remove the dead bits the audit found,
 
 ## Resolution
 
+Builds are warning-free. Removed `thiserror`, fixed two test-only warnings, built the `fights.rs` policy text from `POLICY_VERSION`, deleted `the_fingerprint_carries_policy_version_17`, corrected the `zone_pass_chance` comment, widened the AGENTS.md baseline rule. The `shape`, `engine.rs` and `live.rs` items were already gone. Lib tests 1148 to 1147. Council approved in round 1. Report: assets/005-clean-warnings-dead-code-and-version-literal-tests-report.md.
+
+Timing: wall 7m, active 7m, user 0s, wait 23s, blocked 0s | implement 6m, audit 1m (1 round) | tools 27 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 82k | cost $0.65 sonnet-5-5 + $0.01 haiku-5-5

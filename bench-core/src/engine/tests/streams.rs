@@ -1,6 +1,6 @@
 use super::*;
 
-fn draw_then_fail(state: &mut EncounterState, stream: &mut Stream) -> Result<(), EngineError> {
+fn draw_then_fail(_state: &mut EncounterState, stream: &mut Stream) -> Result<(), EngineError> {
     stream.roll_die(20);
     Err(EngineError::Invalid("fails after a draw".into()))
 }
