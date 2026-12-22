@@ -367,10 +367,6 @@ fn revive_reason(state: &EncounterState, origin: Option<&str>) -> (f64, String) 
     (one_round, reason)
 }
 
-fn shove(feet: u32, direction: &str) -> Effect {
-    Effect::ForcedMove(crate::effect::ForcedMove { feet, direction: direction.into() })
-}
-
 fn forced_move_control(state: &EncounterState, effect: &Effect) -> (f64, f64) {
     let constants = PolicyConstants::default();
     let ctx = ctx(state, &constants);
