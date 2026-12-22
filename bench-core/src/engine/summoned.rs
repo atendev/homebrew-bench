@@ -196,6 +196,15 @@ pub(super) fn on_damage(state: &mut EncounterState, stream: &mut Stream, ctx: &D
     Ok(true)
 }
 
+/// A summon killed outright vanishes instead of dying.
+pub(super) fn on_dies_outright(state: &mut EncounterState, stream: &mut Stream, i: usize, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<bool, EngineError> {
+    if state.combatants[i].summon.is_none() {
+        return Ok(false);
+    }
+    vanish(state, stream, target_id, "it dies", events)?;
+    Ok(true)
+}
+
 /// A summon the spell's effect holds is tagged with the spell that cast it.
 pub(super) fn on_cast_effect(_state: &mut EncounterState, _stream: &mut Stream, ctx: &CastCtx, effect: Effect, _events: &mut Vec<EngineEvent>) -> Result<Option<Effect>, EngineError> {
     Ok(Some(tag_summon(effect, &ctx.spell.id)))
