@@ -3,9 +3,8 @@ id: 110
 title: "Engine tests: retarget the remaining private calls"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -14,10 +13,10 @@ Ticket 076 retargeted engine tests onto `engine::step_events`, but about 130 cal
 
 ## Done when
 
-- [ ] Each remaining private call is retargeted or listed as an exception with a reason in the report.
-- [ ] A shallow test that a new interface-level test replaces is deleted, not kept beside it.
-- [ ] The test count change is explained file by file.
-- [ ] Everything passes.
+- [x] Each remaining private call is retargeted or listed as an exception with a reason in the report.
+- [x] A shallow test that a new interface-level test replaces is deleted, not kept beside it.
+- [x] The test count change is explained file by file.
+- [x] Everything passes.
 
 ## Notes
 
