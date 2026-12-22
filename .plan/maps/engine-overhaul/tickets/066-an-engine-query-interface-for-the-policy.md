@@ -3,7 +3,7 @@ id: 066
 title: An engine query interface for the policy
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [062, 064]
 claimed: true
 ---
@@ -30,3 +30,6 @@ The policy reaches into the engine through 16 `pub(crate)` items at about 29 sit
 
 ## Resolution
 
+The policy imports engine items from `engine::query` only (`use crate::engine::query::{...}` in `tactics.rs`; grep of `tactics.rs` and `tactics/*.rs` outside tests finds no other `engine` path). `query.rs` re-exports what the engine also uses and defines the policy-only reads (`mean_attack_bonus`, `mean_save_bonus`, `per_day_group_left`, `reaction_refusal`, `opportunity_eligible`) and `state_with_summon`, so the policy no longer calls `add_snapshot` or `new_combatant`. The `movable_zones` and `repick_zone` forwarders in `engine/cast.rs` are gone; the engine re-exports the zone functions under those names (one-word `pub(super)` to `pub(crate)` edit in `zone.rs`). The other export wrappers had already become real functions. The three tables are byte-identical (curve, lift, panel at `--fights 1`), tests pass, no RULES_EPOCH bump, no regen. Council round 1: claude 8, gemini 9 APPROVE, 1 minor declined. Report: `assets/066-an-engine-query-interface-for-the-policy-report.md`.
+
+Timing: wall 18m, active 17m, user 0s, wait 1m, blocked 0s | setup 12m, audit 5m (1 round) | tools 45 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 125k | cost $1.35 sonnet-5-5 + $0.01 haiku-5-5
