@@ -124,7 +124,7 @@ impl<'a> Ctx<'a> {
             .iter()
             .map(|e| match e {
                 Effect::Heal(h) => h.dice.as_deref().map_or(0.0, dice_mean) + f64::from(h.modifier),
-                Effect::Cast(cast) => engine::bound_cast_effects(block, &self.book, cast).map_or(0.0, |(fx, _)| self.heal_amount(block, &fx)),
+                Effect::Cast(cast) => query::bound_cast_effects(block, &self.book, cast).map_or(0.0, |(fx, _)| self.heal_amount(block, &fx)),
                 Effect::Area(area) => self.heal_amount(block, std::slice::from_ref(&*area.effect)),
                 _ => 0.0,
             })

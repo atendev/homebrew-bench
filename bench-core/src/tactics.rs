@@ -12,8 +12,7 @@ use serde::Serialize;
 use crate::spell::DelayTrigger;
 use crate::effect::{dice_mean, Area, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
-use crate::engine::{self, can_act, Within};
-use crate::engine::{ReactionAnswer, ReactionWindow, WindowTrigger};
+use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
 use crate::rules::{adjust_damage_mean, damage_applies};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
@@ -171,7 +170,7 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     if !can_act(actor) || (section == Section::Bonus && actor.action_economy.bonus_action_used) {
         return None;
     }
-    if section != Section::Legendary && engine::no_actions(state, actor_id) {
+    if section != Section::Legendary && query::no_actions(state, actor_id) {
         return None;
     }
     if actor.summon.as_ref().is_some_and(SummonLink::is_uncommanded) {
@@ -179,7 +178,7 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     }
     let block = ctx.block(actor)?;
     let extra_uses = match section {
-        Section::Extra => Some(engine::extra_action_uses(state, actor_id)?),
+        Section::Extra => Some(query::extra_action_uses(state, actor_id)?),
         _ => None,
     };
     let abilities: &[AbilityEntry] = match section {
@@ -189,10 +188,10 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     };
     let mut candidates: Vec<Plan> = Vec::new();
     for ability in abilities {
-        if ability.effects.is_empty() || !engine::ability_ready(state, actor_id, ability) {
+        if ability.effects.is_empty() || !query::ability_ready(state, actor_id, ability) {
             continue;
         }
-        if extra_uses.as_ref().is_some_and(|uses| !engine::extra_action_allows(uses, ability)) {
+        if extra_uses.as_ref().is_some_and(|uses| !query::extra_action_allows(uses, ability)) {
             continue;
         }
         if is_consumable(block, ability) && !ctx.consumable_allowed(actor, block) {
@@ -263,7 +262,7 @@ fn zone_pass_chance(_state: &EncounterState, _actor_id: &str) -> f64 {
 /// every zone save still due before then. Of several escapable conditions it takes the best.
 pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>, constants: &PolicyConstants) -> Option<EscapePlan> {
     let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
-    if !can_act(actor) || actor.action_economy.action_used || engine::no_actions(state, actor_id) {
+    if !can_act(actor) || actor.action_economy.action_used || query::no_actions(state, actor_id) {
         return None;
     }
     if actor.summon.as_ref().is_some_and(SummonLink::is_uncommanded) {
@@ -279,7 +278,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         if actor.conditions[..index].iter().any(|c| c.condition == instance.condition && c.escape.is_some()) {
             continue;
         }
-        let (modifier, dc) = (engine::escape_modifier(block, escape.check), engine::escape_dc(&escape));
+        let (modifier, dc) = (query::escape_modifier(block, escape.check), query::escape_dc(&escape));
         let success = check_success(modifier, dc);
         let freed = scratch.get_or_insert_with(|| state.clone());
         let i = freed.combatants.iter().position(|c| c.id == actor_id)?;
@@ -545,7 +544,7 @@ impl<'a> Ctx<'a> {
             return known.clone();
         }
         let best = |section| choose(self.state, &actor.id, section, self.constants).map_or(0.0, |p| p.score.max(0.0));
-        let extra = engine::extra_action_uses(self.state, &actor.id)
+        let extra = query::extra_action_uses(self.state, &actor.id)
             .filter(|uses| uses.is_empty() || uses.contains(&ExtraActionUse::Disengage))
             .map(|_| (DisengageBy::Extra, best(Section::Extra)));
         let bonus = self.block(actor).filter(|_| !actor.action_economy.bonus_action_used).and_then(|block| {
@@ -553,7 +552,7 @@ impl<'a> Ctx<'a> {
             let ability = block
                 .bonus_actions
                 .iter()
-                .filter(|a| a.effects.iter().any(|e| matches!(e, Effect::Disengage)) && engine::ability_ready(self.state, &actor.id, a))
+                .filter(|a| a.effects.iter().any(|e| matches!(e, Effect::Disengage)) && query::ability_ready(self.state, &actor.id, a))
                 .fold(None::<&AbilityEntry>, |cheapest, a| match cheapest {
                     Some(c) if resource(c) <= resource(a) => Some(c),
                     _ => Some(a),
@@ -597,7 +596,7 @@ impl<'a> Ctx<'a> {
     }
 
     fn movement_left(&self, c: &Combatant) -> u32 {
-        engine::walk_speed(self.state, c).saturating_sub(c.action_economy.movement_used_feet)
+        query::walk_speed(self.state, c).saturating_sub(c.action_economy.movement_used_feet)
     }
 
     /// Opponents in target-priority order: next-cycle threat, then the given
@@ -663,6 +662,6 @@ impl<'a> Ctx<'a> {
         let mut effects: Vec<Effect> = Vec::new();
         let mut resolved = true;
         flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
-        move |target| resolved && self.block(target).is_some_and(|b| crate::engine::rules_out(&effects, &b.creature_type))
+        move |target| resolved && self.block(target).is_some_and(|b| query::rules_out(&effects, &b.creature_type))
     }
 }

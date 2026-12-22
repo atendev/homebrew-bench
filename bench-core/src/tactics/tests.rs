@@ -1,4 +1,5 @@
 use super::*;
+use crate::engine;
 use crate::effect::{Attack, ChoiceOption, Damage, Multiattack};
 use crate::encounter::{ActionEconomy, Side, StatBlockSnapshot};
 use crate::rng::RngState;
@@ -209,7 +210,7 @@ fn opportunity_window(reactor: &str, mover: &str, options: &[&str]) -> ReactionW
     ReactionWindow {
         reactor_id: reactor.into(),
         trigger: WindowTrigger::Opportunity { mover_id: mover.into() },
-        options: options.iter().map(|id| crate::engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect(),
+        options: options.iter().map(|id| engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect(),
     }
 }
 
@@ -238,7 +239,7 @@ fn counter_window(spell: &str, level: u8, target: &str) -> ReactionWindow {
     ReactionWindow {
         reactor_id: "brute".into(),
         trigger: WindowTrigger::SpellCast { caster_id: "archer".into(), spell_id: spell.into(), level, target_ids: vec![target.into()], origin: None },
-        options: vec![crate::engine::ReactionOption { id: "counter".into(), name: "Counter".into() }],
+        options: vec![engine::ReactionOption { id: "counter".into(), name: "Counter".into() }],
     }
 }
 
@@ -289,7 +290,7 @@ fn fire_at(id: &str, dice: &str) -> AbilityEntry {
 
 fn window_of(options: &[&str], spell: &str, level: u8) -> ReactionWindow {
     let mut window = counter_window(spell, level, "brute");
-    window.options = options.iter().map(|id| crate::engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect();
+    window.options = options.iter().map(|id| engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect();
     window
 }
 
@@ -400,7 +401,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
     let caster = party_block("caster", 5);
     let haste = caster.actions.iter().find(|a| a.id == "haste").unwrap();
     let Effect::Cast(cast) = &haste.effects[0] else { panic!() };
-    engine::bound_cast_effects(&caster, &SpellBook::srd().unwrap(), cast)
+    query::bound_cast_effects(&caster, &SpellBook::srd().unwrap(), cast)
         .unwrap()
         .0
         .into_iter()
@@ -450,7 +451,7 @@ fn haste_modifiers() -> Vec<TimedModifier> {
     let caster = party_block("caster", 5);
     let haste = caster.actions.iter().find(|a| a.id == "haste").unwrap();
     let Effect::Cast(cast) = &haste.effects[0] else { panic!() };
-    engine::bound_cast_effects(&caster, &SpellBook::srd().unwrap(), cast)
+    query::bound_cast_effects(&caster, &SpellBook::srd().unwrap(), cast)
         .unwrap()
         .0
         .into_iter()

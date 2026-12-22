@@ -619,23 +619,3 @@ pub(super) fn action_refusal(state: &EncounterState, actor_index: usize, effects
     }
     Ok(())
 }
-
-/// Whether `reactor_id` can take the spell-cast reaction `ability` against `target_ids` (the
-/// caster): the ability is ready and `action_refusal` finds nothing against it. A reaction the
-/// engine refuses fails the whole command (`blame_reaction`), so the policy drops it unscored.
-pub(crate) fn reaction_refusal(state: &EncounterState, reactor_id: &str, ability: &crate::stat_block::AbilityEntry, target_ids: &[String]) -> Result<(), EngineError> {
-    let index = index_of(state, reactor_id)?;
-    if !ability_ready(state, reactor_id, ability) {
-        return Err(EngineError::Illegal(format!("{reactor_id}'s {} is not ready", ability.id)));
-    }
-    action_refusal(state, index, &ability.effects, target_ids.len())
-}
-
-/// The uses left in the per-day pool `ability` draws from, and that pool's group, when the
-/// ability is a grouped `per_day` usage. `None` for any other usage.
-pub(crate) fn per_day_group_left(state: &EncounterState, actor_id: &str, ability: &crate::stat_block::AbilityEntry) -> Option<(String, i32)> {
-    let Some(usage @ Usage::PerDay { uses, group: Some(group) }) = &ability.usage else { return None };
-    let i = index_of(state, actor_id).ok()?;
-    let spent = state.combatants[i].resources.get(&usage_key(actor_id, &ability.id, usage)).copied().unwrap_or(0);
-    Some((group.clone(), *uses as i32 - spent))
-}

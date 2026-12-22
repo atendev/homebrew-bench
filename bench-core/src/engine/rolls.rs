@@ -309,18 +309,6 @@ pub(super) fn ac_modifier(state: &EncounterState, target: &Combatant) -> i32 {
     added(state, &target.id, |t| *t == ModifierTarget::ArmorClass)
 }
 
-/// Every flat and die bonus on `actor`'s attack rolls, with each die read as its mean, for the
-/// policy's hit chance.
-pub(crate) fn mean_attack_bonus(state: &EncounterState, actor: &Combatant) -> f64 {
-    mean_added(state, &actor.id, |t| *t == ModifierTarget::AttackRolls)
-}
-
-/// Every flat and die bonus on `target`'s saves of `ability`, with each die read as its mean, for
-/// the policy's save chance.
-pub(crate) fn mean_save_bonus(state: &EncounterState, target: &Combatant, ability: Ability) -> f64 {
-    mean_added(state, &target.id, |t| reaches(t, Roll::Save(ability)))
-}
-
 pub(super) fn mean_added(state: &EncounterState, bearer: &str, on: impl Fn(&ModifierTarget) -> bool) -> f64 {
     state.modifiers_on(bearer).filter(|m| on(&m.target)).map(|m| m.change.mean_bonus()).sum()
 }
