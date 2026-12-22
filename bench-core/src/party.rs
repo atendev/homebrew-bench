@@ -91,7 +91,7 @@ mod tests {
     use super::*;
     use crate::schema::validate_value;
     use crate::spell::SpellEffect;
-    use crate::stat_block::{AbilityEntry, AbilityKind, StatBlock};
+    use crate::stat_block::{AbilityKind, StatBlock};
     use std::collections::HashMap;
     use std::path::PathBuf;
     use std::process::Command;

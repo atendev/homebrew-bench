@@ -96,7 +96,7 @@ fn batch_fights_decide_reaction_windows_and_log_why() {
     let again: Vec<String> = (0..4).map(|i| replay_fight(&s, fight_index(1, i, 4)).unwrap().log.unwrap()).collect();
     assert_eq!(logs, again);
     let all = logs.join("\n");
-    assert!(all.contains("Policy: homebrew-bench.tactics v18 ("));
+    assert!(all.contains(&format!("Policy: {} v{} (", tactics::POLICY_ID, tactics::POLICY_VERSION)));
     assert!(all.contains("    knight: Parry (") || all.contains("    knight: holds its reaction ("), "no Parry window was decided");
     let html = run(&s).unwrap().html;
     assert!(html.contains("takes Shield or Parry only when it turns a hit into a miss"));

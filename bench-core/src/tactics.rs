@@ -249,7 +249,7 @@ pub(crate) fn check_success(modifier: i32, dc: i32) -> f64 {
 
 /// The chance the creature passes every zone save still due before its next turn. A creature in
 /// a zone re-saves at the zone's `end_turn`, so an escape that the next save undoes wins less. No
-/// zone is modeled yet, so none is due.
+/// zone save is counted yet: the stub always passes, until spell testing wires it.
 fn zone_pass_chance(_state: &EncounterState, _actor_id: &str) -> f64 {
     1.0
 }

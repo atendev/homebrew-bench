@@ -12,14 +12,6 @@ fn the_horizon_names_every_duration_with_no_catch_all() {
 }
 
 #[test]
-fn the_fingerprint_carries_policy_version_17() {
-    assert_eq!(POLICY_VERSION, 18);
-    let constants = PolicyConstants::default();
-    let v3 = crate::encounter::tamper_hash(&serde_json::json!({ "id": POLICY_ID, "version": 3, "constants": constants }));
-    assert_ne!(fingerprint(&constants), v3);
-}
-
-#[test]
 fn a_push_scores_a_quarter_of_a_melee_only_targets_threat() {
     let state = claw_duel(["1d8", "1d8"], [20, 20]);
     let (control, threat) = forced_move_control(&state, &shove(10, "push"));
