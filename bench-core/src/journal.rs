@@ -256,7 +256,8 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 3, "only rows 5 to 7 run again");
         assert_eq!(resumed.counts(), (5, 3));
 
-        let clean = Journal::open(&scratch("clean").path().join("curve.json"), "d".into(), false).unwrap();
+        let clean_dir = scratch("clean");
+        let clean = Journal::open(&clean_dir.path().join("curve.json"), "d".into(), false).unwrap();
         assert_eq!(rows, square_all(&items, &clean, None, &AtomicUsize::new(0)).unwrap());
     }
 

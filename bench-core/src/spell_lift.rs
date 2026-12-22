@@ -1059,7 +1059,7 @@ mod tests {
     }
 
     fn one_member_panel() -> SpellPanel {
-        panel_with(&["ogre"], &[])
+        panel_with(&["hezrou"], &[])
     }
 
     fn one_level_spec<'a>(party: &'a Party, panel: &'a SpellPanel, fights: u32) -> LiftSpec<'a> {
