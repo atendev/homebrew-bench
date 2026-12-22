@@ -51,10 +51,7 @@ fn the_creature_up_next_spends_before_its_budget_resets() {
             c.engagement.push(other);
         }
     }
-    let mut log = Log::new(true);
-    let mut damage = 0;
-    end_turn(&mut state, &PolicyConstants::default(), &mut log, &mut damage).unwrap();
-    let log = log.finish().unwrap();
+    let log = end_turn_log(&mut state);
     assert!(log.contains("LEGENDARY ACTION"), "{log}");
     assert_eq!(state.active_turn.as_deref(), Some(ogre.as_str()));
     let ogre = state.combatants.iter().find(|c| c.id == ogre).unwrap();
