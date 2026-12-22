@@ -30,3 +30,21 @@ Tests of the fight loop, of live mode and of the lift runner reach past each mod
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/batch-live-lift-test-interfaces`. Three module commits done (batch 46ae8632, live, lift d3bbfff3); all workspace tests pass; `scripts/slow-tests.sh` lists none over 10 s. Lib tests 1149 before and after. Decision report is written: `assets/078-batch-live-and-lift-tests-go-through-their-interfaces-report.md`. Child of wayfinder-master (no CI, no PR, map.md untouched, no Co-Authored-By).
+
+Audit: council round 1 used (two seats: claude, gemini; gpt skipped, Copilot credits 17). Claude seat: DISAPPROVE 7, two blocking:
+1. `live/tests/refolds.rs` both-source-units test lost its `fold` hash assertions. Rebuttal: the test still asserts `replay(&state).matches`, and `replay` (history.rs) checks every per-step hash and the final `game_hash`.
+2. `spell_lift.rs` control-repeat test lost the index/seed pairing check. Rebuttal: internal to `member_fights`, not visible through `run`; the control rates still compare equal across spells. Listed in report decision 6.
+Gemini seat: cancelled before replying (its notes leaned APPROVE). Round 2 must be dispatched (rounds used: 1, cap 5), claude seat with its two rows plus a fresh gemini seat on the diff `git diff wayfinder/engine-overhaul-master`.
+
+Left, in order:
+1. Round 2 council; fix or rebut.
+2. Add the audit verdict to the report.
+3. Run the Timing close (`wf-time.py close --slug engine-overhaul --ticket 078 ...`), append a `### 078` section to `assets/timings.md`.
+4. Resolution in the ticket (status closed), delete this Handoff section, commit, push (no force), return DONE with the Decision line.
+
+Surfaced so far: none.
+Read first: the report, `bench-core/src/batch/tests.rs`, `live/tests/replay.rs`, `spell_lift.rs` tests (`headline_at`).
