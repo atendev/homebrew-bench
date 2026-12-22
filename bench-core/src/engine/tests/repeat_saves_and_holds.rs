@@ -38,9 +38,8 @@ fn a_failed_save_writes_its_dc_into_its_direct_on_failure_effects_only_with_repe
     for (on, written, source_ability) in [(true, Some(17), Some("web")), (false, None, None)] {
         let mut state = saver_with(&[Condition::Stunned]);
         state.settings.rules_vintage = RulesVintage::RepeatSaves.gate(on);
-        let mut stream = Stream::from_seed(1);
-        let mut events = vec![];
-        resolve_effect(&mut state, &mut stream, "fighter", save.clone(), &["saver".to_string()], &mut events).unwrap();
+        state.rng = RngState::new(1);
+        cast_effect(&mut state, "fighter", save.clone(), &["saver"]).unwrap();
         let restrained = &state.combatants[0].conditions[1];
         assert!(matches!(restrained.duration, Duration::UntilSave { dc, .. } if dc == written), "{restrained:?}");
         assert_eq!(restrained.source_ability.as_deref(), source_ability);
@@ -61,7 +60,7 @@ fn a_dc_0_spell_save_stores_the_casters_spell_save_dc() {
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
     let other = state.combatants.iter().position(|c| c.id == "other").unwrap();
     state.combatants[other].conditions.push(sourced(Condition::Stunned, None));
-    let dc = stat_block(&state, &state.combatants[0]).unwrap().spellcasting.as_ref().unwrap().save_dc;
+    let dc = block_of(&state, &state.combatants[0].id).spellcasting.as_ref().unwrap().save_dc;
     act(&mut state, "mage", "binding-light", &["other"]).unwrap();
     let restrained = state.combatants[other].conditions.iter().find(|c| c.condition == Condition::Restrained).expect("restrained");
     assert!(matches!(restrained.duration, Duration::UntilSave { dc: Some(stored), .. } if stored == dc), "{restrained:?}");

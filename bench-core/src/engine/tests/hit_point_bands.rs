@@ -16,8 +16,8 @@ fn land(effect: Effect, hp: i32, setup: impl FnOnce(&mut Combatant)) -> (Combata
         c.hp = hp;
         setup(c);
     });
-    let mut events = vec![];
-    resolve_effect(&mut state, &mut Stream::from_seed(1), "goblin", effect, &["fighter".to_string()], &mut events).unwrap();
+    state.rng = RngState::new(1);
+    let events = cast_effect(&mut state, "goblin", effect, &["fighter"]).unwrap();
     (state.combatants.swap_remove(0), events)
 }
 

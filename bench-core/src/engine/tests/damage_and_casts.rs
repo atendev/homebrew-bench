@@ -451,6 +451,6 @@ fn reactions_run_off_turn_once_until_the_owner_starts_a_turn() {
     assert_eq!(ac_modifier(&state, &state.combatants[1].clone()), 5);
     let err = act(&mut state, "mage", "shield", &["mage"]).unwrap_err();
     assert!(matches!(err, EngineError::Illegal(m) if m.contains("reaction")));
-    end_turn_events(&mut state, &[]).unwrap();
+    end_turn_step(&mut state).unwrap();
     assert!(!state.combatants[1].action_economy.reaction_used);
 }

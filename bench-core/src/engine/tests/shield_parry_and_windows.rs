@@ -171,7 +171,7 @@ fn a_window_attack_that_hits_the_moving_caster_opens_shield_inside_the_move() {
         set_band(&mut state, 1, CASTER, "ogre", RangeBand::Engaged).unwrap();
         let state = answering(&state, vec![]);
         let mut run = state.clone();
-        let mover = |s: &mut EncounterState, oas: &[OpportunityAttack]| move_combatant(s, CASTER, None, RangeBand::Near, 5, oas, &[]).unwrap();
+        let mover = |s: &mut EncounterState, oas: &[OpportunityAttack]| move_step(s, CASTER, None, RangeBand::Near, 5, oas, &[]).unwrap();
         assert!(mover(&mut run, &[]).is_empty());
         assert_eq!(run.reactions.waiting.as_ref().unwrap().reactor_id, "ogre");
         let mut taken = state.clone();

@@ -170,9 +170,8 @@ fn a_die_reaches_concentration_and_repeat_saves() {
     let mut state = saver_with(&[]);
     state.combatants[0].concentration = Some("bless".into());
     state.active_modifiers.push(bless_on("saver", all_saves()));
-    let mut stream = Stream::from_seed(4);
-    let mut events = vec![];
-    resolve_effect(&mut state, &mut stream, "fighter", fx(serde_json::json!({"damage": {"dice": "1d1", "modifier": 1, "type": "fire"}})), &["saver".to_string()], &mut events).unwrap();
+    state.rng = RngState::new(4);
+    let events = cast_effect(&mut state, "fighter", fx(serde_json::json!({"damage": {"dice": "1d1", "modifier": 1, "type": "fire"}})), &["saver"]).unwrap();
     let save = events.iter().find(|e| e.kind == "concentration_save").expect("a concentration save");
     assert_eq!(save.total, Some(save.roll.unwrap() as i32 + face_after(&save.message, "(+1d4 bless:")), "{}", save.message);
 

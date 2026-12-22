@@ -21,9 +21,15 @@ fn swing(modifiers: Vec<ActiveModifier>, attack: Attack, by_spell: bool, seed: u
         setup(b, c);
     });
     state.active_modifiers.extend(modifiers);
-    state.by_spell = by_spell;
-    let mut events = vec![];
-    resolve_effect(&mut state, &mut Stream::from_seed(seed), "fighter", Effect::Attack(attack), &["goblin".to_string()], &mut events).unwrap();
+    state.rng = RngState::new(seed);
+    let effect = if by_spell {
+        let spell = crate::testing::homebrew_spell("test-bolt", 1, "action", serde_json::json!({"effects": [Effect::Attack(attack)]}));
+        state.homebrew_spells.push(spell);
+        Effect::Cast(crate::effect::Cast { spell_id: "test-bolt".into(), slot_level: None, upcast: false })
+    } else {
+        Effect::Attack(attack)
+    };
+    let events = cast_effect(&mut state, "fighter", effect, &["goblin"]).unwrap();
     let natural_20 = events.iter().any(|e| e.kind == "attack" && e.roll == Some(20));
     let riders = events.iter().filter(|e| e.kind == "rider").map(|e| e.message.clone()).collect();
     (riders, natural_20, state)
@@ -186,8 +192,7 @@ fn a_save_that_deals_damage_never_carries_a_rider() {
     let save: Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "dex", "dc": 40, "half_on_success": false, "no_damage_on_success": false,
         "damage": [{"dice": "1d4", "modifier": 0, "type": "fire"}], "on_failure": []}}))
     .unwrap();
-    let mut events = vec![];
-    resolve_effect(&mut state, &mut Stream::from_seed(1), "fighter", save, &["goblin".to_string()], &mut events).unwrap();
+    let events = cast_effect(&mut state, "fighter", save, &["goblin"]).unwrap();
     assert!(state.combatants[1].hp < 500, "the save hurt the goblin");
     assert!(!events.iter().any(|e| e.kind == "rider"), "a save carried a rider");
 }

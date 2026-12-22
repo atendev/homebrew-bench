@@ -40,8 +40,7 @@ fn shield_still_lands_on_its_caster() {
 fn a_top_level_target_modifier_with_no_target_is_refused() {
     let mut state = caster_and(true, "haste");
     let modifier = fx(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": 2}, "duration": {"rounds": 1}, "source_ability": "haste"}}));
-    let mut stream = Stream::from_state(state.rng.clone());
-    let err = resolve_effect(&mut state, &mut stream, "mage", modifier, &[], &mut vec![]).unwrap_err();
+    let err = cast_effect(&mut state, "mage", modifier, &[]).unwrap_err();
     assert!(matches!(&err, EngineError::Illegal(m) if m == "haste needs a target for its modifier"), "{err:?}");
 }
 
@@ -49,8 +48,7 @@ fn a_top_level_target_modifier_with_no_target_is_refused() {
 fn a_triggering_attack_modifier_lands_on_its_reactor_even_without_a_bearer() {
     let mut state = caster_and(false, "shield");
     let parry = fx(serde_json::json!({"timed_modifier": {"target": "armor_class", "change": {"add": 2}, "duration": "triggering_attack"}}));
-    let mut stream = Stream::from_state(state.rng.clone());
-    resolve_effect(&mut state, &mut stream, "mage", parry, &["other".into()], &mut vec![]).unwrap();
+    cast_effect(&mut state, "mage", parry, &["other"]).unwrap();
     assert_eq!((ac_of(&state, "mage"), ac_of(&state, "other")), (2, 0));
 }
 

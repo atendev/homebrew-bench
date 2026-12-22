@@ -126,8 +126,7 @@ fn a_failed_save_binds_the_spell_dc_into_the_condition_it_applies() {
         repeat_damage: vec![],
         save_count: None,
     };
-    let mut stream = Stream::from_state(state.rng.clone());
-    resolve_effect(&mut state, &mut stream, "mage", Effect::SavingThrow(save), &["prisoner".to_string()], &mut vec![]).unwrap();
+    cast_effect(&mut state, "mage", Effect::SavingThrow(save), &["prisoner"]).unwrap();
     let applied = &state.combatants[0].conditions;
     assert_eq!(applied.len(), 1);
     assert_eq!(applied[0].escape, Some(Escape { check: EscapeCheck::Best, dc: EscapeDc::Fixed(99) }));

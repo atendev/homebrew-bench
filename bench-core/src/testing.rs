@@ -298,3 +298,82 @@ pub fn test_combatant(id: &str, stat_block_id: &str, hp: i32, side: &str) -> Com
         repeat: None,
     }
 }
+
+// engine tests
+
+/// Ability id `cast_effect` installs on the actor.
+pub const PROBE_ACTION: &str = "probe-effect";
+
+/// Run `effect` through `engine::step_events` as an action `actor` takes on `targets`: a one-effect action is put on the actor's stat block, the actor takes the turn and its action is marked unspent, so one test can cast several effects in a row. The probe action and the previous active turn are put back afterwards. The stream continues from `state.rng`; set `state.rng` first for a fixed seed. A test of a turn or economy refusal calls `engine::step_events` itself.
+pub fn cast_effect(
+    state: &mut EncounterState,
+    actor: &str,
+    effect: crate::effect::Effect,
+    targets: &[&str],
+) -> Result<Vec<crate::engine::EngineEvent>, crate::engine::EngineError> {
+    let block_id = state.combatants.iter().find(|c| c.id == actor).unwrap_or_else(|| panic!("no combatant {actor}")).stat_block_id.clone();
+    let snapshot = state.stat_blocks.iter_mut().find(|s| s.id == block_id).unwrap_or_else(|| panic!("no stat block {block_id}"));
+    snapshot.stat_block.actions.retain(|a| a.id != PROBE_ACTION);
+    snapshot.stat_block.actions.push(crate::stat_block::AbilityEntry {
+        id: PROBE_ACTION.into(),
+        name: PROBE_ACTION.into(),
+        desc: None,
+        kind: Default::default(),
+        effects: vec![effect],
+        agent_clauses: vec![],
+        default_resolution: None,
+        usage: None,
+        trigger: None,
+    });
+    let turn = state.active_turn.replace(actor.into());
+    state.combatants.iter_mut().find(|c| c.id == actor).unwrap().action_economy.action_used = false;
+    let result = crate::engine::step_events(state, crate::engine::StepRequest::Action {
+        actor_id: actor.into(),
+        action_id: PROBE_ACTION.into(),
+        target_ids: targets.iter().map(|t| t.to_string()).collect(),
+        slot_level: None,
+        extra: false,
+        choice: None,
+    });
+    state.active_turn = turn;
+    if let Some(snapshot) = state.stat_blocks.iter_mut().find(|s| s.id == block_id) {
+        snapshot.stat_block.actions.retain(|a| a.id != PROBE_ACTION);
+    }
+    result
+}
+
+/// `actor` moves through `engine::step_events`.
+pub fn move_step(
+    state: &mut EncounterState,
+    actor: &str,
+    target: Option<&str>,
+    band: crate::encounter::RangeBand,
+    feet: u32,
+    opportunity: &[crate::engine::OpportunityAttack],
+    declined: &[String],
+) -> Result<Vec<crate::engine::EngineEvent>, crate::engine::EngineError> {
+    crate::engine::step_events(state, crate::engine::StepRequest::Move {
+        actor_id: actor.into(),
+        target_id: target.map(str::to_string),
+        band,
+        feet,
+        opportunity: opportunity.to_vec(),
+        declined: declined.to_vec(),
+    })
+}
+
+/// The position of combatant `id` in `state.combatants`.
+pub fn combatant_index(state: &EncounterState, id: &str) -> usize {
+    state.combatants.iter().position(|c| c.id == id).unwrap_or_else(|| panic!("no combatant {id}"))
+}
+
+/// The active combatant ends its turn through `engine::step_events`, with no legendary actions.
+pub fn end_turn_step(state: &mut EncounterState) -> Result<Vec<crate::engine::EngineEvent>, crate::engine::EngineError> {
+    crate::engine::step_events(state, crate::engine::StepRequest::EndTurn { legendary: vec![] })
+}
+
+/// The stat block of combatant `id`, the test-side twin of the engine's lookup.
+pub fn block_of<'a>(state: &'a EncounterState, id: &str) -> &'a StatBlock {
+    let block_id = &state.combatants[combatant_index(state, id)].stat_block_id;
+    &state.stat_blocks.iter().find(|s| &s.id == block_id).unwrap_or_else(|| panic!("no stat block {block_id}")).stat_block
+}
