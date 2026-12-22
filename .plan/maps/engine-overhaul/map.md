@@ -133,6 +133,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md): `thiserror` and two test-only warnings are gone and the build prints none. The policy-text test builds from `POLICY_VERSION` and the version-17 test is deleted. The AGENTS.md baseline rule covers stamps and fingerprints. The `shape`, orphan-comment and `live.rs` comment items were already gone. No numbers move.
 - [Measure phase 1](tickets/027-measure-phase-1.md): all three targets are met: `cargo test` 19.6 to 21.1 s, a one-spell regen 4.3 s (holy-aura), 17.4 s (banishment) and 87.2 s (bane, worst case), and the edit-to-green loop 32.3 s. Per-fight CPU is unchanged, within 12% of a same-day 0.1.86 control. `cargo test` went 178 s to about 65 s (ticket 006) to about 20 s (tickets 025 and 095). The clean test build takes 101 s, and AGENTS.md now says so. Numbers in `assets/timings.md`.
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md): dice parsing is not hot (about 2.5 to 3.3% of a run), so no code changed. `samply` is blocked by `perf_event_paranoid` 2, so timing probes stood in (`assets/035-policy-profile.md`). The time sits in `threat`'s subtree (694k calls, about 60% of the probed bane run, with `rider_value` called 15.1M times), which is ticket 036's target. Bane `--fights 5` at 1 thread took 18.99 s before.
+- [Engine tests go through step](tickets/076-engine-tests-go-through-step.md): engine tests call `resolve_effect`, `move_combatant`, `index_of` and similar through `engine::step_events`, with five routing helpers in `testing.rs`. No test was added or removed. About 130 private calls remain as listed exceptions; ticket 110 retargets them.
+- [Batch, live and lift tests go through their interfaces](tickets/078-batch-live-and-lift-tests-go-through-their-interfaces.md): batch, live and spell-lift tests go through `run_fights`, `replay_fight`, the live command interface and `run`. The `member_fights`, `measured_row` and `tally_casts` tests stay as listed exceptions. Details are in the ticket's Resolution.
+- [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md): 2 of 13 policy test files are retargeted at `tactics::choose`. Exact-float rule: a score stays exact only as a structural zero or when two plans share one quantity. A proportion of a computed value becomes an ordering, or a ratio with 1e-9 tolerance, asserted through the plan `choose` returns. Ticket 111 does the rest.
 
 ## Not yet specified
 
@@ -168,6 +171,8 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
+- [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md)
+- [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md)
 
 ## Build tickets
 
@@ -295,7 +300,9 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Determinism checks replace golden outcome strings](tickets/074-determinism-checks-replace-golden-outcome-strings.md) (blocked by 072)
 - [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md) (blocked by 059, 072)
 - [Engine tests go through step](tickets/076-engine-tests-go-through-step.md) (blocked by 044, 072)
+- [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md)
 - [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md) (blocked by 049, 072)
+- [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md)
 - [Batch, live and lift tests go through their interfaces](tickets/078-batch-live-and-lift-tests-go-through-their-interfaces.md) (blocked by 051, 053, 063, 072)
 - [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md) (blocked by 072)
 - [Cover the untested branches](tickets/080-cover-the-untested-branches.md) (blocked by 072)
