@@ -131,6 +131,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md): the summon vanish sits behind `ON_DIES_OUTRIGHT`, the pre-cast arming behind `ON_PRE_CAST`, and the turn-end arming in `repeat::on_turn_end`. Hook order is unchanged and the three tables are byte-identical.
 - [Replay-divergent committed saves](tickets/107-replay-divergent-committed-saves.md): all four divergent saves (0.1.5, 0.1.6, 0.1.45, `pre-srd-clauses`) are accepted and documented in ADR 0035 ("Accepted divergences"), `CONTEXT.md` and `saved_states.rs`, with no vintage step, because a step would change what current saves compute. No numbers move.
 - [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md): `thiserror` and two test-only warnings are gone and the build prints none. The policy-text test builds from `POLICY_VERSION` and the version-17 test is deleted. The AGENTS.md baseline rule covers stamps and fingerprints. The `shape`, orphan-comment and `live.rs` comment items were already gone. No numbers move.
+- [Measure phase 1](tickets/027-measure-phase-1.md): all three targets are met: `cargo test` 19.6 to 21.1 s, a one-spell regen 4.3 s (holy-aura), 17.4 s (banishment) and 87.2 s (bane, worst case), and the edit-to-green loop 32.3 s. Per-fight CPU is unchanged, within 12% of a same-day 0.1.86 control. `cargo test` went 178 s to about 65 s (ticket 006) to about 20 s (tickets 025 and 095). The clean test build takes 101 s, and AGENTS.md now says so. Numbers in `assets/timings.md`.
 
 ## Not yet specified
 
@@ -160,6 +161,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
+- [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
 
 ## Build tickets
 
@@ -210,6 +212,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [tactics.rs: summon, zone and plan modules](tickets/048-tactics-summon-zone-and-plan-modules.md): `tactics.rs` is now 630 lines; summon/repeat/command in `tactics/summon.rs`, zone in `zone.rs`, `plan_for` in `plan.rs`, and the strike loop is `strike_plan` (own commit). `zone_repick` was already in `area.rs`. No regen.
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md): already met. Ticket 095's opt-level 2 removed both 12 s tests; the slowest cli test is 6.39 s. No code change.
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
+- [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
 
 ### Phase 2: cheaper fights
 
