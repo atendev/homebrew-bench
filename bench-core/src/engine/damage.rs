@@ -34,11 +34,8 @@ pub(crate) fn apply_damage(
             ..Default::default()
         });
     }
-    if remaining > 0 && !drops && is_concentrating(&state.combatants[i]) {
-        concentration_check(state, stream, i, target_id, remaining, source_id, events)?;
-    }
-    if drops && state.combatants[i].summon.is_some() {
-        return vanish(state, stream, target_id, "it drops to 0 hit points", events);
+    if hooks::on_damage(state, stream, &DamageCtx { i, target_id, remaining, drops, source_id }, events)? {
+        return Ok(());
     }
     if drops {
         fall_at_zero(state, stream, i, target_id, events)?;
@@ -101,38 +98,6 @@ fn wake_on_damage(state: &mut EncounterState, stream: &mut Stream, i: usize, tar
         events.push(event("modifier_expire", format!("the damage ends a timed modifier on {target_id}"), target_id, target_id));
     }
     fire_on_end(state, stream, ended, events)?;
-    Ok(())
-}
-
-/// The Constitution save that keeps a concentrating combatant's spell, against half the damage taken.
-fn concentration_check(
-    state: &mut EncounterState,
-    stream: &mut Stream,
-    i: usize,
-    target_id: &str,
-    remaining: i32,
-    source_id: Option<&str>,
-    events: &mut Vec<EngineEvent>,
-) -> Result<(), EngineError> {
-    // Constitution save DC = max(10, damage / 2) to maintain concentration
-    let dc = (remaining / 2).max(10);
-    let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
-    let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
-    let success = save.total >= dc;
-    events.push(EngineEvent {
-        kind: "concentration_save".into(),
-        message: format!("{target_id} {} concentration save DC {dc}{}", if success { "passes" } else { "fails" }, save.notes),
-        actor_id: source_id.map(|s| s.into()),
-        target_id: Some(target_id.into()),
-        roll: Some(save.roll),
-        total: Some(save.total),
-        damage: None,
-        player_dice: save.marked,
-        ..Default::default()
-    });
-    if !success {
-        break_concentration(state, stream, target_id, events)?;
-    }
     Ok(())
 }
 

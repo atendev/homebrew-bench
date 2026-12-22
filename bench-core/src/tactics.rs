@@ -173,7 +173,7 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     if section != Section::Legendary && query::no_actions(state, actor_id) {
         return None;
     }
-    if actor.summon.as_ref().is_some_and(SummonLink::is_uncommanded) {
+    if Ctx::held_back(actor) {
         return None;
     }
     let block = ctx.block(actor)?;
@@ -202,8 +202,7 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
         }
     }
     if section == Section::Bonus {
-        candidates.extend(ctx.command_plan(actor));
-        candidates.extend(ctx.repeat_plan(actor, block));
+        candidates.extend(ctx.summon_bonus_plans(actor, block));
     }
     pick_best(block, &ctx.book, abilities, candidates)
 }
@@ -265,7 +264,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
     if !can_act(actor) || actor.action_economy.action_used || query::no_actions(state, actor_id) {
         return None;
     }
-    if actor.summon.as_ref().is_some_and(SummonLink::is_uncommanded) {
+    if Ctx::held_back(actor) {
         return None;
     }
     let block = state.stat_blocks.iter().find(|s| s.id == actor.stat_block_id).map(|s| &s.stat_block)?;

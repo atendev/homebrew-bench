@@ -250,18 +250,7 @@ fn resolve_teleport(
     }
     for subject in subjects {
         let i = index_of(state, &subject)?;
-        if state.settings.teleport_near {
-            let mut freed = state.combatants[i].engagement.clone();
-            freed.extend(state.combatants.iter().filter(|c| c.engagement.contains(&subject)).map(|c| c.id.clone()));
-            for other in freed {
-                if let Some(band) = state.combatants[i].ranges.get_mut(&other) {
-                    *band = RangeBand::Near;
-                }
-                if let Some(band) = state.combatants.iter_mut().find(|c| c.id == other).and_then(|c| c.ranges.get_mut(&subject)) {
-                    *band = RangeBand::Near;
-                }
-            }
-        }
+        near_after_teleport(state, i, &subject);
         state.combatants[i].engagement.clear();
         for c in &mut state.combatants {
             c.engagement.retain(|id| id != &subject);
@@ -334,24 +323,6 @@ fn resolve_break_concentration(
 ) -> Result<(), EngineError> {
     for id in target_ids {
         break_concentration(state, stream, id, events)?;
-    }
-    Ok(())
-}
-
-fn resolve_counter_spell(
-    state: &mut EncounterState,
-    stream: &mut Stream,
-    actor_id: &str,
-    counter: crate::effect::CounterSpell,
-    target_ids: &[String],
-    events: &mut Vec<EngineEvent>,
-) -> Result<(), EngineError> {
-    for target_id in target_ids {
-        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, events)? {
-            let spell = state.reactions.casting.clone().unwrap_or_else(|| "the spell".into());
-            events.push(event("spell_countered", format!("{target_id}'s {spell} is countered by {actor_id} (slot not expended)"), actor_id, target_id));
-            state.reactions.countered = true;
-        }
     }
     Ok(())
 }
