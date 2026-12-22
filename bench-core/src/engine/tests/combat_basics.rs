@@ -7,18 +7,17 @@ fn recharge_dice_ranges_set_the_minimum_roll() {
         for seed in 1..40 {
             let roll = Stream::from_state(RngState::new(seed)).roll_die(6);
             let mut state = recharge_state(dice, seed);
-            let mut events = vec![];
-            roll_recharge(&mut state, "drake", &mut events).unwrap();
+            let events = end_turn_step(&mut state).unwrap();
             assert_eq!(state.combatants[0].resources["drake:breath"] == 1, roll >= minimum, "{dice} seed {seed}");
-            assert_eq!(!events.is_empty(), roll >= minimum);
+            assert_eq!(events.iter().any(|e| e.kind == "recharge"), roll >= minimum);
         }
     }
 }
 
 #[test]
-fn roll_recharge_errors_on_unparseable_dice() {
+fn ending_a_turn_errors_on_unparseable_recharge_dice() {
     let mut state = recharge_state("1d6", 1);
-    assert!(roll_recharge(&mut state, "drake", &mut vec![]).is_err());
+    assert!(end_turn_step(&mut state).is_err());
 }
 
 #[test]

@@ -97,7 +97,9 @@ fn marks_roll_before_riders_the_attacker_carries() {
 fn a_weapon_rider_skips_a_spell_attack_and_an_any_rider_does_not() {
     let weapon = |filter| borne("goblin", "fighter", Some("hex"), rider("1d1", DamageType::Necrotic, RiderFrom::Source, filter), ModifierChange::None);
     let bolt = || attack_roll(None, Some((120, 120)));
-    assert!(swing(vec![weapon(AttackFilter::Weapon)], bolt(), true, 1, |_, _| {}).0.is_empty());
+    let (riders, _, state) = swing(vec![weapon(AttackFilter::Weapon)], bolt(), true, 1, |_, _| {});
+    assert!(riders.is_empty());
+    assert!(!state.by_spell, "the spell flag is put back");
     assert_eq!(swing(vec![weapon(AttackFilter::Any)], bolt(), true, 1, |_, _| {}).0.len(), 1);
     assert_eq!(swing(vec![weapon(AttackFilter::Weapon)], bolt(), false, 1, |_, _| {}).0.len(), 1);
 }
@@ -164,22 +166,6 @@ fn hex_cast_through_the_engine_rides_on_the_casters_fire_bolt_but_a_weapon_mark_
     assert!(hit, "{events:?}");
     assert_eq!(riders.len(), 1, "only the any-mark fires on a spell attack: {riders:?}");
     assert!(riders[0].contains("necrotic") || riders[0].contains("Necrotic"), "{riders:?}");
-}
-
-#[test]
-fn an_attack_a_spell_makes_outside_its_cast_never_carries_a_weapon_rider() {
-    let mut state = duel(|_, c| {
-        c[1].hp = 500;
-        c[1].max_hp = 500;
-        c[0].engagement.push("goblin".into());
-        c[1].engagement.push("fighter".into());
-    });
-    state.active_modifiers.push(borne("goblin", "fighter", Some("hex"), rider("1d1", DamageType::Necrotic, RiderFrom::Source, AttackFilter::Weapon), ModifierChange::None));
-    let mut events = vec![];
-    resolve_spell_effect(&mut state, &mut Stream::from_seed(1), "fighter", Effect::Attack(attack_roll(None, Some((120, 120)))), &["goblin".to_string()], &mut events).unwrap();
-    assert!(events.iter().any(|e| e.kind == "attack"));
-    assert!(!events.iter().any(|e| e.kind == "rider"), "a weapon rider fired on a spell's attack");
-    assert!(!state.by_spell, "the spell flag is put back");
 }
 
 #[test]

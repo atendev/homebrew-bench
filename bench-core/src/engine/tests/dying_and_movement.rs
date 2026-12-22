@@ -208,9 +208,7 @@ fn damage_ends_conditions_marked_ends_on_damage() {
     let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
     state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Unconscious, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: true, started_round: 0, source_ability: None, zone: None, escape: None });
     state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
-    let mut stream = Stream::from_seed(1);
-    let mut events = Vec::new();
-    apply_damage(&mut state, &mut stream, "b", 3, Some("a"), false, false, &mut events).unwrap();
+    let events = strike(&mut state, "a", "b", 3).unwrap();
     let left: Vec<Condition> = state.combatants[1].conditions.iter().map(|c| c.condition).collect();
     assert_eq!(left, vec![Condition::Prone]);
     assert!(events.iter().any(|e| e.message.contains("roused")));
@@ -224,8 +222,7 @@ fn breaking_concentration_ends_what_it_held() {
     state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(2), remaining: Duration::Concentration, source: Some("a".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0, while_condition: None });
-    let mut events = Vec::new();
-    break_concentration(&mut state, &mut Stream::from_state(RngState::new(1)), "a", &mut events).unwrap();
+    end_concentration(&mut state, &["a".to_string()]).unwrap();
     assert_eq!(state.combatants[1].conditions.len(), 1);
     assert_eq!(state.combatants[1].conditions[0].condition, Condition::Prone);
     assert!(state.active_modifiers.is_empty());

@@ -168,7 +168,7 @@ fn a_window_attack_that_hits_the_moving_caster_opens_shield_inside_the_move() {
     for seed in 1..400 {
         let mut state = windowed(fixture_block("ogre"), party_block(CASTER), "ally", seed);
         state.active_turn = Some(CASTER.into());
-        set_band(&mut state, 1, CASTER, "ogre", RangeBand::Engaged).unwrap();
+        engage(&mut state, CASTER, "ogre");
         let state = answering(&state, vec![]);
         let mut run = state.clone();
         let mover = |s: &mut EncounterState, oas: &[OpportunityAttack]| move_step(s, CASTER, None, RangeBand::Near, 5, oas, &[]).unwrap();

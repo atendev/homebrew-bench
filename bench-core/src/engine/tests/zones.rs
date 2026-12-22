@@ -276,16 +276,10 @@ fn the_zone_ends_with_the_casters_concentration_and_releases_its_condition() {
     let mut state = arena(tentacles());
     act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
     assert!(zone::held_by(&state, "mage"));
-    let mut events = vec![];
-    let mut stream = Stream::from_state(state.rng.clone());
-    end_concentration_for_test(&mut state, &mut stream, &mut events);
+    let events = end_concentration(&mut state, &["mage".to_string()]).unwrap();
     assert!(state.zones.is_empty(), "{events:?}");
     assert!(events.iter().any(|e| e.kind == "zone_end" && e.message.contains("its concentration ended")), "{events:?}");
     assert_eq!(restrained(&state, "ogre1"), 0, "{events:?}");
-}
-
-fn end_concentration_for_test(state: &mut EncounterState, stream: &mut Stream, events: &mut Vec<EngineEvent>) {
-    break_concentration(state, stream, "mage", events).unwrap();
 }
 
 #[test]
@@ -418,9 +412,7 @@ fn a_timed_concentration_zone_still_ends_when_concentration_does() {
     engage(&mut state, "ogre1", "mage");
     act(&mut state, "mage", "guardians", &[]).unwrap();
     assert!(zone::held_by(&state, "mage"));
-    let mut events = vec![];
-    let mut stream = Stream::from_state(state.rng.clone());
-    end_concentration_for_test(&mut state, &mut stream, &mut events);
+    let events = end_concentration(&mut state, &["mage".to_string()]).unwrap();
     assert!(state.zones.is_empty(), "{events:?}");
 }
 

@@ -214,8 +214,7 @@ fn ending_concentration_drops_the_delayed_effect() {
     let mut state = linger_arena(true, serde_json::json!("until_end_of_next_turn"));
     act(&mut state, "mage", "linger", &["ogre"]).unwrap();
     assert_eq!(state.pending_delayed.len(), 1);
-    let mut stream = Stream::from_state(state.rng.clone());
-    end_held(&mut state, &mut stream, "mage", &mut Vec::new()).unwrap();
+    end_concentration(&mut state, &["mage".to_string()]).unwrap();
     assert!(state.pending_delayed.is_empty());
 }
 
@@ -311,4 +310,23 @@ fn a_save_from_before_the_setting_loads_a_delayed_entry_without_a_trigger() {
     let text = serde_json::to_string(&state.homebrew_spells).unwrap();
     let spells = crate::spell::checked_homebrew(&mut serde_json::Deserializer::from_str(&text)).unwrap();
     assert!(spells[0].delayed[0].trigger.is_none());
+}
+
+#[test]
+fn a_delayed_spell_attack_never_carries_a_weapon_rider() {
+    let attack = Effect::Attack(Attack { modifier: 100, reach: None, range: Some((120, 120)), target_count: 1, damage: vec![], on_hit: vec![] });
+    let mut state = arena("linger", Some(1));
+    set_homebrew(&mut state, serde_json::json!({
+        "id": "linger", "name": "Linger", "source": "homebrew", "pasted_source": "Linger.",
+        "level": 1, "casting_time": "action", "concentration": false, "effects": [],
+        "delayed": [{"delay": "until_end_of_next_turn", "trigger": "always", "effect": attack}],
+    }));
+    let rider = ModifierTarget::ExtraDamage { dice: "1d1".into(), damage_type: DamageType::Necrotic, from: crate::effect::RiderFrom::Source, attack: crate::effect::AttackFilter::Weapon };
+    state.active_modifiers.push(borne("ogre", "mage", Some("hex"), rider, ModifierChange::None));
+    act(&mut state, "mage", "linger", &["ogre"]).unwrap();
+    turn(&mut state);
+    let events = turn(&mut state);
+    assert!(events.iter().any(|e| e.kind == "attack"), "{events:?}");
+    assert!(!events.iter().any(|e| e.kind == "rider"), "a weapon rider fired on a spell's attack");
+    assert!(!state.by_spell, "the spell flag is put back");
 }
