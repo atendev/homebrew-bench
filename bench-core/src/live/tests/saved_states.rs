@@ -70,8 +70,12 @@ fn an_engine_0_1_24_goblin_refolds_with_its_unmodeled_nimble_escape() {
     assert!(report.matches, "{report:?}");
 }
 
-/// Each committed save and the command a replay first diverges at. Every divergence is a rule change that has no vintage step: the Haste
-/// cast (0.1.5, 0.1.6), the Sleep expiry event, the SRD clause text. None is a vintage fault.
+/// Each committed save and the command a replay first diverges at. Every divergence is a rule change that has no vintage step, and none
+/// gets one (ADR 0035, "Accepted divergences"): a step would keep the old rule for every save written at the current vintage, which
+/// changes what current saves compute.
+/// - 0.1.5 at 2 and 0.1.6 at 4: the Haste cast grants an extra action now.
+/// - 0.1.45 at 1: the Sleep expiry event is logged now.
+/// - pre-srd-clauses at 5: the SRD clause text on cast changed.
 const COMMITTED_SAVES: [(&str, Option<usize>); 8] = [
     ("engine-0.1.4-state.json", None),
     ("engine-0.1.5-state.json", Some(2)),

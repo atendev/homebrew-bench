@@ -16,6 +16,10 @@ Every live-rule change used to add a boolean to `EncounterSettings` and an `if n
 - **Upgrade on load.** Migrate an old save to current rules. `game_hash` serializes the settings, so every recorded hash would break.
 - **Names.** "Rules epoch" is ADR 0033's reference-data counter. "Rules level" clashes with the D&D level. "Rules revision" sits next to "rules version", which CONTEXT.md avoids. "Rules generation" clashes with baseline `generate`.
 
+## Accepted divergences
+
+Four committed saves replay to a divergence at a pinned command, and no vintage step covers them: `engine-0.1.5-state.json` at command 2 and `engine-0.1.6-state.json` at command 4 (the Haste cast grants an extra action), `engine-0.1.45-sleep-state.json` at command 1 (the Sleep expiry event) and `pre-srd-clauses.json` at command 5 (SRD clause text on cast). Ticket 107 decided to accept them. The rules changed before the chain existed or without a step, so every save written since, at `RulesVintage::CURRENT`, already holds the new rule. These rules never had a flag, so a step would need new legacy branches to keep the old behaviour, and it would make current-vintage saves replay under that old behaviour, which changes what they compute. The four saves still load, pass the tamper check, re-serialize to the same JSON and refuse nothing; only `replay` reports the divergence, and `saved_states.rs` pins each command.
+
 ## Consequences
 
 - A rule change that skips its vintage step shows as a replay divergence on an old save. The committed saves in `bench-core/tests/data` are the canary. Some of them already diverge on rule changes that never had a step (the Haste cast, the Sleep expiry event, SRD clause text); their expected first divergence is pinned in the tests.
