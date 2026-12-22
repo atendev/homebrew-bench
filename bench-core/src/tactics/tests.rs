@@ -792,20 +792,6 @@ fn engage_pair(state: &mut EncounterState, a: &str, b: &str) {
     state.combatants.iter_mut().find(|c| c.id == a).unwrap().engagement.push(b.into());
 }
 
-/// Spirit Guardians' 3d8 radiant against an Ogre's Wisdom save at DC 14: it fails on 13 of 20 and
-/// takes half on a success, so 13.5 x (0.65 + 0.35 / 2).
-const GUARDIANS_PER_FOE: f64 = 13.5 * 0.825;
-
-/// The firings a projected aura earns: one round of closing off the horizon, the bearer's end-of-turn
-/// firing at the chance concentration holds, and the `enter` firing as the foes arrive.
-fn closing_firings(state: &EncounterState) -> f64 {
-    let constants = PolicyConstants::default();
-    let ctx = ctx(state, &constants);
-    let actor = ctx.combatant("cleric").unwrap();
-    let (h, k) = (f64::from(BUFF_HORIZON).min(ctx.rounds_left(actor)), ctx.concentration_keep(actor));
-    k * weighted_rounds((h - 1.0).max(0.0), k, false) + k
-}
-
 mod policy;
 mod step_outs;
 mod counters;
@@ -828,10 +814,14 @@ fn slaying() -> serde_json::Value {
 
 #[test]
 fn a_band_is_valued_as_the_one_the_target_is_in_now() {
-    let state = claw_duel(["1d8", "1d8"], [100, 101]);
-    let bow: Effect = serde_json::from_value(slaying()).unwrap();
-    let killed = expected_damage(&state, "ogre", &bow, "a");
-    let hurt = expected_damage(&state, "ogre", &bow, "b");
+    let bow = entry(serde_json::json!({"id": "bow", "name": "bow", "kind": "modeled", "effects": [slaying()]}));
+    let lone = |hp: i32| {
+        let mut state = claw_duel(["1d8", "1d8"], [hp, hp]);
+        state.combatants.retain(|c| c.id != "b");
+        snapshot(&mut state, "ogre").actions = vec![bow.clone()];
+        choose_action(&state, "ogre").expected_damage
+    };
+    let (killed, hurt) = (lone(100), lone(101));
     assert!(killed > 90.0 && killed <= 100.0, "{killed}");
     assert!(hurt > 45.0 && hurt <= 54.0, "{hurt}");
 }
