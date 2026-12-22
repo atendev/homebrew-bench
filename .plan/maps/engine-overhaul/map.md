@@ -158,7 +158,13 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
+- [Policy valuation cache and hot maps](tickets/036-policy-valuation-cache-and-hot-maps.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
+- [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md)
+- [Determinism checks replace golden outcome strings](tickets/074-determinism-checks-replace-golden-outcome-strings.md)
+- [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md)
+- [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md)
+- [Cover the untested branches](tickets/080-cover-the-untested-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
