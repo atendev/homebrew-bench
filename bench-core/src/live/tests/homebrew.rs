@@ -229,9 +229,9 @@ fn a_state_saved_before_srd_clause_events_replays_and_only_gains_the_clause_line
     let mut gained = Vec::new();
     for (record, entry) in state.command_history.iter().zip(&state.log[1..]).take(5) {
         let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
-        let applied = apply(&mut folded, &cmd).unwrap();
+        let applied = execute(&mut folded, cmd).unwrap();
         let (clauses, rest): (Vec<&str>, Vec<&str>) =
-            applied.items.iter().map(|(_, line)| line.text.as_str()).partition(|line| line.contains(", agent clause: "));
+            applied.events.iter().map(|e| e.line.as_str()).partition(|line| line.contains(", agent clause: "));
         assert_eq!(rest, entry.lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>());
         gained.extend(clauses.iter().map(|line| line.split(", agent clause: ").next().unwrap().to_string()));
     }
