@@ -127,6 +127,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Feature hooks for turn start and turn end](tickets/067-feature-hooks-for-turn-start-and-turn-end.md): eleven named `TurnPoint`s in `finish_turn` and `start_next_turn` call the `ON_TURN_END` and `ON_TURN_START` hook lists in `engine/turn.rs`; the hooks live in the summon, zone, repeat-save and delayed modules, in the order read off the old inline code. Three tables are byte-identical, the canary sample passed (`verify --sample 20`, 60 rows), no epoch bump. Report: `assets/067-feature-hooks-for-turn-start-and-turn-end-report.md`.
 - [Feature hooks for casts and damage, and policy feature gates](tickets/068-feature-hooks-for-casts-and-damage.md): `engine/hooks.rs` holds the fixed hook lists and `engine/repeat.rs` holds the repeat grant. The policy's summon and repeat adjustments sit in `tactics/summon.rs`. Panel, curve and lift tables are byte-identical.
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md): `bench-core/src/testing.rs` (feature `testing`) holds the one fixture, party, `BatchSpec`, `LiftSpec`, panel (`panel_with`), self-cleaning `TempDir`, `hp`, `arena` and data helpers. Spell-lift tests name their panel member. No `bench-spell-book-*` file is left.
+- [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md): the nine booleans are one ordered `RulesVintage` (wire form unchanged, a key set that is not a prefix of the chain is refused as `state_tampered`). `store::loadable` lets a version bump refuse nothing, so the twelve save tests survive 0.2.0. ADR 0035 records it (ticket 056 said 0034, which was taken). No numbers moved.
 
 ## Not yet specified
 
@@ -159,6 +160,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md)
+- [Give the replay-divergent committed saves their own vintage step, or accept and document them](tickets/107-replay-divergent-committed-saves.md)
 
 ## Build tickets
 
@@ -254,6 +256,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Structured engine events and plan kinds](tickets/059-structured-engine-events-and-plan-kinds.md) (blocked by 042, 048, 053)
 - [Encounter settings replace the start flags](tickets/060-encounter-settings-replace-the-start-flags.md) (blocked by 051, 053, 054)
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md) (blocked by 042, 056, 060)
+- [Give the replay-divergent committed saves their own vintage step, or accept and document them](tickets/107-replay-divergent-committed-saves.md) (blocked by 061)
 - [One rules module for math shared by the engine and the policy](tickets/062-one-rules-module-for-shared-math.md) (blocked by 042, 049, 053)
 - [Fold spell_baseline into the lift generator and collapse the digest wrappers](tickets/063-fold-spell-baseline-and-collapse-the-digest-wrappers.md) (blocked by 051, 055)
 - [Reaction decider behind a rules-owned interface](tickets/064-reaction-decider-behind-a-rules-owned-interface.md) (blocked by 042, 048)
