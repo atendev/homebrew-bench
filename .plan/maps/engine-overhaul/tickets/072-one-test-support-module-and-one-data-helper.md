@@ -3,9 +3,8 @@ id: 072
 title: One test-support module and one data helper
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [023, 037, 045, 050, 052]
-claimed: true
 ---
 
 ## Question
@@ -37,17 +36,6 @@ There is no shared test support. The same helpers and the same 14-field spec lit
 
 ## Resolution
 
+One module, `bench-core/src/testing.rs`, behind a `testing` feature (a self dev-dependency lets `tests/*.rs` use it), holds `data`, `fixture`, `standard_party`, `batch_spec`, `lift_spec`, `committed_panel`, `panel_with`, `member`, `TempDir`, `homebrew_spell`, `hp`, `arena` and the stat-block, encounter and combatant builders. The copies of `fixture`, the `BatchSpec` and `LiftSpec` literals, the panel loads, `hp`, `arena`, `homebrew` and `duel` now call it (test sites use `..batch_spec(..)`); the data helper over the disk adapter is `data()`. Spell-lift tests build their panel with `panel_with` and name the member (`hezrou` is the level-5 headline member). `TempDir` removes itself on drop, so no `bench-spell-book-*` file is left. `#[test]` count is 1229 before and after; `cargo test --workspace` is green; no test runs over 10 s. Council (claude + gemini) approved in round 2. Report: `assets/072-one-test-support-module-and-one-data-helper-report.md`.
 
-## Handoff
-
-Branch `t3/test-support-data-helper`, wip SHA d0059386. Tag `wfm-engine-overhaul-072-1797930422`. Audit rounds used: 0 (no council yet). Counts before: `.plan/maps/engine-overhaul/assets/072-counts-before.txt`. `#[test]` count 1229 before and after.
-
-Done: `bench-core/src/testing.rs` (feature `testing`, self dev-dependency in bench-core/Cargo.toml). It holds `data`, `fixture`, `standard_party`, `batch_spec`, `lift_spec`, `committed_panel`, `panel_with`, `member`, `TempDir`, `homebrew_spell`, `hp`, `arena`, plus `test_stat_block/test_encounter/test_combatant` moved from engine/tests.rs. Copies moved: fixture, BatchSpec and LiftSpec literals, panel loads, temp dirs (all TempDir, self-cleaning), hp/held/arena/homebrew/duel (duel renamed `claw_duel` in tactics, `caster_duel` in live; held renamed `is_restrained`/`holds`).
-
-Left, in order:
-1. Full `cargo test --workspace` (flock heavy-job lock, nice) had 1 failure group in spell_lift tests: `a_row_computed_with_a_shared_control_equals_the_row_with_its_own` (spell_lift.rs ~1056) gets 0 measured rows, expected 1. `panel_with(&["ogre"], &[])` replaces the old first-member panel; pick a member that gets measured at level 3 (old first single at level 3 was `salamander`; level 5 `hezrou`), or give panel_with the old ids. The other two failures (committed_panel with "ogre") were fixed in the wip commit; rerun to confirm. Also `one_member_panel`.
-2. Rerun workspace tests, confirm no new `bench-test-*` or `bench-spell-book-*` files in /tmp (old ones from before are stale; clear only new).
-3. Final grep counts into the report; `scripts/slow-tests.sh`; deslop with base `wayfinder/engine-overhaul-master`; council audit (2 seats), up to 5 rounds.
-4. Decision report in assets, timing close, resolution in ticket, delete this section, commit, push, return DONE.
-
-Read first: bench-core/src/testing.rs, spell_lift.rs tests (~990-1200).
+Timing: wall 30m, active 30m, user 0s, wait 0s, blocked 0s | implement 19m, audit 10m (2 rounds) | tools 108 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 154k | cost $3.53 sonnet-5-5 + $0.01 haiku-5-5
