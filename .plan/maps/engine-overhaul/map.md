@@ -128,6 +128,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Feature hooks for casts and damage, and policy feature gates](tickets/068-feature-hooks-for-casts-and-damage.md): `engine/hooks.rs` holds the fixed hook lists and `engine/repeat.rs` holds the repeat grant. The policy's summon and repeat adjustments sit in `tactics/summon.rs`. Panel, curve and lift tables are byte-identical.
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md): `bench-core/src/testing.rs` (feature `testing`) holds the one fixture, party, `BatchSpec`, `LiftSpec`, panel (`panel_with`), self-cleaning `TempDir`, `hp`, `arena` and data helpers. Spell-lift tests name their panel member. No `bench-spell-book-*` file is left.
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md): the nine booleans are one ordered `RulesVintage` (wire form unchanged, a key set that is not a prefix of the chain is refused as `state_tampered`). `store::loadable` lets a version bump refuse nothing, so the twelve save tests survive 0.2.0. ADR 0035 records it (ticket 056 said 0034, which was taken). No numbers moved.
+- [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md): the summon vanish sits behind `ON_DIES_OUTRIGHT`, the pre-cast arming behind `ON_PRE_CAST`, and the turn-end arming in `repeat::on_turn_end`. Hook order is unchanged and the three tables are byte-identical.
+- [Replay-divergent committed saves](tickets/107-replay-divergent-committed-saves.md): all four divergent saves (0.1.5, 0.1.6, 0.1.45, `pre-srd-clauses`) are accepted and documented in ADR 0035 ("Accepted divergences"), `CONTEXT.md` and `saved_states.rs`, with no vintage step, because a step would change what current saves compute. No numbers move.
 
 ## Not yet specified
 
@@ -159,8 +161,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
-- [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md)
-- [Give the replay-divergent committed saves their own vintage step, or accept and document them](tickets/107-replay-divergent-committed-saves.md)
 
 ## Build tickets
 

@@ -306,3 +306,11 @@ No time claim. Test-support refactor, no numbers moved. Slow-tests: none over 10
 ### 061
 
 No time claim. Flag-to-vintage collapse, no numbers moved. Workspace tests: lib 1148 pass, about 9 s. No test over 10 s added.
+
+### 106
+
+No time claim. Hook move, no numbers moved. Workspace tests: lib 1148 pass, about 9 s. No test over 10 s added.
+
+### 107
+
+No time claim. Docs and test-comment change, no numbers moved. Workspace tests: saved_states 9 pass. No test over 10 s added.

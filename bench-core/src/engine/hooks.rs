@@ -50,6 +50,8 @@ type CastEffectHook = fn(&mut EncounterState, &mut Stream, &CastCtx, Effect, &mu
 type HitHook = fn(&mut EncounterState, &mut Stream, &HitCtx, &mut bool, &mut Vec<EngineEvent>) -> Result<(), EngineError>;
 type DamageHook = fn(&mut EncounterState, &mut Stream, &DamageCtx, &mut Vec<EngineEvent>) -> Result<bool, EngineError>;
 type BrokenHook = fn(&mut EncounterState, usize);
+type DiesHook = fn(&mut EncounterState, &mut Stream, usize, &str, &mut Vec<EngineEvent>) -> Result<bool, EngineError>;
+type PreCastHook = fn(&mut EncounterState, usize);
 
 /// Actions a feature answers whole before the stat block is read.
 const INTERCEPT_ACTION: [InterceptHook; 1] = [summoned::summon_action];
@@ -69,6 +71,10 @@ const ON_HIT: [HitHook; 1] = [reaction::reconsider_hit];
 const ON_DAMAGE: [DamageHook; 2] = [concentration::on_damage, summoned::on_damage];
 /// A combatant's concentration is breaking.
 const ON_CONCENTRATION_BROKEN: [BrokenHook; 1] = [repeat::on_concentration_broken];
+/// A combatant has been set to 0 hit points by a `dies` effect. A hook that returns true has finished the target.
+const ON_DIES_OUTRIGHT: [DiesHook; 1] = [summoned::on_dies_outright];
+/// A pre-fight cast has been committed.
+const ON_PRE_CAST: [PreCastHook; 1] = [repeat::on_pre_cast];
 
 pub(super) fn intercept_action(state: &mut EncounterState, actor_id: &str, action_id: &str) -> Result<Option<Vec<EngineEvent>>, EngineError> {
     for hook in INTERCEPT_ACTION {
@@ -135,6 +141,22 @@ pub(super) fn on_damage(state: &mut EncounterState, stream: &mut Stream, ctx: &D
 
 pub(super) fn on_concentration_broken(state: &mut EncounterState, i: usize) {
     for hook in ON_CONCENTRATION_BROKEN {
+        hook(state, i);
+    }
+}
+
+/// True when a hook has finished the target and the generic path stops.
+pub(super) fn on_dies_outright(state: &mut EncounterState, stream: &mut Stream, i: usize, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<bool, EngineError> {
+    for hook in ON_DIES_OUTRIGHT {
+        if hook(state, stream, i, target_id, events)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+pub(super) fn on_pre_cast(state: &mut EncounterState, i: usize) {
+    for hook in ON_PRE_CAST {
         hook(state, i);
     }
 }
