@@ -4,7 +4,7 @@
 
 Tests only. `bench-core/src/testing.rs` gains `end_turn_of`, `start_turn_of`, `strike` and `engage`. No production code changed; no baseline regen; no `RULES_EPOCH` bump.
 
-Lib tests: 1147 before, 1146 after, all passing.
+Lib tests: 1147 before, 1147 after, all passing.
 
 ## Retargeted through the interface
 
@@ -17,13 +17,13 @@ Lib tests: 1147 before, 1146 after, all passing.
 | `spend_usage` (4) | `act` on a limited-use action | `cast_windows.rs` |
 | `set_band` (2) | `engage` setup helper | `tests.rs`, `shield_parry_and_windows.rs` |
 | `pre_cast_spell` | `pre_cast::at_start` with a long `blade` | `repeat.rs` |
-| `resolve_spell_effect` | `swing(.., by_spell = true)` (a cast homebrew spell) | `riders.rs` |
+| `resolve_spell_effect` | `swing(.., by_spell = true)` (a cast homebrew spell) and a delayed spell attack through `act` | `riders.rs`, `delayed_effects.rs` |
 
 ## Decisions
 
 1. **Strike through `cast_effect`, not a new request.** Made by the implementer: same reason as ticket 076. `1d1` draws one die, so the stream is one draw further than the old direct call. Tests that pin the stream position keep `apply_damage` (see exceptions).
 2. **Repeat saves wait for the turn the vintage names.** At or after `EndOfTurnRepeatSaves` the save comes at the bearer's turn end, before it at its turn start. `repeat_saves_turn` picks the right one and drops the `end_turn` and `start_turn` frame events, so existing event assertions hold.
-3. **Deleted test: `an_attack_a_spell_makes_outside_its_cast_never_carries_a_weapon_rider`.** Replaced by the interface-level `a_weapon_rider_skips_a_spell_attack_and_an_any_rider_does_not`, which already casts a spell through `step_events`. The one assertion the old test had that the new one lacked, `!state.by_spell` afterwards, moved into it.
+3. **Deleted test `an_attack_a_spell_makes_outside_its_cast_never_carries_a_weapon_rider`, replaced by `a_delayed_spell_attack_never_carries_a_weapon_rider`** (`delayed_effects.rs`). The old test called `resolve_spell_effect` directly, the path a delayed effect or zone uses. The new test queues a delayed attack through `act` and two turn ends, and checks no rider fires and `by_spell` is put back; flipping the rider filter to `Any` makes it fail. The `by_spell` assertion also joined `a_weapon_rider_skips_a_spell_attack...`, which covers a spell attack made inside a cast.
 4. **`can_spend` / `spend_usage` tests** now use real actions with `Usage::PerDay` (the reaction entries became action entries, since `act` drives actions). `can_spend` stays a direct call: a pure predicate.
 5. **`a_pre_cast_grant_is_ready...`** uses a `long` copy of `blade`, because `at_start` refuses non-long spells.
 
@@ -41,8 +41,8 @@ Lib tests: 1147 before, 1146 after, all passing.
 
 ## Test count change, file by file
 
-Only `riders.rs` changed count: -1 (decision 3). Every other file keeps its tests.
+`riders.rs` -1 and `delayed_effects.rs` +1 (decision 3), net 0. Every other file keeps its tests.
 
 ## Slow tests
 
-See the ticket resolution.
+`scripts/slow-tests.sh`: no test over 10 s, no new entry.
