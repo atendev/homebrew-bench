@@ -130,6 +130,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Retire the legacy rule branches](tickets/061-retire-the-legacy-rule-branches.md): the nine booleans are one ordered `RulesVintage` (wire form unchanged, a key set that is not a prefix of the chain is refused as `state_tampered`). `store::loadable` lets a version bump refuse nothing, so the twelve save tests survive 0.2.0. ADR 0035 records it (ticket 056 said 0034, which was taken). No numbers moved.
 - [Last repeat and summon touches outside hooks](tickets/106-last-repeat-and-summon-touches-outside-hooks.md): the summon vanish sits behind `ON_DIES_OUTRIGHT`, the pre-cast arming behind `ON_PRE_CAST`, and the turn-end arming in `repeat::on_turn_end`. Hook order is unchanged and the three tables are byte-identical.
 - [Replay-divergent committed saves](tickets/107-replay-divergent-committed-saves.md): all four divergent saves (0.1.5, 0.1.6, 0.1.45, `pre-srd-clauses`) are accepted and documented in ADR 0035 ("Accepted divergences"), `CONTEXT.md` and `saved_states.rs`, with no vintage step, because a step would change what current saves compute. No numbers move.
+- [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md): `thiserror` and two test-only warnings are gone and the build prints none. The policy-text test builds from `POLICY_VERSION` and the version-17 test is deleted. The AGENTS.md baseline rule covers stamps and fingerprints. The `shape`, orphan-comment and `live.rs` comment items were already gone. No numbers move.
 
 ## Not yet specified
 
@@ -155,7 +156,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Clean build warnings, dead code and version-literal tests](tickets/005-clean-warnings-dead-code-and-version-literal-tests.md)
 - [Measure phase 1](tickets/027-measure-phase-1.md)
 - [Profile the policy and pre-parse dice](tickets/035-profile-the-policy-and-pre-parse-dice.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
