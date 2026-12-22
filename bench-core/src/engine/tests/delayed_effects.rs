@@ -2,17 +2,12 @@ use super::*;
 use crate::stat_block::Ability;
 
 fn arena(spell: &str, slot: Option<u8>) -> EncounterState {
-    let mut mage = slotted_caster(spell, slot);
-    mage.id = "mage".into();
-    let mut state = test_encounter(
-        vec![mage, test_stat_block("ogre", "Ogre", 500, 1), test_stat_block("imp", "Imp", 500, 1)],
-        vec![test_combatant("mage", "mage", 30, "ally"), test_combatant("ogre", "ogre", 500, "enemy"), test_combatant("imp", "imp", 500, "enemy")],
-    );
+    let mut state = crate::testing::arena(slotted_caster(spell, slot), 30, &[("ogre", "Ogre"), ("imp", "Imp")], vec![]);
     state.settings.delayed_effects = true;
     state
 }
 
-fn homebrew(state: &mut EncounterState, value: serde_json::Value) {
+fn set_homebrew(state: &mut EncounterState, value: serde_json::Value) {
     state.homebrew_spells = vec![crate::spell::SpellEffect::parse(value).unwrap()];
 }
 
@@ -26,12 +21,8 @@ fn lingering(concentration: bool, delay: serde_json::Value) -> serde_json::Value
 
 fn linger_arena(concentration: bool, delay: serde_json::Value) -> EncounterState {
     let mut state = arena("linger", Some(1));
-    homebrew(&mut state, lingering(concentration, delay));
+    set_homebrew(&mut state, lingering(concentration, delay));
     state
-}
-
-fn hp(state: &EncounterState, id: &str) -> i32 {
-    state.combatants[index_of(state, id).unwrap()].hp
 }
 
 fn turn(state: &mut EncounterState) -> Vec<EngineEvent> {

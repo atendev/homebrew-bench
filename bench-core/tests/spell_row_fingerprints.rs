@@ -4,10 +4,11 @@ use bench_core::baseline;
 use bench_core::batch::{self, Party};
 use bench_core::row_fingerprint::{RowKey, Rows};
 use bench_core::spell::SpellEffect;
-use bench_core::spell_lift::{self, ControlCache, LiftSpec};
+use bench_core::spell_lift::{self, ControlCache};
 use bench_core::spell_panel::{self, SpellPanel};
 use bench_core::stat_block::StatBlock;
 use bench_core::tactics::PolicyConstants;
+use bench_core::testing;
 
 struct Inputs {
     fixtures: Vec<StatBlock>,
@@ -18,13 +19,13 @@ struct Inputs {
 }
 
 fn inputs() -> Inputs {
-    bench_core::embedded::install_from_disk();
+    testing::data();
     Inputs {
         fixtures: baseline::embedded_fixtures().unwrap(),
-        party: batch::standard_party().unwrap(),
+        party: testing::standard_party(),
         spells: baseline::embedded_spells(),
         constants: PolicyConstants::default(),
-        panel: spell_panel::embedded().unwrap().unwrap(),
+        panel: testing::committed_panel(),
     }
 }
 
@@ -104,21 +105,7 @@ fn the_order_of_an_entry_s_keys_does_not_change_its_effects_hash() {
 fn control_runs_are_keyed_rows_the_cache_hands_out_once() {
     let i = inputs();
     let controls = ControlCache::default();
-    let lift = LiftSpec {
-        spell_id: "sleep".into(),
-        homebrew: vec![],
-        party_name: "standard".into(),
-        party: &i.party,
-        panel: &i.panel,
-        fights: 1,
-        max_rounds: batch::DEFAULT_MAX_ROUNDS,
-        assumptions: vec![],
-        lighting: bench_core::effect::Lighting::Unspecified,
-        threads: 1,
-        invocation: None,
-        baseline: None,
-        skip_levels: vec![],
-    };
+    let lift = testing::lift_spec("sleep", &i.party, &i.panel, 1);
     spell_lift::run_shared(&lift, &controls, false, &|_, _, _| {}).unwrap();
     let keys = controls.keys();
     assert!(!keys.is_empty() && keys.iter().all(|k| matches!(k, RowKey::Control { party_level: 1, .. })), "{keys:?}");

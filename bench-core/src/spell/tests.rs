@@ -866,12 +866,8 @@ fn the_schema_names_every_field() {
     assert_eq!(schema["additionalProperties"], serde_json::json!(false));
 }
 
-fn spell_file(dir: &str, name: &str, entry: &serde_json::Value) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("bench-spell-book-{}-{dir}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join(name);
-    std::fs::write(&path, serde_json::to_string(entry).unwrap()).unwrap();
-    path
+fn spell_file(dir: &crate::testing::TempDir, name: &str, entry: &serde_json::Value) -> PathBuf {
+    dir.write(name, &serde_json::to_string(entry).unwrap())
 }
 
 #[test]
@@ -913,7 +909,8 @@ fn a_saved_homebrew_list_is_held_to_the_loader_rules() {
 
 #[test]
 fn a_loaded_file_joins_the_book() {
-    let path = spell_file("ok", "ward.json", &homebrew_entry());
+    let dir = crate::testing::TempDir::new("spell-book-ok");
+    let path = spell_file(&dir, "ward.json", &homebrew_entry());
     let loaded = load_homebrew(&[&path]).unwrap();
     assert_eq!(loaded.len(), 1);
     assert!(SpellBook::new(&loaded).unwrap().contains("ward-of-embers"));
@@ -923,15 +920,17 @@ fn a_loaded_file_joins_the_book() {
 fn a_homebrew_id_equal_to_an_srd_id_is_refused_naming_file_and_id() {
     let mut entry = homebrew_entry();
     entry["id"] = "shield".into();
-    let path = spell_file("clash", "shield.json", &entry);
+    let dir = crate::testing::TempDir::new("spell-book-clash");
+    let path = spell_file(&dir, "shield.json", &entry);
     let err = load_homebrew(&[&path]).unwrap_err();
     assert!(err.contains("shield.json") && err.contains("shield") && err.contains("SRD"), "{err}");
 }
 
 #[test]
 fn two_files_with_one_id_are_an_error_naming_both() {
-    let one = spell_file("dup", "one.json", &homebrew_entry());
-    let two = spell_file("dup", "two.json", &homebrew_entry());
+    let dir = crate::testing::TempDir::new("spell-book-dup");
+    let one = spell_file(&dir, "one.json", &homebrew_entry());
+    let two = spell_file(&dir, "two.json", &homebrew_entry());
     let err = load_homebrew(&[&one, &two]).unwrap_err();
     assert!(err.contains("two.json") && err.contains("one.json") && err.contains("ward-of-embers"), "{err}");
 }
@@ -940,7 +939,8 @@ fn two_files_with_one_id_are_an_error_naming_both() {
 fn a_spell_file_that_is_not_homebrew_is_refused() {
     let mut entry = srd_entry();
     entry["id"] = "ward-of-embers".into();
-    let path = spell_file("srd", "ward.json", &entry);
+    let dir = crate::testing::TempDir::new("spell-book-srd");
+    let path = spell_file(&dir, "ward.json", &entry);
     let err = load_homebrew(&[&path]).unwrap_err();
     assert!(err.contains("ward.json") && err.contains("homebrew"), "{err}");
 }

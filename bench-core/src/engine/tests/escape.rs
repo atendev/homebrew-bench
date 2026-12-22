@@ -24,7 +24,7 @@ fn escape_request(condition: Option<Condition>) -> StepRequest {
     StepRequest::Escape { actor_id: "prisoner".into(), condition }
 }
 
-fn held(state: &EncounterState) -> bool {
+fn is_restrained(state: &EncounterState) -> bool {
     state.combatants[0].conditions.iter().any(|c| c.condition == Condition::Restrained)
 }
 
@@ -32,7 +32,7 @@ fn held(state: &EncounterState) -> bool {
 fn a_check_that_meets_the_dc_ends_the_condition_and_spends_the_action() {
     let mut state = tentacled(EscapeCheck::StrengthAthletics, EscapeDc::Fixed(1), |_| {});
     let events = step_events(&mut state, escape_request(None)).unwrap();
-    assert!(!held(&state));
+    assert!(!is_restrained(&state));
     assert!(state.combatants[0].action_economy.action_used);
     assert_eq!(events[0].kind, "escape");
     assert!(events[0].message.contains("succeeds to escape restrained"), "{}", events[0].message);
@@ -43,7 +43,7 @@ fn a_check_that_meets_the_dc_ends_the_condition_and_spends_the_action() {
 fn a_check_below_the_dc_keeps_the_condition_and_still_spends_the_action() {
     let mut state = tentacled(EscapeCheck::StrengthAthletics, EscapeDc::Fixed(40), |_| {});
     let events = step_events(&mut state, escape_request(Some(Condition::Restrained))).unwrap();
-    assert!(held(&state));
+    assert!(is_restrained(&state));
     assert!(state.combatants[0].action_economy.action_used);
     assert_eq!(events.len(), 1);
     assert!(events[0].message.contains("fails to escape restrained (check "), "{}", events[0].message);
@@ -72,7 +72,7 @@ fn escape_is_refused_without_an_escapable_condition_or_an_unused_action() {
     let mut state = tentacled(EscapeCheck::Best, EscapeDc::Fixed(1), |_| {});
     let err = step_events(&mut state, escape_request(Some(Condition::Grappled))).unwrap_err();
     assert!(err.to_string().contains("no grappled it can escape"), "{err}");
-    assert!(held(&state) && !state.combatants[0].action_economy.action_used, "a refused escape spends nothing");
+    assert!(is_restrained(&state) && !state.combatants[0].action_economy.action_used, "a refused escape spends nothing");
     state.combatants[0].action_economy.action_used = true;
     let err = step_events(&mut state, escape_request(None)).unwrap_err();
     assert!(err.to_string().contains("action already used"), "{err}");

@@ -726,9 +726,7 @@ mod tests {
         assert_eq!(member_seed(1, "ogre", Shape::Group), member_seed(1, "ogre", Shape::Group));
     }
 
-    fn fixture(id: &str) -> StatBlock {
-        serde_json::from_str(crate::embedded::fixture_json(id).unwrap()).unwrap()
-    }
+    use crate::testing::{batch_spec, fixture, TempDir};
 
     #[test]
     fn generate_fights_groups_only_of_fixtures_too_easy_alone_and_pairs_seeds() {
@@ -800,9 +798,8 @@ mod tests {
     fn a_rules_epoch_bump_orphans_the_journal() {
         let party = batch::standard_party().unwrap();
         let spec = small_spec(&party, &["ogre"]);
-        let dir = std::env::temp_dir().join(format!("bench-panel-epoch-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let out = dir.join("spell-panel.json");
+        let dir = TempDir::new("panel-epoch");
+        let out = dir.path().join("spell-panel.json");
         let old = Journal::open(&out, spec.journal_digest(), false).unwrap();
         old.record("single/ogre", &1u32).unwrap();
         drop(old);
@@ -811,7 +808,6 @@ mod tests {
         drop(same);
         let next = Journal::open(&out, spec.journal_digest_at(RULES_EPOCH + 1), false).unwrap();
         assert_eq!(next.take::<u32>("single/ogre"), None);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -869,20 +865,10 @@ mod tests {
         let party = batch::standard_party().unwrap();
         let run = |party: Party| {
             let spec = BatchSpec {
-                monster: fixture("ogre"),
                 monster_copies: 2,
-                party_name: "standard".into(),
                 party,
-                levels: vec![3],
-                fights: 5,
-                max_rounds: batch::DEFAULT_MAX_ROUNDS,
                 master_seed: member_seed(1, "ogre", Shape::Group),
-                assumptions: vec![],
-                lighting: Lighting::Unspecified,
-                baseline: None,
-                invocation: None,
-                homebrew_spells: vec![],
-                pre_cast: None,
+                ..batch_spec(fixture("ogre"), vec![3], 5)
             };
             batch::fight::run_fights(&spec).unwrap().iter().map(|r| (r.index, r.seed)).collect::<Vec<_>>()
         };
@@ -917,20 +903,10 @@ mod tests {
 
         let (_, assumptions) = baseline::ignoring_unresolved(&block);
         let run = |fights| BatchSpec {
-            monster: block.clone(),
-            monster_copies: 1,
-            party_name: "standard".into(),
             party: controls[&3].clone(),
-            levels: vec![3],
-            fights,
-            max_rounds: batch::DEFAULT_MAX_ROUNDS,
             master_seed: stopped.seed,
             assumptions: assumptions.clone(),
-            lighting: Lighting::Unspecified,
-            baseline: None,
-            invocation: None,
-            homebrew_spells: vec![],
-            pre_cast: None,
+            ..batch_spec(block.clone(), vec![3], fights)
         };
         let whole = batch::fight::run_fights(&run(100)).unwrap();
         let full = run(100);

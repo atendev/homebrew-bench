@@ -10,7 +10,7 @@ fn a_check_succeeds_on_the_d20_faces_that_reach_the_dc() {
 
 #[test]
 fn a_restrained_creature_with_nothing_in_reach_escapes_when_the_check_can_pass() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     afflict(&mut state, "ogre", Condition::Restrained);
     bind(&mut state, "ogre", 11);
     let constants = PolicyConstants::default();
@@ -29,7 +29,7 @@ fn a_restrained_creature_with_nothing_in_reach_escapes_when_the_check_can_pass()
 
 #[test]
 fn an_escape_that_cannot_pass_is_not_tried() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     afflict(&mut state, "ogre", Condition::Restrained);
     bind(&mut state, "ogre", 25);
     assert!(choose_escape(&state, "ogre", None, &PolicyConstants::default()).is_none());
@@ -37,7 +37,7 @@ fn an_escape_that_cannot_pass_is_not_tried() {
 
 #[test]
 fn an_engaged_attacker_keeps_attacking_because_the_plan_beats_the_escape() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     engage(&mut state, "ogre", "a");
     afflict(&mut state, "ogre", Condition::Restrained);
     bind(&mut state, "ogre", 1);
@@ -49,14 +49,14 @@ fn an_engaged_attacker_keeps_attacking_because_the_plan_beats_the_escape() {
 
 #[test]
 fn a_condition_with_no_escape_never_plans_one() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     afflict(&mut state, "ogre", Condition::Restrained);
     assert!(choose_escape(&state, "ogre", None, &PolicyConstants::default()).is_none());
 }
 
 #[test]
 fn two_advantage_sources_and_one_disadvantage_score_a_straight_roll() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     afflict(&mut state, "a", Condition::Invisible);
     afflict(&mut state, "a", Condition::Poisoned);
     afflict(&mut state, "ogre", Condition::Restrained);
@@ -123,7 +123,7 @@ fn a_shot_reads_close_combat_from_where_the_plan_leaves_the_archer() {
 
 #[test]
 fn a_dexterity_save_against_a_paralyzed_target_is_a_certain_failure() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let fire = breath("dex").effects.remove(0);
     afflict(&mut state, "a", Condition::Paralyzed);
     assert!((expected_damage(&state, "ogre", &fire, "a") - 33.0).abs() < 1e-9);
@@ -136,7 +136,7 @@ fn a_dexterity_save_against_a_paralyzed_target_is_a_certain_failure() {
 
 #[test]
 fn a_restrained_target_saves_dexterity_at_disadvantage() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     afflict(&mut state, "a", Condition::Restrained);
     let constants = PolicyConstants::default();
     let ctx = ctx(&state, &constants);

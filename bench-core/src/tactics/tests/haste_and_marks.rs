@@ -121,7 +121,7 @@ fn the_caster_hastes_the_striker_over_itself_once_the_extra_attack_counts() {
 
 #[test]
 fn the_caster_doesnt_haste_against_an_ogre_the_level_11_party_kills_within_a_round() {
-    let ogre: StatBlock = serde_json::from_str(crate::embedded::fixture_json("ogre").unwrap()).unwrap();
+    let ogre = crate::testing::fixture("ogre");
     let mut combatants = vec![fighter("ogre", "monsters", ogre.hit_points.average)];
     let mut blocks = vec![ogre];
     for archetype in crate::party::ARCHETYPES {
@@ -391,7 +391,7 @@ fn an_extra_action_plan_is_one_allowed_attack_and_needs_an_extra_action() {
 
 #[test]
 fn movement_left_reads_speed_modifiers_on_the_bearer() {
-    let mut state = duel(["1d8", "1d8"], [20, 20]);
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
     let hasted = |bearer: Option<&str>| crate::encounter::ActiveModifier {
         target: ModifierTarget::Speed,
         change: ModifierChange::Double,

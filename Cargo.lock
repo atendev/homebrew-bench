@@ -76,6 +76,7 @@ name = "bench-core"
 version = "0.1.88"
 dependencies = [
  "anyhow",
+ "bench-core",
  "directories",
  "hex",
  "rand",

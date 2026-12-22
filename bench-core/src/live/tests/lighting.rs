@@ -30,7 +30,8 @@ fn a_pre_lighting_state_file_passes_the_tamper_check() {
     let value = serde_json::to_value(&state).unwrap();
     assert!(value["settings"].get("lighting").is_none());
     assert!(value["initial_snapshot"]["settings"].get("lighting").is_none());
-    let path = std::env::temp_dir().join(format!("bench-pre-lighting-{}.json", std::process::id()));
+    let dir = crate::testing::TempDir::new("pre-lighting");
+    let path = dir.path().join("state.json");
     for lighting in [Lighting::Unspecified, Lighting::Sunlight] {
         let mut lit = spec(PcDice::Engine);
         lit.settings.lighting = lighting;
@@ -39,7 +40,6 @@ fn a_pre_lighting_state_file_passes_the_tamper_check() {
         let loaded = crate::store::load(&path, crate::store::VersionCheck::Require);
         assert_eq!(loaded.map(|s| s.settings.lighting).ok(), Some(lighting));
     }
-    std::fs::remove_file(&path).unwrap();
 }
 
 #[test]

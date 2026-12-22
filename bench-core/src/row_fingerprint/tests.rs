@@ -37,7 +37,7 @@ fn base() -> &'static World {
         party: standard_party().expect("standard party"),
         spells: SpellBook::srd().expect("srd spells").srd_entries().into_iter().cloned().collect(),
         constants: PolicyConstants::default(),
-        panel_levels: spell_panel::embedded().expect("embedded panel").expect("panel parses").levels,
+        panel_levels: crate::testing::committed_panel().levels,
         rules_epoch: RULES_EPOCH,
         curve_base_seed: 11,
         panel_base_seed: 23,

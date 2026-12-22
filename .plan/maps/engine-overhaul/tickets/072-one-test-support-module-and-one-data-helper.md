@@ -3,9 +3,8 @@ id: 072
 title: One test-support module and one data helper
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [023, 037, 045, 050, 052]
-claimed: true
 ---
 
 ## Question
@@ -37,3 +36,6 @@ There is no shared test support. The same helpers and the same 14-field spec lit
 
 ## Resolution
 
+One module, `bench-core/src/testing.rs`, behind a `testing` feature (a self dev-dependency lets `tests/*.rs` use it), holds `data`, `fixture`, `standard_party`, `batch_spec`, `lift_spec`, `committed_panel`, `panel_with`, `member`, `TempDir`, `homebrew_spell`, `hp`, `arena` and the stat-block, encounter and combatant builders. The copies of `fixture`, the `BatchSpec` and `LiftSpec` literals, the panel loads, `hp`, `arena`, `homebrew` and `duel` now call it (test sites use `..batch_spec(..)`); the data helper over the disk adapter is `data()`. Spell-lift tests build their panel with `panel_with` and name the member (`hezrou` is the level-5 headline member). `TempDir` removes itself on drop, so no `bench-spell-book-*` file is left. `#[test]` count is 1229 before and after; `cargo test --workspace` is green; no test runs over 10 s. Council (claude + gemini) approved in round 2. Report: `assets/072-one-test-support-module-and-one-data-helper-report.md`.
+
+Timing: wall 30m, active 30m, user 0s, wait 0s, blocked 0s | implement 19m, audit 10m (2 rounds) | tools 108 (3 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 154k | cost $3.53 sonnet-5-5 + $0.01 haiku-5-5

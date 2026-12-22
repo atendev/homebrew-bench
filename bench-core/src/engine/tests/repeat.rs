@@ -29,16 +29,9 @@ fn arena(slot: u8) -> EncounterState {
     let cast_of = |spell: &str, slot: u8| ability(spell, vec![Effect::Cast(crate::effect::Cast { spell_id: spell.into(), slot_level: Some(slot), upcast: true })], None);
     mage.bonus_actions.push(cast_of("blade", slot));
     mage.actions.push(cast_of("other", 1));
-    let mut state = test_encounter(
-        vec![mage, test_stat_block("ogre1", "Ogre", 500, 1), test_stat_block("ogre2", "Ogre", 500, 1)],
-        vec![test_combatant("mage", "mage", 60, "ally"), test_combatant("ogre1", "ogre1", 500, "enemy"), test_combatant("ogre2", "ogre2", 500, "enemy")],
-    );
+    let mut state = crate::testing::arena(mage, 60, &[("ogre1", "Ogre"), ("ogre2", "Ogre")], vec![]);
     state.homebrew_spells = vec![blade(), other_spell()];
     state
-}
-
-fn hp(state: &EncounterState, id: &str) -> i32 {
-    state.combatants[index_of(state, id).unwrap()].hp
 }
 
 fn grant(state: &EncounterState) -> Option<crate::encounter::RepeatGrant> {
