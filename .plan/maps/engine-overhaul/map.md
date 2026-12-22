@@ -163,7 +163,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Policy valuation cache and hot maps](tickets/036-policy-valuation-cache-and-hot-maps.md)
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md)
 - [Determinism checks replace golden outcome strings](tickets/074-determinism-checks-replace-golden-outcome-strings.md)
