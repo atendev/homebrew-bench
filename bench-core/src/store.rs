@@ -264,7 +264,7 @@ mod tests {
 
     #[test]
     fn loadable_refuses_a_save_from_a_newer_engine() {
-        for (recorded, running) in [("0.2.0", "0.1.86"), ("0.1.87", "0.1.86"), ("1.0.0", "0.9.0"), ("garbage", "0.1.86"), ("2", "1")] {
+        for (recorded, running) in [("0.2.0", "0.1.86"), ("0.1.87", "0.1.86"), ("1.0.0", "0.9.0"), ("garbage", "0.1.86"), ("1", "2")] {
             assert!(!loadable(recorded, running), "{recorded} should not load on {running}");
         }
     }

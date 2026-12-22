@@ -3,7 +3,7 @@ id: 061
 title: Retire the legacy rule branches
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [042, 056, 060]
 claimed: true
 ---
@@ -14,11 +14,11 @@ Apply the decision from [Old live saves and the legacy rule flags](056-old-live-
 
 ## Done when
 
-- [ ] The nine booleans are replaced as ticket 056 decided: one ordered level, or a cut-off with the old branches deleted.
-- [ ] Equality pass on all three tables. Batch always ran the newest rules, so nothing may move.
-- [ ] Committed saves behave as ticket 056 decided: they replay to their recorded hashes, or they are refused with the agreed message. Tests cover both a current and an old save.
-- [ ] A test with a pretend 0.2.0 version shows the twelve save tests no longer break on a version bump.
-- [ ] `CONTEXT.md` and the ADRs named in ticket 056 match the code.
+- [x] The nine booleans are replaced as ticket 056 decided: one ordered level, or a cut-off with the old branches deleted.
+- [x] Equality pass on all three tables. Batch always ran the newest rules, so nothing may move.
+- [x] Committed saves behave as ticket 056 decided: they replay to their recorded hashes, or they are refused with the agreed message. Tests cover both a current and an old save.
+- [x] A test with a pretend 0.2.0 version shows the twelve save tests no longer break on a version bump.
+- [x] `CONTEXT.md` and the ADRs named in ticket 056 match the code.
 
 ## Notes
 
@@ -31,24 +31,6 @@ Apply the decision from [Old live saves and the legacy rule flags](056-old-live-
 
 ## Resolution
 
+**Done. The nine booleans are one ordered `RulesVintage`; no fight outcome moved.** Wire form unchanged (bool keys, byte-identical), non-prefix key sets refused as `state_tampered`. `store::loadable(recorded, running)` replaces `compatible`: a version bump refuses nothing, a newer-engine save gets `engine_version_mismatch` naming both versions. All eight committed saves load, re-serialize identically and replay; a test shows every one stays loadable on a pretend 0.2.0. ADR 0035 (ticket 056 said 0034, which is taken) plus edits to ADRs 0002, 0005, 0007, 0012, 0018, 0019, 0025, 0032, `CONTEXT.md` and `AGENTS.md`. Four committed saves replay-diverge at a pinned command because of rule changes that never got a vintage step (Haste, Sleep expiry, SRD clauses). Audit: claude 9, gemini 8 at round 2 (gpt skipped, low credits). Details in [the report](../assets/061-retire-the-legacy-rule-branches-report.md).
 
-## Handoff
-
-Branch `t3/retire-legacy-rule-branches`, base `wayfinder/engine-overhaul-master`. Tag `wfm-engine-overhaul-061-1797930422` (keep using it). Audit round count so far: 0.
-
-Done (committed as `wip:` 794207ea plus this handoff):
-- `bench-core/src/rules_vintage.rs`: `RulesVintage` enum (Original..DelayedEffects, `CURRENT`, `before()`, `gate(bool)`), `SettingsWire` (bool keys, byte-identical on disk), `TryFrom` refuses non-prefix key sets (load maps it to `state_tampered`). `EncounterSettings` is now `{pc_dice, lighting, rules_vintage}` with `try_from/into` serde and `schemars(with)`.
-- All production read sites use `settings.rules_vintage >= RulesVintage::X`. Test sites moved (`.before()` for off, `.gate(b)` for variables). Removed the impossible-chain test `end_of_turn_repeat_saves_without_repeat_saves_roll_at_dc_10`.
-- `store::loadable(recorded, running)` replaces `compatible`; unit tests with the 9 pairs from ticket 056.
-- New tests in `live/tests/saved_states.rs` (all committed saves load, re-serialize, replay to a pinned first divergence; old and current save take a step; newer-engine save refused) and `live/tests/settings.rs` (vintage wire round trip, non-prefix refused).
-- Docs: new ADR **0035** (ticket 056 said 0034, but 0034 is taken by no-action-modifier), ADRs 0002, 0005, 0007, 0012, 0018, 0019, 0025, 0032, CONTEXT.md (Rules vintage term and reworded terms), AGENTS.md bullet.
-- Verified: `cargo test --workspace` green (1146 lib tests); fast build; `baseline check --spells` ok; `baseline verify --sample 6` verified 18 rows, no data edits; live journey with undo and replay matched.
-
-Left, in order:
-1. Run `deslop` (base `wayfinder/engine-overhaul-master`). Do not run `cargo fmt` on whole files (unrelated drift).
-2. Council audit (`council-audit`, two seats), judge against the Done-when list. Up to five rounds.
-3. Decision report `.plan/maps/engine-overhaul/assets/061-retire-the-legacy-rule-branches-report.md` (no unslop). Note: ADR 0035 not 0034; replay first-divergence pins (0.1.5 at 2, 0.1.6 at 4, 0.1.45 at 1, pre-srd-clauses at 5) come from rule changes with no vintage step (Haste, Sleep expiry, SRD clause text); the "off" tests now also switch off later steps (chain), so the repeat-saves-off test collects lines from two end-turns.
-4. Timing close (`wf-time.py close --slug engine-overhaul --ticket 061 ...`), append to `assets/timings.md` under own `###` heading, delete this Handoff section, write the Resolution and Decisions line (return it; leave map.md alone), commit, push without force, report DONE.
-5. Surfaced candidates: replay divergences on committed saves from steps never given a vintage (Haste, Sleep, SRD clauses); ticket 106 already covers the remaining repeat/summon touches.
-
-Read first: `bench-core/src/rules_vintage.rs`, `bench-core/src/live/tests/saved_states.rs`, `git diff wayfinder/engine-overhaul-master --stat`.
+Timing: wall 21m, active 20m, user 0s, wait 20s, blocked 0s | implement 10m, audit 7m (2 rounds), record 2m | tools 113 (14 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 147k | cost $3.72 sonnet-5-5 + $0.01 haiku-5-5
