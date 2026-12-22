@@ -1,6 +1,7 @@
 //! Repeat saves at the end of a bearer's turn, single and grouped.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 /// Whether an instance with this duration, source and `source_ability` belongs to the repeat-save group.
 fn in_group(duration: &Duration, source: &Option<String>, source_ability: &Option<String>, group: (Ability, i32, &str, &str)) -> bool {
@@ -11,9 +12,9 @@ fn in_group(duration: &Duration, source: &Option<String>, source_ability: &Optio
 }
 
 /// The repeat-save group of `save` as it landed on `target_id` (the one `repeat_group` finds), or `None`
-/// without `settings.repeat_saves`, with no group, or when no instance of it landed (an immune bearer).
+/// Before the `RepeatSaves` rules vintage, with no group, or when no instance of it landed (an immune bearer).
 fn landed_group<'a>(state: &EncounterState, actor_id: &str, target_id: &str, save: &'a crate::effect::SavingThrow) -> Option<(Ability, &'a str)> {
-    if !state.settings.repeat_saves {
+    if state.settings.rules_vintage < RulesVintage::RepeatSaves {
         return None;
     }
     let (ability, name) = save.repeat_group().ok()?;
@@ -25,7 +26,7 @@ fn landed_group<'a>(state: &EncounterState, actor_id: &str, target_id: &str, sav
 }
 
 /// Leaves the save's `repeat_damage` on `target_id` for its repeat-save group (ADR 0032), replacing an
-/// earlier record of the same group. Nothing is left without `settings.repeat_saves` or when no instance
+/// earlier record of the same group. Nothing is left before the `RepeatSaves` rules vintage or when no instance
 /// of the group landed.
 pub(super) fn record_repeat_damage(state: &mut EncounterState, actor_id: &str, target_id: &str, save: &crate::effect::SavingThrow) {
     if save.repeat_damage.is_empty() {
@@ -110,7 +111,7 @@ pub(super) fn roll_repeat_save(
 
 /// The creature's repeat saves. Returns the modifiers they ended, whose `on_end` the caller fires.
 pub(super) fn process_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: &mut Vec<EngineEvent>) -> Result<Vec<ActiveModifier>, EngineError> {
-    if state.settings.repeat_saves {
+    if state.settings.rules_vintage >= RulesVintage::RepeatSaves {
         return grouped_repeat_saves(state, combatant_id, events);
     }
     let i = index_of(state, combatant_id)?;
@@ -145,7 +146,7 @@ pub(super) struct RepeatGroup {
     modifiers: Vec<usize>,
 }
 
-/// Repeat saves with `settings.repeat_saves` (ADR 0005): every group rolls, in order of its
+/// Repeat saves from the `RepeatSaves` rules vintage on (ADR 0005): every group rolls, in order of its
 /// first member, before anything ends.
 pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &str, events: &mut Vec<EngineEvent>) -> Result<Vec<ActiveModifier>, EngineError> {
     let i = index_of(state, combatant_id)?;
@@ -317,7 +318,7 @@ pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mu
         }
         TurnPoint::EndResolve => {
             let active = index_of(state, ctx.subject).is_ok_and(|i| state.combatants[i].end_state == EndState::Active);
-            if state.settings.end_of_turn_repeat_saves && active {
+            if state.settings.rules_vintage >= RulesVintage::EndOfTurnRepeatSaves && active {
                 ctx.ended.extend(process_repeat_saves(state, ctx.subject, events)?);
             }
         }
@@ -328,7 +329,7 @@ pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mu
 
 /// Without `end_of_turn_repeat_saves` the saves come at the start of the bearer's turn.
 pub(super) fn on_turn_start(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
-    if point == TurnPoint::StartBegin && !state.settings.end_of_turn_repeat_saves {
+    if point == TurnPoint::StartBegin && state.settings.rules_vintage < RulesVintage::EndOfTurnRepeatSaves {
         ctx.ended = process_repeat_saves(state, ctx.subject, events)?;
     }
     Ok(())

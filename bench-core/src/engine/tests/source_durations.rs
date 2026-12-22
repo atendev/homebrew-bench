@@ -1,5 +1,6 @@
 //! `until_end_of_source_next_turn` and its stored form `until_end_of_source_turn` (ADR 0005).
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::encounter::{ActiveModifier, ConditionInstance};
 
 const NEXT: &str = "until_end_of_source_next_turn";
@@ -63,7 +64,7 @@ fn lingering(effects: serde_json::Value) -> serde_json::Value {
 #[test]
 fn a_downed_sources_skipped_slot_converts_and_ends_the_unit_in_one_pass() {
     let mut state = arena();
-    state.settings.round_durations = true;
+    state.settings.rules_vintage = RulesVintage::RoundDurations;
     state.active_turn = Some("imp".into());
     down(&mut state, "mage");
     give(&mut state, NEXT, "mage", "ogre");
@@ -78,7 +79,7 @@ fn a_downed_sources_skipped_slot_converts_and_ends_the_unit_in_one_pass() {
 #[test]
 fn a_downed_sources_pass_ends_the_unit_with_round_durations_off() {
     let mut state = arena();
-    assert!(!state.settings.round_durations && !state.settings.long_durations);
+    assert!((state.settings.rules_vintage < RulesVintage::RoundDurations) && (state.settings.rules_vintage < RulesVintage::LongDurations));
     state.active_turn = Some("imp".into());
     down(&mut state, "mage");
     give(&mut state, NEXT, "mage", "ogre");
@@ -89,7 +90,7 @@ fn a_downed_sources_pass_ends_the_unit_with_round_durations_off() {
 #[test]
 fn a_self_cast_on_the_casters_own_turn_lasts_through_the_following_turn() {
     let mut state = arena();
-    state.settings.delayed_effects = true;
+    state.settings.rules_vintage = RulesVintage::DelayedEffects;
     state.homebrew_spells = vec![crate::spell::SpellEffect::parse(lingering(serde_json::json!([
         {"timed_modifier": {"target": {"armor_class": null}, "change": {"add": 2}, "duration": NEXT, "bearer": "self"}}
     ])))
@@ -144,7 +145,7 @@ fn the_round_clock_fallback_covers_both_units_on_modifiers_and_conditions() {
     for unit in [NEXT, THIS] {
         for source in [None, Some("ghost")] {
             let mut state = arena();
-            assert!(!state.settings.round_durations && !state.settings.long_durations);
+            assert!((state.settings.rules_vintage < RulesVintage::RoundDurations) && (state.settings.rules_vintage < RulesVintage::LongDurations));
             state.active_modifiers.push(modifier(unit, source, "ogre", serde_json::json!([])));
             state.combatants[1].conditions.push(condition(unit, source));
             turn(&mut state);
@@ -247,7 +248,7 @@ fn a_state_holding_both_units_survives_a_serde_round_trip_and_plays_on_the_same(
 fn a_source_expiry_at_the_bearers_own_turn_end_runs_before_the_repeat_saves() {
     for unit in [THIS] {
         let mut state = arena();
-        state.settings.end_of_turn_repeat_saves = true;
+        state.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves;
         state.active_turn = Some("ogre".into());
         state.active_modifiers.push(modifier(unit, Some("ogre"), "ogre", serde_json::json!([])));
         let i = index_of(&state, "ogre").unwrap();
@@ -289,7 +290,7 @@ impl IntoUnit for Duration {
 #[test]
 fn a_rounds_duration_ends_at_its_start_round_plus_n_after_the_source_leaves() {
     let mut state = arena();
-    state.settings.round_durations = true;
+    state.settings.rules_vintage = RulesVintage::RoundDurations;
     state.round = 1;
     state.active_turn = Some("imp".into());
     state.active_modifiers.push(serde_json::from_value(serde_json::json!({

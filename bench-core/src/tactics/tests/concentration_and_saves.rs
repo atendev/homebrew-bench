@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn rounds_left_is_the_opponents_hit_points_over_the_sides_damage() {
@@ -143,7 +144,7 @@ fn the_policy_concentration_save_chance_matches_the_engine_with_a_flat_bonus_on(
     let engine_chance = |flat: bool| {
         let passed = seeds.values().filter(|seed| {
             let mut fight = state.clone();
-            fight.settings.flat_save_bonuses = flat;
+            fight.settings.rules_vintage = RulesVintage::FlatSaveBonuses.gate(flat);
             let mut events = vec![];
             engine::apply_damage(&mut fight, &mut crate::rng::Stream::from_seed(**seed), "striker", 5, Some("brute"), false, false, &mut events).unwrap();
             events.iter().any(|e| e.kind == "concentration_save" && e.message.contains("passes"))

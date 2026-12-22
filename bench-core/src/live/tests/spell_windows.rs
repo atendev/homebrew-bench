@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn a_hasted_striker_spends_its_extra_action_with_extra() {
@@ -88,5 +89,5 @@ fn a_spell_cast_window_holds_the_cast_and_undo_and_replay_cover_it() {
 #[test]
 fn an_old_state_leaves_spell_cast_windows_off() {
     let (_, state) = old_state();
-    assert!(!state.settings.spell_cast_windows);
+    assert!((state.settings.rules_vintage < RulesVintage::SpellCastWindows));
 }

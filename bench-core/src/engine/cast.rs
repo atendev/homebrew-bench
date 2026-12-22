@@ -1,6 +1,7 @@
 //! Casting: a cast from an action, a pre-cast, and committing the slot and concentration.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 pub(super) fn cast_spell(
     state: &mut EncounterState,
@@ -31,7 +32,7 @@ pub(super) fn cast_spell(
     check_target_cap(actor_id, &spell, level, target_ids.len())?;
     let i = index_of(state, actor_id)?;
     let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?.effects;
-    if spell.level > 0 && state.settings.spell_cast_windows && !state.reactions.reacting && spell_cast_countered(state, stream, i, spell_id, level, target_ids, events)? {
+    if spell.level > 0 && state.settings.rules_vintage >= RulesVintage::SpellCastWindows && !state.reactions.reacting && spell_cast_countered(state, stream, i, spell_id, level, target_ids, events)? {
         return Ok(());
     }
     commit_cast(state, stream, actor_id, &spell, level, effects, target_ids, events)
@@ -61,7 +62,7 @@ pub(crate) fn pre_cast_spell(
 pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = Vec::new();
     let Some(first) = state.active_turn.clone() else { return Ok(events) };
-    if state.settings.round_durations {
+    if state.settings.rules_vintage >= RulesVintage::RoundDurations {
         let ended = tick_source_rounds(state, &first, &mut events);
         zone::tick_source(state, &first, &mut events);
         if ended.iter().any(|m| !m.on_end.is_empty()) {
@@ -119,7 +120,7 @@ pub(super) fn commit_cast(
             actor_id,
         ));
     }
-    let delayed = if state.settings.delayed_effects {
+    let delayed = if state.settings.rules_vintage >= RulesVintage::DelayedEffects {
         cast_delayed(&spell, level, Some(stat_block(state, &state.combatants[i])?))?
     } else {
         Vec::new()
@@ -152,7 +153,7 @@ pub(super) fn commit_cast(
 }
 
 pub(super) fn note_roll(state: &mut EncounterState, actor_id: &str, target_id: &str, kind: DelayTrigger, met: bool) {
-    if state.settings.delayed_effects {
+    if state.settings.rules_vintage >= RulesVintage::DelayedEffects {
         state.rolled.push(Rolled { actor: actor_id.into(), target: target_id.into(), kind, met });
     }
 }

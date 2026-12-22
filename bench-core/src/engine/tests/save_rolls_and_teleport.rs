@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[test]
 fn haste_gives_its_bearer_advantage_on_dexterity_saves_and_the_caster_none() {
@@ -235,7 +236,7 @@ fn an_ungated_teleport_leaves_every_band_as_it_was() {
 #[test]
 fn a_gated_teleport_adds_no_missing_range_entry() {
     let mut state = blinker_state(serde_json::from_str(SELF_TELEPORT).unwrap());
-    state.settings.teleport_near = true;
+    state.settings.rules_vintage = RulesVintage::TeleportNear;
     act(&mut state, "blinker", "blink", &[]).unwrap();
     assert!(state.combatants.iter().all(|c| c.ranges.is_empty()));
 }

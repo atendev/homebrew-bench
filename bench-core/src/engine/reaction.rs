@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 /// Hold a leveled cast by `caster` for each enemy's spell-cast window, in initiative order
 /// (ADR 0019), and say whether a counter cancelled it. A taken counter that fails its save
@@ -39,7 +40,7 @@ pub(super) fn spell_cast_countered(
 /// A landed attack opens a hit window for its target (ADR 0019). A reaction taken may change the
 /// target's AC, so the hit is rolled against it again.
 pub(super) fn reconsider_hit(state: &mut EncounterState, stream: &mut Stream, ctx: &HitCtx, hit: &mut bool, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
-    if !state.settings.reaction_windows {
+    if state.settings.rules_vintage < RulesVintage::ReactionWindows {
         return Ok(());
     }
     let (actor, target) = (ctx.actor, ctx.target);

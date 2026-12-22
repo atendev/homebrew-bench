@@ -1,35 +1,51 @@
 use super::*;
 
+const KEYS: [(&str, RulesVintage); 9] = [
+    ("reaction_windows", RulesVintage::ReactionWindows),
+    ("spell_cast_windows", RulesVintage::SpellCastWindows),
+    ("teleport_near", RulesVintage::TeleportNear),
+    ("long_durations", RulesVintage::LongDurations),
+    ("round_durations", RulesVintage::RoundDurations),
+    ("flat_save_bonuses", RulesVintage::FlatSaveBonuses),
+    ("repeat_saves", RulesVintage::RepeatSaves),
+    ("end_of_turn_repeat_saves", RulesVintage::EndOfTurnRepeatSaves),
+    ("delayed_effects", RulesVintage::DelayedEffects),
+];
+
 #[test]
-fn an_old_state_leaves_teleport_near_off_and_a_new_one_records_it() {
-    let (_, state) = old_state();
-    assert!(!state.settings.teleport_near);
+fn an_old_state_runs_the_original_vintage_and_a_new_one_records_the_current() {
+    let (_, old) = old_state();
+    assert_eq!(old.settings.rules_vintage, RulesVintage::Original);
     let (state, _) = start(spec(PcDice::Engine)).unwrap();
-    assert!(state.settings.teleport_near);
-    assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""teleport_near":true"#));
+    assert_eq!(state.settings.rules_vintage, RulesVintage::CURRENT);
+    let wire = serde_json::to_value(state.settings).unwrap();
+    for (key, _) in KEYS {
+        assert_eq!(wire[key], true, "{key}");
+    }
+    let old_wire = serde_json::to_value(old.settings).unwrap();
+    for (key, _) in KEYS {
+        assert!(old_wire.get(key).is_none(), "{key}");
+    }
 }
 
 #[test]
-fn an_old_state_leaves_long_durations_off_and_a_new_one_records_it() {
-    let (_, state) = old_state();
-    assert!(!state.settings.long_durations);
-    let (state, _) = start(spec(PcDice::Engine)).unwrap();
-    assert!(state.settings.long_durations);
-    assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""long_durations":true"#));
-    assert!(state.settings.round_durations);
-    assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""round_durations":true"#));
-    assert!(state.settings.flat_save_bonuses);
-    assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""flat_save_bonuses":true"#));
-    assert!(state.settings.repeat_saves);
-    assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""repeat_saves":true"#));
-    let (_, old) = old_state();
-    assert!(!old.settings.flat_save_bonuses);
-    assert!(!serde_json::to_string(&old.settings).unwrap().contains("flat_save_bonuses"));
-    assert!(!old.settings.repeat_saves);
-    assert!(!serde_json::to_string(&old.settings).unwrap().contains("repeat_saves"));
-    assert!(state.settings.end_of_turn_repeat_saves);
-    assert!(serde_json::to_string(&state.settings).unwrap().contains(r#""end_of_turn_repeat_saves":true"#));
-    assert!(!old.settings.end_of_turn_repeat_saves);
+fn every_vintage_writes_the_keys_up_to_it_and_reads_them_back() {
+    for (steps, vintage) in std::iter::once(RulesVintage::Original).chain(KEYS.iter().map(|(_, v)| *v)).enumerate() {
+        let settings = EncounterSettings { rules_vintage: vintage, ..EncounterSettings::default() };
+        let wire = serde_json::to_value(settings).unwrap();
+        let written: Vec<&str> = KEYS.iter().map(|(k, _)| *k).filter(|k| wire.get(*k).is_some()).collect();
+        assert_eq!(written, KEYS.iter().take(steps).map(|(k, _)| *k).collect::<Vec<_>>(), "{vintage:?}");
+        let back: EncounterSettings = serde_json::from_value(wire).unwrap();
+        assert_eq!(back.rules_vintage, vintage);
+    }
+}
+
+#[test]
+fn rule_keys_that_are_not_a_prefix_of_the_chain_are_refused() {
+    let skipped = serde_json::json!({ "pc_dice": "engine", "reaction_windows": true, "teleport_near": true });
+    assert!(serde_json::from_value::<EncounterSettings>(skipped).is_err());
+    let alone = serde_json::json!({ "pc_dice": "engine", "delayed_effects": true });
+    assert!(serde_json::from_value::<EncounterSettings>(alone).is_err());
 }
 
 #[test]
@@ -47,21 +63,21 @@ fn a_bare_until_save_set_by_override_rolls_at_dc_10_and_says_so() {
 #[test]
 fn a_state_without_repeat_saves_replays_and_still_rolls_against_dc_10() {
     let mut off = spec(PcDice::Engine);
-    off.settings.repeat_saves = false;
+    off.settings.rules_vintage = RulesVintage::RepeatSaves.before();
     let (mut state, _) = start(off).unwrap();
     turn_of(&mut state, "standard-striker-03");
     let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
     execute(&mut state, Command::Override { path: "goblin-warrior.conditions".into(), value: Some(held), reason: "poisoned earlier".into(), rule: None, standing: false }).unwrap();
-    execute(&mut state, Command::end_turn()).unwrap();
-    let out = execute(&mut state, Command::end_turn()).unwrap();
-    assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 10 [")), "{:?}", lines(&out));
+    let mut all = lines(&execute(&mut state, Command::end_turn()).unwrap());
+    all.extend(lines(&execute(&mut state, Command::end_turn()).unwrap()));
+    assert!(all.iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 10 [")), "{all:?}");
     assert!(replay(&state).matches);
 }
 
 #[test]
 fn a_state_without_end_of_turn_repeat_saves_rolls_at_the_turn_start_and_replays() {
     let mut off = spec(PcDice::Engine);
-    off.settings.end_of_turn_repeat_saves = false;
+    off.settings.rules_vintage = RulesVintage::EndOfTurnRepeatSaves.before();
     let (mut state, _) = start(off).unwrap();
     turn_of(&mut state, "standard-striker-03");
     let held = serde_json::json!([{"condition": "poisoned", "duration": {"until_save": {"ability": "con", "dc": 40}}}]);
@@ -69,6 +85,7 @@ fn a_state_without_end_of_turn_repeat_saves_rolls_at_the_turn_start_and_replays(
     let out = execute(&mut state, Command::end_turn()).unwrap();
     assert!(lines(&out).iter().any(|l| l.starts_with("goblin-warrior ") && l.contains(" repeat save DC 40 [")), "{:?}", lines(&out));
     assert!(!serde_json::to_string(&state.settings).unwrap().contains("end_of_turn_repeat_saves"));
+    assert_eq!(state.settings.rules_vintage, RulesVintage::RepeatSaves);
     assert!(replay(&state).matches);
 }
 
@@ -119,11 +136,7 @@ fn an_aura_die_added_by_override_rolls_and_replays_and_a_misplaced_one_is_refuse
 }
 
 #[test]
-fn current_settings_turn_every_rule_flag_on_and_default_is_the_legacy_set() {
-    let current = serde_json::to_value(EncounterSettings::current()).unwrap();
-    let legacy = serde_json::to_value(EncounterSettings::default()).unwrap();
-    let flags: Vec<&String> = current.as_object().unwrap().keys().filter(|k| *k != "pc_dice").collect();
-    assert_eq!(flags.len(), 9, "{flags:?}");
-    assert!(flags.iter().all(|k| current[k.as_str()] == true), "{current}");
-    assert_eq!(legacy, serde_json::json!({ "pc_dice": "engine" }));
+fn current_settings_run_the_current_vintage_and_default_is_the_original() {
+    assert_eq!(EncounterSettings::current().rules_vintage, RulesVintage::CURRENT);
+    assert_eq!(serde_json::to_value(EncounterSettings::default()).unwrap(), serde_json::json!({ "pc_dice": "engine" }));
 }

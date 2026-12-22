@@ -14,6 +14,7 @@ Do not use every core. Prefix cargo commands with `nice -n 19`, for example `nic
 - Start every regen with `scripts/regen.sh <generate|panel> [args]`: release build under the lock, detached, `--threads` capped at 4, one at a time. A debug `generate` or `panel` above 5 fights refuses.
 - Never hand-edit `data/baseline/*.json`, and never stamp rows to hide drift. `bench baseline verify --sample N` is the canary.
 - A change to fight outcomes that moves no fingerprinted input (engine or tactics rules) needs `RULES_EPOCH` bumped in `bench-core/src/row_fingerprint.rs` (ADR 0033). A version bump stales nothing.
+- A change that can alter a live encounter's outcomes also adds a rules vintage step in the same commit (ADR 0035). It bumps `RULES_EPOCH` as well when batch outcomes move.
 - The heavy-job lock is `$(git rev-parse --git-common-dir)/heavy-job.lock`, shared by every worktree: `flock` it around builds and tests (`vb build`, and so `scripts/regen.sh`, already does).
 
 ## Build profiles

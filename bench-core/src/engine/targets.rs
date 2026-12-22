@@ -1,6 +1,7 @@
 //! How many target ids a cast takes, and which creatures its type limit rules out. Shared by `bench action`, the cast card and the policy.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::spell::DelayedEffect;
 use crate::stat_block::AbilityEntry;
 use crate::effect::ZoneOrigin;
@@ -107,7 +108,7 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
         }
         let Ok(level) = cast_level(spell, &cast) else { continue };
         let Ok(resolved) = cast_effects(spell, level, Some(block)) else { continue };
-        let delayed = match state.settings.delayed_effects {
+        let delayed = match state.settings.rules_vintage >= RulesVintage::DelayedEffects {
             true => cast_delayed(spell, level, Some(block)).unwrap_or_default(),
             false => Vec::new(),
         };

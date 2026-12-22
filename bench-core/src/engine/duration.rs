@@ -1,6 +1,7 @@
 //! Modifier and condition durations: ticking, expiring, and firing `on_end` effects.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 /// End what lasted only for the attack against `target_id` (Parry's AC).
 pub(super) fn end_triggering_attack(state: &mut EncounterState, stream: &mut Stream, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
@@ -122,8 +123,8 @@ fn counts_down(duration: &mut Duration, by_source: bool, long: bool) -> bool {
 }
 
 pub(super) fn decrement_durations(state: &mut EncounterState, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
-    let long = state.settings.long_durations;
-    let by_source = state.settings.round_durations;
+    let long = state.settings.rules_vintage >= RulesVintage::LongDurations;
+    let by_source = state.settings.rules_vintage >= RulesVintage::RoundDurations;
     let mut ended = Vec::new();
     state.active_modifiers.retain_mut(|modifier| {
         let keep = counts_down(&mut modifier.remaining, by_source, long);
@@ -162,8 +163,8 @@ pub(super) fn round_length(duration: &Duration) -> Option<u32> {
 
 pub(super) fn expire_long_durations(state: &mut EncounterState, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
     let mut ended = Vec::new();
-    let long = state.settings.long_durations;
-    let by_round = state.settings.round_durations;
+    let long = state.settings.rules_vintage >= RulesVintage::LongDurations;
+    let by_round = state.settings.rules_vintage >= RulesVintage::RoundDurations;
     let round = state.round;
     let order = &state.initiative_order;
     // A `rounds` duration with a source in the initiative order counts that source's turns
@@ -198,7 +199,7 @@ pub(super) fn expire_long_durations(state: &mut EncounterState, events: &mut Vec
     ended
 }
 
-/// With `settings.round_durations`, a `rounds` modifier or condition loses one each time its
+/// From the `RoundDurations` rules vintage on, a `rounds` modifier or condition loses one each time its
 /// source's initiative slot comes up and ends at 0 (ADR 0005). Sourceless ones, and ones whose
 /// source is not in the order, are left to `expire_long_durations`. Each tick also moves
 /// `started_round` on by one, so `started_round + n` stays the round the effect was applied

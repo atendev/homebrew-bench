@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 pub(super) fn move_combatant(
     state: &mut EncounterState,
@@ -16,7 +17,7 @@ pub(super) fn move_combatant(
     let mut attacking: Vec<String> = opportunity.iter().map(|oa| oa.reactor_id.clone()).collect();
     let mut reasons = Vec::new();
     let mut held: Vec<String> = Vec::new();
-    if state.settings.reaction_windows {
+    if state.settings.rules_vintage >= RulesVintage::ReactionWindows {
         match ask_opportunity_windows(state, i, &provoked, declined, &mut attacking, &mut attacks, &mut reasons)? {
             Some(unanswered) => held = unanswered,
             None => return Ok(vec![]),
@@ -313,7 +314,7 @@ pub(super) fn apply_forced_move(
 /// With the `teleport_near` rule, a teleporting combatant leaves every engagement at `Near` range
 /// instead of the band it held.
 pub(super) fn near_after_teleport(state: &mut EncounterState, i: usize, subject: &str) {
-    if !state.settings.teleport_near {
+    if state.settings.rules_vintage < RulesVintage::TeleportNear {
         return;
     }
     let mut freed = state.combatants[i].engagement.clone();

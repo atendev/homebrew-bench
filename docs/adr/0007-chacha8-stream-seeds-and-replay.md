@@ -12,7 +12,7 @@ User-entered dice draw and discard. When `pc_dice = ask`, the engine draws from 
 
 Undo rewinds the stream. `bench undo` restores state as of that command, including the stream cursor, so re-issuing the same command produces the same dice. UNDO lines stay in the log, so any roll-fishing is on the record.
 
-Version caveat. A seed fixes the dice stream, not the outcomes. Rules changes between engine versions can make an old encounter diverge on replay. `bench replay` warns when the recorded engine version differs from the running one and proceeds, since where an old encounter diverges under new rules is often the interesting output.
+Version caveat. A seed fixes the dice stream, and a save's rules vintage fixes which rules run on it, so a save replays to its recorded hashes on any later engine (ADR 0035). `bench replay` still warns when the recorded engine version differs from the running one and proceeds. A divergence then means a rule change skipped its vintage step, or the encounter came from a newer engine.
 
 ## Considered options
 
@@ -28,6 +28,6 @@ Version caveat. A seed fixes the dice stream, not the outcomes. Rules changes be
 
 - Live state files grow an `rng` block and a command history; batch encounters write no state files, so they carry seeds only, in the report and log headers.
 - A whole batch can be regenerated exactly from its master seed, and any fight in it alone by index, on any platform.
-- Replay verifies a live encounter's state but cannot vouch for outcomes across engine versions; the version warning states this whenever the versions differ.
+- Replay verifies a live encounter's state but vouches for outcomes across engine versions only as far as every rule change added its vintage step; the version warning appears whenever the versions differ.
 - A user who undoes and repeats a command sees the same dice. The public record shows UNDO, so this is transparent rather than hidden.
 - The engine consumes stream draws even for user-entered rolls, so tooling must not treat a discarded draw as a bug.

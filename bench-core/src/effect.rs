@@ -295,12 +295,12 @@ pub struct SavingThrow {
     /// Repeat-save damage (ADR 0032): dealt once to the bearer each time its repeat save fails, at the
     /// repeat-save moment, after the group's save has been rolled. It needs a direct `until_save` element
     /// in `on_failure` with no `dc` of its own, all of one save ability and one `source_ability`, and is
-    /// read with `settings.repeat_saves`. An upcast `extra_dice` reaches it when the die size matches.
+    /// read from the `RepeatSaves` rules vintage on. An upcast `extra_dice` reaches it when the die size matches.
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "non_empty_repeat_damage")]
     pub repeat_damage: Vec<Damage>,
     /// A failure count (ADR 0005): the repeat saves of the group this save lands are tallied, and when
     /// the failures reach `failures` the group ends and `conditions` land. It needs the same one repeat-save
-    /// group as `repeat_damage`, and is read with `settings.repeat_saves`.
+    /// group as `repeat_damage`, and is read from the `RepeatSaves` rules vintage on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save_count: Option<SaveCount>,
 }
@@ -529,7 +529,7 @@ pub enum Duration {
     /// Ends when the bearer succeeds on a repeat save at the start of its turn (ADR 0005).
     /// With no `dc`, a condition or timed modifier that is a direct element of a saving
     /// throw's `on_failure` takes that save's DC; anywhere else the entry is refused at
-    /// load. A written `dc` must be 1 or more. Read with `settings.repeat_saves`. With
+    /// load. A written `dc` must be 1 or more. Read from the `RepeatSaves` rules vintage on. With
     /// `concentration`, the instance also ends when its source's concentration ends, so one
     /// effect can end on a successful save or on concentration loss, whichever comes first
     /// (Hold Person). Only an entry with `concentration: true` may use it. The flag is not part

@@ -1,5 +1,6 @@
 //! Zones: auras and placed zones (ADR 0025).
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::effect::{ZoneMoment, ZoneOrigin};
 
 const FAIL: i32 = 30;
@@ -314,7 +315,7 @@ fn a_timed_zone_counts_the_casters_turns_when_the_setting_is_on() {
     json["concentration"] = false.into();
     json["effects"][0]["zone"]["duration"] = serde_json::json!({"rounds": 1});
     let mut state = arena(spell(json));
-    state.settings.round_durations = true;
+    state.settings.rules_vintage = RulesVintage::RoundDurations;
     act(&mut state, "mage", "guardians", &[]).unwrap();
     assert!(state.zones[0].by_source);
     for _ in 0..4 {
@@ -717,7 +718,7 @@ fn grip(repeat_dc: i32, timed: bool) -> crate::spell::SpellEffect {
 
 fn gripped(repeat_dc: i32) -> EncounterState {
     let mut state = arena(grip(repeat_dc, false));
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     act(&mut state, "mage", "grip", &["ogre1", "ogre2"]).unwrap();
     state
 }
@@ -819,7 +820,7 @@ fn a_creature_that_fails_its_repeat_save_stays_gripped_and_the_hold_keeps_the_ot
 #[test]
 fn a_zone_without_hold_leaves_the_repeat_save_out_of_the_once_per_turn_record() {
     let mut state = arena(tentacles());
-    state.settings.repeat_saves = true;
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
     act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
     let ogre = index_of(&state, "ogre1").unwrap();
     assert_eq!(state.combatants[ogre].conditions[0].zone, None, "only a held zone tags its conditions");
