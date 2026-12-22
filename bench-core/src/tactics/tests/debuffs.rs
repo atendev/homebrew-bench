@@ -157,7 +157,7 @@ fn a_second_slow_on_a_slowed_foe_scores_zero_on_both_paths() {
 }
 
 #[test]
-fn riders_that_reach_each_other_through_incoming_damage_stop_at_the_nesting_limit() {
+fn riders_that_reach_each_other_through_incoming_damage_still_score_finite() {
     let rending = |id: &str| entry(serde_json::json!({"id": id, "name": id, "kind": "modeled", "effects": [{"attack": {"modifier": 5, "reach": 5, "target_count": 1,
         "damage": [{"dice": "1d8", "type": "slashing"}],
         "on_hit": [{"timed_modifier": {"change": {"add": -2}, "duration": {"rounds": 2}, "source_ability": id, "target": "armor_class"}}]}}]}));
