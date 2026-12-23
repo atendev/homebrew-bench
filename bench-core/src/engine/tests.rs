@@ -518,6 +518,16 @@ fn reasons(events: &[EngineEvent]) -> Vec<&str> {
     events.iter().filter(|e| e.kind == "reaction_reason").map(|e| e.message.as_str()).collect()
 }
 
+/// The one `reaction_reason` event is the reactor's, and its text holds each of `facts`.
+fn assert_sole_reason(events: &[EngineEvent], reactor: &str, facts: &[&str]) {
+    let found: Vec<&EngineEvent> = events.iter().filter(|e| e.kind == "reaction_reason").collect();
+    assert_eq!(found.len(), 1, "{events:?}");
+    assert_eq!(found[0].actor_id.as_deref(), Some(reactor), "{events:?}");
+    for fact in facts {
+        assert!(found[0].message.contains(fact), "{fact:?} not in {:?}", found[0].message);
+    }
+}
+
 /// `mover` (on its turn) engaged with `reactor`, both from blocks, windows on, the policy deciding.
 fn stepping_out(mover: StatBlock, reactor: StatBlock) -> EncounterState {
     let (m, r) = (mover.id.clone(), reactor.id.clone());

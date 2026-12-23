@@ -59,7 +59,8 @@ fn two_groups_deal_in_group_order_and_each_keeps_its_own_record() {
     cast(&mut state, weird("second", 40, "5d1"));
     let events = repeat(&mut state);
     let dealt: Vec<&str> = events.iter().filter(|e| e.kind == "repeat_damage").map(|e| e.message.as_str()).collect();
-    assert_eq!(dealt, ["saver takes repeat-save damage from first", "saver takes repeat-save damage from second"]);
+    assert_eq!(dealt.len(), 2, "{dealt:?}");
+    assert!(dealt[0].contains("from first") && dealt[1].contains("from second"), "{dealt:?}");
     assert_eq!(hp(&state, "saver"), 43);
 }
 

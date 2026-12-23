@@ -289,9 +289,10 @@ fn a_condition_that_takes_actions_is_worth_the_larger_factor_not_the_sum() {
     let control = |condition, actions| rider_control(&state, &takes_actions_on(condition, actions));
     let threat = control("stunned", false);
     assert!(threat > 0.0);
-    assert!((control("poisoned", false) / threat - 0.25).abs() < 1e-9);
-    assert!((control("poisoned", true) / threat - 0.75).abs() < 1e-9);
-    assert!((control("stunned", true) / threat - 1.0).abs() < 1e-9);
+    let share = |condition| condition_factor(condition) / condition_factor(Condition::Stunned);
+    assert!((control("poisoned", false) / threat - share(Condition::Poisoned)).abs() < 1e-9);
+    assert!((control("poisoned", true) / threat - NO_ACTION_FACTOR / condition_factor(Condition::Stunned)).abs() < 1e-9);
+    assert!((control("stunned", true) / threat - share(Condition::Stunned)).abs() < 1e-9);
 }
 
 #[test]
@@ -305,7 +306,7 @@ fn a_standalone_no_actions_modifier_is_worth_the_same_factor() {
     let stunned = on_failed_save(serde_json::json!({"condition": {"condition": "stunned", "duration": "until_end_of_turn"}}));
     let taken = on_failed_save(serde_json::json!({"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn"}}));
     assert!(stunned > 0.0);
-    assert!((taken / stunned - 0.75).abs() < 1e-9, "{taken} vs {stunned}");
+    assert!((taken / stunned - NO_ACTION_FACTOR).abs() < 1e-9, "{taken} vs {stunned}");
 }
 
 #[test]

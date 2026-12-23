@@ -400,7 +400,9 @@ fn an_upcast_clause_event_appears_only_on_an_upcast() {
             .map(|e| e.message)
             .collect::<Vec<_>>()
     };
-    assert_eq!(clause_lines(Some(6)), ["mage casts dominate-person at level 6; agent clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)."]);
+    let at_six = clause_lines(Some(6));
+    assert_eq!(at_six.len(), 1, "{at_six:?}");
+    assert!(at_six[0].starts_with("mage casts dominate-person at level 6") && at_six[0].contains("Concentration can last longer") && at_six[0].contains("7 (up to 1 hour)"), "{at_six:?}");
     assert!(clause_lines(Some(5)).is_empty());
     assert!(clause_lines(None).is_empty());
 }

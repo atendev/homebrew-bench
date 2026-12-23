@@ -36,7 +36,7 @@ fn darkness_blinds_a_creature_without_darkvision_to_everyone() {
     let state = dark(true);
     let (monster, fighter) = (&state.combatants[0], &state.combatants[1]);
     assert!(sees(&state, monster, fighter));
-    assert_eq!(unseen_reason(&state, fighter, monster).unwrap(), "fighter cannot see kobold-warrior in darkness");
+    assert!(unseen_reason(&state, fighter, monster).unwrap().contains("fighter cannot see kobold-warrior in darkness"));
     assert_eq!(disposition(&state, monster, fighter, &sword()), RollDisposition::Advantage);
     assert_eq!(disposition(&state, fighter, monster, &sword()), RollDisposition::Disadvantage);
     let blind = dark(false);

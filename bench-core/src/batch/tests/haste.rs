@@ -34,7 +34,7 @@ fn a_hasted_striker_makes_one_extra_attack_per_turn_and_never_a_multiattack() {
 fn when_haste_ends_the_striker_loses_its_next_turn() {
     let mut state = striker_hasted_by_the_caster();
     let events = engine::end_concentration(&mut state, &["standard-caster-05".to_string()]).unwrap();
-    assert!(events.iter().any(|e| e.message == "haste ends on standard-striker-05"), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "modifier_end" && e.target_id.as_deref() == Some("standard-striker-05") && e.message.starts_with("haste")), "{events:?}");
     let log = turn_log(&mut state, "standard-striker-05");
     assert!(log.contains("DECISION standard-striker-05 action: no legal plan"), "{log}");
     assert!(!log.contains("extra action"), "{log}");

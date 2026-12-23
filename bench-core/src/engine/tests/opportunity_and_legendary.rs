@@ -51,7 +51,8 @@ fn notices_name_only_eligible_reactors() {
     let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert!(events.iter().all(|e| e.kind != "opportunity_attack"), "{events:?}");
     let assumption = events.iter().find(|e| e.kind == "assumption").expect("sight assumption");
-    assert_eq!(assumption.message, "ASSUMPTION c is blinded and cannot see a, so it makes no Opportunity Attack on a");
+    assert_eq!((assumption.actor_id.as_deref(), assumption.target_id.as_deref()), (Some("c"), Some("a")));
+    assert!(assumption.message.contains("is blinded and cannot see a, so it makes no Opportunity Attack"), "{}", assumption.message);
 }
 
 #[test]
@@ -122,7 +123,8 @@ fn a_legendary_action_resolves_between_the_end_and_the_start_of_turns() {
     let events = end_turn_with(&mut state, vec![lu("dragon", "tail", &["pc"])]).unwrap();
     let kinds: Vec<&str> = events.iter().map(|e| e.kind.as_str()).collect();
     assert_eq!(kinds, ["end_turn", "legendary", "damage", "start_turn"], "{events:?}");
-    assert_eq!(events[1].message, "LEGENDARY ACTION dragon: tail (1 of 2)");
+    assert_eq!(events[1].actor_id.as_deref(), Some("dragon"));
+    assert!(events[1].message.starts_with("LEGENDARY ACTION") && events[1].message.contains("tail (1 of 2)"), "{}", events[1].message);
     assert_eq!(state.combatants[0].hp, 199);
     assert_eq!(state.active_turn.as_deref(), Some("dragon"));
     assert!(!state.combatants[1].resources.contains_key("dragon:legendary"), "the next creature's budget resets after it spends");
@@ -187,7 +189,8 @@ fn a_holder_that_drops_partway_loses_its_remaining_uses() {
     .unwrap();
     let lost: Vec<&EngineEvent> = events.iter().filter(|e| e.kind == "legendary_lost").collect();
     assert_eq!(lost.len(), 1, "{events:?}");
-    assert_eq!(lost[0].message, "knight can no longer act and loses its remaining legendary actions");
+    assert_eq!(lost[0].actor_id.as_deref(), Some("knight"));
+    assert!(lost[0].message.contains("loses its remaining legendary actions"), "{}", lost[0].message);
     assert_eq!(state.combatants[1].hp, 100, "the knight's smites never land");
 }
 

@@ -22,9 +22,9 @@ fn a_restrained_creature_with_nothing_in_reach_escapes_when_the_check_can_pass()
         freed.combatants[0].conditions.clear();
         choose(&freed, "ogre", Section::Action, &constants).expect("free, it closes and claws").score
     };
-    // Strength 10 gives +0 against DC 11: 10 of 20 faces, times the 0.25 restrained factor.
-    assert!((escape.value - 0.25 * freed * 0.5).abs() < 1e-9, "{} against {freed}", escape.value);
-    assert!(escape.log_line().starts_with("DECISION ogre action: escape restrained | reason: escape wins back 0.25"), "{}", escape.log_line());
+    // Strength 10 gives +0 against DC 11: 10 of 20 faces, times the restrained factor.
+    assert!((escape.value - condition_factor(Condition::Restrained) * freed * 0.5).abs() < 1e-9, "{} against {freed}", escape.value);
+    assert!(escape.log_line().starts_with(&format!("DECISION ogre action: escape restrained | reason: escape wins back {}", condition_factor(Condition::Restrained))), "{}", escape.log_line());
 }
 
 #[test]

@@ -468,3 +468,9 @@ Timing: wall 1m, active 57s, user 0s, wait 24s, blocked 0s | audit 1m (1 round) 
 ### 121 A corrupt fixture file panics instead of returning an error
 
 Timing: wall 5m, active 4m, user 0s, wait 35s, blocked 0s | implement 1m, audit 3m (1 round) | tools 25 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 99k | cost $0.81 sonnet-5-5 + $0.01 haiku-5-5
+
+### 075 Assert structured fields instead of prose
+
+Test-assert edits only, no speed change measured. Full `cargo test` after the change: 1272 pass, 0 fail, under the heavy-job flock with `nice -n 19`.
+
+Timing: wall 32m, active 29m, user 0s, wait 2m, blocked 0s | setup 9m, audit 17m (3 rounds), fix 4m | tools 119 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.27 sonnet-5-5 + $0.04 haiku-5-5
