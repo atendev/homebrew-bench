@@ -176,14 +176,11 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md)
-- [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
 - [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
 - [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md)
-- [A corrupt fixture file panics instead of returning an error](tickets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error.md)
-- [slow-tests.sh reports a failure when a test name contains error:](tickets/122-slow-tests-reports-a-failure-for-test-names-containing-error.md)
 
 ## Build tickets
 
