@@ -1,0 +1,46 @@
+# Ticket 124 raw timings. Harness: 124-measure.py. thin = committed dev profile before this ticket; off = CARGO_PROFILE_DEV_LTO=off. jobs 6, test threads 4, nice 19, heavy-job lock per step.
+# HEAD fc75b79d
+thin | clean build 1 | 111.35 s wall | 496.3 s user | rc 0 | load 1.35 | waited 0 s | others after 0
+off | clean build 1 | 80.52 s wall | 324.5 s user | rc 0 | load 5.61 | waited 0 s | others after 0
+off | clean build 2 | 81.81 s wall | 325.2 s user | rc 0 | load 5.02 | waited 0 s | others after 0
+thin | clean build 2 | 107.26 s wall | 484.6 s user | rc 0 | load 5.10 | waited 0 s | others after 0
+thin | full run 0 (warm-up) | 17.33 s wall | 57.1 s user | rc 0 | load 8.89 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+off | full run 0 (warm-up) | 18.94 s wall | 62.9 s user | rc 0 | load 7.32 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+off | full run 1 | 18.74 s wall | 62.7 s user | rc 0 | load 6.68 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+thin | full run 1 | 17.57 s wall | 57.6 s user | rc 0 | load 5.98 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+thin | full run 2 | 17.02 s wall | 56.5 s user | rc 0 | load 5.63 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+off | full run 2 | 19.39 s wall | 64.2 s user | rc 0 | load 4.93 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+off | full run 3 | 19.61 s wall | 64.8 s user | rc 0 | load 4.31 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+thin | full run 3 | 17.52 s wall | 57.2 s user | rc 0 | load 4.14 | waited 0 s | others after 0 | 1276 passed 0 failed 6 ignored
+thin | policy edit 1 | 32.51 s wall | 119.0 s user | rc 0 | load 4.21 | waited 0 s | others after 0
+thin | policy edit 1 restore | 31.58 s wall | 119.0 s user | rc 0 | load 4.67 | waited 0 s | others after 0
+thin | engine edit 1 | 37.24 s wall | 155.0 s user | rc 0 | load 4.33 | waited 0 s | others after 0
+thin | engine edit 1 restore | 37.21 s wall | 154.6 s user | rc 0 | load 4.78 | waited 0 s | others after 0
+off | policy edit 1 | 15.06 s wall | 20.0 s user | rc 0 | load 5.45 | waited 0 s | others after 0
+off | policy edit 1 restore | 15.40 s wall | 20.7 s user | rc 0 | load 6.04 | waited 0 s | others after 0
+off | engine edit 1 | 14.93 s wall | 18.7 s user | rc 0 | load 5.69 | waited 0 s | others after 0
+off | engine edit 1 restore | 14.18 s wall | 18.0 s user | rc 0 | load 5.02 | waited 0 s | others after 0
+off | policy edit 2 | 15.09 s wall | 19.9 s user | rc 0 | load 5.39 | waited 0 s | others after 0
+off | policy edit 2 restore | 13.92 s wall | 19.4 s user | rc 0 | load 4.58 | waited 0 s | others after 0
+off | engine edit 2 | 15.08 s wall | 18.1 s user | rc 0 | load 4.07 | waited 0 s | others after 0
+off | engine edit 2 restore | 14.14 s wall | 18.4 s user | rc 0 | load 3.69 | waited 0 s | others after 0
+thin | policy edit 2 | 32.38 s wall | 123.6 s user | rc 0 | load 3.66 | waited 0 s | others after 0
+thin | policy edit 2 restore | 33.12 s wall | 126.9 s user | rc 0 | load 4.07 | waited 0 s | others after 0
+thin | engine edit 2 | 38.73 s wall | 160.4 s user | rc 0 | load 5.27 | waited 0 s | others after 0
+thin | engine edit 2 restore | 38.21 s wall | 159.0 s user | rc 0 | load 6.12 | waited 0 s | others after 0
+thin | policy edit 3 | 30.28 s wall | 115.7 s user | rc 0 | load 5.79 | waited 0 s | others after 0
+thin | policy edit 3 restore | 30.38 s wall | 116.3 s user | rc 0 | load 5.17 | waited 0 s | others after 0
+thin | engine edit 3 | 36.42 s wall | 151.2 s user | rc 0 | load 4.83 | waited 0 s | others after 0
+thin | engine edit 3 restore | 36.40 s wall | 151.8 s user | rc 0 | load 4.81 | waited 0 s | others after 0
+off | policy edit 3 | 14.52 s wall | 18.9 s user | rc 0 | load 4.68 | waited 0 s | others after 0
+off | policy edit 3 restore | 13.68 s wall | 18.8 s user | rc 0 | load 5.86 | waited 0 s | others after 0
+off | engine edit 3 | 13.51 s wall | 17.4 s user | rc 0 | load 5.53 | waited 0 s | others after 0
+off | engine edit 3 restore | 13.81 s wall | 17.3 s user | rc 0 | load 6.85 | waited 0 s | others after 0
+# done
+# Lib test binary alone (bench-core unittests), run directly from bench-core/, test threads 4, after council round 1.
+thin | lib run 1 | load 0.78 | others 0 | test result: ok. 1186 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 8.39s
+off | lib run 1 | load 1.20 | others 0 | test result: ok. 1186 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.31s
+thin | lib run 2 | load 1.63 | others 0 | test result: ok. 1186 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 8.27s
+off | lib run 2 | load 1.90 | others 0 | test result: ok. 1186 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.54s
+thin | lib run 3 | load 2.30 | others 0 | test result: ok. 1186 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 8.39s
+off | lib run 3 | load 2.72 | others 0 | test result: ok. 1186 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 9.47s
