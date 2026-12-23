@@ -794,7 +794,8 @@ pub(crate) fn run_parallel<T: Sync, R: Send>(
 }
 
 /// `run_parallel` with each finished row journaled under `phase/label` and every row the journal
-/// already holds reused instead of run. Row labels must be unique within a phase.
+/// already holds reused instead of run. Row labels must be unique within a phase. The journal is flushed to disk
+/// when the phase ends, finished or stopped.
 pub(crate) fn run_journaled<T: Sync, R: Send + Serialize + DeserializeOwned>(
     items: &[T],
     threads: usize,
@@ -815,7 +816,11 @@ pub(crate) fn run_journaled<T: Sync, R: Send + Serialize + DeserializeOwned>(
         }
         Ok(done)
     };
-    run_parallel(items, threads, &label, row, progress)
+    let rows = run_parallel(items, threads, &label, row, progress);
+    if let Some(journal) = journal {
+        journal.sync()?;
+    }
+    rows
 }
 
 impl GenerateSpec<'_> {
