@@ -13,7 +13,18 @@ impl<'a> Ctx<'a> {
         self.threat_parts(c).damage
     }
 
+    /// Every level from `MAX_THREAT_NESTING` up values the same, so they share one cache slot.
     pub(super) fn threat_parts(&self, c: &Combatant) -> ThreatParts {
+        let level = &self.threats[usize::from(self.threat_nesting.get().min(MAX_THREAT_NESTING))];
+        if let Some(known) = level.borrow().get(&c.id) {
+            return *known;
+        }
+        let value = self.threat_parts_fresh(c);
+        level.borrow_mut().insert(c.id.clone(), value);
+        value
+    }
+
+    pub(super) fn threat_parts_fresh(&self, c: &Combatant) -> ThreatParts {
         let open = self.threat_nesting.get();
         self.threat_nesting.set(open + 1);
         let value = self.threat_unnested(c);

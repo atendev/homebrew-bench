@@ -116,7 +116,7 @@ impl<'a> Ctx<'a> {
         let mut up = ally.clone();
         up.end_state = EndState::Active;
         up.hp = up.hp.max(1);
-        self.threat(&up)
+        self.threat_parts_fresh(&up).total
     }
 
     pub(super) fn heal_amount(&self, block: &StatBlock, effects: &[Effect]) -> f64 {
