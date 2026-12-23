@@ -630,3 +630,16 @@ The test run is what grew. The lib binary takes 17.7 to 18.7 s run alone at load
 The `--full` figure in `AGENTS.md` and the verify skill is an estimate: about 4,020 CPU-s (800 + 960 + 2,260) over 4 threads is about 17 min. No full regen was run.
 
 Checks on the repo's own tables: `baseline check --spells` exit 0 (0 of 6,820 curve rows and 0 of 532 spell rows stale, panel current). `baseline verify --sample 100 --threads 4`: 300 rows (100 per table), 135,580 fights, seed 1798035963, all verified, 93 s at load about 4.
+
+## 132: per-feature epoch tests
+
+HEAD ff1c5a0a plus the ticket's change, 2026-12-23, `test` profile, jobs 6, test threads 4, `nice -n 19`, heavy-job lock, other sessions on the machine.
+
+| Row | Before | After | Load at start |
+|---|---|---|---|
+| `bench-core` lib test binary alone | 19.7, 19.1 s | 11.6, 12.0, 11.8 s | 1.5 before; 3.9 to 5.9 after |
+| The two epoch tests (`--report-time`) | 16.6 s, 8.8 s (serial) | 1.3 s, 2.5 s (4 threads) | 1.5; 7.0 |
+| `cargo test --no-fail-fast` after a build | not measured | 22.0, 22.0 s | 5.6, 5.9 |
+| Edit-to-green probe (dead private fn in `engine.rs`, then `cargo test`) | 37.2 to 41.1 s (081) | edit 31.2, 33.5 s; restore 31.6, 33.1 s | 5.4 to 6.8 |
+
+`scripts/slow-tests.sh`: no test over 10 s.

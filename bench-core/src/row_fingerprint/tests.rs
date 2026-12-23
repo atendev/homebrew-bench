@@ -561,37 +561,71 @@ fn markers(feature: Feature) -> &'static [&'static str] {
     }
 }
 
-fn curve_inputs(world: &World, fixture: &str, party_level: u8) -> String {
+/// The spell ids a serialized input names.
+fn named(text: &str) -> impl Iterator<Item = &str> {
+    text.split("\"spell_id\":\"").skip(1).map(|rest| &rest[..rest.find('"').expect("a closing quote")])
+}
+
+/// The serialized fixture, party and every spell they reach, read with no walk of the effects.
+fn curve_inputs(world: &World, spells: &HashMap<&str, String>, fixture: &str, party_level: u8) -> String {
     let block = world.fixtures.iter().find(|f| f.id == fixture).expect("fixture");
     let mut text = serde_json::to_string(&(block, &world.party[&party_level])).expect("serializes");
-    let mut left: Vec<&SpellEffect> = world.spells.iter().collect();
-    loop {
-        let (cast, rest): (Vec<_>, Vec<_>) = left.into_iter().partition(|s| text.contains(&format!("\"spell_id\":\"{}\"", s.id)));
-        if cast.is_empty() {
-            return text;
+    let mut seen = BTreeSet::new();
+    let mut left: Vec<&str> = named(&text).collect();
+    let mut reached = Vec::new();
+    while let Some(id) = left.pop() {
+        if let Some(entry) = spells.get(id).filter(|_| seen.insert(id)) {
+            reached.push(entry.as_str());
+            left.extend(named(entry));
         }
-        text.extend(cast.iter().map(|s| serde_json::to_string(s).expect("serializes")));
-        left = rest;
     }
+    text.extend(reached);
+    text
+}
+
+type Users = BTreeMap<Feature, BTreeSet<RowKey>>;
+
+/// The rows that list each feature, from one pass with every feature at epoch 1. A bump changes
+/// only that entry of a row's parts, so it stales exactly these rows.
+fn users(world: &World) -> Users {
+    let mut live = world.clone();
+    let mut out = Users::new();
+    for (feature, epoch) in live.rules.iter_mut().filter(|(f, _)| *f != Feature::Core) {
+        *epoch = 1;
+        out.insert(*feature, BTreeSet::new());
+    }
+    let rows = live.rows();
+    for key in rows.keys() {
+        for feature in rows.parts(&key).expect("every listed row has parts").features.into_keys() {
+            out.get_mut(&feature).expect("a listed feature").insert(key.clone());
+        }
+    }
+    out
+}
+
+fn base_users() -> &'static Users {
+    static USERS: OnceLock<Users> = OnceLock::new();
+    USERS.get_or_init(|| users(base()))
 }
 
 #[test]
 fn a_bumped_feature_stales_the_curve_rows_whose_inputs_use_it() {
     let before = base_fingerprints();
+    let spells = base().spells.iter().map(|s| (s.id.as_str(), serde_json::to_string(s).expect("serializes"))).collect();
     let curve: Vec<(&RowKey, String)> = before
         .keys()
         .filter_map(|key| match key {
-            RowKey::Curve { fixture, party_level } => Some((key, curve_inputs(base(), fixture, *party_level))),
+            RowKey::Curve { fixture, party_level } => Some((key, curve_inputs(base(), &spells, fixture, *party_level))),
             _ => None,
         })
         .collect();
-    for &(feature, _) in RULES.iter().filter(|(f, _)| *f != Feature::Core) {
-        let moved = changed(before, &bumped(base(), feature).fingerprints());
+    for (&feature, stale) in base_users() {
         for (key, inputs) in &curve {
             let uses = markers(feature).iter().any(|m| inputs.contains(m));
-            assert_eq!(moved.contains(*key), uses, "{} and {key}", feature.word());
+            assert_eq!(stale.contains(*key), uses, "{} and {key}", feature.word());
         }
     }
+    assert_eq!(changed(before, &bumped(base(), Feature::Zones).fingerprints()), base_users()[&Feature::Zones], "a bump stales the rows that list the feature");
 }
 
 /// One ability that uses `feature`, and whether it belongs under `reactions`.
@@ -608,21 +642,35 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
     (entry, feature == Feature::Reactions)
 }
 
+/// The rows that fight `id`. A control run lists every panel member but fights only its own.
+fn fights(id: &str) -> BTreeSet<RowKey> {
+    let levels: BTreeSet<u8> = base().panel_levels.iter().filter(|l| base().members_at(l.party_level).any(|m| m == id)).map(|l| l.party_level).collect();
+    expected(base_fingerprints(), |key| match key {
+        RowKey::Curve { .. } | RowKey::Panel { .. } => of_fixture(key, id),
+        RowKey::Control { member, .. } => member == id,
+        RowKey::Lift { party_level, .. } => levels.contains(party_level),
+    })
+}
+
 #[test]
 fn a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_bump() {
-    for &(feature, _) in RULES.iter().filter(|(f, _)| *f != Feature::Core) {
-        let stale_by_bump = |world: &World| changed(&world.fingerprints(), &bumped(world, feature).fingerprints());
-        let (was, id) = (stale_by_bump(base()), base().member());
-        let mut edited = base().clone();
+    let mut edited = base().clone();
+    let mut gained: BTreeMap<Feature, String> = BTreeMap::new();
+    for (&feature, was) in base_users() {
+        let id = base()
+            .rated()
+            .map(|f| &f.id)
+            .find(|&id| base().is_member(id) && !gained.values().any(|g| g == id) && !fights(id).is_subset(was))
+            .expect("a panel member with a row the feature has not reached")
+            .clone();
         let (entry, is_reaction) = ability_using(feature);
         let block = edited.fixture_mut(&id);
         if is_reaction { &mut block.reactions } else { &mut block.actions }.push(entry);
-        // A control run lists every panel member but fights only its own.
-        let mut fights_it = changed(base_fingerprints(), &edited.fingerprints());
-        fights_it.retain(|k| !matches!(k, RowKey::Control { member, .. } if member != &id));
-        let now = stale_by_bump(&edited);
-        assert_eq!(now, was.union(&fights_it).cloned().collect(), "{}", feature.word());
-        assert!(now.len() > was.len(), "{}", feature.word());
+        gained.insert(feature, id);
+    }
+    let now = users(&edited);
+    for (feature, id) in &gained {
+        assert_eq!(now[feature], base_users()[feature].union(&fights(id)).cloned().collect(), "{}", feature.word());
     }
 }
 
