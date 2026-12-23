@@ -3,9 +3,8 @@ id: 075
 title: Assert structured fields instead of prose
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [059, 072]
-claimed: false
 ---
 
 ## Question
@@ -29,3 +28,4 @@ About 300 tests assert text of 30 characters or more, and 167 of them by exact e
 
 ## Resolution
 
+Timing: wall 32m, active 29m, user 0s, wait 2m, blocked 0s | setup 9m, audit 17m (3 rounds), fix 4m | tools 119 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.27 sonnet-5-5 + $0.04 haiku-5-5

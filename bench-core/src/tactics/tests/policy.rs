@@ -208,7 +208,7 @@ fn area_counts_and_ally_harm_are_logged() {
     ogre.actions.push(melee("claw", 5, "2d8"));
     let state = encounter(vec![caster, ogre], vec![fighter("mage", "party", 20), fighter("ogre", "monsters", 50)]);
     let plan = choose_action(&state, "mage");
-    assert_eq!(plan.area.as_deref(), Some("medium area, 3 targets assumed (1 opponents, 0 allies, 2 wasted)"));
+    assert!(plan.area.as_deref().is_some_and(|a| a.contains("3 targets assumed") && a.contains("1 opponents, 0 allies, 2 wasted")), "{:?}", plan.area);
     let mut constants = PolicyConstants::default();
     constants.apply("policy.area_counts.medium", &serde_json::json!(1)).unwrap();
     let plan = choose(&state, "mage", Section::Action, &constants).unwrap();

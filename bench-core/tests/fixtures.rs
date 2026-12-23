@@ -44,31 +44,25 @@ fn action_clauses(fixture: &str, action_id: &str) -> Vec<String> {
 
 #[test]
 fn hit_sentence_tail_effects_become_agent_clauses() {
-    assert_eq!(
-        action_clauses("clay-golem", "slam"),
-        ["The target\u{2019}s Hit Point maximum decreases by an amount equal to the Acid damage taken."]
-    );
+    let slam = action_clauses("clay-golem", "slam");
+    assert_eq!(slam.len(), 1, "{slam:?}");
+    assert!(slam[0].contains("Hit Point maximum decreases"), "{slam:?}");
     let otyugh = action_clauses("otyugh", "bite");
     assert_eq!(otyugh.len(), 2, "{otyugh:?}");
-    assert_eq!(otyugh[0], "The target has the Poisoned condition.");
+    assert!(otyugh[0].contains("Poisoned condition"), "{otyugh:?}");
     let roper = action_clauses("roper", "tentacle");
     assert_eq!(roper.len(), 2, "{roper:?}");
-    assert_eq!(
-        roper[0],
-        "The target has the Grappled condition (escape DC 14) from one of six tentacles, and the target has the Poisoned condition until the grapple ends."
-    );
-    assert_eq!(
-        action_clauses("sprite", "enchanting-bow"),
-        ["The target has the Charmed condition until the start of the sprite\u{2019}s next turn."]
-    );
+    assert!(roper[0].contains("Grappled condition (escape DC 14)") && roper[0].contains("Poisoned condition"), "{roper:?}");
+    let bow = action_clauses("sprite", "enchanting-bow");
+    assert_eq!(bow.len(), 1, "{bow:?}");
+    assert!(bow[0].contains("Charmed condition until the start"), "{bow:?}");
 }
 
 #[test]
 fn conditional_damage_tails_are_not_duplicated_as_effects() {
-    assert_eq!(
-        action_clauses("goblin-warrior", "scimitar"),
-        ["Conditional damage, not modeled: plus 2 (1d4) Slashing damage if the attack roll had Advantage."]
-    );
+    let scimitar = action_clauses("goblin-warrior", "scimitar");
+    assert_eq!(scimitar.len(), 1, "{scimitar:?}");
+    assert!(scimitar[0].starts_with("Conditional damage, not modeled") && scimitar[0].contains("1d4"), "{scimitar:?}");
 }
 
 fn multiattack_steps(fixture: &str) -> Vec<bench_core::effect::MultiattackStep> {
@@ -198,7 +192,9 @@ fn the_eleven_lighting_traits_import_as_roll_modifiers() {
         assert_eq!(t["effects"], checks_and_attacks, "{fixture}");
         assert_eq!(t["kind"], "partly_modeled", "{fixture}");
         assert_eq!(t["default_resolution"], "skipped", "{fixture}");
-        assert_eq!(t["agent_clauses"], serde_json::json!(["The vampire takes 20 Radiant damage if it starts its turn in sunlight."]), "{fixture}");
+        let clauses = t["agent_clauses"].as_array().unwrap();
+        assert_eq!(clauses.len(), 1, "{fixture}");
+        assert!(clauses[0].as_str().unwrap().contains("20 Radiant damage"), "{fixture}");
     }
 }
 

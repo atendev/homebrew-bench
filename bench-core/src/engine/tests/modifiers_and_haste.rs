@@ -189,7 +189,7 @@ fn a_modifier_serializes_without_default_bearer_fields() {
 fn fly_casts_with_no_modeled_effects() {
     let mut state = caster_and(true, "fly");
     let events = act(&mut state, "mage", "fly", &["other"]).unwrap();
-    assert!(events.iter().any(|e| e.message == "mage begins concentrating on fly"), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "concentration" && e.actor_id.as_deref() == Some("mage") && e.message.contains("fly")), "{events:?}");
     assert!(state.active_modifiers.is_empty());
 }
 

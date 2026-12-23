@@ -125,14 +125,13 @@ fn each_row_tail_says_what_followed_the_failures() {
         ],
         party_casts: BTreeMap::new(),
     };
-    assert_eq!(
-        plan_failure_warnings(&[result]),
-        [
-            "Ogre: Club failed 3 times (boom); the action was lost 2 times and a recomputed plan ran the other time",
-            "Ogre: Club failed once as a reaction during another creature's action (boom); the action was lost each time",
-            "Ogre: Shove failed once (boom); a recomputed plan ran instead each time",
-        ]
-    );
+    let warnings = plan_failure_warnings(&[result]);
+    assert_eq!(warnings.len(), 3, "{warnings:?}");
+    let facts = ["Club failed 3 times", "Club failed once as a reaction", "Shove failed once"];
+    let tails = ["lost 2 times and a recomputed plan ran the other time", "lost each time", "recomputed plan ran instead each time"];
+    for (warning, (fact, tail)) in warnings.iter().zip(facts.into_iter().zip(tails)) {
+        assert!(warning.starts_with("Ogre: ") && warning.contains(fact) && warning.contains(tail) && warning.contains("(boom)"), "{warning}");
+    }
 }
 
 fn break_longbow(block: &mut StatBlock) {

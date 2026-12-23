@@ -765,7 +765,7 @@ impl<'a> LiftRun<'a> {
             rows[i] = Some(row);
         }
         let mut warnings = Vec::new();
-        let stale = spec.panel.stale_reasons(&baseline::fingerprints_for(spec.party, &constants));
+        let stale = spec.panel.stale_reasons(&baseline::fingerprints_for(spec.party, &constants)?);
         if !stale.is_empty() {
             warnings.push(format!("Stale spell panel: {}. The lift below may not hold for this run.", stale.join("; ")));
         }

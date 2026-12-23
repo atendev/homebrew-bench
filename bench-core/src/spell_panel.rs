@@ -427,12 +427,13 @@ pub(crate) fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: 
 
 impl GenerateSpec<'_> {
     /// What a journaled row of this run must have been computed from.
-    pub fn journal_digest(&self) -> String {
+    pub fn journal_digest(&self) -> Result<String, BatchError> {
         self.journal_digest_at(RULES_EPOCH)
     }
 
-    fn journal_digest_at(&self, rules_epoch: u32) -> String {
-        baseline::hash_json(&("panel", rules_epoch, baseline::fingerprints_for(self.party, &Default::default()), effects_hash(), &self.levels, self.base_seed, self.fights, self.max_rounds))
+    fn journal_digest_at(&self, rules_epoch: u32) -> Result<String, BatchError> {
+        let inputs = baseline::fingerprints_for(self.party, &Default::default())?;
+        Ok(baseline::hash_json(&("panel", rules_epoch, inputs, effects_hash(), &self.levels, self.base_seed, self.fights, self.max_rounds)))
     }
 }
 
@@ -576,7 +577,7 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn 
         max_rounds: spec.max_rounds,
         band: [BAND.0, BAND.1],
         party: spec.party_name.clone(),
-        inputs: baseline::fingerprints_for(spec.party, &Default::default()),
+        inputs: baseline::fingerprints_for(spec.party, &Default::default())?,
         effects: effects_hash(),
         excluded,
         levels,
@@ -754,7 +755,7 @@ mod tests {
             assert_eq!(m.seed, member_seed(3, &m.id, Shape::Group));
         }
         assert_eq!(panel.fingerprint, fingerprint(&panel.levels));
-        assert!(panel.stale_reasons(&baseline::fingerprints_for(&party, &Default::default())).is_empty());
+        assert!(panel.stale_reasons(&baseline::fingerprints_for(&party, &Default::default()).unwrap()).is_empty());
     }
 
     #[test]
@@ -800,13 +801,13 @@ mod tests {
         let spec = small_spec(&party, &["ogre"]);
         let dir = TempDir::new("panel-epoch");
         let out = dir.path().join("spell-panel.json");
-        let old = Journal::open(&out, spec.journal_digest(), false).unwrap();
+        let old = Journal::open(&out, spec.journal_digest().unwrap(), false).unwrap();
         old.record("single/ogre", &1u32).unwrap();
         drop(old);
-        let same = Journal::open(&out, spec.journal_digest(), false).unwrap();
+        let same = Journal::open(&out, spec.journal_digest().unwrap(), false).unwrap();
         assert_eq!(same.take::<u32>("single/ogre"), Some(1));
         drop(same);
-        let next = Journal::open(&out, spec.journal_digest_at(RULES_EPOCH + 1), false).unwrap();
+        let next = Journal::open(&out, spec.journal_digest_at(RULES_EPOCH + 1).unwrap(), false).unwrap();
         assert_eq!(next.take::<u32>("single/ogre"), None);
     }
 

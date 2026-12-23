@@ -102,7 +102,7 @@ fn see_invisible_helps_neither_a_blinded_observer_nor_one_in_darkness() {
         sees_invisible_trait(&mut b[0]);
         c[0].conditions.push(sourced(Condition::Blinded, None));
     });
-    assert_eq!(unseen_reason(&blinded, &blinded.combatants[0], &blinded.combatants[1]).as_deref(), Some("fighter is blinded and cannot see goblin"));
+    assert!(unseen_reason(&blinded, &blinded.combatants[0], &blinded.combatants[1]).unwrap().contains("is blinded"));
 
     let mut dark = duel(|b, c| {
         sees_invisible_trait(&mut b[0]);
@@ -110,7 +110,7 @@ fn see_invisible_helps_neither_a_blinded_observer_nor_one_in_darkness() {
     });
     assert_eq!(unseen_reason(&dark, &dark.combatants[0], &dark.combatants[1]), None);
     dark.settings.lighting = Lighting::Darkness;
-    assert_eq!(unseen_reason(&dark, &dark.combatants[0], &dark.combatants[1]).as_deref(), Some("fighter cannot see goblin in darkness"));
+    assert!(unseen_reason(&dark, &dark.combatants[0], &dark.combatants[1]).unwrap().contains("in darkness"));
 }
 
 #[test]
@@ -360,7 +360,7 @@ fn damage_at_or_over_max_hp_kills_a_downed_pc() {
 
     let (after, _, events) = bite_on(&downed(EndState::Unconscious, 1, 0), hit);
     assert_eq!(fighter_of(&after).end_state, EndState::Dead);
-    assert!(events.iter().any(|e| e.message == "fighter dies from massive damage"), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "dies" && e.actor_id.as_deref() == Some("fighter") && e.message.contains("massive damage")), "{events:?}");
 
     let (after, _, _) = bite_on(&downed(EndState::Unconscious, 2, 0), hit);
     assert_eq!((fighter_of(&after).end_state, fighter_of(&after).death_saves.failures), (EndState::Unconscious, 1));
@@ -380,7 +380,7 @@ fn damage_at_or_over_max_hp_kills_a_downed_pc() {
     let (after, attack, events) = bite_on(&engaged, hit);
     assert!(attack.message.contains("(critical: unconscious, within 5 feet)"), "{}", attack.message);
     assert_eq!(fighter_of(&after).end_state, EndState::Dead, "the critical's 2 damage meets max HP 2");
-    assert!(events.iter().any(|e| e.message == "fighter dies from massive damage"), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "dies" && e.actor_id.as_deref() == Some("fighter") && e.message.contains("massive damage")), "{events:?}");
     assert_eq!(fighter_of(&after).death_saves.failures, 0, "massive damage kills without counting failures");
 
     let soaked = one_damage_bite(|_, f| {
@@ -451,5 +451,5 @@ fn opportunity_attacks_use_the_sight_rule() {
     let mut blinded = provoking_encounter(0);
     blinded.combatants[1].conditions.push(sourced(Condition::Blinded, None));
     let events = move_step(&mut blinded, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
-    assert!(events.iter().any(|e| e.message == "ASSUMPTION b is blinded and cannot see a, so it makes no Opportunity Attack on a"), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "assumption" && e.actor_id.as_deref() == Some("b") && e.target_id.as_deref() == Some("a") && e.message.contains("is blinded")), "{events:?}");
 }

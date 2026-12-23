@@ -24,9 +24,13 @@ fn hit_windows_take_the_cheapest_reaction_that_stops_the_hit() {
         options: ["ward", "parry"].iter().map(|id| crate::engine::ReactionOption { id: id.to_string(), name: id.to_string() }).collect(),
     };
     let decide = |w: &ReactionWindow| decide_reaction(&state, w, &PolicyConstants::default());
-    assert_eq!(decide(&hit(13, false)), (ReactionAnswer::Take("parry".into()), "brute: parry (13 vs AC 12+2 turns the hit into a miss)".into()));
+    let (answer, reason) = decide(&hit(13, false));
+    assert_eq!(answer, ReactionAnswer::Take("parry".into()));
+    assert!(reason.contains("13 vs AC 12+2"), "{reason}");
     assert_eq!(decide(&hit(15, false)).0, ReactionAnswer::Take("ward".into()));
-    assert_eq!(decide(&hit(17, false)), (ReactionAnswer::Pass, "brute: holds its reaction (17 vs AC 12+5 still hits)".into()));
+    let (answer, reason) = decide(&hit(17, false));
+    assert_eq!(answer, ReactionAnswer::Pass);
+    assert!(reason.contains("17 vs AC 12+5"), "{reason}");
     assert_eq!(decide(&hit(13, true)).0, ReactionAnswer::Pass);
 }
 
@@ -190,10 +194,9 @@ fn a_counter_values_a_casts_delayed_effects_only_with_the_setting_on() {
 #[test]
 fn a_cast_worth_nothing_is_never_countered() {
     let state = countering();
-    assert_eq!(
-        decide_reaction(&state, &counter_window("misty-step", 2, "archer"), &PolicyConstants::default()),
-        (ReactionAnswer::Pass, "brute: holds its reaction against archer's misty-step (no damage, healing, control or buff to deny)".into())
-    );
+    let (answer, reason) = decide_reaction(&state, &counter_window("misty-step", 2, "archer"), &PolicyConstants::default());
+    assert_eq!(answer, ReactionAnswer::Pass);
+    assert!(reason.contains("misty-step") && reason.contains("no damage, healing, control or buff"), "{reason}");
 }
 
 #[test]

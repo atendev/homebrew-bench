@@ -157,7 +157,7 @@ fn a_counter_that_lands_cancels_the_cast_and_keeps_the_slot() {
         kinds(&events).into_iter().filter(|k| *k != "cast").collect::<Vec<_>>(),
         vec!["reaction", "save", "spell_countered"]
     );
-    assert!(events.iter().any(|e| e.message == "REACTION warlock: Counterspell (cast by mage)"));
+    assert!(events.iter().any(|e| e.kind == "reaction" && e.actor_id.as_deref() == Some("warlock") && e.message.contains("Counterspell")));
     assert!(events.last().unwrap().message.contains("mage's fireball is countered by warlock (slot not expended)"));
     assert!(!state.combatants[0].resources.contains_key("mage:slot:3"));
     assert!(state.combatants[0].action_economy.action_used);
@@ -176,7 +176,8 @@ fn a_homebrew_cast_logs_its_clauses_after_the_window_closes_and_before_its_effec
     let at = |kind: &str| order.iter().position(|k| *k == kind).unwrap_or_else(|| panic!("{kind} in {order:?}"));
     assert!(at("cast") < at("reaction") && at("reaction") < at("save") && at("save") < at("agent_clause"), "{order:?}");
     let clauses: Vec<&str> = events.iter().filter(|e| e.kind == "agent_clause").map(|e| e.message.as_str()).collect();
-    assert_eq!(clauses, ["mage ember-bolt, agent clause: The target smolders.", "mage ember-bolt, agent clause: Light spreads."]);
+    assert_eq!(clauses.len(), 2);
+    assert!(clauses[0].contains("The target smolders.") && clauses[1].contains("Light spreads."), "{clauses:?}");
     assert!(at("agent_clause") < at("upcast_clause") && at("upcast_clause") < at("attack"), "{order:?}");
     assert!(events[at("upcast_clause")].message.contains("at level 2; agent clause: One more target per slot level."));
 }
@@ -220,11 +221,10 @@ fn a_cast_at_the_entrys_own_level_has_no_upcast_clause_and_an_unmodeled_cast_has
 fn an_srd_cast_logs_its_clauses_after_concentration_and_before_the_upcast_clause_and_effects() {
     let events = srd_clause_cast(40, ReactionAnswer::Pass);
     let clauses: Vec<&str> = events.iter().filter(|e| e.kind == "agent_clause").map(|e| e.message.as_str()).collect();
-    assert_eq!(clauses, [
-        "mage dominate-person, agent clause: Target has Advantage on the save if the caster or its allies are fighting it.",
-        "mage dominate-person, agent clause: The target repeats the save whenever it takes damage, ending the spell on a success.",
-        "mage dominate-person, agent clause: The caster has a telepathic link with the Charmed target.",
-    ]);
+    assert_eq!(clauses.len(), 3, "{clauses:?}");
+    for (clause, text) in clauses.iter().zip(["Advantage on the save", "repeats the save whenever it takes damage", "telepathic link"]) {
+        assert!(clause.starts_with("mage dominate-person") && clause.contains(text), "{clause}");
+    }
     assert_eq!(
         kinds(&events)[..7],
         ["cast", "concentration", "agent_clause", "agent_clause", "agent_clause", "upcast_clause", "save"],

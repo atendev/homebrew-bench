@@ -36,7 +36,8 @@ fn a_check_that_meets_the_dc_ends_the_condition_and_spends_the_action() {
     assert!(state.combatants[0].action_economy.action_used);
     assert_eq!(events[0].kind, "escape");
     assert!(events[0].message.contains("succeeds to escape restrained"), "{}", events[0].message);
-    assert_eq!(events[1].message, "prisoner is no longer restrained");
+    assert_eq!(events[1].actor_id.as_deref(), Some("prisoner"));
+    assert!(events[1].message.contains("no longer restrained"), "{}", events[1].message);
 }
 
 #[test]

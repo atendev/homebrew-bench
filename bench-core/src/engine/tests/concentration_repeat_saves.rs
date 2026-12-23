@@ -101,7 +101,7 @@ fn a_caster_that_leaves_ends_its_tied_instances() {
         if concentrating_still {
             assert_eq!(message, "fighter loses concentration");
         } else {
-            assert_eq!(message, "fighter leaves; the effects it held by concentration end");
+            assert!(message.starts_with("fighter leaves") && message.ends_with("by concentration end"), "{message}");
         }
         assert_eq!(held_conditions(&state), [Condition::Prone]);
         assert!(state.active_modifiers.is_empty());

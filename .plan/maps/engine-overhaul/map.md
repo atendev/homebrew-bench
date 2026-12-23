@@ -149,6 +149,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Slim the three slowest regen-selector cli tests](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md): Status, check and dry-run recompute every row fingerprint whatever the table holds, so trimming tables did not help. The three tests run independent calls as a pair (`Bench::run_pair`); cli binary wall 5.6 s to 4.2 s.
 - [Redesign the policy-test fixtures so effect helpers pick in Section::Action](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md): The three policy-test helpers share one `effect_plan` in `tactics/tests.rs` that plans the effect as a standalone ability in `Section::Action`. It keeps `choose`'s entry guards and score bar but not `pick_best`, so those tests no longer check which Action wins.
 - [Cover the untested branches](tickets/080-cover-the-untested-branches.md): Every listed untested branch now has a test that fails when it breaks. `reaction.rs` is gone; `engine/reaction.rs` and `engine/decider.rs` replaced it.
+- [slow-tests.sh reports a failure when a test name contains error:](tickets/122-slow-tests-reports-a-failure-for-test-names-containing-error.md): The INCOMPLETE grep in `scripts/slow-tests.sh` now matches `^error(\[E[0-9]+\])?:`, so passing test lines like `error::tests::x` no longer trip it.
+- [A corrupt fixture file panics instead of returning an error](tickets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error.md): Both fixture `expect` calls in `baseline.rs` now return a `BatchError`, propagated through `fingerprints_for`, the spell panel digest, `batch::run` and `reference_cmd`.
+- [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md): Long-text exact-equality asserts 101 → 46 by the parsed count script (about 55 converted to field asserts); wording that stays is listed per file in the ticket report.
 
 ## Not yet specified
 
@@ -176,14 +179,12 @@ Open, unblocked, unclaimed tickets, in pick order.
 
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md)
-- [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
 - [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
 - [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md)
-- [A corrupt fixture file panics instead of returning an error](tickets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error.md)
-- [slow-tests.sh reports a failure when a test name contains error:](tickets/122-slow-tests-reports-a-failure-for-test-names-containing-error.md)
+- [embedded_spells still panics on a corrupt effects file](tickets/123-embedded-spells-still-panics-on-a-corrupt-effects-file.md)
 
 ## Build tickets
 

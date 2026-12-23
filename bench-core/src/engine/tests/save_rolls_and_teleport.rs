@@ -48,7 +48,7 @@ fn incapacitating_conditions_fail_strength_and_dexterity_saves_without_a_die() {
         for (ability, word) in [(Ability::Str, "Strength"), (Ability::Dex, "Dexterity")] {
             let (event, _, after) = save_by(&mut saver_with(&[condition]), save_on(ability), 5);
             assert_eq!(after, Stream::from_seed(5).state(), "{name} {word} draws no die");
-            assert_eq!(event.message, format!("saver fails the save automatically ({name}, {word})"));
+            assert!(event.message.contains(&format!("({name}, {word})")), "{}", event.message);
             assert_eq!((event.roll, event.total), (None, None));
         }
     }
@@ -70,7 +70,7 @@ fn a_downed_or_stable_pc_fails_a_dexterity_save_automatically() {
         state.combatants[0].end_state = down;
         let (event, _, after) = save_by(&mut state, save_on(Ability::Dex), 5);
         assert_eq!(after, Stream::from_seed(5).state(), "{down:?}");
-        assert_eq!(event.message, "saver fails the save automatically (unconscious, Dexterity)");
+        assert!(event.message.contains("(unconscious, Dexterity)"), "{}", event.message);
     }
 }
 
@@ -117,7 +117,7 @@ fn a_stunned_creature_fails_its_strength_repeat_save_without_a_die() {
     let before = state.rng.clone();
     let events = repeat(&mut state);
     assert_eq!(state.rng, before);
-    assert_eq!(events[0].message, "saver fails the save automatically (stunned, Strength)");
+    assert!(events[0].message.contains("(stunned, Strength)"), "{}", events[0].message);
     assert_eq!(events[0].kind, "repeat_save");
     assert_eq!(state.combatants[0].conditions.len(), 2);
 }
@@ -167,7 +167,7 @@ fn a_self_teleport_frees_the_actor_and_leaves_other_engagements() {
     assert!(engaged_with(&state, "blinker").is_empty());
     assert!(engaged_with(&state, "paladin").is_empty());
     assert_eq!(engaged_with(&state, "fighter"), vec!["cleric"]);
-    assert!(events.iter().any(|e| e.kind == "teleport" && e.message == "blinker teleports up to 30 feet"), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "teleport" && e.actor_id.as_deref() == Some("blinker") && e.message.contains("30 feet")), "{events:?}");
 }
 
 #[test]
