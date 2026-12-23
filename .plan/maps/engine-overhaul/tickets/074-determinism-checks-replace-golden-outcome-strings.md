@@ -3,9 +3,8 @@ id: 074
 title: Determinism checks replace golden outcome strings
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [072]
-claimed: true
 ---
 
 ## Question
@@ -31,3 +30,6 @@ Some tests pin exact fight outcomes as literals. They fail on any intended rule 
 
 ## Resolution
 
+One helper (`testing::assert_unmoved`) names every moved row. Ogre string is a run-twice check; live replay goldens, calibration bands use the helper; tactics counter strings assert the formula. Report: `assets/074-determinism-checks-replace-golden-outcome-strings-report.md`.
+
+Timing: wall 21m, active 21m, user 0s, wait 0s, blocked 0s | implement 16m, audit 5m (2 rounds) | tools 70 (9 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 154k | cost $2.13 sonnet-5-5 + $0.02 haiku-5-5

@@ -95,14 +95,16 @@ fn committed(file: &str) -> (std::path::PathBuf, EncounterState) {
 
 #[test]
 fn every_committed_save_loads_rehashes_and_replays_to_its_recorded_hashes() {
+    let (mut recorded, mut now) = (Vec::new(), Vec::new());
     for (file, diverges_at) in COMMITTED_SAVES {
         let (path, state) = committed(file);
         crate::store::check(&state, &path).unwrap_or_else(|e| panic!("{file}: {}", e.message));
         let on_disk: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(serde_json::to_value(&state).unwrap(), on_disk, "{file} re-serializes byte for byte");
-        let report = replay(&state);
-        assert_eq!(report.first_divergence, diverges_at, "{file}: {report:?}");
+        recorded.push((file, diverges_at));
+        now.push((file, replay(&state).first_divergence));
     }
+    crate::testing::assert_unmoved("first divergence of each committed save", &recorded, &now);
 }
 
 #[test]

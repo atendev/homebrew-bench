@@ -408,3 +408,51 @@ pub fn engage(state: &mut EncounterState, a: &str, b: &str) {
         }
     }
 }
+
+/// Rows of a recorded result that `now` no longer matches, one line each, or none when every row holds.
+/// A row is a (label, value) pair; a label in only one side counts as moved.
+pub fn moved_rows<K: std::fmt::Display + PartialEq, V: std::fmt::Debug>(recorded: &[(K, V)], now: &[(K, V)], same: impl Fn(&V, &V) -> bool) -> Vec<String> {
+    let mut moved = Vec::new();
+    for (key, was) in recorded {
+        match now.iter().find(|(k, _)| k == key) {
+            None => moved.push(format!("{key}: recorded {was:?}, no longer produced")),
+            Some((_, is)) if !same(was, is) => moved.push(format!("{key}: recorded {was:?}, now {is:?}")),
+            Some(_) => {}
+        }
+    }
+    moved.extend(now.iter().filter(|(k, _)| !recorded.iter().any(|(r, _)| r == k)).map(|(k, is)| format!("{k}: not recorded, now {is:?}")));
+    moved
+}
+
+/// Panics naming every row of `now` that differs from `recorded`, so a rule change shows what moved instead of one opaque mismatch.
+pub fn assert_unmoved<K: std::fmt::Display + PartialEq, V: std::fmt::Debug + PartialEq>(what: &str, recorded: &[(K, V)], now: &[(K, V)]) {
+    assert_unmoved_by(what, recorded, now, |a, b| a == b);
+}
+
+/// `assert_unmoved` with the row comparison supplied, for rows whose recorded value is a range or a tolerance.
+pub fn assert_unmoved_by<K: std::fmt::Display + PartialEq, V: std::fmt::Debug>(what: &str, recorded: &[(K, V)], now: &[(K, V)], same: impl Fn(&V, &V) -> bool) {
+    let moved = moved_rows(recorded, now, same);
+    assert!(moved.is_empty(), "{what}: {} rows moved ({} recorded)\n  {}", moved.len(), recorded.len(), moved.join("\n  "));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn moved_rows_name_changed_missing_and_new_rows() {
+        let recorded = [("a", 1), ("b", 2), ("c", 3)];
+        let now = [("a", 1), ("b", 5), ("d", 4)];
+        assert_eq!(
+            moved_rows(&recorded, &now, |x, y| x == y),
+            ["b: recorded 2, now 5", "c: recorded 3, no longer produced", "d: not recorded, now 4"]
+        );
+        assert!(moved_rows(&recorded, &recorded, |x, y| x == y).is_empty());
+    }
+
+    #[test]
+    #[should_panic(expected = "1 rows moved (2 recorded)")]
+    fn assert_unmoved_counts_the_moved_rows() {
+        assert_unmoved("table", &[("a", 1), ("b", 2)], &[("a", 1), ("b", 3)]);
+    }
+}
