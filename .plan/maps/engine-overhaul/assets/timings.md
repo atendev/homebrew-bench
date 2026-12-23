@@ -517,3 +517,20 @@ HEAD 42bd4883 (0.1.89), cargo 1.100.1, `git archive` copy with its own `target/`
 - `rustc -Ztime-passes` on the `tactics.rs` probe, fast: 3.6 s of 7.7 s is `LLVM_thinlto`, rustc's default LTO between one crate's own codegen units. On `effect.rs`: 7.7 s of 11.3 s.
 - `lto = "off"` elsewhere: clean fast build 42.3 s (53.0 s default), clean test build 84.6 s (118 s default, at load 6.0 against 4.4), lib test run 9.6 s wall in both (user CPU 36.9 s off, 34.5 s default, one warm run each). The fast binary gets slower: curve at 1 fight, 4 threads 2.64 to 2.70 s (2.22 to 2.27 s), spells 8.7 to 8.8 s (6.9 s). The two tables have the same sha256 under both settings.
 - Not measured: a split crate, the full `cargo test` run with `lto = "off"`, and the `release` profile.
+
+### 124 Turn off thin-local LTO for dev and test builds
+
+HEAD fc75b79d (0.1.89), cargo and rustc 1.100.1, this worktree, fresh `target/m-thin` and `target/m-off`. thin = the dev profile before this ticket, off = `CARGO_PROFILE_DEV_LTO=off`. Jobs 6, test threads 4, `nice -n 19`, each step under the heavy-job lock and started only with no other live cargo, rustc or bench process (none seen before or after any step, so no step waited). 1-minute load at the start of counted steps 1.4 to 6.9 (warm-ups up to 8.9), mostly the previous step of this run. thin and off alternate order between rounds. Raw: `124-raw-timings.log`, harness `124-measure.py`.
+
+Commands: build = `cargo test --workspace --no-run`, run = `cargo test --workspace --no-fail-fast` on built binaries (one warm-up each, not counted). Edits are function bodies, as in 069: `half_on_success { 0.5 }` in `tactics/value.rs` (policy), `death_saves.successes >= 3` in `engine/turn.rs` (engine). Each repeat times the edit build and the restore build.
+
+| Measure, wall median (range) | thin (before) | off (after) | Change |
+|---|---|---|---|
+| Clean test build, 2 runs | 109.3 s (107.3 to 111.4) | 81.2 s (80.5 to 81.8) | -28.1 s |
+| Full `cargo test`, 3 runs | 17.5 s (17.0 to 17.6), user 57 s | 19.4 s (18.7 to 19.6), user 64 s | +1.9 s |
+| Build after a policy body edit, 6 builds | 32.0 s (30.3 to 33.1) | 14.8 s (13.7 to 15.4) | -17.2 s |
+| Build after an engine body edit, 6 builds | 37.2 s (36.4 to 38.7) | 14.2 s (13.5 to 15.1) | -23.0 s |
+
+The lib test binary alone (`bench-core` unittests, run directly, 3 runs each, alternating, load 0.8 to 2.7): thin 8.4 s (8.3 to 8.4), off 9.5 s (9.3 to 9.5), 1,186 passed, 2 ignored.
+
+All 8 full runs: 1,276 passed, 0 failed, 6 ignored. Kept: the run is 1.9 s slower and an edit build saves 17 to 23 s. With `lto = "off"` written into `Cargo.toml`, `cargo test --no-run` over `target/m-off` finished in 0.05 s, so the committed profile is the one measured. `fast` and `release` do not inherit from `dev`.
