@@ -3,9 +3,8 @@ id: 080
 title: Cover the untested branches
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [072]
-claimed: true
 ---
 
 ## Question
@@ -34,19 +33,8 @@ Both audits list code that no test runs. The tickets that rewrote the regen path
 
 ## Resolution
 
+Every item has a test, or the code is gone. New tests: unrated fixtures out of the curve and panel, content and set hash changes, `run_parallel` order, first error and early stop, `embedded: false` for both tables, corrupt curve, panel and party files, `load_disk`, and unit tests for `override_path`, `config` and `error`, plus `bench-core/tests/paths.rs`. Six CLI arms (`schema monster`, `schema spell`, `disengage`, `zone enter`, `stamp-curve`, `stamp-spells`) are in the new `bench/tests/uncovered_arms.rs`. `reaction.rs` is gone; its role moved to `engine/reaction.rs` and `engine/decider.rs`, covered by `shield_parry_and_windows.rs` and `cast_windows.rs`. Lib tests went from 8.29 s to 8.50 s. Council: claude 8, gemini 9, round 2. Report: `assets/080-cover-the-untested-branches-report.md`.
 
-## Handoff
+Surfaced: a corrupt fixture file panics at `baseline.rs:225`; `scripts/slow-tests.sh` reads any test name containing `error:` as a failure.
 
-Branch `t3/cover-untested-branches-auto-mode`. Council round 0 done (no audit yet). Tag `wfm-engine-overhaul-080-1797993239`.
-
-Done (committed as wip, all pass with `cargo test -p bench-core`):
-- Unit tests appended to `override_path.rs`, `config.rs`, `error.rs`; new `bench-core/tests/paths.rs` (sets BENCH_HOME once).
-- `baseline.rs` tests: unrated fixtures left out of curve (generate, fingerprints, stale row), fixture/set hash changes, `run_parallel` order and first-error. `spell_panel.rs`: unrated fixture left out of panel (no fights).
-- `reaction`: `bench-core/src/reaction.rs` is gone (history a2c95fc1); its role moved to `engine/reaction.rs` + `engine/decider.rs`. Existing tests: `engine/tests/shield_parry_and_windows.rs`, `cast_windows.rs`. Verify they hit the main path, then say so in the report.
-
-Left, in order:
-1. New file `bench/tests/uncovered_arms.rs` (own tiny Bench helper; do NOT edit `bench/tests/cli.rs`, ticket 116 owns it). Tests found by hand: `schema monster`, `schema spell` (status ok, `$schema` in data); `disengage goblin-warrior` after `start party/standard/standard-striker-03.json fixtures/goblin-warrior.json --seed 11` (event kind `disengage`); `zone enter nope goblin-warrior` -> `not_found`; `baseline stamp-curve --old-effects /x --curve /x --adopted-from a --engine-version 1` -> `internal`; `baseline stamp-spells --because x --panel --panel-file /x` -> `invalid_argument`.
-2. `embedded: false` + parse errors: fake checkout in a temp cwd, `data/{fixtures,spells,party}` symlinked to repo data, empty `data/baseline/`; `bench baseline status` -> curve and spell_panel `embedded:false`, reasons "no baseline was embedded at build time". Then corrupt `data/baseline/curve.json`/`spell-panel.json` (write `{`) -> error "embedded baseline is invalid" / "embedded spell panel is invalid"; corrupt a copied party member -> error; corrupt a fixture (copy fixtures dir) -> check whether it errors or panics (`current_curve` uses `expect`); a panic is Surfaced.
-3. Unit test in `embedded.rs`: `load_disk` on an empty temp dir is `None`; with `fixtures/a.json` only, baseline/panel/lift are `None`.
-4. Mutation-check a few new tests, run `deslop`, full `cargo test --workspace -q` under flock. Baseline was 18 s wall (lib 8.29 s); record new time (limit +2 s). Run `scripts/slow-tests.sh`.
-5. Council audit (claude, gemini), decision report to `.plan/maps/engine-overhaul/assets/080-cover-the-untested-branches-report.md`, Timing close, resolution, push.
+Timing: wall 28m, active 28m, user 0s, wait 0s, blocked 0s | implement 16m, audit 12m (2 rounds) | tools 89 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.10 sonnet-5-5 + $0.01 haiku-5-5
