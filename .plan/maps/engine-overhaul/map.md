@@ -163,6 +163,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Stop cargo test -p bench-core recompiling after a workspace test build](tickets/128-stop-bench-core-recompiling-after-a-workspace-test-build.md): `-p bench-core` rebuilt because `clap_derive` adds `syn` features only in a workspace build; a `syn` build-dependency in `bench-core` (no build script, nothing extra compiled) makes both builds share artifacts.
 - [Name the run fights in the stale spell baseline warning](tickets/129-name-the-run-fights-in-the-stale-spell-baseline-warning.md): The stale spell-baseline warning now names the run's `--fights`; peer rows are judged at the table's fights and round cap, so only a moved input marks them stale.
 - [Stop cargo test -p bench recompiling bench-core](tickets/130-stop-bench-tests-recompiling-bench-core.md): `bench` asks for `bench-core`'s `testing` feature as a dev-dependency, so `-p bench` reuses the workspace test build; `fast` binary unchanged, but a plain `cargo build` no longer shares `bench-core` with a lone `-p bench` test.
+- [Silence the unused syn build-dependency warning](tickets/131-silence-the-unused-syn-build-dependency-warning.md): `bench-core` allows `cargo::unused_dependencies` package-wide; the `syn` build-dependency stays, so builds still share artifacts.
+- [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md): each feature has its own epoch and a row reads only those its inputs use; an epoch of 0 is left out of the fingerprint, so nothing was re-stamped or regenerated (ADR 0036).
 
 ## Not yet specified
 
@@ -189,11 +191,10 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
+- [Close out: measure again and reconcile the docs](tickets/081-close-out-measure-again-and-reconcile-the-docs.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
-- [Silence the unused syn build-dependency warning](tickets/131-silence-the-unused-syn-build-dependency-warning.md)
 
 ## Build tickets
 
