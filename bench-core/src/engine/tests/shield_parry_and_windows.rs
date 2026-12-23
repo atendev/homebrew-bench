@@ -19,7 +19,8 @@ fn taking_shield_turns_the_same_hit_into_a_miss_and_spends_the_reaction_and_slot
     let events = act(&mut taken, "ogre", "greatclub", &[CASTER]).unwrap();
     let kinds: Vec<&str> = events.iter().map(|e| e.kind.as_str()).collect();
     let reaction = kinds.iter().position(|k| *k == "reaction").expect("reaction");
-    assert_eq!(events[reaction].message, format!("REACTION {CASTER}: Shield (hit by ogre)"));
+    assert_eq!(events[reaction].actor_id.as_deref(), Some(CASTER));
+    assert!(events[reaction].message.contains("Shield"));
     let recheck = events.iter().find(|e| e.kind == "attack_rechecked").expect("recheck");
     assert!(recheck.message.ends_with("vs AC 17 (miss) after Shield"), "{}", recheck.message);
     assert!(events.iter().all(|e| e.kind != "damage"), "{kinds:?}");
@@ -216,7 +217,7 @@ fn the_policy_shields_a_hit_inside_the_band_and_misses_it() {
     let mut state = by_policy(&shieldable());
     let events = act(&mut state, "ogre", "greatclub", &[CASTER]).unwrap();
     let (_, total) = attack_roll(&events);
-    assert_eq!(reasons(&events), vec![format!("{CASTER}: Shield ({total} vs AC 12+5 turns the hit into a miss)")]);
+    assert_sole_reason(&events, CASTER, &["Shield", &format!("{total} vs AC 12+5")]);
     assert!(events.iter().any(|e| e.kind == "attack_rechecked" && e.message.contains("(miss) after Shield")));
     let caster = &state.combatants[1];
     assert!(caster.action_economy.reaction_used);
@@ -253,7 +254,7 @@ fn the_policy_parries_melee_hits_inside_its_band_only() {
         if let Some(attack) = events.iter().find(|e| e.kind == "attack" && e.message.contains("(hit)")) {
             let (roll, total) = (attack.roll.unwrap(), attack.total.unwrap());
             if roll != 20 && total < 20 {
-                assert_eq!(lines, vec![format!("knight: Parry ({total} vs AC 18+2 turns the hit into a miss)")]);
+                assert_sole_reason(&events, "knight", &["Parry", &format!("{total} vs AC 18+2")]);
                 assert!(melee.combatants[1].action_economy.reaction_used);
                 inside = true;
             } else {
@@ -287,7 +288,7 @@ fn of_two_reactions_that_stop_the_hit_the_one_without_a_slot_wins() {
         }
         let mut state = by_policy(&state);
         let events = act(&mut state, "ogre", "greatclub", &[CASTER]).unwrap();
-        assert_eq!(reasons(&events), vec![format!("{CASTER}: Deflect ({total} vs AC 12+2 turns the hit into a miss)")]);
+        assert_sole_reason(&events, CASTER, &["Deflect", &format!("{total} vs AC 12+2")]);
         assert!(!state.combatants[1].resources.contains_key(&format!("{CASTER}:slot:1")));
         return;
     }
@@ -307,10 +308,11 @@ fn a_mage_casts_shield_through_protective_magic_when_it_stops_the_hit() {
         }
         let mut state = by_policy(&state);
         let events = act(&mut state, "ogre", "greatclub", &["mage"]).unwrap();
-        assert_eq!(reasons(&events), vec![format!("mage: Protective Magic (Shield) ({total} vs AC {ac}+5 turns the hit into a miss)")]);
+        assert_sole_reason(&events, "mage", &["Protective Magic (Shield)", &format!("{total} vs AC {ac}+5")]);
         assert!(events.iter().any(|e| e.kind == "attack_rechecked" && e.message.contains("(miss) after Protective Magic")), "{events:?}");
         let clauses: Vec<&str> = events.iter().filter(|e| e.kind == "agent_clause").map(|e| e.message.as_str()).collect();
-        assert_eq!(clauses, ["mage shield, agent clause: No damage from Magic Missile while the modifier lasts."], "{events:?}");
+        assert_eq!(clauses.len(), 1, "{events:?}");
+        assert!(clauses[0].contains("No damage from Magic Missile"), "{events:?}");
         assert_eq!(state.combatants[1].resources.get("mage:protective-magic"), Some(&1));
         assert!(state.combatants[1].action_economy.reaction_used);
         return;

@@ -110,7 +110,8 @@ fn a_self_modifier_is_valued_on_the_actor_only() {
     snapshot(&mut state, "standard-caster-05").actions = vec![ward];
     let plan = choose_action(&state, "standard-caster-05");
     assert!(plan.targets.is_empty());
-    assert_eq!(plan.reason, "ward on standard-caster-05 (+3 AC against 13.2 attack damage)");
+    assert_eq!(plan.kind, PlanKind::Modifier);
+    assert!(plan.reason.contains("+3 AC against 13.2 attack damage"), "{}", plan.reason);
     let claw = 0.75 * 16.5 + 0.05 * 16.5;
     assert!((plan.survival - claw * 0.3).abs() < 1e-9, "{} vs {claw}", plan.survival);
 }

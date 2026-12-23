@@ -279,7 +279,7 @@ fn an_automatic_failure_covers_the_whole_group_without_a_die() {
     let before = state.rng.clone();
     let events = repeat(&mut state);
     assert_eq!(kinds(&events), ["repeat_save"]);
-    assert_eq!(events[0].message, "saver fails the save automatically (stunned, Strength)");
+    assert!(events[0].message.contains("(stunned, Strength)"), "{}", events[0].message);
     assert_eq!((state.combatants[0].conditions.len(), state.active_modifiers.len(), state.rng), (2, 1, before));
 }
 

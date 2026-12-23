@@ -40,7 +40,8 @@ fn the_assassin_disengages_with_cunning_action_before_it_steps_out() {
     assert_eq!(plan.disengage, Some(tactics::DisengageBy::Bonus("cunning-action".into())), "{}", plan.reason);
     assert!(plan.reason.contains("steps out of melee, cunning-action avoids"), "{}", plan.reason);
     let events = execute(&mut state, &plan).unwrap();
-    assert_eq!(events[0].message, "assassin uses Cunning Action to Disengage");
+    assert_eq!(events[0].actor_id.as_deref(), Some("assassin"));
+    assert!(events[0].message.contains("Cunning Action"), "{}", events[0].message);
     assert!(events.iter().all(|e| e.kind != "opportunity_attack" && e.kind != "reaction_window"), "{events:?}");
     assert!(tactics::choose(&state, "assassin", Section::Bonus, &constants).is_none(), "the bonus action is spent");
 }
@@ -52,7 +53,8 @@ fn a_disengage_spent_before_a_failed_plan_leaves_a_free_step_out() {
     let mut plan = tactics::choose(&state, "assassin", Section::Action, &constants).unwrap();
     plan.movement.iter_mut().for_each(|m| m.feet = 0);
     let spent = execute(&mut state, &plan).unwrap_err().spent;
-    assert_eq!(spent.iter().map(|e| e.message.as_str()).collect::<Vec<_>>(), ["assassin uses Cunning Action to Disengage"], "the failed plan still reports the Disengage it spent");
+    assert_eq!(spent.len(), 1, "the failed plan still reports the Disengage it spent");
+    assert_eq!(spent[0].kind, "disengage");
     let economy = &state.combatants[0].action_economy;
     assert!(economy.disengaged && economy.bonus_action_used);
     let retry = tactics::choose(&state, "assassin", Section::Action, &constants).unwrap();

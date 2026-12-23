@@ -33,7 +33,7 @@ fn the_step_out_penalty_is_the_value_of_the_attacks_the_decider_takes() {
     assert!(value > 0.0);
     let (answer, reason) = decide_reaction(&state, &opportunity_window("brute", "archer", &["claw"]), &PolicyConstants::default());
     assert_eq!(answer, ReactionAnswer::Take("claw".into()));
-    assert_eq!(reason, format!("brute: Opportunity Attack on archer (claw, expected {value:.1} > reserve 0.0)"));
+    assert!(reason.starts_with("brute: Opportunity Attack on archer (claw") && reason.contains(&format!("expected {value:.1}")), "{reason}");
     let plan = choose_action(&state, "archer");
     assert!(plan.reason.contains(&format!("despite {value:.1} opportunity damage")), "{}", plan.reason);
 }

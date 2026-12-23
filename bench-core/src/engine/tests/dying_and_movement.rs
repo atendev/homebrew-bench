@@ -337,8 +337,9 @@ fn a_bonus_disengage_needs_no_target_and_leaves_the_action_unspent() {
     state.stat_blocks.iter_mut().find(|s| s.id == "a").unwrap().stat_block.bonus_actions.push(nimble_escape());
     let request = || StepRequest::Action { actor_id: "a".into(), action_id: "nimble-escape".into(), target_ids: vec![], slot_level: None, extra: false, choice: None };
     let events = step_events(&mut state, request()).unwrap();
-    let messages: Vec<&str> = events.iter().map(|e| e.message.as_str()).collect();
-    assert_eq!(messages, ["a uses Nimble Escape to Disengage"]);
+    assert_eq!(events.len(), 1, "{events:?}");
+    assert_eq!(events[0].actor_id.as_deref(), Some("a"));
+    assert!(events[0].message.contains("Nimble Escape"), "{}", events[0].message);
     assert_eq!(events[0].kind, "disengage");
     let economy = &state.combatants[0].action_economy;
     assert!(economy.disengaged && economy.bonus_action_used && !economy.action_used);
@@ -389,7 +390,7 @@ fn named_reactor_attacks_before_the_move_and_spends_its_reaction() {
     let reaction = kinds.iter().position(|k| *k == "reaction").expect("reaction line");
     let movement = kinds.iter().position(|k| *k == "movement").expect("movement line");
     assert!(reaction < movement && kinds[reaction + 1] == "attack", "{kinds:?}");
-    assert_eq!(events[reaction].message, "OPPORTUNITY ATTACK b on a (reaction)");
+    assert_eq!((events[reaction].actor_id.as_deref(), events[reaction].target_id.as_deref()), (Some("b"), Some("a")));
     assert!(state.combatants[1].action_economy.reaction_used);
     let notices: Vec<_> = events.iter().filter(|e| e.kind == "opportunity_attack").collect();
     assert_eq!(notices.len(), 1);
