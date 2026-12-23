@@ -5,7 +5,6 @@ type: research
 mode: AFK
 status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question

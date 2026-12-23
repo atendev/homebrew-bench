@@ -139,6 +139,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md): engine tests retarget concentration, recharge, repeat saves, usage, band and pre-cast calls through `step_events` and four new `testing.rs` helpers (`end_turn_of`, `start_turn_of`, `strike`, `engage`). The lib test count stays 1147: one duplicate rider test became a delayed-spell-attack test. Pure predicates, pure transforms, stream plumbing and `roll_death_saves` stay direct as listed exceptions. Death saves cannot be reached through `step_events`, surfaced as [112](tickets/112-death-saves-are-unreachable-through-step-events.md). Report: `assets/110-engine-tests-retarget-the-remaining-private-calls-report.md`.
 - [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md): the `Ctx` helpers and 9 of 11 listed policy test files now read plans from `tactics::choose` or reasons from `decide_reaction`, applying ticket 077's exact-float rule; `policy.rs` and `summons_and_repeats.rs` already did. Tactics tests went 195 to 196 (the restored Counterspell `cast_value` test). Three exceptions stay private (nesting-limit test, `pick_best`, `horizon`) and five weakened checks are declared in the report. `rounds_left` recursing without a nesting guard is surfaced as [113](tickets/113-rounds-left-recurses-without-a-nesting-guard.md). Report: `assets/111-policy-tests-go-through-choose-part-2-report.md`.
 - [Policy valuation cache and hot maps](tickets/036-policy-valuation-cache-and-hot-maps.md): `Ctx` caches `threat_parts` by nesting level and combatant id, and its hot maps use `rustc-hash` (a new small dependency, 2.1.0). Bane `--test-spell 5` fights at 1 thread went from 19.0 s to about 3.0 s; curve, panel and spells tables are byte-identical, and `revived_threat` bypasses the cache. No version or `RULES_EPOCH` bump. Maps on public serde types stay on SipHash, surfaced as [114](tickets/114-hot-maps-still-on-siphash.md). Report: `assets/036-policy-valuation-cache-and-hot-maps-report.md`.
+- [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md): 007 and 008 savings are real (007 -31% at 1 and 5 fights, 008 -48% on spells at 1 fight); 027's `--fights 1` runs were dominated by a 7 to 8 s fixed cost per curve pass (021's worker thread per `run_fights` call, proven, about 4 s; 031's share is OPEN). The bane batch +6% was cured by 036; bane 56 against 32 ms per fight is OPEN (denominator reading fits best). The cli test slowdown is added coverage, the `panel` disk wait is a disk artefact, and the spells pass waits about 26 s on disk. Surfaced as [115](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md), [116](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md), [117](tickets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md) and [118](tickets/118-batch-the-journals-sync-data.md). Report: `assets/108-find-where-per-fight-cpu-went-report.md`.
 
 ## Not yet specified
 
@@ -175,6 +176,10 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Engine: death saves are unreachable through step_events](tickets/112-death-saves-are-unreachable-through-step-events.md)
 - [Policy: rounds_left recurses without a nesting guard](tickets/113-rounds-left-recurses-without-a-nesting-guard.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
+- [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
+- [Slim the three slowest regen-selector cli tests](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md)
+- [Add a rule to verify-homebrew-bench: time per-fight claims at 5 or more fights per cell](tickets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md)
+- [Batch the journal's sync_data](tickets/118-batch-the-journals-sync-data.md)
 
 ## Build tickets
 
@@ -226,6 +231,8 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md): already met. Ticket 095's opt-level 2 removed both 12 s tests; the slowest cli test is 6.39 s. No code change.
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
+- [Add a rule to verify-homebrew-bench: time per-fight claims at 5 or more fights per cell](tickets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md)
+- [Batch the journal's sync_data](tickets/118-batch-the-journals-sync-data.md)
 
 ### Phase 2: cheaper fights
 
@@ -240,6 +247,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Policy valuation cache and hot maps](tickets/036-policy-valuation-cache-and-hot-maps.md) (blocked by 035)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md) (blocked by 036, needs a user step: lower `perf_event_paranoid`)
 - [Hot maps still on SipHash: Combatant.ranges, Resources and stat-block maps](tickets/114-hot-maps-still-on-siphash.md) (blocked by 109)
+- [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
 
 ### Phase 3: decompose the giant files
 
@@ -308,6 +316,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md)
 - [Engine: death saves are unreachable through step_events](tickets/112-death-saves-are-unreachable-through-step-events.md)
 - [Policy: rounds_left recurses without a nesting guard](tickets/113-rounds-left-recurses-without-a-nesting-guard.md)
+- [Slim the three slowest regen-selector cli tests](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md)
 - [Batch, live and lift tests go through their interfaces](tickets/078-batch-live-and-lift-tests-go-through-their-interfaces.md) (blocked by 051, 053, 063, 072)
 - [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md) (blocked by 072)
 - [Cover the untested branches](tickets/080-cover-the-untested-branches.md) (blocked by 072)
