@@ -5,7 +5,7 @@ type: task
 mode: AFK
 status: open
 blocked_by: [001, 018, 057]
-claimed: false
+claimed: true
 ---
 
 ## Question
@@ -32,6 +32,10 @@ With one rules epoch, a behavior change in one feature re-runs every row. Give e
 ## Scope change from ADR 0033 (ticket 001)
 
 Stays optional. It is taken up only on phase 1's measurements, and it also covers splitting the policy version by feature.
+
+## Go-ahead (2026-12-23)
+
+The user asked for this ticket, which meets the ADR 0033 condition. The re-stamp of the committed tables is done by code, with no simulation and no hand edits.
 
 ## Resolution
 
