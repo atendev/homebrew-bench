@@ -225,6 +225,50 @@ fn counter_window(spell: &str, level: u8, target: &str) -> ReactionWindow {
     }
 }
 
+fn number_after(reason: &str, label: &str) -> f64 {
+    let at = reason.find(label).unwrap_or_else(|| panic!("{reason}")) + label.len();
+    reason[at..].split(|c: char| !c.is_ascii_digit() && c != '.' && c != '-').next().unwrap().parse().unwrap()
+}
+
+/// The terms of a counter decision's reason, read back from its line, so a test names the term that moved.
+struct Price {
+    take: bool,
+    expected: f64,
+    value: f64,
+    chance: f64,
+    effects: f64,
+    reserve: f64,
+    use_cost: f64,
+    cost: f64,
+}
+
+impl Price {
+    fn of(reason: &str) -> Price {
+        let after = |key: &str| number_after(reason, key);
+        Price {
+            take: reason.contains(" > reserve "),
+            expected: after("expected "),
+            value: after("= "),
+            chance: after(" × "),
+            effects: after("effects "),
+            reserve: after("reserve "),
+            use_cost: after("use "),
+            cost: after("cost "),
+        }
+    }
+
+    /// The formula holds, whatever the terms are: expected is chance times value plus effects, and the reaction is taken only when it beats what it costs.
+    fn check(&self, reason: &str) -> &Self {
+        assert!((self.expected - (self.value * self.chance + self.effects)).abs() < 0.1, "expected is value × chance + effects: {reason}");
+        assert_eq!(self.take, self.expected > self.reserve + self.use_cost + self.cost, "taken exactly when expected beats reserve + use + cost: {reason}");
+        self
+    }
+}
+
+fn close(a: f64, b: f64) -> bool {
+    (a - b).abs() < 0.006
+}
+
 fn countering() -> EncounterState {
     let mut state = skirmish();
     snapshot(&mut state, "brute").reactions.push(entry(serde_json::json!({"id": "counter", "name": "Counter", "kind": "modeled",

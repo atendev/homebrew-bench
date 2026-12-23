@@ -105,10 +105,9 @@ fn spellcasting_fixtures_keep_their_difficulty_bands() {
         ("couatl", 10, &[Low]),
         ("lich", 10, &[High]),
     ];
-    for (id, level, allowed) in expected {
-        let band = band_at(id, *level);
-        assert!(allowed.contains(&band), "{id} at level {level} reads {band:?}, expected one of {allowed:?}");
-    }
+    let recorded: Vec<(String, Vec<Band>)> = expected.iter().map(|(id, level, allowed)| (format!("{id} at level {level}"), allowed.to_vec())).collect();
+    let now: Vec<(String, Vec<Band>)> = expected.iter().map(|(id, level, _)| (format!("{id} at level {level}"), vec![band_at(id, *level)])).collect();
+    testing::assert_unmoved_by("difficulty band (recorded: the bands allowed)", &recorded, &now, |allowed, read| read.iter().all(|b| allowed.contains(b)));
 }
 
 #[test]

@@ -264,8 +264,9 @@ fn standard_party_blocks_yield_plans() {
             let pc: StatBlock = serde_json::from_str(crate::embedded::party_member_json(&id).unwrap()).unwrap();
             let hp = pc.hit_points.average;
             let state = encounter(vec![pc, ogre.clone()], vec![fighter(&id, "party", hp), fighter("ogre", "monsters", 59)]);
-            let plan = choose(&state, &id, Section::Action, &PolicyConstants::default());
-            assert!(plan.is_some(), "{id} found no plan");
+            let plan = choose(&state, &id, Section::Action, &PolicyConstants::default()).unwrap_or_else(|| panic!("{id} found no plan"));
+            assert_eq!(plan.actor_id, id);
+            assert_eq!(plan.targets, ["ogre"], "{id}: {}", plan.reason);
         }
     }
 }

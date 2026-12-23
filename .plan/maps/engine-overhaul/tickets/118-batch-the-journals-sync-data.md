@@ -3,9 +3,8 @@ id: 118
 title: "Batch the journal's sync_data"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,3 +25,7 @@ claimed: false
 - Baseline: should move no numbers. No regen. Ticket 009: [Checkpoint journal and atomic writes](009-checkpoint-journal-and-atomic-writes.md).
 
 ## Resolution
+
+Timing: wall 20m, active 20m, user 0s, wait 0s, blocked 0s | implement 12m, audit 7m (2 rounds) | tools 50 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 121k | cost $1.43 sonnet-5-5 + $0.01 haiku-5-5
+
+The journal now flushes with `sync_data` once per 256 rows or 5 s, at the end of every `run_journaled` phase, and on `sync()` or drop, not per row. A spells regen (`--fights 1`, 5 runs each) on disk went from a median 22.3 s to 9.3 s; on `/dev/shm` it was 8.8 s both ways, so the per-row sync was the cause. All four output tables are `cmp`-identical, `status` shows 0 stale. Rows are written to the OS at once, so a killed process loses none; only power loss can lose the rows since the last flush, and they rerun. Table writes are unchanged. Report: `assets/118-batch-the-journals-sync-data-report.md`.

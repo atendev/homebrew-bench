@@ -10,6 +10,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -31,11 +32,31 @@ struct StoredLine {
     result: Value,
 }
 
+/// The journal flushes to disk once this many rows are unsynced, or once a row is appended after this long
+/// since the last flush, and at the end of each `run_journaled` phase.
+const SYNC_EVERY_ROWS: usize = 256;
+const SYNC_EVERY: Duration = Duration::from_secs(5);
+
+struct Appender {
+    file: File,
+    unsynced: usize,
+    last_sync: Instant,
+}
+
+impl Appender {
+    fn sync(&mut self) -> std::io::Result<()> {
+        self.file.sync_data()?;
+        self.unsynced = 0;
+        self.last_sync = Instant::now();
+        Ok(())
+    }
+}
+
 /// Finished rows of one generator run, keyed by row id.
 pub struct Journal {
     path: PathBuf,
     digest: String,
-    file: Mutex<File>,
+    file: Mutex<Appender>,
     stored: BTreeMap<String, Value>,
     ignored: usize,
     reused: AtomicUsize,
@@ -82,7 +103,7 @@ impl Journal {
         let kept: String = stored.iter().map(|(id, result)| encode(&Line { id, digest: &digest, result })).collect();
         write_atomic(&path, kept.as_bytes())?;
         let file = OpenOptions::new().append(true).open(&path).map_err(|e| io_error("open", &path, e))?;
-        Ok(Self { path, digest, file: Mutex::new(file), stored, ignored, reused: AtomicUsize::new(0), ran: AtomicUsize::new(0) })
+        Ok(Self { path, digest, file: Mutex::new(Appender { file, unsynced: 0, last_sync: Instant::now() }), stored, ignored, reused: AtomicUsize::new(0), ran: AtomicUsize::new(0) })
     }
 
     /// Rows found in the journal that match this run.
@@ -107,19 +128,39 @@ impl Journal {
         Some(row)
     }
 
-    /// Make a finished row durable before the run goes on.
+    /// Append a finished row. The write reaches the OS at once, so a killed process loses no row. The flush to
+    /// disk is batched (see `SYNC_EVERY_ROWS`), so a power cut can lose the rows since the last flush; they run
+    /// again on the next start.
     pub(crate) fn record<R: Serialize>(&self, id: &str, result: &R) -> Result<(), BatchError> {
         let line = encode(&Line { id, digest: &self.digest, result });
-        let mut file = self.file.lock().expect("lock");
-        file.write_all(line.as_bytes()).and_then(|()| file.sync_data()).map_err(|e| io_error("append to", &self.path, e))?;
+        let mut appender = self.file.lock().expect("lock");
+        let appended = appender.file.write_all(line.as_bytes()).and_then(|()| {
+            appender.unsynced += 1;
+            if appender.unsynced >= SYNC_EVERY_ROWS || appender.last_sync.elapsed() >= SYNC_EVERY { appender.sync() } else { Ok(()) }
+        });
+        appended.map_err(|e| io_error("append to", &self.path, e))?;
         self.ran.fetch_add(1, Ordering::SeqCst);
         Ok(())
     }
 
+    /// Flush every appended row to disk now.
+    pub fn sync(&self) -> Result<(), BatchError> {
+        self.file.lock().expect("lock").sync().map_err(|e| io_error("sync", &self.path, e))
+    }
+
     /// Delete the journal. Call it after the final table is in place.
     pub fn finish(self) -> Result<(), BatchError> {
-        drop(self.file);
+        self.file.lock().expect("lock").unsynced = 0;
         std::fs::remove_file(&self.path).map_err(|e| io_error("remove", &self.path, e))
+    }
+}
+
+impl Drop for Journal {
+    fn drop(&mut self) {
+        let Ok(mut appender) = self.file.lock() else { return };
+        if appender.unsynced > 0 {
+            let _ = appender.sync();
+        }
     }
 }
 
@@ -163,6 +204,56 @@ mod tests {
         assert_eq!(second.take::<Vec<i32>>("a"), Some(vec![1, 2]));
         assert_eq!(second.take::<Vec<i32>>("c"), None);
         assert_eq!(second.counts(), (1, 0));
+    }
+
+    fn unsynced(journal: &Journal) -> usize {
+        journal.file.lock().unwrap().unsynced
+    }
+
+    #[test]
+    fn the_journal_flushes_once_per_batch_of_rows_and_on_demand() {
+        let dir = scratch("batch");
+        let journal = Journal::open(&dir.path().join("curve.json"), "d".into(), false).unwrap();
+        for i in 0..SYNC_EVERY_ROWS - 1 {
+            journal.record(&i.to_string(), &i).unwrap();
+        }
+        assert_eq!(unsynced(&journal), SYNC_EVERY_ROWS - 1, "no flush before the batch is full");
+        journal.record("last", &0).unwrap();
+        assert_eq!(unsynced(&journal), 0, "the full batch flushes");
+        journal.record("next", &0).unwrap();
+        assert_eq!(unsynced(&journal), 1);
+        journal.sync().unwrap();
+        assert_eq!(unsynced(&journal), 0);
+    }
+
+    #[test]
+    fn a_phase_end_flushes_the_rows_it_ran_and_a_resume_reuses_them_all() {
+        let items = items(10);
+        let dir = scratch("phase");
+        let out = dir.path().join("curve.json");
+        let first = Journal::open(&out, "d".into(), false).unwrap();
+        square_all(&items, &first, None, &AtomicUsize::new(0)).unwrap();
+        assert_eq!(unsynced(&first), 0, "the phase end flushed");
+        let stopped = Journal::open(&dir.path().join("other.json"), "d".into(), false).unwrap();
+        assert!(square_all(&items, &stopped, Some(7), &AtomicUsize::new(0)).is_err());
+        assert_eq!(unsynced(&stopped), 0, "a stopped phase flushed too");
+        assert_eq!(stopped.counts().1, 7, "rows 0 to 6 ran before the stop");
+        drop((first, stopped));
+        let resumed = Journal::open(&out, "d".into(), false).unwrap();
+        assert_eq!(resumed.found(), 10);
+    }
+
+    #[test]
+    fn a_dropped_journal_flushes_and_a_reopen_finds_every_row_of_a_partial_batch() {
+        let dir = scratch("drop");
+        let out = dir.path().join("curve.json");
+        let first = Journal::open(&out, "d".into(), false).unwrap();
+        for i in 0..10 {
+            first.record(&i.to_string(), &i).unwrap();
+        }
+        assert_eq!(unsynced(&first), 10);
+        drop(first);
+        assert_eq!(Journal::open(&out, "d".into(), false).unwrap().found(), 10);
     }
 
     #[test]

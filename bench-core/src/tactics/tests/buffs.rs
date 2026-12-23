@@ -116,8 +116,12 @@ fn a_cast_that_also_attacks_counts_only_the_casters_own_modifiers() {
 fn a_heal_counts_what_it_restores_and_a_revival_counts_the_ally_it_returns() {
     let mut state = countering();
     combatant(&mut state, "archer").hp = 18;
-    let reason = decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &PolicyConstants::default()).1;
-    assert_eq!(reason, "brute: Counter on archer's cure-wounds (expected 2.0 = 2.0 × 1.00 + effects 0.0 > reserve 0.0 + use 0.0 + cost 0.0)");
+    let (answer, reason) = decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &PolicyConstants::default());
+    assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
+    assert!(reason.starts_with("brute: Counter on archer's cure-wounds ("), "{reason}");
+    let price = Price::of(&reason);
+    price.check(&reason);
+    assert!(price.take && close(price.value, 2.0) && close(price.chance, 1.0), "a heal counts the 2 hit points it restores: {reason}");
     combatant(&mut state, "archer").hp = 20;
     assert_eq!(decide_reaction(&state, &counter_window("cure-wounds", 1, "archer"), &PolicyConstants::default()).0, ReactionAnswer::Pass);
     let archer = combatant(&mut state, "archer");
@@ -166,6 +170,10 @@ fn a_heal_on_a_standing_ally_is_unchanged_and_carries_no_revive_tag() {
     let archer = combatant(&mut state, "archer");
     archer.hp = 18;
     archer.end_state = EndState::Active;
-    let reason = decide_reaction(&state, &counter_window_from("cure-wounds", 1, "archer", Some("mend")), &PolicyConstants::default()).1;
-    assert_eq!(reason, "brute: Counter on archer's cure-wounds (expected 2.0 = 2.0 × 1.00 + effects 0.0 > reserve 0.0 + use 0.0 + cost 0.0)");
+    let (answer, reason) = decide_reaction(&state, &counter_window_from("cure-wounds", 1, "archer", Some("mend")), &PolicyConstants::default());
+    assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
+    assert!(reason.starts_with("brute: Counter on archer's cure-wounds ("), "{reason}");
+    let price = Price::of(&reason);
+    price.check(&reason);
+    assert!(price.take && close(price.value, 2.0) && close(price.chance, 1.0), "a heal counts the 2 hit points it restores: {reason}");
 }

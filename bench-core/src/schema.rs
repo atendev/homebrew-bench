@@ -87,20 +87,32 @@ mod tests {
     fn schema_is_valid_json() {
         let json = schema_json::<Sample>().unwrap();
         let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
-        assert!(parsed.get("title").is_some() || parsed.get("$schema").is_some());
+        assert_eq!(parsed["title"], "Sample");
+        let properties = parsed["properties"].as_object().unwrap();
+        assert_eq!(properties.keys().collect::<Vec<_>>(), ["count", "name"]);
+        assert_eq!(parsed["required"], serde_json::json!(["count", "name"]));
     }
 
     #[test]
     fn validate_value_accepts_valid() {
         let value = serde_json::json!({ "name": "test", "count": 3 });
-        let errors = validate_value::<Sample>(&value).unwrap();
-        assert!(errors.is_empty());
+        assert!(validate_value::<Sample>(&value).unwrap().is_empty());
     }
 
     #[test]
     fn validate_value_reports_missing_field() {
         let value = serde_json::json!({ "count": 3 });
         let errors = validate_value::<Sample>(&value).unwrap();
-        assert!(!errors.is_empty());
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].path, "(root)");
+        assert!(errors[0].message.contains("missing field `name`"), "{}", errors[0].message);
+    }
+
+    #[test]
+    fn validate_value_names_the_field_with_a_wrong_type() {
+        let value = serde_json::json!({ "name": "test", "count": "three" });
+        let errors = validate_value::<Sample>(&value).unwrap();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0].path, "count");
     }
 }
