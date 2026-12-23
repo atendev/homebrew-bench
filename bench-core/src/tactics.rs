@@ -65,9 +65,6 @@ pub enum PlanKind {
     Strike,
     Heal,
     Revive,
-    /// A heal or revive that fills extra slots (`fill_note` heads its reason). `pick_best` has never held these
-    /// to its heal rules, and ticket 059 keeps fight outcomes unchanged.
-    Fill,
     Zone,
     Summon,
     /// The Bonus Action that commands held summons.
