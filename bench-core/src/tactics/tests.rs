@@ -169,6 +169,19 @@ fn engage(state: &mut EncounterState, a: &str, b: &str) {
     }
 }
 
+/// Plans one extra Action in `Section::Action` without adding it to the block, so the baseline attacks stay the only ones buff and debuff values read.
+fn effect_plan(state: &EncounterState, actor_id: &str, id: &str, effects: Vec<serde_json::Value>) -> Option<Plan> {
+    let ability = entry(serde_json::json!({"id": id, "name": id, "kind": "modeled", "effects": effects}));
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(state, &constants, Some(Section::Action));
+    let actor = ctx.combatant(actor_id)?;
+    if !can_act(actor) || query::no_actions(state, actor_id) || Ctx::held_back(actor) || ability.effects.is_empty() {
+        return None;
+    }
+    let block = ctx.block(actor)?;
+    ctx.plan_for(actor, block, &ability, Section::Action).filter(|plan| plan.score > 0.0)
+}
+
 fn snapshot<'a>(state: &'a mut EncounterState, id: &str) -> &'a mut StatBlock {
     &mut state.stat_blocks.iter_mut().find(|s| s.id == id).unwrap().stat_block
 }
