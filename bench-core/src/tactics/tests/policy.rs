@@ -146,7 +146,6 @@ fn a_plans_kind_and_not_its_reason_decides_whether_a_heal_must_beat_the_best_att
     assert_eq!(pick((PlanKind::Heal, "mends a")), "Other");
     assert_eq!(pick((PlanKind::Strike, "heals a")), "Strike");
     assert_eq!(pick((PlanKind::Revive, "raises a")), "Revive");
-    assert_eq!(pick((PlanKind::Fill, "heals a")), "Fill");
 }
 
 #[test]

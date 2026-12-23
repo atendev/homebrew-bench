@@ -47,7 +47,7 @@ impl<'a> Ctx<'a> {
                     reason = format!("{}: {reason}, {revived} revived", fill_note(&ability.id, &targets, cap));
                 }
                 return Some(Plan {
-                    kind: if cap > 1 { PlanKind::Fill } else { PlanKind::Revive },
+                    kind: PlanKind::Revive,
                     actor_id: actor.id.clone(),
                     section,
                     action_id: ability.id.clone(),
@@ -92,7 +92,7 @@ impl<'a> Ctx<'a> {
             reason = format!("{}: {reason}", fill_note(&ability.id, &targets, cap));
         }
         Some(Plan {
-            kind: if cap > 1 { PlanKind::Fill } else { PlanKind::Heal },
+            kind: PlanKind::Heal,
             actor_id: actor.id.clone(),
             section,
             action_id: ability.id.clone(),

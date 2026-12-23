@@ -154,8 +154,22 @@ fn a_heal_fills_with_the_most_hurt_allies_and_skips_those_at_full_health() {
     combatant(&mut state, "c").hp = 26;
     let plan = cast_plan(&state);
     assert_eq!(plan.targets, ["a", "c", "b"], "{}", plan.reason);
+    assert_eq!(plan.kind, PlanKind::Heal);
     assert!(plan.reason.contains("(3 of 6)"), "{}", plan.reason);
     assert!(plan.survival > 0.0 && (plan.score - PolicyConstants::default().weights.survival * plan.survival).abs() < 1e-9);
+}
+
+#[test]
+fn a_filled_heal_does_not_bar_a_single_heal_that_scores_the_same() {
+    let mut state = filler("mass-healing-word", Some(3), &[("a", 30), ("b", 30)], 1);
+    let ally = combatant(&mut state, "a");
+    (ally.hp, ally.max_hp) = (1, 3);
+    assert_eq!(cast_plan(&state).action_id, "cast");
+    let cleric = snapshot(&mut state, "cleric");
+    let cast = Effect::Cast(crate::effect::Cast { spell_id: "healing-word".into(), slot_level: Some(3), upcast: false });
+    cleric.actions.insert(0, AbilityEntry { effects: vec![cast], ..melee("single", 0, "1d1") });
+    let plan = cast_plan(&state);
+    assert_eq!(plan.action_id, "single", "{}", plan.reason);
 }
 
 #[test]
@@ -172,6 +186,7 @@ fn a_revive_takes_downed_allies_first_and_spills_the_rest_into_the_hurt() {
     assert_eq!(&plan.targets[..2], ["a", "b"], "{}", plan.reason);
     assert_eq!(plan.targets[2], "c", "{}", plan.reason);
     assert!(plan.reason.contains("2 revived"), "{}", plan.reason);
+    assert_eq!(plan.kind, PlanKind::Revive);
 }
 
 #[test]

@@ -30,7 +30,8 @@ use crate::tactics::{self, PolicyConstants};
 ///   last generated at engine 0.1.86, policy v18.
 /// - 2: a dying creature rolls its death save at the start of its own turn (`DeathSaveTurns`
 ///   rules vintage, ADR 0035), where it was skipped before.
-pub const RULES_EPOCH: u32 = 2;
+/// - 3: a heal or revive that fills several targets follows the policy's heal and revive rules.
+pub const RULES_EPOCH: u32 = 3;
 
 mod features;
 pub use features::{Feature, RULES};
