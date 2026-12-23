@@ -172,7 +172,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Cover the untested branches](tickets/080-cover-the-untested-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
-- [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
 - [Engine: death saves are unreachable through step_events](tickets/112-death-saves-are-unreachable-through-step-events.md)
 - [Policy: rounds_left recurses without a nesting guard](tickets/113-rounds-left-recurses-without-a-nesting-guard.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
