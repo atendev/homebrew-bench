@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::spell::scaling as spell_scaling;
 pub(super) use spell_scaling::target_cap;
 #[cfg(test)]
@@ -31,13 +32,19 @@ pub fn cast_level_of(book: &SpellBook, cast: &crate::effect::Cast) -> Result<u8,
     }
 }
 
+#[cfg(test)]
 pub(super) fn scaled_effects(spell: &crate::spell::SpellEffect, cast_level: u8) -> Result<Vec<Effect>, EngineError> {
-    spell_scaling::scaled_effects(spell, cast_level).map_err(EngineError::Invalid)
+    spell_scaling::scaled_effects(spell, cast_level, RulesVintage::CURRENT).map_err(EngineError::Invalid)
 }
 
 /// The delayed effects of a cast at `level`, scaled by `delayed_index` rules and bound to the
 /// caster as [`cast_effects`] binds the immediate ones.
 pub fn cast_delayed(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<crate::spell::DelayedEffect>, EngineError> {
+    cast_delayed_under(RulesVintage::CURRENT, spell, level, block)
+}
+
+/// [`cast_delayed`] as an encounter of `vintage` runs it.
+pub(super) fn cast_delayed_under(vintage: RulesVintage, spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<crate::spell::DelayedEffect>, EngineError> {
     let cantrip = spell.level == 0;
     let steps = u32::from(level.saturating_sub(spell.level));
     let mut delayed = spell.delayed.clone();
@@ -45,12 +52,12 @@ pub fn cast_delayed(spell: &crate::spell::SpellEffect, level: u8, block: Option<
         for rule in &spell.scaling {
             let Some(index) = rule.delayed_index else { continue };
             let entry = delayed.get_mut(index).ok_or_else(|| EngineError::Invalid(spell_scaling::missing_effect(spell, index)))?;
-            spell_scaling::scale(spell, &mut entry.effect, &rule.per_slot, steps).map_err(EngineError::Invalid)?;
+            spell_scaling::scale(spell, &mut entry.effect, &rule.per_slot, steps, vintage).map_err(EngineError::Invalid)?;
         }
     }
     if let Some(ctx) = block.and_then(|b| cast_context(b, cantrip, level)) {
         for entry in &mut delayed {
-            entry.effect = bind_effect(entry.effect.clone(), &ctx, cantrip);
+            entry.effect = bind_effect(entry.effect.clone(), &ctx, cantrip, vintage);
         }
     }
     Ok(delayed)
@@ -114,10 +121,15 @@ pub struct ResolvedCast {
 /// then bound to the caster's save DC, attack bonus and cantrip dice when `block` has a
 /// `spellcasting` block.
 pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
+    cast_effects_under(RulesVintage::CURRENT, spell, level, block)
+}
+
+/// [`cast_effects`] as an encounter of `vintage` runs it.
+pub(super) fn cast_effects_under(vintage: RulesVintage, spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
     let cantrip = spell.level == 0;
-    let effects = scaled_effects(spell, level)?;
+    let effects = spell_scaling::scaled_effects(spell, level, vintage).map_err(EngineError::Invalid)?;
     let effects = match block.and_then(|b| cast_context(b, cantrip, level)) {
-        Some(ctx) => effects.into_iter().map(|e| bind_effect(e, &ctx, cantrip)).collect(),
+        Some(ctx) => effects.into_iter().map(|e| bind_effect(e, &ctx, cantrip, vintage)).collect(),
         None => effects,
     };
     Ok(ResolvedCast { effects, target_cap: target_cap(spell, level) })
@@ -172,12 +184,12 @@ pub(super) fn scale_dice(expr: &str, multiplier: u32) -> String {
     }
 }
 
-pub(super) fn bind_effect(mut effect: Effect, ctx: &CastContext, cantrip_damage: bool) -> Effect {
-    bind_in_place(&mut effect, ctx, cantrip_damage);
+pub(super) fn bind_effect(mut effect: Effect, ctx: &CastContext, cantrip_damage: bool, vintage: RulesVintage) -> Effect {
+    bind_in_place(&mut effect, ctx, cantrip_damage, vintage);
     effect
 }
 
-fn bind_in_place(effect: &mut Effect, ctx: &CastContext, cantrip_damage: bool) {
+fn bind_in_place(effect: &mut Effect, ctx: &CastContext, cantrip_damage: bool, vintage: RulesVintage) {
     let scale = |damage: &mut Vec<crate::effect::Damage>| {
         if cantrip_damage {
             for d in damage.iter_mut() {
@@ -219,10 +231,9 @@ fn bind_in_place(effect: &mut Effect, ctx: &CastContext, cantrip_damage: bool) {
                 summon.stat_block = block;
             }
         }
-        _ => {
-            if let Some(inner) = effect.wrapped_mut() {
-                bind_in_place(inner, ctx, cantrip_damage);
-            }
-        }
+        _ => {}
+    }
+    for child in effect.cast_children_mut(vintage) {
+        bind_in_place(child, ctx, cantrip_damage, vintage);
     }
 }

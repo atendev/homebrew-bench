@@ -123,11 +123,11 @@ fn the_attack_filters_tell_weapons_from_spells_and_thrown_from_melee() {
 fn upcast_dice_reach_a_riders_dice() {
     let mut effect = fx(serde_json::json!({"timed_modifier": {
         "target": {"extra_damage": {"dice": "1d6", "type": "force", "from": "source"}}, "change": "none", "duration": "concentration"}}));
-    assert!(add_dice(&mut effect, "1d6", None, 2).is_some());
+    assert!(add_dice(&mut effect, "1d6", None, 2, RulesVintage::CURRENT).is_some());
     let Effect::TimedModifier(m) = &effect else { panic!() };
     assert!(matches!(&m.target, ModifierTarget::ExtraDamage { dice, .. } if dice == "3d6"));
-    assert!(add_dice(&mut effect, "1d6", Some(DamageType::Fire), 1).is_none(), "a different type finds no dice to grow");
-    assert!(add_dice(&mut effect, "1d8", None, 1).is_none(), "a different die size cannot grow");
+    assert!(add_dice(&mut effect, "1d6", Some(DamageType::Fire), 1, RulesVintage::CURRENT).is_none(), "a different type finds no dice to grow");
+    assert!(add_dice(&mut effect, "1d8", None, 1, RulesVintage::CURRENT).is_none(), "a different die size cannot grow");
 }
 
 #[test]

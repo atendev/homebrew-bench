@@ -112,7 +112,7 @@ Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-j
 | Tier | Command (prefix each with `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19`) | Proves | Run time |
 |---|---|---|---|
 | Skill docs | `cargo test -p bench --test skill` | every command and flag in `.agents/skills/homebrew-bench/` exists in the CLI catalog; frontmatter, links and the `.claude` symlink | under 1 s |
-| Core fast | `cargo test -p bench-core --lib` | 1,190 engine, tactics, live, batch, spell and store unit tests | about 18 s (10 s without the two slow per-feature epoch tests in `row_fingerprint`) |
+| Core fast | `cargo test -p bench-core --lib` | 1,190 engine, tactics, live, batch, spell and store unit tests | about 12 s |
 | One module | `cargo test -p bench-core --lib engine::` (or `tactics::`, `live::`, `batch::`, `spell_lift::`) | the module you touched | about 1 s or less; `spell_lift::` about 6 s |
 | CLI | `cargo test -p bench --test cli` | the envelope, exit codes and CLI journeys through the debug binary | about 5 s |
 | Calibration | `cargo test -p bench-core --test calibration` | structural invariants of the committed tables, one canary curve cell (ogre, level 2) that reproduces bit for bit when its row is current, and `missing_spells` for current rows | under 1 s |
@@ -120,7 +120,7 @@ Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-j
 | Slow, fingerprint | `cargo test -p bench-core --lib -- --ignored row_fingerprint` | a spell edit moves exactly the rows that can cast it (synthetic world and four real spells) | about 4 s |
 | Freshness | `target/release/bench baseline check --spells` (no `cargo test`) | no committed row is stale; it names the stale rows per table and exits 2 with `stale_baseline` | under 1 s |
 | Drift | `target/release/bench baseline verify --rows ...` and `--sample N` (release binary only) | committed rows reproduce bit for bit | the three exact rows about 2 s; `--sample 15` 11 to 17 s |
-| Full | `cargo test --no-fail-fast` | everything but the slow tier | about 28 s at 4 threads (lib 18 s, cli 5 to 6 s, calibration 0.5 s, the other test binaries under 4 s together, plus cargo) |
+| Full | `cargo test --no-fail-fast` | everything but the slow tier | about 22 s at 4 threads (lib 12 s, cli 5 to 6 s, calibration 0.5 s, the other test binaries under 4 s together, plus cargo) |
 
 **Slow-test report.** `scripts/slow-tests.sh [seconds]` runs the lib and cli test binaries with `RUSTC_BOOTSTRAP=1 cargo test ... -- -Z unstable-options --report-time` under `nice` and the heavy-job lock, and lists every test over 10 s (or the seconds you pass), slowest first, with its time. It is a report: it exits 0. Run it after a ticket that adds or changes a simulation test, and name any new entry in that ticket (ticket 025's time target slipped because two very slow tests went in unseen). Times are for the `test` profile on a quiet machine; a busy machine inflates them, so rerun before blaming a test.
 

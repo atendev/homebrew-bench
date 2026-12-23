@@ -76,7 +76,7 @@ fn binding_a_cast_resolves_the_formulas_at_the_cast_level() {
     druid.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Wis, save_dc: 14, attack_bonus: 6 });
     let effect = Effect::Summon(summon_effect(json!({"calc": "cast_level - 1"}), SummonCommand::Free));
     let ctx = CastContext { save_dc: 14, attack_bonus: 6, heal_bonus: 3, dice_multiplier: 1, level: 5, proficiency_bonus: 3 };
-    let Effect::Summon(bound) = bind_effect(effect, &ctx, false) else { panic!("not a summon") };
+    let Effect::Summon(bound) = bind_effect(effect, &ctx, false, crate::rules_vintage::RulesVintage::CURRENT) else { panic!("not a summon") };
     assert_eq!(bound.count, json!(4));
 }
 
@@ -105,15 +105,15 @@ fn tagging_a_cast_reaches_an_area_a_zone_and_a_hit_list() {
 }
 
 #[test]
-fn binding_a_cast_reaches_an_area_and_a_zone_but_not_a_hit_list_today() {
+fn binding_a_cast_reaches_an_area_a_zone_and_a_hit_list() {
     let ctx = CastContext { save_dc: 14, attack_bonus: 6, heal_bonus: 3, dice_multiplier: 1, level: 5, proficiency_bonus: 3 };
     let calc = Effect::Summon(summon_effect(json!({"calc": "cast_level - 1"}), SummonCommand::Free));
-    let Effect::Zone(z) = bind_effect(zone_holding(calc.clone()), &ctx, false) else { panic!("not a zone") };
+    let Effect::Zone(z) = bind_effect(zone_holding(calc.clone()), &ctx, false, crate::rules_vintage::RulesVintage::CURRENT) else { panic!("not a zone") };
     assert!(matches!(*z.effect, Effect::Summon(ref s) if s.count == json!(4)));
     let hit_list: Effect = serde_json::from_value(json!({"attack": {"modifier": 1, "damage": [], "target_count": 1, "on_hit": [serde_json::to_value(&calc).unwrap()]}})).unwrap();
-    let Effect::Attack(a) = bind_effect(hit_list, &ctx, false) else { panic!("not an attack") };
+    let Effect::Attack(a) = bind_effect(hit_list, &ctx, false, crate::rules_vintage::RulesVintage::CURRENT) else { panic!("not an attack") };
     assert_eq!(a.modifier, 7);
-    assert!(matches!(a.on_hit[0], Effect::Summon(ref s) if s.count == json!({"calc": "cast_level - 1"})), "an on_hit list is not bound");
+    assert!(matches!(a.on_hit[0], Effect::Summon(ref s) if s.count == json!(4)));
 }
 
 fn hit(state: &mut EncounterState, id: &str, amount: i32) -> Vec<EngineEvent> {

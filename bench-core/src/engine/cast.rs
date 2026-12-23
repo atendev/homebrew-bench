@@ -31,7 +31,7 @@ pub(super) fn cast_spell(
     let level = cast_level(&spell, cast)?;
     check_target_cap(actor_id, &spell, level, target_ids.len())?;
     let i = index_of(state, actor_id)?;
-    let effects = cast_effects(&spell, level, Some(stat_block(state, &state.combatants[i])?))?.effects;
+    let effects = cast_effects_under(state.settings.rules_vintage, &spell, level, Some(stat_block(state, &state.combatants[i])?))?.effects;
     if spell.level > 0 && state.settings.rules_vintage >= RulesVintage::SpellCastWindows && !state.reactions.reacting && spell_cast_countered(state, stream, i, spell_id, level, target_ids, events)? {
         return Ok(());
     }
@@ -119,7 +119,7 @@ pub(super) fn commit_cast(
         ));
     }
     let delayed = if state.settings.rules_vintage >= RulesVintage::DelayedEffects {
-        cast_delayed(&spell, level, Some(stat_block(state, &state.combatants[i])?))?
+        cast_delayed_under(state.settings.rules_vintage, &spell, level, Some(stat_block(state, &state.combatants[i])?))?
     } else {
         Vec::new()
     };

@@ -5,6 +5,7 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
+use crate::rules_vintage::RulesVintage;
 use crate::effect::{Duration, Effect};
 use crate::stat_block::{DamageType, IntakeFlag};
 
@@ -395,7 +396,7 @@ impl SpellEffect {
         }
         let top = if self.level == 0 { 0 } else { self.level.max(9) };
         for level in self.level..=top {
-            let cast = scaling::scaled_effects(self, level)?;
+            let cast = scaling::scaled_effects(self, level, RulesVintage::CURRENT)?;
             let cap = scaling::target_cap(self, level).unwrap_or(cap);
             for effect in &cast {
                 if let Effect::Attack(a) = effect {
