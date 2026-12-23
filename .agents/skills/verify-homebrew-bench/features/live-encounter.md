@@ -33,7 +33,7 @@ Preconditions:
 - **Attack again and end the turn.** `$V run attack2 -- action standard-striker-05 shortsword ogre`, `$V run end-turn -- end-turn`, then `$V check end-turn '.status=="ok" and .data.digest.active_turn=="ogre"'`. PASS.
 - **Replay.** `$V run replay -- replay`, then `$V check replay '.data.matches==true and .data.first_divergence==null and .data.recorded_engine_version==.data.running_engine_version'`. PASS.
 - **Log.** `$V run log -- log`, then `$V check log '.status=="ok" and (.data.log|test("START encounter ogre-1"))'`. PASS.
-- **Files on disk.** `$V sh files -- 'test -s .bench/encounters/ogre-1.json && ls .bench/encounters .bench'`. Exit 0; lists `ogre-1.json`, `ogre-1.log` and `index`.
+- **Files on disk.** `$V sh files -- 'test -s .bench/encounters/ogre-1.json && ls .bench/encounters .bench'`. Exit 0; lists `ogre-1.json` and `ogre-1.log` under `.bench/encounters`, and `encounters` under `.bench` (the index is in `$BENCH_HOME/index`).
 - **End.** `$V run end -- end --reason "verification done"`, then `$V check end '.status=="ok" and .data.digest.ended.reason=="verification done"'`. PASS.
 
 ## Gotchas

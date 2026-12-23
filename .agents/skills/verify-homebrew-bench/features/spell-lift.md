@@ -26,7 +26,7 @@ Preconditions:
 - **Check the rows.** `$V check lift '.status=="ok" and .data.spell=="sleep" and (.data.rows|length)>=1 and (.data.rows|all(.status=="measured" or .status=="never_cast")) and (.data.rows[0].win_lift|has("mean") and has("low") and has("high") and has("fights")) and (.data.rows[0]|has("control_win_rate") and has("casts")) and (.data.warnings|any(startswith("Thin data")))'`. PASS.
 - **Check the stale warning.** `$V check lift '.data.warnings|any(startswith("Stale spell baseline") and contains("--fights is 2 "))' 'expected: --fights 2 differs from the 100 the committed rows were measured at'`. PASS, on a current table too, so it says nothing about whether `spell-lift.json` needs a regen; `bench baseline status --spells` does ([baselines.md](baselines.md)). The same run at `--fights 100` on a current table has no such warning.
 - **Check the files.** `$V sh lift-files -- 'test -s out/lift/report.txt && test -s out/lift/lift.json && ls out/lift/logs | head -3'`. Exit 0.
-- **Replay a sample.** `$V sh lift-replay -- 's=$("$VB" out lift); f=$(jq -r ".data.samples[0].file" "$s"); r=$(jq -r ".data.samples[0].replay" "$s"); echo "$r"; ${r/#bench/$BENCH} | jq -j .data.log | diff - "out/lift/$f" && echo "replay log identical to $f"'`. Exit 0; the last line reads `replay log identical to logs/sleep-party-level-1-mummy-single-fight-0.txt`.
+- **Replay a sample.** `$V sh lift-replay -- 's=$("$VB" out lift); f=$(jq -r ".data.samples[0].file" "$s"); r=$(jq -r ".data.samples[0].replay" "$s"); echo "$r"; ${r/#bench/$BENCH} | jq -j .data.log | diff - "out/lift/$f" && echo "replay log identical to $f"'`. Exit 0; the last line reads `replay log identical to logs/sleep-party-level-1-swarm-of-venomous-snakes-single-fight-0.txt`.
 
 ## Gotchas
 

@@ -4,6 +4,6 @@ Batch mode runs thousands of fights per report, and the owner wants the shortest
 
 ## Consequences
 
-- The workspace has a core library for rules, state, seeded randomness and the log, plus a thin binary on top. Ticket 004 designs that binary's interface. A release is one executable per platform with no extra files.
+- The workspace has a core library for rules, state, seeded randomness and the log, plus a thin binary on top. Ticket 004 designs that binary's interface. A release is one archive per platform holding the `bench` executable, NOTICE, LICENSE and the homebrew-bench skill (ADR 0013).
 - Scripting for house rules is undecided. Lua through mlua leads because it can be vendored and sandboxed. The house rule format decides it.
 - If building binaries per platform turns out to be hard, revisit this decision.

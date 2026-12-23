@@ -40,5 +40,5 @@ Preconditions:
 
 - Without `--out`, `baseline generate` writes `data/baseline/*.json` relative to the working directory. Always pass `--out`, and never start a `--full` run to verify.
 - `generate` and `panel` default to `min(cores, 4)` threads. Pass `--threads 4` or lower.
-- A full regen takes about 46 min at 4 threads. Verification uses a one-spell selector into scratch. Report the stale rows instead (SKILL.md section 7).
+- A full regen takes about 17 min at 4 threads (estimated from 1-fight passes). Verification uses a one-spell selector into scratch. Report the stale rows instead (SKILL.md section 7).
 - `bench baseline status` reads the embedded tables. After editing a data file, run `$V build` first or status describes the old embed; `status --tables data/baseline` reads the files on disk.

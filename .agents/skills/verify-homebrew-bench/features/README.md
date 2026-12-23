@@ -5,7 +5,7 @@ This directory is the maintained source for verifying what `bench` users see. Re
 ## Baseline preconditions
 
 - Run from the repo root with `V=.agents/skills/verify-homebrew-bench/scripts/vb`.
-- `$V build` reports the release binary current, and `$V doctor` exits 0.
+- `$V build` reports the `fast` binary current, and `$V doctor` exits 0.
 - `$V new <label>` has made a run. Every recipe below assumes that run is current and starts with an empty scratch `BENCH_HOME` and working directory.
 - The SRD fixtures `ogre`, `knight` and `mage`, the spell `sleep`, and the standard party at level 5 exist in the embedded data.
 
