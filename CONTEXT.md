@@ -65,7 +65,7 @@ Seeing Invisible creatures as if they weren't Invisible, from a trait or from th
 _Avoid_: See invisibility (for the capability), invisible sight
 
 **Downed**:
-A party member at 0 Hit Points that is dying or stable. For attack rolls it has the Unconscious condition, and so the Prone condition, without either being listed on it.
+A party member at 0 Hit Points that is dying or stable. For attack rolls it has the Unconscious condition, and so the Prone condition, without either being listed on it. From the `DeathSaveTurns` rules vintage on, a dying member rolls its death save at the start of its own turn and, unless it rolled a natural 20, forfeits that turn.
 _Avoid_: Down, knocked out
 
 **Modeled ability**:

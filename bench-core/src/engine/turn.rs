@@ -217,7 +217,11 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     for _ in 0..order_len {
         if let Some(id) = state.initiative_order.get(next_index) {
             if let Ok(i) = index_of(state, id) {
+                let dying_turn = state.settings.rules_vintage >= RulesVintage::DeathSaveTurns
+                    && state.combatants[i].end_state == EndState::Unconscious
+                    && stat_block(state, &state.combatants[i])?.dying;
                 match state.combatants[i].end_state {
+                    EndState::Unconscious if dying_turn => {}
                     EndState::Dead | EndState::Unconscious | EndState::Stable | EndState::Vanished => {
                         events.push(event("forfeit", format!("{id} is skipped"), id, id));
                         passed.push(id.clone());
@@ -272,11 +276,24 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             return Ok(events);
         }
         if let Ok(i) = index_of(state, &next) {
+            if stopped && state.settings.rules_vintage >= RulesVintage::DeathSaveTurns && state.combatants[i].end_state == EndState::Unconscious {
+                roll_death_saves(state, &next, &mut events)?;
+                if state.combatants[i].end_state != EndState::Active {
+                    events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
+                    let ended = end_source_turn(state, &next, true, &mut events);
+                    fire_ended(state, ended, &mut events)?;
+                    run_hooks(&ON_TURN_START, state, TurnPoint::StartSkipped, &mut TurnCtx::new(&next), &mut events)?;
+                    events.extend(start_next_turn(state)?);
+                    return Ok(events);
+                }
+            }
             state.combatants[i].action_economy = ActionEconomy::default();
             start_of_turn(state, &next);
             reset_cooldowns(state, &next);
             roll_recharge(state, &next, &mut events)?;
-            roll_death_saves(state, &next, &mut events)?;
+            if state.settings.rules_vintage < RulesVintage::DeathSaveTurns {
+                roll_death_saves(state, &next, &mut events)?;
+            }
             let mut begin = TurnCtx::new(&next);
             run_hooks(&ON_TURN_START, state, TurnPoint::StartBegin, &mut begin, &mut events)?;
             fire_ended(state, std::mem::take(&mut begin.ended), &mut events)?;

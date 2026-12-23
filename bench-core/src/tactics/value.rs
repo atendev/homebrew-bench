@@ -443,8 +443,12 @@ impl<'a> Ctx<'a> {
     }
 
     /// Rounds the fight has left: the actor's active opponents' hit points over the damage its
-    /// side's able combatants deal per round, or [`BUFF_HORIZON`] when the side deals none.
+    /// side's able combatants deal per round, or [`BUFF_HORIZON`] when the side deals none or the
+    /// threat nesting limit is reached.
     pub(super) fn rounds_left(&self, actor: &Combatant) -> f64 {
+        if self.threat_nesting.get() >= MAX_THREAT_NESTING {
+            return f64::from(BUFF_HORIZON);
+        }
         let hp: f64 = self.opponents(actor).filter(|o| o.end_state == EndState::Active).map(hit_points).sum();
         let damage: f64 = self.allies(actor).filter(|a| can_act(a)).map(|a| self.damage_threat(a)).sum();
         if damage > 0.0 {
