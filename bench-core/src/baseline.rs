@@ -214,27 +214,31 @@ pub fn party_hash(party: &Party) -> String {
 
 /// Every embedded SRD fixture, parsed.
 pub fn embedded_fixtures() -> Result<Vec<StatBlock>, BatchError> {
-    crate::embedded::fixtures()
-        .iter()
+    parse_fixtures(crate::embedded::fixtures())
+}
+
+fn parse_fixtures<'a>(files: impl IntoIterator<Item = &'a (&'a str, &'a str)>) -> Result<Vec<StatBlock>, BatchError> {
+    files
+        .into_iter()
         .map(|(path, text)| serde_json::from_str(text).map_err(|e| BatchError::Invalid(format!("embedded fixture {path}: {e}"))))
         .collect()
 }
 
-fn embedded_fixture_set_hash() -> &'static str {
-    static HASH: OnceLock<String> = OnceLock::new();
-    HASH.get_or_init(|| fixture_set_hash(&embedded_fixtures().expect("embedded fixtures parse")))
+fn embedded_fixture_set_hash() -> Result<&'static str, BatchError> {
+    static HASH: OnceLock<Result<String, BatchError>> = OnceLock::new();
+    HASH.get_or_init(|| embedded_fixtures().map(|fixtures| fixture_set_hash(&fixtures))).as_deref().map_err(Clone::clone)
 }
 
 /// Fingerprints for a run's inputs. The fixture set is always the embedded one.
-pub fn fingerprints_for(party: &Party, constants: &PolicyConstants) -> Fingerprints {
-    Fingerprints {
-        fixture_set: embedded_fixture_set_hash().to_string(),
+pub fn fingerprints_for(party: &Party, constants: &PolicyConstants) -> Result<Fingerprints, BatchError> {
+    Ok(Fingerprints {
+        fixture_set: embedded_fixture_set_hash()?.to_string(),
         party: party_hash(party),
         policy_id: tactics::POLICY_ID.into(),
         policy_version: tactics::POLICY_VERSION,
         policy: tactics::fingerprint(constants),
         engine_version: crate::ENGINE_VERSION.into(),
-    }
+    })
 }
 
 /// The committed baseline embedded at build time, if there was one.
@@ -462,18 +466,25 @@ struct EmbeddedInputs {
 }
 
 /// The curve's rows stamped from the embedded fixtures, party and spells at the default knobs.
-pub fn current_curve() -> &'static CurveNow<'static> {
-    static INPUTS: OnceLock<EmbeddedInputs> = OnceLock::new();
-    static NOW: OnceLock<CurveNow<'static>> = OnceLock::new();
+pub fn current_curve() -> Result<&'static CurveNow<'static>, BatchError> {
+    static INPUTS: OnceLock<Result<EmbeddedInputs, BatchError>> = OnceLock::new();
+    static NOW: OnceLock<Result<CurveNow<'static>, BatchError>> = OnceLock::new();
     NOW.get_or_init(|| {
-        let inputs = INPUTS.get_or_init(|| EmbeddedInputs {
-            fixtures: embedded_fixtures().expect("embedded fixtures parse"),
-            party: batch::standard_party().expect("the embedded standard party parses"),
-            spells: embedded_spells(),
-            constants: PolicyConstants::default(),
-        });
-        CurveNow::new(&inputs.fixtures, &inputs.party, &inputs.spells, &inputs.constants, DEFAULT_BASE_SEED, batch::DEFAULT_FIGHTS, batch::DEFAULT_MAX_ROUNDS)
+        let inputs = INPUTS
+            .get_or_init(|| {
+                Ok(EmbeddedInputs {
+                    fixtures: embedded_fixtures()?,
+                    party: batch::standard_party()?,
+                    spells: embedded_spells(),
+                    constants: PolicyConstants::default(),
+                })
+            })
+            .as_ref()
+            .map_err(Clone::clone)?;
+        Ok(CurveNow::new(&inputs.fixtures, &inputs.party, &inputs.spells, &inputs.constants, DEFAULT_BASE_SEED, batch::DEFAULT_FIGHTS, batch::DEFAULT_MAX_ROUNDS))
     })
+    .as_ref()
+    .map_err(Clone::clone)
 }
 
 /// The SRD effects entries, as the engine reads them.
@@ -525,12 +536,13 @@ pub struct RunReading<'a> {
     pub representative_level: Option<u8>,
     pub effective_cr: &'a str,
     pub fingerprints: &'a Fingerprints,
+    pub now: &'a CurveNow<'a>,
 }
 
 pub fn compare(baseline: &Baseline, run: &RunReading) -> Comparison {
     let mut stale = baseline.run_input_reasons(run.fingerprints);
     let levels: Vec<u8> = run.cells.iter().map(|c| c.level).collect();
-    stale.extend(baseline.row_status(current_curve(), Some(&levels)).summary("this report reads"));
+    stale.extend(baseline.row_status(run.now, Some(&levels)).summary("this report reads"));
     let mut out = Comparison {
         verdict_kind: "unavailable".into(),
         verdict: String::new(),
@@ -1045,7 +1057,7 @@ mod tests {
     }
 
     fn reading<'a>(cells: &'a [Cell], fp: &'a Fingerprints, cr: Option<f64>) -> RunReading<'a> {
-        RunReading { claimed_cr: cr, cells, representative_level: Some(1), effective_cr: "1", fingerprints: fp }
+        RunReading { claimed_cr: cr, cells, representative_level: Some(1), effective_cr: "1", fingerprints: fp, now: current_curve().unwrap() }
     }
 
     #[test]
@@ -1231,9 +1243,15 @@ mod tests {
     }
 
     #[test]
+    fn a_corrupt_fixture_file_is_an_error() {
+        let err = parse_fixtures(&[("srd/broken.json", "{not json")]).unwrap_err();
+        assert!(matches!(&err, BatchError::Invalid(m) if m.starts_with("embedded fixture srd/broken.json:")), "{err:?}");
+    }
+
+    #[test]
     fn the_committed_curve_is_stamped_from_current_inputs() {
         let committed = embedded().expect("the curve is embedded").unwrap();
-        let now = current_curve();
+        let now = current_curve().unwrap();
         let status = committed.row_status(now, None);
         assert!(status.stale.is_empty(), "{:?}", status.stale.iter().take(5).collect::<Vec<_>>());
         let stamped: BTreeMap<RowKey, String> = committed
@@ -1259,11 +1277,11 @@ mod tests {
     #[test]
     fn fingerprints_ignore_nothing_that_changes_inputs() {
         let party = batch::standard_party().unwrap();
-        let a = fingerprints_for(&party, &PolicyConstants::default());
-        assert_eq!(a, fingerprints_for(&party, &PolicyConstants::default()));
+        let a = fingerprints_for(&party, &PolicyConstants::default()).unwrap();
+        assert_eq!(a, fingerprints_for(&party, &PolicyConstants::default()).unwrap());
         let mut changed = party.clone();
         changed.get_mut(&1).unwrap()[0].name.push('!');
-        assert_ne!(a.party, fingerprints_for(&changed, &PolicyConstants::default()).party);
+        assert_ne!(a.party, fingerprints_for(&changed, &PolicyConstants::default()).unwrap().party);
     }
 
     fn spec_of<'a>(fixtures: Vec<StatBlock>, party: &'a Party, threads: usize) -> GenerateSpec<'a> {

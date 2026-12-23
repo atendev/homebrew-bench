@@ -428,8 +428,8 @@ pub fn run_with_threads(spec: &BatchSpec, threads: usize) -> Result<BatchReport,
         warnings.push(format!("Spell `{spell}` at level {level}: {clause} is not applied; results may understate this monster."));
     }
     let effective = effective_cr(&cells);
-    let fingerprints = baseline::fingerprints_for(&spec.party, &constants);
-    let comparison = spec.baseline.as_ref().map(|b| {
+    let fingerprints = baseline::fingerprints_for(&spec.party, &constants)?;
+    let comparison = spec.baseline.as_ref().map(|b| -> Result<_, BatchError> {
         let mut c = baseline::compare(
             b,
             &baseline::RunReading {
@@ -438,13 +438,14 @@ pub fn run_with_threads(spec: &BatchSpec, threads: usize) -> Result<BatchReport,
                 representative_level,
                 effective_cr: &effective,
                 fingerprints: &fingerprints,
+                now: baseline::current_curve()?,
             },
         );
         if spec.lighting != Lighting::Unspecified {
             c.basis.push_str(" The baseline curve's fixtures fought with lighting unspecified.");
         }
-        c
-    });
+        Ok(c)
+    }).transpose()?;
     match &comparison {
         None => warnings.push("No baseline curve was supplied; the claimed-CR comparison uses party level only.".into()),
         Some(c) if !c.stale.is_empty() => {

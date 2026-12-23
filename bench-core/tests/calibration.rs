@@ -69,7 +69,7 @@ fn committed_spell_baseline_covers_every_srd_spell_row() {
 fn the_ogre_level_2_cell_reproduces_its_committed_numbers() {
     let curve = committed();
     let key = verify::parse_key("curve ogre level 2").unwrap();
-    let now = curve.row_status(baseline::current_curve(), Some(&[2]));
+    let now = curve.row_status(baseline::current_curve().unwrap(), Some(&[2]));
     if let Some(stale) = now.stale.iter().find(|r| r.key == key) {
         eprintln!("skipped the canary: {} is stale ({}); `bench baseline check` names it", stale.row, stale.reasons.join("; "));
         return;
@@ -120,7 +120,7 @@ fn modeled_spells_cast_and_missing_ones_are_named() {
         }
     }
     let curve = committed();
-    let stale = curve.row_status(baseline::current_curve(), None).stale;
+    let stale = curve.row_status(baseline::current_curve().unwrap(), None).stale;
     for block in baseline::embedded_fixtures().unwrap() {
         if let Some(cell) = stale.iter().find(|r| r.row.starts_with(&format!("curve {} level ", block.id))) {
             eprintln!("skipped missing_spells for {}: {} is stale", block.id, cell.row);
