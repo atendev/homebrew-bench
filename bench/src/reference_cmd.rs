@@ -256,7 +256,7 @@ pub(crate) fn stamp_curve(party: &batch::Party, old_effects: &std::path::Path, c
     let base_seed = legacy["base_seed"].as_u64().ok_or_else(|| internal("the curve has no base_seed".into()))?;
     let fights = legacy["fights_per_cell"].as_u64().ok_or_else(|| internal("the curve has no fights_per_cell".into()))? as u32;
     let max_rounds = legacy["max_rounds"].as_u64().ok_or_else(|| internal("the curve has no max_rounds".into()))? as u32;
-    let current_spells = baseline::embedded_spells();
+    let current_spells = baseline::embedded_spells().map_err(batch_error)?;
     let now = baseline::CurveNow::new(&fixtures, party, &current_spells, &constants, base_seed, fights, max_rounds);
     let before = baseline::CurveNow::at_epoch(rules_epoch, &fixtures, party, &old_spells, &constants, base_seed, fights, max_rounds);
     let by_id: std::collections::BTreeMap<&str, &StatBlock> = fixtures.iter().map(|b| (b.id.as_str(), b)).collect();

@@ -127,7 +127,7 @@ fn rows_lit<'a>(
 
 /// The fingerprint of every control run a run at `fights`, `max_rounds` and `lighting` could read.
 pub fn control_fingerprints(party: &Party, panel: &SpellPanel, fights: u32, max_rounds: u32, lighting: Lighting) -> Result<BTreeMap<RowKey, String>, BatchError> {
-    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells()?, PolicyConstants::default());
     let now = rows_lit(&fixtures, party, &spells, &constants, panel, fights, max_rounds, lighting);
     now.keys().into_iter().filter(|k| matches!(k, RowKey::Control { .. })).map(|k| now.fingerprint(&k).map(|f| (k, f))).collect()
 }
@@ -219,19 +219,19 @@ impl SpellBaseline {
 
 /// The party levels of `panel` whose cells are not the ones their inputs give now, each with why.
 pub fn stale_panel_levels(panel: &SpellPanel, party: &Party) -> Result<Vec<(u8, String)>, BatchError> {
-    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells()?, PolicyConstants::default());
     Ok(panel.stale_levels(&panel_side(panel, &fixtures, party, &spells, &constants)))
 }
 
 /// The committed rows named in `reads`, against the fingerprints a run at `fights` and `max_rounds` gives them.
 pub fn read_rows_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel, fights: u32, max_rounds: u32, reads: &[RowKey]) -> Result<SpellRowStatus, BatchError> {
-    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells()?, PolicyConstants::default());
     Ok(table.read_status(&rows(&fixtures, party, &spells, &constants, panel, fights, max_rounds), reads))
 }
 
 /// Every committed row of `table` against the inputs a regen would use now, at the default fights and rounds.
 pub fn table_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel) -> Result<SpellRowStatus, BatchError> {
-    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells()?, PolicyConstants::default());
     Ok(table.row_status(&rows(&fixtures, party, &spells, &constants, panel, crate::batch::DEFAULT_FIGHTS, crate::batch::DEFAULT_MAX_ROUNDS)))
 }
 
@@ -272,7 +272,7 @@ pub fn stamp_files(panel_path: &std::path::Path, table_path: &std::path::Path, p
     let read = |path: &std::path::Path| std::fs::read_to_string(path).map_err(|e| BatchError::Invalid(format!("cannot read {}: {e}", path.display())));
     let write = |path: &std::path::Path, text: String| crate::journal::write_atomic(path, (text + "\n").as_bytes()).map_err(|e| BatchError::Invalid(e.to_string()));
     let parse = |e: serde_json::Error, path: &std::path::Path| BatchError::Invalid(format!("{}: {e}", path.display()));
-    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+    let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells()?, PolicyConstants::default());
     let mut out = Vec::new();
     let mut panel_file: SpellPanel = serde_json::from_str(&read(panel_path)?).map_err(|e| parse(e, panel_path))?;
     if panel {

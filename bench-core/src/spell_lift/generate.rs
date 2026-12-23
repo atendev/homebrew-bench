@@ -35,7 +35,7 @@ impl GenerateSpec<'_> {
     /// What a journaled row of this run must have been computed from: the fingerprint of every row
     /// it will write.
     pub fn journal_digest(&self) -> Result<String, BatchError> {
-        let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells(), PolicyConstants::default());
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells()?, PolicyConstants::default());
         let rows = rows(&fixtures, self.party, &spells, &constants, self.panel, self.fights, self.max_rounds);
         let stamps: Vec<(String, Option<String>)> = rows
             .keys()
@@ -67,7 +67,7 @@ struct Inputs {
 
 impl Inputs {
     fn read() -> Result<Self, BatchError> {
-        Ok(Self { fixtures: baseline::embedded_fixtures()?, spells: baseline::embedded_spells(), constants: PolicyConstants::default() })
+        Ok(Self { fixtures: baseline::embedded_fixtures()?, spells: baseline::embedded_spells()?, constants: PolicyConstants::default() })
     }
 
     fn rows<'a>(&'a self, spec: &'a GenerateSpec) -> Rows<'a> {
@@ -330,7 +330,7 @@ mod tests {
             level.group.truncate(1);
         }
         let party = batch::standard_party().unwrap();
-        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells(), PolicyConstants::default());
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells().unwrap(), PolicyConstants::default());
         let reference = panel.clone();
         let side = panel_side(&reference, &fixtures, &party, &spells, &constants);
         for level in &mut panel.levels {
@@ -479,7 +479,7 @@ mod tests {
         let repaired = generate(&one, &regen, &|_, _, _| {}, None).unwrap().table;
         assert_eq!(serde_json::to_value(&repaired.controls).unwrap(), serde_json::to_value(&first.controls).unwrap());
         assert!(repaired.controls.iter().any(|c| c.key() == dropped.key()));
-        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells(), PolicyConstants::default());
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells().unwrap(), PolicyConstants::default());
         let rows = rows(&fixtures, &party, &spells, &constants, &panel, 1, batch::DEFAULT_MAX_ROUNDS);
         let status = prior.control_status(&rows);
         let reason_of = |key: &RowKey| status.stale.iter().find(|r| r.row == key.to_string()).map(|r| r.reasons[0].clone());

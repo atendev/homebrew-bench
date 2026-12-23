@@ -293,9 +293,13 @@ pub fn fingerprint(levels: &[PanelLevel]) -> String {
 }
 
 /// Hash of the embedded spell effects file, independent of key order and formatting.
-pub fn effects_hash() -> String {
-    let value: serde_json::Value = serde_json::from_str(crate::embedded::spell_effects_json()).expect("the embedded effects file parses");
-    baseline::hash_json(&value)
+pub fn effects_hash() -> Result<String, BatchError> {
+    hash_effects(crate::embedded::spell_effects_json())
+}
+
+fn hash_effects(text: &str) -> Result<String, BatchError> {
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|e| BatchError::Invalid(format!("invalid spell effects json: {e}")))?;
+    Ok(baseline::hash_json(&value))
 }
 
 /// Master seed of a member's fights.
@@ -433,7 +437,7 @@ impl GenerateSpec<'_> {
 
     fn journal_digest_at(&self, rules_epoch: u32) -> Result<String, BatchError> {
         let inputs = baseline::fingerprints_for(self.party, &Default::default())?;
-        Ok(baseline::hash_json(&("panel", rules_epoch, inputs, effects_hash(), &self.levels, self.base_seed, self.fights, self.max_rounds)))
+        Ok(baseline::hash_json(&("panel", rules_epoch, inputs, effects_hash()?, &self.levels, self.base_seed, self.fights, self.max_rounds)))
     }
 }
 
@@ -476,7 +480,7 @@ fn split(spec: &GenerateSpec, regen: &Regen<SpellPanel>, rows: &Rows) -> Result<
 /// What `generate` would run under `regen`, without fighting. The count is the single-cell fights;
 /// the group fights, for the fixtures too easy alone, depend on those results and are left out.
 pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellPanel>) -> Result<Plan, BatchError> {
-    let spells = baseline::embedded_spells();
+    let spells = baseline::embedded_spells()?;
     let constants = Default::default();
     let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
     let (kept, run_levels) = split(spec, regen, &rows)?;
@@ -496,7 +500,7 @@ pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellPanel>) -> Result<Plan, Batc
 /// counts only the fights that run.
 pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellPanel>, BatchError> {
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
-    let spells = baseline::embedded_spells();
+    let spells = baseline::embedded_spells()?;
     let constants = Default::default();
     let rows = panel_rows(&spec.fixtures, spec.party, &spells, &constants, spec.base_seed, spec.fights, spec.max_rounds);
     let (mut kept, run_levels) = split(spec, regen, &rows)?;
@@ -578,7 +582,7 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn 
         band: [BAND.0, BAND.1],
         party: spec.party_name.clone(),
         inputs: baseline::fingerprints_for(spec.party, &Default::default())?,
-        effects: effects_hash(),
+        effects: effects_hash()?,
         excluded,
         levels,
     };
@@ -594,6 +598,12 @@ pub fn embedded() -> Option<Result<SpellPanel, BatchError>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_corrupt_effects_file_has_no_hash() {
+        let err = hash_effects("{not json").unwrap_err();
+        assert!(matches!(&err, BatchError::Invalid(m) if m.starts_with("invalid spell effects json:")), "{err:?}");
+    }
 
     fn book() -> SpellBook<'static> {
         SpellBook::srd().unwrap()
@@ -849,7 +859,7 @@ mod tests {
         let first = generate(&base, &Regen::full(), &|_, _, _| {}, None).unwrap();
         let mut prior = first.table.clone();
         prior.levels[0].cells.pop();
-        let (spells, constants) = (baseline::embedded_spells(), Default::default());
+        let (spells, constants) = (baseline::embedded_spells().unwrap(), Default::default());
         let rows = panel_rows(&base.fixtures, &party, &spells, &constants, base.base_seed, base.fights, base.max_rounds);
         assert_eq!(prior.stale_levels(&rows).len(), 1, "a missing cell");
         prior.levels[0].cells = first.table.levels[0].cells.clone();
@@ -924,7 +934,7 @@ mod tests {
         let level = &panel.levels[0];
         assert_eq!(level.cell("aboleth", Shape::Single).unwrap().member.fights, 20);
         assert!(!selected(&panel).contains(&"aboleth".to_string()));
-        let (spells, constants) = (baseline::embedded_spells(), Default::default());
+        let (spells, constants) = (baseline::embedded_spells().unwrap(), Default::default());
         let rows = panel_rows(&spec.fixtures, &party, &spells, &constants, 3, 100, batch::DEFAULT_MAX_ROUNDS);
         assert!(panel.stale_levels(&rows).is_empty());
         let again = generate(&spec, &Regen::incremental(Some(&panel)), &|_, _, _| {}, None).unwrap();
