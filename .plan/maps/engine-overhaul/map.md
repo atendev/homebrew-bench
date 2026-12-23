@@ -165,6 +165,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Stop cargo test -p bench recompiling bench-core](tickets/130-stop-bench-tests-recompiling-bench-core.md): `bench` asks for `bench-core`'s `testing` feature as a dev-dependency, so `-p bench` reuses the workspace test build; `fast` binary unchanged, but a plain `cargo build` no longer shares `bench-core` with a lone `-p bench` test.
 - [Silence the unused syn build-dependency warning](tickets/131-silence-the-unused-syn-build-dependency-warning.md): `bench-core` allows `cargo::unused_dependencies` package-wide; the `syn` build-dependency stays, so builds still share artifacts.
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md): each feature has its own epoch and a row reads only those its inputs use; an epoch of 0 is left out of the fingerprint, so nothing was re-stamped or regenerated (ADR 0036).
+- [Close out: measure again and reconcile the docs](tickets/081-close-out-measure-again-and-reconcile-the-docs.md): `cargo test` and one-spell regen meet 027's targets; edit-to-green **misses** 40 s (37.2 to 41.1 s with the probe edit, about 43 s summed for a body edit); 300-row verify passed, nothing stale; docs reconciled by static reading.
 
 ## Not yet specified
 
@@ -192,9 +193,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
-- [Close out: measure again and reconcile the docs](tickets/081-close-out-measure-again-and-reconcile-the-docs.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
+- [Cut the two slow per-feature epoch tests](tickets/132-cut-the-two-slow-per-feature-epoch-tests.md)
 
 ## Build tickets
 
@@ -343,6 +344,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Close out: measure again and reconcile the docs](tickets/081-close-out-measure-again-and-reconcile-the-docs.md) (blocked by 027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080)
 - [Redesign the policy-test fixtures so effect helpers pick in Section::Action](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md)
 - [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md)
+- [Cut the two slow per-feature epoch tests](tickets/132-cut-the-two-slow-per-feature-epoch-tests.md)
 
 ### Grilling tickets
 
