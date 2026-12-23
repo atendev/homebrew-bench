@@ -2,6 +2,7 @@
 
 use super::{Scaling, SpellEffect};
 use crate::effect::{Effect, ModifierTarget};
+use crate::rules_vintage::RulesVintage;
 use crate::stat_block::DamageType;
 
 /// The effects a spell resolves at `cast_level`, with each scaling rule applied once
@@ -9,6 +10,7 @@ use crate::stat_block::DamageType;
 pub(crate) fn scaled_effects(
     spell: &SpellEffect,
     cast_level: u8,
+    vintage: RulesVintage,
 ) -> Result<Vec<Effect>, String> {
     let steps = u32::from(cast_level.saturating_sub(spell.level));
     let mut effects = spell.effects.clone();
@@ -18,7 +20,7 @@ pub(crate) fn scaled_effects(
     for rule in &spell.scaling {
         let Some(index) = rule.effect_index else { continue };
         let effect = effects.get_mut(index).ok_or_else(|| missing_effect(spell, index))?;
-        scale(spell, effect, &rule.per_slot, steps)?;
+        scale(spell, effect, &rule.per_slot, steps, vintage)?;
     }
     for rule in &spell.scaling {
         if let (Scaling::ExtraEffects { count }, Some(index)) = (&rule.per_slot, rule.effect_index) {
@@ -38,11 +40,12 @@ pub(crate) fn scale(
     effect: &mut Effect,
     per_slot: &Scaling,
     steps: u32,
+    vintage: RulesVintage,
 ) -> Result<(), String> {
     match per_slot {
-        Scaling::ExtraDice { dice, damage_type } => add_dice(effect, dice, *damage_type, steps)
+        Scaling::ExtraDice { dice, damage_type } => add_dice(effect, dice, *damage_type, steps, vintage)
             .ok_or_else(|| format!("{} cannot add {dice} to an effect", spell.id))?,
-        Scaling::ExtraModifier { amount } => add_modifier(effect, amount * steps as i32),
+        Scaling::ExtraModifier { amount } => add_modifier(effect, amount * steps as i32, vintage),
         Scaling::ExtraTargets { count } => add_targets(effect, count * steps),
         Scaling::ExtraEffects { .. } => {}
     }
@@ -55,7 +58,23 @@ pub(crate) fn grow_dice(base: &str, extra: &str, times: u32) -> Option<String> {
     (sides == extra_sides).then(|| format!("{}d{sides}", count + more * times))
 }
 
+/// Grows the dice of `effect` and of every effect below it that a cast scales; `None` when none has
+/// dice to grow.
 pub(crate) fn add_dice(
+    effect: &mut Effect,
+    dice: &str,
+    damage_type: Option<DamageType>,
+    times: u32,
+    vintage: RulesVintage,
+) -> Option<()> {
+    let own = add_own_dice(effect, dice, damage_type, times);
+    effect
+        .cast_children_mut(vintage)
+        .into_iter()
+        .fold(own, |grown, child| add_dice(child, dice, damage_type, times, vintage).or(grown))
+}
+
+fn add_own_dice(
     effect: &mut Effect,
     dice: &str,
     damage_type: Option<DamageType>,
@@ -99,11 +118,11 @@ pub(crate) fn add_dice(
             }
             _ => None,
         },
-        _ => add_dice(effect.wrapped_mut()?, dice, damage_type, times),
+        _ => None,
     }
 }
 
-pub(crate) fn add_modifier(effect: &mut Effect, amount: i32) {
+pub(crate) fn add_modifier(effect: &mut Effect, amount: i32, vintage: RulesVintage) {
     match effect {
         Effect::Heal(h) => h.modifier += amount,
         Effect::TempHp(t) => t.modifier += amount,
@@ -114,11 +133,10 @@ pub(crate) fn add_modifier(effect: &mut Effect, amount: i32) {
                 first.modifier += amount;
             }
         }
-        _ => {
-            if let Some(inner) = effect.wrapped_mut() {
-                add_modifier(inner, amount);
-            }
-        }
+        _ => {}
+    }
+    for child in effect.cast_children_mut(vintage) {
+        add_modifier(child, amount, vintage);
     }
 }
 

@@ -81,7 +81,7 @@ The level a spell takes on for one casting: the level of the slot spent, or the 
 _Avoid_: Spell level (that is the spell's fixed level), slot
 
 **Upcast**:
-A cast whose cast level is above the spell's own level. Scaling rules in the spell effects file say what grows per level. What the engine can't apply is kept as an upcast clause, a kind of agent clause.
+A cast whose cast level is above the spell's own level. Scaling rules in the spell effects file say what grows per level. What the engine can't apply is kept as an upcast clause, a kind of agent clause. From the `NestedBinding` rules vintage on, the cast's DC, attack bonus, cantrip dice and upcast also reach the effects nested inside its effects.
 _Avoid_: Overcast, higher-level casting
 
 **Modifier**:

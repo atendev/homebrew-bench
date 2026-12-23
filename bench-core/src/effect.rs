@@ -1,5 +1,6 @@
 //! Closed effect vocabulary for modeled and partly-modeled abilities.
 
+use crate::rules_vintage::RulesVintage;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
@@ -1253,13 +1254,16 @@ impl Effect {
         .into_iter()
     }
 
-    /// The effect an area or a zone wraps. The cast-binding and scaling recursions stop at a wrapper
-    /// and do not enter an `on_hit`, `on_failure` or `on_end` list.
-    pub fn wrapped_mut(&mut self) -> Option<&mut Effect> {
+    /// The effects a cast binds and scales below this one: every nested one from
+    /// `RulesVintage::NestedBinding` on, and only the one an area or a zone wraps before it.
+    pub(crate) fn cast_children_mut(&mut self, vintage: RulesVintage) -> Vec<&mut Effect> {
+        if vintage >= RulesVintage::NestedBinding {
+            return self.children_mut().collect();
+        }
         match self {
-            Effect::Area(a) => Some(&mut *a.effect),
-            Effect::Zone(z) => Some(&mut *z.effect),
-            _ => None,
+            Effect::Area(a) => vec![&mut *a.effect],
+            Effect::Zone(z) => vec![&mut *z.effect],
+            _ => Vec::new(),
         }
     }
 

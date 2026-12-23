@@ -133,7 +133,7 @@ pub(crate) fn ready(state: &EncounterState, caster_id: &str, spell_id: &str, slo
         .find(|c| c.id == caster_id)
         .and_then(|c| state.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
         .ok_or_else(|| EngineError::NotFound(format!("combatant {caster_id} not found")))?;
-    let mut resolved = cast_effects(&spell, level, Some(&block.stat_block))?;
+    let mut resolved = cast_effects_under(state.settings.rules_vintage, &spell, level, Some(&block.stat_block))?;
     resolved.effects = carried(std::mem::take(&mut resolved.effects));
     Ok((spell, level, resolved))
 }

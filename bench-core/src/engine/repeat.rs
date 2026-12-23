@@ -12,7 +12,7 @@ pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::s
     let grant = actor.repeat.as_ref()?;
     let book = book_of(state).ok()?;
     let spell = book.get(&grant.spell_id)?;
-    let cast = cast_effects(spell, grant.level, Some(stat_block(state, actor).ok()?)).ok()?;
+    let cast = cast_effects_under(state.settings.rules_vintage, spell, grant.level, Some(stat_block(state, actor).ok()?)).ok()?;
     Some(crate::stat_block::AbilityEntry {
         id: REPEAT_ABILITY_ID.into(),
         name: format!("Repeat {}", spell.name),
