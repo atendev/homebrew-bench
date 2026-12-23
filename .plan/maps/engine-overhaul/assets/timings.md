@@ -576,3 +576,55 @@ Not measured: a full regen (AGENTS.md: about 46 min) and `verify --sample 100000
 - After: the same command compiles nothing (0.07 s).
 - `cargo test --workspace --no-run` from empty, after: 1 m 29 s.
 - Cold `cargo build -p bench` after the test builds, after: 33.0 s for `bench-core` and `bench`.
+
+### 081 Close out: final column
+
+HEAD 9497cc30 (0.1.89), cargo and rustc 1.100.1, 2026-12-23. Method as in 027: a `git archive` copy with its own `target/`, each command under the heavy-job lock and `nice -n 19`, jobs 6, test threads 4, 8 CPUs (`cpu.max 800000/100000`). Harness `081-measure.py`, raw log `081-raw-timings.log`. Other projects ran on the machine: a `bun test` at 130 to 170% of one core through most of the first run, at times `tsc`, `node` or `python3`. The 1-minute load at the start of counted steps was 1.8 to 9.4. Builds and tests were run a second time; both runs are listed.
+
+| Row | 027 | 081 | Load at start |
+|---|---|---|---|
+| Clean release build | 50.5 s | 62.0 s (disturbed), 52.5 s | 1.8, 2.0 |
+| Release build after the 027 probe edit | 41.2 s | 46.1 s, 44.7 s | 5.6, 4.9 |
+| `fast` clean build | 50.5 s | 55.8 s, 54.6 s | 6.5, 6.0 |
+| `fast` build after the probe edit | 3.9 s, 3.9 s | 4.2, 4.0 s; 4.3, 4.2 s | 5.8 to 7.6 |
+| Clean test build | 101 to 102 s | 84.3 s, 88.5 s | 5.4, 6.7 |
+| No-op test build | 0.1 s | 0.2 s | 6.5, 7.8 |
+| Test build after the probe edit | 9.2, 8.6 s | 10.3, 9.8, 10.1 s; 9.3, 9.1, 9.1 s | 4.9 to 7.8 |
+| Full `cargo test --no-fail-fast`, after a build | 19.6 to 21.1 s | 29.4, 27.6, 28.4 s; 28.5, 26.9, 27.6 s | 3.4 to 5.2 |
+| Edit-to-green loop (probe edit, then `cargo test`) | 32.3 s; restore 38.9 s | 41.1, 37.2 s; restore 40.8, 39.4 s | 3.4 to 5.0 |
+| Curve, 1 fight, 1 thread, disk; tmpfs | 24.1 s; 20.0 s | 8.2, 8.0 s; 8.0, 8.2 s | 2.8 to 5.1 |
+| Panel, 1 fight, 1 thread, disk; tmpfs | 97.6 s; 24.2 s | 10.2, 10.2 s; 9.9, 9.7 s | 3.1 to 5.0 |
+| Spells, 1 fight, 1 thread, disk; tmpfs | 95.5 s; 69.3 s | 23.3, 23.3 s; 22.5, 22.5 s | 3.0 to 4.5 |
+
+User CPU of the passes: curve 7.8 to 8.1 s, panel 9.5 to 9.8 s, spells 22.4 to 22.9 s. x100 estimate: about 800, 960 and 2,260 CPU-s, against the audit's 1,817, about 2,590 and 6,670. The panel's disk penalty seen in 027 is gone.
+
+A function-body edit beside the probe (`half_on_success { 0.5 }` in `tactics/value.rs`, `death_saves.successes >= 3` in `engine/turn.rs`, three repeats, edit and restore):
+
+| Edit | `cargo test --no-run` | `cargo build --profile fast -p bench` |
+|---|---|---|
+| Probe (dead private fn in `engine.rs`) | 9.1 to 10.3 s | 4.0 to 4.3 s |
+| Policy body | 14.1 to 15.2 s | 9.1 to 9.3 s |
+| Engine body | 14.1 to 15.3 s | 4.7 to 5.9 s |
+
+Incremental cases, scratch `data/`, release, 4 threads, load 1.9 to 4.4:
+
+| Case | Stale rows | 027 regen | 081 regen (rebuild) |
+|---|---|---|---|
+| Version bump 0.1.89 to 0.1.90 | 0; dry runs 0 fights | none | none (41.6 s) |
+| holy-aura, one clause | 1 spell row | 4.3 s | 2.0 s (11.4 s) |
+| banishment, one clause | 6 spell rows | 17.4 s | 5.1 s (11.6 s) |
+| bane, its name | 9 spell rows | 87.2 s | 8.8 s (11.3 s) |
+| spider, average hit points 1 to 2 | 20 curve rows, then the panel | 1.1 s, 0.6 s | 1.0 s, 0.5 s (11.4 s) |
+| `verify --sample 40` | 120 rows, 0 moved | 132.1 s, 160.5 s | 47.4 s |
+
+Targets from 027:
+
+| Target | 081 | Verdict |
+|---|---|---|
+| `cargo test` at 30 s or less | 26.9 to 29.4 s | met, thin margin |
+| One-spell regen at 2 minutes or less | 2.0 to 8.8 s | met |
+| Edit-to-green loop at 40 s or less | 37.2 to 41.1 s with the probe edit | **missed**: 2 of 4 loops were over 40 s. A function-body edit builds in 14 to 15 s, so its loop is about 43 s (a sum of two measured steps, not a measured loop) |
+
+The test run is what grew. The lib binary takes 17.7 to 18.7 s run alone at load 1.3 to 3.6, against 8.96 s in 027 and 9.6 s in 126. Two `row_fingerprint` tests added by ticket 058 take 15.3 s and 8.2 s (`--report-time`).
+
+Checks on the repo's own tables: `baseline check --spells` exit 0 (0 of 6,820 curve rows and 0 of 532 spell rows stale, panel current). `baseline verify --sample 100 --threads 4`: 300 rows (100 per table), 135,580 fights, seed 1798035963, all verified, 93 s at load about 4.

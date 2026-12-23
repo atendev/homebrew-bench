@@ -30,7 +30,7 @@ V=.agents/skills/verify-homebrew-bench/scripts/vb
 $V build
 ```
 
-It prints `... is current (bench 0.1.86)` when nothing under `bench/src`, `bench-core/src`, `bench/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo build --profile fast -p bench` (about 5 s after an engine edit, 8 s after a tactics edit, 52 s clean). Everything under `data/` is embedded at compile time, so a data edit needs this rebuild before `batch` and live mode see it. The `baseline` commands run from a checkout read `data/` from disk and need no rebuild.
+It prints `... is current (bench <version>)` when nothing under `bench/src`, `bench-core/src`, `bench/build.rs`, `data/` or the Cargo files is newer than the binary. Otherwise it runs `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo build --profile fast -p bench` (about 5 s after an engine edit, 8 s after a tactics edit, 52 s clean). Everything under `data/` is embedded at compile time, so a data edit needs this rebuild before `batch` and live mode see it. The `baseline` commands run from a checkout read `data/` from disk and need no rebuild.
 
 ## 2. Doctor
 
@@ -112,7 +112,7 @@ Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-j
 | Tier | Command (prefix each with `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19`) | Proves | Run time |
 |---|---|---|---|
 | Skill docs | `cargo test -p bench --test skill` | every command and flag in `.agents/skills/homebrew-bench/` exists in the CLI catalog; frontmatter, links and the `.claude` symlink | under 1 s |
-| Core fast | `cargo test -p bench-core --lib` | 1,186 engine, tactics, live, batch, spell and store unit tests | about 10 s |
+| Core fast | `cargo test -p bench-core --lib` | 1,190 engine, tactics, live, batch, spell and store unit tests | about 18 s (10 s without the two slow per-feature epoch tests in `row_fingerprint`) |
 | One module | `cargo test -p bench-core --lib engine::` (or `tactics::`, `live::`, `batch::`, `spell_lift::`) | the module you touched | about 1 s or less; `spell_lift::` about 6 s |
 | CLI | `cargo test -p bench --test cli` | the envelope, exit codes and CLI journeys through the debug binary | about 5 s |
 | Calibration | `cargo test -p bench-core --test calibration` | structural invariants of the committed tables, one canary curve cell (ogre, level 2) that reproduces bit for bit when its row is current, and `missing_spells` for current rows | under 1 s |
@@ -120,11 +120,11 @@ Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-j
 | Slow, fingerprint | `cargo test -p bench-core --lib -- --ignored row_fingerprint` | a spell edit moves exactly the rows that can cast it (synthetic world and four real spells) | about 4 s |
 | Freshness | `target/release/bench baseline check --spells` (no `cargo test`) | no committed row is stale; it names the stale rows per table and exits 2 with `stale_baseline` | under 1 s |
 | Drift | `target/release/bench baseline verify --rows ...` and `--sample N` (release binary only) | committed rows reproduce bit for bit | the three exact rows about 2 s; `--sample 15` 11 to 17 s |
-| Full | `cargo test --no-fail-fast` | everything but the slow tier | about 20 s at 4 threads (lib 10 s, cli 5 s, calibration 0.5 s, the other test binaries under 4 s together, plus cargo) |
+| Full | `cargo test --no-fail-fast` | everything but the slow tier | about 28 s at 4 threads (lib 18 s, cli 5 to 6 s, calibration 0.5 s, the other test binaries under 4 s together, plus cargo) |
 
 **Slow-test report.** `scripts/slow-tests.sh [seconds]` runs the lib and cli test binaries with `RUSTC_BOOTSTRAP=1 cargo test ... -- -Z unstable-options --report-time` under `nice` and the heavy-job lock, and lists every test over 10 s (or the seconds you pass), slowest first, with its time. It is a report: it exits 0. Run it after a ticket that adds or changes a simulation test, and name any new entry in that ticket (ticket 025's time target slipped because two very slow tests went in unseen). Times are for the `test` profile on a quiet machine; a busy machine inflates them, so rerun before blaming a test.
 
-Three tests are `#[ignore]`d, the slow tier: the calibration band test and two `row_fingerprint` closure tests. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Drift is `bench baseline verify` (section 7); nothing in `cargo test` asserts that a whole table is current.
+The slow tier is three `#[ignore]`d tests in `bench-core`: the calibration band test and two `row_fingerprint` closure tests. `bench/tests/cli.rs` (two) and `bench/tests/install.rs` (one) have ignored tests of their own. The spell lift, spell baseline and zone credit tests each run one row at 1 to 2 fights per member, and no test runs more than 20 fights in all (a member costs two fights, one control and one with the spell), so they fit in the fast tiers. Drift is `bench baseline verify` (section 7); nothing in `cargo test` asserts that a whole table is current.
 
 **Expected failures.** None on a current main. Freshness is not a `cargo test` concern: `bench baseline check --spells` names the stale rows (section 7). Any `cargo test` failure is yours to explain.
 
@@ -154,7 +154,7 @@ The baselines journey (features/baselines.md) proves the generator without touch
 
 | Command | Does |
 |---|---|
-| `$V build` | rebuild the release binary if any source or data file is newer |
+| `$V build` | rebuild the `fast` binary (`VB_PROFILE=release` for release) if any source or data file is newer |
 | `$V doctor` | the read-only checks above; exit 0 when nothing blocks |
 | `$V new <label>` | create `.bench/verify/<date>-<label>/` and make it current; `VB_RUN=<run-id>` overrides |
 | `$V run [--heavy] [--expect-exit N] <step> -- <bench args>` | run bench in the scratch cwd with evidence capture; FAIL when the exit code differs (default 0) |
@@ -172,7 +172,7 @@ Step names are reused for lookup: `vb check` and `vb out` read the latest file f
 
 - `bench start` takes combatants as `[side=]path[@near|far]`. A bare fixture slug works for monsters; party members need a file, so write one with `bench party show --level N` first.
 - `bench end` requires `--reason`.
-- With `--output workspace`, encounters and the index go to `./.bench/` in the scratch cwd; without it they go to `$BENCH_HOME`. Both are inside the run.
+- With `--output workspace`, encounters go to `./.bench/` in the scratch cwd; without it they go to `$BENCH_HOME`. The index is always in `$BENCH_HOME`. Both are inside the run.
 - Monster batch, `baseline generate` and `panel` default to 4 threads, or the core count if lower. Pass `--threads` to go lower.
 - A monster casting a homebrew attack or save spell needs a spellcasting block; `knight` is refused, `mage` works.
 - The batch tactics policy may never cast a homebrew spell (the mage prefers multiattack). To prove a cast, cast it in a live fight.

@@ -57,7 +57,7 @@ Two combatants are engaged when they are in melee with each other. The engine tr
 _Avoid_: Adjacent, in contact
 
 **Sees**:
-One combatant sees another unless the other is Invisible and the first has no Blindsight, Truesight or See Invisible, or the first is Blinded and has no Blindsight. Sense ranges don't count, and line of sight is otherwise assumed. Invisible's attack effects, the Frightened condition and Opportunity Attacks all use this.
+One combatant sees another unless the other is Invisible and the first has no Blindsight, Truesight or See Invisible, the first is Blinded and has no Blindsight, or the encounter is in Darkness and the first has no Darkvision, Blindsight or Truesight. Sense ranges don't count, and line of sight is otherwise assumed. Invisible's attack effects, the Frightened condition and Opportunity Attacks all use this.
 _Avoid_: Line of sight, visible to
 
 **See Invisible**:
@@ -221,7 +221,7 @@ A hash of exactly the inputs one row was computed from. A row is stale when its 
 _Avoid_: Stamp, version stamp
 
 **Rules epoch**:
-A number in every row fingerprint, raised by hand when a change to the engine can move fight outcomes. Raising it makes every row stale. Release versions are not part of it.
+A number in every row fingerprint, raised by hand when a change to the engine can move fight outcomes beyond the fights that use one feature (see Feature epoch). Raising it makes every row stale. Release versions are not part of it.
 _Avoid_: Engine version, baseline version, policy epoch
 
 **Feature epoch**:
@@ -377,7 +377,7 @@ A zone with `hold: N`. While at least N living creatures carry a condition the z
 A zone with `spares: opponents`, which affects only the caster's side. A placed zone's roster drops opponents. An ally-only aura reads the bearer's engaged allies and never the bearer.
 
 **Zone member**:
-A creature a zone acts on. An aura member is either engaged with the bearer or a fill member, and a fill member fires only `start_turn` and `end_turn`, never `enter`. A live `bench zone` command adds or removes one by hand.
+A creature a zone acts on. An aura member is either engaged with the bearer or a fill member, and a fill member never fires `enter`. A live `bench zone` command adds or removes one by hand.
 
 **Zone valuation**:
 The batch planner's value for casting a zone (ADR 0028): the `appear` value plus the net trigger value per round over the buff horizon, weighted by the chance concentration holds. An aura reads its engagement once a melee has formed, projects the area's size-class count one round of closing away while an opponent stands `near`, and is worth nothing with every opponent at `far`. A caster never recasts a zone it holds or stacks a second concentration zone.

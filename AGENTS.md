@@ -21,7 +21,7 @@ Do not use every core. Prefix cargo commands with `nice -n 19`, for example `nic
 
 - `fast` for trying a change: `nice -n 19 cargo build --profile fast -p bench` gives `target/fast/bench`, an optimized, incremental build. `vb build` (`.agents/skills/verify-homebrew-bench/scripts/vb`) builds it by default.
 - `release` for regeneration and final timings: `target/release/bench`, non-incremental. `VB_PROFILE=release vb build` builds it. `fast` and `release` give byte-identical rows.
-- `dev` and `test` build `bench-core` at `opt-level = 2` (`[profile.dev.package.bench-core]` in the root `Cargo.toml`; ticket 095): its lib tests run in about 9.5 s instead of 43 s. They also set `lto = "off"` (ticket 124): a clean test build takes about 81 s and an incremental rebuild after a function-body edit about 15 s.
+- `dev` and `test` build `bench-core` at `opt-level = 2` (`[profile.dev.package.bench-core]` in the root `Cargo.toml`; ticket 095): its lib tests run in about 10 s instead of 43 s, not counting two slow per-feature epoch tests in `row_fingerprint` that bring the run to about 18 s. They also set `lto = "off"` (ticket 124): a clean test build takes about 81 s and an incremental rebuild after a function-body edit about 15 s.
 - `dev` and `test` are incremental. `target/` grows with every fingerprint change, so run `scripts/clean-target.sh` (dry run by default) now and then. It caps each profile folder at 4 GB and skips a checkout while a build holds its lock.
 
 ## Slow tests
