@@ -2,9 +2,7 @@ use super::*;
 use crate::rules_vintage::RulesVintage;
 
 fn caster_plan(state: &EncounterState, effects: Vec<serde_json::Value>) -> Option<Plan> {
-    let mut state = state.clone();
-    snapshot(&mut state, "caster").bonus_actions = vec![entry(serde_json::json!({"id": "fx", "name": "fx", "kind": "modeled", "effects": effects}))];
-    choose(&state, "caster", Section::Bonus, &PolicyConstants::default())
+    effect_plan(state, "caster", "fx", effects)
 }
 
 fn rider_plan(state: &EncounterState, effect: &Effect) -> Option<Plan> {
