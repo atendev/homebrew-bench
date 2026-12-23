@@ -313,6 +313,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Crate split: rules and policy](tickets/070-crate-split-rules-and-policy.md) (blocked by 023, 053, 063, 064, 065, 066, 068, 069)
 - [Crate split: sim and live](tickets/071-crate-split-sim-and-live.md) (blocked by 070)
 
+- [Turn off thin-local LTO for dev and test builds](tickets/124-turn-off-thin-local-lto-for-dev-and-test-builds.md)
 - [Hold the import direction with a source-scan test](tickets/125-hold-the-import-direction-with-a-source-scan-test.md)
 
 ### Phase 6: tests
