@@ -21,7 +21,7 @@ Decisions made by the implementer (main thread). Audit: council of two seats (cl
 
 ## Audit
 - Round 1: claude 6 (blocking: heal tests lacked an answer check), gemini 7 (blocking: replay asserts ran before the helper). Both fixed; also moved `number_after` to a shared place, widened the formula tolerance, reworded the moved-rows message, converted remaining `× 0.40` substring pins.
-- Round 2: claude 8 APPROVE; gemini see report line.
+- Round 2: claude 8 APPROVE; gemini 9 APPROVE.
 - Declined minor: duplicate keys in `moved_rows` (labels unique by construction); `haste_and_marks.rs` exact reason string; cli turn advance.
 
 ## Tests
