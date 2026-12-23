@@ -146,6 +146,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md): Strengthened 6 shallow tests and deleted none. The fixture count (tests/fixtures.rs) and party count (party.rs) are each asserted in one place. The Haste batch test is a planner-log test, not statistics, so it stays.
 - [Determinism checks replace golden outcome strings](tickets/074-determinism-checks-replace-golden-outcome-strings.md): `testing::assert_unmoved` (and `assert_unmoved_by`) names every moved row. The ogre string is a run-twice check. Live replay goldens and calibration bands use the helper. Tactics counter strings assert the price formula through `Price::of`.
 - [Batch the journal's sync_data](tickets/118-batch-the-journals-sync-data.md): The journal flushes once per 256 rows or 5 s, at each phase end and on sync/drop. Spells regen (`--fights 1`) on disk fell from 22.3 s to 9.3 s; tables identical. A killed process loses no row; only a power cut can lose rows since the last flush, and they rerun.
+- [Slim the three slowest regen-selector cli tests](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md): Status, check and dry-run recompute every row fingerprint whatever the table holds, so trimming tables did not help. The three tests run independent calls as a pair (`Bench::run_pair`); cli binary wall 5.6 s to 4.2 s.
+- [Redesign the policy-test fixtures so effect helpers pick in Section::Action](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md): The three policy-test helpers share one `effect_plan` in `tactics/tests.rs` that plans the effect as a standalone ability in `Section::Action`. It keeps `choose`'s entry guards and score bar but not `pick_best`, so those tests no longer check which Action wins.
+- [Cover the untested branches](tickets/080-cover-the-untested-branches.md): Every listed untested branch now has a test that fails when it breaks. `reaction.rs` is gone; `engine/reaction.rs` and `engine/decider.rs` replaced it.
 
 ## Not yet specified
 
@@ -178,6 +181,9 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
 - [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
+- [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md)
+- [A corrupt fixture file panics instead of returning an error](tickets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error.md)
+- [slow-tests.sh reports a failure when a test name contains error:](tickets/122-slow-tests-reports-a-failure-for-test-names-containing-error.md)
 
 ## Build tickets
 
@@ -231,6 +237,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
 - [Add a rule to verify-homebrew-bench: time per-fight claims at 5 or more fights per cell](tickets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md)
 - [Batch the journal's sync_data](tickets/118-batch-the-journals-sync-data.md)
+- [slow-tests.sh reports a failure when a test name contains error:](tickets/122-slow-tests-reports-a-failure-for-test-names-containing-error.md)
 
 ### Phase 2: cheaper fights
 
@@ -292,6 +299,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md) (blocked by 042, 048)
 - [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md) (blocked by 062, 064)
+- [A corrupt fixture file panics instead of returning an error](tickets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error.md)
 
 ### Phase 5: hooks and crates
 
@@ -320,6 +328,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Cover the untested branches](tickets/080-cover-the-untested-branches.md) (blocked by 072)
 - [Close out: measure again and reconcile the docs](tickets/081-close-out-measure-again-and-reconcile-the-docs.md) (blocked by 027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080)
 - [Redesign the policy-test fixtures so effect helpers pick in Section::Action](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md)
+- [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md)
 
 ### Grilling tickets
 
