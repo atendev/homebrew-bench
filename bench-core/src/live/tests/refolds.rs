@@ -1,6 +1,10 @@
 use super::*;
 use crate::rules_vintage::RulesVintage;
 
+fn outcome(state: &EncounterState) -> Vec<(String, (i32, EndState))> {
+    state.combatants.iter().map(|c| (c.id.clone(), (c.hp, c.end_state))).collect()
+}
+
 #[test]
 fn an_old_sleep_save_refolds_to_the_recorded_hit_points_and_end_states() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/engine-0.1.45-sleep-state.json");
@@ -14,9 +18,8 @@ fn an_old_sleep_save_refolds_to_the_recorded_hit_points_and_end_states() {
     for record in &state.command_history {
         execute(&mut folded, serde_json::from_value(record.args.clone()).unwrap()).unwrap();
     }
-    let outcome = |s: &EncounterState| s.combatants.iter().map(|c| (c.id.clone(), c.hp, c.end_state)).collect::<Vec<_>>();
-    assert_eq!(outcome(&folded), outcome(&state), "Sleep's moved expiry event leaves hit points and end states as recorded");
-    assert!(outcome(&state).iter().any(|(id, hp, end)| id == "goblin-warrior" && *hp < 0 && *end == EndState::Dead));
+    crate::testing::assert_unmoved("Sleep's moved expiry event leaves hit points and end states as recorded", &outcome(&state), &outcome(&folded));
+    assert!(outcome(&state).iter().any(|(id, (hp, end))| id == "goblin-warrior" && *hp < 0 && *end == EndState::Dead));
 }
 
 #[test]
@@ -54,23 +57,25 @@ fn saves_from_before_delayed_effects_refold_unchanged_but_for_the_upcast_clause(
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data").join(file);
         let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.59 state loads");
         assert!((state.settings.rules_vintage < RulesVintage::DelayedEffects));
-        assert!(replay(&state).matches, "{file}: {:?}", replay(&state));
 
         let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
         let mut missing = 0;
-        for (record, entry) in state.command_history.iter().zip(&state.log[1..]) {
+        let (mut recorded_steps, mut now_steps) = (Vec::new(), Vec::new());
+        for (n, (record, entry)) in state.command_history.iter().zip(&state.log[1..]).enumerate() {
             let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
             let applied = execute(&mut folded, cmd).unwrap();
-            let now: Vec<&str> = applied.events.iter().map(|e| e.line.as_str()).filter(|line| !line.contains(", agent clause: ")).collect();
-            let recorded: Vec<&str> = entry.lines.iter().map(|line| line.text.as_str()).collect();
-            let kept: Vec<&str> =
-                recorded.iter().copied().filter(|line| !line.contains("at level 3; agent clause:")).collect();
+            let now: Vec<String> = applied.events.iter().map(|e| e.line.clone()).filter(|line| !line.contains(", agent clause: ")).collect();
+            let recorded: Vec<String> = entry.lines.iter().map(|line| line.text.clone()).collect();
+            let kept: Vec<String> = recorded.iter().filter(|line| !line.contains("at level 3; agent clause:")).cloned().collect();
             missing += recorded.len() - kept.len();
-            assert_eq!(now, kept, "{file}");
+            recorded_steps.push((format!("step {n} ({})", record.name), kept));
+            now_steps.push((format!("step {n} ({})", record.name), now));
         }
+        crate::testing::assert_unmoved(file, &recorded_steps, &now_steps);
         assert_eq!(missing, dropped, "{file}");
-        let outcome = |s: &EncounterState| s.combatants.iter().map(|c| (c.id.clone(), c.hp, c.end_state)).collect::<Vec<_>>();
-        assert_eq!(outcome(&folded), outcome(&state), "{file}");
+        assert!(replay(&state).matches, "{file}: {:?}", replay(&state));
+
+        crate::testing::assert_unmoved(file, &outcome(&state), &outcome(&folded));
     }
 }
 

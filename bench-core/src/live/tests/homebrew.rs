@@ -220,21 +220,24 @@ fn the_public_view_hides_a_monsters_srd_clauses_and_shows_a_pcs() {
 fn a_state_saved_before_srd_clause_events_replays_and_only_gains_the_clause_lines() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/pre-srd-clauses.json");
     let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.60 state loads");
-    let report = replay(&state);
-    assert_eq!(report.first_divergence, Some(5), "{report:?}");
     assert_eq!(state.command_history[4].args["action"], "hold-person");
     assert_eq!(state.command_history[5].name, "respond");
 
     let mut folded = state.initial_snapshot.as_deref().expect("initial snapshot").bare();
     let mut gained = Vec::new();
-    for (record, entry) in state.command_history.iter().zip(&state.log[1..]).take(5) {
+    let (mut recorded_steps, mut now_steps) = (Vec::new(), Vec::new());
+    for (n, (record, entry)) in state.command_history.iter().zip(&state.log[1..]).take(5).enumerate() {
         let cmd: Command = serde_json::from_value(record.args.clone()).unwrap();
         let applied = execute(&mut folded, cmd).unwrap();
         let (clauses, rest): (Vec<&str>, Vec<&str>) =
             applied.events.iter().map(|e| e.line.as_str()).partition(|line| line.contains(", agent clause: "));
-        assert_eq!(rest, entry.lines.iter().map(|line| line.text.as_str()).collect::<Vec<_>>());
+        recorded_steps.push((format!("step {n} ({})", record.name), entry.lines.iter().map(|line| line.text.clone()).collect::<Vec<_>>()));
+        now_steps.push((format!("step {n} ({})", record.name), rest.iter().map(|line| line.to_string()).collect::<Vec<_>>()));
         gained.extend(clauses.iter().map(|line| line.split(", agent clause: ").next().unwrap().to_string()));
     }
+    crate::testing::assert_unmoved("the lines a pre-clause save recorded", &recorded_steps, &now_steps);
+    let report = replay(&state);
+    assert_eq!(report.first_divergence, Some(5), "{report:?}");
     let cast = |spell: &str| format!("standard-caster-07 {spell}");
     assert_eq!(gained, [cast("magic-missile"), cast("magic-missile")], "hold-person's remaining clause line is emitted by the respond command, past these five");
 }

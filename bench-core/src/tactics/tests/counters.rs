@@ -1,10 +1,5 @@
 use super::*;
 
-fn number_after(reason: &str, label: &str) -> f64 {
-    let at = reason.find(label).unwrap_or_else(|| panic!("{reason}")) + label.len();
-    reason[at..].split(|c: char| !c.is_ascii_digit() && c != '.' && c != '-').next().unwrap().parse().unwrap()
-}
-
 fn held_reserve(state: &EncounterState) -> f64 {
     let window = opportunity_window("brute", "archer", &["claw"]);
     number_after(&decide_reaction(state, &window, &PolicyConstants::default()).1, "reserve ")
@@ -43,15 +38,19 @@ fn a_counter_is_priced_by_the_chance_it_lands_and_the_costs_are_not() {
     combatant(&mut state, "brute").hp = 8;
     let window = counter_window("fireball", 3, "brute");
     let mut constants = PolicyConstants::default();
-    assert_eq!(
-        decide_reaction(&state, &window, &constants),
-        (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.2 = 8.0 × 0.65 + effects 0.0 > reserve 0.0 + use 0.0 + cost 0.0)".into())
-    );
+    let (answer, reason) = decide_reaction(&state, &window, &constants);
+    assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
+    let free = Price::of(&reason);
+    free.check(&reason);
+    assert!(close(free.value, 8.0) && close(free.chance, 0.65), "the cast's damage and the DC 14 landing chance: {reason}");
+    assert!(close(free.cost, 0.0), "{reason}");
     constants.weights.resource_cost = 6.0;
-    assert_eq!(
-        decide_reaction(&state, &window, &constants),
-        (ReactionAnswer::Pass, "brute: holds its reaction against archer's fireball (expected 5.2 = 8.0 × 0.65 + effects 0.0 <= reserve 0.0 + use 0.0 + cost 6.0)".into())
-    );
+    let (answer, reason) = decide_reaction(&state, &window, &constants);
+    assert_eq!(answer, ReactionAnswer::Pass, "{reason}");
+    let costly = Price::of(&reason);
+    costly.check(&reason);
+    assert!(close(costly.cost, 6.0), "the usage cost is charged in full, not by the chance: {reason}");
+    assert!(close(costly.expected, free.expected) && close(costly.chance, free.chance), "the cost does not change the landing chance: {reason}");
 }
 
 #[test]
@@ -61,21 +60,24 @@ fn a_counter_lands_only_as_often_as_the_engine_will_roll_it() {
     set_counter_dc(&mut state, 14);
     combatant(&mut state, "brute").hp = 8;
     snapshot(&mut state, "archer").saving_throws.insert(crate::stat_block::Ability::Con, 5);
-    assert!(reason(&state).contains("= 8.0 × 0.40 + effects 0.0 >"), "{}", reason(&state));
+    assert!(close(Price::of(&reason(&state)).chance, 0.40), "{}", reason(&state));
     snapshot(&mut state, "brute").reactions[0].effects = vec![Effect::CounterSpell(crate::effect::CounterSpell { dc: 20 })];
-    assert!(reason(&state).contains("= 8.0 × 0.70 + effects 0.0 >"), "{}", reason(&state));
+    assert!(close(Price::of(&reason(&state)).chance, 0.70), "{}", reason(&state));
     snapshot(&mut state, "brute").reactions[0].effects = vec![];
-    assert_eq!(reason(&state), "brute: holds its reaction against archer's fireball (expected 0.0 = 8.0 × 0.00 + effects 0.0 <= reserve 0.0 + use 0.0 + cost 0.0)");
+    let impossible = Price::of(&reason(&state));
+    impossible.check(&reason(&state));
+    assert!(!impossible.take && close(impossible.chance, 0.0), "a counter with no strength never lands: {}", reason(&state));
 }
 
 #[test]
 fn a_counter_stops_at_what_the_cast_can_deal_and_logs_why() {
     let mut state = countering();
     combatant(&mut state, "brute").hp = 5;
-    assert_eq!(
-        decide_reaction(&state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default()),
-        (ReactionAnswer::Take("counter".into()), "brute: Counter on archer's fireball (expected 5.0 = 5.0 × 1.00 + effects 0.0 > reserve 0.0 + use 0.0 + cost 0.0)".into())
-    );
+    let (answer, reason) = decide_reaction(&state, &counter_window("fireball", 3, "brute"), &PolicyConstants::default());
+    assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
+    let price = Price::of(&reason);
+    price.check(&reason);
+    assert!(close(price.value, 5.0) && close(price.chance, 1.0), "the cast is worth no more than the 5 hit points the brute has: {reason}");
 }
 
 #[test]
@@ -102,14 +104,17 @@ fn a_held_shield_is_the_reserve_a_counter_must_beat() {
     let window = counter_window("fireball", 3, "brute");
     let constants = PolicyConstants::default();
     combatant(&mut state, "brute").hp = 1;
-    assert_eq!(
-        decide_reaction(&state, &window, &constants),
-        (ReactionAnswer::Pass, format!("brute: holds its reaction against archer's fireball (expected 1.0 = 1.0 × 1.00 + effects 0.0 <= reserve {held:.1} + use 0.0 + cost 0.0)"))
-    );
+    let (answer, reason) = decide_reaction(&state, &window, &constants);
+    assert_eq!(answer, ReactionAnswer::Pass, "{reason}");
+    let price = Price::of(&reason);
+    price.check(&reason);
+    assert!(close(price.value, 1.0) && close(price.reserve, held), "the reserve is the held Shield's worth {held}: {reason}");
     combatant(&mut state, "brute").hp = held.ceil() as i32 + 1;
     let (answer, reason) = decide_reaction(&state, &window, &constants);
     assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
-    assert!(reason.ends_with(&format!("> reserve {held:.1} + use 0.0 + cost 0.0)")), "{reason}");
+    let price = Price::of(&reason);
+    price.check(&reason);
+    assert!(price.take && close(price.reserve, held), "{reason}");
 }
 
 #[test]
@@ -245,7 +250,9 @@ fn a_counterspell_with_a_damage_rider_adds_the_riders_value() {
     assert!(effects > 0.0, "{effects}");
     let (answer, reason) = decide_reaction(&state, &window_of(&["counter"], "fireball", 3), &PolicyConstants::default());
     assert_eq!(answer, ReactionAnswer::Take("counter".into()), "{reason}");
-    assert!(reason.contains(&format!("= 8.0 × 1.00 + effects {effects:.1} >")), "{reason}");
+    let price = Price::of(&reason);
+    price.check(&reason);
+    assert!(close(price.value, 8.0) && close(price.chance, 1.0) && (price.effects - effects).abs() < 0.06, "{reason}");
 }
 
 #[test]

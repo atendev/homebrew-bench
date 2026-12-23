@@ -86,7 +86,8 @@ fn a_live_encounter_runs_from_start_to_a_log_that_replays() {
     let bench = Bench::new();
     let out = bench.start(&[]);
     assert_eq!(out["encounter"], "goblin-warrior-1");
-    assert_eq!(out["digest"]["active_turn"], "goblin-warrior");
+    assert_eq!(out["digest"]["active_turn"], out["digest"]["initiative_order"][0]);
+    assert_eq!(out["digest"]["active_turn"], "goblin-warrior", "seed 11 is picked so the goblin acts first; the commands below act as the goblin");
     assert!(out["events"].as_array().unwrap().len() > 2);
     assert!(bench.home.join("encounters/goblin-warrior-1.json").is_file());
     assert!(bench.home.join("encounters/goblin-warrior-1.log").is_file());
