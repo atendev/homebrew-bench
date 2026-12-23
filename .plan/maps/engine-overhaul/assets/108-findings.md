@@ -55,7 +55,7 @@ The common tests got faster. The binary is slower because 13 new tests exercise 
 | 007 saving (-31%) | real, holds at 1 and 5 fights |
 | 036 saving (-45% at 5 fights; bane batch 18.8 to 3.2 s) | real |
 | 027 "no change" | artefact of `--fights 1`, which carries a fixed cost that appeared with 031 (and 021) |
-| 027 "spells 0%" | 008's -48% was real; 021's per-spell-job thread (+22.3 s) cancelled it; 036 later gave -58% |
+| 027 "spells 0%" | the -48% at 008 (007 and 008 together) was real; 021 cancelled most of it (+22.3 s: 13.4 s from its per-spell-job thread, proven inline; 8.9 s unexplained); 036 later gave -58% |
 | Spells disk wall above user (+26 s wall disk against tmpfs at 027's HEAD d748dd42, pre-036, control +1.6 s; not re-run at be49439d) | regression on disk at HEAD (not in the control); cause OPEN, likely the `sync_data` per journal row (not timed alone) |
 | Fixed cost, about 7 to 8 s per curve pass: 021 about 4 s (per-call worker thread, proven), 031 the rest (per-cell template: OPEN, read from code, not timed; its 1-fight +2.8 s reverses to -2.7 s at 5 fights) | regression (021 part proven; 031 part OPEN), small at production size (about 0.4% of the control's 1,800 CPU-s, 1.2% of HEAD's 580 at 100 fights), large at 1 fight |
 | Bane batch +6% against control (pre-036) | regression between 021 and d748dd42, not bisected (not 021); cured by 036 |
