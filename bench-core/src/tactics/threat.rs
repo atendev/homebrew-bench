@@ -14,11 +14,14 @@ impl<'a> Ctx<'a> {
     }
 
     /// Every level from `MAX_THREAT_NESTING` up values the same, so they share one cache slot.
+    /// A value being computed holds zero in its slot: only that shared slot can be re-entered,
+    /// by a `threat` read that skips the nesting limit, and the zero ends that cycle.
     pub(super) fn threat_parts(&self, c: &Combatant) -> ThreatParts {
         let level = &self.threats[usize::from(self.threat_nesting.get().min(MAX_THREAT_NESTING))];
         if let Some(known) = level.borrow().get(&c.id) {
             return *known;
         }
+        level.borrow_mut().insert(c.id.clone(), ThreatParts::default());
         let value = self.threat_parts_fresh(c);
         level.borrow_mut().insert(c.id.clone(), value);
         value

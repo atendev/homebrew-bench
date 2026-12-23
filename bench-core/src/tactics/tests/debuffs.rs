@@ -313,11 +313,17 @@ fn a_standalone_no_actions_modifier_is_worth_the_same_factor() {
 fn a_repeat_save_in_the_actions_does_not_recurse_past_the_nesting_limit() {
     let mut state = scorching_fight(100);
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
-    for effect in [stoned(2, 1, false), dread(false)] {
-        let mut state = state.clone();
-        snapshot(&mut state, "caster").actions = vec![entry(serde_json::json!({"id": "fx", "name": "fx", "kind": "modeled", "effects": [effect]}))];
-        let plan = choose(&state, "caster", Section::Action, &PolicyConstants::default()).expect("a plan");
-        assert_eq!(plan.action_id, "fx", "{}", plan.reason);
-        assert!(plan.score > 0.0, "{plan:?}");
+    for effect in [stoned(2, 1, false), dread(false), stoned(2, 1, true), dread(true)] {
+        for brute_holds_it_too in [false, true] {
+            let mut state = state.clone();
+            let ability = entry(serde_json::json!({"id": "fx", "name": "fx", "kind": "modeled", "effects": [effect]}));
+            if brute_holds_it_too {
+                snapshot(&mut state, "brute").actions.push(ability.clone());
+            }
+            snapshot(&mut state, "caster").actions = vec![ability];
+            let plan = choose(&state, "caster", Section::Action, &PolicyConstants::default()).expect("a plan");
+            assert_eq!(plan.action_id, "fx", "{}", plan.reason);
+            assert!(plan.score > 0.0, "{plan:?}");
+        }
     }
 }
