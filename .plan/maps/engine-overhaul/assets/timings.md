@@ -567,3 +567,12 @@ Not measured: a full regen (AGENTS.md: about 46 min) and `verify --sample 100000
 |---|---|---|
 | `cargo test --workspace --no-run`, then `cargo test -p bench-core --no-run` | 84 s, rebuilds `syn` up to `bench-core` | 0 s, nothing compiled |
 | `cargo test -p bench-core --no-run` into an empty target folder (two runs each, alternating) | 83 s, 80 s (49 crates) | 81 s, 81 s (49 crates) |
+
+### 130: `-p bench` after a workspace test build
+
+`nice -n 19`, heavy-job lock held, `test` profile, cargo 1.100.1, load average about 5 to 7, empty scratch target folders.
+
+- Before: `cargo test -p bench --no-run` after `cargo test --workspace --no-run` compiled `bench-core` and `bench` in 32.0 s.
+- After: the same command compiles nothing (0.07 s).
+- `cargo test --workspace --no-run` from empty, after: 1 m 29 s.
+- Cold `cargo build -p bench` after the test builds, after: 33.0 s for `bench-core` and `bench`.
