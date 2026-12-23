@@ -28,7 +28,7 @@ A zone is a top-level entry in `effects`. Never nest it in an `on_hit`, an `on_f
 - **`origin`.** `self_` is an **aura**: it is centered on the caster and moves with it ("Emanation", "centered on you", "around you"). `target_point` is a **placed zone**: the caster picks a point in range and the area stays there. The loader refuses any other origin. A text that lets the caster move a placed zone is movable (see below).
 - **`on`.** One or more moments, from the next section. Never empty.
 - **`effect`.** What a member suffers at each moment: one effect, a saving throw or an attack, never an area or another zone. Copy the shape of a similar SRD effect from its cast card. Set `dc` to 0 as step 2 says.
-- **`duration`.** A concentration spell needs none, because concentration ends its zone, and a timer there only adds a second ending. Write the text's duration on a zone with no concentration (`{"rounds": 10}`), or it lasts until the encounter ends. Minutes, hours and days run only when the run turns on `long_durations`, so a long zone reads as lasting the whole fight. A duration of 0 is refused.
+- **`duration`.** A concentration spell needs none, because concentration ends its zone, and a timer there only adds a second ending. A zone with no concentration must have the text's duration (`{"rounds": 10}`; only rounds, minutes, hours or days), or the loader refuses the entry. Minutes, hours and days run only when the run turns on `long_durations`, so a long zone reads as lasting the whole fight. A duration of 0 is refused.
 - **Upcast.** `scaling` with `extra_dice` and the zone's `effect_index` raises the dice inside the zone, as it does inside an area.
 
 ## Moments

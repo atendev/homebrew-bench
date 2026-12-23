@@ -123,3 +123,53 @@ E_mid status curve={'stale': 0, 'total': 6820} panel_current=False ['party level
 E_regen_panel rc=0 wall=0.5s user=0.8s sys=0.0s load=4.0 busy=none
 E_after status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 0, 'total': 532} []
 ALLDONE
+
+## lib tests with --report-time (tests of 1 s or more, and the result)
+test row_fingerprint::tests::a_feature_at_epoch_zero_is_in_no_fingerprint ... ok <1.302s>
+test row_fingerprint::tests::adding_a_spell_a_fixture_already_casts_stales_that_fixture ... ok <1.256s>
+test row_fingerprint::tests::each_input_knob_moves_a_fingerprint_it_belongs_to ... ok <1.463s>
+test row_fingerprint::tests::json_key_order_changes_no_fingerprint ... ok <1.336s>
+test row_fingerprint::tests::the_rules_epoch_and_the_constants_change_every_fingerprint ... ok <1.261s>
+test spell_lift::generate::tests::a_missing_or_stale_stored_control_is_run_again_and_counted_in_the_status ... ok <2.015s>
+test spell_lift::generate::tests::a_regen_of_one_changed_spell_reads_every_control_from_the_stored_rows ... ok <2.040s>
+test row_fingerprint::tests::a_bumped_feature_stales_the_curve_rows_whose_inputs_use_it ... ok <8.196s>
+test spell_lift::generate::tests::generate_leaves_out_a_stale_panel_level_and_refuses_an_unknown_spell ... ok <1.180s>
+test spell_lift::generate::tests::a_resumed_spell_pass_skips_the_jobs_the_stopped_pass_finished ... ok <2.401s>
+test spell_lift::generate::tests::only_the_spells_whose_rows_are_stale_run_again ... ok <1.120s>
+test spell_lift::tests::a_current_stored_control_is_read_and_gives_the_row_a_live_control_gives ... ok <1.349s>
+test spell_lift::tests::a_run_places_its_measured_rows_flags_a_stale_spell_baseline_and_shows_homebrew_entries ... ok <1.403s>
+test spell_lift::tests::a_stale_or_unservable_stored_control_runs_live_and_says_so ... ok <2.182s>
+test row_fingerprint::tests::a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_bump ... ok <15.305s>
+test result: ok. 1190 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.58s
+
+## full cargo test result lines
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 37 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.77s
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+test result: ok. 1190 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.76s
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+## baseline check --spells and verify --sample 100 --threads 4
+08:25:12 up 17 days, 15:01,  0 users,  load average: 4.05, 3.76, 3.96
+check rc=0
+ 08:26:03 up 17 days, 15:02,  0 users,  load average: 4.21, 3.86, 3.99
+verify rc=0 wall=93s
+ 08:27:36 up 17 days, 15:04,  0 users,  load average: 4.54, 4.07, 4.05
+{
+  "schema_version": "1",
+  "status": "ok",
+  "data": {
+    "seed": 1798035963,
+    "total_fights": 135580,
+    "verified": 300
+  }
+}

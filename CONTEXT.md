@@ -85,7 +85,7 @@ A cast whose cast level is above the spell's own level. Scaling rules in the spe
 _Avoid_: Overcast, higher-level casting
 
 **Modifier**:
-A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When one spell puts its modifier on the same bearer more than once, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. From the `FlatSaveBonuses` rules vintage on, a flat bonus and a die on attack rolls or saving throws are not compared with each other, so a "+1d4+1" written as two modifiers keeps both, and concentration, repeat and death saves read flat save bonuses as spell saves do; a death save takes only a bonus to all saves. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
+A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When abilities of the same name put modifiers with the same target on one bearer, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. From the `FlatSaveBonuses` rules vintage on, a flat bonus and a die on attack rolls or saving throws are not compared with each other, so a "+1d4+1" written as two modifiers keeps both, and concentration, repeat and death saves read flat save bonuses as spell saves do; a death save takes only a bonus to all saves. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
 _Avoid_: Buff, debuff, status
 
 **Attacks against**:
@@ -185,11 +185,11 @@ The calibrated Low, Moderate or High reading assigned to a fight from its party 
 _Avoid_: Difficulty score, rating
 
 **Effective CR**:
-The lowest whole party level at which a monster reads as a Low fight against the baseline curve. Reports clamp results below level 1 to around 1 or trivial and results above level 20 to over 20.
+The lowest whole party level run at which the monster's fights read as Low by the difficulty band thresholds; the baseline curve is not read. Low at level 1 reports as around 1 or trivial; never Low reports as over 20, or over N (levels run) when the run stops below 20.
 _Avoid_: True CR, recommended CR
 
 **Thin data**:
-A baseline cell with too few fixtures even after pooling the neighboring CRs, or a spell lift row with fewer than three measured SRD spells of the level. It is named in reports rather than silently smoothed.
+A baseline cell with too few fixtures even after pooling the neighboring CRs, or a spell lift row with fewer than three measured SRD spells of the level, or a batch result cell run with fewer than the default number of fights. It is named in reports rather than silently smoothed.
 _Avoid_: Missing data, interpolated data
 
 **Spell lift**:
@@ -201,7 +201,7 @@ The standard party with every spell of one level taken off the caster role. Its 
 _Avoid_: Baseline party, empty caster
 
 **Spell panel**:
-The fixed set of fights at one party level that spell lift is measured on: fixtures the control party wins about 40 to 80% of the time, fought alone and in groups.
+The fixed set of fights at one party level that spell lift is measured on: fixtures that a control party without its highest spell level wins about 40 to 80% of the time, fought alone and in groups. A cantrip row's control keeps those spells and can fall outside that range.
 _Avoid_: Test fights, benchmark encounters
 
 **Lift row**:
@@ -253,7 +253,7 @@ A tested spell's standing in one lift row among the SRD spells of its level: its
 _Avoid_: Grade, rating, pass mark
 
 **Casualty**:
-A PC death during a batch encounter. A PC being downed but later saved is not a casualty for difficulty-band calibration.
+A PC death during a batch encounter. A PC downed and later saved is not a casualty for difficulty-band calibration, but a PC still down when the monster wins counts as one.
 _Avoid_: Down, knockout
 
 **Correction**:
@@ -403,7 +403,7 @@ The human-readable record of every action the engine takes, including overrides 
 _Avoid_: History, trace
 
 **Public view**:
-A filtered read of the log and digest for showing players, not the DM. It hides monster hit points, resources and recharge, and replaces hit points with wounded states. The fact of an override or prompt stays, and the hidden detail goes. A reaction window a monster declined is hidden detail.
+A filtered read of the log and digest for showing players, not the DM. It hides monster hit points, resources and recharge, and replaces hit points with wounded states. The fact of an override or prompt stays, and the hidden detail goes, except a monster's reaction window, which stays out of the public view unless the monster takes the reaction.
 _Avoid_: Redacted log, spoiler-free mode
 
 **Wounded state**:

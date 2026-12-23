@@ -10,7 +10,7 @@ Do not use every core. Prefix cargo commands with `nice -n 19`, for example `nic
 
 ## Regenerating baseline tables
 
-- Regen only the rows `bench baseline status` names stale. The generators reuse current rows; `--full` reruns everything (about 46 min) and needs the user's say-so.
+- Regen only the rows `bench baseline status` names stale. The generators reuse current rows; `--full` reruns everything (about 17 min at 4 threads, estimated) and needs the user's say-so.
 - Start every regen with `scripts/regen.sh <generate|panel> [args]`: release build under the lock, detached, `--threads` capped at 4, one at a time. A debug `generate` or `panel` above 5 fights refuses.
 - Never hand-edit `data/baseline/*.json`, its stamps or its fingerprints, and never stamp rows to hide drift. A stale table is fixed by a regen ticket. `bench baseline verify --sample N` is the canary.
 - A change to fight outcomes that moves no fingerprinted input (engine or tactics rules) needs an epoch bumped (ADR 0036). If it can only move fights whose inputs use one feature in `RULES` (`bench-core/src/row_fingerprint/features.rs`), raise that feature's epoch there. Otherwise, or in any doubt, raise `RULES_EPOCH` in `bench-core/src/row_fingerprint.rs`. After a feature bump, regen the stale rows, then run `bench baseline verify --sample 40 --threads 4`. A version bump stales nothing.

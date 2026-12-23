@@ -602,7 +602,7 @@ A function-body edit beside the probe (`half_on_success { 0.5 }` in `tactics/val
 
 | Edit | `cargo test --no-run` | `cargo build --profile fast -p bench` |
 |---|---|---|
-| Probe (dead private fn in `engine.rs`) | 9.1 to 10.3 s | 4.0 to 4.3 s |
+| Probe (dead private fn in `engine.rs`), edit and restore | 8.9 to 10.3 s | 4.0 to 4.3 s |
 | Policy body | 14.1 to 15.2 s | 9.1 to 9.3 s |
 | Engine body | 14.1 to 15.3 s | 4.7 to 5.9 s |
 
@@ -626,5 +626,7 @@ Targets from 027:
 | Edit-to-green loop at 40 s or less | 37.2 to 41.1 s with the probe edit | **missed**: 2 of 4 loops were over 40 s. A function-body edit builds in 14 to 15 s, so its loop is about 43 s (a sum of two measured steps, not a measured loop) |
 
 The test run is what grew. The lib binary takes 17.7 to 18.7 s run alone at load 1.3 to 3.6, against 8.96 s in 027 and 9.6 s in 126. Two `row_fingerprint` tests added by ticket 058 take 15.3 s and 8.2 s (`--report-time`).
+
+The `--full` figure in `AGENTS.md` and the verify skill is an estimate: about 4,020 CPU-s (800 + 960 + 2,260) over 4 threads is about 17 min. No full regen was run.
 
 Checks on the repo's own tables: `baseline check --spells` exit 0 (0 of 6,820 curve rows and 0 of 532 spell rows stale, panel current). `baseline verify --sample 100 --threads 4`: 300 rows (100 per table), 135,580 fights, seed 1798035963, all verified, 93 s at load about 4.

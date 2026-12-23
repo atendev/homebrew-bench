@@ -24,7 +24,7 @@ description: Test D&D 5e homebrew monsters and spells with the `bench` combat en
 
 ## Reading responses
 
-Every command prints one JSON object on stdout when it parses. The one exception is `--help`, which prints plain text. `status` is `ok` or `error`. On `ok`, the payload is under `data`. On `error`, `error.code` and `error.message` say what failed. A command that does not parse (an unknown or misplaced flag, a missing argument) prints plain text on stderr, nothing on stdout, and exits 2; check its syntax in `bench help --json`. Fix the command and retry. Leave state files alone: `bench` refuses a state file that fails its tamper check.
+Every command prints one JSON object on stdout when it parses. The exceptions are `--help` and `--version`, which print plain text. `status` is `ok` or `error`. On `ok`, the payload is under `data`. On `error`, `error.code` and `error.message` say what failed. A command that does not parse (an unknown or misplaced flag, a missing argument) prints plain text on stderr, nothing on stdout, and exits 2; check its syntax in `bench help --json`. Fix the command and retry. Leave state files alone: `bench` refuses a state file that fails its tamper check.
 
 ## Honest output
 
@@ -32,4 +32,4 @@ These rules hold in both modes.
 
 - State a mechanical outcome (a hit, damage, a save, hit points, a condition) only when it appears in `events` or `digest`, or in the batch output.
 - Anything else is **agent judgment**: an unmodeled ability, an agent clause, a ruling the rules leave open. Say "agent judgment" when you present it, and put it into the engine with `bench override <path> <value> --reason "<why>"` or `bench roll <dice> --reason "<why>"`. Add `--rule <slug>` when a house rule drove the call.
-- `bench` writes every command and override to the log. Show the user the log when they ask what happened: `bench log`.
+- `bench` writes every command that changes the fight, overrides included, to the log. Show the user the log when they ask what happened: `bench log`.
