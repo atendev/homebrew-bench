@@ -152,6 +152,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [slow-tests.sh reports a failure when a test name contains error:](tickets/122-slow-tests-reports-a-failure-for-test-names-containing-error.md): The INCOMPLETE grep in `scripts/slow-tests.sh` now matches `^error(\[E[0-9]+\])?:`, so passing test lines like `error::tests::x` no longer trip it.
 - [A corrupt fixture file panics instead of returning an error](tickets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error.md): Both fixture `expect` calls in `baseline.rs` now return a `BatchError`, propagated through `fingerprints_for`, the spell panel digest, `batch::run` and `reference_cmd`.
 - [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md): Long-text exact-equality asserts 101 → 46 by the parsed count script (about 55 converted to field asserts); wording that stays is listed per file in the ticket report.
+- [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md): a `threat` value being computed reads as zero if re-entered; only previously crashing cases change, so no epoch bump or regen.
+- [embedded_spells still panics on a corrupt effects file](tickets/123-embedded-spells-still-panics-on-a-corrupt-effects-file.md): `embedded_spells` and `spell_panel::effects_hash` now return `BatchError` on a corrupt effects file instead of panicking; 0 stale rows, no regen.
 
 ## Not yet specified
 
@@ -183,8 +185,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
 - [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
-- [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md)
-- [embedded_spells still panics on a corrupt effects file](tickets/123-embedded-spells-still-panics-on-a-corrupt-effects-file.md)
 
 ## Build tickets
 
