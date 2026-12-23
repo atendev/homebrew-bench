@@ -447,3 +447,16 @@ Audit round 1 additions (108): curve, `--fights 1 --threads 1`, tmpfs, user s: e
 Audit round 2 additions (108): spells, `generate --spells --fights 1 --threads 1`, tmpfs, own-era panel, user s: 8f2df56 64.96; 49840b2b 33.68; fac3f614 33.70; e78d82d9 35.04; 47ff54f3 57.35; 47ff54f3 inline 43.91; 3aa174d9 58.22; 08b11df1 58.71; 758a5ec3 60.06; d748dd42 61.20; be49439d 27.26. Bane at d748dd42, 1 thread: batch 20 fights 71.15, spell-only regen 20 fights 71.63. Bane batch 5 fights: e78d82d9 17.67; 47ff54f3 17.67; inline 17.25. (A binary run with a newer panel than its era, as e78d82d9 and 3aa174d9 first were, finishes in 3 s without work: discard.)
 
 Audit round 4 check (108): d748dd42 scratch release build, `batch --test-spell bane --fights 20 --threads 1 --output workspace`, flock, nice 19: default 71.25 s wall, 71.00 s user; `--live-control` 71.11 s, 70.84 s. Stderr of a 5-fight default run: "54 of 54 control runs ran live: an input of the stored row changed". 54 cells x 20 = 1,080 spell fights, plus 1,080 live controls: 33 ms per fight over 2,160.
+
+### 116 Slim the three slowest regen-selector cli tests
+
+Debug test binary (`cargo test -p bench --test cli`, 4 test threads, bench-core at opt-level 2), run under the heavy-job flock with `nice -n 19`, load 3 to 5. Tests in the three named files read `--report-time` per test. Each binary row is three runs.
+
+| | Binary wall (s) | `baseline_check_fails_only…` | `spells_selector_merges…` | `a_level_selector_reruns…` |
+|---|---|---|---|---|
+| Before (20a2f54e) | 5.59, 5.62, 5.52 | 4.89 | 2.99 | 1.48 |
+| After | 4.39, 4.21, 4.18 | 3.11, 3.16, 3.06 | 2.13, 1.99, 1.93 | 1.19, 1.09, 1.06 |
+
+The 6.5 s, 4.9 s and 3.0 s in the ticket were taken under load from other tickets (the 6.39 s of ticket 096's note was at load 5.2); the level test measured 1.5 s here at load 3 to 5, so the pairing there saves 0.3 s and nothing more was worth cutting. Before: binary wall three runs, per-test times one run. The 0.63 s to 0.49 s comparison is `bench baseline status --tables <dir>` (no `--spells`) on the full and on a three-fixture curve copy, one run each.
+
+Where the time goes: each `baseline status`, `check` and `generate --dry-run` call recomputes every row fingerprint (0.5 s curve, 1.0 s with `--spells`), whatever the table file holds. Trimming the table copy did not help (0.63 s to 0.49 s). So the fix is fewer serial calls, not smaller fixtures: calls that read the same input and do not depend on each other now run as a pair on two threads (`Bench::run_pair`), and a dry run reads the committed copy while the real run writes a second copy. Same commands, same assertions, same CPU; two processes at a time. `scripts/slow-tests.sh` printed `Tests over 10s: none` for the lib and cli binaries. Six repeats of the four selector tests at 4 threads all passed (3.0 to 3.7 s), so the paired processes do not collide: each writes only its own `--out` file.
