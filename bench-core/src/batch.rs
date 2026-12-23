@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::baseline::{self, Baseline, Comparison};
 use crate::effect::{Effect, Lighting};
-use crate::engine;
+use crate::engine::{self, EngineError};
 use crate::encounter::StandingAssumption;
 use crate::pre_cast::PreCast;
 use crate::spell::SpellEffect;
@@ -20,9 +20,8 @@ use crate::tactics::{self, PolicyConstants};
 
 #[cfg(test)]
 use {
-    crate::encounter::{self, EncounterSettings, EncounterState, EndState, RangeBand, PARTY_SIDE},
+    crate::encounter::{self, EncounterSettings, EncounterState, EndState, Entrant, RangeBand, StartSpec, PARTY_SIDE},
     crate::engine::EngineEvent,
-    crate::live::{Entrant, StartSpec},
     crate::rng::derive_fight_seed,
     crate::stat_block::{AbilityEntry, AbilityKind, DefaultResolution},
     crate::tactics::Section,
@@ -50,9 +49,6 @@ pub const SPELL_PATH: &str = "spells.";
 pub const MONSTER_SIDE: &str = "monsters";
 pub const DEFAULT_FIGHTS: u32 = 100;
 pub const DEFAULT_MAX_ROUNDS: u32 = 20;
-
-/// Party stat blocks by level.
-pub type Party = BTreeMap<u8, Vec<StatBlock>>;
 
 /// Everything one batch run needs.
 #[derive(Debug, Clone)]
@@ -135,6 +131,15 @@ impl std::fmt::Display for BatchError {
 }
 
 impl std::error::Error for BatchError {}
+
+impl From<EngineError> for BatchError {
+    fn from(err: EngineError) -> Self {
+        match err {
+            EngineError::NotFound(s) => Self::NotFound(s),
+            EngineError::Invalid(s) | EngineError::Pending(s) | EngineError::Illegal(s) => Self::Invalid(s),
+        }
+    }
+}
 
 /// How one fight ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -709,7 +714,7 @@ fn pick_samples(results: &[FightResult], level: Option<u8>) -> Vec<(&'static str
     chosen
 }
 
-pub use crate::party::{load_party_dir, parse_levels, standard_party};
+pub use crate::party::{load_party_dir, parse_levels, standard_party, Party};
 
 fn round2(x: f64) -> f64 {
     (x * 100.0).round() / 100.0

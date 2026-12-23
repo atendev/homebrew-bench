@@ -29,7 +29,7 @@ pub(crate) fn default_threads() -> usize {
 }
 
 pub(crate) fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
-    let party = batch::standard_party().map_err(batch_error)?;
+    let party = batch::standard_party().map_err(|e| batch_error(e.into()))?;
     let current = baseline::fingerprints_for(&party, &Default::default()).map_err(batch_error)?;
     let check = matches!(action, BaselineAction::Check(_));
     match action {
