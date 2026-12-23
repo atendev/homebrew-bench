@@ -228,6 +228,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md): already met. Ticket 095's opt-level 2 removed both 12 s tests; the slowest cli test is 6.39 s. No code change.
 - [Cut the two slow cli tests the guard found](tickets/096-cut-the-slow-cli-tests-the-guard-found.md)
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md)
+- [Add a rule to verify-homebrew-bench: time per-fight claims at 5 or more fights per cell](tickets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md)
 - [Batch the journal's sync_data](tickets/118-batch-the-journals-sync-data.md)
 
 ### Phase 2: cheaper fights
@@ -310,6 +311,8 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Engine tests: retarget the remaining private calls](tickets/110-engine-tests-retarget-the-remaining-private-calls.md)
 - [Policy tests go through choose](tickets/077-policy-tests-go-through-choose.md) (blocked by 049, 072)
 - [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md)
+- [Engine: death saves are unreachable through step_events](tickets/112-death-saves-are-unreachable-through-step-events.md)
+- [Policy: rounds_left recurses without a nesting guard](tickets/113-rounds-left-recurses-without-a-nesting-guard.md)
 - [Slim the three slowest regen-selector cli tests](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md)
 - [Batch, live and lift tests go through their interfaces](tickets/078-batch-live-and-lift-tests-go-through-their-interfaces.md) (blocked by 051, 053, 063, 072)
 - [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md) (blocked by 072)
