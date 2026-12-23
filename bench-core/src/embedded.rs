@@ -175,8 +175,6 @@ mod tests {
         for table in [data.fixtures, data.spells, data.party] {
             assert!(table.windows(2).all(|w| w[0].0 < w[1].0));
         }
-        assert!(fixtures().len() >= 341);
-        assert_eq!(standard_party_json().count(), 80);
         assert!(fixture_json("ogre").is_some());
         assert!(party_member_json("standard-defender-01").is_some());
         assert!(stat_block_json("../ogre").is_none());

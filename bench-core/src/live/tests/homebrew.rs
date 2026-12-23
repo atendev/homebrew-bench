@@ -390,8 +390,12 @@ fn a_homebrew_cantrip_cast_with_a_slot_gets_the_cantrip_refusal() {
 
 #[test]
 fn start_allows_a_declared_homebrew_upcast_and_an_undeclared_srd_one() {
-    assert!(start(homebrew_spec(vec![spark_darts()], GOBLIN_ENTRANT, "actions", cast_entry("darts", "spark-darts", Some(2), true))).is_ok());
-    assert!(start(homebrew_spec(vec![], CASTER_ENTRANT, "actions", cast_entry("bolt", "guiding-bolt", Some(2), false))).is_ok());
+    let (declared, outcome) = start(homebrew_spec(vec![spark_darts()], GOBLIN_ENTRANT, "actions", cast_entry("darts", "spark-darts", Some(2), true))).unwrap();
+    assert!(outcome.warnings.is_empty(), "{:?}", outcome.warnings);
+    assert_eq!(declared.homebrew_spells.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["spark-darts"]);
+    let (srd, outcome) = start(homebrew_spec(vec![], CASTER_ENTRANT, "actions", cast_entry("bolt", "guiding-bolt", Some(2), false))).unwrap();
+    assert!(outcome.warnings.is_empty(), "{:?}", outcome.warnings);
+    assert!(srd.homebrew_spells.is_empty());
 }
 
 #[test]
