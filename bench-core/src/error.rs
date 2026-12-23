@@ -129,3 +129,59 @@ impl From<anyhow::Error> for CodedError {
         CodedError::new(ErrorCode::Internal, format!("{err:#}"))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ALL: [ErrorCode; 14] = [
+        ErrorCode::InvalidJson,
+        ErrorCode::SchemaValidationFailed,
+        ErrorCode::UnmodeledAbilityRefused,
+        ErrorCode::StateTampered,
+        ErrorCode::NotFound,
+        ErrorCode::InvalidArgument,
+        ErrorCode::InvalidOverride,
+        ErrorCode::IllegalAction,
+        ErrorCode::PendingPrompt,
+        ErrorCode::EncounterEnded,
+        ErrorCode::EngineVersionMismatch,
+        ErrorCode::UnknownHouseRule,
+        ErrorCode::StaleBaseline,
+        ErrorCode::Internal,
+    ];
+
+    #[test]
+    fn every_code_has_its_own_snake_case_string() {
+        let names: std::collections::BTreeSet<&str> = ALL.iter().map(ErrorCode::as_str).collect();
+        assert_eq!(names.len(), ALL.len());
+        assert!(names.iter().all(|n| n.chars().all(|c| c.is_ascii_lowercase() || c == '_')));
+        assert_eq!(ErrorCode::StaleBaseline.to_string(), "stale_baseline");
+    }
+
+    #[test]
+    fn exit_codes_follow_the_class_of_problem() {
+        let exit = |codes: &[ErrorCode]| codes.iter().map(ErrorCode::exit_code).collect::<Vec<_>>();
+        assert_eq!(exit(&[ErrorCode::InvalidJson, ErrorCode::NotFound, ErrorCode::InvalidOverride, ErrorCode::UnknownHouseRule]), [1; 4]);
+        assert_eq!(exit(&[ErrorCode::IllegalAction, ErrorCode::PendingPrompt, ErrorCode::EncounterEnded, ErrorCode::StaleBaseline]), [2; 4]);
+        assert_eq!(exit(&[ErrorCode::StateTampered, ErrorCode::EngineVersionMismatch, ErrorCode::Internal]), [3; 3]);
+    }
+
+    #[test]
+    fn a_coded_error_renders_as_an_error_envelope_with_its_details() {
+        let plain = CodedError::new(ErrorCode::NotFound, "no such encounter").envelope::<()>();
+        let error = plain.error.unwrap();
+        assert_eq!((plain.status.as_str(), error.code.as_str(), error.message.as_str()), ("error", "not_found", "no such encounter"));
+        assert!(error.details.is_none() && plain.data.is_none());
+
+        let detailed = CodedError::new(ErrorCode::StaleBaseline, "stale").with_details(serde_json::json!({"rows": 3})).envelope::<()>();
+        assert_eq!(detailed.error.unwrap().details, Some(serde_json::json!({"rows": 3})));
+    }
+
+    #[test]
+    fn an_anyhow_error_becomes_an_internal_error_with_its_whole_chain() {
+        let err: CodedError = anyhow::anyhow!("root cause").context("while reading").into();
+        assert_eq!(err.code, ErrorCode::Internal);
+        assert_eq!(err.message, "while reading: root cause");
+    }
+}
