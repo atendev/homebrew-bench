@@ -479,20 +479,19 @@ fn checked_delayed<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<
 /// The embedded spell effects file, parsed once and keyed by spell id.
 fn catalog() -> Result<&'static HashMap<String, SpellEffect>, &'static str> {
     static CACHE: OnceLock<Result<HashMap<String, SpellEffect>, String>> = OnceLock::new();
-    CACHE
-        .get_or_init(|| {
-            let value: serde_json::Value = serde_json::from_str(crate::embedded::spell_effects_json()).map_err(|e| format!("invalid spell effects json: {e}"))?;
-            let mut map = HashMap::new();
-            if let Some(obj) = value.as_object() {
-                for (key, entry_value) in obj {
-                    let spell = SpellEffect::parse(entry_value.clone()).map_err(|e| format!("spell {key} invalid: {e}"))?;
-                    map.insert(key.clone(), spell);
-                }
-            }
-            Ok(map)
-        })
-        .as_ref()
-        .map_err(String::as_str)
+    CACHE.get_or_init(|| parse_catalog(crate::embedded::spell_effects_json())).as_ref().map_err(String::as_str)
+}
+
+pub(crate) fn parse_catalog(text: &str) -> Result<HashMap<String, SpellEffect>, String> {
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("invalid spell effects json: {e}"))?;
+    let mut map = HashMap::new();
+    if let Some(obj) = value.as_object() {
+        for (key, entry_value) in obj {
+            let spell = SpellEffect::parse(entry_value.clone()).map_err(|e| format!("spell {key} invalid: {e}"))?;
+            map.insert(key.clone(), spell);
+        }
+    }
+    Ok(map)
 }
 
 /// Every spell lookup goes through a book: an encounter's homebrew entries first, then the SRD effects file.

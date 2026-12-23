@@ -23,7 +23,7 @@ fn inputs() -> Inputs {
     Inputs {
         fixtures: baseline::embedded_fixtures().unwrap(),
         party: testing::standard_party(),
-        spells: baseline::embedded_spells(),
+        spells: baseline::embedded_spells().unwrap(),
         constants: PolicyConstants::default(),
         panel: testing::committed_panel(),
     }
