@@ -174,13 +174,10 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
 - [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md)
 - [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md)
-- [Cover the untested branches](tickets/080-cover-the-untested-branches.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
 - [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
-- [Slim the three slowest regen-selector cli tests](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md)
-- [Redesign the policy-test fixtures so effect helpers pick in Section::Action](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md)
 
 ## Build tickets
 
