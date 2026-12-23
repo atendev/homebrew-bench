@@ -474,3 +474,26 @@ Timing: wall 5m, active 4m, user 0s, wait 35s, blocked 0s | implement 1m, audit 
 Test-assert edits only, no speed change measured. Full `cargo test` after the change: 1272 pass, 0 fail, under the heavy-job flock with `nice -n 19`.
 
 Timing: wall 32m, active 29m, user 0s, wait 2m, blocked 0s | setup 9m, audit 17m (3 rounds), fix 4m | tools 119 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.27 sonnet-5-5 + $0.04 haiku-5-5
+
+## 115: per-cell fixed cost of the curve
+
+Release binaries, base 8b8bd30b against the change (`run_parallel` runs a one-thread call made from a worker on that worker). `nice -n 19`, heavy-job flock, output in a scratch folder (overlay disk, not tmpfs), 16 cores, shared machine, 1-minute load 2 to 5. `bench baseline generate --fights N --threads T` (spells: `--spells`, committed panel).
+
+| Pass | Fights | Threads | Base wall / user s | Change wall / user s |
+|---|---|---|---|---|
+| curve | 1 | 4 | 3.27, 3.48 / 11.4, 12.0 | 2.33, 2.30, 2.37 / 8.3, 8.0, 8.1 |
+| curve | 5 | 4 | 9.53, 9.81 / 35.8, 35.4 | 8.16, 8.05 / 31.3, 30.9 |
+| curve | 1 | 1 | 13.4, 13.0 / 12.3, 11.9 | 8.3, 8.0, 9.2 / 8.0, 7.7, 8.6 |
+| curve | 5 | 1 | 36.5, 37.2 / 35.3, 36.2 | 30.2, 31.1 / 30.0, 30.7 |
+| spells | 1 | 4 | 9.51, 9.27 / 25.8, 26.4 | 7.12, 7.37 / 22.8, 23.6 |
+| spells | 1 | 1 | 33.1, 32.6 / 27.2, 27.0 | 22.4, 22.6 / 21.5, 21.7 |
+| spells | 5 | 4 | 21.41, 21.47 / 74.1, 74.6 | 14.98, 14.94 / 54.5, 54.4 |
+| spells | 20 | 4 | 55.4, 54.6 / 206.3, 206.5 | 50.5, 49.8 / 193.5, 190.9 |
+| panel | 1 | 4 | 3.58, 3.60 / 9.9, 10.0 | 3.55, 3.40 / 9.9, 9.6 |
+
+- Per-call worker thread at 4 threads (the regen setting): inline helps. A curve pass has 341 one-thread `run_fights` calls, each made from a worker. At 1 fight the change saves about 1.0 s wall and 3.5 s user per pass (about 10 ms user per call), at 5 fights about 1.5 s wall and 4.5 s user. Spells: 2 s wall at 1 fight, 6.5 s wall at 5, 5 s wall at 20. The spells saving does not grow steadily with the fight count (about 3, 20 and 15 s user at 1, 5 and 20 fights); why is not isolated. The panel makes no nested call and does not move.
+- Spells 8.9 s: does not reproduce, so there is no gap left to recover. 108 had 021 run inline at 43.91 s user against 35.04 s for the commit before 021. Rebuilt both from `git archive` into separate folders (`e78d82d9`, and `47ff54f3` with `run_parallel` inline at one thread; binaries differ by md5), each on its own panel, spells, 1 fight, 1 thread, three alternating runs, load 2 to 5: `e78d82d9` 45.62, 45.84, 45.18 user s; `47ff54f3` inline 45.05, 46.03, 44.51; the two tables `cmp` identical. So inline 021 costs nothing over its parent, and the 35.04 s reading is the one that does not hold (why it read low is not known). Also at HEAD, a temporary build with `run_fights` as a plain serial loop matched the change: serial 21.95, 21.59, 21.52 user s; change 21.56, 21.35, 21.42.
+- 031 share: temporary timers, curve, 1 fight, 1 thread, three runs, cumulative over 6,820 cells: `prepare` 1.35 to 1.36 s, `Template::start` 1.14 to 1.16 s, of which the state clone 0.18 to 0.19 s. `prepare` (setup) and the rest of `start` (initiative) are not 031's cost: before 031 every fight ran both inside `build`. At one fight per cell the template adds only the clone, about 2% of the pass, so it is left alone.
+- Production fight count: `generate --spells --spell bane --fights 100 --threads 4`, load 5 to 6, base then change, twice: 230.8 / 905.3 and 230.9 / 904.1 (base), 226.3 / 888.9 and 224.7 / 885.3 (change), wall / user s. About 2% to 3%. A fresh output file also runs every control (242,400 fights in all), so these do not compare with 027's bane regen (5,400 fights, stored controls) or 108's `batch --test-spell bane` times.
+- Equality at 1 fight, 4 threads: curve, panel and spells tables `cmp` identical between base and change; the bane row at 100 fights too.
+- Verification of the change: `nice -n 19 cargo test` 1,276 passed, 0 failed; `bench baseline status` 0 stale; `bench baseline verify --sample 5 --threads 4` (seed 1798017328) reproduced all 15 rows.

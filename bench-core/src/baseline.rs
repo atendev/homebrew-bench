@@ -763,7 +763,8 @@ fn committed_fixture(prior: &Baseline, now: &CurveNow, block: &StatBlock) -> Res
 }
 
 /// `work` on every item across `threads` workers, stopping at the first error. Results come back in
-/// item order. `progress` gets `(done, total, label)` as each item finishes.
+/// item order. `progress` gets `(done, total, label)` as each item finishes. A one-thread call made
+/// from a worker runs on that worker instead of starting another.
 pub(crate) fn run_parallel<T: Sync, R: Send>(
     items: &[T],
     threads: usize,
@@ -776,37 +777,50 @@ pub(crate) fn run_parallel<T: Sync, R: Send>(
     let finished = AtomicUsize::new(0);
     let done: Mutex<Vec<(usize, R)>> = Mutex::new(Vec::new());
     let failure: Mutex<Option<BatchError>> = Mutex::new(None);
-    std::thread::scope(|scope| {
-        for _ in 0..threads.max(1) {
-            // Fights recurse deeply enough to overflow the 2 MiB default thread stack.
-            let worker = std::thread::Builder::new().stack_size(256 << 20);
-            let spawned = worker.spawn_scoped(scope, || loop {
-                let i = next.fetch_add(1, Ordering::SeqCst);
-                let Some(item) = items.get(i) else { break };
-                if failure.lock().expect("lock").is_some() {
-                    break;
-                }
-                match work(item) {
-                    Ok(r) => done.lock().expect("lock").push((i, r)),
-                    Err(e) => {
-                        *failure.lock().expect("lock") = Some(e);
-                        break;
-                    }
-                }
-                progress(finished.fetch_add(1, Ordering::SeqCst) + 1, total, label(item));
-            });
-            if let Err(e) = spawned {
-                *failure.lock().expect("lock") = Some(BatchError::Invalid(format!("cannot start a worker thread: {e}")));
+    let drain = || loop {
+        let i = next.fetch_add(1, Ordering::SeqCst);
+        let Some(item) = items.get(i) else { break };
+        if failure.lock().expect("lock").is_some() {
+            break;
+        }
+        match work(item) {
+            Ok(r) => done.lock().expect("lock").push((i, r)),
+            Err(e) => {
+                *failure.lock().expect("lock") = Some(e);
                 break;
             }
         }
-    });
+        progress(finished.fetch_add(1, Ordering::SeqCst) + 1, total, label(item));
+    };
+    if threads <= 1 && ON_WORKER.get() {
+        drain();
+    } else {
+        std::thread::scope(|scope| {
+            for _ in 0..threads.max(1) {
+                // Fights recurse deeply enough to overflow the 2 MiB default thread stack.
+                let worker = std::thread::Builder::new().stack_size(256 << 20);
+                let spawned = worker.spawn_scoped(scope, || {
+                    ON_WORKER.set(true);
+                    drain();
+                });
+                if let Err(e) = spawned {
+                    *failure.lock().expect("lock") = Some(BatchError::Invalid(format!("cannot start a worker thread: {e}")));
+                    break;
+                }
+            }
+        });
+    }
     if let Some(e) = failure.into_inner().expect("lock") {
         return Err(e);
     }
     let mut done = done.into_inner().expect("lock");
     done.sort_by_key(|(i, _)| *i);
     Ok(done.into_iter().map(|(_, r)| r).collect())
+}
+
+thread_local! {
+    /// Set on `run_parallel`'s workers, which have the deep stack fights need.
+    static ON_WORKER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// `run_parallel` with each finished row journaled under `phase/label` and every row the journal
@@ -1399,6 +1413,23 @@ mod tests {
         seen.sort();
         assert_eq!(seen.iter().map(|(done, total, _)| (*done, *total)).collect::<Vec<_>>(), (1..=9).map(|d| (d, 9)).collect::<Vec<_>>());
         assert_eq!(seen.iter().filter(|(_, _, l)| l == "even").count(), 5);
+    }
+
+    #[test]
+    fn a_one_thread_call_from_a_worker_stays_on_that_worker() {
+        let here = || std::thread::current().id();
+        let nothing = |_: usize, _: usize, _: &str| {};
+        let caller = here();
+        let out = run_parallel(&[()], 1, |_| "", |_| {
+            let outer = here();
+            let inner = |threads| run_parallel(&[()], threads, |_| "", |_| Ok(here()), &nothing).map(|ids| ids[0]);
+            Ok((outer, inner(1)?, inner(2)?))
+        }, &nothing)
+        .unwrap();
+        let (outer, one, two) = out[0];
+        assert_ne!(outer, caller, "a caller with a small stack gets a worker");
+        assert_eq!(one, outer);
+        assert_ne!(two, outer, "a wider nested call still gets its own workers");
     }
 
     #[test]

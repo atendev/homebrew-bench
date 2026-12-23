@@ -154,6 +154,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Assert structured fields instead of prose](tickets/075-assert-structured-fields-instead-of-prose.md): Long-text exact-equality asserts 101 → 46 by the parsed count script (about 55 converted to field asserts); wording that stays is listed per file in the ticket report.
 - [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md): a `threat` value being computed reads as zero if re-entered; only previously crashing cases change, so no epoch bump or regen.
 - [embedded_spells still panics on a corrupt effects file](tickets/123-embedded-spells-still-panics-on-a-corrupt-effects-file.md): `embedded_spells` and `spell_panel::effects_hash` now return `BatchError` on a corrupt effects file instead of panicking; 0 stale rows, no regen.
+- [Cut the per-cell fixed cost](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md): nested one-thread `run_parallel` calls now run on the calling worker. At 1 fight and 4 threads the curve went from 3.3 to 2.3 s wall and spells from 9.4 to 7.2 s, with identical rows. 031's template costs about 2%, and the old 8.9 s spells gap does not reproduce.
 
 ## Not yet specified
 
