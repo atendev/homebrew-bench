@@ -368,6 +368,17 @@ fn a_no_provoke_effect_outside_traits_still_counts() {
 fn named_reactor_attacks_before_the_move_and_spends_its_reaction() {
     let mut state = provoking_encounter(0);
     let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap();
+    let kinds: Vec<_> = events.iter().map(|e| e.kind.as_str()).collect();
+    let reaction = kinds.iter().position(|k| *k == "reaction").expect("reaction line");
+    let movement = kinds.iter().position(|k| *k == "movement").expect("movement line");
+    assert!(reaction < movement && kinds[reaction + 1] == "attack", "{kinds:?}");
+    assert_eq!(events[reaction].message, "OPPORTUNITY ATTACK b on a (reaction)");
+    assert!(state.combatants[1].action_economy.reaction_used);
+    let notices: Vec<_> = events.iter().filter(|e| e.kind == "opportunity_attack").collect();
+    assert_eq!(notices.len(), 1);
+    assert_eq!(notices[0].actor_id.as_deref(), Some("c"));
+    assert_eq!(state.combatants[0].ranges["b"], RangeBand::Far);
+    assert_eq!(state.combatants[0].action_economy.movement_used_feet, 35);
 }
 
 #[test]

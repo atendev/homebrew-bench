@@ -195,6 +195,13 @@ fn death_save_turn(state: &mut EncounterState, from: &str, downed: &str) -> Vec<
     step_events(state, StepRequest::EndTurn { legendary: vec![] }).unwrap()
 }
 
+/// The only creature in the order is the downed `id`, so its turn comes back to it at the vintage the state already has.
+fn death_save_alone(state: &mut EncounterState, id: &str) -> Vec<EngineEvent> {
+    state.initiative_order = vec![id.into()];
+    state.active_turn = Some(id.into());
+    step_events(state, StepRequest::EndTurn { legendary: vec![] }).unwrap()
+}
+
 fn act(state: &mut EncounterState, actor: &str, action: &str, targets: &[&str]) -> Result<Vec<EngineEvent>, EngineError> {
     let target_ids = targets.iter().map(|t| t.to_string()).collect();
     step_events(
@@ -890,7 +897,7 @@ fn four_saves(flat: bool, modifiers: &[ActiveModifier], seed: u64) -> [(i32, Rng
         state.stat_blocks[0].stat_block.dying = true;
         state.combatants[0].hp = 0;
         state.combatants[0].end_state = EndState::Unconscious;
-        let events = death_save_turn(&mut state, "fighter", "saver");
+        let events = death_save_alone(&mut state, "saver");
         (total(&events, "death_save"), state.rng)
     };
     let spell = {
@@ -987,7 +994,7 @@ fn downed_pc(modifier: Option<ActiveModifier>) -> (EngineEvent, RngState) {
         pc.end_state = EndState::Unconscious;
     });
     state.active_modifiers.extend(modifier);
-    let events = death_save_turn(&mut state, "brute", "pc");
+    let events = death_save_alone(&mut state, "pc");
     (events.into_iter().find(|e| e.kind == "death_save").unwrap(), state.rng)
 }
 

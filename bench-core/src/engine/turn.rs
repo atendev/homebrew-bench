@@ -276,7 +276,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             return Ok(events);
         }
         if let Ok(i) = index_of(state, &next) {
-            if state.combatants[i].end_state == EndState::Unconscious {
+            if stopped && state.settings.rules_vintage >= RulesVintage::DeathSaveTurns && state.combatants[i].end_state == EndState::Unconscious {
                 roll_death_saves(state, &next, &mut events)?;
                 if state.combatants[i].end_state != EndState::Active {
                     events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
@@ -291,6 +291,9 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             start_of_turn(state, &next);
             reset_cooldowns(state, &next);
             roll_recharge(state, &next, &mut events)?;
+            if state.settings.rules_vintage < RulesVintage::DeathSaveTurns {
+                roll_death_saves(state, &next, &mut events)?;
+            }
             let mut begin = TurnCtx::new(&next);
             run_hooks(&ON_TURN_START, state, TurnPoint::StartBegin, &mut begin, &mut events)?;
             fire_ended(state, std::mem::take(&mut begin.ended), &mut events)?;
@@ -344,8 +347,9 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
     if !stat_block(state, &state.combatants[i])?.dying {
         return Ok(());
     }
-    // A death save is tied to no ability, so only no-ability save modifiers reach it. It rolls
-    // only from the `DeathSaveTurns` vintage, which is past `FlatSaveBonuses`.
+    // A death save is tied to no ability, so only no-ability save modifiers reach it. Dice
+    // always do (ticket 093); flat bonuses only with `flat_save_bonuses`, so older saves
+    // refold unchanged.
     let all_saves = |t: &ModifierTarget| matches!(t, ModifierTarget::SavingThrows { ability: None });
     let (roll, die, die_note) = on_stream_ok(state, |state, stream| {
         let roll = stream.roll_die(20);
@@ -354,7 +358,7 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
         Ok((roll, die, die_note))
     })?;
     let marked = state.player_dice.all_entered_since(combatant_id);
-    let flat = added(state, combatant_id, all_saves);
+    let flat = if state.settings.rules_vintage >= RulesVintage::FlatSaveBonuses { added(state, combatant_id, all_saves) } else { 0 };
     let total = roll as i32 + die + flat;
     let message = if roll == 20 {
         state.combatants[i].hp = 1;

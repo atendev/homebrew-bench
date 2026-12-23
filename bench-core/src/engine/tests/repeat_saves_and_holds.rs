@@ -284,10 +284,10 @@ fn an_automatic_failure_covers_the_whole_group_without_a_die() {
 }
 
 #[test]
-fn a_no_ability_save_die_and_a_flat_bonus_both_reach_death_saves() {
+fn a_no_ability_save_die_reaches_death_saves_but_a_flat_bonus_does_not() {
     let (plain, plain_rng) = downed_pc(None);
     let (flat, flat_rng) = downed_pc(Some(dice("pc", "aura", all_saves(), ModifierChange::Add(5))));
-    assert_eq!((flat.roll, flat.total, flat_rng), (plain.roll, plain.roll.map(|r| r as i32 + 5), plain_rng.clone()));
+    assert_eq!((flat.message.clone(), flat.total, flat_rng), (plain.message.clone(), None, plain_rng.clone()));
     let (blessed, blessed_rng) = downed_pc(Some(bless_on("pc", all_saves())));
     assert_eq!(blessed.roll, plain.roll);
     assert_ne!(blessed_rng, plain_rng, "the die draws after the d20");
