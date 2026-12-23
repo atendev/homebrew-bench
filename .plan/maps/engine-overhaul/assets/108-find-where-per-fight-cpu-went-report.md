@@ -1,6 +1,6 @@
 # 108 Find where per-fight CPU went: decision report
 
-Findings: [108-findings.md](108-findings.md). Timings: `timings.md` section "108". Research ticket, no code changed. Council: Claude and Gemini seats (GPT seat out). Rounds 1 to 3 disapproved; round 4 below.
+Findings: [108-findings.md](108-findings.md). Timings: `timings.md` section "108". Research ticket, no code changed. Council: Claude and Gemini seats (GPT seat out). Attempt 1: rounds 1 to 5 disapproved (last: claude 6, gemini 8 APPROVE). Attempt 2 audit in the Audit section below.
 
 ## Decisions
 
