@@ -191,8 +191,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
-- [Name the run fights in the stale spell baseline warning](tickets/129-name-the-run-fights-in-the-stale-spell-baseline-warning.md)
-- [Stop cargo test -p bench recompiling bench-core after a workspace test build](tickets/130-stop-bench-tests-recompiling-bench-core.md)
 
 ## Build tickets
 
