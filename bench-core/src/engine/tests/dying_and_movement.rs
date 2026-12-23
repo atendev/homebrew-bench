@@ -125,6 +125,23 @@ fn death_save_events_carry_the_d20_and_mark_an_entered_face() {
 }
 
 #[test]
+fn a_natural_20_death_save_wakes_the_creature_and_it_takes_its_turn() {
+    let mut state = brute_vs_pc(20, smash(30, "1d6", 0), |pc| {
+        pc.hp = 0;
+        pc.end_state = EndState::Unconscious;
+        pc.death_saves.failures = 2;
+    });
+    state.settings.pc_dice = PcDice::Ask;
+    state.player_dice.faces = [20].into_iter().collect();
+    let events = death_save_turn(&mut state, "brute", "pc");
+    assert!(events.iter().any(|e| e.kind == "death_save" && e.roll == Some(20)), "{events:?}");
+    assert!(!events.iter().any(|e| e.kind == "forfeit" && e.target_id.as_deref() == Some("pc")), "{events:?}");
+    let pc = state.combatants.iter().find(|c| c.id == "pc").unwrap();
+    assert_eq!((pc.hp, pc.end_state, pc.death_saves.failures), (1, EndState::Active, 0));
+    assert_eq!(state.active_turn.as_deref(), Some("pc"));
+}
+
+#[test]
 fn legendary_actions_follow_the_per_round_budget() {
     let mut dragon = test_stat_block("dragon", "Dragon", 100, 18);
     dragon.legendary_uses_per_round = 2;
