@@ -180,4 +180,20 @@ mod tests {
         assert!(stat_block_json("../ogre").is_none());
         assert!(spell_effects_json().starts_with('{'));
     }
+
+    #[test]
+    fn load_disk_needs_fixtures_and_leaves_missing_tables_empty() {
+        let dir = std::env::temp_dir().join(format!("bench-embedded-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(load_disk(&dir).is_none());
+
+        std::fs::create_dir_all(dir.join("fixtures")).unwrap();
+        std::fs::write(dir.join("fixtures/a.json"), "{}").unwrap();
+        let data = load_disk(&dir).expect("one fixture is enough");
+        assert_eq!(data.fixtures.iter().map(|(p, _)| *p).collect::<Vec<_>>(), ["a.json"]);
+        assert!(data.baseline.is_none() && data.spell_panel.is_none() && data.spell_lift.is_none());
+        assert!(data.spells.is_empty() && data.party.is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
