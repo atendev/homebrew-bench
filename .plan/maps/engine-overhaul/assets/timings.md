@@ -441,3 +441,5 @@ Release binaries built from `git archive` copies (sources touched; the first set
 `bench baseline panel --out <path> --fights 1 --threads 1` (wall / user / blocking context switches): be49439d disk 65.53 / 16.89 / 5,681, tmpfs 9.09 / 9.00 / 22; 8f2df56 disk 90.09 / 41.72 / 5,681, tmpfs 26.36 / 26.29 / 10.
 
 cli tests: `cargo test -p bench --test cli` finished in 3.19 s (8f2df56, 42 tests) and 6.53 s (be49439d, 38 tests).
+
+Audit round 1 additions (108): curve, `--fights 1 --threads 1`, tmpfs, user s: e78d82d9 12.88, 13.03; 47ff54f3 (021 merge, rebuilt; the earlier copy had the md5 of e78d82d9) 16.80, 16.95, 16.32; the same source with `run_parallel` inline at one thread 12.73, 12.56 (`vcsw` 1 against about 380). Micro-benchmark, 341 scoped spawns with a 256 MiB stack: 22 ms. Bane batch, `--fights 5 --threads 1`, user s: 8f2df56 17.99; fac3f614 17.23; d748dd42 19.01, 18.83. Spell-only regen `generate --spells --spell bane --fights 5 --threads 1`, d748dd42: 19.17, 19.61.
