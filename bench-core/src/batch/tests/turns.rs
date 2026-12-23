@@ -40,6 +40,7 @@ fn the_assassin_disengages_with_cunning_action_before_it_steps_out() {
     assert_eq!(plan.disengage, Some(tactics::DisengageBy::Bonus("cunning-action".into())), "{}", plan.reason);
     assert!(plan.reason.contains("steps out of melee, cunning-action avoids"), "{}", plan.reason);
     let events = execute(&mut state, &plan).unwrap();
+    assert_eq!(events[0].kind, "disengage");
     assert_eq!(events[0].actor_id.as_deref(), Some("assassin"));
     assert!(events[0].message.contains("Cunning Action"), "{}", events[0].message);
     assert!(events.iter().all(|e| e.kind != "opportunity_attack" && e.kind != "reaction_window"), "{events:?}");

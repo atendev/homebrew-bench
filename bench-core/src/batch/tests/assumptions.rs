@@ -108,7 +108,7 @@ fn ignored_on_a_partly_modeled_ability_says_only_the_clauses_are_left_out() {
     let report = run(&s).unwrap();
     let f = report.summary.findings.iter().find(|f| f.ability_id == "greatclub").unwrap();
     assert_eq!(f.kind, "ignored");
-    assert!(f.note.starts_with("Modeled effects run") && f.note.ends_with("Something unusual happens."), "{}", f.note);
+    assert!(f.note.starts_with("Modeled effects run") && f.note.contains("left out") && f.note.ends_with("Something unusual happens."), "{}", f.note);
     let html = render_html(&report.summary);
     assert!(html.contains("Left out by assumption:") && !html.contains("Ignored by assumption"));
     let mut s = spec(fixture("mage"), vec![1], 1);
