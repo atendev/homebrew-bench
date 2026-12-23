@@ -140,6 +140,9 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Policy tests go through choose, part 2](tickets/111-policy-tests-go-through-choose-part-2.md): the `Ctx` helpers and 9 of 11 listed policy test files now read plans from `tactics::choose` or reasons from `decide_reaction`, applying ticket 077's exact-float rule; `policy.rs` and `summons_and_repeats.rs` already did. Tactics tests went 195 to 196 (the restored Counterspell `cast_value` test). Three exceptions stay private (nesting-limit test, `pick_best`, `horizon`) and five weakened checks are declared in the report. `rounds_left` recursing without a nesting guard is surfaced as [113](tickets/113-rounds-left-recurses-without-a-nesting-guard.md). Report: `assets/111-policy-tests-go-through-choose-part-2-report.md`.
 - [Policy valuation cache and hot maps](tickets/036-policy-valuation-cache-and-hot-maps.md): `Ctx` caches `threat_parts` by nesting level and combatant id, and its hot maps use `rustc-hash` (a new small dependency, 2.1.0). Bane `--test-spell 5` fights at 1 thread went from 19.0 s to about 3.0 s; curve, panel and spells tables are byte-identical, and `revived_threat` bypasses the cache. No version or `RULES_EPOCH` bump. Maps on public serde types stay on SipHash, surfaced as [114](tickets/114-hot-maps-still-on-siphash.md). Report: `assets/036-policy-valuation-cache-and-hot-maps-report.md`.
 - [Find where per-fight CPU went](tickets/108-find-where-per-fight-cpu-went.md): 007 and 008 savings are real (007 -31% at 1 and 5 fights, 008 -48% on spells at 1 fight); 027's `--fights 1` runs were dominated by a 7 to 8 s fixed cost per curve pass (021's worker thread per `run_fights` call, proven, about 4 s; 031's share is OPEN). The bane batch +6% was cured by 036; bane 56 against 32 ms per fight is OPEN (denominator reading fits best). The cli test slowdown is added coverage, the `panel` disk wait is a disk artefact, and the spells pass waits about 26 s on disk. Surfaced as [115](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md), [116](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md), [117](tickets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md) and [118](tickets/118-batch-the-journals-sync-data.md). Report: `assets/108-find-where-per-fight-cpu-went-report.md`.
+- [Add a rule to verify-homebrew-bench: time per-fight claims at 5 or more fights per cell](tickets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md): the rule is a "Timing a per-fight claim" bullet in "## Rules" of the verify skill. Time per-fight claims at `--fights 5` or more per cell, and report a `--fights 1` timing as fixed cost only.
+- [Policy: rounds_left recurses without a nesting guard](tickets/113-rounds-left-recurses-without-a-nesting-guard.md): `rounds_left` returns `BUFF_HORIZON` once `threat_nesting` reaches `MAX_THREAT_NESTING`. No rows moved and there is no epoch bump. The policy-test helpers stay in `bonus_actions`, surfaced as [119](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md).
+- [Engine: death saves are unreachable through step_events](tickets/112-death-saves-are-unreachable-through-step-events.md): death saves are reachable (ADR 0010). With `RulesVintage::DeathSaveTurns` a dying creature rolls at its turn and forfeits it unless it rolls a natural 20. `RULES_EPOCH` is 2, so all baseline rows are stale until a regen (user decision pending).
 
 ## Not yet specified
 
@@ -177,6 +180,7 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
 - [Slim the three slowest regen-selector cli tests](tickets/116-slim-the-three-slowest-regen-selector-cli-tests.md)
 - [Batch the journal's sync_data](tickets/118-batch-the-journals-sync-data.md)
+- [Redesign the policy-test fixtures so effect helpers pick in Section::Action](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md)
 
 ## Build tickets
 
@@ -318,6 +322,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Delete or strengthen the shallow and duplicate tests](tickets/079-delete-or-strengthen-shallow-and-duplicate-tests.md) (blocked by 072)
 - [Cover the untested branches](tickets/080-cover-the-untested-branches.md) (blocked by 072)
 - [Close out: measure again and reconcile the docs](tickets/081-close-out-measure-again-and-reconcile-the-docs.md) (blocked by 027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080)
+- [Redesign the policy-test fixtures so effect helpers pick in Section::Action](tickets/119-redesign-the-policy-test-fixtures-so-effect-helpers-pick-in-section-action.md)
 
 ### Grilling tickets
 
