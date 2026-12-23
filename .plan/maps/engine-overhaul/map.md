@@ -159,6 +159,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Turn off thin-local LTO for dev and test builds](tickets/124-turn-off-thin-local-lto-for-dev-and-test-builds.md): `lto = "off"` kept for dev and test: body edit builds fell from 32-37 s to 14-15 s, clean test build from 109 to 81 s, full `cargo test` rose from 17.5 to 19.4 s; `fast` and `release` unchanged.
 - [Hold the import direction with a source-scan test](tickets/125-hold-the-import-direction-with-a-source-scan-test.md): The five upward imports are gone (`StartSpec`, `Entrant` and `Party` moved down into the rules), and `bench-core/tests/import_direction.rs` fails on any layer edge not on its list; no outcome change, no regen.
 - [Correct the test-tier times in the verify-homebrew-bench skill](tickets/126-correct-the-test-tier-times-in-the-verify-skill.md): times re-measured (full `cargo test` about 20 s, not 215 s; `verify --sample 15` 11 to 17 s, not 61 s), unsupported figures dropped, three broken or ineffective baselines journey steps fixed.
+- [Correct the stale-baseline note in the spell-lift journey](tickets/127-correct-the-stale-baseline-note-in-the-spell-lift-journey.md): The spell-lift journey's stale warning comes from `--fights 2` differing from the committed 100, not from a stale `main`; `features/spell-lift.md` says so.
+- [Stop cargo test -p bench-core recompiling after a workspace test build](tickets/128-stop-bench-core-recompiling-after-a-workspace-test-build.md): `-p bench-core` rebuilt because `clap_derive` adds `syn` features only in a workspace build; a `syn` build-dependency in `bench-core` (no build script, nothing extra compiled) makes both builds share artifacts.
 
 ## Not yet specified
 
@@ -189,8 +191,8 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
-- [Correct the stale-baseline note in the spell-lift journey](tickets/127-correct-the-stale-baseline-note-in-the-spell-lift-journey.md)
-- [Stop cargo test -p bench-core recompiling after a workspace test build](tickets/128-stop-bench-core-recompiling-after-a-workspace-test-build.md)
+- [Name the run fights in the stale spell baseline warning](tickets/129-name-the-run-fights-in-the-stale-spell-baseline-warning.md)
+- [Stop cargo test -p bench recompiling bench-core after a workspace test build](tickets/130-stop-bench-tests-recompiling-bench-core.md)
 
 ## Build tickets
 
