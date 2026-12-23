@@ -235,3 +235,98 @@ fn get_at<'a>(root: &'a Value, path: &[String]) -> Option<&'a Value> {
     }
     Some(node)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{test_combatant, test_encounter, test_stat_block};
+    use serde_json::json;
+
+    fn state() -> EncounterState {
+        let blocks = vec![test_stat_block("hero", "Hero", 30, 12), test_stat_block("ogre", "Ogre", 60, 11)];
+        let combatants = vec![test_combatant("mia", "hero", 30, "party"), test_combatant("ogre-1", "ogre", 60, "enemy")];
+        test_encounter(blocks, combatants)
+    }
+
+    fn hp_of(state: &EncounterState, id: &str) -> i32 {
+        state.combatants.iter().find(|c| c.id == id).unwrap().hp
+    }
+
+    #[test]
+    fn a_combatant_path_sets_the_field_and_names_the_target() {
+        let mut s = state();
+        let target = apply(&mut s, "ogre-1.hp", Some(json!(7))).unwrap();
+        assert_eq!(hp_of(&s, "ogre-1"), 7);
+        assert_eq!(target, OverrideTarget { combatant: Some("ogre-1".into()), field: vec!["hp".into()] });
+    }
+
+    #[test]
+    fn a_top_level_path_sets_a_state_field() {
+        let mut s = state();
+        let target = apply(&mut s, "round", Some(json!(4))).unwrap();
+        assert_eq!(s.round, 4);
+        assert_eq!(target.combatant, None);
+    }
+
+    #[test]
+    fn bad_paths_and_values_are_refused_and_leave_the_state_alone() {
+        let mut s = state();
+        let before = serde_json::to_value(&s).unwrap();
+        let refused = [
+            ("ogre-1..hp", json!(1), "empty segment"),
+            ("ogre-1", json!(1), "no field"),
+            ("tamper_hash", json!("x"), "cannot be overridden"),
+            ("log", json!([]), "cannot be overridden"),
+            ("ogre-1.id", json!("x"), "id or hash"),
+            ("nonsense", json!(1), "neither a combatant id nor a state field"),
+            ("ogre-1.hp", json!("many"), "rejected at"),
+            ("ogre-1.hp.deep", json!(1), "no fields"),
+            ("ogre-1.not_a_field", json!(1), "not a state field"),
+        ];
+        for (path, value, expect) in refused {
+            let err = apply(&mut s, path, Some(value)).unwrap_err();
+            assert!(err.contains(expect), "{path}: {err}");
+        }
+        assert_eq!(serde_json::to_value(&s).unwrap(), before);
+    }
+
+    #[test]
+    fn clearing_resets_collections_and_refuses_required_fields() {
+        let mut s = state();
+        apply(&mut s, "mia.conditions", Some(json!(["prone"]))).unwrap();
+        assert_eq!(s.combatants[0].conditions.len(), 1, "a bare name is a permanent condition");
+        apply(&mut s, "mia.conditions", None).unwrap();
+        assert!(s.combatants[0].conditions.is_empty());
+        let err = apply(&mut s, "mia.hp", None).unwrap_err();
+        assert!(err.contains("rejected at `combatants[0].hp`"), "{err}");
+    }
+
+    #[test]
+    fn an_array_element_is_found_by_id_and_removed_on_clear() {
+        let mut s = state();
+        apply(&mut s, "stat_blocks.ogre.stat_block.name", Some(json!("Big Ogre"))).unwrap();
+        assert_eq!(s.stat_blocks.iter().find(|b| b.id == "ogre").unwrap().stat_block.name, "Big Ogre");
+        apply(&mut s, "stat_blocks.ogre", None).unwrap();
+        assert!(s.stat_blocks.iter().all(|b| b.id != "ogre"));
+        assert!(apply(&mut s, "stat_blocks.ghost", None).unwrap_err().contains("no fields"));
+    }
+
+    #[test]
+    fn the_public_view_hides_monster_secrets_only() {
+        let s = state();
+        let hides = |path: &str| {
+            let (id, rest) = path.split_once('.').unwrap_or((path, ""));
+            let field = rest.split('.').filter(|p| !p.is_empty()).map(str::to_string).collect();
+            let combatant = s.combatants.iter().any(|c| c.id == id).then(|| id.to_string());
+            let field = if combatant.is_some() { field } else { path.split('.').map(str::to_string).collect() };
+            OverrideTarget { combatant, field }.hides_value(&s)
+        };
+        assert!(hides("ogre-1.hp"));
+        assert!(hides("ogre-1.resources"));
+        assert!(!hides("ogre-1.conditions"));
+        assert!(!hides("mia.hp"));
+        assert!(!hides("round"));
+        assert!(!hides("settings.lighting"));
+        assert!(hides("rng"));
+    }
+}

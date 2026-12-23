@@ -1312,4 +1312,77 @@ mod tests {
         let Done::Row(alone) = run_fixture(&spec, &now, &fixtures[1]).unwrap() else { panic!("a rated fixture gives a row") };
         assert_eq!(as_json(&alone), as_json(wide.fixtures.iter().find(|f| f.id == fixtures[1].id).unwrap()));
     }
+
+    fn unrated(id: &str) -> StatBlock {
+        crate::testing::test_stat_block(id, id, 10, 10)
+    }
+
+    #[test]
+    fn a_fixture_with_no_challenge_rating_is_left_out_of_the_curve() {
+        let party = batch::standard_party().unwrap();
+        let made = generate(&spec_of(vec![unrated("zz-unrated"), unrated("aa-unrated")], &party, 1), &Regen::full(), &|_, _, _| {}, None).unwrap();
+        assert_eq!((made.reused, made.ran), (0, 0));
+        assert!(made.table.fixtures.is_empty() && made.table.cells.is_empty());
+        let excluded: Vec<(&str, &str)> = made.table.excluded.iter().map(|e| (e.id.as_str(), e.reason.as_str())).collect();
+        assert_eq!(excluded, [("aa-unrated", "no challenge rating"), ("zz-unrated", "no challenge rating")]);
+
+        let (spells, constants) = (embedded_spells(), PolicyConstants::default());
+        let mut fixtures = rated(1);
+        fixtures.push(unrated("aa-unrated"));
+        let now = now_for(&fixtures, &party, &spells, &constants);
+        assert!(now.fingerprints().keys().all(|k| matches!(k, RowKey::Curve { fixture, .. } if *fixture == fixtures[0].id)));
+        assert_eq!(now.fingerprints().len(), party.len());
+    }
+
+    #[test]
+    fn a_committed_row_whose_fixture_lost_its_rating_is_stale() {
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let fixtures = rated(1);
+        let committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
+        let mut unrated_now = fixtures.clone();
+        unrated_now[0].challenge_rating = None;
+        let status = committed.row_status(&now_for(&unrated_now, &party, &spells, &constants), None);
+        assert_eq!((status.total, status.stale.len()), (party.len(), party.len()));
+        assert!(status.stale.iter().all(|r| r.reasons[0].starts_with("nothing asks for this row now")), "{:?}", status.stale);
+    }
+
+    #[test]
+    fn a_fixtures_content_hash_changes_when_its_content_changes() {
+        let a = rated(2);
+        let mut edited = a[0].clone();
+        assert_eq!(hash_json(&a[0]), hash_json(&edited));
+        edited.hit_points.average += 1;
+        assert_ne!(hash_json(&a[0]), hash_json(&edited));
+        let mut swapped = vec![edited, a[1].clone()];
+        assert_ne!(fixture_set_hash(&a), fixture_set_hash(&swapped), "an edit moves the set hash");
+        swapped[0] = a[0].clone();
+        swapped.reverse();
+        assert_eq!(fixture_set_hash(&a), fixture_set_hash(&swapped), "the order of the set does not");
+    }
+
+    #[test]
+    fn the_parallel_runner_returns_results_in_item_order_and_reports_each_item() {
+        let items: Vec<u32> = (0..9).collect();
+        let seen = Mutex::new(Vec::new());
+        let out = run_parallel(&items, 4, |i| if *i % 2 == 0 { "even" } else { "odd" }, |&i| Ok(i * 10), &|done, total, label| seen.lock().unwrap().push((done, total, label.to_string()))).unwrap();
+        assert_eq!(out, (0..9).map(|i| i * 10).collect::<Vec<_>>());
+        let mut seen = seen.into_inner().unwrap();
+        seen.sort();
+        assert_eq!(seen.iter().map(|(done, total, _)| (*done, *total)).collect::<Vec<_>>(), (1..=9).map(|d| (d, 9)).collect::<Vec<_>>());
+        assert_eq!(seen.iter().filter(|(_, _, l)| l == "even").count(), 5);
+    }
+
+    #[test]
+    fn the_parallel_runner_reports_the_first_error_and_starts_no_later_item() {
+        let items: Vec<u32> = (0..8).collect();
+        let fail_at = |bad: &'static [u32]| move |&i: &u32| if bad.contains(&i) { Err(BatchError::Invalid(format!("item {i}"))) } else { Ok(i) };
+
+        let started = AtomicUsize::new(0);
+        let err = run_parallel(&items, 1, |_| "", |i| { started.fetch_add(1, Ordering::SeqCst); fail_at(&[3, 5])(i) }, &|_, _, _| {}).unwrap_err();
+        assert!(matches!(&err, BatchError::Invalid(m) if m == "item 3"), "one worker meets item 3 first: {err}");
+        assert_eq!(started.load(Ordering::SeqCst), 4, "nothing after the failed item starts");
+
+        let err = run_parallel(&items, 4, |_| "", fail_at(&[3, 5]), &|_, _, _| {}).unwrap_err();
+        assert!(matches!(&err, BatchError::Invalid(m) if m == "item 3" || m == "item 5"), "{err}");
+    }
 }
