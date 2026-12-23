@@ -224,6 +224,10 @@ _Avoid_: Stamp, version stamp
 A number in every row fingerprint, raised by hand when a change to the engine can move fight outcomes. Raising it makes every row stale. Release versions are not part of it.
 _Avoid_: Engine version, baseline version, policy epoch
 
+**Feature epoch**:
+A rules epoch for one feature (zones, summons, repeat saves, reactions, counterspell). Only rows whose inputs use the feature read it. The rules epoch is the `core` feature's, read by every row.
+_Avoid_: Feature flag, feature version, policy epoch
+
 **Rules vintage**:
 The step in the engine's chain of live-rule changes that a live encounter runs under. `bench start` records the newest; batch always runs the newest. A save replays under its own vintage on any later engine. Each step is named after the rule it adds. A few old committed saves still diverge on replay because a rule changed without a step (Haste cast, Sleep expiry, SRD clause text); ADR 0035 accepts them.
 _Avoid_: Rules epoch (that is reference data), rules level, rules version, legacy flags

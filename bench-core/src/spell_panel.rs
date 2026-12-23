@@ -16,7 +16,7 @@ use crate::batch::{self, BatchError, BatchSpec, Party};
 use crate::effect::Lighting;
 use crate::journal::Journal;
 use crate::regen::{Committed, Fate, Generated, Mode, Plan, Regen};
-use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
+use crate::row_fingerprint::{Feature, Knobs, Recipe, RowKey, Rows, RULES, RULES_EPOCH};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, StatBlock};
 
@@ -221,6 +221,7 @@ pub fn panel_rows<'a>(fixtures: &'a [StatBlock], party: &'a Party, spells: &'a [
         constants,
         panel_levels: &[],
         rules_epoch: RULES_EPOCH,
+        rules: RULES,
         curve_base_seed: baseline::DEFAULT_BASE_SEED,
         panel_base_seed: base_seed,
         curve: knobs,
@@ -432,12 +433,12 @@ pub(crate) fn measure(spec: &GenerateSpec, controls: &BTreeMap<u8, Party>, job: 
 impl GenerateSpec<'_> {
     /// What a journaled row of this run must have been computed from.
     pub fn journal_digest(&self) -> Result<String, BatchError> {
-        self.journal_digest_at(RULES_EPOCH)
+        self.journal_digest_at(RULES)
     }
 
-    fn journal_digest_at(&self, rules_epoch: u32) -> Result<String, BatchError> {
+    fn journal_digest_at(&self, rules: &[(Feature, u32)]) -> Result<String, BatchError> {
         let inputs = baseline::fingerprints_for(self.party, &Default::default())?;
-        Ok(baseline::hash_json(&("panel", rules_epoch, inputs, effects_hash()?, &self.levels, self.base_seed, self.fights, self.max_rounds)))
+        Ok(baseline::hash_json(&("panel", rules, inputs, effects_hash()?, &self.levels, self.base_seed, self.fights, self.max_rounds)))
     }
 }
 
@@ -817,7 +818,8 @@ mod tests {
         let same = Journal::open(&out, spec.journal_digest().unwrap(), false).unwrap();
         assert_eq!(same.take::<u32>("single/ogre"), Some(1));
         drop(same);
-        let next = Journal::open(&out, spec.journal_digest_at(RULES_EPOCH + 1).unwrap(), false).unwrap();
+        let bumped: Vec<_> = RULES.iter().map(|&(f, epoch)| (f, if f == Feature::Zones { epoch + 1 } else { epoch })).collect();
+        let next = Journal::open(&out, spec.journal_digest_at(&bumped).unwrap(), false).unwrap();
         assert_eq!(next.take::<u32>("single/ogre"), None);
     }
 

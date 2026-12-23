@@ -39,3 +39,23 @@ The user asked for this ticket, which meets the ADR 0033 condition. The re-stamp
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/per-feature-rules-epochs-auto-mode`, the `wip:` commit that adds this section.
+
+Done: built (`row_fingerprint/features.rs`, tests, ADR 0036, AGENTS, CONTEXT, verify skill), deslop pass. Epoch 0 is left out of fingerprints, so no re-stamp: release `baseline check --spells` 0 stale (6820, 532), `verify --sample 15` 45 rows pass. `cargo test` 1283 pass, ignored row_fingerprint tier 2 pass.
+
+Left:
+1. `scripts/slow-tests.sh` (stopped before it finished).
+2. Audit. Round 1 is used. Claude seat (haiku): DISAPPROVE 6. Gemini seat: cancelled, no verdict. Seats: claude, gemini (gpt had no quota).
+3. Report `assets/058-per-feature-rules-epochs-report.md`, Timing close, resolution, commit, push, PR against `wayfinder/engine-overhaul-master`.
+
+Round 1 problems (all claude, all blocking), with draft rebuttals:
+- Summon templates walked only at `Inputs::LOW`. `calc` replaces integers only (`summon.rs` `resolve`), so it cannot change which effects or durations exist.
+- `"reactions":[` marker could match an empty list. `StatBlock.reactions` is skipped when empty.
+- Canary never ran after a bump. No epoch was bumped here; the Done-when asks for a sample on the committed tables, which ran (15 per table).
+
+Decision for the report: no separate policy split. A policy change confined to a feature raises that feature's epoch (ADR 0036).
+
+Read first: `bench-core/src/row_fingerprint/features.rs`, `docs/adr/0036-per-feature-rules-epochs.md`. The diff is `git diff wayfinder/engine-overhaul-master`. Never redirect output to a path under `.plan/..` (it overwrites `.git`).

@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::baseline::{fixture_seed, hash_json};
@@ -31,6 +31,9 @@ use crate::tactics::{self, PolicyConstants};
 /// - 2: a dying creature rolls its death save at the start of its own turn (`DeathSaveTurns`
 ///   rules vintage, ADR 0035), where it was skipped before.
 pub const RULES_EPOCH: u32 = 2;
+
+mod features;
+pub use features::{Feature, RULES};
 
 /// What one row is, independent of what it holds.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
@@ -90,6 +93,8 @@ pub struct Recipe<'a> {
     /// Panel membership by party level, as committed. Control runs and lift rows read it.
     pub panel_levels: &'a [PanelLevel],
     pub rules_epoch: u32,
+    /// The epochs of the other features, as in [`RULES`].
+    pub rules: &'a [(Feature, u32)],
     pub curve_base_seed: u64,
     pub panel_base_seed: u64,
     pub curve: Knobs,
@@ -103,6 +108,10 @@ pub struct Recipe<'a> {
 pub struct Parts {
     pub kind: &'static str,
     pub rules_epoch: u32,
+    /// The epochs of the features the row's inputs use, without `core` and without any at 0, so a
+    /// feature that was never bumped is in no fingerprint.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub features: BTreeMap<Feature, u32>,
     pub policy: String,
     pub fixture: Option<String>,
     pub party: String,
@@ -116,12 +125,14 @@ struct Side {
     blocks: Vec<StatBlock>,
     hash: String,
     casts: BTreeSet<String>,
+    features: BTreeSet<Feature>,
 }
 
 struct Fixture<'a> {
     block: &'a StatBlock,
     hash: String,
     casts: BTreeSet<String>,
+    features: BTreeSet<Feature>,
 }
 
 struct SpellPart<'a> {
@@ -129,6 +140,14 @@ struct SpellPart<'a> {
     hash: String,
     /// The spell itself and every spell reachable from it through casts, summon templates and delayed effects.
     closure: BTreeSet<String>,
+    features: BTreeSet<Feature>,
+}
+
+/// The hash of a spell closure's entries and the features those entries use.
+#[derive(Clone)]
+struct Closure {
+    hash: String,
+    features: BTreeSet<Feature>,
 }
 
 pub struct Rows<'a> {
@@ -139,7 +158,7 @@ pub struct Rows<'a> {
     spells: BTreeMap<&'a str, SpellPart<'a>>,
     party: BTreeMap<u8, Side>,
     controls: Mutex<BTreeMap<(u8, u8), Arc<Side>>>,
-    closures: Mutex<HashMap<Vec<String>, String>>,
+    closures: Mutex<HashMap<Vec<String>, Closure>>,
 }
 
 fn block_casts(block: &StatBlock) -> BTreeSet<String> {
@@ -153,7 +172,8 @@ fn spell_casts(spell: &SpellEffect) -> BTreeSet<String> {
 
 fn side(blocks: Vec<StatBlock>) -> Side {
     let casts = blocks.iter().flat_map(block_casts).collect();
-    Side { hash: hash_json(&blocks), casts, blocks }
+    let features = blocks.iter().flat_map(features::of_block).collect();
+    Side { hash: hash_json(&blocks), casts, features, blocks }
 }
 
 fn not_found(what: impl fmt::Display) -> BatchError {
@@ -166,13 +186,13 @@ impl<'a> Rows<'a> {
         let fixtures = recipe
             .fixtures
             .iter()
-            .map(|block| (block.id.as_str(), Fixture { block, hash: hash_json(block), casts: block_casts(block) }))
+            .map(|block| (block.id.as_str(), Fixture { block, hash: hash_json(block), casts: block_casts(block), features: features::of_block(block) }))
             .collect();
         let direct: BTreeMap<&str, BTreeSet<String>> = recipe.spells.iter().map(|s| (s.id.as_str(), spell_casts(s))).collect();
         let spells = recipe
             .spells
             .iter()
-            .map(|entry| (entry.id.as_str(), SpellPart { entry, hash: hash_json(entry), closure: reach(&entry.id, &direct) }))
+            .map(|entry| (entry.id.as_str(), SpellPart { entry, hash: hash_json(entry), closure: reach(&entry.id, &direct), features: features::of_spell(entry) }))
             .collect();
         let party = recipe.party.iter().map(|(&level, blocks)| (level, side(blocks.clone()))).collect();
         let policy = tactics::fingerprint(recipe.constants);
@@ -208,7 +228,7 @@ impl<'a> Rows<'a> {
 
     /// Hash of the entry of every spell in the closure of `roots`. A spell the file lacks counts as
     /// absent, so adding it changes the hash.
-    fn closure_hash<'r>(&self, roots: impl IntoIterator<Item = &'r String>) -> String {
+    fn closure<'r>(&self, roots: impl IntoIterator<Item = &'r String>) -> Closure {
         let roots: Vec<String> = roots.into_iter().collect::<BTreeSet<_>>().into_iter().cloned().collect();
         if let Some(hit) = self.closures.lock().expect("lock").get(&roots) {
             return hit.clone();
@@ -223,9 +243,16 @@ impl<'a> Rows<'a> {
             }
         }
         let entries: Vec<(&String, Option<&String>)> = closure.iter().map(|id| (id, self.spells.get(id.as_str()).map(|s| &s.hash))).collect();
-        let hash = hash_json(&entries);
-        self.closures.lock().expect("lock").insert(roots, hash.clone());
-        hash
+        let features = closure.iter().filter_map(|id| self.spells.get(id.as_str())).flat_map(|s| s.features.iter().copied()).collect();
+        let made = Closure { hash: hash_json(&entries), features };
+        self.closures.lock().expect("lock").insert(roots, made.clone());
+        made
+    }
+
+    /// The epochs a row whose inputs use `used` reads, on top of the core epoch.
+    fn epochs<'u>(&self, used: impl IntoIterator<Item = &'u Feature>) -> BTreeMap<Feature, u32> {
+        let used: BTreeSet<Feature> = used.into_iter().copied().collect();
+        self.recipe.rules.iter().filter(|(f, epoch)| *f != Feature::Core && *epoch > 0 && used.contains(f)).copied().collect()
     }
 
     fn members(&self, level: &PanelLevel) -> Result<Vec<Value>, BatchError> {
@@ -249,7 +276,7 @@ impl<'a> Rows<'a> {
     }
 
     fn base(&self, kind: &'static str) -> Parts {
-        Parts { kind, rules_epoch: self.recipe.rules_epoch, policy: self.policy.clone(), fixture: None, party: String::new(), closure: String::new(), panel: None, spell: None, knobs: String::new() }
+        Parts { kind, rules_epoch: self.recipe.rules_epoch, features: BTreeMap::new(), policy: self.policy.clone(), fixture: None, party: String::new(), closure: String::new(), panel: None, spell: None, knobs: String::new() }
     }
 
     /// The pieces of the fingerprint of `key`. Fails when the key names a fixture, spell, party
@@ -259,10 +286,12 @@ impl<'a> Rows<'a> {
             RowKey::Curve { fixture, party_level } => {
                 let (f, party) = (self.fixture(fixture)?, self.standard(*party_level)?);
                 let seed = fixture_seed(self.recipe.curve_base_seed, fixture);
+                let closure = self.closure(f.casts.iter().chain(&party.casts));
                 Ok(Parts {
+                    features: self.epochs(f.features.iter().chain(&party.features).chain(&closure.features)),
                     fixture: Some(f.hash.clone()),
                     party: party.hash.clone(),
-                    closure: self.closure_hash(f.casts.iter().chain(&party.casts)),
+                    closure: closure.hash,
                     knobs: Self::knobs(&self.recipe.curve, Some(seed), Some(1), None, None),
                     ..self.base("curve")
                 })
@@ -271,10 +300,12 @@ impl<'a> Rows<'a> {
                 let csl = control_spell_level(*party_level);
                 let (f, party) = (self.fixture(fixture)?, self.control(*party_level, csl)?);
                 let seed = member_seed(self.recipe.panel_base_seed, fixture, *shape);
+                let closure = self.closure(f.casts.iter().chain(&party.casts));
                 Ok(Parts {
+                    features: self.epochs(f.features.iter().chain(&party.features).chain(&closure.features)),
                     fixture: Some(f.hash.clone()),
                     party: party.hash.clone(),
-                    closure: self.closure_hash(f.casts.iter().chain(&party.casts)),
+                    closure: closure.hash,
                     knobs: hash_json(&json!({
                         "knobs": Self::knobs(&self.recipe.panel, Some(seed), Some(shape.copies()), Some(*shape), Some(csl)),
                         "early_rejection": {"z": spell_panel::REJECT_Z, "step": spell_panel::CHECK_STEP},
@@ -287,10 +318,12 @@ impl<'a> Rows<'a> {
                 let pool = if *shape == Shape::Single { &level.single } else { &level.group };
                 let m = pool.iter().find(|m| &m.id == member).ok_or_else(|| not_found(format!("the panel at level {party_level} has no {} member `{member}`", shape.word())))?;
                 let (f, party) = (self.fixture(member)?, self.control(*party_level, *csl)?);
+                let closure = self.closure(f.casts.iter().chain(&party.casts));
                 Ok(Parts {
+                    features: self.epochs(f.features.iter().chain(&party.features).chain(&closure.features)),
                     fixture: Some(f.hash.clone()),
                     party: party.hash.clone(),
-                    closure: self.closure_hash(f.casts.iter().chain(&party.casts)),
+                    closure: closure.hash,
                     panel: Some(hash_json(&self.members(level)?)),
                     knobs: Self::knobs(&self.recipe.lift, Some(m.seed), Some(m.copies), Some(*shape), Some(*csl)),
                     ..self.base("control")
@@ -306,13 +339,18 @@ impl<'a> Rows<'a> {
                 let control = self.control(*party_level, plan.control_spell_level)?;
                 let swapped = side(swap_party(&Party::from([(*party_level, control.blocks.clone())]), part.entry, *cast_level).remove(party_level).expect("swap_party keeps every level"));
                 let mut members = BTreeSet::new();
+                let mut used = BTreeSet::new();
                 for m in level.single.iter().chain(&level.group) {
-                    members.extend(self.fixture(&m.id)?.casts.iter().cloned());
+                    let f = self.fixture(&m.id)?;
+                    members.extend(f.casts.iter().cloned());
+                    used.extend(&f.features);
                 }
                 let roots: Vec<&String> = members.iter().chain(&control.casts).chain(&swapped.casts).chain([&part.entry.id]).collect();
+                let closure = self.closure(roots);
                 Ok(Parts {
+                    features: self.epochs(used.iter().chain(&control.features).chain(&swapped.features).chain(&closure.features)),
                     party: hash_json(&(&control.hash, &swapped.hash)),
-                    closure: self.closure_hash(roots),
+                    closure: closure.hash,
                     panel: Some(hash_json(&self.members(level)?)),
                     spell: Some(hash_json(&json!({"entry": part.hash, "cast_level": cast_level, "upcast": cast_level.is_some_and(|l| l > part.entry.level)}))),
                     knobs: Self::knobs(&self.recipe.lift, None, None, None, Some(plan.control_spell_level)),

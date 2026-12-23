@@ -23,7 +23,7 @@ use crate::batch::fight::run_fights;
 use crate::batch::{self, Band, BatchError, BatchSpec, Cell, Party, Spread};
 use crate::journal::Journal;
 use crate::regen::{Committed, Fate, Generated, Plan, Regen};
-use crate::row_fingerprint::{Knobs, Parts, Recipe, RowKey, Rows, RULES_EPOCH};
+use crate::row_fingerprint::{Knobs, Parts, Recipe, RowKey, Rows, Feature, RULES, RULES_EPOCH};
 use crate::spell::{SpellBook, SpellEffect};
 use crate::stat_block::StatBlock;
 use crate::tactics::{self, PolicyConstants};
@@ -114,6 +114,9 @@ impl CurveInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CellInputs {
     pub rules_epoch: u32,
+    /// As [`Parts::features`].
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub features: BTreeMap<Feature, u32>,
     pub policy: String,
     /// Hash of the party's blocks at this cell's level.
     pub party: String,
@@ -334,6 +337,11 @@ impl Baseline {
         if stamped.rules_epoch != parts.rules_epoch {
             out.push(format!("the rules epoch is {} and the row was stamped at {}", parts.rules_epoch, stamped.rules_epoch));
         }
+        let moved: std::collections::BTreeSet<&Feature> = stamped.features.keys().chain(parts.features.keys()).filter(|f| stamped.features.get(f) != parts.features.get(f)).collect();
+        for feature in moved {
+            let epoch = |of: &BTreeMap<Feature, u32>| of.get(feature).copied().unwrap_or(0);
+            out.push(format!("the {} epoch is {} and the row was stamped at {}", feature.word(), epoch(&parts.features), epoch(&stamped.features)));
+        }
         if stamped.policy != parts.policy {
             out.push("the tactics policy or its constants changed".to_string());
         }
@@ -416,6 +424,7 @@ impl<'a> CurveNow<'a> {
             constants,
             panel_levels: &[],
             rules_epoch,
+            rules: RULES,
             curve_base_seed: base_seed,
             panel_base_seed: 0,
             curve: knobs,
@@ -430,14 +439,15 @@ impl<'a> CurveNow<'a> {
     }
 
     /// The facts a cell at `party_level` is stamped under when fought from these inputs.
-    pub fn cell_inputs(&self, party_level: u8) -> CellInputs {
-        CellInputs {
+    pub fn cell_inputs(&self, fixture: &str, party_level: u8) -> Result<CellInputs, BatchError> {
+        Ok(CellInputs {
+            features: self.rows.parts(&RowKey::Curve { fixture: fixture.into(), party_level })?.features,
             rules_epoch: self.inputs.rules_epoch,
             policy: self.inputs.policy.clone(),
             party: self.inputs.party_levels.get(&party_level).expect("the party has every level a cell is stamped at").clone(),
             base_seed: self.base_seed,
             max_rounds: self.max_rounds,
-        }
+        })
     }
 
     pub fn fingerprint(&self, fixture: &str, party_level: u8) -> Result<String, BatchError> {
@@ -732,7 +742,7 @@ fn run_fixture(spec: &GenerateSpec, now: &CurveNow, block: &StatBlock) -> Result
                 dpr_median: c.monster_dpr.median,
                 fingerprint: now.fingerprint(&block.id, level)?,
                 provenance: Provenance::Generated,
-                inputs: now.cell_inputs(level),
+                inputs: now.cell_inputs(&block.id, level)?,
             })
         })
         .collect::<Result<Vec<_>, BatchError>>()?;
@@ -1004,7 +1014,7 @@ mod tests {
                 dpr_median: rounds * 2.0,
                 fingerprint: String::new(),
                 provenance: Provenance::Generated,
-                inputs: CellInputs { rules_epoch: 1, policy: String::new(), party: String::new(), base_seed: 1, max_rounds: 20 },
+                inputs: CellInputs { rules_epoch: 1, features: BTreeMap::new(), policy: String::new(), party: String::new(), base_seed: 1, max_rounds: 20 },
             }],
         }
     }
@@ -1140,7 +1150,7 @@ mod tests {
                 row.fixture = hash_json(block);
                 row.cells = party
                     .keys()
-                    .map(|&level| FixtureCell { level, fights: 10, fingerprint: now.fingerprint(&block.id, level).unwrap(), inputs: now.cell_inputs(level), ..row_cell() })
+                    .map(|&level| FixtureCell { level, fights: 10, fingerprint: now.fingerprint(&block.id, level).unwrap(), inputs: now.cell_inputs(&block.id, level).unwrap(), ..row_cell() })
                     .collect();
                 row
             })
@@ -1186,6 +1196,21 @@ mod tests {
     }
 
     #[test]
+    fn a_row_stamped_at_another_feature_epoch_names_the_feature() {
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
+        let fixtures = rated(1);
+        let now = CurveNow::at_epoch(RULES_EPOCH, &fixtures, &party, &spells, &constants, 1, 10, 20);
+        let mut committed = stamped(&now, &fixtures, &party);
+        let cell = committed.fixtures[0].cells.iter_mut().find(|c| c.level == 1).unwrap();
+        cell.inputs.features.insert(Feature::RepeatSaves, 7);
+        cell.fingerprint.clear();
+
+        let status = committed.row_status(&now, None);
+        assert_eq!(status.stale.len(), 1);
+        assert_eq!(status.stale[0].reasons, vec!["the repeat saves epoch is 0 and the row was stamped at 7".to_string()]);
+    }
+
+    #[test]
     fn each_row_names_the_input_that_moved_for_it() {
         let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(2);
@@ -1198,7 +1223,7 @@ mod tests {
         edited.get_mut(&5).unwrap()[0].name.push('!');
         let edited_now = CurveNow::at_epoch(RULES_EPOCH + 1, &fixtures, &edited, &spells, &constants, 1, 10, 20);
         let cell = committed.fixtures[0].cells.iter_mut().find(|c| c.level == 5).unwrap();
-        cell.inputs = edited_now.cell_inputs(5);
+        cell.inputs = edited_now.cell_inputs(&fixtures[0].id, 5).unwrap();
         cell.fingerprint = edited_now.fingerprint(&fixtures[0].id, 5).unwrap();
         committed.inputs = later.inputs().clone();
 
@@ -1285,7 +1310,7 @@ mod tests {
             .flat_map(|f| f.cells.iter().map(move |c| (RowKey::Curve { fixture: f.id.clone(), party_level: c.level }, c.fingerprint.clone())))
             .collect();
         assert_eq!(stamped, now.fingerprints());
-        assert!(committed.fixtures.iter().all(|f| f.cells.iter().all(|c| c.inputs == now.cell_inputs(c.level))));
+        assert!(committed.fixtures.iter().all(|f| f.cells.iter().all(|c| c.inputs == now.cell_inputs(&f.id, c.level).unwrap())));
         let rebuilt = serde_json::to_value(build_cells(&committed.fixtures)).unwrap();
         assert_eq!(serde_json::to_value(&committed.cells).unwrap(), rebuilt);
     }

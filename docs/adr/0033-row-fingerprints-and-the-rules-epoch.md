@@ -23,6 +23,8 @@ The baseline curve, the spell panel and the spell baseline went stale as whole f
 
 ## Considered options
 
+ADR 0036 took up per-feature epochs, which supersedes "One rules epoch" above.
+
 - **Per-feature rules epochs now** (quality audit Q1). Deferred, as above. It needs the walker and can be bumped for the wrong feature.
 - **Separate row files under `data/baseline/`, or a local cache outside git.** Rejected. The first adds a second assembly step and the second loses review and CI checks of the committed numbers.
 - **Let the curve keep ignoring spell edits** and rely on the canary. Rejected. The canary samples, so a moved curve cell could survive unseen.

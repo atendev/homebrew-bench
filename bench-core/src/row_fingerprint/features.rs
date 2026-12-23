@@ -1,0 +1,131 @@
+use super::*;
+use crate::effect::{Duration, Effect, ReactionTrigger};
+use crate::spell::CastingTime;
+use crate::summon::Inputs;
+
+/// A part of the rules with its own epoch. A row's fingerprint reads the epoch of a feature only
+/// when the row's inputs use it, so a change that can only move such fights stales only those rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Feature {
+    /// Everything no other feature names. Every row reads it.
+    Core,
+    /// A `zone` effect.
+    Zones,
+    /// A `summon` effect.
+    Summons,
+    /// An `until_save` duration, repeat-save damage or a save count.
+    RepeatSaves,
+    /// An entry under a stat block's `reactions`, or a spell cast as a reaction. Opportunity
+    /// Attacks and modifiers that take Reactions away are `core`.
+    Reactions,
+    /// A `counter_spell` effect or a reaction with a spell-cast trigger.
+    Counterspell,
+}
+
+impl Feature {
+    pub fn word(self) -> &'static str {
+        match self {
+            Feature::Core => "core",
+            Feature::Zones => "zones",
+            Feature::Summons => "summons",
+            Feature::RepeatSaves => "repeat saves",
+            Feature::Reactions => "reactions",
+            Feature::Counterspell => "counterspell",
+        }
+    }
+}
+
+/// The rules epoch of each feature. Raise one, in the same commit, when a change to the engine or
+/// the batch tactics policy can move only fights whose inputs use that feature; say why here. A
+/// change that could reach any other fight raises [`RULES_EPOCH`] instead, and so does any doubt.
+pub const RULES: &[(Feature, u32)] = &[
+    (Feature::Core, RULES_EPOCH),
+    (Feature::Zones, 0),
+    (Feature::Summons, 0),
+    (Feature::RepeatSaves, 0),
+    (Feature::Reactions, 0),
+    (Feature::Counterspell, 0),
+];
+
+/// Every feature the block's own abilities use. Spells it casts are in its spell closure.
+pub(super) fn of_block(block: &StatBlock) -> BTreeSet<Feature> {
+    let mut out = BTreeSet::new();
+    add_block(block, &mut out);
+    out
+}
+
+pub(super) fn of_spell(spell: &SpellEffect) -> BTreeSet<Feature> {
+    let mut out = BTreeSet::new();
+    if spell.casting_time == CastingTime::Reaction {
+        out.insert(Feature::Reactions);
+    }
+    for effect in spell.effects.iter().chain(spell.delayed.iter().map(|d| &d.effect)) {
+        add_effect(effect, &mut out);
+    }
+    out
+}
+
+fn add_block(block: &StatBlock, out: &mut BTreeSet<Feature>) {
+    if !block.reactions.is_empty() {
+        out.insert(Feature::Reactions);
+    }
+    for entry in [&block.traits, &block.actions, &block.bonus_actions, &block.reactions, &block.legendary_actions].into_iter().flatten() {
+        if matches!(entry.trigger, Some(ReactionTrigger::SpellCast { .. })) {
+            out.insert(Feature::Counterspell);
+        }
+        for effect in &entry.effects {
+            add_effect(effect, out);
+        }
+    }
+}
+
+fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
+    let mut lasts = |duration: &Duration| {
+        if matches!(duration, Duration::UntilSave { .. }) {
+            out.insert(Feature::RepeatSaves);
+        }
+    };
+    // No wildcard arm: a new effect has to say which feature it belongs to.
+    match effect {
+        Effect::Condition(c) => lasts(&c.duration),
+        Effect::TimedModifier(m) => lasts(&m.duration),
+        Effect::SavingThrow(s) => {
+            if !s.repeat_damage.is_empty() || s.save_count.is_some() {
+                out.insert(Feature::RepeatSaves);
+            }
+        }
+        Effect::Zone(_) => {
+            out.insert(Feature::Zones);
+        }
+        Effect::Summon(summon) => {
+            out.insert(Feature::Summons);
+            add_block(&summon.stat_block_at(&Inputs::LOW).expect("the loader reads every summon template"), out);
+        }
+        Effect::CounterSpell(_) => {
+            out.insert(Feature::Counterspell);
+        }
+        Effect::Attack(_)
+        | Effect::Damage(_)
+        | Effect::RollModifier(_)
+        | Effect::ForcedMove(_)
+        | Effect::Heal(_)
+        | Effect::TempHp(_)
+        | Effect::Teleport(_)
+        | Effect::MoveThenAttack(_)
+        | Effect::Multiattack(_)
+        | Effect::UseAction(_)
+        | Effect::Cast(_)
+        | Effect::Area(_)
+        | Effect::BreakConcentration
+        | Effect::NoProvoke
+        | Effect::SeeInvisible
+        | Effect::Disengage
+        | Effect::HitPointBands(_)
+        | Effect::Dies
+        | Effect::ChooseOne(_) => {}
+    }
+    for child in effect.children() {
+        add_effect(child, out);
+    }
+}

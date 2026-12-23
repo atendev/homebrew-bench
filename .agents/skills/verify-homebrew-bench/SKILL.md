@@ -136,7 +136,7 @@ Three tests are `#[ignore]`d, the slow tier: the calibration band test and two `
 4. the slow tier
 5. `bench baseline verify --sample 15` (11 to 17 s measured at 4 threads on a quiet machine over three seeds: 45 rows, 20130 to 20180 fights; the budget is about 2 minutes, so N can go well above 15)
 
-The slow tier also runs in any ticket that touches tactics or spell rules. The full verify (`bench baseline verify --sample 100000`, every row, so it costs far more than the sample) runs before a release.
+The slow tier also runs in any ticket that touches tactics or spell rules. A ticket that raises a feature epoch in `RULES` (ADR 0036) regens its stale rows, then runs `bench baseline verify --sample 40`: a mismatch means the change reached rows outside the feature, so raise `RULES_EPOCH`. The full verify (`bench baseline verify --sample 100000`, every row, so it costs far more than the sample) runs before a release.
 
 ## 7. Baselines and regen
 
