@@ -497,3 +497,23 @@ Release binaries, base 8b8bd30b against the change (`run_parallel` runs a one-th
 - Production fight count: `generate --spells --spell bane --fights 100 --threads 4`, load 5 to 6, base then change, twice: 230.8 / 905.3 and 230.9 / 904.1 (base), 226.3 / 888.9 and 224.7 / 885.3 (change), wall / user s. About 2% to 3%. A fresh output file also runs every control (242,400 fights in all), so these do not compare with 027's bane regen (5,400 fights, stored controls) or 108's `batch --test-spell bane` times.
 - Equality at 1 fight, 4 threads: curve, panel and spells tables `cmp` identical between base and change; the bane row at 100 fights too.
 - Verification of the change: `nice -n 19 cargo test` 1,276 passed, 0 failed; `bench baseline status` 0 stale; `bench baseline verify --sample 5 --threads 4` (seed 1798017328) reproduced all 15 rows.
+
+### 069 Edit builds by kind of edit, and thin-local LTO
+
+HEAD 42bd4883 (0.1.89), cargo 1.100.1, `git archive` copy with its own `target/`, every command under the heavy-job lock and `nice -n 19`, jobs 6, 1-minute load 2.4 to 7.4. Three repeats per cell. Fast = `cargo build --profile fast -p bench`. Test = `cargo test --workspace --no-run`. The `pub fn` rows are cargo's "Finished in"; the others are wall time. Raw: `069-raw-timings.log`.
+
+| Edit | Fast build | Test build | Fast, `lto = "off"` | Test, `lto = "off"` |
+|---|---|---|---|---|
+| `bench/src/main.rs`, new `pub fn` (bench crate only) | 0.9 to 1.0 s | 1.2 s | - | - |
+| `engine.rs`, new private `fn` (027's probe) | 4.0 s | 9.9 to 10.0 s | - | - |
+| `live.rs`, new `pub fn` | 4.4 to 4.8 s | 9.7 to 10.0 s | - | - |
+| `engine.rs`, new `pub fn` | 7.7 to 8.3 s | 13.7 to 14.1 s | - | - |
+| `tactics.rs`, new `pub fn` | 8.2 to 8.6 s | 14.4 to 15.3 s | - | - |
+| `effect.rs`, new `pub fn` | 12.4 to 13.3 s | 18.4 to 19.3 s | - | - |
+| `tactics/value.rs`, function body | 8.1 s | 21.8 to 22.2 s | 5.2 to 5.4 s | 11.1 to 11.7 s |
+| `engine/turn.rs`, function body | 4.5 s | 36.3 to 39.1 s | 4.1 to 4.3 s | 13.2 to 14.0 s |
+
+- 027's 3.9 s and 9 s reproduce, but its probe is a dead private function that generates no code. A real edit on the test build costs 2 to 4 times that. `AGENTS.md`'s "about 11 s after a logic edit" is out of date.
+- `rustc -Ztime-passes` on the `tactics.rs` probe, fast: 3.6 s of 7.7 s is `LLVM_thinlto`, rustc's default LTO between one crate's own codegen units. On `effect.rs`: 7.7 s of 11.3 s.
+- `lto = "off"` elsewhere: clean fast build 42.3 s (53.0 s default), clean test build 84.6 s (118 s default, at load 6.0 against 4.4), lib test run 9.6 s wall in both (user CPU 36.9 s off, 34.5 s default, one warm run each). The fast binary gets slower: curve at 1 fight, 4 threads 2.64 to 2.70 s (2.22 to 2.27 s), spells 8.7 to 8.8 s (6.9 s). The two tables have the same sha256 under both settings.
+- Not measured: a split crate, the full `cargo test` run with `lto = "off"`, and the `release` profile.
