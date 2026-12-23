@@ -22,4 +22,8 @@ anyhow = { workspace = true }
 rand = { workspace = true }
 
 [dev-dependencies]
+# `testing` is unused here. bench-core's own dev-dependency turns it on in a
+# `--workspace` or `-p bench-core` test build, so asking for it here too lets
+# `-p bench` reuse that build of bench-core. Dev only: `cargo build` skips it.
+bench-core = { path = "../bench-core", features = ["testing"] }
 serde_json = { workspace = true }

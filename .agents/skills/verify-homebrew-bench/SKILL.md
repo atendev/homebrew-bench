@@ -107,7 +107,7 @@ It deletes `<run>/scratch/` (the run's `BENCH_HOME`, working directory, reports,
 
 ## 6. Test tiers
 
-Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo test --no-run` (dev and test build incrementally: about 81 s clean, 9 to 12 s after a function-body edit in the engine or tactics, 0.1 s when current; `-p bench-core --lib` alone about 76 s clean, 8 to 10 s after an edit). A `-p bench-core` command does not reuse all of the workspace build, so the first one after `cargo test --no-run` compiles again, about 80 s once. Run times below are for the run after that build, measured on this machine with 4 test threads. Cargo stops at the first failing test binary unless you pass `--no-fail-fast`.
+Build the test binaries first: `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19 cargo test --no-run` (dev and test build incrementally: about 81 s clean, 9 to 12 s after a function-body edit in the engine or tactics, 0.1 s when current; `-p bench-core --lib` alone about 76 s clean, 8 to 10 s after an edit). A `-p bench-core` or `-p bench` test command reuses that build. A plain `cargo build` does not share `bench-core` with it, because test builds turn on the `testing` feature. Run times below are for the run after that build, measured on this machine with 4 test threads. Cargo stops at the first failing test binary unless you pass `--no-fail-fast`.
 
 | Tier | Command (prefix each with `flock "$(git rev-parse --git-common-dir)/heavy-job.lock" nice -n 19`) | Proves | Run time |
 |---|---|---|---|
