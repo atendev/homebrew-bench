@@ -33,3 +33,19 @@ Check that the map reached its destination: every audit fix landed, outcomes did
 
 ## Resolution
 
+
+## Handoff
+
+Branch `t3/close-out-measure-auto-mode-docs`, work at f8bd4815 (plus this commit). Master `wayfinder/engine-overhaul-master`.
+
+Done: timings column, incremental cases, `verify --sample 100` (300 rows ok), Q/A check, journeys (all pass), large-file list, partial doc reconcile, decision report `assets/081-close-out-measure-again-and-reconcile-the-docs-report.md`.
+
+Council round 1 used: claude (haiku) DISAPPROVE 6, gemini APPROVE 8. gpt out of credits (two-seat).
+
+Left, in order:
+1. Claude blocking: finish the doc check (Done-when 5): behaviour claims in ADRs 0001, 0003, 0004, 0006, 0008, 0009, 0014-0019, 0021-0032, 0034; CONTEXT.md spell lift, panel, placement, difficulty bands, history, replay, public view, modifier rules; homebrew-bench references other than live-mode. Read-only sonnet subagents, one area each. Update the report's coverage section.
+2. Claude minors: surfaced ticket is returned to the master (say so in report); Q/A check script not in diff (quote it or commit it).
+3. Gemini minors: verify SKILL.md:110 "9 to 12 s" body-edit build vs measured 14-15; SKILL.md:145 RULES_EPOCH text ignores per-feature epochs; "46 min" for `--full` in AGENTS.md:13 and SKILL.md:147 is stale (estimate it, don't run a full regen); timings.md probe range omits 8.9/9.0 s restore builds; log lib-only, report-time and verify/check outputs into `081-raw-timings.log`.
+4. Council round 2, report, timing close, resolution, push, PR against master (`gh`/pull_request_create, link it).
+
+Read first: the decision report, `timings.md` section "081 Close out". Scratch verify copy is disposable. Surfaced so far: "Cut the two per-feature epoch tests in row_fingerprint" | task | none. Edit-to-green target missed (37.2-41.1 s).
