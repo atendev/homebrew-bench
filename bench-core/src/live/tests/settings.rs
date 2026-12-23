@@ -1,6 +1,6 @@
 use super::*;
 
-const KEYS: [(&str, RulesVintage); 9] = [
+const KEYS: [(&str, RulesVintage); 10] = [
     ("reaction_windows", RulesVintage::ReactionWindows),
     ("spell_cast_windows", RulesVintage::SpellCastWindows),
     ("teleport_near", RulesVintage::TeleportNear),
@@ -10,6 +10,7 @@ const KEYS: [(&str, RulesVintage); 9] = [
     ("repeat_saves", RulesVintage::RepeatSaves),
     ("end_of_turn_repeat_saves", RulesVintage::EndOfTurnRepeatSaves),
     ("delayed_effects", RulesVintage::DelayedEffects),
+    ("death_save_turns", RulesVintage::DeathSaveTurns),
 ];
 
 #[test]
@@ -44,7 +45,7 @@ fn every_vintage_writes_the_keys_up_to_it_and_reads_them_back() {
 fn rule_keys_that_are_not_a_prefix_of_the_chain_are_refused() {
     let skipped = serde_json::json!({ "pc_dice": "engine", "reaction_windows": true, "teleport_near": true });
     assert!(serde_json::from_value::<EncounterSettings>(skipped).is_err());
-    let alone = serde_json::json!({ "pc_dice": "engine", "delayed_effects": true });
+    let alone = serde_json::json!({ "pc_dice": "engine", "death_save_turns": true });
     assert!(serde_json::from_value::<EncounterSettings>(alone).is_err());
 }
 

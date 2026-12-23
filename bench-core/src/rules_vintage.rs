@@ -30,13 +30,15 @@ pub enum RulesVintage {
     EndOfTurnRepeatSaves,
     /// A cast's `delayed` effects resolve on their own clock (ADR 0005).
     DelayedEffects,
+    /// A dying creature rolls its death save at the start of its own turn (ADR 0010).
+    DeathSaveTurns,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::DelayedEffects;
+    pub const CURRENT: Self = Self::DeathSaveTurns;
 
-    const CHAIN: [Self; 10] = [
+    const CHAIN: [Self; 11] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -47,6 +49,7 @@ impl RulesVintage {
         Self::RepeatSaves,
         Self::EndOfTurnRepeatSaves,
         Self::DelayedEffects,
+        Self::DeathSaveTurns,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -87,10 +90,12 @@ pub(crate) struct SettingsWire {
     end_of_turn_repeat_saves: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     delayed_effects: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    death_save_turns: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 9] {
+    fn keys(&self) -> [bool; 10] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -101,6 +106,7 @@ impl SettingsWire {
             self.repeat_saves,
             self.end_of_turn_repeat_saves,
             self.delayed_effects,
+            self.death_save_turns,
         ]
     }
 }
@@ -120,6 +126,7 @@ impl From<EncounterSettings> for SettingsWire {
             repeat_saves: on(RulesVintage::RepeatSaves),
             end_of_turn_repeat_saves: on(RulesVintage::EndOfTurnRepeatSaves),
             delayed_effects: on(RulesVintage::DelayedEffects),
+            death_save_turns: on(RulesVintage::DeathSaveTurns),
         }
     }
 }

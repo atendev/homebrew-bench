@@ -272,8 +272,7 @@ fn a_summoner_that_dies_of_death_saves_takes_its_summons_with_it() {
     druid.death_saves.failures = 2;
     state.stat_blocks.iter_mut().find(|s| s.id == "druid").unwrap().stat_block.dying = true;
     for _ in 0..40 {
-        let mut events = vec![];
-        roll_death_saves(&mut state, "druid", &mut events).unwrap();
+        death_save_turn(&mut state, "ogre", "druid");
         if end_of(&state, "druid") == EndState::Dead {
             break;
         }
