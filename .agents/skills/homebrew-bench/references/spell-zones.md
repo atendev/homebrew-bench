@@ -27,7 +27,7 @@ A zone is a top-level entry in `effects`. Never nest it in an `on_hit`, an `on_f
 - **`area`.** The same shapes an `area` effect takes: copy the size from the text.
 - **`origin`.** `self_` is an **aura**: it is centered on the caster and moves with it ("Emanation", "centered on you", "around you"). `target_point` is a **placed zone**: the caster picks a point in range and the area stays there. The loader refuses any other origin. A text that lets the caster move a placed zone is movable (see below).
 - **`on`.** One or more moments, from the next section. Never empty.
-- **`effect`.** What a member suffers at each moment: one effect, a saving throw or an attack, never an area or another zone. Copy the shape of a similar SRD effect from its cast card. Set `dc` to 0 as step 2 says.
+- **`effect`.** What the zone does to a member at each moment: one effect, such as a saving throw, an attack, a heal or `break_concentration`, never an area, another zone or a summon. Copy the shape of a similar SRD effect from its cast card. Set `dc` to 0 as step 2 says.
 - **`duration`.** A concentration spell needs none, because concentration ends its zone, and a timer there only adds a second ending. A zone with no concentration must have the text's duration (`{"rounds": 10}`; only rounds, minutes, hours or days), or the loader refuses the entry. Minutes, hours and days run only when the run turns on `long_durations`, so a long zone reads as lasting the whole fight. A duration of 0 is refused.
 - **Upcast.** `scaling` with `extra_dice` and the zone's `effect_index` raises the dice inside the zone, as it does inside an area.
 
@@ -53,14 +53,14 @@ Pick a moment for each trigger the text states. Read the pasted text, not the SR
 
 The engine affects a creature by one spell's zones at most once per initiative turn of any creature, and two copies of the same spell share the record. A creature can take `enter` on the caster's turn and `end_turn` on its own, because those are two turns. A second firing in one turn is skipped.
 
-Text that allows more than that, such as "each time a creature enters, and again at the end of its turn", on one turn, or "whenever a creature in the area takes damage", reads as once per turn. Write the moments the text names and flag it: `path` is `effects.<n>.zone.on`, and the note quotes the sentence and says the engine fires it once per turn. Text that already limits the effect to once per turn, such as "for the first time on a turn", matches the engine and needs no flag.
+Text that allows more than that, such as "each time a creature enters, and again at the end of its turn", on one turn, reads as once per turn. Write the moments the text names and flag it: `path` is `effects.<n>.zone.on`, and the note quotes the sentence and says the engine fires it once per turn. Text that already limits the effect to once per turn, such as "for the first time on a turn", matches the engine and needs no flag.
 
 ## Who is affected
 
 - **`"spares": "chosen"`** for text where the caster picks who is affected: "creatures of your choice", "you can designate creatures to be unaffected". Without `spares`, allies in the area are affected, as the text reads when it names no exception.
 - **`"spares": "opponents"`** for a zone that helps only the caster's side, such as a healing field. The loader refuses it on an effect with nothing for an ally (a heal, temporary Hit Points or a beneficial modifier). A zone has one `spares` value. The batch planner does not plan an ally-only zone, so it keeps the roster the cast picked: say so to the user at review.
 - **Aura members** are read from engagement, not from geometry, so the radius sets how many creatures count. State the origin to the user in the review table, with its size.
-- **Placed zone members** are fixed at the cast. In batch no foe walks in, and a member leaves when it moves, is force-moved or dies. In live mode the DM names the roster.
+- **Placed zone members** are fixed at the cast. In batch no foe walks in, and a member leaves when it moves, is force-moved, teleports, or stops being active (downed, dead or gone). The exception is a movable zone (`move: with_caster`), whose roster batch re-picks at the start of each caster turn. In live mode the DM names the roster.
 
 ## Conditions a zone applies: escape
 
@@ -101,4 +101,4 @@ A zone whose every effect lands in this table is refused at step 1 as having no 
 
 ## Review
 
-Add to the review table in step 4: the origin (aura or placed zone) and its area size, each moment with the sentence that gave it, `spares` and `pick` if present, `escape` if present, and every row of the flag table that applies. Tell the user that in batch the roster of a placed zone is fixed at the cast, so the batch estimate is wrong in both directions: it counts members that would have walked out, and misses foes that would have walked in, and that the engine runs no agent clause: in a live fight the DM applies it.
+Add to the review table in step 4: the origin (aura or placed zone) and its area size, each moment with the sentence that gave it, `spares` and `pick` if present, `escape` if present, and every row of the flag table that applies. Tell the user that in batch the roster of a placed zone is fixed at the cast (except a `move: with_caster` zone, re-picked each caster turn), so the batch estimate is wrong in both directions: it counts members that would have walked out, and misses foes that would have walked in, and that the engine runs no agent clause: in a live fight the DM applies it.

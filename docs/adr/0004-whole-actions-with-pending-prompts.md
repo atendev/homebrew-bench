@@ -2,7 +2,7 @@
 
 In live mode, one engine command resolves one declared action: every attack roll, damage roll, save and effect inside it. When the engine needs something it doesn't have, it stops and saves a pending prompt in the state file. The prompt asks for a reaction decision (Shield, an Opportunity Attack, a legendary action between turns) or for a die roll the user wants to make. Until the prompt is answered, the engine accepts only `bench respond`, `bench undo`, `bench override` and read-only commands. Then it finishes the original action.
 
-The engine rolls all dice by default. With the encounter setting `pc_dice = ask`, a PC's rolls pause on a pending prompt and the user enters natural die faces. The engine applies modifiers, advantage and crits, rejects faces outside the die's range, and marks each roll in the log as engine-rolled or user-entered. Monster rolls always belong to the engine, so the agent can't choose a monster's outcome except through `bench override` with a reason.
+The engine rolls all dice by default. With the encounter setting `pc_dice = ask`, a PC's rolls pause on a pending prompt and the user enters natural die faces. The engine applies modifiers, advantage and crits, rejects faces outside the die's range, and marks each user-entered roll in the log as (player dice); unmarked rolls are the engine's. Monster rolls always belong to the engine, so the agent can't choose a monster's outcome except through `bench override` with a reason.
 
 ## Considered options
 
