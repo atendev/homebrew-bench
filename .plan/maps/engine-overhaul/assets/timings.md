@@ -420,3 +420,30 @@ Base d748dd42, release build, `nice -n 19` under the heavy-job lock, only child 
 Release build after a tactics edit: 51 s. Allocations per fight were not measured.
 
 Timing: wall 16m, active 14m, user 0s, wait 1m, blocked 0s | implement 12m, audit 4m (2 rounds) | tools 53 (5 subagent) | ctx peak 131k | cost $1.57 sonnet-5-5 + $0.01 haiku-5-5
+
+### 108 Where per-fight CPU went
+
+Release binaries built from `git archive` copies (sources touched; the first set reused stale binaries and was discarded), `nice -n 19` under the heavy-job flock, `--threads 1`, output on `/dev/shm` unless noted, machine idle (load 1 to 3). Command: `bench baseline generate --out /dev/shm/b108/c.json --fights N --threads 1`. User CPU in seconds. Full table and reading in `108-findings.md`.
+
+| Binary | N=1 | N=5 |
+|---|---|---|
+| 8f2df56 (0.1.86) | 18.14, 18.18 | 90.01 |
+| bd6f7c4f / 49840b2b / fac3f614 (007 / 008 / 013) | 12.5 / 12.5 / 12.5 | 61.93 (fac3f614) |
+| 0fcf1ad2 / e78d82d9 | 13.1 / 13.0 | 63.04 (e78d82d9) |
+| 3aa174d9 (021) | 16.4 to 16.8 | 64.98 |
+| 08b11df1 | 16.3 | 65.82 |
+| 758a5ec3 (031) | 19.05 | 63.14 |
+| 6ad5781f / d748dd42 | 19.2 to 19.5 / 19.2 to 19.4 | 65.98 (d748dd42) |
+| be49439d (HEAD) | 12.3 to 12.9 | 35.94 |
+
+`bench batch --test-spell bane --fights 5 --out <disk scratch>`: d748dd42 18.76, 18.62 s user at 1 thread, 19.91, 19.54 at 4 threads; be49439d 3.17, 3.20 at 1 thread, 3.44, 3.32 at 4.
+
+`bench baseline panel --out <path> --fights 1 --threads 1` (wall / user / blocking context switches): be49439d disk 65.53 / 16.89 / 5,681, tmpfs 9.09 / 9.00 / 22; 8f2df56 disk 90.09 / 41.72 / 5,681, tmpfs 26.36 / 26.29 / 10.
+
+cli tests: `cargo test -p bench --test cli` finished in 3.19 s (8f2df56, 42 tests) and 6.53 s (be49439d, 38 tests).
+
+Audit round 1 additions (108): curve, `--fights 1 --threads 1`, tmpfs, user s: e78d82d9 12.88, 13.03; 47ff54f3 (021 merge, rebuilt; the earlier copy had the md5 of e78d82d9) 16.80, 16.95, 16.32; the same source with `run_parallel` inline at one thread 12.73, 12.56 (`vcsw` 1 against about 380). Micro-benchmark, 341 scoped spawns with a 256 MiB stack: 22 ms. Bane batch, `--fights 5 --threads 1`, user s: 8f2df56 17.99; fac3f614 17.23; d748dd42 19.01, 18.83. Spell-only regen `generate --spells --spell bane --fights 5 --threads 1`, d748dd42: 19.17, 19.61.
+
+Audit round 2 additions (108): spells, `generate --spells --fights 1 --threads 1`, tmpfs, own-era panel, user s: 8f2df56 64.96; 49840b2b 33.68; fac3f614 33.70; e78d82d9 35.04; 47ff54f3 57.35; 47ff54f3 inline 43.91; 3aa174d9 58.22; 08b11df1 58.71; 758a5ec3 60.06; d748dd42 61.20; be49439d 27.26. Bane at d748dd42, 1 thread: batch 20 fights 71.15, spell-only regen 20 fights 71.63. Bane batch 5 fights: e78d82d9 17.67; 47ff54f3 17.67; inline 17.25. (A binary run with a newer panel than its era, as e78d82d9 and 3aa174d9 first were, finishes in 3 s without work: discard.)
+
+Audit round 4 check (108): d748dd42 scratch release build, `batch --test-spell bane --fights 20 --threads 1 --output workspace`, flock, nice 19: default 71.25 s wall, 71.00 s user; `--live-control` 71.11 s, 70.84 s. Stderr of a 5-fight default run: "54 of 54 control runs ran live: an input of the stored row changed". 54 cells x 20 = 1,080 spell fights, plus 1,080 live controls: 33 ms per fight over 2,160.
