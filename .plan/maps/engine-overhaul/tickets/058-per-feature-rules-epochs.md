@@ -3,7 +3,7 @@ id: 058
 title: Per-feature rules epochs
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [001, 018, 057]
 claimed: true
 ---
@@ -16,10 +16,10 @@ With one rules epoch, a behavior change in one feature re-runs every row. Give e
 
 ## Done when
 
-- [ ] A `RULES` table in code lists the features, for example `core`, `zones`, `summons`, `repeat_saves`, `reactions`, `counterspell`. `core` is in every row.
-- [ ] The features a row uses come from walking its inputs' effect trees with `Effect::children()`, so the list cannot drift from the vocabulary.
-- [ ] A test bumps one feature and sees exactly the rows whose inputs use it go stale. Bumping `core` stales everything.
-- [ ] The committed tables are re-stamped with no simulation, no result field changes, and a canary sample passes on each table.
+- [x] A `RULES` table in code lists the features, for example `core`, `zones`, `summons`, `repeat_saves`, `reactions`, `counterspell`. `core` is in every row.
+- [x] The features a row uses come from walking its inputs' effect trees with `Effect::children()`, so the list cannot drift from the vocabulary.
+- [x] A test bumps one feature and sees exactly the rows whose inputs use it go stale. Bumping `core` stales everything.
+- [x] The committed tables are re-stamped with no simulation, no result field changes, and a canary sample passes on each table.
 
 ## Notes
 
@@ -39,23 +39,12 @@ The user asked for this ticket, which meets the ADR 0033 condition. The re-stamp
 
 ## Resolution
 
+Done. Each feature (`zones`, `summons`, `repeat_saves`, `reactions`, `counterspell`) has its own epoch in `RULES` (`bench-core/src/row_fingerprint/features.rs`), and `core` is `RULES_EPOCH`. A row reads only the epochs of the features found by walking its inputs. See [ADR 0036](../../../../docs/adr/0036-per-feature-rules-epochs.md).
 
-## Handoff
+No re-stamp was needed: an epoch of 0 is left out of the fingerprint, so no committed fingerprint moved. `baseline check --spells` reports 0 stale and `verify --sample 15` passes 45 rows. The policy version was not split: a policy change confined to a feature raises that feature's epoch.
 
-Branch `t3/per-feature-rules-epochs-auto-mode`, the `wip:` commit that adds this section.
+New test over 10 s: `row_fingerprint::tests::a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_bump` (16.0 s).
 
-Done: built (`row_fingerprint/features.rs`, tests, ADR 0036, AGENTS, CONTEXT, verify skill), deslop pass. Epoch 0 is left out of fingerprints, so no re-stamp: release `baseline check --spells` 0 stale (6820, 532), `verify --sample 15` 45 rows pass. `cargo test` 1283 pass, ignored row_fingerprint tier 2 pass.
+Audit: APPROVE in round 2. Decisions are in the [report](../assets/058-per-feature-rules-epochs-report.md).
 
-Left:
-1. `scripts/slow-tests.sh` (stopped before it finished).
-2. Audit. Round 1 is used. Claude seat (haiku): DISAPPROVE 6. Gemini seat: cancelled, no verdict. Seats: claude, gemini (gpt had no quota).
-3. Report `assets/058-per-feature-rules-epochs-report.md`, Timing close, resolution, commit, push, PR against `wayfinder/engine-overhaul-master`.
-
-Round 1 problems (all claude, all blocking), with draft rebuttals:
-- Summon templates walked only at `Inputs::LOW`. `calc` replaces integers only (`summon.rs` `resolve`), so it cannot change which effects or durations exist.
-- `"reactions":[` marker could match an empty list. `StatBlock.reactions` is skipped when empty.
-- Canary never ran after a bump. No epoch was bumped here; the Done-when asks for a sample on the committed tables, which ran (15 per table).
-
-Decision for the report: no separate policy split. A policy change confined to a feature raises that feature's epoch (ADR 0036).
-
-Read first: `bench-core/src/row_fingerprint/features.rs`, `docs/adr/0036-per-feature-rules-epochs.md`. The diff is `git diff wayfinder/engine-overhaul-master`. Never redirect output to a path under `.plan/..` (it overwrites `.git`).
+Timing: wall 24m, active 24m, user 0s, wait 18s, blocked 0s | setup 1m, implement 18m, audit 4m (2 rounds) | tools 78 (2 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 197k | cost $2.31 sonnet-5-6 + $0.01 haiku-5-5
