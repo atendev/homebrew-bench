@@ -14,7 +14,7 @@ use super::row::{ControlRow, Row};
 use crate::baseline::{self, Provenance};
 use crate::batch::{BatchError, Party};
 use crate::effect::Lighting;
-use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES_EPOCH};
+use crate::row_fingerprint::{Knobs, Recipe, RowKey, Rows, RULES, RULES_EPOCH};
 use crate::spell::SpellEffect;
 use crate::spell_panel::{self, SpellPanel};
 use crate::stat_block::StatBlock;
@@ -117,6 +117,7 @@ fn rows_lit<'a>(
         constants,
         panel_levels: &panel.levels,
         rules_epoch: RULES_EPOCH,
+        rules: RULES,
         curve_base_seed: baseline::DEFAULT_BASE_SEED,
         panel_base_seed: panel.base_seed,
         curve: own(fights, max_rounds),

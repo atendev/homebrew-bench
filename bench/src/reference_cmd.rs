@@ -273,7 +273,7 @@ pub(crate) fn stamp_curve(party: &batch::Party, old_effects: &std::path::Path, c
             }
             cell["fingerprint"] = Value::String(current);
             cell["provenance"] = Value::String("adopted".into());
-            cell["inputs"] = serde_json::to_value(now.cell_inputs(level)).map_err(|e| internal(e.to_string()))?;
+            cell["inputs"] = serde_json::to_value(now.cell_inputs(&id, level).map_err(batch_error)?).map_err(|e| internal(e.to_string()))?;
         }
     }
     if !exposed.is_empty() {

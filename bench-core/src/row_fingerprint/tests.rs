@@ -6,6 +6,7 @@ use serde_json::{json, Value};
 use super::*;
 use crate::baseline::embedded_fixtures;
 use crate::batch::standard_party;
+use crate::stat_block::AbilityEntry;
 
 const SOURCE: &str = include_str!("../row_fingerprint.rs");
 
@@ -17,6 +18,7 @@ struct World {
     constants: PolicyConstants,
     panel_levels: Vec<PanelLevel>,
     rules_epoch: u32,
+    rules: Vec<(Feature, u32)>,
     curve_base_seed: u64,
     panel_base_seed: u64,
     curve: Knobs,
@@ -39,6 +41,7 @@ fn base() -> &'static World {
         constants: PolicyConstants::default(),
         panel_levels: crate::testing::committed_panel().levels,
         rules_epoch: RULES_EPOCH,
+        rules: RULES.to_vec(),
         curve_base_seed: 11,
         panel_base_seed: 23,
         curve: knobs(200),
@@ -56,6 +59,7 @@ impl World {
             constants: &self.constants,
             panel_levels: &self.panel_levels,
             rules_epoch: self.rules_epoch,
+            rules: &self.rules,
             curve_base_seed: self.curve_base_seed,
             panel_base_seed: self.panel_base_seed,
             curve: self.curve,
@@ -204,9 +208,20 @@ fn bolt() -> Value {
     json!([{"attack": {"damage": [{"dice": "1d6", "magical": true, "type": "radiant"}], "modifier": 0, "range": [60, 60], "target_count": 1}}])
 }
 
+/// A whole stat block whose only ability is `actions`, as a summon template.
+fn template(actions: Value) -> Value {
+    let plain = base().fixtures.iter().find(|f| f.casts().is_empty() && f.reactions.is_empty()).expect("a fixture that casts nothing and has no reaction");
+    let mut block = serde_json::to_value(plain).expect("serializes");
+    for list in ["traits", "bonus_actions", "legendary_actions"] {
+        block[list] = json!([]);
+    }
+    block["actions"] = actions;
+    block
+}
+
 fn summoning(inner: &str) -> Value {
-    let stat_block = json!({"id": "x", "actions": [{"id": "zap", "effects": [{"cast": {"spell_id": inner, "slot_level": null, "upcast": false}}]}]});
-    json!([{"summon": {"count": 1, "stat_block": stat_block}}])
+    let zap = json!([{"id": "zap", "name": "Zap", "effects": [{"cast": {"spell_id": inner, "slot_level": null, "upcast": false}}]}]);
+    json!([{"summon": {"count": 1, "stat_block": template(zap)}}])
 }
 
 fn recast(value: &mut Value, from: &str, to: &str) {
@@ -522,4 +537,102 @@ fn every_cast_in_the_embedded_data_is_found_by_the_closure() {
     for (level, blocks) in &world.party {
         check(format!("party level {level}"), serde_json::to_value(blocks).expect("serializes"), blocks.iter().map(|b| b.casts().len()).sum());
     }
+}
+
+fn bumped(world: &World, feature: Feature) -> World {
+    let mut out = world.clone();
+    for (f, epoch) in &mut out.rules {
+        if *f == feature {
+            *epoch += 1;
+        }
+    }
+    out
+}
+
+/// What the feature looks like in serialized inputs, read without the walk under test.
+fn markers(feature: Feature) -> &'static [&'static str] {
+    match feature {
+        Feature::Core => &[""],
+        Feature::Zones => &["\"zone\":"],
+        Feature::Summons => &["\"summon\":"],
+        Feature::RepeatSaves => &["\"until_save\":", "\"repeat_damage\":", "\"save_count\":"],
+        Feature::Reactions => &["\"reactions\":[", "\"casting_time\":\"reaction\""],
+        Feature::Counterspell => &["\"counter_spell\":", "\"spell_cast\":"],
+    }
+}
+
+fn curve_inputs(world: &World, fixture: &str, party_level: u8) -> String {
+    let block = world.fixtures.iter().find(|f| f.id == fixture).expect("fixture");
+    let mut text = serde_json::to_string(&(block, &world.party[&party_level])).expect("serializes");
+    let mut left: Vec<&SpellEffect> = world.spells.iter().collect();
+    loop {
+        let (cast, rest): (Vec<_>, Vec<_>) = left.into_iter().partition(|s| text.contains(&format!("\"spell_id\":\"{}\"", s.id)));
+        if cast.is_empty() {
+            return text;
+        }
+        text.extend(cast.iter().map(|s| serde_json::to_string(s).expect("serializes")));
+        left = rest;
+    }
+}
+
+#[test]
+fn a_bumped_feature_stales_the_curve_rows_whose_inputs_use_it() {
+    let before = base_fingerprints();
+    let curve: Vec<(&RowKey, String)> = before
+        .keys()
+        .filter_map(|key| match key {
+            RowKey::Curve { fixture, party_level } => Some((key, curve_inputs(base(), fixture, *party_level))),
+            _ => None,
+        })
+        .collect();
+    for &(feature, _) in RULES.iter().filter(|(f, _)| *f != Feature::Core) {
+        let moved = changed(before, &bumped(base(), feature).fingerprints());
+        for (key, inputs) in &curve {
+            let uses = markers(feature).iter().any(|m| inputs.contains(m));
+            assert_eq!(moved.contains(*key), uses, "{} and {key}", feature.word());
+        }
+    }
+}
+
+/// One ability that uses `feature`, and whether it belongs under `reactions`.
+fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
+    let effect = match feature {
+        Feature::Core => unreachable!("core is in every row"),
+        Feature::Zones => json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": "no_provoke"}}),
+        Feature::Summons => json!({"summon": {"count": 1, "stat_block": template(json!([]))}}),
+        Feature::RepeatSaves => json!({"condition": {"condition": "paralyzed", "duration": {"until_save": {"ability": "wis", "dc": 15}}}}),
+        Feature::Reactions => json!("no_provoke"),
+        Feature::Counterspell => json!({"counter_spell": {}}),
+    };
+    let entry = serde_json::from_value(json!({"id": "test-ability", "name": "Test Ability", "effects": [effect]})).expect("an ability parses");
+    (entry, feature == Feature::Reactions)
+}
+
+#[test]
+fn a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_bump() {
+    for &(feature, _) in RULES.iter().filter(|(f, _)| *f != Feature::Core) {
+        let stale_by_bump = |world: &World| changed(&world.fingerprints(), &bumped(world, feature).fingerprints());
+        let (was, id) = (stale_by_bump(base()), base().member());
+        let mut edited = base().clone();
+        let (entry, is_reaction) = ability_using(feature);
+        let block = edited.fixture_mut(&id);
+        if is_reaction { &mut block.reactions } else { &mut block.actions }.push(entry);
+        // A control run lists every panel member but fights only its own.
+        let mut fights_it = changed(base_fingerprints(), &edited.fingerprints());
+        fights_it.retain(|k| !matches!(k, RowKey::Control { member, .. } if member != &id));
+        let now = stale_by_bump(&edited);
+        assert_eq!(now, was.union(&fights_it).cloned().collect(), "{}", feature.word());
+        assert!(now.len() > was.len(), "{}", feature.word());
+    }
+}
+
+#[test]
+fn a_feature_at_epoch_zero_is_in_no_fingerprint() {
+    let mut without = base().clone();
+    without.rules = Vec::new();
+    let mut zeroed = base().clone();
+    for (_, epoch) in &mut zeroed.rules {
+        *epoch = 0;
+    }
+    assert_eq!(without.fingerprints(), zeroed.fingerprints());
 }
