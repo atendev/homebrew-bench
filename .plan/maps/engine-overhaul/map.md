@@ -187,8 +187,6 @@ Open, unblocked, unclaimed tickets, in pick order.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
-- [Hold the import direction with a source-scan test](tickets/125-hold-the-import-direction-with-a-source-scan-test.md)
-- [Correct the test-tier times in the verify-homebrew-bench skill](tickets/126-correct-the-test-tier-times-in-the-verify-skill.md)
 
 ## Build tickets
 
