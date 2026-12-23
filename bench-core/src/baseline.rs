@@ -475,7 +475,7 @@ pub fn current_curve() -> Result<&'static CurveNow<'static>, BatchError> {
                 Ok(EmbeddedInputs {
                     fixtures: embedded_fixtures()?,
                     party: batch::standard_party()?,
-                    spells: embedded_spells(),
+                    spells: embedded_spells()?,
                     constants: PolicyConstants::default(),
                 })
             })
@@ -488,8 +488,12 @@ pub fn current_curve() -> Result<&'static CurveNow<'static>, BatchError> {
 }
 
 /// The SRD effects entries, as the engine reads them.
-pub fn embedded_spells() -> Vec<SpellEffect> {
-    SpellBook::srd().expect("the embedded effects file parses").srd_entries().into_iter().cloned().collect()
+pub fn embedded_spells() -> Result<Vec<SpellEffect>, BatchError> {
+    srd_spells(SpellBook::srd())
+}
+
+fn srd_spells(book: Result<SpellBook<'static>, &str>) -> Result<Vec<SpellEffect>, BatchError> {
+    Ok(book.map_err(|e| BatchError::Invalid(e.into()))?.srd_entries().into_iter().cloned().collect())
 }
 
 /// Ways `run` differs from `base`, the inputs of committed reference data called `what`.
@@ -837,8 +841,8 @@ pub(crate) fn run_journaled<T: Sync, R: Send + Serialize + DeserializeOwned>(
 
 impl GenerateSpec<'_> {
     /// What a journaled row of this run must have been computed from.
-    pub fn journal_digest(&self) -> String {
-        curve_journal_digest(&self.curve_now(&embedded_spells(), &PolicyConstants::default()))
+    pub fn journal_digest(&self) -> Result<String, BatchError> {
+        Ok(curve_journal_digest(&self.curve_now(&embedded_spells()?, &PolicyConstants::default())))
     }
 
     fn curve_now<'a>(&'a self, spells: &'a [SpellEffect], constants: &'a PolicyConstants) -> CurveNow<'a> {
@@ -888,7 +892,7 @@ fn split<'a>(spec: &'a GenerateSpec, regen: &Regen<Baseline>, now: &CurveNow) ->
 
 /// What `generate` would run under `regen`, without fighting.
 pub fn plan(spec: &GenerateSpec, regen: &Regen<Baseline>) -> Result<Plan, BatchError> {
-    let spells = embedded_spells();
+    let spells = embedded_spells()?;
     let constants = PolicyConstants::default();
     let now = spec.curve_now(&spells, &constants);
     let split = split(spec, regen, &now)?;
@@ -899,7 +903,7 @@ pub fn plan(spec: &GenerateSpec, regen: &Regen<Baseline>) -> Result<Plan, BatchE
 /// whose row is missing or stale, journaling each fixture that runs and reusing those already in
 /// `journal`. `progress` counts only the fixtures that run.
 pub fn generate(spec: &GenerateSpec, regen: &Regen<Baseline>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<Baseline>, BatchError> {
-    let spells = embedded_spells();
+    let spells = embedded_spells()?;
     let constants = PolicyConstants::default();
     let now = spec.curve_now(&spells, &constants);
     let Split { kept: mut fixtures, mut excluded, to_run, reused } = split(spec, regen, &now)?;
@@ -1140,7 +1144,7 @@ mod tests {
 
     #[test]
     fn a_fixture_edit_stales_only_that_fixtures_rows() {
-        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(2);
         let committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
         assert!(committed.row_status(&now_for(&fixtures, &party, &spells, &constants), None).stale.is_empty());
@@ -1155,7 +1159,7 @@ mod tests {
 
     #[test]
     fn a_party_edit_at_one_level_stales_exactly_that_row() {
-        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(1);
         let committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
         let mut edited = party.clone();
@@ -1169,7 +1173,7 @@ mod tests {
 
     #[test]
     fn each_row_names_the_input_that_moved_for_it() {
-        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(2);
         let early = CurveNow::at_epoch(RULES_EPOCH, &fixtures, &party, &spells, &constants, 1, 10, 20);
         let mut committed = stamped(&early, &fixtures, &party);
@@ -1197,7 +1201,7 @@ mod tests {
 
     #[test]
     fn a_subset_check_reads_only_the_levels_it_asks_for() {
-        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(2);
         let committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
         let later = CurveNow::at_epoch(RULES_EPOCH + 1, &fixtures, &party, &spells, &constants, 1, 10, 20);
@@ -1215,7 +1219,7 @@ mod tests {
 
     #[test]
     fn a_version_bump_stales_nothing() {
-        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(2);
         let mut committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
         committed.inputs.engine_version = "0.0.1".into();
@@ -1225,7 +1229,7 @@ mod tests {
 
     #[test]
     fn a_rules_epoch_bump_stales_every_row_and_orphans_the_journal() {
-        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(1);
         let committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
         let later = CurveNow::at_epoch(RULES_EPOCH + 1, &fixtures, &party, &spells, &constants, 1, 10, 20);
@@ -1240,6 +1244,13 @@ mod tests {
         drop(old);
         let next = Journal::open(&out, curve_journal_digest(&later), false).unwrap();
         assert_eq!(next.take::<u32>("fixture/a"), None);
+    }
+
+    #[test]
+    fn a_corrupt_effects_file_is_an_error() {
+        let parse = crate::spell::parse_catalog("{not json").unwrap_err();
+        let err = srd_spells(Err(&parse)).unwrap_err();
+        assert!(matches!(&err, BatchError::Invalid(m) if m.starts_with("invalid spell effects json:")), "{err:?}");
     }
 
     #[test]
@@ -1325,7 +1336,7 @@ mod tests {
         let narrow = generate(&spec_of(fixtures.clone(), &party, 1), &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(as_json(&wide), as_json(&narrow));
         let spec = spec_of(fixtures.clone(), &party, 1);
-        let (spells, constants) = (embedded_spells(), PolicyConstants::default());
+        let (spells, constants) = (embedded_spells().unwrap(), PolicyConstants::default());
         let now = spec.curve_now(&spells, &constants);
         let Done::Row(alone) = run_fixture(&spec, &now, &fixtures[1]).unwrap() else { panic!("a rated fixture gives a row") };
         assert_eq!(as_json(&alone), as_json(wide.fixtures.iter().find(|f| f.id == fixtures[1].id).unwrap()));
@@ -1344,7 +1355,7 @@ mod tests {
         let excluded: Vec<(&str, &str)> = made.table.excluded.iter().map(|e| (e.id.as_str(), e.reason.as_str())).collect();
         assert_eq!(excluded, [("aa-unrated", "no challenge rating"), ("zz-unrated", "no challenge rating")]);
 
-        let (spells, constants) = (embedded_spells(), PolicyConstants::default());
+        let (spells, constants) = (embedded_spells().unwrap(), PolicyConstants::default());
         let mut fixtures = rated(1);
         fixtures.push(unrated("aa-unrated"));
         let now = now_for(&fixtures, &party, &spells, &constants);
@@ -1354,7 +1365,7 @@ mod tests {
 
     #[test]
     fn a_committed_row_whose_fixture_lost_its_rating_is_stale() {
-        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells(), PolicyConstants::default());
+        let (party, spells, constants) = (batch::standard_party().unwrap(), embedded_spells().unwrap(), PolicyConstants::default());
         let fixtures = rated(1);
         let committed = stamped(&now_for(&fixtures, &party, &spells, &constants), &fixtures, &party);
         let mut unrated_now = fixtures.clone();

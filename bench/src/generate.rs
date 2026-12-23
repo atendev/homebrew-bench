@@ -164,7 +164,7 @@ pub fn curve(out: Option<PathBuf>, fights: u32, seed: Option<u64>, threads: usiz
     if run.dry_run {
         return dry_run(&out, &baseline::plan(&spec, &regen).map_err(batch_error)?);
     }
-    let (curve, committed, journal) = journaled(&out, "curve", spec.journal_digest(), run.discard_journal, |journal| baseline::generate(&spec, &regen, &progress_line, Some(journal)))?;
+    let (curve, committed, journal) = journaled(&out, "curve", spec.journal_digest().map_err(batch_error)?, run.discard_journal, |journal| baseline::generate(&spec, &regen, &progress_line, Some(journal)))?;
     ok(serde_json::json!({
         "path": out.display().to_string(),
         "fixtures": curve.fixtures.len(),
