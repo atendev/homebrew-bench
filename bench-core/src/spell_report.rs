@@ -31,9 +31,13 @@ impl BaselineUse {
     }
 }
 
-/// Whether the rows a run reads are current, plus the run settings the fingerprints don't cover.
+/// Whether the rows a run reads are current, plus the run settings that differ from the table's.
+/// `read` judges the rows at the table's own fights and round cap.
 pub fn baseline_use(table: &SpellBaseline, read: &SpellRowStatus, spec: &LiftSpec) -> BaselineUse {
     let mut stale: Vec<String> = read.summary("this run places against").into_iter().collect();
+    if spec.fights != table.fights_per_member {
+        stale.push(format!("this run's --fights is {} and the spell baseline used {}", spec.fights, table.fights_per_member));
+    }
     if spec.max_rounds != table.max_rounds {
         stale.push(format!("this run caps a fight at {} rounds and the spell baseline used {}", spec.max_rounds, table.max_rounds));
     }
@@ -667,10 +671,11 @@ mod tests {
         };
         let read = SpellRowStatus::default();
         assert!(baseline_use(&t, &read, &spec).stale.is_empty(), "a spell's own clauses and policy constants are not stale by themselves");
+        spec.fights += 1;
         spec.max_rounds += 1;
         spec.lighting = Lighting::Darkness;
         spec.assumptions.push(assume("abilities.bite.agent_clauses.0"));
         let stale = baseline_use(&t, &read, &spec).stale.join("; ");
-        assert_has(&stale, &["caps a fight at 21 rounds", "lighting is", "`abilities.bite.agent_clauses.0`"]);
+        assert_has(&stale, &["--fights is 101", "caps a fight at 21 rounds", "lighting is", "`abilities.bite.agent_clauses.0`"]);
     }
 }

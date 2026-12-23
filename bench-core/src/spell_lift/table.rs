@@ -223,7 +223,7 @@ pub fn stale_panel_levels(panel: &SpellPanel, party: &Party) -> Result<Vec<(u8, 
     Ok(panel.stale_levels(&panel_side(panel, &fixtures, party, &spells, &constants)))
 }
 
-/// The committed rows named in `reads`, against the fingerprints a run at `fights` and `max_rounds` gives them.
+/// The committed rows named in `reads`, against the fingerprints their inputs give at `fights` and `max_rounds`.
 pub fn read_rows_status(table: &SpellBaseline, party: &Party, panel: &SpellPanel, fights: u32, max_rounds: u32, reads: &[RowKey]) -> Result<SpellRowStatus, BatchError> {
     let (fixtures, spells, constants) = (baseline::embedded_fixtures()?, baseline::embedded_spells()?, PolicyConstants::default());
     Ok(table.read_status(&rows(&fixtures, party, &spells, &constants, panel, fights, max_rounds), reads))

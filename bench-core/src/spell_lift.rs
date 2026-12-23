@@ -778,7 +778,7 @@ impl<'a> LiftRun<'a> {
         let mut rows: Vec<Row> = rows.into_iter().flatten().collect();
         let used = spec.baseline.map(|table| -> Result<_, BatchError> {
             let reads: Vec<RowKey> = rows.iter().flat_map(|r| table.peer_keys(spell.level, &spell.id, r.plan.party_level, r.plan.cast_level)).collect();
-            let read = table::read_rows_status(table, spec.party, spec.panel, spec.fights, spec.max_rounds, &reads)?;
+            let read = table::read_rows_status(table, spec.party, spec.panel, table.fights_per_member, table.max_rounds, &reads)?;
             let used = spell_report::baseline_use(table, &read, spec);
             if used.is_stale() {
                 warnings.push(format!("Stale spell baseline: {}. The placement below may not hold for this run.", used.stale.join("; ")));
@@ -1221,6 +1221,18 @@ mod tests {
         assert!(report.warnings.iter().any(|w| w.starts_with("Stale spell baseline:")), "{:?}", report.warnings);
         assert!(report.rows.iter().any(|r| r.status == RowStatus::Measured));
         assert!(report.rows.iter().all(|r| r.placement.is_some() == (r.status == RowStatus::Measured)));
+        let mut restamped = table.clone();
+        let (fixtures, spells, constants) = (baseline::embedded_fixtures().unwrap(), baseline::embedded_spells().unwrap(), crate::tactics::PolicyConstants::default());
+        let now = table::rows(&fixtures, &party, &spells, &constants, &panel, table.fights_per_member, table.max_rounds);
+        let ids: Vec<String> = table.spells.iter().map(|s| s.id.clone()).collect();
+        table::stamp_rows(&mut restamped, &now, &ids, "test").unwrap();
+        asked.baseline = Some(&restamped);
+        asked.max_rounds += 1;
+        let off_knobs = run(&asked, &|_, _, _| {}).unwrap();
+        assert_eq!(off_knobs.spell_baseline.unwrap().stale, [
+            format!("this run's --fights is 1 and the spell baseline used {}", table.fights_per_member),
+            format!("this run caps a fight at {} rounds and the spell baseline used {}", asked.max_rounds, table.max_rounds),
+        ]);
         asked.baseline = None;
         let unplaced = run(&asked, &|_, _, _| {}).unwrap();
         assert!(unplaced.spell_baseline.is_none() && unplaced.rows.iter().all(|r| r.placement.is_none()));
