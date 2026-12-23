@@ -1364,7 +1364,7 @@ mod tests {
     fn the_parallel_runner_returns_results_in_item_order_and_reports_each_item() {
         let items: Vec<u32> = (0..9).collect();
         let seen = Mutex::new(Vec::new());
-        let out = run_parallel(&items, 4, |i| if *i % 2 == 0 { "even" } else { "odd" }, |&i| Ok(i * 10), &|done, total, label| seen.lock().unwrap().push((done, total, label.to_string()))).unwrap();
+        let out = run_parallel(&items, 4, |i| if *i % 2 == 0 { "even" } else { "odd" }, |&i| { std::thread::sleep(std::time::Duration::from_millis(u64::from(9 - i))); Ok(i * 10) }, &|done, total, label| seen.lock().unwrap().push((done, total, label.to_string()))).unwrap();
         assert_eq!(out, (0..9).map(|i| i * 10).collect::<Vec<_>>());
         let mut seen = seen.into_inner().unwrap();
         seen.sort();
@@ -1382,7 +1382,15 @@ mod tests {
         assert!(matches!(&err, BatchError::Invalid(m) if m == "item 3"), "one worker meets item 3 first: {err}");
         assert_eq!(started.load(Ordering::SeqCst), 4, "nothing after the failed item starts");
 
-        let err = run_parallel(&items, 4, |_| "", fail_at(&[3, 5]), &|_, _, _| {}).unwrap_err();
-        assert!(matches!(&err, BatchError::Invalid(m) if m == "item 3" || m == "item 5"), "{err}");
+        let many: Vec<u32> = (0..60).collect();
+        let started = AtomicUsize::new(0);
+        let slow_but_one = |&i: &u32| {
+            started.fetch_add(1, Ordering::SeqCst);
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            fail_at(&[1])(&i)
+        };
+        let err = run_parallel(&many, 4, |_| "", slow_but_one, &|_, _, _| {}).unwrap_err();
+        assert!(matches!(&err, BatchError::Invalid(m) if m == "item 1"), "{err}");
+        assert!(started.load(Ordering::SeqCst) < 20, "workers stop taking items after a failure: {}", started.load(Ordering::SeqCst));
     }
 }
