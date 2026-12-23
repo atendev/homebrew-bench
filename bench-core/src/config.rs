@@ -71,3 +71,43 @@ impl Config {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::TempDir;
+
+    #[test]
+    fn a_missing_file_loads_the_defaults() {
+        let dir = TempDir::new("config-missing");
+        let config = Config::load(dir.path().join("nope.toml")).unwrap();
+        assert_eq!(config.output, OutputTarget::Home);
+        assert!(config.keep_encounters);
+        assert!(!config.delete_logs);
+        assert_eq!(config.round_cap, 20);
+    }
+
+    #[test]
+    fn save_creates_the_folder_and_load_reads_it_back() {
+        let dir = TempDir::new("config-roundtrip");
+        let path = dir.path().join("nested").join("config.toml");
+        let config = Config { output: OutputTarget::Workspace, keep_encounters: false, delete_logs: true, round_cap: 5 };
+        config.save(&path).unwrap();
+        assert_eq!(format!("{:?}", Config::load(&path).unwrap()), format!("{config:?}"));
+    }
+
+    #[test]
+    fn keys_the_file_leaves_out_take_their_defaults() {
+        let dir = TempDir::new("config-partial");
+        let path = dir.write("config.toml", "output = \"workspace\"\n");
+        let config = Config::load(path).unwrap();
+        assert_eq!(format!("{config:?}"), format!("{:?}", Config { output: OutputTarget::Workspace, ..Config::default() }));
+    }
+
+    #[test]
+    fn a_file_that_is_not_valid_config_is_an_error() {
+        let dir = TempDir::new("config-bad");
+        assert!(Config::load(dir.write("a.toml", "output = [")).is_err());
+        assert!(Config::load(dir.write("b.toml", "output = \"moon\"\n")).is_err());
+    }
+}

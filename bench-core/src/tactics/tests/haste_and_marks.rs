@@ -1,10 +1,8 @@
 use super::*;
 
 fn buff_plan(state: &EncounterState, caster: &str, modifiers: &[TimedModifier]) -> Option<Plan> {
-    let mut state = state.clone();
-    let effects: Vec<serde_json::Value> = modifiers.iter().map(|m| serde_json::json!({"timed_modifier": m})).collect();
-    snapshot(&mut state, caster).bonus_actions = vec![entry(serde_json::json!({"id": "buff", "name": "buff", "kind": "modeled", "effects": effects}))];
-    choose(&state, caster, Section::Bonus, &PolicyConstants::default())
+    let effects = modifiers.iter().map(|m| serde_json::json!({"timed_modifier": m})).collect();
+    effect_plan(state, caster, "buff", effects)
 }
 
 fn without_on_end(mut modifiers: Vec<TimedModifier>) -> Vec<TimedModifier> {

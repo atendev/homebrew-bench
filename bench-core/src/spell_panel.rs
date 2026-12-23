@@ -929,4 +929,26 @@ mod tests {
         let again = generate(&spec, &Regen::incremental(Some(&panel)), &|_, _, _| {}, None).unwrap();
         assert_eq!(again.ran, 0);
     }
+
+    #[test]
+    fn a_fixture_with_no_challenge_rating_is_left_out_of_the_panel() {
+        let party = crate::testing::standard_party();
+        let unrated = |id: &str| crate::testing::test_stat_block(id, id, 10, 10);
+        let spec = GenerateSpec {
+            fixtures: vec![unrated("zz-unrated"), unrated("aa-unrated")],
+            party_name: "standard".into(),
+            party: &party,
+            levels: vec![1],
+            base_seed: 7,
+            fights: 1,
+            max_rounds: batch::DEFAULT_MAX_ROUNDS,
+            threads: 1,
+        };
+        assert_eq!(plan(&spec, &Regen::full()).unwrap().fights, 0);
+        let made = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap();
+        assert_eq!((made.reused, made.ran), (0, 0));
+        let excluded: Vec<(&str, &str)> = made.table.excluded.iter().map(|e| (e.id.as_str(), e.reason.as_str())).collect();
+        assert_eq!(excluded, [("aa-unrated", "no challenge rating"), ("zz-unrated", "no challenge rating")]);
+        assert!(made.table.levels.iter().all(|l| l.single.is_empty() && l.group.is_empty()));
+    }
 }
