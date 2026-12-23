@@ -3,7 +3,7 @@ id: 070
 title: "Crate split: rules and policy"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [023, 053, 063, 064, 065, 066, 068, 069]
 claimed: false
 ---
@@ -33,3 +33,4 @@ Cut the first two crates out of `bench-core`: `bench-rules` and `bench-policy`.
 
 ## Resolution
 
+Closed as out of scope: [Split bench-core into crates?](069-split-bench-core-into-crates.md) decided no.

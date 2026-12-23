@@ -155,6 +155,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Policy: threat nesting is unbounded when a combatant's own Action holds a control effect](tickets/120-policy-threat-nesting-is-unbounded-for-own-control-actions.md): a `threat` value being computed reads as zero if re-entered; only previously crashing cases change, so no epoch bump or regen.
 - [embedded_spells still panics on a corrupt effects file](tickets/123-embedded-spells-still-panics-on-a-corrupt-effects-file.md): `embedded_spells` and `spell_panel::effects_hash` now return `BatchError` on a corrupt effects file instead of panicking; 0 stale rows, no regen.
 - [Cut the per-cell fixed cost](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md): nested one-thread `run_parallel` calls now run on the calling worker. At 1 fight and 4 threads the curve went from 3.3 to 2.3 s wall and spells from 9.4 to 7.2 s, with identical rows. 031's template costs about 2%, and the old 8.9 s spells gap does not reproduce.
+- [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md): no, `bench-core` stays one crate. Function-body edits cost 22 s (policy) and 36 to 39 s (engine) on the test build, and `lto = "off"` cuts them to about 11 and 14 s. 070 and 071 are closed as out of scope.
 
 ## Not yet specified
 
@@ -175,17 +176,18 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - Rewriting the Python import and scaffold scripts in `scripts/`. They only have to keep parsing the data files.
 - Release packaging beyond keeping the reference data embedded in the shipped binary (ADR 0013).
 - Fewer curve fights (early stopping for curve cells). Unequal fight counts re-weight the pooled rates (`baseline.rs:533-537`) and move the difficulty bands, and ADR 0011 fixes 100 fights per cell. About 45% of curve fight-rounds would be saved, but no one has defined the calibration bar. Decided no in ticket 028.
+- Splitting `bench-core` into crates. `lto = "off"` on the test build looks like the cheaper compile lever (its ticket confirms it on the full test run), and the import direction can be held by a test. Decided no in ticket 069.
 
 ## Frontier
 
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Per-feature rules epochs](tickets/058-per-feature-rules-epochs.md)
-- [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md)
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md)
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md)
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
-- [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
+- [Turn off thin-local LTO for dev and test builds](tickets/124-turn-off-thin-local-lto-for-dev-and-test-builds.md)
+- [Hold the import direction with a source-scan test](tickets/125-hold-the-import-direction-with-a-source-scan-test.md)
 
 ## Build tickets
 
@@ -312,6 +314,9 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Crate split: rules and policy](tickets/070-crate-split-rules-and-policy.md) (blocked by 023, 053, 063, 064, 065, 066, 068, 069)
 - [Crate split: sim and live](tickets/071-crate-split-sim-and-live.md) (blocked by 070)
 
+- [Turn off thin-local LTO for dev and test builds](tickets/124-turn-off-thin-local-lto-for-dev-and-test-builds.md)
+- [Hold the import direction with a source-scan test](tickets/125-hold-the-import-direction-with-a-source-scan-test.md)
+
 ### Phase 6: tests
 
 - [One test-support module and one data helper](tickets/072-one-test-support-module-and-one-data-helper.md) (blocked by 023, 037, 045, 050, 052)
@@ -334,5 +339,4 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 
 ### Grilling tickets
 
-- Open: [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md) (blocked by 027)
-- Closed: [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md), [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md), [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
+- Closed: [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md), [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md), [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md), [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)

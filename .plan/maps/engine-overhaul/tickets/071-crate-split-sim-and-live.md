@@ -3,7 +3,7 @@ id: 071
 title: "Crate split: sim and live"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [070]
 claimed: false
 ---
@@ -32,3 +32,4 @@ Cut the remaining two crates: `bench-sim` and `bench-live`. Then `bench-core` is
 
 ## Resolution
 
+Closed as out of scope: [Split bench-core into crates?](069-split-bench-core-into-crates.md) decided no.
