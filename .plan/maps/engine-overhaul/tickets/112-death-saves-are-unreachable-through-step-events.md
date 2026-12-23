@@ -3,7 +3,7 @@ id: 112
 title: "Engine: death saves are unreachable through step_events"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: true
 ---
@@ -26,15 +26,7 @@ claimed: true
 
 ## Resolution
 
-## Handoff
+Death saves made reachable (ADR 0010): new `RulesVintage::DeathSaveTurns`, `RULES_EPOCH` 2; a dying creature rolls its save at its own turn and forfeits unless it wakes on a natural 20. Four direct tests and a new nat-20 test go through `step_events`. Baselines not regenerated (master asks the user); 5 tests red until then. Report: `assets/112-death-saves-are-unreachable-through-step-events-report.md`.
 
-Branch `t3/death-saves-unreachable-step-events`. Audit round 1 done (claude 6, gemini 4); round 2 is next (cap 5, two seats claude+gemini, 112.diff in scratchpad is stale: redo with `git diff e7c47e11`).
 
-Decision: make death saves reachable. ADR 0010 says PCs roll them. New `RulesVintage::DeathSaveTurns` (rules_vintage.rs, key `death_save_turns`, live-saves keep old skip); `RULES_EPOCH` 1 to 2. `start_next_turn` (engine/turn.rs ~217 and ~279) stops the walk at a dying Unconscious creature, rolls the save, and forfeits the turn unless it woke (nat 20); older vintages keep the old call. Docs done: CHANGELOG, CONTEXT.md, ADR 0035 line.
-
-Done: code, 4 tests via `death_save_turn` / `death_save_alone` helpers in engine/tests.rs, 2 new tests in dying_and_movement.rs, batch/summons.rs pinned string, spell_lift.rs and cli.rs swing tests use 3 fights. Round-1 fixes: restored deleted asserts in `named_reactor_attacks_before_the_move...`; gated the new block on `stopped` and vintage, kept old `roll_death_saves` call for old vintages, restored the FlatSaveBonuses gate.
-Rebutted: gemini #3 (felled path skips a downed creature that a start hook damaged; failures already counted).
-Gemini minor #4: the nat-20 wake path is untested; consider adding a test.
-
-Left: commit uncommitted fixes (wip commit pushed with this handoff), audit round 2+, decision report to `assets/112-...-report.md`, Timing close (`wf-time.py close --slug engine-overhaul --ticket 112`), resolution, delete this section, push, report.
-Stale after the epoch bump: 6820 curve rows + 532 spell rows + 9 panel levels (all). Tests red until regen: bench-core `the_committed_curve_is_stamped_from_current_inputs`; bench cli `baseline_check_fails_only_on_a_stale_row...`, `spells_selector_merges_one_spell...`; bench verify `a_doctored_panel_member_fails_verify_and_is_named`; bench-core spell_row_fingerprints `a_panel_regen_that_picks_the_same_members_stales_no_lift_row`. Full regen about 46 min; return QUESTIONS to the master for the user's say-so, do not regenerate.
+Timing: wall 25m, active 24m, user 0s, wait 45s, blocked 0s | implement 19m, audit 5m (2 rounds) | tools 71 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 152k | cost $2.52 sonnet-5-5 + $0.02 haiku-5-5
