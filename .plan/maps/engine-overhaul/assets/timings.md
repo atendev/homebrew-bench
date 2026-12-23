@@ -625,7 +625,7 @@ Targets from 027:
 | One-spell regen at 2 minutes or less | 2.0 to 8.8 s | met |
 | Edit-to-green loop at 40 s or less | 37.2 to 41.1 s with the probe edit | **missed**: 2 of 4 loops were over 40 s. A function-body edit builds in 14 to 15 s, so its loop is about 43 s (a sum of two measured steps, not a measured loop) |
 
-The test run is what grew. The lib binary takes 17.7 to 18.7 s run alone at load 1.3 to 3.6, against 8.96 s in 027 and 9.6 s in 126. Two `row_fingerprint` tests added by ticket 058 take 15.3 s and 8.2 s (`--report-time`).
+The test run is what grew. The lib binary takes 17.7 to 18.7 s run alone at load 1.3 to 3.6, against 8.96 s in 027 and 9.6 s in 126. Two `row_fingerprint` tests added by ticket 058 take 15.3 s and 8.2 s (`--report-time`). The raw log holds the `--report-time` run (17.58 s) and the lib line of a full `cargo test` (17.76 s); the other lib-only runs, including the 10.0 to 10.2 s ones without the two tests, were not saved to a file.
 
 The `--full` figure in `AGENTS.md` and the verify skill is an estimate: about 4,020 CPU-s (800 + 960 + 2,260) over 4 threads is about 17 min. No full regen was run.
 

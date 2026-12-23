@@ -8,9 +8,9 @@
 | Final column, same commands as 027 | done | same |
 | `verify --sample 100` on each table; nothing stale | 300 rows, 135,580 fights, seed 1798035963, all verified; `baseline check --spells` exit 0, 0 stale | `timings.md` last paragraph |
 | Every Q and A id points at a closed ticket or Out of scope | Q1 to Q16 and A1 to A12: every ticket number in the two tables of `merge-notes.md` has `status: closed`; the "Dropped" rows are covered by Out of scope lines and ticket 069 | `081-qa-check.py`; open tickets are only 081, 103, 105, 109, 114, none cited |
-| Docs match the code | fixed: `CONTEXT.md` (Sees, Rules epoch, fill member), ADR 0005 (6 statements), ADR 0010 (zones), `AGENTS.md` (lib test time), verify skill and 3 feature files. `cargo test -p bench --test skill` passes | diff; `CONTEXT.md`, ADRs and both skills. Coverage is partial, see below |
+| Docs match the code | fixed: `CONTEXT.md`, ADRs 0001, 0003 to 0006, 0008, 0010, 0014, 0018, 0022, 0023, 0025, 0027, 0030 to 0032, `AGENTS.md`, the verify skill and 4 feature files, and the homebrew-bench `SKILL.md`, `batch-mode.md`, `spell-batch.md` and `spell-zones.md`. `cargo test -p bench --test skill` passes | diff. A few sub-claims stay unchecked, listed below |
 | Every verification journey run once | monster batch 7/0, live encounter 20/0, spell intake 20/0, spell lift 6/0, baselines 21/0 (pass/fail) | `.bench/verify/20261223-08*` (git-ignored) |
-| Source files over about 1,500 lines | `bench-core/src/effect.rs` 1,733: fine, the effect vocabulary types with their load checks, one subject; tests are the last 120 lines. `bench-core/src/baseline.rs` 1,481: fine, 995 lines of code and 485 of tests. No follow-up. Nothing else in `.rs`, `.py`, `.sh` is over 1,400 | `wc -l` over git files |
+| Source files over about 1,500 lines | `bench-core/src/effect.rs` 1,733: fine, the effect vocabulary types with their load checks, one subject; tests are the last 120 lines. `bench-core/src/baseline.rs` 1,481: fine, 995 lines of code and 485 of tests. No follow-up. No other tracked file outside `data/` and the `.json`, `.md`, `.lock` and `.log` files is over 1,400 | `wc -l` over git files; next largest is `spell_lift.rs` at 1,241 |
 
 ## Targets
 
@@ -30,17 +30,17 @@ Skipped gates: none that ask the user. Full-regen time "about 17 min" is an esti
 
 ## Doc check after council round 1
 
-Eleven read-only sonnet subagents, one area each, checked the areas round 1 named. Their verified mismatches are fixed in ADRs 0001, 0003, 0004, 0006, 0008, 0014, 0018, 0025, 0027, 0030, 0031, 0032, `CONTEXT.md`, and the homebrew-bench `SKILL.md`, `spell-batch.md` and `spell-zones.md`. ADRs 0015 and 0016 keep "`POLICY_VERSION` stays 2": it records what that change did.
+Fourteen targeted read-only sonnet subagent runs checked the areas round 1 named and then the gaps each run left. Their verified mismatches are fixed (files in the table above). ADRs 0015 and 0016 keep "`POLICY_VERSION` stays 2": it records what that change did.
 
 ## Coverage gaps in the doc check
 
-Each subagent stopped near 100k tokens, so these claims are still unchecked against code. Nothing was run; the checks are static.
+The checks are static; nothing was run. Still unchecked:
 
-- ADR 0001 (build from source), 0004 (reaction windows), 0009 (agent-side behaviour).
-- ADR 0014 scaffold and `check-spell-effects.py` rules; 0017 thrown weapons and `within_feet` over 5.
-- ADR 0021 report listing and batch refusals; 0022 start checks and cast card; 0023 batch fill and creature-type gates; 0024 pre-cast.
-- ADR 0025 to 0032 and 0034: a few sub-claims each (turn placement, every spell-end path, live dice).
-- homebrew-bench: intake-step behaviour, the report-reading rules in `spell-batch.md`, parts of `batch-mode.md`.
+- ADR 0001: building from source. ADR 0009: agent-side behaviour beyond the skill text. ADR 0024: the round-1 clock timing and live carried effects.
+- `spell-batch.md`: the pre-cast cast count, zone rows' per-cast, member and never-cast behaviour, and the one-concentration-spell rule.
+- `batch-mode.md`: the tactics paragraph beyond the version number and the `while` shape for actions.
+- `spell-intake.md`: two `choose_one` refusals, the end of an `until_save` concentration effect, and the card's target line.
+- `install.ps1`'s install path on Windows.
 
 ## Q and A check
 
