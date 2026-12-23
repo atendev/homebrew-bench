@@ -87,13 +87,15 @@ fn an_assumption_naming_no_ability_is_refused_naming_the_monster() {
 fn an_assumption_with_something_to_resolve_is_accepted() {
     let mut s = spec(fixture("mage"), vec![1], 1);
     assume(&mut s, "spellcasting", "ignored");
-    assert!(run(&s).is_ok(), "an unmodeled ability with a default_resolution");
+    let report = run(&s).expect("an unmodeled ability with a default_resolution");
+    assert_eq!(report.summary.standing_assumptions.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(), ["abilities.spellcasting"]);
     let mut s = spec(fixture("ogre"), vec![1], 1);
     s.monster.actions[0].kind = AbilityKind::PartlyModeled;
     s.monster.actions[0].agent_clauses = vec!["Something unusual happens.".into()];
     s.monster.actions[0].default_resolution = None;
     assume(&mut s, "greatclub", "ignored");
-    assert!(run(&s).is_ok(), "a partly modeled ability with clauses");
+    let report = run(&s).expect("a partly modeled ability with clauses");
+    assert_eq!(report.summary.standing_assumptions.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(), ["abilities.greatclub"]);
 }
 
 #[test]
