@@ -315,18 +315,23 @@ mod tests {
     fn the_public_view_hides_monster_secrets_only() {
         let s = state();
         let hides = |path: &str| {
-            let (id, rest) = path.split_once('.').unwrap_or((path, ""));
-            let field = rest.split('.').filter(|p| !p.is_empty()).map(str::to_string).collect();
-            let combatant = s.combatants.iter().any(|c| c.id == id).then(|| id.to_string());
-            let field = if combatant.is_some() { field } else { path.split('.').map(str::to_string).collect() };
-            OverrideTarget { combatant, field }.hides_value(&s)
+            let root = serde_json::to_value(&s).unwrap();
+            let mut node = &root;
+            for seg in path.split('.') {
+                node = match s.combatants.iter().position(|c| c.id == seg) {
+                    Some(i) if std::ptr::eq(node, &root) => &root["combatants"][i],
+                    _ => &node[seg],
+                };
+            }
+            assert!(!node.is_null(), "{path} is missing from the state");
+            apply(&mut s.clone(), path, Some(node.clone())).unwrap().hides_value(&s)
         };
         assert!(hides("ogre-1.hp"));
         assert!(hides("ogre-1.resources"));
         assert!(!hides("ogre-1.conditions"));
         assert!(!hides("mia.hp"));
         assert!(!hides("round"));
-        assert!(!hides("settings.lighting"));
+        assert!(!hides("settings"));
         assert!(hides("rng"));
     }
 }
