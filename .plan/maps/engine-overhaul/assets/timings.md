@@ -558,3 +558,12 @@ HEAD f6d28a39 (0.1.89), cargo and rustc 1.100.1, this worktree. Jobs 6, test and
 | Verify journeys, bench steps and checks | monster batch, live, spell intake, spell lift under 1 s each; baselines 18 s (14.2 s scripted plus the 3.5 s resume run) |
 
 Not measured: a full regen (AGENTS.md: about 46 min) and `verify --sample 100000`, whose "an hour or more" was dropped from the skill.
+
+### 128: `-p bench-core` after a workspace test build
+
+`nice -n 19`, heavy-job flock, cargo 1.100.1, 16 cores, shared machine, 1-minute load 4.9 to 6.5 for the clean runs.
+
+| Command | Before | After |
+|---|---|---|
+| `cargo test --workspace --no-run`, then `cargo test -p bench-core --no-run` | 84 s, rebuilds `syn` up to `bench-core` | 0 s, nothing compiled |
+| `cargo test -p bench-core --no-run` into an empty target folder (two runs each, alternating) | 83 s, 80 s (49 crates) | 81 s, 81 s (49 crates) |

@@ -22,6 +22,14 @@ hex = { workspace = true }
 serde_path_to_error = { workspace = true }
 rustc-hash = { workspace = true }
 
+# Unused by any code: there is no build script, so cargo never builds it for
+# this entry. It gives serde_derive's syn the same features under
+# `-p bench-core` as under `--workspace`, where clap_derive adds `full` and the
+# default features, so the two builds share one set of artifacts. Keep the
+# default features on, and the major version that serde_derive uses.
+[build-dependencies]
+syn = { version = "3", features = ["full"] }
+
 [features]
 testing = []
 
