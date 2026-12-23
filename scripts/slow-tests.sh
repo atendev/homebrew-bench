@@ -26,7 +26,7 @@ run() {
 run "bench-core lib" -p bench-core --lib
 run "bench cli" -p bench --test cli
 
-if grep -qE '^test .* \.\.\. FAILED|error(\[E[0-9]+\])?:' "$OUT"; then
+if grep -qE '^test .* \.\.\. FAILED|^error(\[E[0-9]+\])?:' "$OUT"; then
   INCOMPLETE=" (INCOMPLETE: a build or test failed, see cargo test)"
   echo "slow-tests: a build or a test failed; times below may be partial" >&2
 fi
