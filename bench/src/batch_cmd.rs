@@ -32,12 +32,12 @@ pub(crate) fn batch_error(err: BatchError) -> CodedError {
 
 pub(crate) fn load_party(name: &Option<String>) -> Result<(String, batch::Party), CodedError> {
     match name {
-        None => Ok(("standard".to_string(), batch::standard_party().map_err(batch_error)?)),
+        None => Ok(("standard".to_string(), batch::standard_party().map_err(|e| batch_error(e.into()))?)),
         Some(name) => {
             let dir = paths::party_dirs(name, &cwd()?)?.into_iter().find(|d| d.is_dir()).ok_or_else(|| {
                 CodedError::new(ErrorCode::NotFound, format!("party `{name}` not found in ./.bench/parties/ or ~/.bench/parties/"))
             })?;
-            Ok((name.clone(), batch::load_party_dir(&dir).map_err(batch_error)?))
+            Ok((name.clone(), batch::load_party_dir(&dir).map_err(|e| batch_error(e.into()))?))
         }
     }
 }
@@ -196,7 +196,7 @@ pub(crate) fn run_batch(args: BatchArgs) -> Result<String, CodedError> {
         monster_copies: 1,
         party_name,
         party,
-        levels: batch::parse_levels(&args.levels).map_err(batch_error)?,
+        levels: batch::parse_levels(&args.levels).map_err(|e| batch_error(e.into()))?,
         fights: args.fights,
         max_rounds: args.max_rounds,
         master_seed: args.seed.unwrap_or_else(rand::random),
@@ -251,7 +251,7 @@ pub(crate) fn run_fixture(action: FixtureAction) -> Result<String, CodedError> {
 
 pub(crate) fn run_party(action: PartyAction) -> Result<String, CodedError> {
     let PartyAction::Show { level } = action;
-    let party = batch::standard_party().map_err(batch_error)?;
+    let party = batch::standard_party().map_err(|e| batch_error(e.into()))?;
     match level {
         Some(level) => {
             let members = party.get(&level).ok_or_else(|| CodedError::new(ErrorCode::NotFound, format!("no standard party members at level {level}")))?;

@@ -4,8 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 use crate::effect::{Duration, Resources};
-use crate::engine::{self, InitiativeOptions, StepRequest};
-use crate::live::{LiveError, StartSpec};
+use crate::engine::{self, EngineError, InitiativeOptions, StepRequest};
 use crate::ENGINE_VERSION;
 use crate::rng::RngState;
 use crate::rules_vintage::RulesVintage;
@@ -771,6 +770,33 @@ pub(crate) fn new_combatant(id: String, name: String, block: &StatBlock, side_id
     }
 }
 
+/// One combatant entering at `bench start`.
+#[derive(Debug, Clone)]
+pub struct Entrant {
+    pub stat_block: StatBlock,
+    pub side: String,
+    pub band: RangeBand,
+}
+
+/// Everything `bench start` needs to build an encounter.
+#[derive(Debug, Clone)]
+pub struct StartSpec {
+    pub id: String,
+    pub origin_directory: String,
+    pub entrants: Vec<Entrant>,
+    pub seed: u64,
+    /// Combatant ids or side ids that start surprised.
+    pub surprised: Vec<String>,
+    pub individual_initiative: bool,
+    pub settings: EncounterSettings,
+    /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
+    pub homebrew_spells: Vec<crate::spell::SpellEffect>,
+    /// Long spells cast before initiative, in order (ADR 0022).
+    pub pre_casts: Vec<engine::Declaration>,
+    /// Set by batch fights. Only [`prepare`] and `build` read it; `live::start` leaves it alone.
+    pub batch: Option<BatchMode>,
+}
+
 /// An encounter before initiative is rolled, shared by `live::start` and `build`.
 pub(crate) struct Setup {
     pub state: EncounterState,
@@ -778,16 +804,16 @@ pub(crate) struct Setup {
     pub warnings: Vec<String>,
 }
 
-pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
+pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
     if spec.entrants.is_empty() {
-        return Err(LiveError::Invalid("an encounter needs at least one combatant".into()));
+        return Err(EngineError::Invalid("an encounter needs at least one combatant".into()));
     }
-    crate::spell::check_homebrew_list(&spec.homebrew_spells).map_err(LiveError::Invalid)?;
-    let book = crate::spell::SpellBook::new(&spec.homebrew_spells).map_err(|e| LiveError::Invalid(e.into()))?;
+    crate::spell::check_homebrew_list(&spec.homebrew_spells).map_err(EngineError::Invalid)?;
+    let book = crate::spell::SpellBook::new(&spec.homebrew_spells).map_err(|e| EngineError::Invalid(e.into()))?;
     let mut warnings: Vec<String> = Vec::new();
     for entrant in &spec.entrants {
         let block = &entrant.stat_block;
-        crate::stat_block::check_live_casts(block, &book).map_err(LiveError::Invalid)?;
+        crate::stat_block::check_live_casts(block, &book).map_err(EngineError::Invalid)?;
         for (ability, spell_id) in crate::stat_block::unknown_casts(block, &book) {
             let warning = format!(
                 "{}: {ability} casts {spell_id}, which neither the SRD nor a --spell file supplies, so a cast of it is an unmodeled_cast that does nothing",
@@ -801,7 +827,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
     for d in &spec.pre_casts {
         let Some(spell) = book.get(&d.spell_id) else { continue };
         let level = d.slot_level.unwrap_or(spell.level);
-        if !crate::pre_cast::lasts(spell, level) {
+        if !engine::lasts(spell, level) {
             warnings.push(format!(
                 "--pre-cast {}:{}: nothing it does lasts into the fight by itself, so it only spends the slot; resolve anything else by hand",
                 d.caster, d.spell_id
@@ -812,7 +838,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
     let mut counts: HashMap<String, usize> = HashMap::new();
     for entrant in &spec.entrants {
         *counts.entry(entrant.stat_block.id.clone()).or_default() += 1;
-        add_snapshot(&mut snapshots, &entrant.stat_block).map_err(LiveError::Invalid)?;
+        add_snapshot(&mut snapshots, &entrant.stat_block).map_err(EngineError::Invalid)?;
     }
     let mut taken: HashSet<String> = counts.iter().filter(|(_, &n)| n == 1).map(|(id, _)| id.clone()).collect();
     let mut seen: HashMap<String, usize> = HashMap::new();
@@ -821,7 +847,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
     let mut bands = Vec::new();
     for entrant in &spec.entrants {
         if entrant.band == RangeBand::Engaged {
-            return Err(LiveError::Invalid("starting bands are near or far; engage with `bench move`".into()));
+            return Err(EngineError::Invalid("starting bands are near or far; engage with `bench move`".into()));
         }
         let block = &entrant.stat_block;
         let (id, name) = if counts[&block.id] > 1 {
@@ -859,7 +885,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, LiveError> {
             .map(|c| c.id.clone())
             .collect();
         if matched.is_empty() {
-            return Err(LiveError::NotFound(format!("surprised `{name}` is neither a combatant nor a side")));
+            return Err(EngineError::NotFound(format!("surprised `{name}` is neither a combatant nor a side")));
         }
         surprised.extend(matched);
     }
@@ -909,7 +935,7 @@ pub struct BatchMode {
 }
 
 /// Build an encounter and roll initiative, with no log, hashes or replay snapshot.
-pub fn build(spec: &StartSpec) -> Result<EncounterState, LiveError> {
+pub fn build(spec: &StartSpec) -> Result<EncounterState, EngineError> {
     prepare(spec)?.start(spec.id.clone(), spec.seed)
 }
 
@@ -922,9 +948,9 @@ pub struct Template {
 }
 
 /// Build the part of `build` that does not depend on the fight's id or seed.
-pub fn prepare(spec: &StartSpec) -> Result<Template, LiveError> {
+pub fn prepare(spec: &StartSpec) -> Result<Template, EngineError> {
     if spec.settings.pc_dice == PcDice::Ask {
-        return Err(LiveError::Invalid("build rolls every die itself; use live::start to ask for player dice".into()));
+        return Err(EngineError::Invalid("build rolls every die itself; use live::start to ask for player dice".into()));
     }
     let Setup { state, surprised, .. } = setup(spec)?;
     let initiative = InitiativeOptions { individual: spec.individual_initiative, surprised, pre_casts: spec.pre_casts.clone() };
@@ -933,7 +959,7 @@ pub fn prepare(spec: &StartSpec) -> Result<Template, LiveError> {
 
 impl Template {
     /// Clone the template under a fight's id and seed and roll its initiative.
-    pub fn start(&self, id: String, seed: u64) -> Result<EncounterState, LiveError> {
+    pub fn start(&self, id: String, seed: u64) -> Result<EncounterState, EngineError> {
         let mut state = self.state.clone();
         state.id = id;
         state.rng = RngState::new(seed);
