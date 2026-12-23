@@ -464,3 +464,7 @@ Where the time goes: each `baseline status`, `check` and `generate --dry-run` ca
 ### 122 slow-tests.sh error: grep
 
 Timing: wall 1m, active 57s, user 0s, wait 24s, blocked 0s | audit 1m (1 round) | tools 17 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 76k | cost $0.43 sonnet-5-5 + $0.01 haiku-5-5
+
+### 121 A corrupt fixture file panics instead of returning an error
+
+Timing: wall 5m, active 4m, user 0s, wait 35s, blocked 0s | implement 1m, audit 3m (1 round) | tools 25 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 99k | cost $0.81 sonnet-5-5 + $0.01 haiku-5-5

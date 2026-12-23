@@ -92,7 +92,7 @@ pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: 
     if run.dry_run {
         return dry_run(&out, &spell_panel::plan(&spec, &regen).map_err(batch_error)?);
     }
-    let (panel, committed, journal) = journaled(&out, "spell panel", spec.journal_digest(), run.discard_journal, |journal| spell_panel::generate(&spec, &regen, &progress_line, Some(journal)))?;
+    let (panel, committed, journal) = journaled(&out, "spell panel", spec.journal_digest().map_err(batch_error)?, run.discard_journal, |journal| spell_panel::generate(&spec, &regen, &progress_line, Some(journal)))?;
     let count = |f: fn(&spell_panel::PanelLevel) -> usize| panel.levels.iter().map(f).collect::<Vec<_>>();
     ok(serde_json::json!({
         "path": out.display().to_string(),

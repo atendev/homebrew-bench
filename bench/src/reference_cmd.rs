@@ -30,7 +30,7 @@ pub(crate) fn default_threads() -> usize {
 
 pub(crate) fn run_baseline(action: BaselineAction) -> Result<String, CodedError> {
     let party = batch::standard_party().map_err(batch_error)?;
-    let current = baseline::fingerprints_for(&party, &Default::default());
+    let current = baseline::fingerprints_for(&party, &Default::default()).map_err(batch_error)?;
     let check = matches!(action, BaselineAction::Check(_));
     match action {
         BaselineAction::Status(StatusArgs { spells, tables }) | BaselineAction::Check(StatusArgs { spells, tables }) => {
@@ -56,7 +56,7 @@ pub(crate) fn run_baseline(action: BaselineAction) -> Result<String, CodedError>
                 return status_outcome(check, &status);
             };
             let loaded = loaded.map_err(batch_error)?;
-            let now = baseline::current_curve();
+            let now = baseline::current_curve().map_err(batch_error)?;
             let rows = loaded.row_status(now, None);
             let status = CurveStatus {
                 embedded: true,
