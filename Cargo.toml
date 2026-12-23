@@ -49,13 +49,16 @@ pr-run-mode = "plan"
 inherits = "release"
 lto = "thin"
 
-# The incremental cache stays on: an edit build takes about 5 s instead of
-# 22 s. target/ grows because cargo never deletes the unit folders of dead
-# fingerprints (and incremental adds its own per-hash folders), so
-# scripts/clean-target.sh caps each profile folder at 4 GB.
+# The incremental cache stays on: it cut edit builds about 4x. target/ grows
+# because cargo never deletes the unit folders of dead fingerprints (and
+# incremental adds its own per-hash folders), so scripts/clean-target.sh caps
+# each profile folder at 4 GB.
 # line-tables-only keeps backtrace line numbers and shrinks target/ by 18%.
+# lto = "off" drops the default thin-local LTO, most of the cost of a
+# function-body edit at opt-level 2. `test` inherits both settings.
 [profile.dev]
 debug = "line-tables-only"
+lto = "off"
 
 # Debug-built fight simulation is about 7x slower; opt-level 2 on bench-core alone cuts its tests from minutes to under a minute.
 [profile.dev.package.bench-core]
