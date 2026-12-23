@@ -35,6 +35,14 @@ impl Bench {
         (out.status.code().unwrap_or(-1), json)
     }
 
+    fn run_pair(&self, a: &[&str], b: &[&str]) -> ((i32, Value), (i32, Value)) {
+        std::thread::scope(|scope| {
+            let first = scope.spawn(|| self.run(a));
+            let second = self.run(b);
+            (first.join().unwrap(), second)
+        })
+    }
+
     fn ok(&self, args: &[&str]) -> Value {
         let (code, json) = self.run(args);
         assert_eq!(code, 0, "{args:?}: {json:#}");
@@ -526,15 +534,15 @@ fn baseline_check_fails_only_on_a_stale_row_and_a_fixture_selector_regenerates_j
         std::fs::copy(repo_tables.join(file), tables.join(file)).unwrap();
     }
     let dir = tables.to_str().unwrap();
-    let report = |sub: &str, spells: bool| {
+    let report_args = |sub: &'static str, spells: bool| {
         let mut args = vec!["baseline", sub, "--tables", dir];
         args.extend(spells.then_some("--spells"));
-        bench.run(&args)
+        args
     };
+    let reports = |spells: bool| bench.run_pair(&report_args("status", spells), &report_args("check", spells));
 
-    let (_, status) = report("status", true);
+    let ((_, status), (check_code, check)) = reports(true);
     assert_eq!(status["status"], "ok", "status is a report, whatever the tables hold: {status:#}");
-    let (check_code, check) = report("check", true);
     let current = status["data"]["current"] == true && status["data"]["spell_panel"]["current"] == true && status["data"]["spell_baseline"]["current"] == true;
     assert_eq!(check_code == 0, current, "`check` exits 0 exactly when the report shows every table current: {check:#}");
     if current {
@@ -545,24 +553,28 @@ fn baseline_check_fails_only_on_a_stale_row_and_a_fixture_selector_regenerates_j
     let mut curve: Value = serde_json::from_str(&std::fs::read_to_string(&curve_file).unwrap()).unwrap();
     curve["fixtures"][0]["cells"][0]["fingerprint"] = "stale".into();
     std::fs::write(&curve_file, serde_json::to_string(&curve).unwrap()).unwrap();
-    let (code, json) = report("check", false);
+    let ((status_code, status_json), (code, json)) = reports(false);
     assert_ne!(code, 0, "{json:#}");
     assert_eq!(json["error"]["code"], "stale_baseline");
     assert!(json["error"]["message"].as_str().unwrap().contains("curve"), "{json:#}");
     assert_eq!(json["error"]["details"]["current"], false);
-    let (code, json) = report("status", false);
-    assert_eq!(code, 0, "{json:#}");
-    assert!(json["data"].get("spell_baseline").is_none(), "without --spells the report covers the monster curve only");
-    assert_eq!(json["data"]["current"], false);
-    assert_eq!(json["data"]["rows"]["stale"], 1);
+    assert_eq!(status_code, 0, "{status_json:#}");
+    assert!(status_json["data"].get("spell_baseline").is_none(), "without --spells the report covers the monster curve only");
+    assert_eq!(status_json["data"]["current"], false);
+    assert_eq!(status_json["data"]["rows"]["stale"], 1);
 
     let out = curve_file.to_str().unwrap();
-    let plan = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "2", "--dry-run", "--out", out]);
+    let dry_file = tables.join("curve-dry.json");
+    std::fs::copy(&curve_file, &dry_file).unwrap();
+    let before = read(&curve_file);
+    let ((dry_code, dry), (run_code, run)) = bench.run_pair(
+        &["baseline", "generate", "--fixture", "ogre", "--fights", "2", "--dry-run", "--out", dry_file.to_str().unwrap()],
+        &["baseline", "generate", "--fixture", "ogre", "--fights", "1", "--threads", "2", "--out", out],
+    );
+    assert_eq!((dry_code, run_code), (0, 0), "{dry:#} {run:#}");
+    let (plan, run) = (&dry["data"], &run["data"]);
     assert_eq!(plan["would_run"], serde_json::json!(["ogre"]));
     assert_eq!(plan["fights"], 2 * 20);
-
-    let before = read(&curve_file);
-    let run = bench.ok(&["baseline", "generate", "--fixture", "ogre", "--fights", "1", "--threads", "2", "--out", out]);
     assert_eq!(run["committed"]["ran"], 20);
     let after = read(&curve_file);
     let fixture = |table: &Value, id: &str| table["fixtures"].as_array().unwrap().iter().find(|f| f["id"] == id).cloned().unwrap();
@@ -915,17 +927,22 @@ fn read(path: &Path) -> Value {
 fn a_level_selector_reruns_only_that_panel_level() {
     let bench = Bench::new();
     std::fs::copy(committed("spell-panel.json"), bench.cwd.join("panel.json")).unwrap();
+    std::fs::copy(committed("spell-panel.json"), bench.cwd.join("panel-run.json")).unwrap();
     let before = read(&bench.cwd.join("panel.json"));
     let levels = before["levels"].as_array().unwrap();
     let only = levels[0]["party_level"].as_u64().unwrap().to_string();
 
-    let plan = bench.ok(&["baseline", "panel", "--fights", "1", "--level", only.as_str(), "--dry-run", "--out", "panel.json"]);
+    let ((dry_code, dry), (run_code, run)) = bench.run_pair(
+        &["baseline", "panel", "--fights", "1", "--level", only.as_str(), "--dry-run", "--out", "panel.json"],
+        &["baseline", "panel", "--fights", "1", "--threads", "2", "--level", only.as_str(), "--full", "--out", "panel-run.json"],
+    );
+    assert_eq!((dry_code, run_code), (0, 0), "{dry:#} {run:#}");
+    let (plan, run) = (&dry["data"], &run["data"]);
     assert_eq!(plan["would_run"], serde_json::json!([format!("party level {only}")]));
     assert_eq!(plan["reused"].as_u64().unwrap() as usize, levels.len() - 1);
 
-    let run = bench.ok(&["baseline", "panel", "--fights", "1", "--threads", "2", "--level", only.as_str(), "--full", "--out", "panel.json"]);
     assert!(run["committed"]["reused"].as_u64().unwrap() > 0);
-    let after = read(&bench.cwd.join("panel.json"));
+    let after = read(&bench.cwd.join("panel-run.json"));
     for (was, now) in levels.iter().zip(after["levels"].as_array().unwrap()) {
         assert_eq!(was["party_level"].to_string() == only, was != now, "only level {only} changes");
     }
@@ -956,19 +973,24 @@ fn a_panel_run_with_no_prior_table_builds_every_level() {
 fn spells_selector_merges_one_spell_into_the_committed_table_and_dry_run_runs_nothing() {
     let bench = Bench::new();
     std::fs::copy(committed("spell-lift.json"), bench.cwd.join("lift.json")).unwrap();
+    std::fs::copy(committed("spell-lift.json"), bench.cwd.join("lift-run.json")).unwrap();
     let before = std::fs::read_to_string(bench.cwd.join("lift.json")).unwrap();
     let panel = committed("spell-panel.json");
 
-    let plan = bench.ok(&["baseline", "generate", "--spells", "--spell", "sleep", "--fights", "1", "--panel", panel.as_str(), "--out", "lift.json", "--dry-run"]);
+    let ((dry_code, dry), (run_code, run)) = bench.run_pair(
+        &["baseline", "generate", "--spells", "--spell", "sleep", "--fights", "1", "--panel", panel.as_str(), "--out", "lift.json", "--dry-run"],
+        &["baseline", "generate", "--spells", "--spell", "sleep", "--fights", "1", "--threads", "2", "--panel", panel.as_str(), "--out", "lift-run.json"],
+    );
+    assert_eq!((dry_code, run_code), (0, 0), "{dry:#} {run:#}");
+    let (plan, run) = (&dry["data"], &run["data"]);
     assert_eq!(plan["dry_run"], true);
     assert!(plan["would_run"].as_array().unwrap().iter().all(|u| u.as_str().unwrap().starts_with("sleep: ") || u.as_str().unwrap().starts_with("control ")));
     assert!(plan["fights"].as_u64().unwrap() > 0);
     assert_eq!(std::fs::read_to_string(bench.cwd.join("lift.json")).unwrap(), before, "a dry run writes nothing");
     assert!(!bench.cwd.join("lift.json.journal.jsonl").exists());
 
-    let run = bench.ok(&["baseline", "generate", "--spells", "--spell", "sleep", "--fights", "1", "--threads", "2", "--panel", panel.as_str(), "--out", "lift.json"]);
     assert!(run["committed"]["ran"].as_u64().unwrap() > 0);
-    let (was, now) = (serde_json::from_str::<Value>(&before).unwrap(), read(&bench.cwd.join("lift.json")));
+    let (was, now) = (serde_json::from_str::<Value>(&before).unwrap(), read(&bench.cwd.join("lift-run.json")));
     let spell = |table: &Value, id: &str| table["spells"].as_array().unwrap().iter().find(|s| s["id"] == id).cloned().unwrap();
     assert_ne!(spell(&was, "sleep"), spell(&now, "sleep"));
     assert_eq!(spell(&was, "bane"), spell(&now, "bane"));
