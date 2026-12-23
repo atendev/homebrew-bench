@@ -13,9 +13,9 @@ Findings: [108-findings.md](108-findings.md). Timings: `timings.md` section "108
 ## Surfaced fix tickets
 
 1. Cut the per-cell fixed cost of the curve at one fight per cell: run `run_parallel` inline at one thread (proven), recover the other 8.9 s of the spells pass, time 031's template, bisect the bane batch +6%.
-2. Slim the three slowest regen-selector cli tests (6.5, 4.9 and 3.0 s).
+2. Batch the journal's `sync_data` (one fsync per N rows or per phase) so a spells regen on disk stops waiting (about 26 s; `sync_data` is the likely cause, untimed).
 3. Add a rule to `verify-homebrew-bench`: time per-fight claims at 5 or more fights per cell, never at `--fights 1` alone.
-4. Batch the journal's `sync_data` (one fsync per N rows or per phase) so a spells regen on disk stops waiting (about 26 s; `sync_data` is the likely cause, untimed).
+4. Slim the three slowest regen-selector cli tests (6.5, 4.9 and 3.0 s).
 
 ## Declined minor problems
 
