@@ -474,3 +474,23 @@ Timing: wall 5m, active 4m, user 0s, wait 35s, blocked 0s | implement 1m, audit 
 Test-assert edits only, no speed change measured. Full `cargo test` after the change: 1272 pass, 0 fail, under the heavy-job flock with `nice -n 19`.
 
 Timing: wall 32m, active 29m, user 0s, wait 2m, blocked 0s | setup 9m, audit 17m (3 rounds), fix 4m | tools 119 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.27 sonnet-5-5 + $0.04 haiku-5-5
+
+## 115: per-cell fixed cost of the curve
+
+Release binaries, base 8b8bd30b against the change (`run_parallel` runs a one-thread call made from a worker on that worker). `nice -n 19`, heavy-job flock, output in a scratch folder (overlay disk, not tmpfs), 16 cores, shared machine, 1-minute load 2 to 5. `bench baseline generate --fights N --threads T` (spells: `--spells`, committed panel).
+
+| Pass | Fights | Threads | Base wall / user s | Change wall / user s |
+|---|---|---|---|---|
+| curve | 1 | 4 | 3.27, 3.48 / 11.4, 12.0 | 2.33, 2.30, 2.37 / 8.3, 8.0, 8.1 |
+| curve | 5 | 4 | 9.53, 9.81 / 35.8, 35.4 | 8.16, 8.05 / 31.3, 30.9 |
+| curve | 1 | 1 | 13.4, 13.0 / 12.3, 11.9 | 8.3, 8.0, 9.2 / 8.0, 7.7, 8.6 |
+| curve | 5 | 1 | 36.5, 37.2 / 35.3, 36.2 | 30.2, 31.1 / 30.0, 30.7 |
+| spells | 1 | 4 | 9.51, 9.27 / 25.8, 26.4 | 7.12, 7.37 / 22.8, 23.6 |
+| spells | 1 | 1 | 33.1, 32.6 / 27.2, 27.0 | 22.4, 22.6 / 21.5, 21.7 |
+| spells | 5 | 4 | 21.41, 21.47 / 74.1, 74.6 | 14.98, 14.94 / 54.5, 54.4 |
+| panel | 1 | 4 | 3.58, 3.60 / 9.9, 10.0 | 3.55, 3.40 / 9.9, 9.6 |
+
+- Spells 8.9 s: a temporary build with `run_fights` as a plain serial loop (no `run_parallel`), spells, 1 fight, 1 thread, three alternating runs: serial 21.95, 21.59, 21.52 user s; change 21.56, 21.35, 21.42. The runner costs nothing measurable at HEAD.
+- 031 share: temporary timers, curve, 1 fight, 1 thread, three runs, cumulative over 6,820 cells: `prepare` 1.35 to 1.36 s, `Template::start` 1.14 to 1.16 s, of which the state clone 0.18 to 0.19 s. Before 031 every fight ran the same setup and initiative, so the clone is what the template adds at one fight per cell: about 2% of the pass.
+- Production fight count: `generate --spells --spell bane --fights 100 --threads 4`, load 5 to 6, base then change, twice: 230.8 / 905.3 and 230.9 / 904.1 (base), 226.3 / 888.9 and 224.7 / 885.3 (change), wall / user s. About 2% to 3%.
+- Equality at 1 fight, 4 threads: curve, panel and spells tables `cmp` identical between base and change; the bane row at 100 fights too.
