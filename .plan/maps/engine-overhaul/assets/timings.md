@@ -406,3 +406,17 @@ Timing: wall 47m, active 39m, wait 8m | implement 16m, audit 11m (2 rounds), fix
 ### 077 Policy tests go through choose
 
 Timing: wall 29m, active 29m, user 0s, wait 0s, blocked 0s | implement 24m, record 4m | tools 47 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 127k | cost $1.46 sonnet-5-5 + $0.01 haiku-5-5
+
+### 036 Policy valuation cache and hot maps
+
+Base d748dd42, release build, `nice -n 19` under the heavy-job lock, only child running, load 2.9 to 4.3 at the start of each run.
+
+| Row | Command | Before | After |
+|---|---|---|---|
+| Bane, 5 fights, 1 thread (the ticket's command) | `bench batch --test-spell bane --threads 1 --fights 5` | 18.94, 19.04, 19.01 s wall (user 18.6 to 18.8 s) | 3.52, 3.10, 2.96 s wall (user 2.7 to 3.2 s): about 6.3x on the median |
+| Equality inputs | curve / panel / spells, `--fights 1 --threads 4` | `cmp` identical | `cmp` identical |
+| Canary | `bench baseline verify --sample 20 --threads 4` | | 60 rows verified, 19.8 s wall |
+
+Release build after a tactics edit: 51 s. Allocations per fight were not measured.
+
+Timing: wall 16m, active 14m, user 0s, wait 1m, blocked 0s | implement 12m, audit 4m (2 rounds) | tools 53 (5 subagent) | ctx peak 131k | cost $1.57 sonnet-5-5 + $0.01 haiku-5-5

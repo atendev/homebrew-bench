@@ -23,6 +23,7 @@ sha2 = "0.10"
 anyhow = "1.0"
 hex = "0.4"
 serde_path_to_error = "0.1"
+rustc-hash = "2"
 
 # Release archives for `bench`, built by cargo-dist. The hand-written
 # install.sh and install.ps1 replace dist's own installers.

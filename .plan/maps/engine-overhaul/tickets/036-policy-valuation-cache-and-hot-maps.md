@@ -3,9 +3,8 @@ id: 036
 title: Policy valuation cache and hot maps
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [035]
-claimed: false
 ---
 
 ## Question
@@ -29,3 +28,6 @@ The policy recomputes the same valuations for every option in one decision, and 
 
 ## Resolution
 
+`Ctx` caches `threat_parts` by threat-nesting level and combatant id, and its maps use `rustc-hash`. Bane 5 fights at 1 thread: 19.0 s to about 3.0 s (6.3x). Curve, panel and spell-lift tables byte-identical at `--fights 1`; canary 60 rows verified; 1,232 tests pass. No version or epoch bump, no regen. The cache is per `Ctx`, which borrows one immutable state, so it cannot outlive an engine step; `revived_threat` bypasses it. Hasher kept off public serde maps (`ranges`, `Resources`). Report: [036 report](../assets/036-policy-valuation-cache-and-hot-maps-report.md). Council (claude + gemini, gpt seat out): approved round 2, claude 8, gemini 8; declined 1 minor (haiku could not read all of `threat_unnested`; it never reads `section`, and equality holds).
+
+Timing: wall 16m, active 14m, user 0s, wait 1m, blocked 0s | implement 12m, audit 4m (1 round) | tools 53 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 131k | cost $1.57 sonnet-5-5 + $0.01 haiku-5-5

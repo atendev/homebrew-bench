@@ -358,6 +358,8 @@ fn pick_best(block: &StatBlock, book: &SpellBook, abilities: &[AbilityEntry], ca
     best
 }
 
+type FastMap<K, V> = std::collections::HashMap<K, V, rustc_hash::FxBuildHasher>;
+
 struct Ctx<'a> {
     state: &'a EncounterState,
     book: SpellBook<'a>,
@@ -367,11 +369,15 @@ struct Ctx<'a> {
     threat_nesting: std::cell::Cell<u8>,
     /// The part of the turn being planned. Only an action plan may Disengage first.
     section: Option<Section>,
-    disengages: std::cell::RefCell<std::collections::HashMap<String, Option<(DisengageBy, f64)>>>,
+    disengages: std::cell::RefCell<FastMap<String, Option<(DisengageBy, f64)>>>,
     /// `summon_round_damage` results, keyed by the summoner and the summon's definition.
-    summon_damage: std::cell::RefCell<std::collections::HashMap<String, Option<(f64, usize)>>>,
+    summon_damage: std::cell::RefCell<FastMap<String, Option<(f64, usize)>>>,
     /// `commanded_damage_of` results, keyed by the summon's id.
-    commanded: std::cell::RefCell<std::collections::HashMap<String, f64>>,
+    commanded: std::cell::RefCell<FastMap<String, f64>>,
+    /// `threat_parts` results by threat-nesting level, then combatant id. A `Ctx` reads one
+    /// immutable state for one decision, so it holds nothing across an engine step. A combatant
+    /// valued as other than the state holds it (`revived_threat`) bypasses the cache.
+    threats: [std::cell::RefCell<FastMap<String, ThreatParts>>; MAX_THREAT_NESTING as usize + 1],
     /// Planning one option of an ability's `choose_one`.
     choice_variant: bool,
 }
@@ -528,7 +534,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), choice_variant: false }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), threats: Default::default(), choice_variant: false }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost

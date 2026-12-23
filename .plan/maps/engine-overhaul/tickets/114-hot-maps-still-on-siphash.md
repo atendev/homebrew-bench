@@ -1,0 +1,29 @@
+---
+id: 114
+title: "Hot maps still on SipHash: Combatant.ranges, Resources and stat-block maps"
+type: task
+mode: AFK
+status: open
+blocked_by: [109]
+claimed: false
+---
+
+## Question
+
+Ticket 036 moved the `Ctx` maps to `rustc-hash` and left `Combatant.ranges`, `Resources` and the stat-block maps on the default SipHash, because they are public serde types and the valuation cache alone beat the 1.5x target by about 4x. Re-profile with samply (ticket 109) and decide whether any of them still shows. If one does, switch it to `rustc-hash` without changing its serde form.
+
+## Done when
+
+- [ ] The ticket 109 profile is read, and the report says which of these maps show and which do not.
+- [ ] Each map that shows moves to `rustc-hash`, with its serialized form unchanged. A map that does not show stays, with the reason.
+- [ ] Equality pass on the curve, panel and spells tables (`cmp` identical, as in ticket 036). One moved row means stop.
+- [ ] Tests pass, and `bench baseline status` shows 0 stale after.
+
+## Notes
+
+- Source: surfaced by [Policy valuation cache and hot maps](036-policy-valuation-cache-and-hot-maps.md). Report: `assets/036-policy-valuation-cache-and-hot-maps-report.md`.
+- Skills: `verify-homebrew-bench`, `deslop`.
+- Blocked by 109 so the choice rests on a sampling profile, not guesses.
+- Baseline: should move no numbers. No regen.
+
+## Resolution
