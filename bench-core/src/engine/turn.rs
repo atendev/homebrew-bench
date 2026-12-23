@@ -217,7 +217,11 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
     for _ in 0..order_len {
         if let Some(id) = state.initiative_order.get(next_index) {
             if let Ok(i) = index_of(state, id) {
+                let dying_turn = state.settings.rules_vintage >= RulesVintage::DeathSaveTurns
+                    && state.combatants[i].end_state == EndState::Unconscious
+                    && stat_block(state, &state.combatants[i])?.dying;
                 match state.combatants[i].end_state {
+                    EndState::Unconscious if dying_turn => {}
                     EndState::Dead | EndState::Unconscious | EndState::Stable | EndState::Vanished => {
                         events.push(event("forfeit", format!("{id} is skipped"), id, id));
                         passed.push(id.clone());
@@ -272,11 +276,21 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             return Ok(events);
         }
         if let Ok(i) = index_of(state, &next) {
+            if state.combatants[i].end_state == EndState::Unconscious {
+                roll_death_saves(state, &next, &mut events)?;
+                if state.combatants[i].end_state != EndState::Active {
+                    events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
+                    let ended = end_source_turn(state, &next, true, &mut events);
+                    fire_ended(state, ended, &mut events)?;
+                    run_hooks(&ON_TURN_START, state, TurnPoint::StartSkipped, &mut TurnCtx::new(&next), &mut events)?;
+                    events.extend(start_next_turn(state)?);
+                    return Ok(events);
+                }
+            }
             state.combatants[i].action_economy = ActionEconomy::default();
             start_of_turn(state, &next);
             reset_cooldowns(state, &next);
             roll_recharge(state, &next, &mut events)?;
-            roll_death_saves(state, &next, &mut events)?;
             let mut begin = TurnCtx::new(&next);
             run_hooks(&ON_TURN_START, state, TurnPoint::StartBegin, &mut begin, &mut events)?;
             fire_ended(state, std::mem::take(&mut begin.ended), &mut events)?;
@@ -330,9 +344,8 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
     if !stat_block(state, &state.combatants[i])?.dying {
         return Ok(());
     }
-    // A death save is tied to no ability, so only no-ability save modifiers reach it. Dice
-    // always do (ticket 093); flat bonuses only with `flat_save_bonuses`, so older saves
-    // refold unchanged.
+    // A death save is tied to no ability, so only no-ability save modifiers reach it. It rolls
+    // only from the `DeathSaveTurns` vintage, which is past `FlatSaveBonuses`.
     let all_saves = |t: &ModifierTarget| matches!(t, ModifierTarget::SavingThrows { ability: None });
     let (roll, die, die_note) = on_stream_ok(state, |state, stream| {
         let roll = stream.roll_die(20);
@@ -341,7 +354,7 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
         Ok((roll, die, die_note))
     })?;
     let marked = state.player_dice.all_entered_since(combatant_id);
-    let flat = if state.settings.rules_vintage >= RulesVintage::FlatSaveBonuses { added(state, combatant_id, all_saves) } else { 0 };
+    let flat = added(state, combatant_id, all_saves);
     let total = roll as i32 + die + flat;
     let message = if roll == 20 {
         state.combatants[i].hp = 1;

@@ -6,7 +6,7 @@ use super::*;
 fn a_fight_with_no_summon_draws_as_it_did_before_summons() {
     let results = run_fights(&spec(fixture("ogre"), vec![1, 2], 8)).unwrap();
     let line: Vec<String> = results.iter().map(|f| format!("{:?}/{}/{}/{}", f.outcome, f.rounds, f.monster_damage, f.pc_deaths)).collect();
-    assert_eq!(line.join(" "), "PartyWin/2/0/0 PartyWin/6/38/1 PartyWin/4/17/0 PartyWin/4/19/0 PartyWin/4/23/0 PartyWin/3/38/0 PartyWin/6/41/0 PartyWin/4/26/0 PartyWin/4/19/0 PartyWin/3/26/0 PartyWin/5/18/0 PartyWin/3/0/0 PartyWin/4/33/0 PartyWin/4/22/0 PartyWin/4/9/0 PartyWin/4/9/0");
+    assert_eq!(line.join(" "), "PartyWin/2/0/0 MonsterWin/8/53/3 PartyWin/4/17/0 PartyWin/5/26/0 PartyWin/4/14/0 PartyWin/3/18/0 PartyWin/5/30/0 PartyWin/3/14/0 PartyWin/4/19/0 PartyWin/3/26/0 PartyWin/5/28/0 PartyWin/3/0/0 PartyWin/4/33/0 PartyWin/6/65/1 PartyWin/4/9/0 PartyWin/4/9/0");
 }
 
 fn knock_out_all_but_summons(state: &mut EncounterState, side: &str) {

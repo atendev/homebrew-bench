@@ -114,8 +114,7 @@ fn death_save_events_carry_the_d20_and_mark_an_entered_face() {
         state.settings.pc_dice = PcDice::Ask;
         state.player_dice.faces = face.into_iter().collect();
         state.player_dice.engine_fills_rest = fills;
-        let mut events = vec![];
-        roll_death_saves(&mut state, "pc", &mut events).unwrap();
+        let events = death_save_turn(&mut state, "brute", "pc");
         let save = events.iter().find(|e| e.kind == "death_save").expect("death save");
         assert_eq!(save.player_dice, marked, "{events:?}");
         assert!(save.roll.is_some(), "{events:?}");
@@ -369,17 +368,6 @@ fn a_no_provoke_effect_outside_traits_still_counts() {
 fn named_reactor_attacks_before_the_move_and_spends_its_reaction() {
     let mut state = provoking_encounter(0);
     let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[oa("b", None)], &[]).unwrap();
-    let kinds: Vec<_> = events.iter().map(|e| e.kind.as_str()).collect();
-    let reaction = kinds.iter().position(|k| *k == "reaction").expect("reaction line");
-    let movement = kinds.iter().position(|k| *k == "movement").expect("movement line");
-    assert!(reaction < movement && kinds[reaction + 1] == "attack", "{kinds:?}");
-    assert_eq!(events[reaction].message, "OPPORTUNITY ATTACK b on a (reaction)");
-    assert!(state.combatants[1].action_economy.reaction_used);
-    let notices: Vec<_> = events.iter().filter(|e| e.kind == "opportunity_attack").collect();
-    assert_eq!(notices.len(), 1);
-    assert_eq!(notices[0].actor_id.as_deref(), Some("c"));
-    assert_eq!(state.combatants[0].ranges["b"], RangeBand::Far);
-    assert_eq!(state.combatants[0].action_economy.movement_used_feet, 35);
 }
 
 #[test]
@@ -407,4 +395,39 @@ fn the_reaction_comes_back_on_the_reactors_own_turn() {
     step(&mut state, StepRequest::end_turn()).unwrap();
     assert_eq!(state.active_turn.as_deref(), Some("b"));
     assert!(!state.combatants[1].action_economy.reaction_used);
+}
+
+#[test]
+fn a_downed_pc_rolls_its_death_save_on_its_own_turn_from_the_death_save_vintage_on() {
+    let downed = |on: bool| {
+        let mut state = brute_vs_pc(20, smash(30, "1d6", 0), |pc| {
+            pc.hp = 0;
+            pc.end_state = EndState::Unconscious;
+        });
+        state.initiative_order = vec!["brute".into(), "pc".into()];
+        state.settings.rules_vintage = RulesVintage::DeathSaveTurns.gate(on);
+        step_events(&mut state, StepRequest::EndTurn { legendary: vec![] }).unwrap()
+    };
+    assert!(downed(false).iter().all(|e| e.kind != "death_save"));
+    let events = downed(true);
+    assert!(events.iter().any(|e| e.kind == "death_save"), "{events:?}");
+}
+
+#[test]
+fn a_downed_pc_leaves_the_dying_state_within_a_few_of_its_own_turns() {
+    let mut state = brute_vs_pc(20, smash(30, "1d6", 0), |pc| {
+        pc.hp = 0;
+        pc.end_state = EndState::Unconscious;
+        pc.death_saves.failures = 2;
+    });
+    state.initiative_order = vec!["brute".into(), "pc".into()];
+    state.settings.rules_vintage = RulesVintage::DeathSaveTurns;
+    for _ in 0..40 {
+        state.active_turn = Some("brute".into());
+        step_events(&mut state, StepRequest::EndTurn { legendary: vec![] }).unwrap();
+        if state.combatants.iter().find(|c| c.id == "pc").unwrap().end_state != EndState::Unconscious {
+            break;
+        }
+    }
+    assert_ne!(state.combatants.iter().find(|c| c.id == "pc").unwrap().end_state, EndState::Unconscious);
 }

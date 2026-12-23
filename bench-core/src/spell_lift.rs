@@ -1172,7 +1172,7 @@ mod tests {
         assert_eq!(report.rows.len(), 1);
         assert_eq!(report.rows[0].status, RowStatus::NotMeasured);
         assert!(report.rows[0].reason.as_deref().unwrap().starts_with("nothing it does lasts"));
-        let sleep = run(&spec("sleep", vec![], &party, &panel, 1), &|_, _, _| {}).unwrap();
+        let sleep = run(&spec("sleep", vec![], &party, &panel, 3), &|_, _, _| {}).unwrap();
         assert_eq!(sleep.rows.len(), plan_rows(&srd("sleep")).len());
         let headline = &sleep.rows[0];
         assert_eq!((headline.plan.party_level, headline.plan.kind), (1, RowKind::Headline));
@@ -1181,7 +1181,7 @@ mod tests {
         let sample = sleep.samples.first().expect("the sleep run finds a swing");
         let shape = if sample.shape == Shape::Single { "single" } else { "group" };
         assert!(sample.replay.contains(&format!("--member {}:{shape} --fight {}", sample.member, sample.index)));
-        let again = replay_fight(&spec("sleep", vec![], &party, &panel, 1), sample.party_level, &sample.member, sample.shape, sample.index).unwrap();
+        let again = replay_fight(&spec("sleep", vec![], &party, &panel, 3), sample.party_level, &sample.member, sample.shape, sample.index).unwrap();
         assert_eq!(again.seed, sample.seed);
         assert!(again.log.is_some());
     }

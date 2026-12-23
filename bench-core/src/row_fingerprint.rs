@@ -28,7 +28,9 @@ use crate::tactics::{self, PolicyConstants};
 ///
 /// - 1: ADR 0033 replaces the crate version in the fingerprints. Rows adopted at this epoch were
 ///   last generated at engine 0.1.86, policy v18.
-pub const RULES_EPOCH: u32 = 1;
+/// - 2: a dying creature rolls its death save at the start of its own turn (`DeathSaveTurns`
+///   rules vintage, ADR 0035), where it was skipped before.
+pub const RULES_EPOCH: u32 = 2;
 
 /// What one row is, independent of what it holds.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]

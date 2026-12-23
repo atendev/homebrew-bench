@@ -80,13 +80,13 @@ fn potency_reads_a_die_as_its_mean_against_flat_bonuses_from_one_source() {
 }
 
 #[test]
-fn the_flat_save_setting_changes_only_concentration_repeat_and_death_saves() {
+fn the_flat_save_setting_changes_only_concentration_and_repeat_saves() {
     let cases = [
         (vec![], [0, 0, 0, 0], [0, 0, 0, 0]),
-        (vec![flat_on(None, 2)], [0, 0, 0, 2], [2, 2, 2, 2]),
+        (vec![flat_on(None, 2)], [0, 0, 2, 2], [2, 2, 2, 2]),
         (vec![flat_on(Some(Ability::Con), 3)], [0, 0, 0, 3], [3, 3, 0, 3]),
         (vec![flat_on(Some(Ability::Dex), 3)], [0, 0, 0, 0], [0, 0, 0, 0]),
-        (vec![flat_on(None, -2)], [0, 0, 0, -2], [-2, -2, -2, -2]),
+        (vec![flat_on(None, -2)], [0, 0, -2, -2], [-2, -2, -2, -2]),
     ];
     for seed in 0..10 {
         let d20 = Stream::from_seed(seed).roll_die(20) as i32;
@@ -107,7 +107,7 @@ fn a_die_and_a_flat_from_one_spell_both_apply_only_with_the_setting_on() {
         let (d20, d4) = (probe.roll_die(20) as i32, probe.roll_die(4) as i32);
         let off = four_saves(false, &modifiers, seed).map(|(total, _)| total - d20);
         let on = four_saves(true, &modifiers, seed).map(|(total, _)| total - d20);
-        assert_eq!(off, [d4; 4], "the die outweighs the +1, which is dropped");
+        assert_eq!(off, [d4, d4, d4 + 1, d4], "the die outweighs the +1, which is dropped; a death save always reads flat bonuses");
         assert_eq!(on, [d4 + 1; 4]);
     }
 }
