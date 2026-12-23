@@ -2,7 +2,7 @@
 
 ## Counts
 - Script: `python3 .plan/maps/engine-overhaul/assets/075-count-long-text-asserts.py` (`REV=<rev>` for another revision). It counts `assert!`/`assert_eq!`/`assert_ne!` calls where an exact-equality operand is a string literal of 30+ characters (parsed, so multi-line asserts count once).
-- Mine: 101 at `wayfinder/engine-overhaul-master`, 46 now (54% drop; target was at most 50).
+- Mine: 101 at `wayfinder/engine-overhaul-master`, 46 now (54% drop; at most half of 101 is 50).
 - The ticket's 167: a different, looser grep from the quality audit; its exact command was not recorded. A loose line grep (`assert_eq!\(.*"[^"]{30,}"|==\s*&?"[^"]{30,}"` over `*.rs`) gives 293 at base and 247 now, but it also matches production code and `contains`-style lines, so neither figure is comparable. The 54% drop on the parsed count is the evidence; the 167 figure was not reproduced.
 
 ## Decisions
@@ -19,10 +19,13 @@
 - `install.rs` file contents: the file text is the output.
 - `spell/tests.rs` Debug format, and summon/log/testing hits: false positives or output-format tests.
 
-## Audit
-Rounds 1-2 (claude, gemini): DISAPPROVE, problems fixed. Round 3: gemini APPROVE 8; claude DISAPPROVE 6 (missing report, moved 0.25 site, unshown test output; all answered here and by the full `cargo test`: 1272 passed, 0 failed). Round 4 below.
+## The 46 left, by file
+live/tests/* 15 (overrides 9, one each in homebrew, legendary, movement_and_prompts, reactions, replay) and log.rs 1: ADR 0006 log lines. bench/tests/install.rs 6: file contents. cast_card.rs 5: `Targets:` skill doc. batch/tests assumptions 3 and warnings 3, bench/tests/cli.rs 3, effect.rs 1, modifiers_and_haste 2, save_rolls_and_teleport 1: error and warning strings that are the contract. spell/tests.rs 3: Debug format. summon.rs 2, testing.rs 1, bench/tests/skill.rs 1: skill-doc or output-format text.
 
-Declined minors (gemini round 3): `assumptions.rs:80`, `lighting.rs:39` `contains` on the same prose (the string is the tested fact; the cost of a field does not exist for error text); `debuffs.rs:309` ratio form (the test passes and the two forms are equal while Stunned = NO_ACTION_FACTOR); script misses `== Some("..")`/array forms and char-literal quotes (a counting aid, not shipped behavior).
+## Audit
+Rounds 1-2 (claude, gemini): DISAPPROVE, problems fixed. Round 3: gemini APPROVE 8; claude DISAPPROVE 6 (missing report, moved 0.25 site, unshown test output; all answered here and by the full `cargo test`: 1272 passed, 0 failed). Round 4: claude APPROVE 8 (3 minors: test output not in the report, stated bar of 50 is on the 101 basis, constants-as-expected values; all declined or noted). Gemini round 4 recorded in the ticket.
+
+Declined minors (gemini round 3): `assumptions.rs:80`, `lighting.rs:39` `contains` on the same prose (the string is the tested fact; the cost of a field does not exist for error text); `debuffs.rs:309` ratio form (the test passes; the two forms are equal while `condition_factor(Stunned)` is 1.0); script misses `== Some("..")`/array forms and char-literal quotes (a counting aid, not shipped behavior).
 
 ## Test count
 No `#[test]` added or removed in the diff (0 changed attribute lines).

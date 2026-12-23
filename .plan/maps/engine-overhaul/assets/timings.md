@@ -460,3 +460,9 @@ Debug test binary (`cargo test -p bench --test cli`, 4 test threads, bench-core 
 The 6.5 s, 4.9 s and 3.0 s in the ticket were taken under load from other tickets (the 6.39 s of ticket 096's note was at load 5.2); the level test measured 1.5 s here at load 3 to 5, so the pairing there saves 0.3 s and nothing more was worth cutting. Before: binary wall three runs, per-test times one run. The 0.63 s to 0.49 s comparison is `bench baseline status --tables <dir>` (no `--spells`) on the full and on a three-fixture curve copy, one run each.
 
 Where the time goes: each `baseline status`, `check` and `generate --dry-run` call recomputes every row fingerprint (0.5 s curve, 1.0 s with `--spells`), whatever the table file holds. Trimming the table copy did not help (0.63 s to 0.49 s). So the fix is fewer serial calls, not smaller fixtures: calls that read the same input and do not depend on each other now run as a pair on two threads (`Bench::run_pair`), and a dry run reads the committed copy while the real run writes a second copy. Same commands, same assertions, same CPU; two processes at a time. `scripts/slow-tests.sh` printed `Tests over 10s: none` for the lib and cli binaries. Six repeats of the four selector tests at 4 threads all passed (3.0 to 3.7 s), so the paired processes do not collide: each writes only its own `--out` file.
+
+### 075 Assert structured fields instead of prose
+
+Test-assert edits only, no speed change measured. Full `cargo test` after the change: 1272 pass, 0 fail, under the heavy-job flock with `nice -n 19`.
+
+Timing: wall 32m, active 29m, user 0s, wait 2m, blocked 0s | setup 9m, audit 17m (3 rounds), fix 4m | tools 119 (11 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.27 sonnet-5-5 + $0.04 haiku-5-5
