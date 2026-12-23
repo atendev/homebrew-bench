@@ -27,3 +27,17 @@ Tickets 007 and 008 claimed per-fight CPU savings of 32% and 40%, but ticket 027
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch t3/locate-per-fight-cpu-cost. Thread tag wfm-engine-overhaul-108-1797930422 (reuse it).
+
+Done: all measurements (no more needed) and the findings file `assets/108-findings.md` (complete: headline table, four observations, regression-or-artefact table, three fix tickets) plus the "108" section in `assets/timings.md`. Raw run logs in /tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-ad75cf16-b98c00c53c458e31/df31cec4-2081-46eb-8946-bc3067b7a0ea/scratchpad (curve*.log, misc.log, ct/*.times; scratch, not committed). The first batch of scratch binaries was stale copies of earlier builds and was discarded; the numbers in the files come only from rebuilt, distinct binaries.
+
+Left, in order:
+1. Run deslop (no code changed, so nothing to do) then council-audit, two seats (claude haiku + gemini), judging round 1 against the `## Done when` checklist. Rounds used so far: 0. Open problems: none yet.
+2. Fix what the seats raise (evidence gaps are most likely: the 021 cause is stated as not proven; the bane 56 against 32 ms is arithmetic, not measured).
+3. Write the decision report `assets/108-find-where-per-fight-cpu-went-report.md` (skip unslop), commit with the work (no Co-Authored-By), push without force, no PR.
+4. Fill the ticket's `## Resolution`, delete this Handoff section, run the Timing close (`python3 -I ~/.claude/skills/wayfinder-runner/wf-time.py close --slug engine-overhaul --ticket 108 --name 'Find where per-fight CPU went' --ticket-file .plan/maps/engine-overhaul/tickets/108-find-where-per-fight-cpu-went.md`), commit, push, return DONE. Do not edit map.md. Return the Decisions line and the three Surfaced tickets from the findings.
+
+Read first: assets/108-findings.md, then the ticket.
