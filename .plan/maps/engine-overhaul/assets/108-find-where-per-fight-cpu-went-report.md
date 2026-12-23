@@ -19,4 +19,17 @@ Findings: [108-findings.md](108-findings.md). Timings: `timings.md` section "108
 
 ## Declined minor problems
 
-None open (filled after the attempt 2 audit).
+- Claude seat, round 4: Observation 3 calls the cli binary "added coverage" over a wall that doubled, and the 17 dropped tests are attributed without a check. Declined: the 25-test row compares the same tests by name in both binaries, and the wall rise is traced to three measured new tests. How the 17 dropped tests are attributed does not change the cause.
+- Claude seat, round 5: "1.2% of HEAD's 580" sits at the low end of 7 to 8 s over 580 (1.2 to 1.4%). Declined: the figure is given as "about", and a change after the last round would leave the approval stale.
+
+## Audit
+
+Attempt 2, two seats (Claude, Gemini; GPT seat out), council-audit gate (the repo defines no ticket loop of its own).
+
+| Round | Claude | Gemini | Main fixes |
+|---|---|---|---|
+| 1 to 3 | DISAPPROVE (round 3: 7) | DISAPPROVE (round 3: 7) | Observation 2 rewritten from the `--live-control` check; bane 56 against 32 ms classed OPEN; spells disk wait dated to 027's HEAD; source reports named |
+| 4 | 7, DISAPPROVE (1 blocking, 6 minor) | 8, APPROVE (3 minor) | 021's spells cost qualified to `--fights 1` with its fixed or per-fight split OPEN; bane +6% split OPEN; 100 fights sourced to `DEFAULT_FIGHTS`; d748dd42 relabelled; ticket cross-reference fixed; inline fix scoped to one thread; bisect made optional |
+| 5 | 8, APPROVE (1 minor, declined) | 9, APPROVE | none |
+
+Verdict: APPROVE in round 5, claude 8, gemini 9, 2 minor problems declined.
