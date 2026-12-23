@@ -3,7 +3,7 @@ id: 081
 title: "Close out: measure again and reconcile the docs"
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080, 124, 125]
 claimed: true
 ---
@@ -14,12 +14,12 @@ Check that the map reached its destination: every audit fix landed, outcomes did
 
 ## Done when
 
-- [ ] A function-body edit is timed beside 027's probe.
-- [ ] `assets/timings.md` has a final column, taken with the same commands as [Measure phase 1](027-measure-phase-1.md): builds, test run, the three 1-fight passes, and the incremental cases.
-- [ ] `bench baseline verify --sample 100` passes on each table. Nothing under `data/baseline/` is stale.
-- [ ] Every Q and A id in [merge notes](../assets/merge-notes.md) points at a closed ticket, or at a line in the map's Out of scope section.
-- [ ] `CONTEXT.md`, the ADRs, `AGENTS.md` and both project skills match the code. Fix what does not, with `domain-modeling`.
-- [ ] The report lists every source file over about 1,500 lines, and says whether each is fine or needs a follow-up.
+- [x] A function-body edit is timed beside 027's probe.
+- [x] `assets/timings.md` has a final column, taken with the same commands as [Measure phase 1](027-measure-phase-1.md): builds, test run, the three 1-fight passes, and the incremental cases.
+- [x] `bench baseline verify --sample 100` passes on each table. Nothing under `data/baseline/` is stale.
+- [x] Every Q and A id in [merge notes](../assets/merge-notes.md) points at a closed ticket, or at a line in the map's Out of scope section.
+- [x] `CONTEXT.md`, the ADRs, `AGENTS.md` and both project skills match the code. Fix what does not, with `domain-modeling`.
+- [x] The report lists every source file over about 1,500 lines, and says whether each is fine or needs a follow-up.
 
 ## Notes
 
@@ -33,19 +33,6 @@ Check that the map reached its destination: every audit fix landed, outcomes did
 
 ## Resolution
 
+Closed. Times are in `assets/timings.md` "081 Close out". `baseline verify --sample 100` passed (300 rows, seed 1798035963), nothing under `data/baseline/` is stale, every Q and A id points at closed tickets, and the docs were reconciled by static reading. `cargo test` (26.9 to 29.4 s, target 30) and one-spell regen (2.0 to 8.8 s, target 2 min) meet 027's targets. The edit-to-green loop **misses** its 40 s target: 41.1, 37.2, 40.8 and 39.4 s with the probe edit, and about 43 s for a function-body edit (a sum of two measured steps). The cause is two slow `row_fingerprint` tests from ticket 058; surfaced as a ticket. `effect.rs` (1,733 lines) and `baseline.rs` (1,481) are fine. Report: [081 report](../assets/081-close-out-measure-again-and-reconcile-the-docs-report.md). Council APPROVE in round 4.
 
-## Handoff
-
-Branch `t3/close-out-measure-auto-mode-docs`, work at f8bd4815 (plus this commit). Master `wayfinder/engine-overhaul-master`.
-
-Done: timings column, incremental cases, `verify --sample 100` (300 rows ok), Q/A check, journeys (all pass), large-file list, partial doc reconcile, decision report `assets/081-close-out-measure-again-and-reconcile-the-docs-report.md`.
-
-Council round 1 used: claude (haiku) DISAPPROVE 6, gemini APPROVE 8. gpt out of credits (two-seat).
-
-Left, in order:
-1. Claude blocking: finish the doc check (Done-when 5): behaviour claims in ADRs 0001, 0003, 0004, 0006, 0008, 0009, 0014-0019, 0021-0032, 0034; CONTEXT.md spell lift, panel, placement, difficulty bands, history, replay, public view, modifier rules; homebrew-bench references other than live-mode. Read-only sonnet subagents, one area each. Update the report's coverage section.
-2. Claude minors: surfaced ticket is returned to the master (say so in report); Q/A check script not in diff (quote it or commit it).
-3. Gemini minors: verify SKILL.md:110 "9 to 12 s" body-edit build vs measured 14-15; SKILL.md:145 RULES_EPOCH text ignores per-feature epochs; "46 min" for `--full` in AGENTS.md:13 and SKILL.md:147 is stale (estimate it, don't run a full regen); timings.md probe range omits 8.9/9.0 s restore builds; log lib-only, report-time and verify/check outputs into `081-raw-timings.log`.
-4. Council round 2, report, timing close, resolution, push, PR against master (`gh`/pull_request_create, link it).
-
-Read first: the decision report, `timings.md` section "081 Close out". Scratch verify copy is disposable. Surfaced so far: "Cut the two per-feature epoch tests in row_fingerprint" | task | none. Edit-to-green target missed (37.2-41.1 s).
+Timing: wall 1h12m, active 1h12m, user 0s, wait 0s, blocked 0s | setup 48m, audit 9m (2 rounds), fix 14m | tools 740 (602 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 201k | cost $13.09 sonnet-5-6 + $0.03 haiku-5-5

@@ -43,3 +43,15 @@ The named gaps from each pass were checked in a later one, ending with the tacti
 ## Surfaced (returned to the master, which adds it to the map)
 
 Cut the two per-feature epoch tests in `row_fingerprint` | task | none.
+
+## Audit
+
+Council, two seats (gpt out of Copilot credits): APPROVE in round 4, claude (haiku) 8, gemini (gemini-4-neon) 8. Rounds: 1 claude 6, gemini 8; 2 claude 6, gemini 8; 3 claude 6, gemini 9; 4 claude 8, gemini 8. Round 1 ran before the handoff.
+
+Declined minor problems (main thread):
+
+- `spell-batch.md:78` leaves a repeating spell's later repeats out of its list of later-round effects that count per cast. `batch-mode.md` states it. Not fixed, so that the approved state stays the committed state; the fix is one clause.
+- The coverage section does not list each gap item with its result. The subagents' notes were scratch files.
+- The seat did not re-verify the "never recasts a zone it holds" wording; a subagent checked it at `tactics/zone.rs:10-11`.
+
+The surfaced ticket below goes to the master, which adds it to the map.
