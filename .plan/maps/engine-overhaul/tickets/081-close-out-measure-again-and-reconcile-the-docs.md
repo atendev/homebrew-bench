@@ -5,7 +5,7 @@ type: task
 mode: AFK
 status: closed
 blocked_by: [027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080, 124, 125]
-claimed: true
+claimed: false
 ---
 
 ## Question
