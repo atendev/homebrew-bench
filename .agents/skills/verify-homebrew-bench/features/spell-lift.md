@@ -22,7 +22,7 @@ Preconditions:
 - A current run from `$V new <label>`.
 - `$V doctor` shows the spell panel current. `--test-spell` still runs with a stale spell baseline and says so in `warnings`.
 
-- **Run the lift.** `$V run --heavy lift -- batch --test-spell sleep --fights 2 --threads 2 --out out/lift`. Exit 0 in about 0.1 s.
+- **Run the lift.** `$V run --heavy lift -- batch --test-spell sleep --fights 2 --threads 2 --out out/lift`. Exit 0 in about 0.2 s.
 - **Check the rows.** `$V check lift '.status=="ok" and .data.spell=="sleep" and (.data.rows|length)>=1 and (.data.rows|all(.status=="measured" or .status=="never_cast")) and (.data.rows[0].win_lift|has("mean") and has("low") and has("high") and has("fights")) and (.data.rows[0]|has("control_win_rate") and has("casts")) and (.data.warnings|any(startswith("Thin data")))'`. PASS.
 - **Check the stale warning.** `$V check lift '.data.warnings|any(startswith("Stale spell baseline"))' 'expected on main while spell-lift.json is stale'`. PASS today. Once the spell table is regenerated this check must FAIL; drop it then.
 - **Check the files.** `$V sh lift-files -- 'test -s out/lift/report.txt && test -s out/lift/lift.json && ls out/lift/logs | head -3'`. Exit 0.
@@ -32,6 +32,6 @@ Preconditions:
 
 - `--seed` is refused with `--test-spell`; the panel seeds are fixed.
 - `--threads` defaults to 4. Keep it at 4 or lower.
-- `sleep` has one row, so it is cheap. Heavier spells cost far more: shatter has 8 rows, and bane averages about 32 ms per fight. Stay with `sleep` unless the change is about another spell, and keep `--fights 2`.
+- `sleep` has one row, so it is cheap. Heavier spells cost far more: shatter has 8 rows, and bane averages about 5 ms per fight at one thread. Stay with `sleep` unless the change is about another spell, and keep `--fights 2`.
 - `.data.report_path` is `lift.json` and `.data.text_path` is `report.txt`.
 - A `never_cast` row has no lift; it is not a lift of zero.

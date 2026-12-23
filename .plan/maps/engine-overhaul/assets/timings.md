@@ -534,3 +534,27 @@ Commands: build = `cargo test --workspace --no-run`, run = `cargo test --workspa
 The lib test binary alone (`bench-core` unittests, run directly, 3 runs each, alternating, load 0.8 to 2.7): thin 8.4 s (8.3 to 8.4), off 9.5 s (9.3 to 9.5), 1,186 passed, 2 ignored.
 
 All 8 full runs: 1,276 passed, 0 failed, 6 ignored. Kept: the run is 1.9 s slower and an edit build saves 17 to 23 s. With `lto = "off"` written into `Cargo.toml`, `cargo test --no-run` over `target/m-off` finished in 0.05 s, so the committed profile is the one measured. `fast` and `release` do not inherit from `dev`.
+
+### 126 Test-tier and build times in the verify skill
+
+HEAD f6d28a39 (0.1.89), cargo and rustc 1.100.1, this worktree. Jobs 6, test and bench threads 4 or lower, `nice -n 19`, every step under the shared heavy-job lock, started only with no other live cargo, rustc or bench process (every row ends `after=quiet`), 1-minute load 0.8 to 8. Raw: `126-raw-timings.log` (label, wall s, user s, sys s, exit, load), harness `126-measure.sh`, steps `126-steps.sh`. Wall medians.
+
+| Measure | Result |
+|---|---|
+| `cargo build --profile fast -p bench` | clean 52 s; after an engine body edit 5 s, a tactics body edit 8 s; current 0.1 s |
+| `cargo test -p bench-core --lib --no-run` | clean 76 s; engine edit 8 s, tactics edit 10 s; current 0.1 s |
+| `cargo test --no-run` | clean 81 s; engine edit 9.5 s, tactics edit 11 s; current 0.1 s. A later `-p bench-core` run compiled again (about 80 s, once) |
+| `cargo test --no-fail-fast` | 19.7 s, 1,276 passed (lib 9.6 s, cli 5.0 s, calibration 0.5 s) |
+| Tiers, runs 2 and 3 | skill 0.1 s; lib 9.8 s (1,186 tests); `engine::`, `tactics::`, `live::`, `batch::` 0.4 to 1.0 s; `spell_lift::` 5.7 to 6.0 s; cli 4.7 s; calibration 0.6 s; calibration `--ignored` 1.0 s (`fast` profile 0.65 s after a 35 s build); `row_fingerprint` `--ignored` 3.6 s |
+| `baseline check --spells`; `status --spells` | 0.39 s; 0.38 s |
+| `verify --rows` (22 exact rows); one curve cell; hezrou panel member; sleep lift row | 1.5 s; 0.18 s; 0.25 s; 1.2 s |
+| `verify --sample 15`, seeds 1 to 3 | 17.1, 11.1, 16.7 s; 45 rows, 20,130 to 20,180 fights |
+| Curve, 1 fight; 5 fights, at 4 threads | 2.2 s; 7.8 s (release) |
+| Curve, 1 fight; 5 fights, at 1 thread | 7.7 s; 29.0 s |
+| Curve, 1 fight, 4 threads, `target/debug/bench` against release | 4.06 s against 2.30 s (1.8x); at 5 fights 13.1 s against 7.63 s (1.7x) |
+| `generate --spells --spell bane --fights 20 --threads 1` | 10.0 s for 2,160 fights (4.6 ms a fight) |
+| `bane bless` at 20 fights, 4 threads | full 4.4 s; stopped at 2 s (exit 124, table untouched); resume 3.5 s |
+| Journey steps (vb): sleep lift; one-spell bane regen; canary `--sample 3` | 0.23 s; 1.5 s; 6.8 s |
+| Verify journeys, bench steps and checks | monster batch, live, spell intake, spell lift under 1 s each; baselines 18 s (14.2 s scripted plus the 3.5 s resume run) |
+
+Not measured: a full regen (AGENTS.md: about 46 min) and `verify --sample 100000`, whose "an hour or more" was dropped from the skill.
