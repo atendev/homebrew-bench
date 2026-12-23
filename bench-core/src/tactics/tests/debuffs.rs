@@ -309,3 +309,16 @@ fn a_standalone_no_actions_modifier_is_worth_the_same_factor() {
     assert!(stunned > 0.0);
     assert!((taken / stunned - 0.75).abs() < 1e-9, "{taken} vs {stunned}");
 }
+
+#[test]
+fn a_repeat_save_in_the_actions_does_not_recurse_past_the_nesting_limit() {
+    let mut state = scorching_fight(100);
+    state.settings.rules_vintage = RulesVintage::RepeatSaves;
+    for effect in [stoned(2, 1, false), dread(false)] {
+        let mut state = state.clone();
+        snapshot(&mut state, "caster").actions = vec![entry(serde_json::json!({"id": "fx", "name": "fx", "kind": "modeled", "effects": [effect]}))];
+        let plan = choose(&state, "caster", Section::Action, &PolicyConstants::default()).expect("a plan");
+        assert_eq!(plan.action_id, "fx", "{}", plan.reason);
+        assert!(plan.score > 0.0, "{plan:?}");
+    }
+}
