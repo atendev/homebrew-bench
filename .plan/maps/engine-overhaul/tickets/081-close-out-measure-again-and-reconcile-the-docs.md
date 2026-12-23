@@ -4,7 +4,7 @@ title: "Close out: measure again and reconcile the docs"
 type: task
 mode: AFK
 status: open
-blocked_by: [027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080]
+blocked_by: [027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080, 124, 125]
 claimed: false
 ---
 
@@ -14,6 +14,7 @@ Check that the map reached its destination: every audit fix landed, outcomes did
 
 ## Done when
 
+- [ ] A function-body edit is timed beside 027's probe.
 - [ ] `assets/timings.md` has a final column, taken with the same commands as [Measure phase 1](027-measure-phase-1.md): builds, test run, the three 1-fight passes, and the incremental cases.
 - [ ] `bench baseline verify --sample 100` passes on each table. Nothing under `data/baseline/` is stale.
 - [ ] Every Q and A id in [merge notes](../assets/merge-notes.md) points at a closed ticket, or at a line in the map's Out of scope section.
