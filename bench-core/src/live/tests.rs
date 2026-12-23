@@ -3,7 +3,8 @@ use super::*;
 use crate::encounter;
 use crate::encounter::EncounterSettings;
 use crate::rules_vintage::RulesVintage;
-use crate::encounter::{EndState, PARTY_SIDE};
+use crate::stat_block::StatBlock;
+use crate::encounter::{EndState, RangeBand, PARTY_SIDE};
 use crate::engine::{LegendaryUse, OpportunityAttack};
 use crate::engine::{ReactionWindow, WindowTrigger};
 

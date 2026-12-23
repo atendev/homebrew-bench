@@ -9,14 +9,10 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::encounter::{
-    EncounterEnd, EncounterSettings, EncounterState,
-    PcDice, PendingPrompt, RangeBand,
-};
+use crate::encounter::{EncounterEnd, EncounterState, PcDice, PendingPrompt};
 use crate::engine::{EngineEvent, StepRequest};
 use crate::log::LogLine;
 use crate::rng::Stream;
-use crate::stat_block::StatBlock;
 
 mod command;
 mod history;
@@ -28,6 +24,7 @@ mod start;
 #[cfg(test)]
 mod tests;
 
+pub use crate::encounter::{Entrant, StartSpec};
 pub use history::{execute, replay};
 pub use command::{Command, LiveError};
 use lines::{assumption_tag, event_line, rule_tag};
@@ -57,33 +54,6 @@ pub struct Outcome {
     /// Notes for the agent that refuse nothing, such as a cast of a spell no loaded file supplies.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
-}
-
-/// One combatant entering at `bench start`.
-#[derive(Debug, Clone)]
-pub struct Entrant {
-    pub stat_block: StatBlock,
-    pub side: String,
-    pub band: RangeBand,
-}
-
-/// Everything `bench start` needs to build an encounter.
-#[derive(Debug, Clone)]
-pub struct StartSpec {
-    pub id: String,
-    pub origin_directory: String,
-    pub entrants: Vec<Entrant>,
-    pub seed: u64,
-    /// Combatant ids or side ids that start surprised.
-    pub surprised: Vec<String>,
-    pub individual_initiative: bool,
-    pub settings: EncounterSettings,
-    /// Homebrew spell entries from `--spell` files, copied into the encounter (ADR 0022).
-    pub homebrew_spells: Vec<crate::spell::SpellEffect>,
-    /// Long spells cast before initiative, in order (ADR 0022).
-    pub pre_casts: Vec<crate::pre_cast::Declaration>,
-    /// Set by batch fights. Only [`encounter::prepare`](crate::encounter::prepare) and `build` read it; `live::start` leaves it alone.
-    pub batch: Option<crate::encounter::BatchMode>,
 }
 
 /// Result of `bench replay`.
