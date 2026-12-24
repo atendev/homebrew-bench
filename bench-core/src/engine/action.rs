@@ -34,7 +34,7 @@ pub(super) fn resolve_action(
     }
     let (action, section, granted) = find_action(state, actor_id, actor_index, action_id)?;
     if section != ActionSection::Reaction {
-        behavior::refuse(state, actor_id, behavior::Doing::Ability { action: &action, targets: target_ids })?;
+        behavior::refuse(state, actor_id, behavior::Doing::Ability { action: &action, section, targets: target_ids })?;
     }
     refuse_out_of_turn(state, actor_id, section)?;
     let casting = if granted { hooks::on_granted_action(state, actor_index, actor_id, action_id, target_ids)? } else { None };

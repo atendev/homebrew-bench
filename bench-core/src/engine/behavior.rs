@@ -8,7 +8,7 @@ use crate::stat_block::AbilityEntry;
 
 /// What the actor is trying to do with its turn, for the behavior table to judge.
 pub(super) enum Doing<'a> {
-    Ability { action: &'a AbilityEntry, targets: &'a [String] },
+    Ability { action: &'a AbilityEntry, section: ActionSection, targets: &'a [String] },
     /// Disengage, Dodge, Escape or commanding summons.
     Other,
 }
@@ -61,7 +61,7 @@ pub(super) fn refuse(state: &EncounterState, actor_id: &str, doing: Doing) -> Re
             let Some(drawn) = turn_behavior(state, actor_id).and_then(|t| t.target.as_deref()) else {
                 return Err(only("no creature is in reach, so it takes no action".into()));
             };
-            let allowed = matches!(doing, Doing::Ability { action, targets } if is_single_melee_attack(action) && targets == [drawn.to_string()]);
+            let allowed = matches!(doing, Doing::Ability { action, section: ActionSection::Action, targets } if is_single_melee_attack(action) && targets == [drawn.to_string()]);
             if !allowed {
                 return Err(only(format!("it can only make one melee attack against {drawn}")));
             }

@@ -22,6 +22,7 @@ fn confused_with(behavior: Option<&str>, engaged: bool, setup: impl FnOnce(&mut 
     ogre.actions.push(smash(5, "1d4", 0));
     ogre.actions.push(blast("zap", 1, None));
     ogre.bonus_actions.push(blast("flick", 1, None));
+    ogre.bonus_actions.push(ability("nip", smash(5, "1d4", 0).effects, None));
     let mut state = test_encounter(vec![mage, ogre], vec![test_combatant("mage", "mage", 40, "ally"), test_combatant("ogre", "ogre", 40, "enemy")]);
     state.settings = crate::encounter::EncounterSettings::current();
     state.initiative_order = vec!["mage".into(), "ogre".into()];
@@ -76,7 +77,7 @@ fn move_away_takes_one_untargeted_move_before_the_turn_can_end() {
 }
 
 #[test]
-fn move_away_does_nothing_for_an_unengaged_bearer() {
+fn an_unengaged_bearer_under_move_away_stays_where_it_is() {
     let (mut state, _) = confused(Some("move_away"), false);
     says(step_events(&mut state, walk(None, RangeBand::Near)), "only move is to near");
     step_events(&mut state, StepRequest::end_turn()).unwrap();
@@ -88,6 +89,8 @@ fn attack_random_allows_one_melee_attack_on_the_drawn_creature() {
     assert_eq!(state.turn_behavior.as_ref().unwrap().target.as_deref(), Some("mage"));
     assert!(events.iter().any(|e| e.kind == "behavior"));
     says(act(&mut state, "ogre", "zap", &["mage"]), "one melee attack against mage");
+    state.active_modifiers.retain(|m| m.target != ModifierTarget::BonusActions);
+    says(act(&mut state, "ogre", "nip", &["mage"]), "one melee attack against mage");
     says(step_events(&mut state, walk(None, RangeBand::Near)), "it can't move");
     says(step_events(&mut state, StepRequest::end_turn()), "must attack mage");
     act(&mut state, "ogre", "smash", &["mage"]).unwrap();
