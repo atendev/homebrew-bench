@@ -42,7 +42,7 @@ pub(super) struct DamageCtx<'a> {
 }
 
 type InterceptHook = fn(&mut EncounterState, &str, &str) -> Result<Option<Vec<EngineEvent>>, EngineError>;
-type GrantHook = fn(&EncounterState, &str, &str) -> Option<crate::stat_block::AbilityEntry>;
+type GrantHook = fn(&EncounterState, &str, &str) -> Option<(crate::stat_block::AbilityEntry, action::ActionSection)>;
 type GrantCheckHook = fn(&EncounterState, usize, &str, &str, &[String]) -> Result<Option<String>, EngineError>;
 type BeginHook = fn(&str, &Option<String>, &mut Vec<EngineEvent>);
 type CommittedHook = fn(&mut EncounterState, usize, &crate::spell::SpellEffect, u8);
@@ -85,7 +85,7 @@ pub(super) fn intercept_action(state: &mut EncounterState, actor_id: &str, actio
     Ok(None)
 }
 
-pub(super) fn granted_action(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<crate::stat_block::AbilityEntry> {
+pub(super) fn granted_action(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<(crate::stat_block::AbilityEntry, action::ActionSection)> {
     GRANTED_ACTION.iter().find_map(|hook| hook(state, actor_id, action_id))
 }
 

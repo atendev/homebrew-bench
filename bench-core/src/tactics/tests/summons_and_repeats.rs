@@ -145,3 +145,38 @@ fn a_new_concentration_cast_counts_the_repeat_it_would_end_as_lost() {
     assert!(again.reason.contains("dismisses its repeat"), "{}", again.reason);
     assert!(again.score < clean.score, "{} vs {}", again.score, clean.score);
 }
+
+fn action_repeat_state(cantrip_dice: Option<&str>) -> EncounterState {
+    let mut state = filler("blade", Some(2), &[("a", 30)], 2);
+    blade_spell(&mut state, true);
+    state.homebrew_spells[0].repeat = Some(crate::spell::RepeatCost::Action);
+    if let Some(dice) = cantrip_dice {
+        snapshot(&mut state, "cleric").actions.push(melee("cantrip", 30, dice));
+    }
+    state
+}
+
+#[test]
+fn an_action_repeat_is_planned_as_an_action_and_beaten_by_a_better_one() {
+    let mut state = action_repeat_state(None);
+    hold_grant(&mut state, true);
+    assert!(choose(&state, "cleric", Section::Bonus, &PolicyConstants::default()).is_none());
+    let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default()).expect("the repeat is planned");
+    assert_eq!((plan.action_id.as_str(), plan.section), ("repeat", Section::Action));
+    snapshot(&mut state, "cleric").actions.push(melee("cantrip", 30, "10d10"));
+    let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default()).unwrap();
+    assert_eq!(plan.action_id, "cantrip", "{}", plan.reason);
+}
+
+#[test]
+fn an_action_repeats_gain_nets_out_the_slot_free_action_it_replaces() {
+    let gain = |dice| {
+        let mut state = action_repeat_state(dice);
+        let repeating = cast_plan(&state).score;
+        state.homebrew_spells[0].repeat = None;
+        repeating - cast_plan(&state).score
+    };
+    let alone = gain(None);
+    let netted = gain(Some("1d8"));
+    assert!(alone > netted && netted > 0.0, "{alone} vs {netted}");
+}

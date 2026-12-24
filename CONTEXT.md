@@ -105,7 +105,7 @@ A part of a spell that happens after the cast, such as Acid Arrow's later acid o
 _Avoid_: Lingering damage, damage over time (nothing repeats), rider
 
 **Repeat grant**:
-What a repeating spell (`repeat: true`) gives its caster while the spell lasts: from the caster's next turn on, a Bonus Action that replays the entry's attack and saving-throw effects at the cast level, with the same scaling and target cap, no engagement check and no slot. It ends with concentration. Its damage and control credit the cast (ADR 0030).
+What a repeating spell (`repeat: "bonus_action"` or `"action"`) gives its caster while the spell lasts: from the caster's next turn on, a Bonus Action or an action that replays the entry's attack and saving-throw effects, alone or in an area picked afresh, at the cast level, with the same scaling and target cap, no engagement check and no slot. It ends with concentration. Its damage and control credit the cast (ADR 0030).
 _Avoid_: Repeat save (a different thing), recast, follow-up attack
 
 **Repeat save**:

@@ -9,7 +9,7 @@ use super::*;
 pub(crate) use super::zone::aura_reading;
 pub(crate) use super::{
     ability_ready, automatic_save_failure, bound_cast_delayed, bound_cast_effects, can_act, cast_effects, cast_level, cast_level_of, disposition_with, escape_dc,
-    escape_modifier, extra_action_allows, extra_action_uses, no_actions, opportunity_attack_candidates, repeat_ability, rules_out, save_disposition, walk_speed,
+    escape_modifier, extra_action_allows, extra_action_uses, no_actions, opportunity_attack_candidates, repeat_ability, repeat_cost, rules_out, save_disposition, walk_speed,
     Decision, ReactionAnswer, ReactionDecider, ReactionWindow, TargetCount, Within, WindowTrigger, REPEAT_ABILITY_ID, STOPS_ACTING,
 };
 

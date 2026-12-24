@@ -1,4 +1,5 @@
 use super::*;
+use crate::spell::RepeatCost;
 
 impl<'a> Ctx<'a> {
     /// A summon that was not commanded takes no plan of its own: it may only Dodge.
@@ -7,9 +8,9 @@ impl<'a> Ctx<'a> {
     }
 
     /// The Bonus plans summons and repeats add: the command that readies held summons, and the
-    /// Bonus Action a repeating spell grants.
+    /// Bonus Action repeat a spell grants.
     pub(super) fn summon_bonus_plans(&self, actor: &Combatant, block: &StatBlock) -> Vec<Plan> {
-        self.command_plan(actor).into_iter().chain(self.repeat_plan(actor, block)).collect()
+        self.command_plan(actor).into_iter().chain(self.repeat_plan(actor, block, Section::Bonus)).collect()
     }
 
     /// Adjusts `plan` for what its ability does to summons and repeats: less the summons a new
@@ -100,10 +101,7 @@ impl<'a> Ctx<'a> {
     /// concentration and the repeat it holds, as their expected damage per round over the buff
     /// horizon. The second value names what is lost, empty when nothing is.
     pub(super) fn dismissal_cost(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> (f64, String) {
-        let casts_concentration = ability.effects.iter().any(|e| match e {
-            Effect::Cast(c) => query::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
-            _ => false,
-        });
+        let casts_concentration = self.casts_concentration(block, ability);
         let Some(spell) = actor.concentration.as_deref().filter(|_| casts_concentration) else { return (0.0, String::new()) };
         let held: Vec<&Combatant> = self
             .state
@@ -118,7 +116,8 @@ impl<'a> Ctx<'a> {
             lost += held.iter().map(|c| self.commanded_damage_of(c)).sum::<f64>() * rounds;
             named.push(format!("{} summons", held.len()));
         }
-        if let Some(per_round) = self.repeat_value(actor, block, query::repeat_ability(self.state, &actor.id)) {
+        let held_repeat = query::repeat_cost(self.state, &actor.id).zip(query::repeat_ability(self.state, &actor.id));
+        if let Some(per_round) = held_repeat.and_then(|(cost, repeat)| self.repeat_per_round(actor, block, &repeat, cost)) {
             lost += per_round * self.repeat_rounds(actor);
             named.push("its repeat".to_string());
         }
@@ -133,32 +132,78 @@ impl<'a> Ctx<'a> {
         weighted_rounds(h, self.concentration_keep(actor), false)
     }
 
+    fn casts_concentration(&self, block: &StatBlock, ability: &AbilityEntry) -> bool {
+        ability.effects.iter().any(|e| match e {
+            Effect::Cast(c) => query::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
+            _ => false,
+        })
+    }
+
     /// The best plan's score parts for one use of a repeat `ability`, with no engagement or move
-    /// (the entity goes to its target). `None` with no ability or nothing worth doing.
-    pub(super) fn repeat_value(&self, actor: &Combatant, block: &StatBlock, ability: Option<AbilityEntry>) -> Option<f64> {
-        let plan = self.plan_for_inner(actor, block, &ability?, Section::Bonus)?;
+    /// (the entity goes to its target). `None` with nothing worth doing.
+    pub(super) fn repeat_value(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<f64> {
+        let plan = self.plan_for_inner(actor, block, ability, section)?;
         let w = &self.constants.weights;
         Some(w.expected_damage * plan.expected_damage + w.control * plan.control + w.survival * plan.survival)
     }
 
-    /// The Bonus Action a repeating spell grants, scored as any attack plan is and taken when it
-    /// beats every other Bonus Action plan (ADR 0030). Not on the cast turn.
-    pub(super) fn repeat_plan(&self, actor: &Combatant, block: &StatBlock) -> Option<Plan> {
+    /// What a repeat adds per round. A Bonus Action repeat adds its whole value; an action repeat
+    /// adds only what it beats the caster's best slot-free action by, floored at 0.
+    fn repeat_per_round(&self, actor: &Combatant, block: &StatBlock, repeat: &AbilityEntry, cost: RepeatCost) -> Option<f64> {
+        match cost {
+            RepeatCost::BonusAction => self.repeat_value(actor, block, repeat, Section::Bonus),
+            RepeatCost::Action => {
+                let value = self.repeat_value(actor, block, repeat, Section::Action)?;
+                Some((value - self.slot_free_action(actor, block)).max(0.0))
+            }
+        }
+    }
+
+    /// The score of the best action plan that spends no slot or limited use and keeps
+    /// concentration, 0 with none. Computed once per planning pass.
+    fn slot_free_action(&self, actor: &Combatant, block: &StatBlock) -> f64 {
+        if let Some(known) = self.slot_free.borrow().get(&actor.id) {
+            return *known;
+        }
+        let best = block
+            .actions
+            .iter()
+            .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &actor.id, a))
+            .filter(|a| !is_limited(block, &self.book, a) && !self.casts_concentration(block, a))
+            .filter_map(|a| self.plan_for_inner(actor, block, a, Section::Action))
+            .map(|p| p.score)
+            .fold(0.0, f64::max);
+        self.slot_free.borrow_mut().insert(actor.id.clone(), best);
+        best
+    }
+
+    /// The repeat a spell grants, scored as any attack or area plan is and taken when it beats
+    /// every other plan of the action it costs (ADR 0030). `None` outside that section and on the
+    /// cast turn.
+    pub(super) fn repeat_plan(&self, actor: &Combatant, block: &StatBlock, section: Section) -> Option<Plan> {
         let grant = actor.repeat.as_ref().filter(|g| g.armed)?;
+        let spends = match query::repeat_cost(self.state, &actor.id)? {
+            RepeatCost::Action => Section::Action,
+            RepeatCost::BonusAction => Section::Bonus,
+        };
+        if section != spends {
+            return None;
+        }
         let ability = query::repeat_ability(self.state, &actor.id)?;
-        let mut plan = self.plan_for_inner(actor, block, &ability, Section::Bonus)?;
+        let mut plan = self.plan_for_inner(actor, block, &ability, section)?;
         plan.kind = PlanKind::Repeat;
         plan.reason = format!("repeats {}: {}", grant.spell_id, plan.reason);
         Some(plan)
     }
 
-    /// The value a cast of a repeating spell adds: its repeat's score per round over the buff horizon.
+    /// The value a cast of a repeating spell adds: what its repeat adds per round over the buff horizon.
     pub(super) fn repeat_gain(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> Option<(f64, String)> {
         let mut gain = 0.0;
         let mut spells = Vec::new();
         for effect in &ability.effects {
             let Effect::Cast(cast) = effect else { continue };
-            let Some(spell) = self.book.get(&cast.spell_id).filter(|s| s.repeat) else { continue };
+            let Some(spell) = self.book.get(&cast.spell_id) else { continue };
+            let Some(cost) = spell.repeat else { continue };
             let level = query::cast_level(spell, cast).ok()?;
             let bound = query::cast_effects(spell, level, Some(block)).ok()?.effects;
             let repeat = AbilityEntry {
@@ -172,7 +217,7 @@ impl<'a> Ctx<'a> {
                 usage: None,
                 trigger: None,
             };
-            gain += self.repeat_value(actor, block, Some(repeat))? * self.repeat_rounds(actor);
+            gain += self.repeat_per_round(actor, block, &repeat, cost)? * self.repeat_rounds(actor);
             spells.push(spell.id.clone());
         }
         (gain > 0.0).then(|| (gain, spells.join(", ")))
