@@ -290,7 +290,7 @@ pub struct ActionEconomy {
     /// Spent the extra action a modifier grants (Haste) this turn.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub extra_action_used: bool,
-    /// Its Action went on a forced Dodge, whose benefit lasts until its next turn starts.
+    /// It took the Dodge action, chosen or forced, whose benefit lasts until its next turn starts.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dodging: bool,
 }

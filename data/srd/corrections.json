@@ -1047,5 +1047,133 @@
     "reason": "The Archmage's Misty Step names 'the mage', the stat block it derives from; every other Archmage ability says 'the archmage'. The 2024 Monster Manual prints the same slip.",
     "citation": "archmage bonus_actions.misty-step.desc: \"The mage casts Misty Step, using the same spellcasting ability as Spellcasting.\" (MM 2024 p. 202)",
     "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "solar",
+    "path": "actions.slaying-bow.effects",
+    "value": [
+      {
+        "saving_throw": {
+          "ability": "dex",
+          "creature_type_gate": null,
+          "damage": [],
+          "dc": 21,
+          "half_on_success": false,
+          "hp_gate": null,
+          "immunity_after_success": false,
+          "no_damage_on_success": true,
+          "on_failure": [
+            {
+              "hit_point_bands": {
+                "bands": [
+                  {
+                    "max": 100,
+                    "effects": [
+                      "dies"
+                    ]
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "damage": {
+                      "dice": "4d8",
+                      "magical": false,
+                      "modifier": 6,
+                      "type": "piercing",
+                      "plus": [
+                        {
+                          "dice": "8d8",
+                          "magical": false,
+                          "modifier": 0,
+                          "type": "radiant"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "repeat_save": null,
+          "two_stage": null
+        }
+      }
+    ],
+    "reason": "The 100 Hit Point threshold is modeled as hit_point_bands with dies, and the Radiant damage as plus, so both damage types are one damage event.",
+    "citation": "solar actions.slaying-bow.desc: \"Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 + 6) Piercing damage plus 36 (8d8) Radiant damage.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "solar",
+    "path": "actions.slaying-bow.agent_clauses",
+    "value": [],
+    "reason": "The 100 Hit Point threshold is modeled as hit_point_bands with dies, and the Radiant damage as plus, so both damage types are one damage event.",
+    "citation": "solar actions.slaying-bow.desc: \"Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 + 6) Piercing damage plus 36 (8d8) Radiant damage.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "incubus",
+    "path": "bonus_actions.nightmare.effects",
+    "value": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "creature_type_gate": null,
+          "damage": [],
+          "dc": 15,
+          "half_on_success": false,
+          "hp_gate": null,
+          "immunity_after_success": false,
+          "no_damage_on_success": true,
+          "on_failure": [
+            {
+              "hit_point_bands": {
+                "bands": [
+                  {
+                    "max": 20,
+                    "effects": [
+                      {
+                        "condition": {
+                          "condition": "unconscious",
+                          "duration": {
+                            "hours": 1
+                          },
+                          "ends_on_damage": true
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "damage": {
+                      "dice": "4d8",
+                      "magical": false,
+                      "modifier": 0,
+                      "type": "psychic"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "repeat_save": null,
+          "two_stage": null
+        }
+      }
+    ],
+    "reason": "The 20 Hit Point threshold is modeled as hit_point_bands: Unconscious at or below it, Psychic damage otherwise.",
+    "citation": "incubus bonus_actions.nightmare.desc: \"Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "incubus",
+    "path": "bonus_actions.nightmare.agent_clauses",
+    "value": [
+      "A creature within 5 feet of the Unconscious target can take an action to wake it"
+    ],
+    "reason": "The 20 Hit Point threshold is modeled as hit_point_bands: Unconscious at or below it, Psychic damage otherwise.",
+    "citation": "incubus bonus_actions.nightmare.desc: \"Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
   }
 ]
