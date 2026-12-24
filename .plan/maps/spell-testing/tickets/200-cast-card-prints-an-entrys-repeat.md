@@ -3,9 +3,9 @@ id: 200
 title: Cast card prints an entry's `repeat`
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -20,4 +20,4 @@ Make the cast card print an entry's `repeat`, its action cost included, so live 
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+The cast card prints a `Repeat:` line with the Action or Bonus Action cost, the `bench action <caster> repeat <target-id>...` command and the cast level, and its JSON carries `repeat` (engine 0.1.108). The live-mode and intake skill text points to the card instead of naming the six SRD spells. Card output only: no outcome moves and no row goes stale. [Report](../assets/200-cast-card-prints-an-entrys-repeat-report.md).
