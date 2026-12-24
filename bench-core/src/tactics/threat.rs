@@ -93,9 +93,9 @@ impl<'a> Ctx<'a> {
     /// 0012). An able opponent that ranks the caster first counts its attack-roll and save damage
     /// on it; any other counts only its area saves. Each uses the ready action with the most
     /// counted damage. Each expected hit, and each save effect, is one Constitution save at
-    /// `max(10, damage / 2)`. 0 when the counted damage would drop the caster.
+    /// `concentration_dc`. 0 when the counted damage would drop the caster.
     pub(super) fn concentration_keep(&self, caster: &Combatant) -> f64 {
-        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, ((damage / 2.0).floor() as i32).max(10));
+        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32));
         let mut counted = 0.0;
         let mut keep = 1.0;
         for foe in self.opponents(caster).filter(|o| can_act(o)) {

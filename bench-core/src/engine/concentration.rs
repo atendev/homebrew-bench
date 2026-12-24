@@ -107,6 +107,11 @@ pub(super) fn on_damage(state: &mut EncounterState, stream: &mut Stream, ctx: &D
     Ok(false)
 }
 
+/// The DC of a concentration save against `damage`: half of it, at least 10 and at most 30.
+pub(crate) fn concentration_dc(damage: i32) -> i32 {
+    (damage / 2).clamp(10, 30)
+}
+
 /// The Constitution save that keeps a concentrating combatant's spell, against half the damage taken.
 fn concentration_check(
     state: &mut EncounterState,
@@ -117,8 +122,7 @@ fn concentration_check(
     source_id: Option<&str>,
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    // Constitution save DC = max(10, damage / 2) to maintain concentration
-    let dc = (remaining / 2).max(10);
+    let dc = if state.settings.rules_vintage >= RulesVintage::DamageEvents { concentration_dc(remaining) } else { (remaining / 2).max(10) };
     let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
     let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
     let success = save.total >= dc;
