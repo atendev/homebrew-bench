@@ -877,6 +877,8 @@ def apply_path(blocks, monster_id, path, value, review_fail):
 
 def classify(ability):
     """Reset an ability's kind after a correction replaces its effects or agent clauses."""
+    if not ability.get("agent_clauses"):
+        ability.pop("agent_clauses", None)
     if ability.get("effects"):
         ability.pop("default_resolution", None)
         ability["kind"] = "partly_modeled" if ability.get("agent_clauses") else "modeled"

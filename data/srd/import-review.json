@@ -5,7 +5,7 @@
     "graduated": 341,
     "blocked": 0,
     "open_blocking": 0,
-    "corrections": 70
+    "corrections": 74
   },
   "entries": [
     {
@@ -6346,6 +6346,20 @@
     {
       "monster": "incubus",
       "class": "d",
+      "path": "bonus_actions.nightmare.agent_clauses",
+      "status": "open",
+      "summary": "correction applied: The 20 Hit Point threshold is modeled as hit_point_bands: Unconscious at or below it, Psychic damage otherwise. [incubus bonus_actions.nightmare.desc: \"Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.\"]"
+    },
+    {
+      "monster": "incubus",
+      "class": "d",
+      "path": "bonus_actions.nightmare.effects",
+      "status": "open",
+      "summary": "correction applied: The 20 Hit Point threshold is modeled as hit_point_bands: Unconscious at or below it, Psychic damage otherwise. [incubus bonus_actions.nightmare.desc: \"Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.\"]"
+    },
+    {
+      "monster": "incubus",
+      "class": "d",
       "path": "traits.succubus-form",
       "status": "open",
       "summary": "classified unmodeled (default skipped)"
@@ -9121,6 +9135,20 @@
       "path": "actions.slaying-bow",
       "status": "open",
       "summary": "classified partly_modeled"
+    },
+    {
+      "monster": "solar",
+      "class": "d",
+      "path": "actions.slaying-bow.agent_clauses",
+      "status": "open",
+      "summary": "correction applied: The 100 Hit Point threshold is modeled as hit_point_bands with dies, and the Radiant damage as plus, so both damage types are one damage event. [solar actions.slaying-bow.desc: \"Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 + 6) Piercing damage plus 36 (8d8) Radiant damage.\"]"
+    },
+    {
+      "monster": "solar",
+      "class": "d",
+      "path": "actions.slaying-bow.effects",
+      "status": "open",
+      "summary": "correction applied: The 100 Hit Point threshold is modeled as hit_point_bands with dies, and the Radiant damage as plus, so both damage types are one damage event. [solar actions.slaying-bow.desc: \"Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 + 6) Piercing damage plus 36 (8d8) Radiant damage.\"]"
     },
     {
       "monster": "solar",

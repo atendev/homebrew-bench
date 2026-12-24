@@ -93,7 +93,6 @@
                 "hit_point_bands": {
                   "bands": [
                     {
-                      "max": 20,
                       "effects": [
                         {
                           "condition": {
@@ -104,7 +103,8 @@
                             "ends_on_damage": true
                           }
                         }
-                      ]
+                      ],
+                      "max": 20
                     }
                   ],
                   "otherwise": [

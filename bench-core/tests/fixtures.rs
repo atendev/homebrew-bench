@@ -1,5 +1,10 @@
 //! Every committed SRD fixture must deserialize into the canonical stat block schema.
 
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+
 use bench_core::embedded;
 use bench_core::testing;
 use bench_core::stat_block::StatBlock;
@@ -240,4 +245,45 @@ fn protective_magic_splits_into_shield_and_counterspell_on_one_pool() {
         let block: serde_json::Value = serde_json::from_str(fixture_text(fixture)).unwrap();
         assert_eq!(block["spellcasting"], serde_json::json!({"ability": "int", "attack_bonus": dc - 8, "save_dc": dc}), "{fixture}");
     }
+}
+
+#[test]
+fn srd_importer_reproduces_the_committed_fixtures() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let copy = Path::new(env!("CARGO_TARGET_TMPDIR")).join("srd-import");
+    if copy.exists() {
+        fs::remove_dir_all(&copy).unwrap();
+    }
+    for input in [
+        "scripts/import-srd-monsters.py",
+        "data/srd/COMMIT",
+        "data/srd/corrections.json",
+        "data/srd/2024/5e-SRD-Monsters.json",
+        "data/srd/2024/5e-SRD-Spells.json",
+        "data/spells/effects.json",
+    ] {
+        fs::create_dir_all(copy.join(input).parent().unwrap()).unwrap();
+        fs::copy(repo.join(input), copy.join(input)).unwrap();
+    }
+    let status = Command::new("python3")
+        .arg("-I")
+        .arg(copy.join("scripts/import-srd-monsters.py"))
+        .status()
+        .expect("run the importer with python3");
+    assert!(status.success(), "importer failed: {status}");
+
+    let fixture_names = |root: &Path| -> BTreeSet<String> {
+        fs::read_dir(root.join("data/fixtures"))
+            .unwrap()
+            .map(|entry| format!("data/fixtures/{}", entry.unwrap().file_name().to_string_lossy()))
+            .collect()
+    };
+    let mut outputs = fixture_names(repo);
+    assert_eq!(outputs, fixture_names(&copy), "the importer writes a different set of fixtures");
+    outputs.extend(["data/srd/import-review.md", "data/srd/import-review.json"].map(String::from));
+    let drifted: Vec<_> = outputs
+        .iter()
+        .filter(|file| fs::read(repo.join(file)).unwrap() != fs::read(copy.join(file)).unwrap())
+        .collect();
+    assert!(drifted.is_empty(), "hand edits the importer would drop, record them in data/srd/corrections.json: {drifted:?}");
 }
