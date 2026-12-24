@@ -269,7 +269,7 @@ One spell's record of what the engine runs when it is cast: its level, cast time
 _Avoid_: Spell definition, spell data
 
 **Cast card**:
-A read-only view of one spell entry that `bench spell` prints before a live cast: the entry resolved at a cast level, the caster's save DC, attack bonus and slots, every agent clause verbatim, and how many target ids the cast takes. When every effect is a save with a creature-type gate, it also says which types the cast reaches and, with `--caster`, warns which active combatants of the encounter it would skip.
+A read-only view of one spell entry that `bench spell` prints before a live cast: the entry resolved at a cast level, the caster's save DC, attack bonus and slots, every agent clause verbatim, and how many target ids the cast takes. For a repeating spell it says which action the later repeat costs. When every effect is a save with a creature-type gate, it also says which types the cast reaches and, with `--caster`, warns which active combatants of the encounter it would skip.
 _Avoid_: Spell preview, spell sheet
 
 **Target cap**:

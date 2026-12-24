@@ -26,7 +26,7 @@ A summon leaves the fight at 0 Hit Points, when concentration ends, or when its 
 
 ## Repeat attack
 
-Set `"repeat": "bonus_action"` or `"action"`, whichever the later turns cost. `effects` run on the cast turn, and each later turn repeats them at the cast level, scaling included. Copy the effects' shape from `bench spell spiritual-weapon`, or `bench spell call-lightning` for an area. The cast card does not print `repeat`, so show it in the review table from the file.
+Set `"repeat": "bonus_action"` or `"action"`, whichever the later turns cost. `effects` run on the cast turn, and each later turn repeats them at the cast level, scaling included. Copy the effects' shape from `bench spell spiritual-weapon`, or `bench spell call-lightning` for an area. The cast card prints its cost on the `Repeat:` line.
 
 - The spell must be `concentration: true`, with `attack` or `saving_throw` effects only, each alone or in an `area`, and no `delayed`.
 - A repeat the entry cannot hold stays an agent clause: a non-concentration spell, later damage that differs from the cast's, or a rider of any other kind.
