@@ -98,10 +98,10 @@
                 "hit_point_bands": {
                   "bands": [
                     {
-                      "max": 100,
                       "effects": [
                         "dies"
-                      ]
+                      ],
+                      "max": 100
                     }
                   ],
                   "otherwise": [
@@ -110,7 +110,6 @@
                         "dice": "4d8",
                         "magical": false,
                         "modifier": 6,
-                        "type": "piercing",
                         "plus": [
                           {
                             "dice": "8d8",
@@ -118,7 +117,8 @@
                             "modifier": 0,
                             "type": "radiant"
                           }
-                        ]
+                        ],
+                        "type": "piercing"
                       }
                     }
                   ]
