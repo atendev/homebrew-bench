@@ -123,6 +123,7 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         | Effect::Disengage
         | Effect::HitPointBands(_)
         | Effect::Dies
+        | Effect::Vanishes(_)
         | Effect::DropToZero
         | Effect::ChooseOne(_) => {}
     }

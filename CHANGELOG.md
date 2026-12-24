@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.96 and the batch policy stays v19 (ADR 0005). The new `vanishes` effect sends a creature out of the fight without killing it. From the new rules vintage `Departures`, a vanished summon's self-origin zones end and a heal no longer raises its Hit Points. No shipped entry uses `vanishes`, so no baseline row moves.
 - The engine is 0.1.95 and the batch policy stays v19. Black Tentacles, Entangle, Cloudkill, Incendiary Cloud, Insect Plague, Moonbeam and Conjure Woodland Beings are zone spells, with the parts the engine does not model listed as agent clauses. A save takes `target_has` to skip a target without the named condition, and `drop_to_zero` is a new effect.
 - The engine is 0.1.94 and the batch policy stays v19 (ADR 0005). A `damage` effect takes `plus: [Damage]`, and the Solar's Slaying Bow uses it, so its piercing and radiant damage are one damage event with one concentration save. The curve and spell tables are regenerated for the rows that read the Solar.
 - The engine is 0.1.93 and the batch policy is v19. One `damage` or `repeat_damage` list on one target is now one damage event: the types are summed and applied once, so they ask for one concentration save, one death save failure and one damage-triggered repeat save (new rules vintage `DamageEvents`). From that vintage a concentration DC also stops at 30. `RULES_EPOCH` is 4. Older encounters play as they did.

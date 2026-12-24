@@ -51,6 +51,7 @@ pub(super) fn resolve_effect(
         Effect::Zone(_) => return Err(EngineError::Invalid("a zone resolves only as a top-level effect of a spell".into())),
         Effect::HitPointBands(bands) => resolve_hit_point_bands(state, stream, actor_id, bands, target_ids, events)?,
         Effect::Dies => resolve_dies(state, stream, target_ids, events)?,
+        Effect::Vanishes(vanishes) => resolve_vanishes(state, stream, vanishes, target_ids, events)?,
         Effect::DropToZero => {
             for target_id in target_ids {
                 drop_to_zero(state, stream, target_id, events)?;
@@ -210,6 +211,10 @@ fn resolve_heal(
     let marked = state.player_dice.all_entered_since(actor_id);
     for target_id in target_ids {
         let i = index_of(state, target_id)?;
+        if summoned::departed(&state.combatants[i], state.settings.rules_vintage) {
+            events.push(event("no_effect", format!("{target_id} has left the fight"), actor_id, target_id));
+            continue;
+        }
         state.combatants[i].hp = (state.combatants[i].hp.max(0) + amount).min(state.combatants[i].max_hp);
         // Restore from unconscious if healed above 0
         if state.combatants[i].hp > 0 && state.combatants[i].end_state == EndState::Unconscious {
@@ -382,6 +387,24 @@ fn resolve_dies(
 ) -> Result<(), EngineError> {
     for target_id in target_ids {
         die_outright(state, stream, target_id, events)?;
+    }
+    Ok(())
+}
+
+fn resolve_vanishes(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    vanishes: crate::effect::Vanishes,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    for target_id in target_ids {
+        let target = &state.combatants[index_of(state, target_id)?];
+        if target.end_state.is_gone() || !vanishes.reaches(&stat_block(state, target)?.creature_type) {
+            continue;
+        }
+        summoned::vanish(state, stream, target_id, format!("{target_id} is sent away"), events)?;
+        summoned::vanish_summons(state, stream, target_id, None, events)?;
     }
     Ok(())
 }

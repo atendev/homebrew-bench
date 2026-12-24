@@ -1,6 +1,7 @@
 //! Summoned combatants: the `command` action, summoning, and vanishing.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 /// The built-in `command` and `dodge` actions of summoned combatants (ADR 0026). `command` is the
 /// summoner's bonus action and readies every summon of `bonus_action` command for its next turn.
@@ -152,13 +153,19 @@ pub(crate) fn vanish_summons(
         .map(|c| c.id.clone())
         .collect();
     for id in ids {
-        vanish(state, stream, &id, "its spell ends", events)?;
+        vanish(state, stream, &id, format!("{id} vanishes (its spell ends)"), events)?;
     }
     Ok(())
 }
 
-/// A summoned combatant leaves the fight: neither dead nor unconscious, so it never counts as a casualty.
-pub(super) fn vanish(state: &mut EncounterState, stream: &mut Stream, id: &str, why: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+/// Whether `c` has left the fight without dying. Before the `Departures` rules vintage a vanished
+/// summon does not count.
+pub(super) fn departed(c: &Combatant, vintage: RulesVintage) -> bool {
+    c.end_state == EndState::Vanished && (c.summon.is_none() || vintage >= RulesVintage::Departures)
+}
+
+/// A combatant leaves the fight: neither dead nor unconscious, so it never counts as a casualty.
+pub(super) fn vanish(state: &mut EncounterState, stream: &mut Stream, id: &str, message: String, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     break_concentration(state, stream, id, events)?;
     let i = index_of(state, id)?;
     let c = &mut state.combatants[i];
@@ -170,7 +177,7 @@ pub(super) fn vanish(state: &mut EncounterState, stream: &mut Stream, id: &str, 
     for other in &mut state.combatants {
         other.engagement.retain(|e| e != id);
     }
-    events.push(event("vanish", format!("{id} vanishes ({why})"), id, id));
+    events.push(event("vanish", message, id, id));
     Ok(())
 }
 
@@ -192,7 +199,7 @@ pub(super) fn on_damage(state: &mut EncounterState, stream: &mut Stream, ctx: &D
     if !ctx.drops || state.combatants[ctx.i].summon.is_none() {
         return Ok(false);
     }
-    vanish(state, stream, ctx.target_id, "it drops to 0 hit points", events)?;
+    vanish(state, stream, ctx.target_id, format!("{} vanishes (it drops to 0 hit points)", ctx.target_id), events)?;
     Ok(true)
 }
 
@@ -201,7 +208,7 @@ pub(super) fn on_dies_outright(state: &mut EncounterState, stream: &mut Stream, 
     if state.combatants[i].summon.is_none() {
         return Ok(false);
     }
-    vanish(state, stream, target_id, "it dies", events)?;
+    vanish(state, stream, target_id, format!("{target_id} vanishes (it dies)"), events)?;
     Ok(true)
 }
 

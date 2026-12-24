@@ -111,7 +111,7 @@ pub(super) fn drop_to_zero(state: &mut EncounterState, stream: &mut Stream, targ
     state.combatants[i].hp = 0;
     events.push(event("drop_to_zero", format!("{target_id} drops to 0 Hit Points"), target_id, target_id));
     if state.combatants[i].summon.is_some() {
-        return vanish(state, stream, target_id, "it drops to 0 hit points", events);
+        return vanish(state, stream, target_id, format!("{target_id} vanishes (it drops to 0 hit points)"), events);
     }
     fall_at_zero(state, stream, i, target_id, events)
 }

@@ -1,6 +1,6 @@
 use super::*;
 
-const KEYS: [(&str, RulesVintage); 13] = [
+const KEYS: [(&str, RulesVintage); 14] = [
     ("reaction_windows", RulesVintage::ReactionWindows),
     ("spell_cast_windows", RulesVintage::SpellCastWindows),
     ("teleport_near", RulesVintage::TeleportNear),
@@ -14,6 +14,7 @@ const KEYS: [(&str, RulesVintage); 13] = [
     ("nested_binding", RulesVintage::NestedBinding),
     ("damage_repeat_saves", RulesVintage::DamageRepeatSaves),
     ("damage_events", RulesVintage::DamageEvents),
+    ("departures", RulesVintage::Departures),
 ];
 
 #[test]

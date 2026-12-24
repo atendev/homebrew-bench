@@ -2,14 +2,30 @@ use super::*;
 use crate::effect::{ConditionEffect, ModifierTarget, OnDamage};
 use crate::rules_vintage::RulesVintage;
 
+/// What taking `target` out of the fight is worth.
+pub(super) fn removal_value(target: &Combatant) -> Value {
+    Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() }
+}
+
 pub(super) fn stops_acting(c: &ConditionEffect) -> bool {
     query::STOPS_ACTING.contains(&c.condition) || takes_actions(c)
 }
 
 impl<'a> Ctx<'a> {
+    /// Whether landing `effects` takes `target` out of the fight for good: a `dies` that applies
+    /// or a `vanishes` that reaches it.
+    pub(super) fn removes(&self, effects: &[Effect], target: &Combatant) -> bool {
+        effects.iter().any(|effect| match effect {
+            Effect::Dies => true,
+            Effect::Vanishes(vanishes) => self.block(target).is_some_and(|b| vanishes.reaches(&b.creature_type)),
+            Effect::HitPointBands(bands) => self.removes(bands.applying(target.hp), target),
+            _ => false,
+        })
+    }
+
     /// What the effects one roll lands are worth (ADR 0012): its conditions, those inside its
     /// option lists and Hit Point bands counted, are worth the highest of them, and everything
-    /// else is summed. `save_dc` is the DC of the save that lands them, which a repeat save
+    /// else is summed. A list that removes the target is worth that alone. `save_dc` is the DC of the save that lands them, which a repeat save
     /// with no `dc` takes.
     pub(super) fn landed_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], save_dc: Option<i32>, target: &Combatant, depth: u8, footing: Footing) -> Value {
         let (mut total, control) = self.roll_parts(actor, block, effects, save_dc, false, target, depth, footing);
@@ -20,6 +36,9 @@ impl<'a> Ctx<'a> {
     /// The summed value of one roll's effects but for its conditions, and the highest condition.
     #[allow(clippy::too_many_arguments)]
     fn roll_parts(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8, footing: Footing) -> (Value, f64) {
+        if self.removes(effects, target) {
+            return (removal_value(target), 0.0);
+        }
         let stops = stops || effects.iter().any(|e| matches!(e, Effect::Condition(c) if stops_acting(c)));
         let mut total = Value::default();
         let mut control = 0.0f64;

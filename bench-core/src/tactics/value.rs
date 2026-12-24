@@ -85,7 +85,9 @@ impl<'a> Ctx<'a> {
             // A zone cast is planned by `zone_plan`; read inside another effect it is no value.
             Effect::Zone(_) => Value::default(),
             Effect::HitPointBands(_) | Effect::ChooseOne(_) => self.landed_value(actor, block, std::slice::from_ref(effect), None, target, depth, footing),
-            Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
+            Effect::Dies => removal_value(target),
+            Effect::Vanishes(vanishes) if vanishes.reaches(&target_block.creature_type) => removal_value(target),
+            Effect::Vanishes(_) => Value::default(),
             Effect::DropToZero if target.end_state != EndState::Active => Value::default(),
             Effect::DropToZero => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
@@ -560,7 +562,7 @@ impl<'a> Ctx<'a> {
                 _ => None,
             })
             .collect();
-        if modifiers.is_empty() || depth > 3 {
+        if modifiers.is_empty() || depth > 3 || self.removes(riders, target) {
             return Value::default();
         }
         let value = self.nested(|| self.bearer_value(&BuffOutlook::new(actor), target, modifiers.into_iter()));
