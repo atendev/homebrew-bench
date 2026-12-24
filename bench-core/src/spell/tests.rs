@@ -670,7 +670,7 @@ fn a_summon_over_the_cap_or_with_a_foreign_reference_is_refused() {
 fn repeating_entry(effects: serde_json::Value) -> serde_json::Value {
     let mut entry = homebrew_entry();
     entry["concentration"] = true.into();
-    entry["repeat"] = true.into();
+    entry["repeat"] = "bonus_action".into();
     entry["effects"] = effects;
     entry
 }
@@ -682,10 +682,10 @@ fn strike() -> serde_json::Value {
 #[test]
 fn a_repeat_takes_a_concentration_spell_of_attacks_and_saves() {
     let spell = SpellEffect::parse(repeating_entry(serde_json::json!([strike()]))).unwrap();
-    assert!(spell.repeat);
-    assert_ne!(spell.fingerprint(), SpellEffect::parse({ let mut e = repeating_entry(serde_json::json!([strike()])); e["repeat"] = false.into(); e }).unwrap().fingerprint());
+    assert!(spell.repeat.is_some());
+    assert_ne!(spell.fingerprint(), SpellEffect::parse({ let mut e = repeating_entry(serde_json::json!([strike()])); e.as_object_mut().unwrap().remove("repeat"); e }).unwrap().fingerprint());
     let off = SpellEffect::parse(homebrew_entry()).unwrap();
-    assert!(!off.repeat && !serde_json::to_string(&off).unwrap().contains("repeat"));
+    assert!(off.repeat.is_none() && !serde_json::to_string(&off).unwrap().contains("repeat"));
 }
 
 #[test]

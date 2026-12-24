@@ -17,3 +17,15 @@ Ticket 094 of the spell-testing map ([Build repeat spell attacks](../../.plan/ma
 - **Keep the repeat an agent clause.** Rejected. Batch never played it, so the four spells scored as one cast turn.
 - **Make the repeat a summon.** Rejected. These weapons are objects that attack where the caster points. They have no turn, no hit points that matter to the score and no initiative slot (ADR 0026).
 - **Repeat on the cast turn.** Rejected. The rule gives the Bonus Action only on later turns, and the cast already used the Bonus Action slot for Spiritual Weapon.
+
+## Amendment: action and area repeats (ticket 143)
+
+Ticket 090 widened the grant and ticket 143 built it. The engine is 0.1.91.
+
+- **`repeat` names its action.** `repeat: "bonus_action" | "action"` replaces `true`, which the loader now refuses with a message naming both values. The four Bonus Action spells migrate to `"bonus_action"`.
+- **Area repeats.** A repeated effect may be an `area` whose inner effect is an `attack` or a `saving_throw`. It may not be a zone or a delayed effect. Each repeat picks its targets afresh. Live takes the targets named, as a live cast of that area does.
+- **Planning an action repeat.** The repeat is an action plan that competes with the other action plans, and it is not planned as an extra action. An extra action limited to one attack refuses it live, because it is a Magic action. For a cast's value and for `dismissal_cost`, each round is worth the repeat's score less the caster's best plan that spends no slot or limited use and keeps concentration, floored at 0. A Bonus Action repeat keeps the gross score.
+- **Entries.** Call Lightning is new (`"action"`, a 5-foot Sphere, Dex save). Sunbeam moves to `repeat: "action"` and drops its repeat clause.
+- **Policy version.** Unchanged. No entry that existed before plays differently under the new code, and every entry whose value changed is a fingerprinted input.
+
+Known limit: the netting counts slot-free plans only, so a second leveled spell that keeps concentration is not netted.

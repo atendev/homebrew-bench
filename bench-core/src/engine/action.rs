@@ -64,8 +64,8 @@ fn find_action(
 ) -> Result<(crate::stat_block::AbilityEntry, ActionSection, bool), EngineError> {
     let grant = hooks::granted_action(state, actor_id, action_id);
     let granted = grant.is_some();
-    let (action, section) = if let Some(ability) = grant {
-        (ability, ActionSection::Bonus)
+    let (action, section) = if let Some(found) = grant {
+        found
     } else {
         let block = stat_block(state, &state.combatants[actor_index])?;
         block.actions.iter().find(|a| a.id == action_id).map(|a| (a.clone(), ActionSection::Action))
@@ -426,7 +426,7 @@ pub fn extra_action_uses(state: &EncounterState, actor_id: &str) -> Option<Vec<E
 /// empty list allows any action. Disengage is the `disengage` use and not an action entry.
 pub fn extra_action_allows(uses: &[ExtraActionUse], action: &crate::stat_block::AbilityEntry) -> bool {
     uses.is_empty()
-        || (uses.contains(&ExtraActionUse::OneAttack) && matches!(action.effects.as_slice(), [Effect::Attack(a)] if a.target_count == 1))
+        || (action.id != REPEAT_ABILITY_ID && uses.contains(&ExtraActionUse::OneAttack) && matches!(action.effects.as_slice(), [Effect::Attack(a)] if a.target_count == 1))
 }
 
 /// The resource a usage draws on: its group's pool when it names one, else the ability's own.

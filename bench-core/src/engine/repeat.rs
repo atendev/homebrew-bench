@@ -1,11 +1,13 @@
-//! The repeat grant: a concentration spell that gives its caster a Bonus Action to cast it again.
+//! The repeat grant: a concentration spell that lets its caster spend a later action to repeat it.
 
+use super::action::ActionSection;
 use super::*;
+use crate::spell::RepeatCost;
 
-/// The id of the Bonus Action a repeating spell gives its caster, in a plan and in the engine's action list.
+/// The id of the action a repeating spell gives its caster, in a plan and in the engine's action list.
 pub const REPEAT_ABILITY_ID: &str = "repeat";
 
-/// The Bonus Action a repeating spell gives its caster, bound at the cast level (ADR 0030).
+/// The action a repeating spell gives its caster, bound at the cast level (ADR 0030).
 /// `None` when the caster holds no grant. Whether it is usable this turn is the grant's `armed` flag.
 pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::stat_block::AbilityEntry> {
     let actor = &state.combatants[index_of(state, actor_id).ok()?];
@@ -26,9 +28,22 @@ pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::s
     })
 }
 
-/// The repeat action, when `action_id` names it and the caster holds a grant.
-pub(super) fn granted_action(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<crate::stat_block::AbilityEntry> {
-    if action_id == REPEAT_ABILITY_ID { repeat_ability(state, actor_id) } else { None }
+/// Which action the caster's held grant costs. `None` when the caster holds no grant.
+pub fn repeat_cost(state: &EncounterState, actor_id: &str) -> Option<RepeatCost> {
+    let grant = state.combatants[index_of(state, actor_id).ok()?].repeat.as_ref()?;
+    book_of(state).ok()?.get(&grant.spell_id)?.repeat
+}
+
+/// The repeat action and the section it spends, when `action_id` names it and the caster holds a grant.
+pub(super) fn granted_action(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<(crate::stat_block::AbilityEntry, ActionSection)> {
+    if action_id != REPEAT_ABILITY_ID {
+        return None;
+    }
+    let section = match repeat_cost(state, actor_id)? {
+        RepeatCost::Action => ActionSection::Action,
+        RepeatCost::BonusAction => ActionSection::Bonus,
+    };
+    Some((repeat_ability(state, actor_id)?, section))
 }
 
 /// The spell a repeat grant casts again, refused until the grant is armed or above its target cap.
@@ -61,7 +76,7 @@ pub(super) fn on_action_begin(actor_id: &str, casting: &Option<String>, events: 
 
 /// A repeating concentration spell arms its grant on a later turn, or at once when cast off-turn.
 pub(super) fn on_cast_committed(state: &mut EncounterState, i: usize, spell: &crate::spell::SpellEffect, level: u8) {
-    if !(spell.concentration && spell.repeat) {
+    if !(spell.concentration && spell.repeat.is_some()) {
         return;
     }
     let armed = state.active_turn.as_deref() != Some(state.combatants[i].id.as_str());

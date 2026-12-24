@@ -734,7 +734,7 @@ fn hold_wolf_commanded(state: &mut EncounterState) {
 
 fn blade_spell(state: &mut EncounterState, repeat: bool) {
     state.homebrew_spells.push(serde_json::from_value(serde_json::json!({"id": "blade", "name": "Blade", "level": 2, "casting_time": "action",
-        "concentration": true, "repeat": repeat, "source": "homebrew", "pasted_source": "x", "target_count": 1,
+        "concentration": true, "repeat": repeat.then_some("bonus_action"), "source": "homebrew", "pasted_source": "x", "target_count": 1,
         "effects": [{"attack": {"modifier": 5, "reach": 5, "target_count": 1, "damage": [{"dice": "2d8", "type": "force", "magical": true}]}}]})).unwrap());
 }
 
