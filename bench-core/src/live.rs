@@ -124,7 +124,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
             extra,
             choose,
         } => {
-            crate::engine::check_action_targets(state, actor, action, *slot, targets.len()).map_err(LiveError::Invalid)?;
+            crate::engine::check_action_targets(state, actor, action, *slot, targets).map_err(LiveError::Invalid)?;
             run_engine(
                 state,
                 Held::new(StepRequest::Action {
@@ -157,7 +157,10 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
         Command::Disengage { actor, extra } => run_engine(state, Held::new(StepRequest::Disengage { actor_id: actor.clone(), extra: *extra })),
         Command::Escape { actor, condition } => run_engine(state, Held::new(StepRequest::Escape { actor_id: actor.clone(), condition: *condition })),
         Command::Zone { zone, creature, enter } => run_engine(state, Held::new(StepRequest::Zone { zone: zone.clone(), creature_id: creature.clone(), enter: *enter })),
-        Command::EndTurn { legendary } => run_engine(state, Held::new(StepRequest::EndTurn { legendary: legendary.clone() })),
+        Command::EndTurn { legendary } => {
+            crate::engine::check_legendary_targets(state, legendary).map_err(LiveError::Invalid)?;
+            run_engine(state, Held::new(StepRequest::EndTurn { legendary: legendary.clone() }))
+        }
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),
         Command::End { reason } => {
             state.ended = Some(EncounterEnd { round: state.round, reason: reason.clone() });

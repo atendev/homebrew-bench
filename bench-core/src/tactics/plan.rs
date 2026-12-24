@@ -86,7 +86,7 @@ impl<'a> Ctx<'a> {
         let ranged = !repeating && has_ranged_attack(block, &self.book, &ability.effects, 0);
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, Footing::default()).0.damage;
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
-        let barred = self.type_barred(block, ability);
+        let barred = self.target_barred(actor, block, ability);
         ranked.retain(|t| !barred(t));
         for &target in &ranked {
             let band = self.band(actor, target);

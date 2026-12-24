@@ -91,13 +91,15 @@ impl std::fmt::Display for TargetCount {
 /// The refusal `bench action` gives when its target ids don't fit a spell the action casts. The
 /// count comes from [`TargetCount::of`] over [`cast_effects`], as on the cast card. Anything
 /// else wrong with the action is left for the engine to report.
-pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &str, slot: Option<u8>, given: usize) -> Result<(), String> {
+pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &str, slot: Option<u8>, target_ids: &[String]) -> Result<(), String> {
     let Some(actor) = state.combatants.iter().find(|c| c.id == actor_id) else { return Ok(()) };
     let Some(block) = block_of(state, actor) else { return Ok(()) };
     if slot.is_some() && block.class.is_none() {
         return Ok(());
     }
     let Some(action) = sections(block).find(|a| a.id == action_id) else { return Ok(()) };
+    check_target_requirement(state, actor_id, action, target_ids)?;
+    let given = target_ids.len();
     let Ok(book) = state.spell_book() else { return Ok(()) };
     for effect in &action.effects {
         let Effect::Cast(cast) = effect else { continue };
@@ -115,6 +117,43 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
         let count = TargetCount::for_cast(&resolved, &delayed);
         if !count.accepts(given) {
             return Err(format!("{action_id} casts {} at level {level}, which {count}; {given} given", spell.id));
+        }
+    }
+    Ok(())
+}
+
+/// The refusal `bench action` and a direct legendary action give when every effect of the actor's
+/// own ability is a save that needs a condition and no named target has it. Sight and range are not
+/// checked, as for other actions.
+fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
+    let requirements: Option<Vec<_>> = ability.effects.iter().map(|e| match e {
+        Effect::SavingThrow(save) => save.target_has.as_ref(),
+        _ => None,
+    }).collect();
+    let Some(requirements) = requirements.filter(|r| !r.is_empty()) else { return Ok(()) };
+    let targets: Vec<&Combatant> = target_ids.iter().filter_map(|id| state.combatants.iter().find(|c| c.id == *id)).collect();
+    if targets.len() < target_ids.len() || targets.iter().any(|t| requirements.iter().any(|r| meets_requirement(t, actor_id, r))) {
+        return Ok(());
+    }
+    let mut needed: Vec<String> = requirements
+        .iter()
+        .map(|r| format!("{}{}", r.conditions(), if r.from_actor { format!(" because of {actor_id}") } else { String::new() }))
+        .collect();
+    needed.dedup();
+    Err(format!(
+        "{} needs a target that is {}, and no named target is; `bench override` can record the condition",
+        ability.id,
+        needed.join(", or "),
+    ))
+}
+
+/// [`check_target_requirement`] for each legendary action an end-turn declares.
+pub fn check_legendary_targets(state: &EncounterState, uses: &[LegendaryUse]) -> Result<(), String> {
+    for u in uses {
+        let holder = state.combatants.iter().find(|c| c.id == u.holder_id);
+        let action = holder.and_then(|c| block_of(state, c)).and_then(|b| b.legendary_actions.iter().find(|a| a.id == u.action_id));
+        if let Some(action) = action {
+            check_target_requirement(state, &u.holder_id, action, &u.target_ids)?;
         }
     }
     Ok(())
