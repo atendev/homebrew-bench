@@ -194,7 +194,8 @@ pub struct EngineEvent {
     /// Hit points a `heal` event restores.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount: Option<i32>,
-    /// The spell a `cast`, `repeat` or `zone` event names, and the spell behind each event a zone's firing resolves.
+    /// The spell a `cast`, `repeat` or `zone` event names, and the spell behind each event a zone's or a
+    /// turn-start modifier's firing resolves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_spell: Option<String>,
     /// The cast a zone's firing belongs to (the id the cast's zones share, ADR 0025).

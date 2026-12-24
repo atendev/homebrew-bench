@@ -329,7 +329,7 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
                 state.aura_immunities.push(AuraImmunity { creature: creature.to_string(), bearer: zone.source.clone(), trait_id: zone.spell_id.clone() });
             }
         }
-        effect => resolve_spell_effect(state, stream, &zone.source, effect.clone(), &[creature.to_string()], events)?,
+        effect => resolve_spell_effect(state, stream, &zone.source, (!zone.trait_aura).then_some(zone.spell_id.as_str()), effect.clone(), &[creature.to_string()], events)?,
     }
     if !zone.trait_aura {
         credit_firing(&zone, &mut events[mark..]);

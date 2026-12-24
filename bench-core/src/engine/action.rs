@@ -175,7 +175,7 @@ fn run_action_effects(
         let was_reacting = state.reactions.reacting;
         let was_origin = state.reactions.origin.replace(action_id.to_string());
         state.reactions.reacting |= section == ActionSection::Reaction;
-        in_resolution(state, casting.is_some(), |state| -> Result<(), EngineError> {
+        in_resolution(state, casting.is_some(), casting.as_deref(), |state| -> Result<(), EngineError> {
             for effect in effects {
                 if matches!(effect, Effect::Disengage) {
                     events.push(set_disengaged(state, actor_id, Some(&action.name))?);

@@ -103,6 +103,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
         reactions: Default::default(),
         rolled: vec![],
     by_spell: false,
+    source_spell: None,
     spell_marked: vec![],
     choice: None,
     }
@@ -422,7 +423,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
                 bearer: Some(bearer.into()),
                 source_ability: m.source_ability,
                 ends_on_damage: false,
-                on_end: m.on_end, on_turn_start: vec![], by_spell: false,
+                on_end: m.on_end, on_turn_start: vec![], by_spell: false, source_spell: None,
                 started_round: 0,
                 while_condition: None,
             }
