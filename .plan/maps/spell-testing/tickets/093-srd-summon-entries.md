@@ -4,7 +4,7 @@ title: SRD summon entries
 type: task
 mode: AFK
 status: open
-blocked_by: [091, 092]
+blocked_by: [091, 092, 193]
 claimed: false
 ---
 
