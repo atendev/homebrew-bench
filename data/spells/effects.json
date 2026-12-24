@@ -885,7 +885,7 @@
   "cloudkill": {
     "agent_clauses": [
       "The Sphere is Heavily Obscured.",
-      "The Sphere moves 10 feet away from the caster at the start of each of the caster's turns.",
+      "The Sphere moves 10 feet away from the caster at the start of each of the caster's turns, and a creature it moves into makes the save.",
       "A strong wind disperses the fog, ending the spell."
     ],
     "casting_time": "action",
@@ -2566,7 +2566,7 @@
   "incendiary-cloud": {
     "agent_clauses": [
       "The Sphere is Heavily Obscured.",
-      "The cloud moves 10 feet away from the caster, in a direction the caster chooses, at the start of each of the caster's turns.",
+      "The cloud moves 10 feet away from the caster, in a direction the caster chooses, at the start of each of the caster's turns, and a creature it moves into makes the save.",
       "A strong wind disperses the cloud."
     ],
     "casting_time": "action",
@@ -3139,7 +3139,7 @@
   },
   "moonbeam": {
     "agent_clauses": [
-      "The caster can take a Magic action on later turns to move the Cylinder up to 60 feet.",
+      "The caster can take a Magic action on later turns to move the Cylinder up to 60 feet, and a creature it moves into makes the save.",
       "A shape-shifted creature that fails the save reverts to its true form and can't shape-shift until it leaves the Cylinder.",
       "The Cylinder is filled with Dim Light."
     ],
