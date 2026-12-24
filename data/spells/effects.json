@@ -1463,6 +1463,104 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "confusion": {
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 10
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "wis",
+              "damage": [],
+              "dc": 0,
+              "half_on_success": false,
+              "no_damage_on_success": false,
+              "on_failure": [
+                {
+                  "timed_modifier": {
+                    "change": "none",
+                    "duration": {
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
+                    },
+                    "source_ability": "confusion",
+                    "target": {
+                      "behavior_table": {
+                        "die": 10,
+                        "rows": [
+                          {
+                            "from": 1,
+                            "to": 1,
+                            "behavior": "move_away"
+                          },
+                          {
+                            "from": 2,
+                            "to": 6,
+                            "behavior": "nothing"
+                          },
+                          {
+                            "from": 7,
+                            "to": 8,
+                            "behavior": "attack_random"
+                          },
+                          {
+                            "from": 9,
+                            "to": 10,
+                            "behavior": "normal"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                {
+                  "timed_modifier": {
+                    "change": "none",
+                    "duration": {
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
+                    },
+                    "source_ability": "confusion",
+                    "target": "bonus_actions"
+                  }
+                },
+                {
+                  "timed_modifier": {
+                    "change": "none",
+                    "duration": {
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
+                    },
+                    "source_ability": "confusion",
+                    "target": "reactions"
+                  }
+                }
+              ]
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "confusion",
+    "level": 4,
+    "name": "Confusion",
+    "notes": "Row 1 draws no direction die: the target leaves every engagement and keeps its band. A 7-8 attack only picks creatures of the other side that the target is engaged with, never an ally, so Confusion is slightly understated.",
+    "upcast_clause": "The Sphere's radius increases by 5 feet for each spell slot level above 4.",
+    "source": "SRD 5.2.1"
+  },
   "conjure-fey": {
     "casting_time": "action",
     "concentration": true,

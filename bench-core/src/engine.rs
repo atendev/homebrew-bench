@@ -5,6 +5,7 @@
 
 mod action;
 mod attack;
+mod behavior;
 mod cast;
 mod concentration;
 mod damage;
@@ -35,6 +36,7 @@ pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<
     Ok(events)
 }
 pub use action::*;
+pub use behavior::{is_single_melee_attack, turn_behavior};
 use attack::*;
 pub(crate) use cast::*;
 pub use concentration::*;

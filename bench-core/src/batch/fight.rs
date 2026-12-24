@@ -8,6 +8,7 @@ use super::{BatchError, BatchSpec, FightResult, Outcome, MONSTER_SIDE};
 use crate::baseline;
 use crate::encounter::{self, BatchMode, EncounterSettings, EncounterState, EndState, Entrant, RangeBand, StartSpec, SummonLink, PARTY_SIDE};
 use crate::engine::{self, EngineEvent, StepRequest};
+use crate::effect::Behavior;
 use crate::pre_cast;
 use crate::rng::derive_fight_seed;
 use crate::tactics::{self, PolicyConstants, Section};
@@ -189,7 +190,37 @@ pub(super) fn uncommanded_summon(state: &EncounterState, actor: &str) -> bool {
     state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).is_some_and(SummonLink::is_uncommanded)
 }
 
+/// Play out a rolled behavior that leaves the creature no choice of its own turn. False when
+/// the turn is its to plan.
+fn follow_behavior(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) -> bool {
+    let Some(behavior) = engine::turn_behavior(state, actor).and_then(|t| t.row).map(|r| r.behavior) else { return false };
+    let result = match behavior {
+        Behavior::Normal => return false,
+        Behavior::Nothing => Ok(vec![]),
+        Behavior::MoveAway if state.combatants.iter().any(|c| c.id == actor && !c.engagement.is_empty()) => engine::step_events(
+            state,
+            StepRequest::Move { actor_id: actor.into(), target_id: None, band: RangeBand::Near, feet: u32::MAX, opportunity: vec![], declined: vec![] },
+        ),
+        Behavior::MoveAway => Ok(vec![]),
+        Behavior::AttackRandom => match tactics::choose_behavior_attack(state, actor, constants) {
+            Some(plan) => {
+                log.line_with(|| format!("  {}", plan.log_line()));
+                execute(state, &plan).map_err(|failure| failure.error)
+            }
+            None => Ok(vec![]),
+        },
+    };
+    match result {
+        Ok(events) => log.events(state, &events, damage),
+        Err(e) => log.line_with(|| format!("  behavior failed ({e})")),
+    }
+    true
+}
+
 pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
+    if follow_behavior(state, actor, constants, log, damage) {
+        return;
+    }
     move_zones(state, actor, constants, log, damage);
     let order = if tactics::bonus_marks_first(state, actor, constants) { [Section::Bonus, Section::Action, Section::Extra] } else { [Section::Action, Section::Bonus, Section::Extra] };
     for section in order {

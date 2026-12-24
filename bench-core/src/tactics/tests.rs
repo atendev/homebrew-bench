@@ -71,6 +71,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
     }
     let order = combatants.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
     EncounterState {
+        turn_behavior: None,
         id: "t".into(),
         engine_version: "0".into(),
         origin_directory: "/tmp".into(),
