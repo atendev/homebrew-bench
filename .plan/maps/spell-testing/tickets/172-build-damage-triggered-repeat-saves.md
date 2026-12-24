@@ -3,9 +3,9 @@ id: 172
 title: Build damage-triggered repeat saves
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -24,4 +24,6 @@ Build `until_save` with `on_damage: "normal" | "advantage"` and `turn_end: false
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as 122 decided (engine 0.1.92): `until_save` takes `on_damage` and `turn_end`, rolled by a new damage hook from the `DamageRepeatSaves` vintage, and Hideous Laughter uses it with Advantage. Only its 9 spell-lift rows went stale and were regenerated; its level 1 win lift fell from 0.095 to 0.013. Report: [172 report](../assets/172-build-damage-triggered-repeat-saves-report.md).
+
+Timing: wall 21m, active 21m, user 0s, wait 0s, blocked 0s | implement 19m, audit 1m (2 rounds) | tools 39 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 179k | cost $1.47 sonnet-5-6 + $0.02 haiku-5-5

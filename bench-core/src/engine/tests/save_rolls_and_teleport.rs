@@ -108,7 +108,7 @@ fn a_stunned_creature_fails_its_strength_repeat_save_without_a_die() {
     let mut state = saver_with(&[Condition::Stunned]);
     state.combatants[0].conditions.push(ConditionInstance {
         condition: Condition::Restrained,
-        duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false },
+        duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false, on_damage: None, turn_end: true },
         source: None,
         ends_on_damage: false,
         started_round: 0,

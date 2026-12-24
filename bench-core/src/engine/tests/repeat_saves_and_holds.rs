@@ -102,7 +102,7 @@ fn hold_person_and_hold_monster_bind_the_casters_dc_and_end_on_a_save_or_when_co
         let state = srd_cast_landing(spell, level, landed);
         assert_eq!(state.combatants[0].concentration.as_deref(), Some(spell));
         let paralyzed = state.combatants[1].conditions.iter().find(|c| c.condition == Condition::Paralyzed).unwrap();
-        assert!(matches!(paralyzed.duration, Duration::UntilSave { ability: Ability::Wis, dc: Some(15), concentration: true }), "{spell}: {paralyzed:?}");
+        assert!(matches!(paralyzed.duration, Duration::UntilSave { ability: Ability::Wis, dc: Some(15), concentration: true, on_damage: None, turn_end: true }), "{spell}: {paralyzed:?}");
 
         let mut failing = state.clone();
         for c in &mut failing.combatants[1].conditions {
@@ -166,7 +166,7 @@ fn hold_monster_skips_undead_by_any_word_of_the_type_and_reaches_every_other_typ
 fn a_slow_target_clears_all_four_modifiers_on_one_successful_save() {
     let state = srd_cast_landing("slow", 3, |s| s.active_modifiers.len() == 4);
     assert!(state.active_modifiers.iter().all(|m| m.bearer.as_deref() == Some("other") && m.source_ability.as_deref() == Some("slow")));
-    assert!(state.active_modifiers.iter().all(|m| matches!(m.remaining, Duration::UntilSave { ability: Ability::Wis, dc: Some(15), concentration: true })), "{:?}", state.active_modifiers);
+    assert!(state.active_modifiers.iter().all(|m| matches!(m.remaining, Duration::UntilSave { ability: Ability::Wis, dc: Some(15), concentration: true, on_damage: None, turn_end: true })), "{:?}", state.active_modifiers);
 
     let mut failing = state.clone();
     for m in &mut failing.active_modifiers {
@@ -193,7 +193,7 @@ fn sunburst_blindness_ends_on_a_successful_constitution_save_and_is_not_tied_to_
     let state = srd_cast_landing("sunburst", 8, |s| other_holds(s, Condition::Blinded));
     assert_eq!(state.combatants[0].concentration, None);
     let blinded = state.combatants[1].conditions.iter().find(|c| c.condition == Condition::Blinded).unwrap();
-    assert!(matches!(blinded.duration, Duration::UntilSave { ability: Ability::Con, dc: Some(15), concentration: false }), "{blinded:?}");
+    assert!(matches!(blinded.duration, Duration::UntilSave { ability: Ability::Con, dc: Some(15), concentration: false, on_damage: None, turn_end: true }), "{blinded:?}");
 
     let mut failing = state.clone();
     for c in &mut failing.combatants[1].conditions {

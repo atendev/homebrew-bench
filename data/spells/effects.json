@@ -1901,8 +1901,7 @@
   },
   "hideous-laughter": {
     "agent_clauses": [
-      "The target laughs uncontrollably if it can laugh, and it cannot end the Prone condition on itself.",
-      "The target also repeats the Wisdom save each time it takes damage, with Advantage on that save; a success ends the spell. The engine rolls only the end-of-turn repeat save."
+      "The target laughs uncontrollably if it can laugh, and it cannot end the Prone condition on itself."
     ],
     "casting_time": "action",
     "concentration": true,
@@ -1922,7 +1921,8 @@
                 "duration": {
                   "until_save": {
                     "ability": "wis",
-                    "concentration": true
+                    "concentration": true,
+                    "on_damage": "advantage"
                   }
                 },
                 "source_ability": "hideous-laughter"
@@ -1934,7 +1934,8 @@
                 "duration": {
                   "until_save": {
                     "ability": "wis",
-                    "concentration": true
+                    "concentration": true,
+                    "on_damage": "advantage"
                   }
                 },
                 "source_ability": "hideous-laughter"

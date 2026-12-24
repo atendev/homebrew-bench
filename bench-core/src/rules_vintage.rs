@@ -35,13 +35,15 @@ pub enum RulesVintage {
     /// A cast binds and scales the effects nested in an `on_hit`, `on_failure` or `on_end` list, a
     /// Hit Point band or a `choose_one` option (ADR 0035).
     NestedBinding,
+    /// An `until_save` with `on_damage` rolls when its bearer takes damage (ADR 0005).
+    DamageRepeatSaves,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::NestedBinding;
+    pub const CURRENT: Self = Self::DamageRepeatSaves;
 
-    const CHAIN: [Self; 12] = [
+    const CHAIN: [Self; 13] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -54,6 +56,7 @@ impl RulesVintage {
         Self::DelayedEffects,
         Self::DeathSaveTurns,
         Self::NestedBinding,
+        Self::DamageRepeatSaves,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -98,10 +101,12 @@ pub(crate) struct SettingsWire {
     death_save_turns: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     nested_binding: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    damage_repeat_saves: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 11] {
+    fn keys(&self) -> [bool; 12] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -114,6 +119,7 @@ impl SettingsWire {
             self.delayed_effects,
             self.death_save_turns,
             self.nested_binding,
+            self.damage_repeat_saves,
         ]
     }
 }
@@ -135,6 +141,7 @@ impl From<EncounterSettings> for SettingsWire {
             delayed_effects: on(RulesVintage::DelayedEffects),
             death_save_turns: on(RulesVintage::DeathSaveTurns),
             nested_binding: on(RulesVintage::NestedBinding),
+            damage_repeat_saves: on(RulesVintage::DamageRepeatSaves),
         }
     }
 }
