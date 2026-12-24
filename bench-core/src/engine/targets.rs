@@ -132,7 +132,7 @@ fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &Ab
     }).collect();
     let Some(requirements) = requirements.filter(|r| !r.is_empty()) else { return Ok(()) };
     let targets: Vec<&Combatant> = target_ids.iter().filter_map(|id| state.combatants.iter().find(|c| c.id == *id)).collect();
-    if targets.len() < target_ids.len() || targets.is_empty() || targets.iter().any(|t| requirements.iter().any(|r| meets_requirement(t, actor_id, r))) {
+    if targets.len() < target_ids.len() || targets.iter().any(|t| requirements.iter().any(|r| meets_requirement(t, actor_id, r))) {
         return Ok(());
     }
     let mut needed: Vec<String> = requirements
@@ -141,10 +141,9 @@ fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &Ab
         .collect();
     needed.dedup();
     Err(format!(
-        "{} needs a target that is {}, and {} is not; `bench override` can record the condition",
+        "{} needs a target that is {}, and no named target is; `bench override` can record the condition",
         ability.id,
         needed.join(", or "),
-        target_ids.join(", ")
     ))
 }
 

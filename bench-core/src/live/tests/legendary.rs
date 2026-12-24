@@ -138,5 +138,7 @@ fn an_action_no_target_qualifies_for_is_refused_unless_it_does_something_else() 
     let err = execute(&mut state, action("glare")).unwrap_err();
     assert!(matches!(&err, LiveError::Invalid(why) if why.contains("Frightened")), "{err:?}");
     assert_eq!(state.command_history.len(), history);
+    let bare = Command::Action { actor: GOBLIN.into(), action: "glare".into(), targets: vec![], slot: None, extra: false, choose: None };
+    assert!(matches!(execute(&mut state, bare), Err(LiveError::Invalid(why)) if why.contains("Frightened")));
     execute(&mut state, action("glare-and-dash")).unwrap();
 }
