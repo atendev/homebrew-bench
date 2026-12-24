@@ -319,6 +319,9 @@ fn trait_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Abili
                 Effect::RollModifier(m) if m.lighting == Lighting::Unspecified => {
                     return Err(serde::de::Error::custom(format!("{}: a roll modifier can't be keyed to unspecified lighting", entry.id)));
                 }
+                Effect::RollModifier(m) if m.target == crate::effect::ModifierTarget::TurnStart => {
+                    return Err(serde::de::Error::custom(format!("{}: a roll modifier can't target turn_start", entry.id)));
+                }
                 Effect::RollModifier(_) => {}
                 nested => refuse_roll_modifier(entry, nested)?,
             }

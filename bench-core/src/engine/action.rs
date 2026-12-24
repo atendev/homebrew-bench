@@ -90,6 +90,11 @@ if section != ActionSection::Reaction {
 }
 
 /// The action is refused when the extra action cannot take it or its section's economy is spent.
+/// The refusal for an Action that is already gone, naming a forced Dodge when that took it.
+pub(super) fn spent_action(economy: &ActionEconomy, actor_id: &str) -> EngineError {
+    EngineError::Illegal(if economy.dodging { format!("{actor_id}'s action was spent on a forced Dodge") } else { "action already used".into() })
+}
+
 fn refuse_spent_action(
     state: &EncounterState,
     actor_index: usize,
@@ -114,6 +119,9 @@ if extra {
         ActionSection::Bonus => (economy.bonus_action_used, "bonus action"),
         ActionSection::Reaction => (economy.reaction_used, "reaction"),
     };
+    if used && section == ActionSection::Action {
+        return Err(spent_action(economy, actor_id));
+    }
     if used {
         return Err(EngineError::Illegal(format!("{label} already used")));
     }
@@ -261,7 +269,7 @@ pub(super) fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool)
     }
     let economy = &mut state.combatants[i].action_economy;
     if economy.action_used {
-        return Err(EngineError::Illegal("action already used".into()));
+        return Err(spent_action(economy, actor_id));
     }
     economy.action_used = true;
     economy.disengaged = true;
@@ -318,7 +326,7 @@ pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Opti
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
     if state.combatants[i].action_economy.action_used {
-        return Err(EngineError::Illegal("action already used".into()));
+        return Err(spent_action(&state.combatants[i].action_economy, actor_id));
     }
     let Some(index) = escapable_condition(&state.combatants[i], condition) else {
         let what = condition.map_or("any condition".to_string(), |c| format!("{c:?}").to_lowercase());

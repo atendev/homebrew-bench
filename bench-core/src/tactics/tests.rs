@@ -421,7 +421,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
                 bearer: Some(bearer.into()),
                 source_ability: m.source_ability,
                 ends_on_damage: false,
-                on_end: m.on_end,
+                on_end: m.on_end, on_turn_start: vec![], by_spell: false,
                 started_round: 0,
                 while_condition: None,
             }

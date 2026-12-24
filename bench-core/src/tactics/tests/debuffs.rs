@@ -327,3 +327,21 @@ fn a_repeat_save_in_the_actions_does_not_recurse_past_the_nesting_limit() {
         }
     }
 }
+
+#[test]
+fn a_turn_start_curse_counts_its_damage_and_its_forced_dodge() {
+    let curse = |on_failure: serde_json::Value| {
+        let save = |on_failure: serde_json::Value| {
+            serde_json::json!({"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": on_failure}})
+        };
+        save(serde_json::json!([{"timed_modifier": {"target": "turn_start", "change": "none", "duration": {"concentration": null},
+            "source_ability": "curse", "on_turn_start": [save(on_failure)]}}]))
+    };
+    let state = vigil(true);
+    let damage = caster_plan(&state, vec![curse(serde_json::json!([{"damage": {"dice": "20d1", "type": "fire"}}]))]).expect("a plan");
+    assert!(damage.expected_damage > 20.0, "it fires more than once: {}", damage.reason);
+    let capped = caster_plan(&state, vec![curse(serde_json::json!([{"damage": {"dice": "900d1", "type": "fire"}}]))]).expect("a plan");
+    assert!(capped.expected_damage <= 300.0, "{}", capped.reason);
+    let dodge = caster_plan(&state, vec![curse(serde_json::json!(["forced_dodge"]))]).expect("a plan");
+    assert!(dodge.control > 0.0, "{}", dodge.reason);
+}

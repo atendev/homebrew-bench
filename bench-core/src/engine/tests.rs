@@ -28,6 +28,7 @@ mod streams;
 mod nested_binding;
 mod summon;
 mod target_requirement;
+mod turn_start;
 mod vanishes;
 mod zone_summon;
 mod zones;
@@ -557,7 +558,7 @@ fn borne(bearer: &str, source: &str, ability: Option<&str>, target: ModifierTarg
         bearer: Some(bearer.into()),
         source_ability: ability.map(Into::into),
         ends_on_damage: false,
-        on_end: vec![],
+        on_end: vec![], on_turn_start: vec![], by_spell: false,
         started_round: 0,
         while_condition: None,
     }
@@ -939,7 +940,7 @@ fn held(condition: Condition, ability: Ability, dc: Option<i32>, source_ability:
 }
 
 fn dragging(ability: Ability, dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effect>) -> ActiveModifier {
-    ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(-2), remaining: Duration::UntilSave { ability, dc, concentration: false, on_damage: None, turn_end: true }, source: Some("fighter".into()), bearer: Some("saver".into()), source_ability: source_ability.map(Into::into), ends_on_damage: false, on_end, started_round: 1, while_condition: None }
+    ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(-2), remaining: Duration::UntilSave { ability, dc, concentration: false, on_damage: None, turn_end: true }, source: Some("fighter".into()), bearer: Some("saver".into()), source_ability: source_ability.map(Into::into), ends_on_damage: false, on_end, on_turn_start: vec![], by_spell: false, started_round: 1, while_condition: None }
 }
 
 fn repeat(state: &mut EncounterState) -> Vec<EngineEvent> {
@@ -1073,7 +1074,7 @@ fn long_condition(state: &mut EncounterState, duration: Duration) {
 }
 
 fn long_modifier(state: &mut EncounterState, duration: Duration) {
-    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(1), remaining: duration, source: Some("fighter".into()), bearer: Some("goblin".into()), source_ability: None, ends_on_damage: false, on_end: vec![], started_round: state.round, while_condition: None });
+    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(1), remaining: duration, source: Some("fighter".into()), bearer: Some("goblin".into()), source_ability: None, ends_on_damage: false, on_end: vec![], on_turn_start: vec![], by_spell: false, started_round: state.round, while_condition: None });
 }
 
 fn round_state(round_durations: bool) -> EncounterState {
@@ -1086,7 +1087,7 @@ fn round_state(round_durations: bool) -> EncounterState {
 }
 
 fn rounds_modifier(state: &mut EncounterState, rounds: u32, source: Option<&str>) {
-    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(5), remaining: Duration::Rounds(rounds), source: source.map(Into::into), bearer: Some("ogre".into()), source_ability: Some("shield".into()), ends_on_damage: false, on_end: vec![], started_round: state.round, while_condition: None });
+    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(5), remaining: Duration::Rounds(rounds), source: source.map(Into::into), bearer: Some("ogre".into()), source_ability: Some("shield".into()), ends_on_damage: false, on_end: vec![], on_turn_start: vec![], by_spell: false, started_round: state.round, while_condition: None });
 }
 
 fn rounds_condition(state: &mut EncounterState, rounds: u32, source: Option<&str>) {

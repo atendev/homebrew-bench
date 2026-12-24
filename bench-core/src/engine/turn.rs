@@ -139,7 +139,7 @@ type TurnHook = fn(&mut EncounterState, TurnPoint, &mut TurnCtx, &mut Vec<Engine
 const ON_TURN_END: [TurnHook; 5] = [summoned::on_turn_end, zone::on_turn_end, repeat::on_turn_end, repeat_save::on_turn_end, delayed::on_turn_end];
 
 /// Feature hooks for the start of a turn, in the order they run at every point.
-const ON_TURN_START: [TurnHook; 3] = [zone::on_turn_start, repeat_save::on_turn_start, delayed::on_turn_start];
+const ON_TURN_START: [TurnHook; 4] = [turn_start::on_turn_start, zone::on_turn_start, repeat_save::on_turn_start, delayed::on_turn_start];
 
 fn run_hooks(hooks: &[TurnHook], state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     for hook in hooks {
@@ -263,6 +263,10 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             run_hooks(&ON_TURN_START, state, TurnPoint::StartSlot, &mut slot_ctx, &mut events)?;
         }
         if slot < skipped {
+            // A skipped turn still starts, so a forced Dodge ends with it.
+            if let Ok(i) = index_of(state, id) {
+                state.combatants[i].action_economy.dodging = false;
+            }
             ended.extend(end_source_turn(state, id, true, &mut events));
         }
     }
