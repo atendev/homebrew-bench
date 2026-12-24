@@ -43,7 +43,7 @@ fn resistance_applies_to_each_damage_entry_separately() {
 fn on_hit_damage_effect_resolves_after_the_attack() {
     let mut state = attack_state(
         vec![gated("1d1", 4, DamageType::Piercing, None, false)],
-        vec![Effect::Damage(gated("1d1", 3, DamageType::Fire, None, false))],
+        vec![Effect::Damage(DamageEffect { first: gated("1d1", 3, DamageType::Fire, None, false), plus: vec![] })],
         |_, _| {},
     );
     assert_eq!(bite_damage(&mut state), 5 + 4);
@@ -67,7 +67,7 @@ fn resistance_applies_before_halving_on_a_successful_save() {
 #[test]
 fn conditional_effect_damage_skips_targets_without_the_condition() {
     let damage = || vec![gated("1d1", 4, DamageType::Piercing, None, false)];
-    let on_hit = || vec![Effect::Damage(gated("1d1", 9, DamageType::Fire, Some(Condition::Prone), false))];
+    let on_hit = || vec![Effect::Damage(DamageEffect { first: gated("1d1", 9, DamageType::Fire, Some(Condition::Prone), false), plus: vec![] })];
     assert_eq!(bite_damage(&mut attack_state(damage(), on_hit(), |_, _| {})), 5);
     let prone = |_: &mut StatBlock, fighter: &mut Combatant| fighter.conditions.push(condition_from(Condition::Prone, "goblin"));
     assert_eq!(bite_damage(&mut attack_state(damage(), on_hit(), prone)), 15);

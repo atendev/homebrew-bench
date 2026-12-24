@@ -147,3 +147,37 @@ fn an_older_vintage_keeps_one_event_per_type_and_no_cap() {
     let uncapped = hit(&mut concentrating(older()), vec![flat(70, "fire")]);
     assert!(of_kind(&uncapped, "concentration_save")[0].contains("DC 35"), "{uncapped:?}");
 }
+
+fn with_plus() -> Effect {
+    let mut fire = flat(14, "fire");
+    fire["plus"] = serde_json::json!([flat(14, "cold")]);
+    fx(serde_json::json!({ "damage": fire }))
+}
+
+#[test]
+fn a_damage_effect_with_plus_is_one_event_per_target_with_each_type_adjusted_apart() {
+    let mut state = concentrating(current());
+    state.stat_blocks[0].stat_block.damage_resistances = vec![crate::stat_block::DamageType::Fire];
+    let events = cast_effect(&mut state, "fighter", with_plus(), &["saver", "fighter"]).unwrap();
+    assert_eq!(of_kind(&events, "damage"), ["saver takes 21 damage", "fighter takes 28 damage"]);
+    assert_eq!(of_kind(&events, "concentration_save").len(), 1, "{events:?}");
+}
+
+#[test]
+fn a_damage_effect_without_plus_serializes_unchanged() {
+    let written = r#"{"damage":{"dice":"1d6","type":"fire","modifier":2,"magical":false}}"#;
+    let effect: Effect = serde_json::from_str(written).unwrap();
+    assert_eq!(serde_json::to_string(&effect).unwrap(), written);
+}
+
+#[test]
+fn the_slaying_bow_is_one_concentration_save() {
+    let bow = crate::testing::fixture("solar").actions.into_iter().find(|a| a.id == "slaying-bow").unwrap();
+    let mut effect = bow.effects[0].clone();
+    let Effect::SavingThrow(save) = &mut effect else { panic!("the Slaying Bow is a saving throw") };
+    save.dc = 40;
+    let mut state = concentrating(current());
+    let events = cast_effect(&mut state, "fighter", effect, &["saver"]).unwrap();
+    assert_eq!(of_kind(&events, "damage").len(), 1, "{events:?}");
+    assert_eq!(of_kind(&events, "concentration_save").len(), 1, "{events:?}");
+}

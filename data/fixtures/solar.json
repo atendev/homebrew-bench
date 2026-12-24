@@ -110,15 +110,15 @@
                         "dice": "4d8",
                         "magical": false,
                         "modifier": 6,
-                        "type": "piercing"
-                      }
-                    },
-                    {
-                      "damage": {
-                        "dice": "8d8",
-                        "magical": false,
-                        "modifier": 0,
-                        "type": "radiant"
+                        "type": "piercing",
+                        "plus": [
+                          {
+                            "dice": "8d8",
+                            "magical": false,
+                            "modifier": 0,
+                            "type": "radiant"
+                          }
+                        ]
                       }
                     }
                   ]

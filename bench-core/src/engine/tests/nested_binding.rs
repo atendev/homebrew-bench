@@ -99,7 +99,7 @@ fn a_cast_scales_dice_nested_in_an_on_failure_list() {
     let resolved = cast_effects(&spell(json!([outer]), scaling), 3, Some(&caster())).unwrap();
     let Effect::SavingThrow(ref s) = resolved.effects[0] else { panic!("not a save") };
     assert_eq!((s.dc, s.damage[0].dice.as_str()), (15, "3d6"));
-    assert!(matches!(&s.on_failure[0], Effect::Damage(d) if d.dice == "3d6"), "{:?}", s.on_failure);
+    assert!(matches!(&s.on_failure[0], Effect::Damage(d) if d.first.dice == "3d6"), "{:?}", s.on_failure);
 }
 
 #[test]

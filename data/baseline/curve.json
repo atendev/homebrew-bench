@@ -32,7 +32,7 @@
       "19": "4976751712bde6cd0af37497e653fa56ef34c1aeca1160944f29e28ad0168a57",
       "20": "72b1ba5a0e3e5b94d6e8c591fb1d2094d9e3091ea76320a1edc51cdcc997b0b7"
     },
-    "engine_version": "0.1.93"
+    "engine_version": "0.1.94"
   },
   "excluded": [],
   "fixtures": [
@@ -95519,7 +95519,7 @@
     {
       "id": "solar",
       "cr": 21.0,
-      "fixture": "aa51757103b313fb9b823629fd9187af3d35c5cb2bab86b286fe8725c5529793",
+      "fixture": "dc3194091074e49568ed9ad74fe38216d0731fddd3493b486f1ff6d680bafa45",
       "ignored_abilities": [
         "flying-sword"
       ],
@@ -95532,7 +95532,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 73.58,
-          "fingerprint": "a7d6cec85e8458da67424688c60a13b7ab17ee268e80fb53a8c5f34543c7d2e4",
+          "fingerprint": "1af74b9c049460d1d056cc7a186b4c2fc16fa3379e5591b6d2b28fd8c6a28736",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95550,7 +95550,7 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 82.58,
-          "fingerprint": "c107bab4bb807de205c187f5d438b08ba67b751df5e43c844d9732672bdf1f56",
+          "fingerprint": "cb2dc14b5526564b255642a02735ddc0b615c895a051e7f13b0533cba1930d95",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95568,7 +95568,7 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 86.5,
-          "fingerprint": "0d084967b491c4539e24bbfa9f1ebe4e457b16cba33ba1ea584d82fd82bfddde",
+          "fingerprint": "8ef08fbc3e5d75b1c2e819654277046737be7fe886a7b696e2c1f77ec10c428c",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95586,7 +95586,7 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 91.83,
-          "fingerprint": "39910649c4d58068f774eb1574e0fc3077d5df36d21ecfac9d400dc2a1429beb",
+          "fingerprint": "48f18d12b14db47736f4b6fb044c7c33eb665713e893820bcea58cbd313e126f",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95604,7 +95604,7 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 100.42,
-          "fingerprint": "10da7fa624a4a40bed28013a86a958d2643872193c43cc7d0612e2748fce55fb",
+          "fingerprint": "aa03bc9675b15e6193936eaf43a8d830eb1ca59a21b7a90b9701e4d4902a29fe",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95622,7 +95622,7 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 112.29,
-          "fingerprint": "4937290bbcc3152f9aab92ead4e6044d31a9fe0d1034a4cde07bfbae30b962f5",
+          "fingerprint": "869ddd5547e4cf369ef370073656cc3796d435ab7fe68c860a8a275cf14edb42",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95640,7 +95640,7 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 102.28,
-          "fingerprint": "dc97b00db8034493cb1ea3baebe29d3ca9cd328a24b7af81433ce2fea88c9115",
+          "fingerprint": "123e73a30117c76a6ceb2c5afeaeb6ff710eab3af8d5eb66e01023686b8fc516",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95658,7 +95658,7 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 108.63,
-          "fingerprint": "911c343f99162e354205d16fc62d8fce00c363c1c31ff44487accff896b8c69c",
+          "fingerprint": "b0d320f59b84e5dbdb6094e921ab04fb4fca7bfc02dd1893d2c663fda1bb9c4c",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95676,7 +95676,7 @@
           "stalemates": 0,
           "rounds_median": 4.5,
           "dpr_median": 97.4,
-          "fingerprint": "978db51dee0a11f3e90dc885edff7cb47defbf1c1605399fe4f746c7c4c8f3d9",
+          "fingerprint": "71f04e4237252571750dcd66e3122a5d90a5dfc5f1b0acd7cc854594f724ce64",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95694,7 +95694,7 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 96.38,
-          "fingerprint": "0c00a8df55053f532501c81d1a366020c326c9dd05ae5b5198e05d7803d07d75",
+          "fingerprint": "27cc94c4ccab321530282ebbc6a9593928347aae319331a3bf01738467e08126",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95712,7 +95712,7 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 91.3,
-          "fingerprint": "480ef09349a01e4dc5b7c5214f24147595269d0e7cdf1c50d1c0c6a7c9f1c552",
+          "fingerprint": "2d6b88fb7dbb5d6d8c446402fbc0377e113a91f062c14fb73a930a7ebbc4dd5c",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95730,7 +95730,7 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 86.0,
-          "fingerprint": "7f7ab148e2cce58f34adbbe5777605071cd186402674abb1cda47a2efb69080a",
+          "fingerprint": "bf65777ac0e5ce8148f3e196411072c296af241eb7062df937c80ff5b23de499",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95748,7 +95748,7 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 85.2,
-          "fingerprint": "ffc571e31fd7ae8927419c1f0a963bc07173597b37db8fdbaf08aebfe31329bc",
+          "fingerprint": "ed3d1b3736d69fe6397421d5c0fa7fae00a96b3ef814f86578c1822401e42d94",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95766,7 +95766,7 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 82.4,
-          "fingerprint": "d91000dca57c8af5f003b8c4060d2514866ebfd4e14de66e84320faf8bf7dc31",
+          "fingerprint": "84343fd51aa1041ab1940328c72f6d9c0f85a601614bf812efa24e1241ce9ae7",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95784,7 +95784,7 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 83.48,
-          "fingerprint": "5eb980e1c10837a4cc1cb6e3ebfce084c62add051520542c15d86a06d352d381",
+          "fingerprint": "5662bf9df71ed1487a9fabd9ca9f8355f09f321bd540a0c28e8766c1f2d79827",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95802,7 +95802,7 @@
           "stalemates": 0,
           "rounds_median": 6.0,
           "dpr_median": 88.28,
-          "fingerprint": "f2db5a0a258497f9f4daaf2c76f678f41de7974dfe24be1fadeee618840cd785",
+          "fingerprint": "b96d3c62085fdf9059bcda163e3c267f90253f9a87962b9a1a526d9a06c8d26d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95820,7 +95820,7 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 93.33,
-          "fingerprint": "0dab18204ffcbdf42cb0d327dd90b0e08fe25fb9c2e1080983a8afea15c78826",
+          "fingerprint": "820709bc4a4ea937e84dde72833ac00420645ec6db4d1f6be31424f07d2ff218",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95838,7 +95838,7 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 100.36,
-          "fingerprint": "a2b442ab3998b5d86da741782304d44814107f6366f4080adbbe79469cab3bfb",
+          "fingerprint": "f69f3f80d9524dc1455b819bb9a7902dac016df0ea0f5dc79d8dcecc162ecfb6",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95856,7 +95856,7 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 108.08,
-          "fingerprint": "3a69e46f1e6f45ba0293fcea0184e2e4b625255085b1f00659f41710fcd71812",
+          "fingerprint": "ec325f339bc5419d02e378997bbe99778d90256361d642ac29fdf248d69875af",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
@@ -95874,7 +95874,7 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 116.5,
-          "fingerprint": "6599bac3d34ef968ec241eba1c84eb2d6aa1dae4e162bd43ed91416ce3675c93",
+          "fingerprint": "5109d5a2691967f738e93b433595f8a6be06d5272d40fafe007781fef29b0c73",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 4,
