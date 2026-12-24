@@ -7,21 +7,46 @@ pub(super) fn stops_acting(c: &ConditionEffect) -> bool {
 }
 
 impl<'a> Ctx<'a> {
-    /// What the effects one roll lands are worth (ADR 0012): its conditions count once, at the
-    /// highest of them, and everything else is summed. `save_dc` is the DC of the save that
-    /// lands them, which a repeat save with no `dc` takes.
+    /// What the effects one roll lands are worth (ADR 0012): its conditions, those inside its
+    /// option lists and Hit Point bands counted, are worth the highest of them, and everything
+    /// else is summed. `save_dc` is the DC of the save that lands them, which a repeat save
+    /// with no `dc` takes.
     pub(super) fn landed_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], save_dc: Option<i32>, target: &Combatant, depth: u8, footing: Footing) -> Value {
-        let stops = effects.iter().any(|e| matches!(e, Effect::Condition(c) if stops_acting(c)));
+        let (mut total, control) = self.roll_parts(actor, block, effects, save_dc, false, target, depth, footing);
+        total.control += control;
+        total
+    }
+
+    /// The summed value of one roll's effects but for its conditions, and the highest condition.
+    #[allow(clippy::too_many_arguments)]
+    fn roll_parts(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8, footing: Footing) -> (Value, f64) {
+        let stops = stops || effects.iter().any(|e| matches!(e, Effect::Condition(c) if stops_acting(c)));
         let mut total = Value::default();
         let mut control = 0.0f64;
         for effect in effects {
             match effect {
                 Effect::Condition(c) => control = control.max(self.condition_value(actor, c, save_dc, stops, target, depth)),
+                Effect::HitPointBands(bands) => {
+                    let applying = bands.applying(target.hp);
+                    let (value, highest) = self.roll_parts(actor, block, applying, save_dc, stops, target, depth, footing);
+                    total.add(value);
+                    total.add(self.rider_value(actor, applying, target, depth));
+                    control = control.max(highest);
+                }
+                Effect::ChooseOne(choice) => {
+                    let (value, highest) = choice
+                        .options
+                        .iter()
+                        .map(|option| self.roll_parts(actor, block, &option.effects, save_dc, stops, target, depth, footing))
+                        .max_by(|a, b| (a.0.worth() + a.1).total_cmp(&(b.0.worth() + b.1)))
+                        .unwrap_or_default();
+                    total.add(value);
+                    control = control.max(highest);
+                }
                 _ => total.add(self.effect_value(actor, block, effect, target, depth, footing).0),
             }
         }
-        total.control += control;
-        total
+        (total, control)
     }
 
     /// The share of `target`'s threat the condition takes, times its hold chance, less the share

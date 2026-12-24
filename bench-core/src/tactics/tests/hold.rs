@@ -146,6 +146,18 @@ fn a_choice_variant_and_a_plain_plan_value_a_condition_the_same() {
 }
 
 #[test]
+fn an_option_list_in_a_save_is_part_of_its_roll_and_takes_its_dc() {
+    let state = field(&["ogre"], false);
+    let choice = |effect: Json| json!({"choose_one": {"options": [{"id": "only", "effects": [effect]}]}});
+    let both = turns(&state, "ogre", save(vec![lasting("poisoned"), choice(lasting("stunned"))]));
+    assert!(close(both, 1.0), "{both}");
+    let held = || condition("stunned", json!({"until_save": {"ability": "wis", "on_damage": "normal"}}), false);
+    // The save's DC 30 is never made, so the repeat save never ends the condition.
+    let nested = turns(&state, "ogre", save(vec![choice(held())]));
+    assert!(close(nested, 1.0), "{nested}");
+}
+
+#[test]
 fn a_save_count_values_the_whole_list_in_each_state() {
     let state = field(&["ogre"], true);
     let counted = |on_failure: Vec<Json>| {

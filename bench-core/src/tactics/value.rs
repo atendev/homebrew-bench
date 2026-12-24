@@ -84,19 +84,8 @@ impl<'a> Ctx<'a> {
             Effect::Area(area) => self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0,
             // A zone cast is planned by `zone_plan`; read inside another effect it is no value.
             Effect::Zone(_) => Value::default(),
-            Effect::HitPointBands(bands) => {
-                let applying = bands.applying(target.hp);
-                let mut v = self.landed_value(actor, block, applying, None, target, depth, footing);
-                v.add(self.rider_value(actor, applying, target, depth));
-                v
-            }
+            Effect::HitPointBands(_) | Effect::ChooseOne(_) => self.landed_value(actor, block, std::slice::from_ref(effect), None, target, depth, footing),
             Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
-            Effect::ChooseOne(choice) => choice
-                .options
-                .iter()
-                .map(|option| self.landed_value(actor, block, &option.effects, None, target, depth, footing))
-                .max_by(|a, b| a.worth().total_cmp(&b.worth()))
-                .unwrap_or_default(),
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
                 let factor = if depth > 3 { 0.0 } else { self.forced_move_factor(target, target_block, m) };
