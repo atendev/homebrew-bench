@@ -341,7 +341,9 @@ fn an_srd_end_of_turn_save_that_ends_the_spell_is_an_until_save_or_a_named_excep
 fn holds_an_area(value: &serde_json::Value) -> bool {
     match value {
         serde_json::Value::Object(map) => {
-            map.get("area").and_then(|a| a.as_object()).is_some_and(|a| a.contains_key("origin")) || map.values().any(holds_an_area)
+            map.contains_key("zone")
+                || map.get("area").and_then(|a| a.as_object()).is_some_and(|a| a.contains_key("origin"))
+                || map.values().any(holds_an_area)
         }
         serde_json::Value::Array(items) => items.iter().any(holds_an_area),
         _ => false,
