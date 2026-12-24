@@ -376,6 +376,14 @@ _Avoid_: Persistent area, field
 A zone with origin `self_`. It moves with its bearer, and its members are read from engagement each time the engine checks: the opponents engaged with the bearer, then a fill from the melee the bearer's side is in, up to the area's size-class count.
 _Avoid_: Emanation (that is the area shape)
 
+**Stat block aura**:
+An aura a monster has as a trait instead of from a spell (Ghast's Stench, Pit Fiend's Fear Aura). It is up from the moment its bearer joins the fight until the bearer dies, with no cast, duration or concentration. Two bearers of the same trait are two auras, and each acts on a creature on its own.
+_Avoid_: Passive aura, trait zone
+
+**Aura immunity**:
+What a creature gains when it succeeds on the save of a stat block aura whose text grants it ("The target is immune to this ghast's Stench for 24 hours"). It holds for the rest of the encounter, against that bearer's aura only, and the aura then skips the creature with no roll.
+_Avoid_: Saver bar (that one ends with a casting), save immunity
+
 **Placed zone**:
 A zone with origin `target_point`. It keeps the roster the cast picked and drops a member that moves, is force-moved or teleported, or dies. Nothing joins it in batch.
 
