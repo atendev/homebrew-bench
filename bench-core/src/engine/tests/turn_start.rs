@@ -155,3 +155,39 @@ fn misplaced_turn_start_modifiers_and_forced_dodges_are_refused() {
     assert!(check(held.clone()).is_err());
     assert!(check(turn_start(serde_json::json!([held]))).is_err());
 }
+
+#[test]
+fn a_forced_dodge_is_lost_at_speed_0_and_a_flyer_keeps_it_until_held() {
+    let (state, _) = dodge_cursed(|_, _| {});
+    let mut stilled = state;
+    stilled.active_modifiers.push(borne("goblin", "fighter", None, ModifierTarget::Speed, ModifierChange::Set(0)));
+    assert_eq!(attack_on_goblin(&stilled), RollDisposition::Normal);
+
+    let flyer = |b: &mut Vec<StatBlock>, _: &mut Vec<Combatant>| b[1].speeds = [("fly".to_string(), crate::stat_block::SpeedValue { feet: 30, hover: false })].into();
+    let (mut flying, _) = dodge_cursed(flyer);
+    assert_eq!(attack_on_goblin(&flying), RollDisposition::Disadvantage);
+    flying.combatants[1].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None });
+    assert_eq!(save_disposition(&flying, goblin(&flying), Ability::Dex), RollDisposition::Disadvantage, "restrained with no forced Dodge to cancel it");
+}
+
+#[test]
+fn a_skipped_turn_still_ends_a_forced_dodge() {
+    let (mut state, _) = dodge_cursed(|_, _| {});
+    next_turn(&mut state);
+    state.combatants[1].end_state = EndState::Unconscious;
+    state.combatants[1].hp = 0;
+    next_turn(&mut state);
+    assert!(!goblin(&state).action_economy.dodging);
+}
+
+#[test]
+fn a_player_characters_turn_start_save_takes_the_entered_die_or_asks_for_it() {
+    for (faces, rolled) in [(vec![20], true), (vec![], false)] {
+        let mut state = cursed(serde_json::json!([save(40, serde_json::json!(["forced_dodge"]))]), false, |b, _| b[1].class = Some("fighter".into()));
+        state.settings.pc_dice = PcDice::Ask;
+        state.player_dice.faces = faces.into();
+        let events = next_turn(&mut state);
+        let die = events.iter().find_map(|e| e.roll.filter(|_| e.kind == "save"));
+        assert_eq!((die == Some(20), state.player_dice.next_prompt().is_none()), (rolled, rolled), "{events:?}");
+    }
+}
