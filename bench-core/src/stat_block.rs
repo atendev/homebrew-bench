@@ -319,12 +319,46 @@ fn trait_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Abili
                 Effect::RollModifier(m) if m.lighting == Lighting::Unspecified => {
                     return Err(serde::de::Error::custom(format!("{}: a roll modifier can't be keyed to unspecified lighting", entry.id)));
                 }
+                Effect::RollModifier(m) if m.target == crate::effect::ModifierTarget::TurnStart => {
+                    return Err(serde::de::Error::custom(format!("{}: a roll modifier can't target turn_start", entry.id)));
+                }
                 Effect::RollModifier(_) => {}
+                Effect::Zone(zone) => check_aura(entry, effect, zone).map_err(|e| serde::de::Error::custom(format!("{}: {e}", entry.id)))?,
                 nested => refuse_roll_modifier(entry, nested)?,
             }
         }
     }
     Ok(entries)
+}
+
+/// The rules of a zone on a trait: an always-on aura, which nothing casts (ADR 0025).
+fn check_aura(entry: &AbilityEntry, effect: &Effect, zone: &crate::effect::ZoneEffect) -> Result<(), String> {
+    use crate::effect::{ZoneMoment, ZoneOrigin};
+    if zone.origin != ZoneOrigin::Self_ {
+        return Err("a trait aura needs origin self_".into());
+    }
+    if zone.duration.is_some() || !zone.turns.is_empty() || zone.move_.is_some() || zone.hold.is_some() {
+        return Err("a trait aura takes no duration, turns, move or hold".into());
+    }
+    if zone.on.contains(&ZoneMoment::Appear) {
+        return Err("a trait aura has no appear moment".into());
+    }
+    if entry.usage.is_some() {
+        return Err("a trait with an aura takes no usage".into());
+    }
+    if effect.holds_roll_modifier() {
+        return Err("a roll modifier is a trait effect of its own".into());
+    }
+    if zone.effect.holds_summon() {
+        return Err("a summon may not sit inside a zone".into());
+    }
+    effect.check_zones(true)?;
+    effect.check_dice()?;
+    effect.check_repeat_dc()?;
+    effect.check_breaks(false)?;
+    effect.check_bands(false)?;
+    effect.check_choices_at(Some("a zone"), &mut 0)?;
+    zone.effect.check_immunity(true)
 }
 
 fn action_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<AbilityEntry>, D::Error> {
@@ -468,7 +502,7 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
-    effect.check_dice().and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
+    effect.check_dice().and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
 impl StatBlock {

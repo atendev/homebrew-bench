@@ -119,6 +119,12 @@ pub struct ActiveModifier {
     /// Effects that land on the bearer when this instance ends, from its `source`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_end: Vec<crate::effect::Effect>,
+    /// Effects that happen to the bearer at the start of each of its turns, from its `source`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_turn_start: Vec<crate::effect::Effect>,
+    /// Whether a spell made this turn-start modifier, so each firing is that spell's damage.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_spell: bool,
     /// The round the modifier was applied, read by `minutes`, `hours` and `days` durations
     /// from the `LongDurations` rules vintage on. From the `RoundDurations` rules vintage on, each tick of a
     /// `rounds` count moves it on by one, so it plus the count stays the end round.
@@ -181,6 +187,10 @@ fn checked_modifiers<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resul
     for m in &modifiers {
         crate::effect::check_die_target(&m.target, &m.change).map_err(serde::de::Error::custom)?;
         m.on_end.iter().try_for_each(crate::effect::Effect::check_dice).map_err(serde::de::Error::custom)?;
+        if (m.target == crate::effect::ModifierTarget::TurnStart) == m.on_turn_start.is_empty() {
+            return Err(serde::de::Error::custom("the target turn_start and a non-empty on_turn_start go together"));
+        }
+        m.on_turn_start.iter().try_for_each(|e| e.check_turn_start(true).and_then(|()| e.check_die_targets())).map_err(serde::de::Error::custom)?;
     }
     Ok(modifiers)
 }
@@ -280,6 +290,9 @@ pub struct ActionEconomy {
     /// Spent the extra action a modifier grants (Haste) this turn.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub extra_action_used: bool,
+    /// Its Action went on a forced Dodge, whose benefit lasts until its next turn starts.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dodging: bool,
 }
 
 /// A standing assumption applied by the agent at intake.
@@ -429,6 +442,12 @@ pub struct ZoneInstance {
     /// The caster's turn of the spell the zone has reached, the cast turn counting as 1.
     #[serde(default)]
     pub source_turn: u32,
+    /// Raised by a trait of `source`, not by a cast; `spell_id` is then the trait's id.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trait_aura: bool,
+    /// The bearer of a trait aura was down when the roster was last checked, so it holds no members.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lapsed: bool,
 }
 
 /// A creature a spell's zones have already acted on during the current initiative turn.
@@ -436,6 +455,17 @@ pub struct ZoneInstance {
 pub struct ZoneFired {
     pub creature: String,
     pub spell_id: String,
+    /// Set for a trait aura, so each bearer's aura acts on its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bearer: Option<String>,
+}
+
+/// A creature that saved against a trait aura and is immune to it for the rest of the encounter (ADR 0025).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct AuraImmunity {
+    pub creature: String,
+    pub bearer: String,
+    pub trait_id: String,
 }
 
 /// The repeat-save damage a failed save left on a bearer (ADR 0032), keyed by the repeat-save group it
@@ -510,6 +540,8 @@ pub struct EncounterState {
     /// Who a spell's zones have acted on this initiative turn; cleared when the active turn changes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zone_fired: Vec<ZoneFired>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aura_immunities: Vec<AuraImmunity>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repeat_damage: Vec<RepeatDamage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -913,6 +945,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
         pending_delayed: vec![],
         zones: vec![],
         zone_fired: vec![],
+        aura_immunities: vec![],
         repeat_damage: vec![],
         save_tallies: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
@@ -1116,6 +1149,7 @@ mod tests {
             pending_delayed: vec![],
             zones: vec![],
             zone_fired: vec![],
+            aura_immunities: vec![],
             repeat_damage: vec![],
             save_tallies: vec![],
             homebrew_spells: vec![],

@@ -1292,6 +1292,133 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "divine-word": {
+    "agent_clauses": [
+      "A Celestial, Elemental, Fey or Fiend that fails its save returns to its plane of origin, if it isn't there already, and can't come back for 24 hours short of a Wish spell. The engine assumes the fight is not on that plane; when it is, put the creature back by override (end state, Hit Points and the conditions its band gave)."
+    ],
+    "casting_time": "bonus_action",
+    "concentration": false,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 30
+            }
+          },
+          "origin": "self_",
+          "spares": "chosen",
+          "effect": {
+            "saving_throw": {
+              "ability": "cha",
+              "damage": [],
+              "dc": 0,
+              "half_on_success": false,
+              "no_damage_on_success": false,
+              "on_failure": [
+                {
+                  "hit_point_bands": {
+                    "bands": [
+                      {
+                        "max": 20,
+                        "effects": [
+                          "dies"
+                        ]
+                      },
+                      {
+                        "max": 30,
+                        "effects": [
+                          {
+                            "condition": {
+                              "condition": "blinded",
+                              "duration": {
+                                "rounds": 600
+                              },
+                              "source_ability": "divine-word"
+                            }
+                          },
+                          {
+                            "condition": {
+                              "condition": "deafened",
+                              "duration": {
+                                "rounds": 600
+                              },
+                              "source_ability": "divine-word"
+                            }
+                          },
+                          {
+                            "condition": {
+                              "condition": "stunned",
+                              "duration": {
+                                "rounds": 600
+                              },
+                              "source_ability": "divine-word"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "max": 40,
+                        "effects": [
+                          {
+                            "condition": {
+                              "condition": "blinded",
+                              "duration": {
+                                "rounds": 100
+                              },
+                              "source_ability": "divine-word"
+                            }
+                          },
+                          {
+                            "condition": {
+                              "condition": "deafened",
+                              "duration": {
+                                "rounds": 100
+                              },
+                              "source_ability": "divine-word"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "max": 50,
+                        "effects": [
+                          {
+                            "condition": {
+                              "condition": "deafened",
+                              "duration": {
+                                "rounds": 10
+                              },
+                              "source_ability": "divine-word"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "vanishes": {
+                    "creature_types": [
+                      "celestial",
+                      "elemental",
+                      "fey",
+                      "fiend"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "id": "divine-word",
+    "level": 7,
+    "name": "Divine Word",
+    "notes": "The engine does not model Legendary Resistance or Magic Resistance, so the trip to another plane reads high against creatures that have them.",
+    "source": "SRD 5.2.1"
+  },
   "dominate-monster": {
     "agent_clauses": [
       "Target has Advantage on the save if the caster or its allies are fighting it."

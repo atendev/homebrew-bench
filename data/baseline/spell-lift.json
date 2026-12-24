@@ -5972,6 +5972,54 @@
       ]
     },
     {
+      "id": "divine-word",
+      "name": "Divine Word",
+      "level": 7,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 13,
+          "cast_level": 7,
+          "control_spell_level": 7,
+          "status": "measured",
+          "control_win_rate": 0.5617,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.025,
+            "low": 0.0027,
+            "high": 0.0473,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0133,
+            "low": -0.0051,
+            "high": 0.0318,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0367,
+            "low": -0.004,
+            "high": 0.0773,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.015,
+            "low": -0.0392,
+            "high": 0.0092,
+            "fights": 600
+          },
+          "casts": 259,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "2b3d2d72d610787559a8941e4d1719652e755c66bbd9527eedb1ed01bab1d1d2",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
       "id": "dominate-monster",
       "name": "Dominate Monster",
       "level": 8,

@@ -10,7 +10,7 @@
 use serde::Serialize;
 
 use crate::spell::DelayTrigger;
-use crate::effect::{dice_mean, Area, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
+use crate::effect::{dice_mean, Area, AreaEffect, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
 use crate::engine::concentration_dc;
@@ -29,6 +29,7 @@ mod read;
 mod reaction;
 mod summon;
 mod threat;
+mod turn_start;
 mod value;
 mod zone;
 #[cfg(test)]
@@ -483,6 +484,10 @@ struct Term {
     value: Value,
     /// The value is an extra action's.
     extra_action: bool,
+    /// Counted one time, beside `value`'s per-round worth.
+    once: Value,
+    /// The most damage the whole term is worth.
+    damage_cap: f64,
     note: Option<String>,
 }
 

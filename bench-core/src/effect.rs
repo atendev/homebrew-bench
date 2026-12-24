@@ -644,6 +644,10 @@ pub enum Duration {
     UntilEndOfNextTurn,
     /// Ends when the bearer's current turn ends.
     UntilEndOfTurn,
+    /// Ends when the bearer's next turn starts, or when its slot is skipped; a turn under way
+    /// when it is applied does not count. On a bearer outside the initiative order it ends once
+    /// one round has passed (ADR 0005).
+    UntilStartOfNextTurn,
     /// Lasts until the end of the effect's source's next turn; a source turn under way when it
     /// is applied does not count. The engine turns it into `until_end_of_source_turn` when the
     /// source's next turn starts. With no source, or one outside the initiative order, it ends
@@ -732,6 +736,10 @@ pub struct TimedModifier {
     /// the actor (Haste's lethargy). They don't fire when the encounter ends.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_end: Vec<Effect>,
+    /// Effects that happen to the bearer at the start of each of its turns while the modifier
+    /// stands, with the modifier's source as the actor. Only with the target `turn_start`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_turn_start: Vec<Effect>,
 }
 
 /// The creature a timed modifier lands on.
@@ -782,6 +790,9 @@ pub enum ModifierTarget {
     /// The attack rolls the bearer makes against the modifier's source (Bestow Curse). Its change
     /// is `advantage` or `disadvantage`; the bearer's attacks on anyone else don't read it.
     AttackRollsAgainstSource,
+    /// The effects in the modifier's `on_turn_start` happen to the bearer at the start of each of
+    /// its turns (Bestow Curse's Dodge curse). Its change is `none`.
+    TurnStart,
     /// A damage rider (ADR 0031): `dice` of `type` damage added to a hit, rolled with the hit and
     /// doubled on a critical hit. Its change is `none`. With `from: source` it sits on a marked
     /// creature and fires when the modifier's source hits it (Hex, Hunter's Mark); with
@@ -902,7 +913,7 @@ impl ModifierTarget {
     pub fn takes_none(&self) -> bool {
         matches!(
             self,
-            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. }
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart
         )
     }
 
@@ -935,8 +946,11 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
     if *target == ModifierTarget::Actions && !matches!(change, ModifierChange::None) {
         return Err("actions takes only the change none".into());
     }
+    if *target == ModifierTarget::TurnStart && !matches!(change, ModifierChange::None) {
+        return Err("turn_start takes only the change none".into());
+    }
     if matches!(change, ModifierChange::None) && !target.takes_none() {
-        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible and extra_damage, not {}", target.name()));
+        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible, extra_damage and turn_start, not {}", target.name()));
     }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
@@ -1096,6 +1110,9 @@ pub struct AreaEffect {
     pub origin: AreaOrigin,
     pub effect: Box<Effect>,
     pub target_count: Option<u32>,
+    /// `chosen` when the caster picks who is affected, so the planner catches no allies. `opponents` is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spares: Option<ZoneSpares>,
 }
 
 /// A moment a zone acts on one of its members (ADR 0025).
@@ -1134,7 +1151,7 @@ impl ZoneMoment {
     }
 }
 
-/// Who a zone leaves alone.
+/// Who a zone or an area leaves alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ZoneSpares {
@@ -1165,7 +1182,7 @@ pub enum ZoneOrigin {
 }
 
 /// A spell's area that stays for the spell's duration and acts on its members at listed moments
-/// (ADR 0025). Only a top-level effect of a spell.
+/// (ADR 0025). Only a top-level effect of a spell, or of a trait, where it is an always-on aura.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ZoneEffect {
     pub area: Area,
@@ -1192,6 +1209,12 @@ pub struct ZoneEffect {
     /// (ADR 0025, held zones). Placed zones only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold: Option<u32>,
+    /// A trait aura's moments do nothing while its bearer cannot act.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub while_able: bool,
+    /// A trait aura skips a member that cannot see its bearer.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_sight: bool,
 }
 
 /// One effect in the closed vocabulary.
@@ -1245,6 +1268,9 @@ pub enum Effect {
     /// The user picks one option per use, before any roll, and its `effects` resolve in this
     /// element's place.
     ChooseOne(ChooseOne),
+    /// The target's Action goes on the Dodge action until its next turn starts. Only in a
+    /// `turn_start` modifier's `on_turn_start`.
+    ForcedDodge,
 }
 
 /// The `vanishes` effect.
@@ -1418,7 +1444,7 @@ impl Effect {
         match self {
             Effect::Attack(a) => a.on_hit.iter_mut().collect(),
             Effect::SavingThrow(s) => s.on_failure.iter_mut().collect(),
-            Effect::TimedModifier(m) => m.on_end.iter_mut().collect(),
+            Effect::TimedModifier(m) => m.on_end.iter_mut().chain(&mut m.on_turn_start).collect(),
             Effect::Area(a) => vec![&mut *a.effect],
             Effect::Zone(z) => vec![&mut *z.effect],
             Effect::HitPointBands(h) => h.bands.iter_mut().flat_map(|b| &mut b.effects).chain(&mut h.otherwise).collect(),
@@ -1437,6 +1463,8 @@ impl Effect {
         match self {
             Effect::Area(a) => vec![&mut *a.effect],
             Effect::Zone(z) => vec![&mut *z.effect],
+            // No entry from an older vintage holds one, so binding it changes no old encounter.
+            Effect::TimedModifier(m) => m.on_turn_start.iter_mut().collect(),
             _ => Vec::new(),
         }
     }
@@ -1447,7 +1475,7 @@ impl Effect {
         match self {
             Effect::Attack(a) => vec![("on_hit".into(), &a.on_hit[..])],
             Effect::SavingThrow(s) => vec![("on_failure".into(), &s.on_failure[..])],
-            Effect::TimedModifier(m) => vec![("on_end".into(), &m.on_end[..])],
+            Effect::TimedModifier(m) => vec![("on_end".into(), &m.on_end[..]), ("on_turn_start".into(), &m.on_turn_start[..])],
             Effect::Area(a) => vec![("effect".into(), std::slice::from_ref(&*a.effect))],
             Effect::Zone(z) => vec![("effect".into(), std::slice::from_ref(&*z.effect))],
             Effect::HitPointBands(h) => h
@@ -1645,7 +1673,7 @@ impl Effect {
         match self {
             Effect::Zone(z) => {
                 if !top {
-                    return Err("a zone is only a top-level effect of a spell".into());
+                    return Err("a zone is only a top-level effect of a spell or a trait".into());
                 }
                 if z.on.is_empty() {
                     return Err("a zone needs at least one moment in on".into());
@@ -1681,6 +1709,7 @@ impl Effect {
                     return Err("a zone that spares opponents needs an effect that holds something for an ally (a heal, temporary hit points or a beneficial modifier)".into());
                 }
             }
+            Effect::Area(a) if a.spares == Some(ZoneSpares::Opponents) => return Err("an area cannot spare opponents".into()),
             _ => {}
         }
         self.children().try_for_each(|e| e.check_zones(false))
@@ -1696,14 +1725,58 @@ impl Effect {
         self.children().try_for_each(|e| e.check_breaks(allowed_below))
     }
 
-    /// Refuses a die change on a target the engine rolls no d20 for, here or in a nested effect.
+    /// Refuses `immunity_after_success: true`, here or in a nested effect. `direct` allows it on this
+    /// effect itself: the saving throw a trait aura makes.
+    pub fn check_immunity(&self, direct: bool) -> Result<(), String> {
+        if matches!(self, Effect::SavingThrow(save) if save.immunity_after_success && !direct) {
+            return Err("immunity_after_success belongs on the saving throw of a trait aura; write it as an agent clause".into());
+        }
+        self.children().try_for_each(|e| e.check_immunity(false))
+    }
+
+    /// Refuses a die change on a target the engine rolls no d20 for, and a misplaced turn-start
+    /// modifier or forced Dodge, here or in a nested effect.
     pub fn check_dice(&self) -> Result<(), String> {
+        self.check_turn_start(false)?;
+        self.check_die_targets()
+    }
+
+    pub(crate) fn check_die_targets(&self) -> Result<(), String> {
         match self {
             Effect::TimedModifier(m) => check_die_target(&m.target, &m.change)?,
             Effect::Condition(c) => c.while_.iter().try_for_each(|m| check_die_target(&m.target, &m.change))?,
             _ => {}
         }
-        self.children().try_for_each(Effect::check_dice)
+        self.children().try_for_each(Effect::check_die_targets)
+    }
+
+    /// Refuses a `turn_start` modifier without `on_turn_start` or the list on another target, an
+    /// effect `on_turn_start` doesn't allow, and a `forced_dodge` outside it. `inside` is true for
+    /// an effect listed in an `on_turn_start`, at any depth.
+    pub(crate) fn check_turn_start(&self, inside: bool) -> Result<(), String> {
+        const ALLOWED: &str = "saving_throw, damage, condition, timed_modifier, heal, temp_hp and forced_dodge";
+        match self {
+            Effect::ForcedDodge if !inside => return Err("forced_dodge is only allowed in on_turn_start".into()),
+            Effect::SavingThrow(_) | Effect::Damage(_) | Effect::Heal(_) | Effect::TempHp(_) | Effect::ForcedDodge => {}
+            Effect::Condition(c) => {
+                if c.while_.iter().any(|m| m.target == ModifierTarget::TurnStart) {
+                    return Err("turn_start may not sit in a condition's while".into());
+                }
+            }
+            Effect::TimedModifier(m) => {
+                if (m.target == ModifierTarget::TurnStart) == m.on_turn_start.is_empty() {
+                    return Err("the target turn_start and a non-empty on_turn_start go together".into());
+                }
+                if inside && m.target == ModifierTarget::TurnStart {
+                    return Err("a turn_start modifier may not sit inside on_turn_start".into());
+                }
+                m.on_end.iter().try_for_each(|e| e.check_turn_start(inside))?;
+                return m.on_turn_start.iter().try_for_each(|e| e.check_turn_start(true));
+            }
+            _ if inside => return Err(format!("on_turn_start allows only {ALLOWED}")),
+            _ => {}
+        }
+        self.children().try_for_each(|e| e.check_turn_start(inside))
     }
 
     /// Refuses an `until_save` with a `dc` below 1, or with none anywhere but a direct element

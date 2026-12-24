@@ -125,7 +125,8 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         | Effect::Dies
         | Effect::Vanishes(_)
         | Effect::DropToZero
-        | Effect::ChooseOne(_) => {}
+        | Effect::ChooseOne(_)
+        | Effect::ForcedDodge => {}
     }
     for child in effect.children() {
         add_effect(child, out);

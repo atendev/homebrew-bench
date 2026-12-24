@@ -59,6 +59,7 @@ impl<'a> Ctx<'a> {
         resource: Option<String>,
         area: &Area,
         effect: &Effect,
+        spares_chosen: bool,
         from_prose: bool,
     ) -> Option<Plan> {
         let class = area_class(area);
@@ -84,7 +85,7 @@ impl<'a> Ctx<'a> {
             actor,
             &ranked,
             count,
-            class == AreaClass::Small,
+            class == AreaClass::Small || spares_chosen,
             |a| !barred(a),
             |caught| caught,
             &per_target,

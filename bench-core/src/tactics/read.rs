@@ -129,10 +129,10 @@ pub(super) fn flatten_save_effects(block: &StatBlock, book: &SpellBook, list: &[
 }
 
 /// The ability's top-level area effect, looking through casts.
-pub(super) fn area_of(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<(Area, Effect)> {
+pub(super) fn area_of(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<AreaEffect> {
     through_casts(block, book, effects, usize::MAX).find_map(|r| match r.look {
         Look::Effect(e) => match &*e {
-            Effect::Area(a) => Some((a.area.clone(), (*a.effect).clone())),
+            Effect::Area(a) => Some(a.clone()),
             _ => None,
         },
         _ => None,
@@ -284,7 +284,7 @@ pub(super) fn section_word(section: Section) -> &'static str {
 pub(super) fn horizon(duration: &Duration) -> u32 {
     match duration {
         Duration::Rounds(n) => (*n).min(BUFF_HORIZON),
-        Duration::UntilEndOfNextTurn | Duration::UntilEndOfSourceNextTurn => 1.min(BUFF_HORIZON),
+        Duration::UntilEndOfNextTurn | Duration::UntilStartOfNextTurn | Duration::UntilEndOfSourceNextTurn => 1.min(BUFF_HORIZON),
         Duration::Instant | Duration::TriggeringAttack | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceTurn => 0,
         Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_) | Duration::UntilSave { .. } | Duration::Concentration | Duration::Permanent => BUFF_HORIZON,
     }

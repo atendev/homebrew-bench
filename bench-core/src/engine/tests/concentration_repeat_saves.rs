@@ -16,7 +16,7 @@ fn tied_modifier(dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effe
         bearer: Some("saver".into()),
         source_ability: source_ability.map(Into::into),
         ends_on_damage: false,
-        on_end,
+        on_end, on_turn_start: vec![], by_spell: false,
         started_round: 1, while_condition: None,
     }
 }

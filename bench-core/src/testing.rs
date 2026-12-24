@@ -253,6 +253,7 @@ pub fn test_encounter(
         pending_delayed: vec![],
         zones: vec![],
         zone_fired: vec![],
+        aura_immunities: vec![],
         repeat_damage: vec![],
         save_tallies: vec![],
         homebrew_spells: vec![],

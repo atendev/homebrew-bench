@@ -200,6 +200,7 @@ fn area_counts_and_ally_harm_are_logged() {
             origin: crate::effect::AreaOrigin::TargetPoint,
             effect: Box::new(Effect::Damage(DamageEffect { first: Damage { dice: "8d6".into(), damage_type: DamageType::Fire, modifier: 0, magical: true, if_target: None, if_target_from_actor: false }, plus: vec![] })),
             target_count: None,
+            spares: None,
         })],
         ..melee("fireball", 0, "1d1")
     });
@@ -213,6 +214,29 @@ fn area_counts_and_ally_harm_are_logged() {
     let plan = choose(&state, "mage", Section::Action, &constants).unwrap();
     assert!(plan.area.as_deref().unwrap().contains("1 targets assumed"));
     assert!(plan.log_line().contains("area: medium area"));
+}
+
+#[test]
+fn an_area_of_chosen_creatures_leaves_engaged_allies_out() {
+    let word = |spares: serde_json::Value| -> AbilityEntry {
+        serde_json::from_value(serde_json::json!({"id": "word", "name": "Word", "kind": "modeled",
+            "effects": [{"area": {"area": {"sphere": {"radius": 30}}, "origin": "self_", "spares": spares,
+                "effect": {"damage": {"dice": "8d6", "type": "radiant"}}}}]}))
+        .unwrap()
+    };
+    for (spares, note) in [(serde_json::Value::Null, "placed on ogre alone to spare allies"), (serde_json::json!("chosen"), "1 opponents, 0 allies")] {
+        let mut caster = block("cleric", 20, 10);
+        caster.actions.push(word(spares));
+        let mut state = encounter(
+            vec![caster, block("friend", 20, 10), block("ogre", 50, 12)],
+            vec![fighter("cleric", "party", 20), fighter("friend", "party", 20), fighter("ogre", "monsters", 50)],
+        );
+        state.combatants[1].engagement = vec!["ogre".into()];
+        state.combatants[2].engagement = vec!["friend".into()];
+        let plan = choose_action(&state, "cleric");
+        assert!(plan.area.as_deref().unwrap().contains(note), "{:?}", plan.area);
+        assert_eq!(plan.targets, vec!["ogre"]);
+    }
 }
 
 #[test]

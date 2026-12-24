@@ -49,7 +49,7 @@ fn a_gassed_creature_takes_no_action_disengage_or_extra_action() {
         bearer: None,
         source_ability: None,
         ends_on_damage: false,
-        on_end: vec![],
+        on_end: vec![], on_turn_start: vec![], by_spell: false,
         started_round: 0,
         while_condition: None,
     });

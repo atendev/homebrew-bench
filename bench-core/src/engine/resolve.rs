@@ -3,6 +3,18 @@
 use super::*;
 use crate::rules_vintage::RulesVintage;
 
+/// The saving throw a trait aura makes `target_id` roll; `Some` holds whether it succeeded.
+pub(super) fn resolve_aura_save(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    target_id: &str,
+    save: &crate::effect::SavingThrow,
+    events: &mut Vec<EngineEvent>,
+) -> Result<Option<bool>, EngineError> {
+    in_resolution(state, true, |state| resolve_save(state, stream, actor_id, target_id, save, events))
+}
+
 /// Resolves one effect a spell makes outside its cast turn (a zone moment, a delayed effect), so
 /// an attack roll inside it counts as a spell's (`weapon` riders skip it, ADR 0031).
 pub(super) fn resolve_spell_effect(
@@ -35,6 +47,11 @@ pub(super) fn resolve_effect(
         Effect::TempHp(temp) => resolve_temp_hp(state, stream, actor_id, temp, target_ids, events)?,
         Effect::Teleport(teleport) => resolve_teleport(state, stream, actor_id, teleport, target_ids, events)?,
         Effect::MoveThenAttack(movement) => resolve_move_then_attack(state, stream, actor_id, movement, target_ids, events)?,
+        Effect::ForcedDodge => {
+            for target_id in target_ids {
+                turn_start::force_dodge(state, actor_id, target_id, events)?;
+            }
+        }
         Effect::ChooseOne(_) => return Err(EngineError::Invalid("an effect choice reached resolution with no option picked".into())),
         Effect::Multiattack(multi) => resolve_multiattack(state, stream, actor_id, multi, target_ids, events)?,
         Effect::UseAction(use_action) => resolve_use_action(state, stream, actor_id, use_action, target_ids, events)?,
@@ -133,6 +150,8 @@ fn resolve_condition(
                     source_ability: None,
                     ends_on_damage: false,
                     on_end: vec![],
+                    on_turn_start: vec![],
+                    by_spell: false,
                     started_round: state.round,
                     while_condition: Some(condition.condition),
                 });
@@ -171,6 +190,8 @@ fn resolve_timed_modifier(
             source_ability: modifier.source_ability.clone(),
             ends_on_damage: modifier.ends_on_damage,
             on_end: modifier.on_end.clone(),
+            on_turn_start: modifier.on_turn_start.clone(),
+            by_spell: state.by_spell && !modifier.on_turn_start.is_empty(),
             started_round: state.round,
             while_condition: None,
         });
@@ -449,18 +470,18 @@ pub(super) fn resolve_save(
     target_id: &str,
     save: &crate::effect::SavingThrow,
     events: &mut Vec<EngineEvent>,
-) -> Result<(), EngineError> {
+) -> Result<Option<bool>, EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
     let creature_type = stat_block(state, &target)?.creature_type.clone();
     if !save.reaches(&creature_type) {
         events.push(event("no_effect", format!("{target_id} is {creature_type}, which this effect does not reach"), actor_id, target_id));
-        return Ok(());
+        return Ok(None);
     }
     if let Some(requirement) = save.target_has.as_ref().filter(|r| !meets_requirement(&target, actor_id, r)) {
         let because = if requirement.from_actor { format!(" because of {actor_id}") } else { String::new() };
         let message = format!("{target_id} is not {}{because}, which this effect needs", requirement.conditions());
         events.push(event("no_effect", message, actor_id, target_id));
-        return Ok(());
+        return Ok(None);
     }
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
@@ -488,7 +509,7 @@ pub(super) fn resolve_save(
     } else {
         deal_damage_list(state, stream, actor_id, target_id, &target, &save.damage, save.half_on_success, events)?;
     }
-    Ok(())
+    Ok(Some(success))
 }
 
 pub(super) fn resolve_multiattack_steps(

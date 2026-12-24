@@ -86,6 +86,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
         pending_delayed: vec![],
         zones: vec![],
         zone_fired: vec![],
+        aura_immunities: vec![],
         repeat_damage: vec![],
         save_tallies: vec![],
         homebrew_spells: vec![],
@@ -421,7 +422,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
                 bearer: Some(bearer.into()),
                 source_ability: m.source_ability,
                 ends_on_damage: false,
-                on_end: m.on_end,
+                on_end: m.on_end, on_turn_start: vec![], by_spell: false,
                 started_round: 0,
                 while_condition: None,
             }
