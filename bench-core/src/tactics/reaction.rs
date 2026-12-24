@@ -186,10 +186,10 @@ impl<'a> Ctx<'a> {
         };
         let none = effects.iter().fold(1.0, |none, effect| {
             let chance = match effect {
-                Effect::Damage(damage) => f64::from(u8::from(damage.entries().any(|d| dealt(d)))),
+                Effect::Damage(damage) => f64::from(u8::from(damage.entries().any(dealt))),
                 Effect::SavingThrow(save) if !save_skips(save, &actor.id, target, &target_block.creature_type) => {
                     let p_fail = 1.0 - self.save_success(target, save.ability, save.dc);
-                    let own = save.damage.iter().any(|d| dealt(d));
+                    let own = save.damage.iter().any(dealt);
                     if own && !save.no_damage_on_success {
                         1.0
                     } else if own {
