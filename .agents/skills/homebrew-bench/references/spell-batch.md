@@ -75,7 +75,7 @@ Done when the run returns `ok`.
    - Win lift with its interval, and the single-monster and group columns, which show what an area or multi-target spell gains from several enemies.
    - Casualty change with its interval. Below zero means fewer fights with a party death.
    - The control party's win rate, and whether it sits in the band the panel was picked for. Upcast and cantrip rows can fall outside it.
-   - Casts, how many of them were countered, and damage and healing per cast. These are an ungraded diagnostic, not lift. The per-cast figures divide by every cast, countered ones included, and miss damage or healing that lands in later rounds, except a zone's firings and a summon's actions, which are credited to the spell.
+   - Casts, how many of them were countered, and damage and healing per cast. These are an ungraded diagnostic, not lift. The per-cast figures divide by every cast, countered ones included, and miss damage or healing that lands in later rounds, except a zone's firings, a summon's actions and a repeat spell's later attacks, which are credited to the spell. The policy puts no value on a summon's Hit Points when it decides to cast, though the fights count the hits a summon takes.
    - Its placement, read as below.
 4. Show the `samples`, fights the spell turned from a loss into a win, each with its log file. A sample's `replay` string reprints that fight's log when run in the same working directory as the batch.
 
