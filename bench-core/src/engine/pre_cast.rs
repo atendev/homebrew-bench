@@ -174,7 +174,7 @@ fn harmful(m: &TimedModifier) -> bool {
         ModifierChange::Add(n) => *n < 0,
         ModifierChange::SubtractDice(_) | ModifierChange::Disadvantage | ModifierChange::Halve => true,
         ModifierChange::Set(n) => *n == 0 && m.target == ModifierTarget::Speed,
-        ModifierChange::None => matches!(m.target, ModifierTarget::Reactions | ModifierTarget::Actions) || matches!(m.target, ModifierTarget::ExtraDamage { from: crate::effect::RiderFrom::Source, .. }),
+        ModifierChange::None => matches!(m.target, ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::BehaviorTable { .. }) || matches!(m.target, ModifierTarget::ExtraDamage { from: crate::effect::RiderFrom::Source, .. }),
         ModifierChange::Double | ModifierChange::Advantage | ModifierChange::AddDice(_) => false,
     }
 }

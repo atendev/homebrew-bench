@@ -529,6 +529,8 @@ pub struct EncounterState {
     pub initiative_order: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub active_turn: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_behavior: Option<TurnBehavior>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub active_effects: Vec<ActiveEffect>,
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "checked_modifiers")]
@@ -601,6 +603,29 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub choice: Option<String>,
+}
+
+/// What the active creature's behavior table gave this turn (`digest.turn_behavior`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct TurnBehavior {
+    pub bearer: String,
+    /// The source and ability of the modifier that holds the table; the behavior lasts as long
+    /// as that modifier does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_ability: Option<String>,
+    /// The die face, when one was rolled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub die: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row: Option<crate::effect::BehaviorRow>,
+    /// The creature drawn for `attack_random`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// Why no behavior or no target was set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 /// Faces the user entered for PC rolls, consumed in draw order while one
@@ -938,6 +963,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
     }
 
     let state = EncounterState {
+        turn_behavior: None,
         id: spec.id.clone(),
         engine_version: ENGINE_VERSION.into(),
         origin_directory: spec.origin_directory.clone(),
@@ -1143,6 +1169,7 @@ mod tests {
     #[test]
     fn encounter_tamper_hash_excludes_itself() {
         let mut state = EncounterState {
+            turn_behavior: None,
             id: "enc".into(),
             engine_version: "0.1.0".into(),
             origin_directory: "/tmp".into(),

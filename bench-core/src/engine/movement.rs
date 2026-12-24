@@ -11,6 +11,7 @@ pub(super) fn move_combatant(
     declined: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
+    behavior::refuse_move(state, i, target_id, band)?;
     let (others, cost) = price_move(state, i, actor_id, target_id, band, feet)?;
     let provoked = provoked_reactors(state, i, band, &others);
     let mut attacks = checked_opportunity_attacks(state, i, opportunity, &provoked)?;

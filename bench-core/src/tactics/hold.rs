@@ -1,5 +1,5 @@
 use super::*;
-use crate::effect::{ConditionEffect, ModifierTarget, OnDamage};
+use crate::effect::{ConditionEffect, ModifierTarget, OnDamage, TimedModifier};
 use crate::rules_vintage::RulesVintage;
 
 /// What taking `target` out of the fight is worth.
@@ -50,6 +50,9 @@ impl<'a> Ctx<'a> {
                     control = control.max(value.control);
                     advantage = advantage.max(value.damage);
                 }
+                Effect::TimedModifier(TimedModifier { target: ModifierTarget::BehaviorTable { die, rows }, .. }) => {
+                    control = control.max(self.table_control(behavior::table_factor(*die, rows), target, depth));
+                }
                 Effect::HitPointBands(bands) => {
                     let applying = bands.applying(target.hp);
                     let (value, highest) = self.roll_parts(actor, block, applying, save_dc, stops, target, depth, footing);
@@ -93,6 +96,14 @@ impl<'a> Ctx<'a> {
         Value { control, damage: advantage, ..Default::default() }
     }
 
+    /// The share of `target`'s threat a behavior table takes, less what the target already lost.
+    fn table_control(&self, factor: f64, target: &Combatant, depth: u8) -> f64 {
+        if depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
+            return 0.0;
+        }
+        (factor - self.carried_factor(target)).max(0.0) * self.threat(target)
+    }
+
     /// The expected attack damage Advantage against a Restrained `target` adds for the actor's side.
     /// Counted only on the actor's top-ranked opponent, which its allies focus too, and never
     /// inside a `threat` read or a read of a foe's damage.
@@ -107,7 +118,7 @@ impl<'a> Ctx<'a> {
         AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.hold_chance(actor, c, save_dc, stops, target) * attacks
     }
 
-    /// The highest factor among the conditions `target` carries, from any source.
+    /// The highest factor among the conditions and behavior tables `target` carries, from any source.
     fn carried_factor(&self, target: &Combatant) -> f64 {
         let no_actions = |condition| {
             self.state.active_modifiers.iter().any(|m| {
@@ -118,6 +129,10 @@ impl<'a> Ctx<'a> {
             .conditions
             .iter()
             .map(|c| condition_factor(c.condition).max(if no_actions(c.condition) { NO_ACTION_FACTOR } else { 0.0 }))
+            .chain(self.state.modifiers_on(&target.id).filter_map(|m| match &m.target {
+                ModifierTarget::BehaviorTable { die, rows } => Some(behavior::table_factor(*die, rows)),
+                _ => None,
+            }))
             .fold(0.0, f64::max)
     }
 

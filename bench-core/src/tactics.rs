@@ -19,6 +19,7 @@ use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 
 mod area;
+mod behavior;
 mod buff;
 mod cast;
 mod constants;
@@ -32,6 +33,8 @@ mod threat;
 mod turn_start;
 mod value;
 mod zone;
+
+pub use behavior::choose_behavior_attack;
 #[cfg(test)]
 mod tests;
 
@@ -169,6 +172,9 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
     let ctx = Ctx::new(state, constants, Some(section));
     let actor = ctx.combatant(actor_id)?;
     if !can_act(actor) || (section == Section::Bonus && actor.action_economy.bonus_action_used) {
+        return None;
+    }
+    if section == Section::Bonus && query::no_bonus_actions(state, actor_id) {
         return None;
     }
     if section != Section::Legendary && query::no_actions(state, actor_id) {
@@ -568,7 +574,7 @@ impl<'a> Ctx<'a> {
         let extra = query::extra_action_uses(self.state, &actor.id)
             .filter(|uses| uses.is_empty() || uses.contains(&ExtraActionUse::Disengage))
             .map(|_| (DisengageBy::Extra, best(Section::Extra)));
-        let bonus = self.block(actor).filter(|_| !actor.action_economy.bonus_action_used).and_then(|block| {
+        let bonus = self.block(actor).filter(|_| !actor.action_economy.bonus_action_used && !query::no_bonus_actions(self.state, &actor.id)).and_then(|block| {
             let resource = |a: &AbilityEntry| if is_limited(block, &self.book, a) { self.constants.weights.resource_cost } else { 0.0 };
             let ability = block
                 .bonus_actions

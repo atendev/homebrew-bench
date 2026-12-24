@@ -819,6 +819,15 @@ pub enum ModifierTarget {
     /// The effects in the modifier's `on_turn_start` happen to the bearer at the start of each of
     /// its turns (Bestow Curse's Dodge curse). Its change is `none`.
     TurnStart,
+    /// The bearer can't take a Bonus Action (Confusion). Its change is `none`.
+    BonusActions,
+    /// At the start of each of its turns the bearer rolls `die` and must follow the behavior of
+    /// the row the face falls in (Confusion). The rows cover 1 to `die` once each. Its change is
+    /// `none`.
+    BehaviorTable {
+        die: u32,
+        rows: Vec<BehaviorRow>,
+    },
     /// A damage rider (ADR 0031): `dice` of `type` damage added to a hit, rolled with the hit and
     /// doubled on a critical hit. Its change is `none`. With `from: source` it sits on a marked
     /// creature and fires when the modifier's source hits it (Hex, Hunter's Mark); with
@@ -929,6 +938,28 @@ fn dice_expression<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<
     Ok(dice)
 }
 
+/// The faces `from` to `to` of a behavior table's die and what the bearer does on them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct BehaviorRow {
+    pub from: u32,
+    pub to: u32,
+    pub behavior: Behavior,
+}
+
+/// What a behavior table row makes its bearer do for a turn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Behavior {
+    /// No move, no action, no Bonus Action.
+    Nothing,
+    /// No action or Bonus Action. The bearer leaves every engagement.
+    MoveAway,
+    /// No move. One melee attack against a random creature in reach.
+    AttackRandom,
+    /// The table restricts nothing this turn.
+    Normal,
+}
+
 impl ModifierTarget {
     /// Whether a die change may sit on this target: the d20 tests the engine rolls.
     pub fn takes_dice(&self) -> bool {
@@ -939,7 +970,7 @@ impl ModifierTarget {
     pub fn takes_none(&self) -> bool {
         matches!(
             self,
-            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::BehaviorTable { .. } | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart
         )
     }
 
@@ -951,6 +982,24 @@ impl ModifierTarget {
             _ => String::new(),
         }
     }
+}
+
+/// Refuses a behavior table whose rows do not cover every face of its die exactly once.
+fn check_behavior_rows(die: u32, rows: &[BehaviorRow]) -> Result<(), String> {
+    let mut sorted = rows.to_vec();
+    sorted.sort_by_key(|r| r.from);
+    let mut next = 1;
+    for row in &sorted {
+        if row.from != next || row.to < row.from {
+            break;
+        }
+        next = row.to + 1;
+    }
+    let covered = die >= 2 && next == die + 1 && sorted.last().is_some_and(|r| r.to == die);
+    if !covered {
+        return Err(format!("behavior_table rows must cover 1 to {die} once each"));
+    }
+    Ok(())
 }
 
 /// Refuses a change a target cannot take: a die on any target but attack rolls and saving
@@ -971,6 +1020,15 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
     }
     if *target == ModifierTarget::Actions && !matches!(change, ModifierChange::None) {
         return Err("actions takes only the change none".into());
+    }
+    if *target == ModifierTarget::BonusActions && !matches!(change, ModifierChange::None) {
+        return Err("bonus_actions takes only the change none".into());
+    }
+    if let ModifierTarget::BehaviorTable { die, rows } = target {
+        if !matches!(change, ModifierChange::None) {
+            return Err("behavior_table takes only the change none".into());
+        }
+        check_behavior_rows(*die, rows)?;
     }
     if *target == ModifierTarget::TurnStart && !matches!(change, ModifierChange::None) {
         return Err("turn_start takes only the change none".into());

@@ -31,3 +31,7 @@ Version caveat. A seed fixes the dice stream, and a save's rules vintage fixes w
 - Replay verifies a live encounter's state but vouches for outcomes across engine versions only as far as every rule change added its vintage step; the version warning appears whenever the versions differ.
 - A user who undoes and repeats a command sees the same dice. The public record shows UNDO, so this is transparent rather than hidden.
 - The engine consumes stream draws even for user-entered rolls, so tooling must not treat a discarded draw as a bug.
+
+## Turn-start draw order for behavior tables
+
+At a creature's turn start the behavior table die is drawn after every other turn-start roll: recharge, death saves, start-of-turn repeat saves and turn-start effects. An `attack_random` row then draws its target, an engine draw and never a dice prompt, only when an opponent is engaged with the bearer. The table die takes its place in the stream in both dice modes, and the face in effect (drawn, or the user's) decides whether the target draw follows. A bearer that can't act draws nothing.

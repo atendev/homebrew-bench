@@ -33,6 +33,9 @@ pub(super) fn resolve_action(
         return Ok(events);
     }
     let (action, section, granted) = find_action(state, actor_id, actor_index, action_id)?;
+    if section != ActionSection::Reaction {
+        behavior::refuse(state, actor_id, behavior::Doing::Ability { action: &action, section, targets: target_ids })?;
+    }
     refuse_out_of_turn(state, actor_id, section)?;
     let casting = if granted { hooks::on_granted_action(state, actor_index, actor_id, action_id, target_ids)? } else { None };
     refuse_spent_action(state, actor_index, actor_id, action_id, &action, section, extra)?;
@@ -98,6 +101,9 @@ fn find_action(
 fn refuse_out_of_turn(state: &EncounterState, actor_id: &str, section: ActionSection) -> Result<(), EngineError> {
 if section != ActionSection::Reaction {
     refuse_no_actions(state, actor_id)?;
+    if section == ActionSection::Bonus {
+        refuse_no_bonus_actions(state, actor_id)?;
+    }
     if let Some(active) = &state.active_turn {
         if active != actor_id {
             return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
@@ -268,6 +274,7 @@ pub(super) fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool)
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
     refuse_uncommanded(&state.combatants[i])?;
+    behavior::refuse(state, actor_id, behavior::Doing::Other)?;
     refuse_no_actions(state, actor_id)?;
     if state.active_turn.as_deref().is_some_and(|active| active != actor_id) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
@@ -297,6 +304,7 @@ pub(super) fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool)
 /// The Dodge action. Its benefit lasts until the actor's next turn starts.
 pub(super) fn dodge(state: &mut EncounterState, actor_id: &str, extra: bool) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
+    behavior::refuse(state, actor_id, behavior::Doing::Other)?;
     refuse_out_of_turn(state, actor_id, ActionSection::Action)?;
     let mut events = vec![];
     if extra {
@@ -361,6 +369,7 @@ pub(super) fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
 pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
     refuse_uncommanded(&state.combatants[i])?;
+    behavior::refuse(state, actor_id, behavior::Doing::Other)?;
     refuse_no_actions(state, actor_id)?;
     if !can_act(&state.combatants[i]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
@@ -427,8 +436,20 @@ pub(super) fn refuse_no_actions(state: &EncounterState, actor_id: &str) -> Resul
     Ok(())
 }
 
+/// Whether a `bonus_actions` modifier stops `actor_id` taking Bonus Actions.
+pub fn no_bonus_actions(state: &EncounterState, actor_id: &str) -> bool {
+    state.modifiers_on(actor_id).any(|m| m.target == ModifierTarget::BonusActions)
+}
+
+pub(super) fn refuse_no_bonus_actions(state: &EncounterState, actor_id: &str) -> Result<(), EngineError> {
+    if no_bonus_actions(state, actor_id) {
+        return Err(EngineError::Illegal(format!("{actor_id} can't take bonus actions")));
+    }
+    Ok(())
+}
+
 pub(super) fn extra_action_grant(state: &EncounterState, actor_id: &str) -> Option<Vec<ExtraActionUse>> {
-    if no_actions(state, actor_id) {
+    if no_actions(state, actor_id) || behavior::takes_actions_away(state, actor_id) {
         return None;
     }
     let mut uses = Vec::new();
