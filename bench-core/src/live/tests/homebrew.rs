@@ -302,6 +302,22 @@ fn bench_add_holds_a_stat_block_to_the_encounters_homebrew_rules() {
     assert!(err.contains("flare in bonus_actions"), "{err}");
 }
 
+#[test]
+fn bench_add_raises_the_aura_of_an_engaged_newcomer_with_its_opponent_in_it() {
+    let mut state = caster_duel();
+    let mut late = serde_json::to_value(block("fixtures/goblin-warrior.json")).unwrap();
+    late["id"] = "stinker".into();
+    late["traits"] = serde_json::json!([{"id": "stench", "name": "Stench", "effects": [{"zone": {
+        "area": {"emanation": {"radius": 5}}, "origin": "self_", "on": ["start_turn"],
+        "effect": {"saving_throw": {"ability": "con", "dc": 10, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": []}},
+    }}]}]);
+    let late = serde_json::from_value(late).unwrap();
+    let add = Command::Add { stat_block: Box::new(late), side: "monsters".into(), band: None, engaged_with: Some(CASTER.into()) };
+    let out = execute(&mut state, add).unwrap();
+    let zone = state.zones.iter().find(|z| z.spell_id == "stench").unwrap();
+    assert_eq!(zone.members, [CASTER], "{:?}", lines(&out));
+}
+
 fn lingering_acid() -> crate::spell::SpellEffect {
     crate::spell::SpellEffect::parse(serde_json::json!({
         "id": "linger", "name": "Linger", "source": "homebrew", "pasted_source": "Linger.",
