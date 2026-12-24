@@ -184,3 +184,18 @@ fn a_caster_concentrating_on_a_zone_does_not_start_another() {
     let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
     assert!(plan.is_none_or(|p| p.expected_damage == 0.0), "one concentration zone at a time");
 }
+
+/// Hand check (080 build 3c): two Con +0 ogres that deal no damage, DC 14, so a save fails 13 in 20
+/// and concentration and the horizon are full: the appear firing plus two end_turn firings.
+#[test]
+fn cloudkill_and_insect_plague_are_worth_their_hand_computed_firings() {
+    for (id, average) in [("cloudkill", 22.5), ("insect-plague", 22.0)] {
+        let mut state = filler(id, Some(5), &[], 2);
+        for snap in state.stat_blocks.iter_mut().filter(|s| s.id.starts_with("ogre")) {
+            snap.stat_block.actions.clear();
+        }
+        let plan = cast_plan(&state);
+        let per_firing = 2.0 * average * (0.65 + 0.35 * 0.5);
+        assert!((plan.expected_damage - 3.0 * per_firing).abs() < 1e-9, "{id}: {} vs {}: {}", plan.expected_damage, 3.0 * per_firing, plan.reason);
+    }
+}
