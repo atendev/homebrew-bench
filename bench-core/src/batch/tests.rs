@@ -78,6 +78,22 @@ fn tally(state: &EncounterState, events: &[EngineEvent]) -> std::collections::BT
     log.casts
 }
 
+#[test]
+fn a_spells_turn_start_damage_tallies_to_the_spell() {
+    let mut state = level_five_fight(fixture("ogre"));
+    let caster = summon_owner(&state, PARTY_SIDE);
+    let ogre = state.combatants.iter().find(|c| c.side_id == MONSTER_SIDE).unwrap().id.clone();
+    state.active_modifiers.push(serde_json::from_value(serde_json::json!({"target": "turn_start", "change": "none", "remaining": {"rounds": 10},
+        "source": caster, "bearer": ogre, "by_spell": true, "source_spell": "test-curse", "on_turn_start": [{"damage": {"dice": "7d1", "type": "fire"}}]})).unwrap());
+    let mut events = Vec::new();
+    for _ in 0..state.combatants.len() {
+        events.extend(crate::engine::finish_turn(&mut state).unwrap());
+        events.extend(crate::engine::start_next_turn(&mut state).unwrap());
+    }
+    let casts = tally(&state, &events);
+    assert_eq!((casts["test-curse"].casts, casts["test-curse"].damage), (0, 7));
+}
+
 /// The decision log of the end-of-turn step (legendary actions) on a built state.
 fn end_turn_log(state: &mut EncounterState) -> String {
     let mut log = Log::new(true);

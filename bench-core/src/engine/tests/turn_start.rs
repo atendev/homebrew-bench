@@ -57,6 +57,18 @@ fn a_turn_start_modifier_acts_on_each_of_the_bearers_turns_and_a_passed_save_lea
 }
 
 #[test]
+fn a_spells_turn_start_damage_names_the_spell_for_the_tally() {
+    let list = serde_json::json!([save(40, serde_json::json!([hurts("7d1")])), hurts("3d1")]);
+    let credited = |by_spell: bool| -> Vec<(Option<String>, Option<i32>)> {
+        let mut state = cursed(list.clone(), by_spell, |_, _| {});
+        next_turn(&mut state).into_iter().filter(|e| e.kind == "damage").map(|e| (e.source_spell, e.damage)).collect()
+    };
+    let spell = Some("test-curse".to_string());
+    assert_eq!(credited(true), [(spell.clone(), Some(7)), (spell, Some(3))]);
+    assert_eq!(credited(false), [(None, Some(7)), (None, Some(3))]);
+}
+
+#[test]
 fn a_turn_start_modifier_still_acts_with_its_source_down_and_never_on_a_downed_bearer() {
     let mut state = cursed(serde_json::json!([hurts("7d1")]), false, |_, _| {});
     state.combatants[0].end_state = EndState::Unconscious;

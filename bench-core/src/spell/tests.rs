@@ -1297,3 +1297,70 @@ fn the_band_walkers_visit_the_same_nodes_mutably() {
     assert_eq!(read.len(), 4);
     assert_eq!(read, written);
 }
+
+/// The stat blocks a level `level` cast of an SRD summon makes, for a caster with a +4 spellcasting modifier.
+fn srd_summoned(id: &str, level: u8) -> (crate::summon::SummonCommand, usize, crate::stat_block::StatBlock) {
+    let spell = SpellBook::srd().unwrap().get(id).unwrap().clone();
+    assert!(spell.concentration, "{id}");
+    let mut caster: crate::stat_block::StatBlock = crate::party::standard_party().unwrap()[&9]
+        .iter()
+        .find(|b| b.spellcasting.is_some())
+        .unwrap()
+        .clone();
+    caster.ability_scores.intelligence = 18;
+    caster.ability_scores.wisdom = 18;
+    caster.ability_scores.charisma = 18;
+    let cast = crate::engine::cast_effects(&spell, level, Some(&caster)).unwrap();
+    let [crate::effect::Effect::Summon(summon)] = cast.effects.as_slice() else { panic!("{id} is one summon") };
+    let inputs = crate::summon::Inputs::LOW;
+    (summon.command, summon.count_at(&inputs).unwrap(), summon.stat_block_at(&inputs).unwrap())
+}
+
+fn attacks_per_turn(block: &crate::stat_block::StatBlock) -> Vec<(String, u32)> {
+    use crate::effect::{Effect, MultiattackStep};
+    block
+        .actions
+        .iter()
+        .flat_map(|a| &a.effects)
+        .filter_map(|e| match e {
+            Effect::Multiattack(m) => Some(&m.steps),
+            _ => None,
+        })
+        .flatten()
+        .map(|step| match step {
+            MultiattackStep::Action { action_id, count, .. } => (action_id.clone(), *count),
+            other => panic!("{other:?}"),
+        })
+        .collect()
+}
+
+#[test]
+fn srd_summon_dragon_scales_with_the_cast_level() {
+    let (command, count, dragon) = srd_summoned("summon-dragon", 5);
+    assert_eq!((command, count), (crate::summon::SummonCommand::Free, 1));
+    assert_eq!((dragon.armor_class[0].value, dragon.hit_points.average), (19, 50));
+    assert_eq!(attacks_per_turn(&dragon), [("rend".to_string(), 2), ("breath-weapon".to_string(), 1)]);
+    let (_, _, dragon) = srd_summoned("summon-dragon", 8);
+    assert_eq!((dragon.armor_class[0].value, dragon.hit_points.average), (22, 80));
+    assert_eq!(attacks_per_turn(&dragon)[0], ("rend".to_string(), 4));
+}
+
+#[test]
+fn srd_giant_insect_scales_with_the_cast_level() {
+    let (command, count, insect) = srd_summoned("giant-insect", 4);
+    assert_eq!((command, count), (crate::summon::SummonCommand::Free, 1));
+    assert_eq!((insect.armor_class[0].value, insect.hit_points.average), (15, 30));
+    assert_eq!(attacks_per_turn(&insect), [("poison-jab".to_string(), 2)]);
+    let (_, _, insect) = srd_summoned("giant-insect", 6);
+    assert_eq!((insect.armor_class[0].value, insect.hit_points.average), (17, 50));
+    assert_eq!(attacks_per_turn(&insect), [("poison-jab".to_string(), 3)]);
+}
+
+#[test]
+fn srd_animate_objects_makes_one_object_per_point_of_spellcasting_modifier() {
+    let (command, count, object) = srd_summoned("animate-objects", 5);
+    assert_eq!((command, count), (crate::summon::SummonCommand::BonusAction, 4));
+    assert_eq!((object.armor_class[0].value, object.hit_points.average), (15, 10));
+    let spell = SpellBook::srd().unwrap().get("animate-objects").unwrap().clone();
+    assert!(spell.upcast_clause.is_some(), "the engine does not add the upcast Slam die");
+}

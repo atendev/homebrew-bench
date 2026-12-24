@@ -28,12 +28,25 @@ fn fire(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>)
             let source = modifier.source.ok_or_else(|| EngineError::Invalid(format!("a turn-start modifier on {bearer} has no source")))?;
             let name = modifier.source_ability.as_deref().unwrap_or("a timed modifier");
             events.push(event("turn_start_effect", format!("{name} from {source} acts on {bearer} as its turn starts"), &source, bearer));
-            in_resolution(state, modifier.by_spell, |state| {
+            let mark = events.len();
+            in_resolution(state, modifier.by_spell, modifier.source_spell.as_deref(), |state| {
                 modifier.on_turn_start.into_iter().try_for_each(|effect| resolve_effect(state, stream, &source, effect, &[bearer.to_string()], events))
             })?;
+            if let Some(spell) = &modifier.source_spell {
+                credit_firing(spell, &source, &mut events[mark..]);
+            }
         }
         Ok(())
     })
+}
+
+/// Mark the events `source` makes in a firing with `spell`, so a tally credits it. A cast, repeat or zone
+/// event starts a spell of its own: the mark stops there.
+fn credit_firing(spell: &str, source: &str, events: &mut [EngineEvent]) {
+    let own = events.iter_mut().take_while(|e| !matches!(e.kind.as_str(), "cast" | "repeat") && !e.kind.starts_with("zone"));
+    for e in own.filter(|e| e.actor_id.as_deref() == Some(source)) {
+        e.source_spell = Some(spell.to_string());
+    }
 }
 
 /// Spends `bearer`'s Action on the Dodge action. A creature that can't take actions gets nothing.

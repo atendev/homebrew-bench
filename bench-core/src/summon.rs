@@ -223,8 +223,9 @@ impl Summon {
 
     /// The loader's rules: every formula reads, the count never passes 10 at the largest input
     /// of any cast number (checked at every low and high corner), and the stat block reads at
-    /// both extremes.
-    pub fn check(&self) -> Result<(), String> {
+    /// both extremes. No slot is below the spell's own level, so that is the stat block's lowest
+    /// `cast_level`.
+    pub fn check(&self, spell_level: u8) -> Result<(), String> {
         for inputs in Inputs::corners() {
             let count = number(&self.count, &inputs).map_err(|e| format!("summon count: {e}"))?;
             if count > MAX_SUMMONS {
@@ -237,7 +238,8 @@ impl Summon {
         if names_summon(&self.stat_block) {
             return Err("a summon's stat block can't summon".into());
         }
-        for inputs in [Inputs::LOW, Inputs::HIGH] {
+        let lowest = Inputs { cast_level: i64::from(spell_level).max(Inputs::LOW.cast_level), ..Inputs::LOW };
+        for inputs in [lowest, Inputs::HIGH] {
             let block = self.stat_block_at(&inputs).map_err(|e| format!("summon stat_block: {e}"))?;
             if block.hit_points.average < 1 {
                 return Err(format!("summon stat_block has {} hit points at cast_level {}; a summon needs at least 1", block.hit_points.average, inputs.cast_level));
@@ -296,16 +298,16 @@ mod tests {
         assert!(summon(json!(3)).count_at(&at(5, 3)).is_ok());
         assert_eq!(summon(json!({"calc": "spellcasting_modifier"})).count_at(&at(5, 3)), Ok(3));
         assert_eq!(summon(json!({"calc": "spellcasting_modifier"})).count_at(&at(5, -2)), Ok(0));
-        let err = summon(json!({"calc": "spellcasting_modifier + 1"})).check().unwrap_err();
+        let err = summon(json!({"calc": "spellcasting_modifier + 1"})).check(0).unwrap_err();
         assert!(err.contains("at most 10"), "{err}");
-        let err = summon(json!({"calc": "cast_level + proficiency_bonus"})).check().unwrap_err();
+        let err = summon(json!({"calc": "cast_level + proficiency_bonus"})).check(0).unwrap_err();
         assert!(err.contains("at most 10"), "{err}");
-        assert!(summon(json!({"calc": "spellcasting_modifier"})).check().is_ok());
+        assert!(summon(json!({"calc": "spellcasting_modifier"})).check(0).is_ok());
     }
 
     #[test]
     fn count_that_never_reaches_one_is_refused() {
-        assert!(summon(json!(0)).check().unwrap_err().contains("below 1"));
+        assert!(summon(json!(0)).check(0).unwrap_err().contains("below 1"));
     }
 
     #[test]
