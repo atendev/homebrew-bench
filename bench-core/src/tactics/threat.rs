@@ -46,14 +46,17 @@ impl<'a> Ctx<'a> {
             return best;
         }
         let n = foes.len() as f64;
-        for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
+        for (index, a) in block.actions.iter().enumerate().filter(|(_, a)| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
             let mut parts = ThreatParts::default();
             for f in &foes {
                 let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
                 parts.damage += v.damage.min(hit_points(f)) / n;
                 parts.total += (v.damage + v.heal) / n;
             }
-            best.damage = best.damage.max(parts.damage);
+            if parts.damage > best.damage {
+                best.damage = parts.damage;
+                best.likely = Some(index);
+            }
             best.total = best.total.max(parts.total);
         }
         best
@@ -93,9 +96,9 @@ impl<'a> Ctx<'a> {
     /// 0012). An able opponent that ranks the caster first counts its attack-roll and save damage
     /// on it; any other counts only its area saves. Each uses the ready action with the most
     /// counted damage. Each expected hit, and each save effect, is one Constitution save at
-    /// `max(10, damage / 2)`. 0 when the counted damage would drop the caster.
+    /// `concentration_dc`. 0 when the counted damage would drop the caster.
     pub(super) fn concentration_keep(&self, caster: &Combatant) -> f64 {
-        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, ((damage / 2.0).floor() as i32).max(10));
+        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32));
         let mut counted = 0.0;
         let mut keep = 1.0;
         for foe in self.opponents(caster).filter(|o| can_act(o)) {

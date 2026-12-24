@@ -152,6 +152,10 @@ _Avoid_: Default party, test party
 The rounds the batch tactics policy values a buff over: at most two, no more than the fight is expected to last, with each round weighted by the chance the caster still holds concentration by then. Haste's lethargy counts against it as a lost turn for the bearer, weighted by the chance concentration breaks inside the horizon.
 _Avoid_: Buff duration (the spell's own duration is longer)
 
+**Hold chance**:
+The chance a condition that damage can end still stands when its bearer's next turn starts, as the batch tactics policy estimates it from the damage the caster's side is expected to put on the bearer before then. A condition no damage can end has a hold chance of 1.
+_Avoid_: Wake chance, break chance
+
 **Pre-cast**:
 A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
 _Avoid_: Pre-buff, prep cast
@@ -323,6 +327,10 @@ _Avoid_: Immunity, save immunity (those outlast the casting)
 **Escape**:
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
 _Avoid_: Break free
+
+**Damage event**:
+The unit that asks for one concentration save, one death save failure on a downed creature and one roll of each damage-triggered repeat save. One `damage` or `repeat_damage` list on one target from one resolution is one event, however many damage types it holds; an area save makes one per target. Sibling effects in one list, and damage that lands at another moment, are separate events. Encounters saved before the `DamageEvents` rules vintage take each entry as its own event.
+_Avoid_: Damage instance, damage packet
 
 **Damage rider**:
 A timed modifier that targets `extra_damage` and adds dice of one damage type to a hit with an attack roll. The dice roll with the hit, double on a crit and are taken after resistance. Saves and areas never trigger it (ADR 0031).

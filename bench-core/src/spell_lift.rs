@@ -1208,7 +1208,8 @@ mod tests {
             level.group.truncate(2);
         }
         let table = table::embedded().expect("a committed spell baseline").unwrap();
-        let burst = homebrew("burst", 3, "action", serde_json::json!({"agent_clauses": ["It also hums."]}));
+        let effects = serde_json::json!([{"saving_throw": {"ability": "dex", "damage": [{"dice": "10d6", "magical": true, "type": "fire"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}}]);
+        let burst = homebrew("burst", 3, "action", serde_json::json!({"effects": effects, "agent_clauses": ["It also hums."]}));
         let mut asked = spec("burst", vec![burst.clone()], &party, &panel, 1);
         asked.assumptions = vec![StandingAssumption { path: "spells.burst.agent_clauses.0".into(), value: "ignored".into(), reason: "t".into() }];
         asked.baseline = Some(&table);

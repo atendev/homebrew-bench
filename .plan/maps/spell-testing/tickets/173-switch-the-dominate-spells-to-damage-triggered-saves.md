@@ -3,7 +3,7 @@ id: 173
 title: Switch the Dominate spells to damage-triggered saves
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [172]
 claimed: false
 ---
@@ -21,4 +21,6 @@ Move `dominate-person` and `dominate-monster` to the damage-only form (`turn_end
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+`dominate-person` and `dominate-monster` take `until_save {wis, concentration: true, on_damage: normal, turn_end: false}` and lose the damage-save clause, so the engine rolls the save on each damage. Caster blocks 13 to 20 are regenerated. Baseline tables are stale until the shared regen: 2728 of 6820 curve rows, 216 of 539 spell rows and the spell panel at 13, 15 and 17. Report: [173 report](../assets/173-switch-the-dominate-spells-to-damage-triggered-saves-report.md).
+
+Timing: wall 8m, active 8m, user 0s, wait 0s, blocked 0s | setup 7m, audit 35s (1 round) | tools 30 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 124k | cost $0.78 sonnet-5-6 + $0.01 haiku-5-5

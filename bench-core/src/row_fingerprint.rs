@@ -31,7 +31,9 @@ use crate::tactics::{self, PolicyConstants};
 /// - 2: a dying creature rolls its death save at the start of its own turn (`DeathSaveTurns`
 ///   rules vintage, ADR 0035), where it was skipped before.
 /// - 3: a heal or revive that fills several targets follows the policy's heal and revive rules.
-pub const RULES_EPOCH: u32 = 3;
+/// - 4: one `damage` or `repeat_damage` list on one target is one damage event, and a
+///   concentration DC stops at 30 (`DamageEvents` rules vintage).
+pub const RULES_EPOCH: u32 = 4;
 
 mod features;
 pub use features::{Feature, RULES};

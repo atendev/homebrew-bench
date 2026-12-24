@@ -110,6 +110,16 @@ fn save_damage_sets_the_dc_at_half_and_can_make_the_save_hopeless() {
 }
 
 #[test]
+fn save_damage_over_60_still_sets_a_dc_of_30() {
+    let mut state = vigil(true);
+    state.combatants.iter_mut().find(|c| c.id == "caster").unwrap().hp = 500;
+    snapshot(&mut state, "caster").saving_throws.insert(crate::stat_block::Ability::Con, 20);
+    snapshot(&mut state, "brute").actions = vec![blast("blast", 80, false)];
+    let k = held(&state, "caster");
+    assert!((k - 11.0 / 20.0).abs() < 1e-9, "DC 30 against Con +20: {k}");
+}
+
+#[test]
 fn counted_damage_that_would_drop_the_caster_breaks_concentration() {
     let mut state = vigil(true);
     snapshot(&mut state, "brute").actions = vec![blast("blast", 20, false)];

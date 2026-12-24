@@ -4,6 +4,9 @@
 
 ### Added
 
+- The engine is 0.1.93 and the batch policy is v19. One `damage` or `repeat_damage` list on one target is now one damage event: the types are summed and applied once, so they ask for one concentration save, one death save failure and one damage-triggered repeat save (new rules vintage `DamageEvents`). From that vintage a concentration DC also stops at 30. `RULES_EPOCH` is 4. Older encounters play as they did.
+- `dominate-person` and `dominate-monster` now repeat their save as an engine roll each time the target takes damage, and no longer state it as an agent clause (ADR 0005). Standard casters from level 13 carry them.
+- The batch policy discounts a condition that damage can end by the chance it holds, and counts the conditions of one roll once (`CONTEXT.md`, **Hold chance**; ADR 0012).
 - The engine is 0.1.92 and the batch policy stays v18 (ADR 0005). `until_save` takes `on_damage: "normal" | "advantage"` and `turn_end: false`: with the new rules vintage `DamageRepeatSaves`, each time the bearer takes damage (temporary Hit Points included) it repeats the save, with Advantage when written, unless that damage drops it; `turn_end: false` leaves only that trigger. A save that lands such an instance deals its own damage first. Hideous Laughter rolls on damage with Advantage and loses the clause saying the engine does not. The batch planner does not discount the extra saves. Only Hideous Laughter's spell-lift rows move.
 - Effects nested in `on_hit`, `on_failure` and `on_end` lists now get the cast's DC, bonus and scaling (rules vintage `NestedBinding`); no catalog cast changes.
 - The engine is 0.1.91 and the batch policy stays v18 (ADR 0030). A spell's `repeat` now names the action it costs, `"bonus_action"` or `"action"` (`true` is refused), and may repeat an `area`. `call-lightning` is new, and `sunbeam` repeats as an action. The policy values an action repeat net of the slot-free action it replaces.

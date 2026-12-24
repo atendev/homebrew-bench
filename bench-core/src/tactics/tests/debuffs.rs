@@ -264,11 +264,11 @@ fn a_save_count_is_worth_nothing_on_a_target_immune_to_the_whole_group() {
 fn a_save_count_leaves_the_parts_of_a_failure_outside_the_group_undiscounted() {
     let mut state = scorching_fight(100);
     state.settings.rules_vintage = RulesVintage::RepeatSaves;
-    let prone: Effect = serde_json::from_value(serde_json::json!({"condition": {"condition": "prone", "duration": "permanent"}})).unwrap();
+    let push: Effect = serde_json::from_value(serde_json::json!({"forced_move": {"feet": 35, "direction": "push"}})).unwrap();
     let delta = |mut effect: Effect| {
         let without = rider_control(&state, &effect);
         if let Effect::SavingThrow(s) = &mut effect {
-            s.on_failure.push(prone.clone());
+            s.on_failure.push(push.clone());
         }
         rider_control(&state, &effect) - without
     };

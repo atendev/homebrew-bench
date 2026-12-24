@@ -157,6 +157,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build damage-triggered repeat saves](tickets/172-build-damage-triggered-repeat-saves.md): `until_save` takes `on_damage` and `turn_end: false` behind the `DamageRepeatSaves` vintage (engine 0.1.92); only Hideous Laughter's 9 lift rows moved, level 1 win lift 0.095 to 0.013. Report: [172 report](assets/172-build-damage-triggered-repeat-saves-report.md).
 - [Value of conditions that end on damage or overlap](tickets/160-value-of-conditions-that-end-on-damage-or-overlap.md): yes to all three. A hold chance `exp(-N(1-q))` discounts `ends_on_damage` and `until_save.on_damage` conditions in every plan. Conditions landed by one roll count at the highest, not the sum, less the highest factor the target already carries. Policy v19, no epoch bump or vintage step, no new ADR. Report: [160 report](assets/160-value-of-conditions-that-end-on-damage-or-overlap-report.md).
 - [One damage event per source](tickets/174-one-damage-event-per-source.md): yes, one `damage` or `repeat_damage` list on one target is summed into one `apply_damage`; sibling effects stay separate; the concentration DC is capped at 30 in engine and planner; a `damage` effect gains `plus: [Damage]` for the Solar's Slaying Bow; new vintage step `DamageEvents`, with `RULES_EPOCH` and `POLICY_VERSION` bumps; no new ADR. Report: [174 report](assets/174-one-damage-event-per-source-report.md).
+- [Switch the Dominate spells to damage-triggered saves](tickets/173-switch-the-dominate-spells-to-damage-triggered-saves.md): `dominate-person` and `dominate-monster` take `until_save` with `on_damage: normal` and `turn_end: false` and lose the damage-save clause, so the engine rolls the save on each damage; caster blocks 13 to 20 are regenerated. Report: [173 report](assets/173-switch-the-dominate-spells-to-damage-triggered-saves-report.md).
+- [Build the hold chance and condition overlap](tickets/175-build-the-hold-chance-and-condition-overlap.md): built as policy v19 in `tactics/hold.rs`: the hold chance, one condition per roll and the carried-factor subtraction; `wakes_at_once` and `choice_variant` are gone; ADR 0012 and **Hold chance** record it; no epoch bump. Report: [175 report](assets/175-build-the-hold-chance-and-condition-overlap-report.md).
+- [Build one damage event per source](tickets/177-build-one-damage-event-per-source.md): from the `DamageEvents` vintage one `damage` or `repeat_damage` list on one target is one `apply_damage`, and the concentration DC stops at 30 in engine and planner (policy v19, `RULES_EPOCH` 4; engine 0.1.93 covers 173, 175 and 177, with one full regen). Report: [177 report](assets/177-build-one-damage-event-per-source-report.md).
 
 ## Not yet specified
 
@@ -209,10 +212,8 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build source-only attack Disadvantage and spell-damage marks](tickets/168-build-source-only-attack-disadvantage-and-spell-damage-marks.md)
 - [Build Vampiric Touch lifesteal](tickets/128-build-vampiric-touch-lifesteal.md)
 - [Build Eyebite entry](tickets/159-build-eyebite-entry.md)
-- [Switch the Dominate spells to damage-triggered saves](tickets/173-switch-the-dominate-spells-to-damage-triggered-saves.md)
-- [Build the hold chance and condition overlap](tickets/175-build-the-hold-chance-and-condition-overlap.md)
 - [Cost of waking a held opponent](tickets/176-cost-of-waking-a-held-opponent.md)
-- [Build one damage event per source](tickets/177-build-one-damage-event-per-source.md)
+- [Build `plus` on damage effects and use it for the Slaying Bow](tickets/178-build-plus-on-damage-effects-and-the-slaying-bow.md)
 
 ## Build tickets
 
@@ -344,9 +345,9 @@ Blocking in brackets.
 - [Build turn-start modifiers and the forced Dodge](tickets/169-build-turn-start-modifiers-and-the-forced-dodge.md) (blocked by 158, 168)
 - [Build Bestow Curse entry](tickets/170-build-bestow-curse-entry.md) (blocked by 158, 169)
 - [Build damage-triggered repeat saves](tickets/172-build-damage-triggered-repeat-saves.md) (closed)
-- [Switch the Dominate spells to damage-triggered saves](tickets/173-switch-the-dominate-spells-to-damage-triggered-saves.md) (blocked by 172)
-- [Build the hold chance and condition overlap](tickets/175-build-the-hold-chance-and-condition-overlap.md) (blocked by 172)
-- [Build one damage event per source](tickets/177-build-one-damage-event-per-source.md) (blocked by 172)
+- [Switch the Dominate spells to damage-triggered saves](tickets/173-switch-the-dominate-spells-to-damage-triggered-saves.md) (closed)
+- [Build the hold chance and condition overlap](tickets/175-build-the-hold-chance-and-condition-overlap.md) (closed)
+- [Build one damage event per source](tickets/177-build-one-damage-event-per-source.md) (closed)
 - [Build `plus` on damage effects and use it for the Slaying Bow](tickets/178-build-plus-on-damage-effects-and-the-slaying-bow.md) (blocked by 177)
 
 

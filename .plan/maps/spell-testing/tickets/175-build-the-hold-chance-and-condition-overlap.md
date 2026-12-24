@@ -3,7 +3,7 @@ id: 175
 title: Build the hold chance and condition overlap
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [172]
 claimed: false
 ---
@@ -23,4 +23,10 @@ Build the hold chance `exp(-N(1-q))` on `ends_on_damage` and `until_save.on_dama
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as policy v19. The rules are in `bench-core/src/tactics/hold.rs`: the hold chance `exp(-N(1-q))`, one condition per roll (option lists and Hit Point bands included), and the carried-factor subtraction. `save_count_value` values the whole list in each state, `wakes_at_once` and `choice_variant` are gone, and ADR 0012 and **Hold chance** in `CONTEXT.md` record it. No `RULES_EPOCH` bump and no vintage step.
+
+`data/baseline` is not regenerated; the batch shares one regen after merging.
+
+Report: [175 report](../assets/175-build-the-hold-chance-and-condition-overlap-report.md).
+
+Timing: wall 36m, active 36m, user 0s, wait 0s, blocked 0s | implement 33m, audit 2m (2 rounds), fix 53s | tools 60 (7 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 182k | cost $2.02 sonnet-5-6
