@@ -7,7 +7,7 @@ impl<'a> Ctx<'a> {
             return None;
         }
         let self_only = !self.heals_others(block, &ability.effects);
-        let barred = self.type_barred(block, ability);
+        let barred = self.target_barred(actor, block, ability);
         let healer = !self_only && self.is_healer(block);
         let enemies_left = self.opponents(actor).any(|o| o.end_state == EndState::Active);
         if !enemies_left {

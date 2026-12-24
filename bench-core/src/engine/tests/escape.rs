@@ -122,6 +122,7 @@ fn a_failed_save_binds_the_spell_dc_into_the_condition_it_applies() {
         hp_gate: None,
         creature_type_gate: None,
         creature_type_exclude: None,
+        target_has: None,
         damage: vec![],
         on_failure: vec![restrain],
         repeat_damage: vec![],

@@ -3,9 +3,10 @@
 use serde::Serialize;
 
 use crate::spell::{DelayTrigger, DelayedEffect};
-use crate::effect::{Duration, Effect};
+use crate::effect::{Duration, Effect, SavingThrow, TargetRequirement};
 use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine::{self, block_of, rules_out, sections, TargetCount};
+use crate::rules::meets_requirement;
 use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 
@@ -76,6 +77,14 @@ pub struct CastCard {
     /// Combatants in the encounter the type limit rules out, filled by [`flag_gated_out`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gated_out: Vec<GatedOut>,
+    /// What a target must already have, when every effect is a save with a `target_has`: meeting
+    /// any one is enough.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub requirements: Vec<TargetRequirement>,
+    /// With a caster, the active combatants that meet none of `requirements` now, filled by
+    /// [`flag_gated_out`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unmet: Vec<String>,
     /// The homebrew entry's intake flags, as stored.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub intake_flags: Vec<IntakeFlag>,
@@ -112,6 +121,7 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
     let rolls = rolls(&effects);
     let caster = caster.map(|c| numbers(c, &actions));
     let type_limit = type_limit_of(&effects);
+    let requirements = requirements_of(&effects);
     let mut notes = Vec::new();
     if let Some(cap) = resolved.target_cap {
         if let Some(n) = effects.iter().filter_map(|e| match e { Effect::Attack(a) => Some(a.target_count.max(1)), _ => None }).filter(|n| *n < cap).min() {
@@ -149,6 +159,8 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
         notes,
         type_limit,
         gated_out: Vec::new(),
+        requirements,
+        unmet: Vec::new(),
         intake_flags: spell.intake_flags.clone(),
         text: String::new(),
     };
@@ -181,10 +193,22 @@ fn type_limit_of(effects: &[Effect]) -> Option<Vec<String>> {
     (!types.is_empty()).then_some(types)
 }
 
-/// Lists the active combatants of `state`, the caster aside, that the card's type limit rules out,
-/// and redraws the card's text with them. A card with no type limit is left alone.
+fn requirements_of(effects: &[Effect]) -> Vec<TargetRequirement> {
+    let mut requirements: Vec<TargetRequirement> = Vec::new();
+    for effect in effects {
+        let Effect::SavingThrow(SavingThrow { target_has: Some(requirement), .. }) = effect else { return Vec::new() };
+        if !requirements.contains(requirement) {
+            requirements.push(requirement.clone());
+        }
+    }
+    requirements
+}
+
+/// Lists the active combatants of `state`, the caster aside, that the card's type limit rules out
+/// or, with a caster, that lack what its `requirements` ask, and redraws the card's text with them.
+/// A card with neither limit is left alone.
 pub fn flag_gated_out(card: &mut CastCard, state: &EncounterState) {
-    if card.type_limit.is_none() {
+    if card.type_limit.is_none() && card.requirements.is_empty() {
         return;
     }
     let caster = card.caster.as_ref().map(|c| c.id.as_str());
@@ -197,6 +221,14 @@ pub fn flag_gated_out(card: &mut CastCard, state: &EncounterState) {
             rules_out(&card.effects, creature_type).then(|| GatedOut { id: c.id.clone(), creature_type: creature_type.clone() })
         })
         .collect();
+    if let Some(caster) = caster.filter(|_| !card.requirements.is_empty()) {
+        card.unmet = state
+            .combatants
+            .iter()
+            .filter(|c| c.end_state == EndState::Active && c.id != caster && !card.requirements.iter().any(|r| meets_requirement(c, caster, r)))
+            .map(|c| c.id.clone())
+            .collect();
+    }
     card.text = render(card);
 }
 
@@ -322,6 +354,17 @@ fn render(card: &CastCard) -> String {
             "Reaches only {} creatures: a target of another type is skipped with a `no_effect` event and takes no save.",
             types.join(" or ")
         ));
+    }
+    if !card.requirements.is_empty() {
+        let needed: Vec<String> = card
+            .requirements
+            .iter()
+            .map(|r| format!("{}{}", r.conditions(), if r.from_actor { " because of the caster" } else { "" }))
+            .collect();
+        lines.push(format!("Reaches only creatures that are {}.", needed.join(", or ")));
+    }
+    if !card.unmet.is_empty() {
+        lines.push(format!("Warning: {} would be skipped now for lacking that; pick another target.", card.unmet.join(", ")));
     }
     if !card.gated_out.is_empty() {
         let list: Vec<String> = card.gated_out.iter().map(|g| format!("{} ({})", g.id, g.creature_type)).collect();
@@ -465,6 +508,28 @@ mod tests {
         assert!(!rules_out(&[], "undead"));
         let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
         assert!(!rules_out(&card(fire_bolt, None, None).unwrap().effects, "undead"));
+    }
+
+    #[test]
+    fn a_target_requirement_has_its_line_and_warns_about_who_lacks_it() {
+        let mut spell = cinder_wave();
+        spell.effects = serde_json::from_value(serde_json::json!([{"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false,
+            "no_damage_on_success": true, "target_has": {"any_of": ["frightened", "grappled"], "from_actor": true}, "damage": [], "on_failure": ["drop_to_zero"]}}]))
+        .unwrap();
+        let block = caster_block("party/standard/standard-caster-05.json");
+        let mage = combatant("mage", &block);
+        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
+        assert!(card.text.contains("Reaches only creatures that are Frightened or Grappled because of the caster."), "{}", card.text);
+        let mut held = combatant("held", &block);
+        held.conditions.push(crate::encounter::ConditionInstance {
+            condition: crate::stat_block::Condition::Grappled, duration: Duration::Permanent, source: Some("mage".into()),
+            ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None,
+        });
+        let free = combatant("free", &block);
+        let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), held, free]);
+        flag_gated_out(&mut card, &state);
+        assert_eq!(card.unmet, ["free"]);
+        assert!(card.text.contains("Warning: free would be skipped"), "{}", card.text);
     }
 
     #[test]

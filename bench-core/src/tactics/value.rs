@@ -41,7 +41,7 @@ impl<'a> Ctx<'a> {
                 v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1).scaled(p_hit));
                 v
             }
-            Effect::SavingThrow(save) if !save.reaches(&target_block.creature_type) => Value::default(),
+            Effect::SavingThrow(save) if save_skips(save, &actor.id, target, &target_block.creature_type) => Value::default(),
             Effect::SavingThrow(save) => {
                 let p_success = self.save_success(target, save.ability, save.dc);
                 let p_fail = 1.0 - p_success;
@@ -86,6 +86,8 @@ impl<'a> Ctx<'a> {
             Effect::Zone(_) => Value::default(),
             Effect::HitPointBands(_) | Effect::ChooseOne(_) => self.landed_value(actor, block, std::slice::from_ref(effect), None, target, depth, footing),
             Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
+            Effect::DropToZero if target.end_state != EndState::Active => Value::default(),
+            Effect::DropToZero => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
                 let factor = if depth > 3 { 0.0 } else { self.forced_move_factor(target, target_block, m) };

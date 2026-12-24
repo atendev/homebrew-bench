@@ -97,3 +97,46 @@ fn a_bare_end_turn_still_reads_and_writes_the_same() {
     let held: StepRequest = stored_request(&serde_json::json!("end_turn")).unwrap();
     assert!(matches!(held, StepRequest::EndTurn { legendary } if legendary.is_empty()));
 }
+
+/// `legendary_spec` with a glare that needs a Frightened target as the goblin's "kick", and as the
+/// striker's "volley" plus some damage, so only the first can be refused.
+fn glare_spec() -> StartSpec {
+    let mut spec = legendary_spec(PcDice::Engine);
+    let glare: crate::effect::Effect = serde_json::from_value(serde_json::json!({"saving_throw": {
+        "ability": "wis", "dc": 11, "half_on_success": false, "no_damage_on_success": true,
+        "target_has": {"any_of": ["frightened"]}, "damage": [], "on_failure": ["drop_to_zero"]
+    }}))
+    .unwrap();
+    let goblin = &mut spec.entrants[1].stat_block;
+    goblin.legendary_actions[0].effects = vec![glare.clone()];
+    let mut own = goblin.legendary_actions[0].clone();
+    own.id = "glare".into();
+    goblin.actions.push(own.clone());
+    own.id = "glare-and-dash".into();
+    own.effects = vec![glare, crate::effect::Effect::Disengage];
+    goblin.actions.push(own);
+    spec
+}
+
+#[test]
+fn a_legendary_action_no_target_qualifies_for_is_refused_before_anything_is_spent() {
+    let (mut state, _) = start(glare_spec()).unwrap();
+    until_turn(&mut state, STRIKER);
+    let history = state.command_history.len();
+    let err = execute(&mut state, legendary(GOBLIN, "kick", STRIKER)).unwrap_err();
+    assert!(matches!(&err, LiveError::Invalid(why) if why.contains("Frightened") && why.contains("bench override")), "{err:?}");
+    assert_eq!((state.command_history.len(), state.active_turn.as_deref()), (history, Some(STRIKER)));
+    assert!(state.combatants.iter().all(|c| c.resources.get(&format!("{GOBLIN}:legendary")).is_none()));
+}
+
+#[test]
+fn an_action_no_target_qualifies_for_is_refused_unless_it_does_something_else() {
+    let (mut state, _) = start(glare_spec()).unwrap();
+    until_turn(&mut state, GOBLIN);
+    let history = state.command_history.len();
+    let action = |id: &str| Command::Action { actor: GOBLIN.into(), action: id.into(), targets: vec![STRIKER.into()], slot: None, extra: false, choose: None };
+    let err = execute(&mut state, action("glare")).unwrap_err();
+    assert!(matches!(&err, LiveError::Invalid(why) if why.contains("Frightened")), "{err:?}");
+    assert_eq!(state.command_history.len(), history);
+    execute(&mut state, action("glare-and-dash")).unwrap();
+}

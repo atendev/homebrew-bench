@@ -74,7 +74,7 @@ impl<'a> Ctx<'a> {
             v
         };
         let immediate = |t: &Combatant| per_target(t).damage;
-        let barred = self.type_barred(block, ability);
+        let barred = self.target_barred(actor, block, ability);
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         ranked.retain(|t| !barred(t));
         if ranked.is_empty() {

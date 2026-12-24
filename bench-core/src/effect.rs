@@ -290,6 +290,10 @@ pub struct SavingThrow {
     pub creature_type_gate: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub creature_type_exclude: Option<Vec<String>>,
+    /// A condition the target must already have when the save resolves; a creature without it is
+    /// skipped with no roll.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_has: Option<TargetRequirement>,
     pub damage: Vec<Damage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_failure: Vec<Effect>,
@@ -304,6 +308,38 @@ pub struct SavingThrow {
     /// group as `repeat_damage`, and is read from the `RepeatSaves` rules vintage on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save_count: Option<SaveCount>,
+}
+
+/// A saving throw's `target_has`. Paralyzed, Petrified, Stunned and Unconscious count as
+/// Incapacitated, Unconscious counts as Prone, and a creature down at 0 Hit Points counts as
+/// Unconscious (ADR 0005).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TargetRequirement {
+    /// One is enough.
+    #[serde(deserialize_with = "distinct_conditions")]
+    pub any_of: Vec<Condition>,
+    /// The condition must have been applied by the creature using the ability.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_actor: bool,
+}
+
+impl TargetRequirement {
+    /// The conditions as text: "Frightened", "Grappled or Restrained".
+    pub fn conditions(&self) -> String {
+        self.any_of.iter().map(|c| format!("{c:?}")).collect::<Vec<_>>().join(" or ")
+    }
+}
+
+fn distinct_conditions<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<Condition>, D::Error> {
+    let conditions = Vec::<Condition>::deserialize(deserializer)?;
+    if conditions.is_empty() {
+        return Err(serde::de::Error::custom("target_has needs at least one condition"));
+    }
+    if conditions.iter().enumerate().any(|(i, c)| conditions[..i].contains(c)) {
+        return Err(serde::de::Error::custom("target_has lists a condition twice"));
+    }
+    Ok(conditions)
 }
 
 /// What a save's failed repeat saves add up to (ADR 0005).
@@ -1185,6 +1221,9 @@ pub enum Effect {
     /// The target dies with no damage and no death saves. Only in a Hit Point band, in `otherwise`,
     /// or directly in a saving throw's `on_failure`.
     Dies,
+    /// The target's Hit Points become 0: a party member falls Unconscious, a monster dies and a
+    /// summon vanishes. Not damage; a creature already at 0 is unchanged. Allowed where `dies` is.
+    DropToZero,
     /// The user picks one option per use, before any roll, and its `effects` resolve in this
     /// element's place.
     ChooseOne(ChooseOne),
@@ -1517,6 +1556,9 @@ impl Effect {
 
     fn check_bands_at(&self, parent: Parent, in_band: bool, closed: bool) -> Result<(), String> {
         let (below, in_band_below, closed_below) = match self {
+            Effect::DropToZero if !matches!(parent, Parent::Band | Parent::OnFailure { .. }) => {
+                return Err("drop_to_zero is only allowed in a Hit Point band, in otherwise, or directly in a saving throw's on_failure".into())
+            }
             Effect::Dies if !matches!(parent, Parent::Band | Parent::OnFailure { .. }) => {
                 return Err("dies is only allowed in a Hit Point band, in otherwise, or directly in a saving throw's on_failure".into())
             }

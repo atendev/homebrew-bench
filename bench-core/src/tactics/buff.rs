@@ -42,7 +42,7 @@ impl<'a> Ctx<'a> {
     /// opponents, each by lower id), and the plan targets that bearer.
     pub(super) fn modifier_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, modifiers: &[TimedModifier]) -> Option<Plan> {
         let targeted = modifiers.iter().any(|m| m.bearer == ModifierBearer::Target);
-        let barred = self.type_barred(block, ability);
+        let barred = self.target_barred(actor, block, ability);
         let living = |list: Vec<&'a Combatant>| {
             let mut list: Vec<&Combatant> = list.into_iter().filter(|c| c.id != actor.id && c.end_state == EndState::Active && !barred(c)).collect();
             list.sort_by(|a, b| a.id.cmp(&b.id));
