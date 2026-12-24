@@ -5,8 +5,8 @@ use serde::Serialize;
 use crate::spell::{DelayTrigger, DelayedEffect};
 use crate::effect::{Duration, Effect, SavingThrow, TargetRequirement};
 use crate::encounter::{Combatant, EncounterState, EndState};
-use crate::engine::{self, block_of, rules_out, sections, TargetCount};
-use crate::rules::meets_requirement;
+use crate::engine::{self, block_of, sections, TargetCount};
+use crate::rules::all_saves_skip;
 use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 
@@ -81,8 +81,8 @@ pub struct CastCard {
     /// any one is enough.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub requirements: Vec<TargetRequirement>,
-    /// With a caster, the active combatants that meet none of `requirements` now, filled by
-    /// [`flag_gated_out`].
+    /// With a caster, the active combatants every save skips now, at least partly for lacking a
+    /// condition, filled by [`flag_gated_out`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unmet: Vec<String>,
     /// The homebrew entry's intake flags, as stored.
@@ -120,8 +120,8 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
     let effects = resolved.effects;
     let rolls = rolls(&effects);
     let caster = caster.map(|c| numbers(c, &actions));
-    let type_limit = type_limit_of(&effects);
-    let requirements = requirements_of(&effects);
+    let type_limit = type_limit_of(&unwrapped(&effects));
+    let requirements = requirements_of(&unwrapped(&effects));
     let mut notes = Vec::new();
     if let Some(cap) = resolved.target_cap {
         if let Some(n) = effects.iter().filter_map(|e| match e { Effect::Attack(a) => Some(a.target_count.max(1)), _ => None }).filter(|n| *n < cap).min() {
@@ -175,6 +175,18 @@ pub struct GatedOut {
     pub creature_type: String,
 }
 
+/// `effects` with each area and zone replaced by the effect it holds.
+fn unwrapped(effects: &[Effect]) -> Vec<Effect> {
+    effects
+        .iter()
+        .map(|effect| match effect {
+            Effect::Area(a) => (*a.effect).clone(),
+            Effect::Zone(z) => (*z.effect).clone(),
+            e => e.clone(),
+        })
+        .collect()
+}
+
 fn type_limit_of(effects: &[Effect]) -> Option<Vec<String>> {
     let mut types: Vec<String> = Vec::new();
     for effect in effects {
@@ -204,31 +216,28 @@ fn requirements_of(effects: &[Effect]) -> Vec<TargetRequirement> {
     requirements
 }
 
-/// Lists the active combatants of `state`, the caster aside, that the card's type limit rules out
-/// or, with a caster, that lack what its `requirements` ask, and redraws the card's text with them.
-/// A card with neither limit is left alone.
+/// Lists the active combatants of `state`, the caster aside, that every save of the card skips: by
+/// its creature type, or else, with a caster, at least partly for lacking a condition. Redraws the
+/// card's text with them.
 pub fn flag_gated_out(card: &mut CastCard, state: &EncounterState) {
-    if card.type_limit.is_none() && card.requirements.is_empty() {
+    let caster = card.caster.as_ref().map(|c| c.id.as_str());
+    let effects = unwrapped(&card.effects);
+    let mut gated_out = Vec::new();
+    let mut unmet = Vec::new();
+    for c in state.combatants.iter().filter(|c| c.end_state == EndState::Active && Some(c.id.as_str()) != caster) {
+        let Some(block) = block_of(state, c) else { continue };
+        let creature_type = &block.creature_type;
+        if all_saves_skip(&effects, None, c, creature_type) {
+            gated_out.push(GatedOut { id: c.id.clone(), creature_type: creature_type.clone() });
+        } else if caster.is_some() && all_saves_skip(&effects, caster, c, creature_type) {
+            unmet.push(c.id.clone());
+        }
+    }
+    if gated_out.is_empty() && unmet.is_empty() {
         return;
     }
-    let caster = card.caster.as_ref().map(|c| c.id.as_str());
-    card.gated_out = state
-        .combatants
-        .iter()
-        .filter(|c| c.end_state == EndState::Active && Some(c.id.as_str()) != caster)
-        .filter_map(|c| {
-            let creature_type = &block_of(state, c)?.creature_type;
-            rules_out(&card.effects, creature_type).then(|| GatedOut { id: c.id.clone(), creature_type: creature_type.clone() })
-        })
-        .collect();
-    if let Some(caster) = caster.filter(|_| !card.requirements.is_empty()) {
-        card.unmet = state
-            .combatants
-            .iter()
-            .filter(|c| c.end_state == EndState::Active && c.id != caster && !card.requirements.iter().any(|r| meets_requirement(c, caster, r)))
-            .map(|c| c.id.clone())
-            .collect();
-    }
+    card.gated_out = gated_out;
+    card.unmet = unmet;
     card.text = render(card);
 }
 
@@ -364,7 +373,7 @@ fn render(card: &CastCard) -> String {
         lines.push(format!("Reaches only creatures that are {}.", needed.join(", or ")));
     }
     if !card.unmet.is_empty() {
-        lines.push(format!("Warning: {} would be skipped now for lacking that; pick another target.", card.unmet.join(", ")));
+        lines.push(format!("Warning: {} would be skipped now for lacking a needed condition; pick another target.", card.unmet.join(", ")));
     }
     if !card.gated_out.is_empty() {
         let list: Vec<String> = card.gated_out.iter().map(|g| format!("{} ({})", g.id, g.creature_type)).collect();
@@ -501,13 +510,15 @@ mod tests {
     }
 
     #[test]
-    fn rules_out_needs_every_effect_to_be_a_save_that_leaves_the_type_out() {
+    fn all_saves_skip_needs_every_effect_to_be_a_save_that_leaves_the_target_out() {
         let hold = crate::spell::SpellBook::srd().unwrap().get("hold-person").unwrap().clone();
         let effects = card(&hold, None, None).unwrap().effects;
-        assert!(rules_out(&effects, "undead") && !rules_out(&effects, "Humanoid"));
-        assert!(!rules_out(&[], "undead"));
+        let target = combatant("free", &caster_block("party/standard/standard-caster-05.json"));
+        let skips = |effects: &[Effect], creature_type| crate::rules::all_saves_skip(effects, None, &target, creature_type);
+        assert!(skips(&effects, "undead") && !skips(&effects, "Humanoid"));
+        assert!(!skips(&[], "undead"));
         let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
-        assert!(!rules_out(&card(fire_bolt, None, None).unwrap().effects, "undead"));
+        assert!(!skips(&card(fire_bolt, None, None).unwrap().effects, "undead"));
     }
 
     #[test]
@@ -530,6 +541,56 @@ mod tests {
         flag_gated_out(&mut card, &state);
         assert_eq!(card.unmet, ["free"]);
         assert!(card.text.contains("Warning: free would be skipped"), "{}", card.text);
+    }
+
+    fn flagged(effects: serde_json::Value) -> (CastCard, bool) {
+        let mut spell = cinder_wave();
+        spell.effects = serde_json::from_value(effects).unwrap();
+        let block = caster_block("party/standard/standard-caster-05.json");
+        let mage = combatant("mage", &block);
+        let free = combatant("free", &block);
+        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
+        let creature_type = block.creature_type.clone();
+        let barred = crate::rules::all_saves_skip(&unwrapped(&card.effects), Some("mage"), &free, &creature_type);
+        let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), free]);
+        flag_gated_out(&mut card, &state);
+        (card, barred)
+    }
+
+    fn save(extra: serde_json::Value) -> serde_json::Value {
+        let mut save = serde_json::json!({"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": true,
+            "damage": [], "on_failure": ["drop_to_zero"]});
+        for (k, v) in extra.as_object().unwrap() {
+            save[k] = v.clone();
+        }
+        serde_json::json!({"saving_throw": save})
+    }
+
+    #[test]
+    fn a_creature_each_save_skips_for_its_own_reason_is_warned_about() {
+        let (card, barred) = flagged(serde_json::json!([
+            save(serde_json::json!({"creature_type_gate": ["undead"]})),
+            save(serde_json::json!({"target_has": {"any_of": ["frightened"]}})),
+        ]));
+        assert!(barred);
+        assert_eq!(card.unmet, ["free"]);
+        assert!(card.text.contains("Warning: free would be skipped"), "{}", card.text);
+    }
+
+    #[test]
+    fn a_save_inside_an_area_or_zone_still_names_its_limits() {
+        let needs = save(serde_json::json!({"target_has": {"any_of": ["frightened"]}}));
+        let typed = save(serde_json::json!({"creature_type_gate": ["undead"]}));
+        for wrap in [
+            |e: &serde_json::Value| serde_json::json!({"area": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "effect": e}}),
+            |e: &serde_json::Value| serde_json::json!({"zone": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["enter"], "effect": e}}),
+        ] {
+            let (card, _) = flagged(serde_json::json!([wrap(&needs)]));
+            assert_eq!((card.requirements.len(), &card.unmet[..]), (1, &["free".to_string()][..]), "{}", card.text);
+            let (card, _) = flagged(serde_json::json!([wrap(&typed)]));
+            assert_eq!(card.type_limit.as_deref(), Some(&["undead".to_string()][..]));
+            assert_eq!(card.gated_out.len(), 1, "{}", card.text);
+        }
     }
 
     #[test]

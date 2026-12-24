@@ -14,7 +14,7 @@ use crate::effect::{dice_mean, Area, AttackFilter, Duration, Effect, ExtraAction
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
 use crate::engine::concentration_dc;
-use crate::rules::{adjust_damage_mean, damage_applies, save_skips};
+use crate::rules::{adjust_damage_mean, all_saves_skip, damage_applies, save_skips};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 
@@ -661,18 +661,14 @@ impl<'a> Ctx<'a> {
 
     /// The one filter every plan reads before it lists a target. It says whether `ability` cannot
     /// touch a target: it has effects, and every one is a saving throw (an area's own effect and a
-    /// cast's effects counted) that [`save_skips`] the target, so the engine would not roll. An
+    /// cast's effects counted) that [`crate::rules::save_skips`] the target, so the engine would not roll. An
     /// ability with any other effect still reaches it. A cast that does not resolve bars nobody.
     fn target_barred<'s>(&'s self, actor: &'s Combatant, block: &StatBlock, ability: &AbilityEntry) -> impl Fn(&Combatant) -> bool + 's {
         let mut effects: Vec<Effect> = Vec::new();
         let mut resolved = true;
         flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
         move |target| {
-            resolved
-                && !effects.is_empty()
-                && self.block(target).is_some_and(|b| {
-                    effects.iter().all(|e| matches!(e, Effect::SavingThrow(save) if save_skips(save, &actor.id, target, &b.creature_type)))
-                })
+            resolved && self.block(target).is_some_and(|b| all_saves_skip(&effects, Some(&actor.id), target, &b.creature_type))
         }
     }
 }

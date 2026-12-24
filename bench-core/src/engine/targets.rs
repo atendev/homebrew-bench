@@ -125,7 +125,7 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
 /// The refusal `bench action` and a direct legendary action give when every effect of the actor's
 /// own ability is a save that needs a condition and no named target has it. Sight and range are not
 /// checked, as for other actions.
-fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
+pub(super) fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
     let requirements: Option<Vec<_>> = ability.effects.iter().map(|e| match e {
         Effect::SavingThrow(save) => save.target_has.as_ref(),
         _ => None,
@@ -145,25 +145,6 @@ fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &Ab
         ability.id,
         needed.join(", or "),
     ))
-}
-
-/// [`check_target_requirement`] for each legendary action an end-turn declares.
-pub fn check_legendary_targets(state: &EncounterState, uses: &[LegendaryUse]) -> Result<(), String> {
-    for u in uses {
-        let holder = state.combatants.iter().find(|c| c.id == u.holder_id);
-        let action = holder.and_then(|c| block_of(state, c)).and_then(|b| b.legendary_actions.iter().find(|a| a.id == u.action_id));
-        if let Some(action) = action {
-            check_target_requirement(state, &u.holder_id, action, &u.target_ids)?;
-        }
-    }
-    Ok(())
-}
-
-/// Whether a creature-type limit rules a creature of `creature_type` out of `effects`: there are
-/// effects, and every one is a saving throw whose `creature_type_gate` leaves the type out, so the
-/// engine skips the cast on it. Any other effect still reaches the creature.
-pub fn rules_out(effects: &[Effect], creature_type: &str) -> bool {
-    !effects.is_empty() && effects.iter().all(|e| matches!(e, Effect::SavingThrow(save) if !save.reaches(creature_type)))
 }
 
 pub(crate) fn block_of<'a>(state: &'a EncounterState, c: &Combatant) -> Option<&'a StatBlock> {
