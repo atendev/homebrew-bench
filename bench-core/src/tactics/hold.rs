@@ -89,16 +89,13 @@ impl<'a> Ctx<'a> {
         }
         let advantage = self.advantage_damage(actor, c, save_dc, stops, target);
         let threat = self.threat(target);
-        if threat == 0.0 {
-            return Value { damage: advantage, ..Default::default() };
-        }
-        let control = (factor * self.hold_chance(actor, c, save_dc, stops, target) - carried).max(0.0) * threat;
+        let control = if threat == 0.0 { 0.0 } else { (factor * self.hold_chance(actor, c, save_dc, stops, target) - carried).max(0.0) * threat };
         Value { control, damage: advantage, ..Default::default() }
     }
 
     /// The expected attack damage Advantage against a Restrained `target` adds for the actor's side.
     /// Counted only on the actor's top-ranked opponent, which its allies focus too, and never
-    /// inside a `threat` or expected-damage read.
+    /// inside a `threat` read or a read of a foe's damage.
     fn advantage_damage(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant) -> f64 {
         if c.condition != Condition::Restrained || self.threat_nesting.get() > 0 || self.reading_rolls.get() {
             return 0.0;
