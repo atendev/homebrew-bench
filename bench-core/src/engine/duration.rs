@@ -68,7 +68,7 @@ pub(super) fn end_source_turn(state: &mut EncounterState, source: &str, passing:
     let ends = |d: &Duration, s: Option<&str>| {
         s == Some(source) && (matches!(d, Duration::UntilEndOfSourceTurn) || passing && matches!(d, Duration::UntilEndOfSourceNextTurn))
     };
-    let ended = take_modifiers(state, |m| ends(&m.remaining, m.source.as_deref()));
+    let mut ended = take_modifiers(state, |m| ends(&m.remaining, m.source.as_deref()));
     for _ in &ended {
         events.push(event("modifier_expire", "a timed modifier expired".into(), source, source));
     }
@@ -79,7 +79,6 @@ pub(super) fn end_source_turn(state: &mut EncounterState, source: &str, passing:
             events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), &combatant.id, &combatant.id));
         }
     }
-    let mut ended = ended;
     if passing {
         ended.extend(end_at_turn_start(state, source, events));
     }
