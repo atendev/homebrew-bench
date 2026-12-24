@@ -458,6 +458,9 @@ enum Rolls {
     /// The damage a rider of `average` (already after the target's resistance) adds on each
     /// attack roll `filter` matches, crit-weighted; `by_spell` once the roll sits inside a cast.
     Rider { filter: AttackFilter, average: f64, by_spell: bool },
+    /// What a `spell_damage` mark of `average` adds on each cast that deals damage without an
+    /// attack roll.
+    SpellDamage { average: f64 },
 }
 
 #[derive(Debug, Clone, Default)]
@@ -489,11 +492,13 @@ struct BuffOutlook<'c> {
     actor: &'c Combatant,
     rounds_left: std::cell::OnceCell<f64>,
     keep: std::cell::OnceCell<f64>,
+    /// The modifiers come from a cast that takes the actor's Action.
+    action_cast: bool,
 }
 
 impl<'c> BuffOutlook<'c> {
     fn new(actor: &'c Combatant) -> Self {
-        BuffOutlook { actor, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new() }
+        BuffOutlook { actor, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
     }
 }
 

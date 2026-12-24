@@ -781,11 +781,19 @@ pub enum ModifierTarget {
     /// is `advantage` or `disadvantage`; every attack on the bearer reads it, and the bearer's own
     /// attacks do not.
     AttacksAgainst,
+    /// The attack rolls the bearer makes against the modifier's source (Bestow Curse). Its change
+    /// is `advantage` or `disadvantage`; the bearer's attacks on anyone else don't read it.
+    AttackRollsAgainstSource,
     /// A damage rider (ADR 0031): `dice` of `type` damage added to a hit, rolled with the hit and
     /// doubled on a critical hit. Its change is `none`. With `from: source` it sits on a marked
     /// creature and fires when the modifier's source hits it (Hex, Hunter's Mark); with
     /// `from: bearer` it sits on the attacker and fires on each of the attacker's hits. Only an
-    /// attack roll that `attack` matches carries it; saves and areas never do.
+    /// attack roll that `attack` matches carries it; saves and areas never do, unless
+    /// `spell_damage` is set.
+    ///
+    /// With `spell_damage`, only on a `from: source` mark, it also fires when a spell of the source
+    /// damages the bearer without an attack roll: once per target for each cast, repeat, zone
+    /// moment, delayed effect or repeat-save tick, when that damage is above 0.
     ExtraDamage {
         #[serde(deserialize_with = "dice_expression")]
         dice: String,
@@ -794,6 +802,8 @@ pub enum ModifierTarget {
         from: RiderFrom,
         #[serde(default = "RiderFrom::any_attack")]
         attack: AttackFilter,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        spell_damage: bool,
     },
 }
 
@@ -909,10 +919,17 @@ impl ModifierTarget {
 }
 
 /// Refuses a change a target cannot take: a die on any target but attack rolls and saving
-/// throws, and anything but advantage or disadvantage on attacks against the bearer.
+/// throws, anything but advantage or disadvantage on `attacks_against` and
+/// `attack_rolls_against_source`, and `spell_damage` on a rider that isn't a mark.
 pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Result<(), String> {
     if *target == ModifierTarget::AttacksAgainst && !matches!(change, ModifierChange::Advantage | ModifierChange::Disadvantage) {
         return Err("attacks_against takes only advantage or disadvantage".into());
+    }
+    if *target == ModifierTarget::AttackRollsAgainstSource && !matches!(change, ModifierChange::Advantage | ModifierChange::Disadvantage) {
+        return Err("attack_rolls_against_source takes only advantage or disadvantage".into());
+    }
+    if matches!(target, ModifierTarget::ExtraDamage { from: RiderFrom::Bearer, spell_damage: true, .. }) {
+        return Err("spell_damage belongs to a mark (from: source), not a rider on the bearer".into());
     }
     if matches!(target, ModifierTarget::ExtraDamage { .. }) && !matches!(change, ModifierChange::None) {
         return Err("extra_damage takes only the change none".into());

@@ -193,6 +193,53 @@ pub(super) fn adjusted_damage_roll(
     Ok(adjust_damage(state, target, amount, damage_type))
 }
 
+/// Runs `resolve` as one resolution: a spell's when `by_spell`, with no creature yet marked.
+pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
+    let was_spell = std::mem::replace(&mut state.by_spell, by_spell);
+    let was_marked = std::mem::take(&mut state.spell_marked);
+    let resolved = resolve(state);
+    state.by_spell = was_spell;
+    state.spell_marked = was_marked;
+    resolved
+}
+
+/// What `owner`'s `spell_damage` marks add to the `amount` of damage a spell deals `target_id`
+/// without an attack roll (ADR 0031): nothing outside a spell, when the amount is 0, or once a mark
+/// has fired on this target in this resolution.
+pub(super) fn spell_mark_damage(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    owner: &str,
+    target_id: &str,
+    amount: i32,
+    events: &mut Vec<EngineEvent>,
+) -> Result<i32, EngineError> {
+    if !state.by_spell || amount <= 0 || state.spell_marked.iter().any(|id| id == target_id) {
+        return Ok(0);
+    }
+    let marks: Vec<(String, DamageType, Option<String>)> = state
+        .modifiers_on(target_id)
+        .filter(|m| m.source.as_deref() == Some(owner))
+        .filter_map(|m| match &m.target {
+            ModifierTarget::ExtraDamage { dice, damage_type, spell_damage: true, .. } => Some((dice.clone(), *damage_type, m.source_ability.clone())),
+            _ => None,
+        })
+        .collect();
+    if marks.is_empty() {
+        return Ok(0);
+    }
+    state.spell_marked.push(target_id.into());
+    let target = state.combatants[index_of(state, target_id)?].clone();
+    let mut total = 0;
+    for (dice, damage_type, name) in marks {
+        let added = adjusted_damage_roll(state, stream, owner, &target, &dice, 0, false, damage_type)?.max(0);
+        total += added;
+        let name = name.as_deref().unwrap_or("a damage rider");
+        events.push(event("rider", format!("{name} adds {added} {damage_type:?} damage to {owner}'s spell on {target_id}"), owner, target_id));
+    }
+    Ok(total)
+}
+
 /// Rolls and adjusts each damage in `damages` that applies to `target` and applies their sum as one
 /// damage event; before the `DamageEvents` rules vintage each entry is its own event. `half` halves
 /// each adjusted amount.
@@ -216,11 +263,13 @@ pub(super) fn deal_damage_list(
         if one_event {
             *total.get_or_insert(0) += amount.max(0);
         } else {
+            amount += spell_mark_damage(state, stream, owner, target_id, amount, events)?;
             let marked = state.player_dice.all_entered_since(owner);
             apply_damage(state, stream, target_id, amount, Some(owner), marked, false, events)?;
         }
     }
-    if let Some(total) = total {
+    if let Some(mut total) = total {
+        total += spell_mark_damage(state, stream, owner, target_id, total, events)?;
         let marked = state.player_dice.all_entered_since(owner);
         apply_damage(state, stream, target_id, total, Some(owner), marked, false, events)?;
     }

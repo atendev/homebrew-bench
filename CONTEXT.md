@@ -337,11 +337,11 @@ The unit that asks for one concentration save, one death save failure on a downe
 _Avoid_: Damage instance, damage packet
 
 **Damage rider**:
-A timed modifier that targets `extra_damage` and adds dice of one damage type to a hit with an attack roll. The dice roll with the hit, double on a crit and are taken after resistance. Saves and areas never trigger it (ADR 0031).
+A timed modifier that targets `extra_damage` and adds dice of one damage type to a hit with an attack roll. The dice roll with the hit, double on a crit and are taken after resistance. Saves and areas never trigger it, except a mark with `spell_damage`, which also rides its source's spell damage that has no attack roll, once per target per resolution (ADR 0031).
 _Avoid_: Bonus damage, extra attack
 
 **Mark**:
-A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark). It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
+A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark), and with `spell_damage` also when the source's spell damages it without an attack roll. It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
 _Avoid_: Curse, brand
 
 **Turn-start modifier**:

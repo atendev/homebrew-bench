@@ -136,7 +136,7 @@ fn a_creature_with_no_grant_has_no_repeat_action() {
 #[test]
 fn a_repeat_is_a_spell_attack_so_a_weapon_rider_skips_it() {
     use crate::effect::{AttackFilter, RiderFrom};
-    let rider = |filter| borne("ogre2", "mage", Some("hex"), ModifierTarget::ExtraDamage { dice: "1d1".into(), damage_type: DamageType::Necrotic, from: RiderFrom::Source, attack: filter }, ModifierChange::None);
+    let rider = |filter| borne("ogre2", "mage", Some("hex"), ModifierTarget::ExtraDamage { dice: "1d1".into(), damage_type: DamageType::Necrotic, from: RiderFrom::Source, attack: filter, spell_damage: false }, ModifierChange::None);
     let riders_on_hits = |filter: AttackFilter| {
         let mut hits = 0;
         let mut riders = 0;
