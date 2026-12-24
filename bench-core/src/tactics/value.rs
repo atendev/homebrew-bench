@@ -60,11 +60,11 @@ impl<'a> Ctx<'a> {
                 v
             }
             Effect::Damage(d) => {
-                let amount = if damage_applies(target, &actor.id, d) {
-                    adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier))
-                } else {
-                    0.0
-                };
+                let amount = d
+                    .entries()
+                    .filter(|entry| damage_applies(target, &actor.id, entry))
+                    .map(|entry| adjust_damage_mean(target_block, entry.damage_type, dice_mean(&entry.dice) + f64::from(entry.modifier)))
+                    .sum();
                 Value { damage: amount, ..Default::default() }
             }
             Effect::Condition(c) => Value { control: self.condition_value(actor, c, None, stops_acting(c), target, depth), ..Default::default() },

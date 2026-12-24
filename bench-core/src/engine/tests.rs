@@ -32,7 +32,7 @@ mod zones;
 
 use super::*;
 use crate::rules_vintage::RulesVintage;
-use crate::effect::{Attack, Damage};
+use crate::effect::{Attack, Damage, DamageEffect};
 use crate::encounter::StatBlockSnapshot;
 use crate::engine::{ReactionAnswer, ReactionOption, WindowTrigger};
 use crate::rng::RngState;
@@ -223,7 +223,7 @@ fn damage_dice(effect: &Effect) -> Vec<(String, i32)> {
     let list = match effect {
         Effect::Attack(a) => a.damage.clone(),
         Effect::SavingThrow(s) => s.damage.clone(),
-        Effect::Damage(d) => vec![d.clone()],
+        Effect::Damage(d) => d.entries().cloned().collect(),
         Effect::Area(a) => return damage_dice(&a.effect),
         _ => vec![],
     };
@@ -354,7 +354,7 @@ fn nimble_escape() -> crate::stat_block::AbilityEntry {
 
 fn blast(id: &str, damage: i32, usage: Option<Usage>) -> crate::stat_block::AbilityEntry {
     let damage = Damage { dice: "1d1".into(), damage_type: DamageType::Force, modifier: damage - 1, magical: false, if_target: None, if_target_from_actor: false };
-    ability(id, vec![Effect::Damage(damage)], usage)
+    ability(id, vec![Effect::Damage(DamageEffect { first: damage, plus: vec![] })], usage)
 }
 
 /// Initiative `pc`, `dragon`, `knight`. The dragon has two legendary uses.

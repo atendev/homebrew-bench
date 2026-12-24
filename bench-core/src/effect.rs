@@ -495,6 +495,22 @@ pub struct Damage {
     pub if_target_from_actor: bool,
 }
 
+/// The `damage` effect: one damage event per target, whatever it holds.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct DamageEffect {
+    #[serde(flatten)]
+    pub first: Damage,
+    /// The event's further entries, each adjusted for its own type (the Slaying Bow's radiant).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plus: Vec<Damage>,
+}
+
+impl DamageEffect {
+    pub fn entries(&self) -> impl Iterator<Item = &Damage> {
+        std::iter::once(&self.first).chain(&self.plus)
+    }
+}
+
 /// Apply a condition.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ConditionEffect {
@@ -1133,7 +1149,7 @@ pub struct ZoneEffect {
 pub enum Effect {
     Attack(Attack),
     SavingThrow(SavingThrow),
-    Damage(Damage),
+    Damage(DamageEffect),
     Condition(ConditionEffect),
     TimedModifier(TimedModifier),
     RollModifier(RollModifier),

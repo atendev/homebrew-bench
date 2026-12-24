@@ -599,7 +599,7 @@ fn entered_damage_dice_mark_every_target_of_one_damage_roll() {
         name: "Burst".into(),
         desc: None,
         kind: crate::stat_block::AbilityKind::Modeled,
-        effects: vec![Effect::Damage(gated("1d6", 0, DamageType::Fire, None, false))],
+        effects: vec![Effect::Damage(DamageEffect { first: gated("1d6", 0, DamageType::Fire, None, false), plus: vec![] })],
         agent_clauses: vec![],
         default_resolution: None,
         usage: None,

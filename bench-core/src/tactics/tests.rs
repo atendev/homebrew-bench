@@ -1,6 +1,6 @@
 use super::*;
 use crate::engine;
-use crate::effect::{Attack, ChoiceOption, Damage, Multiattack};
+use crate::effect::{Attack, ChoiceOption, Damage, DamageEffect, Multiattack};
 use crate::encounter::{ActionEconomy, Side, StatBlockSnapshot};
 use crate::rng::RngState;
 use crate::stat_block::{AbilityKind, DamageType};

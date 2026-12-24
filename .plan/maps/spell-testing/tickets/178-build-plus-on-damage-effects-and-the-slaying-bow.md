@@ -3,7 +3,7 @@ id: 178
 title: Build `plus` on damage effects and use it for the Slaying Bow
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [177]
 claimed: false
 ---
@@ -21,4 +21,6 @@ Add `plus: [Damage]` to a `damage` effect and use it for the Solar's Slaying Bow
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built. A `damage` effect takes `plus: [Damage]` (`DamageEffect`), one damage event per target, and the Solar's Slaying Bow uses it. Engine 0.1.94; no vintage step or epoch; stale rows regenerated. Report: [178 report](../assets/178-build-plus-on-damage-effects-and-the-slaying-bow-report.md).
+
+Timing: wall 26m, active 26m, user 0s, wait 0s, blocked 0s | setup 26m | tools 53 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 153k | cost $1.30 sonnet-5-6 + $0.01 haiku-5-5

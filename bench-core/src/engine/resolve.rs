@@ -59,19 +59,25 @@ fn resolve_damage(
     state: &mut EncounterState,
     stream: &mut Stream,
     actor_id: &str,
-    damage: crate::effect::Damage,
+    damage: crate::effect::DamageEffect,
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    let amount = roll_dice(state, stream, actor_id, &damage.dice)? as i32 + damage.modifier;
+    let mut rolled = Vec::new();
+    for entry in damage.entries() {
+        rolled.push((entry, roll_dice(state, stream, actor_id, &entry.dice)? as i32 + entry.modifier));
+    }
     let marked = state.player_dice.all_entered_since(actor_id);
     for target_id in target_ids {
         let target = state.combatants[index_of(state, target_id)?].clone();
-        if !damage_applies(&target, actor_id, &damage) {
-            continue;
+        let total = rolled
+            .iter()
+            .filter(|(entry, _)| damage_applies(&target, actor_id, entry))
+            .map(|&(entry, amount)| adjust_damage(state, &target, amount, entry.damage_type))
+            .reduce(|total, amount| total.max(0) + amount.max(0));
+        if let Some(total) = total {
+            apply_damage(state, stream, target_id, total, Some(actor_id), marked, false, events)?;
         }
-        let amount = adjust_damage(state, &target, amount, damage.damage_type);
-        apply_damage(state, stream, target_id, amount, Some(actor_id), marked, false, events)?;
     }
     Ok(())
 }
