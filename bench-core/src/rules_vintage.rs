@@ -40,13 +40,15 @@ pub enum RulesVintage {
     /// One `damage` or `repeat_damage` list on one target is one damage event, and a
     /// concentration DC stops at 30 (ADR 0005).
     DamageEvents,
+    /// A vanished summon's self-origin zones end and a heal leaves it at 0 Hit Points (ADR 0026).
+    Departures,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::DamageEvents;
+    pub const CURRENT: Self = Self::Departures;
 
-    const CHAIN: [Self; 14] = [
+    const CHAIN: [Self; 15] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -61,6 +63,7 @@ impl RulesVintage {
         Self::NestedBinding,
         Self::DamageRepeatSaves,
         Self::DamageEvents,
+        Self::Departures,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -109,10 +112,12 @@ pub(crate) struct SettingsWire {
     damage_repeat_saves: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     damage_events: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    departures: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 13] {
+    fn keys(&self) -> [bool; 14] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -127,6 +132,7 @@ impl SettingsWire {
             self.nested_binding,
             self.damage_repeat_saves,
             self.damage_events,
+            self.departures,
         ]
     }
 }
@@ -150,6 +156,7 @@ impl From<EncounterSettings> for SettingsWire {
             nested_binding: on(RulesVintage::NestedBinding),
             damage_repeat_saves: on(RulesVintage::DamageRepeatSaves),
             damage_events: on(RulesVintage::DamageEvents),
+            departures: on(RulesVintage::Departures),
         }
     }
 }

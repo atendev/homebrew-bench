@@ -336,7 +336,7 @@ fn end_zone(state: &mut EncounterState, index: usize, why: &str, events: &mut Ve
     events.push(event("zone_end", format!("ZONE {} ends: {why}", zone_name(&zone)), &zone.source, &zone.source));
 }
 
-/// Drop what no longer stands: a zone whose aura bearer has died, a dead or downed creature on a roster.
+/// Drop what no longer stands: a zone whose aura bearer has died or left the fight, a dead or downed creature on a roster.
 pub(super) fn prune(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
     if state.zones.is_empty() {
         return;
@@ -344,9 +344,17 @@ pub(super) fn prune(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
     let mut n = 0;
     while n < state.zones.len() {
         let z = &state.zones[n];
-        let bearer_dead = z.zone.origin == ZoneOrigin::Self_ && index_of(state, &z.source).map_or(true, |i| state.combatants[i].end_state == EndState::Dead);
-        if bearer_dead {
-            end_zone(state, n, "its bearer died", events);
+        let lost = if z.zone.origin != ZoneOrigin::Self_ {
+            None
+        } else {
+            match index_of(state, &z.source).map(|i| &state.combatants[i]) {
+                Ok(bearer) if summoned::departed(bearer, state.settings.rules_vintage) => Some("its bearer left the fight"),
+                Ok(bearer) if bearer.end_state != EndState::Dead => None,
+                _ => Some("its bearer died"),
+            }
+        };
+        if let Some(why) = lost {
+            end_zone(state, n, why, events);
             continue;
         }
         n += 1;

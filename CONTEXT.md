@@ -45,8 +45,8 @@ A combatant a summon made. It joins the summoner's side directly after the summo
 _Avoid_: Pet, minion, ally
 
 **Vanished**:
-The terminal state of a summoned combatant that reached 0 HP, lost its spell or lost its summoner. It is neither Dead nor Unconscious and makes no death saves.
-_Avoid_: Dead, killed, dismissed
+The terminal state of a creature that left the fight without dying: a summoned combatant that reached 0 HP, lost its spell or lost its summoner, or a creature sent where it cannot come back from during the fight (the `vanishes` effect). It is neither Dead nor Unconscious and makes no death saves. A creature that can come back is not Vanished.
+_Avoid_: Dead, killed, dismissed, banished
 
 **Commanded**:
 A summoned combatant with `command: bonus_action` acts only after its summoner spends a Bonus Action to command it, which lasts one turn of the summon. Until then it may only Dodge. A `free` summon is always commanded.

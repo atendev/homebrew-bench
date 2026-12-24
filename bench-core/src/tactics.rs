@@ -37,7 +37,7 @@ mod tests;
 pub use constants::*;
 use cast::*;
 use read::*;
-use hold::stops_acting;
+use hold::{removal_value, stops_acting};
 pub use area::zone_repick;
 pub(crate) use buff::rank_buff_bearers;
 
