@@ -102,7 +102,7 @@ impl<'a> Ctx<'a> {
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
-            Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
+            Effect::ForcedDodge | Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
         };
         (value, vec![])
     }
@@ -478,9 +478,9 @@ impl<'a> Ctx<'a> {
                 out.lethargy += cost;
             }
             let Some(term) = term else { continue };
-            out.damage += term.value.damage * rounds;
-            out.control += term.value.control * rounds;
-            out.survival += term.value.survival * rounds;
+            out.damage += (term.value.damage * rounds + term.once.damage).min(term.damage_cap);
+            out.control += term.value.control * rounds + term.once.control;
+            out.survival += term.value.survival * rounds + term.once.survival;
             if term.extra_action {
                 out.extra_action += term.value.damage;
             }
@@ -499,7 +499,7 @@ impl<'a> Ctx<'a> {
             Some(a) => format!("{word} on {0} saves against {saves:.1} {0} save damage", ability_word(*a)),
             None => format!("{word} on saves against {saves:.1} save damage"),
         };
-        let term = |value: Value, note: String| Some(Term { value, extra_action: false, note: Some(note) });
+        let term = |value: Value, note: String| Some(Term { value, extra_action: false, once: Value::default(), damage_cap: f64::INFINITY, note: Some(note) });
         let bonus = m.change.mean_bonus();
         match (&m.target, &m.change, opposed) {
             (ModifierTarget::ArmorClass, ModifierChange::Add(n), false) if *n > 0 => {
@@ -552,12 +552,22 @@ impl<'a> Ctx<'a> {
                 let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack, *spell_damage)?;
                 term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
             }
+            (ModifierTarget::TurnStart, _, _) => {
+                let worth = self.turn_start_value(actor, bearer, &m.on_turn_start, opposed);
+                let total = |v: &Value| v.damage + v.control + v.survival;
+                if total(&worth.per_round) + total(&worth.once) <= 0.0 {
+                    return None;
+                }
+                let note = format!("turn-start effects worth {:.1} a round", total(&worth.per_round));
+                Some(Term { value: worth.per_round, extra_action: false, once: worth.once, damage_cap: hit_points(bearer), note: Some(note) })
+            }
             (ModifierTarget::Actions, _, true) => {
                 let threat = self.threat(bearer);
                 term(Value { control: threat * NO_ACTION_FACTOR, ..Default::default() }, format!("no actions against {threat:.1} threat"))
             }
             (ModifierTarget::ExtraAction { only }, _, false) => {
-                Some(Term { value: Value { damage: self.extra_action_value(bearer, only), ..Default::default() }, extra_action: true, note: None })
+                let value = Value { damage: self.extra_action_value(bearer, only), ..Default::default() };
+                Some(Term { value, extra_action: true, once: Value::default(), damage_cap: f64::INFINITY, note: None })
             }
             _ => None,
         }

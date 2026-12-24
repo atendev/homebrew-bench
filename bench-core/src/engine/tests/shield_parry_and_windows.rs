@@ -59,7 +59,7 @@ fn a_caster_that_cannot_react_or_cast_gets_no_window() {
             s.combatants[1].resources.insert(format!("{CASTER}:slot:1"), 4);
         },
         |s| s.combatants[1].conditions.push(ConditionInstance { condition: Condition::Incapacitated, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }),
-        |s| s.active_modifiers.push(ActiveModifier { target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some(CASTER.into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], started_round: 0, while_condition: None }),
+        |s| s.active_modifiers.push(ActiveModifier { target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some(CASTER.into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], on_turn_start: vec![], by_spell: false, started_round: 0, while_condition: None }),
     ];
     for setup in setups {
         let mut state = answering(&base, vec![]);

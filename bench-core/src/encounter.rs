@@ -119,6 +119,12 @@ pub struct ActiveModifier {
     /// Effects that land on the bearer when this instance ends, from its `source`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_end: Vec<crate::effect::Effect>,
+    /// Effects that happen to the bearer at the start of each of its turns, from its `source`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_turn_start: Vec<crate::effect::Effect>,
+    /// Whether a spell made this turn-start modifier, so each firing is that spell's damage.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_spell: bool,
     /// The round the modifier was applied, read by `minutes`, `hours` and `days` durations
     /// from the `LongDurations` rules vintage on. From the `RoundDurations` rules vintage on, each tick of a
     /// `rounds` count moves it on by one, so it plus the count stays the end round.
@@ -181,6 +187,10 @@ fn checked_modifiers<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resul
     for m in &modifiers {
         crate::effect::check_die_target(&m.target, &m.change).map_err(serde::de::Error::custom)?;
         m.on_end.iter().try_for_each(crate::effect::Effect::check_dice).map_err(serde::de::Error::custom)?;
+        if (m.target == crate::effect::ModifierTarget::TurnStart) == m.on_turn_start.is_empty() {
+            return Err(serde::de::Error::custom("the target turn_start and a non-empty on_turn_start go together"));
+        }
+        m.on_turn_start.iter().try_for_each(|e| e.check_turn_start(true).and_then(|()| e.check_die_targets())).map_err(serde::de::Error::custom)?;
     }
     Ok(modifiers)
 }
@@ -280,6 +290,9 @@ pub struct ActionEconomy {
     /// Spent the extra action a modifier grants (Haste) this turn.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub extra_action_used: bool,
+    /// Its Action went on a forced Dodge, whose benefit lasts until its next turn starts.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dodging: bool,
 }
 
 /// A standing assumption applied by the agent at intake.

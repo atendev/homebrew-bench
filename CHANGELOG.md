@@ -4,6 +4,8 @@
 
 ### Added
 
+- The engine is 0.1.100 and the batch policy stays v19 (ADR 0005). A `timed_modifier` takes the target `turn_start` with an `on_turn_start` list, which happens to its bearer at the start of each of its turns, and the new `forced_dodge` effect in that list spends the bearer's Action on a Dodge. No entry uses them yet.
+- The engine is 0.1.99 and the batch policy stays v19. A trait takes a `zone`, an always-on aura with `until_start_of_next_turn`, aura immunity, `while_able` and `needs_sight`, so stat block auras resolve in the engine. `immunity_after_success` is refused anywhere else. No entry uses it yet.
 - The engine is 0.1.98 and the batch policy stays v19 (ADR 0005). Divine Word is modelled as a Bonus Action that bands each failed save by Hit Points and then sends a Celestial, Elemental, Fey or Fiend home. An `area` takes `spares: chosen`, so the planner catches none of the caster's allies in it. No epoch bump; the spell table gains the `divine-word` rows.
 - The engine is 0.1.97 and the batch policy stays v19 (ADR 0005). A modifier takes `attack_rolls_against_source`, which changes the bearer's attack rolls against the creature that put it there, and `extra_damage` takes `spell_damage: true`, so the mark also adds to that source's spell damage. The batch policy values both. No shipped entry uses them, so no baseline row moves.
 - The engine is 0.1.96 and the batch policy stays v19 (ADR 0005). The new `vanishes` effect sends a creature out of the fight without killing it. From the new rules vintage `Departures`, a vanished summon's self-origin zones end and a heal no longer raises its Hit Points. No shipped entry uses `vanishes`, so no baseline row moves.

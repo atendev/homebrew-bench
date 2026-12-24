@@ -26,3 +26,5 @@ Ticket 133 of the spell-testing map ([Build on-hit damage riders](../../.plan/ma
 - A separate mark effect variant: rejected because the engine would have two readers for one idea.
 - Reusing `damage_rolls`: rejected because it carries no damage type and nothing reads it.
 - Free mark moves at a kill: rejected because they skip the Bonus Action.
+
+**Ticket 169.** One firing of a turn-start modifier that a spell made is one resolution, so a `spell_damage` mark fires once on it.

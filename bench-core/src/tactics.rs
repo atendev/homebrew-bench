@@ -29,6 +29,7 @@ mod read;
 mod reaction;
 mod summon;
 mod threat;
+mod turn_start;
 mod value;
 mod zone;
 #[cfg(test)]
@@ -483,6 +484,10 @@ struct Term {
     value: Value,
     /// The value is an extra action's.
     extra_action: bool,
+    /// Counted one time, beside `value`'s per-round worth.
+    once: Value,
+    /// The most damage the whole term is worth.
+    damage_cap: f64,
     note: Option<String>,
 }
 

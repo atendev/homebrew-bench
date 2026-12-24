@@ -56,6 +56,7 @@ pub(crate) fn disposition_with(state: &EncounterState, actor: &Combatant, target
         (!sees(state, actor, target), Disadvantage),
         (!sees(state, target, actor), Advantage),
         (in_close_combat(state, actor, target, attack, within), Disadvantage),
+        (dodging(state, target) && sees(state, target, actor), Disadvantage),
     ];
     combined_disposition(
         conditions
@@ -85,6 +86,24 @@ pub(super) fn in_close_combat(state: &EncounterState, actor: &Combatant, target:
 /// Range bands are not read, because a missing band defaults to engaged.
 pub(super) fn within_5_feet(a: &Combatant, b: &Combatant) -> bool {
     a.engagement.contains(&b.id) || b.engagement.contains(&a.id)
+}
+
+/// Whether `c` has the benefit of a forced Dodge: it loses it while Incapacitated or at Speed 0.
+fn dodging(state: &EncounterState, c: &Combatant) -> bool {
+    c.action_economy.dodging && can_act(c) && !speed_is_zero(state, c)
+}
+
+/// A creature with no walking speed of its own, as a flyer may be, has Speed 0 only when it is
+/// held or a modifier sets it there.
+fn speed_is_zero(state: &EncounterState, c: &Combatant) -> bool {
+    if walk_speed(state, c) > 0 {
+        return false;
+    }
+    let speeds = state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).map(|s| &s.stat_block.speeds);
+    let flies_only = speeds.is_some_and(|s| s.get("walk").map_or(true, |w| w.feet == 0) && s.values().any(|v| v.feet > 0));
+    !flies_only
+        || c.conditions.iter().any(|x| matches!(x.condition, Condition::Grappled | Condition::Restrained))
+        || state.modifiers_on(&c.id).any(|m| m.target == ModifierTarget::Speed && matches!(m.change, ModifierChange::Set(0)))
 }
 
 /// The one sight rule (ADR 0017): `observer` sees `observed` unless `observed` is Invisible and
@@ -186,6 +205,9 @@ pub(crate) fn save_disposition(state: &EncounterState, target: &Combatant, abili
 /// give none, as on 0.1.5.
 pub(super) fn save_sources(state: &EncounterState, target: &Combatant, ability: Ability) -> Vec<(RollDisposition, String)> {
     let mut sources = lighting_sources(state, target, Roll::Save(ability));
+    if ability == Ability::Dex && dodging(state, target) {
+        sources.push((RollDisposition::Advantage, "forced Dodge".into()));
+    }
     if ability == Ability::Dex && target.conditions.iter().any(|i| i.condition == Condition::Restrained) {
         sources.push((RollDisposition::Disadvantage, "restrained".into()));
     }

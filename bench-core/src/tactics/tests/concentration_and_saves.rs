@@ -157,7 +157,7 @@ fn advantage_on_constitution_saves_squares_the_failure_chance() {
         bearer: Some("caster".into()),
         source_ability: Some("ward".into()),
         ends_on_damage: false,
-        on_end: vec![],
+        on_end: vec![], on_turn_start: vec![], by_spell: false,
         started_round: 0, while_condition: None,
     });
     let k = held(&state, "caster");

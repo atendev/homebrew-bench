@@ -47,6 +47,11 @@ pub(super) fn resolve_effect(
         Effect::TempHp(temp) => resolve_temp_hp(state, stream, actor_id, temp, target_ids, events)?,
         Effect::Teleport(teleport) => resolve_teleport(state, stream, actor_id, teleport, target_ids, events)?,
         Effect::MoveThenAttack(movement) => resolve_move_then_attack(state, stream, actor_id, movement, target_ids, events)?,
+        Effect::ForcedDodge => {
+            for target_id in target_ids {
+                turn_start::force_dodge(state, actor_id, target_id, events)?;
+            }
+        }
         Effect::ChooseOne(_) => return Err(EngineError::Invalid("an effect choice reached resolution with no option picked".into())),
         Effect::Multiattack(multi) => resolve_multiattack(state, stream, actor_id, multi, target_ids, events)?,
         Effect::UseAction(use_action) => resolve_use_action(state, stream, actor_id, use_action, target_ids, events)?,
@@ -145,6 +150,8 @@ fn resolve_condition(
                     source_ability: None,
                     ends_on_damage: false,
                     on_end: vec![],
+                    on_turn_start: vec![],
+                    by_spell: false,
                     started_round: state.round,
                     while_condition: Some(condition.condition),
                 });
@@ -183,6 +190,8 @@ fn resolve_timed_modifier(
             source_ability: modifier.source_ability.clone(),
             ends_on_damage: modifier.ends_on_damage,
             on_end: modifier.on_end.clone(),
+            on_turn_start: modifier.on_turn_start.clone(),
+            by_spell: state.by_spell && !modifier.on_turn_start.is_empty(),
             started_round: state.round,
             while_condition: None,
         });

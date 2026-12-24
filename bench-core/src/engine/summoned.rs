@@ -50,7 +50,7 @@ pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_i
             return Err(EngineError::Illegal(format!("{actor_id} was not commanded: command first or Dodge")));
         }
         if state.combatants[i].action_economy.action_used {
-            return Err(EngineError::Illegal("action already used".into()));
+            return Err(spent_action(&state.combatants[i].action_economy, actor_id));
         }
         state.combatants[i].action_economy.action_used = true;
         return Ok(Some(vec![event("dodge", format!("{actor_id} takes the Dodge action"), actor_id, actor_id)]));
