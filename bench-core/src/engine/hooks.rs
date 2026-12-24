@@ -44,7 +44,7 @@ pub(super) struct DamageCtx<'a> {
     pub source_id: Option<&'a str>,
 }
 
-type InterceptHook = fn(&mut EncounterState, &str, &str) -> Result<Option<Vec<EngineEvent>>, EngineError>;
+type InterceptHook = fn(&mut EncounterState, &str, &str, bool) -> Result<Option<Vec<EngineEvent>>, EngineError>;
 type GrantHook = fn(&EncounterState, &str, &str) -> Option<(crate::stat_block::AbilityEntry, action::ActionSection)>;
 type GrantCheckHook = fn(&EncounterState, usize, &str, &str, &[String]) -> Result<Option<String>, EngineError>;
 type BeginHook = fn(&str, &Option<String>, &mut Vec<EngineEvent>);
@@ -79,9 +79,9 @@ const ON_DIES_OUTRIGHT: [DiesHook; 1] = [summoned::on_dies_outright];
 /// A pre-fight cast has been committed.
 const ON_PRE_CAST: [PreCastHook; 1] = [repeat::on_pre_cast];
 
-pub(super) fn intercept_action(state: &mut EncounterState, actor_id: &str, action_id: &str) -> Result<Option<Vec<EngineEvent>>, EngineError> {
+pub(super) fn intercept_action(state: &mut EncounterState, actor_id: &str, action_id: &str, extra: bool) -> Result<Option<Vec<EngineEvent>>, EngineError> {
     for hook in INTERCEPT_ACTION {
-        if let Some(events) = hook(state, actor_id, action_id)? {
+        if let Some(events) = hook(state, actor_id, action_id, extra)? {
             return Ok(Some(events));
         }
     }

@@ -108,7 +108,7 @@ fn a_forced_dodge_spends_the_action_and_gives_the_dodges_benefit_until_the_next_
     assert_eq!(save_disposition(&state, goblin(&state), Ability::Dex), RollDisposition::Advantage);
     assert_eq!(save_disposition(&state, goblin(&state), Ability::Wis), RollDisposition::Normal);
     let refused = step(&mut state, StepRequest::Escape { actor_id: "goblin".into(), condition: None }).unwrap_err();
-    assert!(refused.to_string().contains("forced Dodge"), "{refused}");
+    assert!(refused.to_string().contains("goblin is Dodging"), "{refused}");
 
     next_turn(&mut state);
     assert_eq!(attack_on_goblin(&state), RollDisposition::Disadvantage, "the source's turn");

@@ -1,6 +1,7 @@
 //! Action entry: `resolve_action`, its caps and refusals, usage spending, escapes and extra actions.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ActionSection {
@@ -22,7 +23,12 @@ pub(super) fn resolve_action(
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
-    if let Some(events) = hooks::intercept_action(state, actor_id, action_id)? {
+    let built_in = match hooks::intercept_action(state, actor_id, action_id, extra)? {
+        Some(events) => Some(events),
+        None if is_built_in_dodge(state, actor_index, actor_id, action_id)? => Some(dodge(state, actor_id, extra)?),
+        None => None,
+    };
+    if let Some(events) = built_in {
         crate::choice::Reach::default().pick(action_id, choice).map_err(EngineError::Illegal)?;
         return Ok(events);
     }
@@ -53,6 +59,18 @@ pub(super) fn resolve_action(
         ActionSection::Reaction => economy.reaction_used = true,
     }
     Ok(events)
+}
+
+/// Whether `action_id` means the built-in Dodge: the actor has no ability of its own by that id.
+fn is_built_in_dodge(state: &EncounterState, actor_index: usize, actor_id: &str, action_id: &str) -> Result<bool, EngineError> {
+    if action_id != "dodge" || state.settings.rules_vintage < RulesVintage::Dodge {
+        return Ok(false);
+    }
+    match find_action(state, actor_id, actor_index, action_id) {
+        Ok(_) => Ok(false),
+        Err(EngineError::NotFound(_)) => Ok(true),
+        Err(e) => Err(e),
+    }
 }
 
 /// The action `action_id` names on the actor's stat block, or one a feature grants, with the section it sits in.
@@ -89,9 +107,9 @@ if section != ActionSection::Reaction {
     Ok(())
 }
 
-/// The refusal for an Action that is already gone, naming a forced Dodge when that took it.
+/// The refusal for an Action that is already gone, saying so when the creature is Dodging.
 pub(super) fn spent_action(economy: &ActionEconomy, actor_id: &str) -> EngineError {
-    EngineError::Illegal(if economy.dodging { format!("{actor_id}'s action was spent on a forced Dodge") } else { "action already used".into() })
+    EngineError::Illegal(if economy.dodging { format!("action already used: {actor_id} is Dodging") } else { "action already used".into() })
 }
 
 /// The action is refused when the extra action cannot take it or its section's economy is spent.
@@ -274,6 +292,31 @@ pub(super) fn disengage(state: &mut EncounterState, actor_id: &str, extra: bool)
     economy.action_used = true;
     economy.disengaged = true;
     Ok(vec![event("disengage", format!("{actor_id} takes the Disengage action"), actor_id, actor_id)])
+}
+
+/// The Dodge action. Its benefit lasts until the actor's next turn starts.
+pub(super) fn dodge(state: &mut EncounterState, actor_id: &str, extra: bool) -> Result<Vec<EngineEvent>, EngineError> {
+    let i = index_of(state, actor_id)?;
+    refuse_out_of_turn(state, actor_id, ActionSection::Action)?;
+    let mut events = vec![];
+    if extra {
+        let uses = extra_action_left(state, actor_id)?;
+        if !uses.is_empty() {
+            return Err(extra_action_refused(actor_id, &uses));
+        }
+        state.combatants[i].action_economy.extra_action_used = true;
+        events.push(event("extra_action", format!("{actor_id} uses its extra action"), actor_id, actor_id));
+    } else {
+        let economy = &mut state.combatants[i].action_economy;
+        if economy.action_used {
+            return Err(spent_action(economy, actor_id));
+        }
+        economy.action_used = true;
+    }
+    state.combatants[i].action_economy.dodging = true;
+    let note = if rolls::speed_is_zero(state, &state.combatants[i]) { " (no effect while its Speed is 0)" } else { "" };
+    events.push(event("dodge", format!("{actor_id} takes the Dodge action{note}"), actor_id, actor_id));
+    Ok(events)
 }
 
 /// The modifier of an escape check for `combatant`: the stat block's `skills` entry (`athletics`,

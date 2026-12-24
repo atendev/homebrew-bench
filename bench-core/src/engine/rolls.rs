@@ -88,14 +88,14 @@ pub(super) fn within_5_feet(a: &Combatant, b: &Combatant) -> bool {
     a.engagement.contains(&b.id) || b.engagement.contains(&a.id)
 }
 
-/// Whether `c` has the benefit of a forced Dodge: it loses it while Incapacitated or at Speed 0.
+/// Whether `c` has the benefit of a Dodge: it loses it while Incapacitated or at Speed 0.
 fn dodging(state: &EncounterState, c: &Combatant) -> bool {
     c.action_economy.dodging && can_act(c) && !speed_is_zero(state, c)
 }
 
 /// A creature with no walking speed of its own, as a flyer may be, has Speed 0 only when it is
 /// held or a modifier sets it there.
-fn speed_is_zero(state: &EncounterState, c: &Combatant) -> bool {
+pub(super) fn speed_is_zero(state: &EncounterState, c: &Combatant) -> bool {
     if walk_speed(state, c) > 0 {
         return false;
     }
@@ -206,7 +206,7 @@ pub(crate) fn save_disposition(state: &EncounterState, target: &Combatant, abili
 pub(super) fn save_sources(state: &EncounterState, target: &Combatant, ability: Ability) -> Vec<(RollDisposition, String)> {
     let mut sources = lighting_sources(state, target, Roll::Save(ability));
     if ability == Ability::Dex && dodging(state, target) {
-        sources.push((RollDisposition::Advantage, "forced Dodge".into()));
+        sources.push((RollDisposition::Advantage, "Dodge".into()));
     }
     if ability == Ability::Dex && target.conditions.iter().any(|i| i.condition == Condition::Restrained) {
         sources.push((RollDisposition::Disadvantage, "restrained".into()));
