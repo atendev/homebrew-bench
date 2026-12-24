@@ -316,6 +316,10 @@ _Avoid_: Withdraw
 One row of an effect that depends on the target's current Hit Points: a highest Hit Point total and what happens to a creature at or below it. A creature gets the first band it fits and no other, or the "otherwise" result above every band. Temporary Hit Points do not count.
 _Avoid_: HP gate, threshold, execute range
 
+**Target requirement**:
+A condition a creature must already have for a saving throw to affect it (the Sea Hag's Death Glare works only on a Frightened creature). It can also ask that the creature using the ability caused that condition. A creature without it is skipped with no roll.
+_Avoid_: Condition gate, prerequisite, trigger
+
 **Effect choice**:
 A set of named options in an ability, of which its user picks exactly one each time it uses the ability, before any roll (Eyebite's Asleep, Panicked or Sickened). Every target of that use gets the same option. A repeat is a new use, so it picks again.
 _Avoid_: Mode, variant, random effect
