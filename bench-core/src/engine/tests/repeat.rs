@@ -162,7 +162,7 @@ fn storm() -> crate::spell::SpellEffect {
         "id": "storm", "name": "Storm", "source": "homebrew", "pasted_source": "Storm.",
         "level": 2, "casting_time": "action", "concentration": true, "repeat": "action",
         "effects": [{"area": {"area": {"sphere": {"radius": 5}}, "origin": "target_point",
-            "effect": {"attack": {"modifier": 100, "reach": 5, "target_count": 1,
+            "effect": {"attack": {"modifier": 100, "reach": 5, "target_count": 2,
                 "damage": [{"dice": "1d8", "type": "lightning", "magical": true}]}}}}],
     }))
     .unwrap()
@@ -190,6 +190,33 @@ fn an_action_repeat_spends_the_action_and_picks_its_targets_afresh() {
     let economy = &state.combatants[0].action_economy;
     assert!(economy.action_used && !economy.bonus_action_used);
     assert!(act(&mut state, "mage", "repeat", &["ogre1"]).unwrap_err().to_string().contains("action already used"));
+}
+
+#[test]
+fn each_area_repeat_takes_the_creatures_named_that_time() {
+    let mut state = storm_and_return();
+    let attacked = |events: &[EngineEvent]| events.iter().filter(|e| e.kind == "attack").filter_map(|e| e.target_id.clone()).collect::<Vec<_>>();
+    let events = act(&mut state, "mage", "repeat", &["ogre1", "ogre2"]).unwrap();
+    assert_eq!(attacked(&events), ["ogre1", "ogre2"]);
+    end_turn(&mut state);
+    while state.active_turn.as_deref() != Some("mage") {
+        end_turn(&mut state);
+    }
+    let events = act(&mut state, "mage", "repeat", &["ogre2"]).unwrap();
+    assert_eq!(attacked(&events), ["ogre2"]);
+}
+
+#[test]
+fn an_area_repeat_takes_an_attack_or_a_save_and_no_zone() {
+    let area = |inner: serde_json::Value| {
+        let mut entry = serde_json::to_value(storm()).unwrap();
+        entry["effects"] = serde_json::json!([{"area": {"area": {"sphere": {"radius": 5}}, "origin": "target_point", "effect": inner}}]);
+        crate::spell::SpellEffect::parse(entry)
+    };
+    let damage = serde_json::json!([{"dice": "1d4", "type": "acid", "magical": true}]);
+    area(serde_json::json!({"saving_throw": {"ability": "dex", "dc": 0, "damage": damage, "half_on_success": true, "no_damage_on_success": false}})).unwrap();
+    let err = area(serde_json::json!({"damage": {"dice": "1d4", "type": "acid", "magical": true}})).unwrap_err();
+    assert!(err.contains("effects[0] cannot repeat"), "{err}");
 }
 
 #[test]
