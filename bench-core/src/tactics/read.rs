@@ -261,7 +261,8 @@ pub(super) const NO_ACTION_FACTOR: f64 = 0.75;
 pub(super) fn condition_factor(condition: Condition) -> f64 {
     match condition {
         Condition::Incapacitated | Condition::Paralyzed | Condition::Petrified | Condition::Stunned | Condition::Unconscious => 1.0,
-        Condition::Restrained | Condition::Blinded | Condition::Frightened | Condition::Poisoned | Condition::Prone | Condition::Grappled => 0.25,
+        Condition::Restrained => AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS,
+        Condition::Blinded | Condition::Frightened | Condition::Poisoned | Condition::Prone | Condition::Grappled => 0.25,
         Condition::Charmed => 0.5,
         _ => 0.0,
     }
