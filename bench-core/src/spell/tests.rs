@@ -552,6 +552,13 @@ fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
 }
 
 #[test]
+fn every_area_spell_whose_text_lets_the_caster_choose_targets_spares_allies() {
+    for (id, level) in [("sleep", 1), ("slow", 3), ("divine-word", 7)] {
+        assert_eq!(cast_json(id, level)[0]["area"]["spares"], "chosen", "{id}");
+    }
+}
+
+#[test]
 fn divine_word_is_a_bonus_action_that_spares_allies_and_bands_the_failed_save_before_the_trip() {
     let spell = SpellEffect::parse(effects_file()["divine-word"].clone()).unwrap();
     assert_eq!(spell.casting_time, crate::spell::CastingTime::BonusAction);

@@ -4,6 +4,8 @@
 
 ### Added
 
+- The engine is 0.1.102 and the batch policy stays v19 (ADR 0005). Sleep and Slow take `spares: chosen`, since their text lets the caster choose the targets, so the planner catches none of the caster's allies in them. Only Slow's picks can change: Sleep's small area already caught no allies. No epoch bump; rows that can cast either spell are regenerated.
+- The engine is 0.1.101 and the batch policy stays v19. An unknown key on a damage entry or a `damage` effect is now refused instead of silently dropped, so a `plus` inside a `damage` list or another `plus` is an error. No entry changes and no vintage step or epoch.
 - The engine is 0.1.100 and the batch policy stays v19 (ADR 0005). A `timed_modifier` takes the target `turn_start` with an `on_turn_start` list, which happens to its bearer at the start of each of its turns, and the new `forced_dodge` effect in that list spends the bearer's Action on a Dodge. No entry uses them yet.
 - The engine is 0.1.99 and the batch policy stays v19. A trait takes a `zone`, an always-on aura with `until_start_of_next_turn`, aura immunity, `while_able` and `needs_sight`, so stat block auras resolve in the engine. `immunity_after_success` is refused anywhere else. No entry uses it yet.
 - The engine is 0.1.98 and the batch policy stays v19 (ADR 0005). Divine Word is modelled as a Bonus Action that bands each failed save by Hit Points and then sends a Celestial, Elemental, Fey or Fiend home. An `area` takes `spares: chosen`, so the planner catches none of the caster's allies in it. No epoch bump; the spell table gains the `divine-word` rows.

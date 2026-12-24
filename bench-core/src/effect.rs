@@ -513,6 +513,7 @@ pub struct TwoStage {
 
 /// Damage instance.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Damage {
     pub dice: String,
     #[serde(rename = "type")]
@@ -530,13 +531,38 @@ pub struct Damage {
 }
 
 /// The `damage` effect: one damage event per target, whatever it holds.
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, Serialize, schemars::JsonSchema)]
+#[schemars(deny_unknown_fields)]
 pub struct DamageEffect {
     #[serde(flatten)]
     pub first: Damage,
     /// The event's further entries, each adjusted for its own type (the Slaying Bow's radiant).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub plus: Vec<Damage>,
+}
+
+// serde cannot refuse unknown keys across `flatten`, so the effect reads through a flat copy.
+impl<'de> Deserialize<'de> for DamageEffect {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Keys {
+            dice: String,
+            #[serde(rename = "type")]
+            damage_type: DamageType,
+            #[serde(default)]
+            modifier: i32,
+            #[serde(default)]
+            magical: bool,
+            if_target: Option<Condition>,
+            #[serde(default)]
+            if_target_from_actor: bool,
+            #[serde(default)]
+            plus: Vec<Damage>,
+        }
+        let Keys { dice, damage_type, modifier, magical, if_target, if_target_from_actor, plus } = Keys::deserialize(deserializer)?;
+        Ok(Self { first: Damage { dice, damage_type, modifier, magical, if_target, if_target_from_actor }, plus })
+    }
 }
 
 impl DamageEffect {
