@@ -181,6 +181,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Why batch almost never casts Entangle](tickets/189-why-batch-almost-never-casts-entangle.md): the planner underprices Restrained (0.25 of threat for one turn); price it at 0.5 plus 0.5 x our side's expected attack damage on the top target, under a new `restrained` feature epoch. Report: [189 report](assets/189-why-batch-almost-never-casts-entangle-report.md).
 - [Credit turn-start damage to its spell in tallies](tickets/195-credit-turn-start-damage-to-its-spell-in-tallies.md): a spell's turn-start damage and healing tally to it (engine 0.1.105); no row moved. Report: [195 report](assets/195-credit-turn-start-damage-to-its-spell-in-tallies-report.md).
 - [SRD summon entries](tickets/093-srd-summon-entries.md): Summon Dragon (Fire), Giant Insect (Wasp) and Animate Objects (Medium) added and all cast in batch; the Slam upcast die is an `upcast_clause` (engine 0.1.106). Report: [093 report](assets/093-srd-summon-entries-report.md).
+- [Should a mark landed by a failed save also skip its first round](tickets/192-should-a-mark-landed-by-a-failed-save-also-skip-its-first-round.md): yes, when a cast that takes the Action lands it; other casting costs, `on_hit` marks, non-cast Actions and other riders stay as they are; the build adds a `save_marks` feature epoch; a prototype cut the damage curse's top-rank share from 665 to 229 of 2,891 valuations and moved no row result. Report: [192 report](assets/192-should-a-mark-landed-by-a-failed-save-also-skip-its-first-round-report.md).
+- [Skill: summon spells](tickets/095-skill-summon-spells.md): new `spell-summons.md` routes the four summon families; intake refuses form replacement and long-cast summons; live mode covers summon turns, `command` and `repeat` (docs only). Report: [095 report](assets/095-skill-summon-spells-report.md).
+- [Build the Restrained price](tickets/196-build-the-restrained-price.md): Restrained is priced at 0.5 of threat plus our side's Advantage on the top target, under the `restrained` epoch; win lift is now Entangle +0.075, Web +0.065, Black Tentacles +0.018 (interval now includes 0); no curve cell moved. Report: [196 report](assets/196-build-the-restrained-price-report.md).
 
 ## Not yet specified
 
@@ -233,10 +236,15 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Legendary Resistance and Magic Resistance](tickets/188-legendary-resistance-and-magic-resistance.md)
 - [Switch the Sea Hag's Death Glare](tickets/181-switch-the-sea-hags-death-glare.md)
 - [Switch the SRD aura entries](tickets/191-switch-the-srd-aura-entries.md)
-- [Should a mark landed by a failed save also skip its first round](tickets/192-should-a-mark-landed-by-a-failed-save-also-skip-its-first-round.md)
 - [Speed 0 while Paralyzed, Petrified or Unconscious](tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md)
-- [Skill: summon spells](tickets/095-skill-summon-spells.md)
-- [Build the Restrained price](tickets/196-build-the-restrained-price.md)
+- [Value conditions over the buff horizon](tickets/197-value-conditions-over-the-buff-horizon.md)
+- [Faerie Fire's Advantage as a modifier](tickets/198-faerie-fires-advantage-as-a-modifier.md)
+- [Build the first-round drop for save-landed marks](tickets/199-build-the-first-round-drop-for-save-landed-marks.md)
+- [Cast card prints an entry's `repeat`](tickets/200-cast-card-prints-an-entrys-repeat.md)
+- [Upcast rows for summon entries that scale only through `cast_level` formulas](tickets/201-upcast-rows-for-summon-entries-that-scale-only-through-cast-level.md)
+- [Pre-cast summons](tickets/202-pre-cast-summons.md)
+- [Refuse or ask assumptions for unmodeled abilities in a summon template](tickets/203-refuse-or-ask-assumptions-for-unmodeled-summon-template-abilities.md)
+- [Keep the Restrained Advantage damage out of the kill bonus](tickets/204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus.md)
 
 ## Build tickets
 

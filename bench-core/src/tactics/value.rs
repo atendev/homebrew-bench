@@ -67,7 +67,7 @@ impl<'a> Ctx<'a> {
                     .sum();
                 Value { damage: amount, ..Default::default() }
             }
-            Effect::Condition(c) => Value { control: self.condition_value(actor, c, None, stops_acting(c), target, depth), ..Default::default() },
+            Effect::Condition(c) => self.condition_value(actor, c, None, stops_acting(c), target, depth),
             Effect::Heal(h) => Value { heal: h.dice.as_deref().map_or(0.0, dice_mean) + f64::from(h.modifier), ..Default::default() },
             Effect::MoveThenAttack(m) => self.action_value(actor, block, &m.attack_id, target, depth, footing),
             Effect::UseAction(u) => self.action_value(actor, block, &u.action_id, target, depth, footing),

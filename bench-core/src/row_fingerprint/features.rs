@@ -1,6 +1,7 @@
 use super::*;
 use crate::effect::{Duration, Effect, ReactionTrigger};
 use crate::spell::CastingTime;
+use crate::stat_block::Condition;
 use crate::summon::Inputs;
 
 /// A part of the rules with its own epoch. A row's fingerprint reads the epoch of a feature only
@@ -21,6 +22,8 @@ pub enum Feature {
     Reactions,
     /// A `counter_spell` effect or a reaction with a spell-cast trigger.
     Counterspell,
+    /// A `condition` effect that lands Restrained.
+    Restrained,
 }
 
 impl Feature {
@@ -32,6 +35,7 @@ impl Feature {
             Feature::RepeatSaves => "repeat saves",
             Feature::Reactions => "reactions",
             Feature::Counterspell => "counterspell",
+            Feature::Restrained => "restrained",
         }
     }
 }
@@ -47,6 +51,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::RepeatSaves, 0),
     (Feature::Reactions, 0),
     (Feature::Counterspell, 0),
+    // 1: the planner prices a landed Restrained at 0.5 of threat plus the side's Advantage (ticket 196).
+    (Feature::Restrained, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -89,7 +95,12 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     };
     // No wildcard arm: a new effect has to say which feature it belongs to.
     match effect {
-        Effect::Condition(c) => lasts(&c.duration),
+        Effect::Condition(c) => {
+            lasts(&c.duration);
+            if c.condition == Condition::Restrained {
+                out.insert(Feature::Restrained);
+            }
+        }
         Effect::TimedModifier(m) => lasts(&m.duration),
         Effect::SavingThrow(s) => {
             if !s.repeat_damage.is_empty() || s.save_count.is_some() {
