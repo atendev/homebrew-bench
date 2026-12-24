@@ -467,11 +467,11 @@ fn failure_of(id: &str, level: u8) -> Vec<serde_json::Value> {
 fn the_save_or_suck_condition_spells_pin_their_save_condition_and_duration() {
     let effects = effects_file();
     let conc = serde_json::json!("concentration");
-    let wis_conc = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+    let laughing = serde_json::json!({"until_save": {"ability": "wis", "concentration": true, "on_damage": "advantage"}});
     let until = |c: &str, d: &serde_json::Value, id: &str| serde_json::json!({"condition": {"condition": c, "duration": d, "source_ability": id}});
     for (id, level, ability, concentration, cap, conditions) in [
         ("banishment", 4, "cha", true, Some(1), vec![until("incapacitated", &conc, "banishment")]),
-        ("hideous-laughter", 1, "wis", true, Some(1), vec![until("prone", &wis_conc, "hideous-laughter"), until("incapacitated", &wis_conc, "hideous-laughter")]),
+        ("hideous-laughter", 1, "wis", true, Some(1), vec![until("prone", &laughing, "hideous-laughter"), until("incapacitated", &laughing, "hideous-laughter")]),
         ("blindness-deafness", 2, "con", false, Some(1), vec![serde_json::json!({"choose_one": {"options": [
             {"id": "blinded", "effects": [until("blinded", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]},
             {"id": "deafened", "effects": [until("deafened", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]},

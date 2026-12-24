@@ -34,7 +34,7 @@ pub(crate) fn apply_damage(
             ..Default::default()
         });
     }
-    if hooks::on_damage(state, stream, &DamageCtx { i, target_id, remaining, drops, source_id }, events)? {
+    if hooks::on_damage(state, stream, &DamageCtx { i, target_id, amount, remaining, drops, source_id }, events)? {
         return Ok(());
     }
     if drops {

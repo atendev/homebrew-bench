@@ -254,7 +254,7 @@ fn a_source_expiry_at_the_bearers_own_turn_end_runs_before_the_repeat_saves() {
         let i = combatant_index(&state, "ogre");
         state.combatants[i].conditions.push(ConditionInstance {
             condition: Condition::Restrained,
-            duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false },
+            duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false, on_damage: None, turn_end: true },
             source: None,
             ends_on_damage: false,
             started_round: 1,

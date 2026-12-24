@@ -427,6 +427,11 @@ pub(super) fn resolve_save(
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if !success {
+        // A save's own damage must not trigger the repeat save it is about to land, so it goes first.
+        let damage_first = state.settings.rules_vintage >= RulesVintage::DamageRepeatSaves && save.lands_damage_trigger();
+        if damage_first {
+            deal_damage_list(state, stream, actor_id, target_id, &target, &save.damage, false, events)?;
+        }
         for effect in &save.on_failure {
             let mut effect = effect.clone();
             if state.settings.rules_vintage >= RulesVintage::RepeatSaves {
@@ -437,7 +442,9 @@ pub(super) fn resolve_save(
         }
         record_repeat_damage(state, actor_id, target_id, save);
         record_save_count(state, actor_id, target_id, save);
-        deal_damage_list(state, stream, actor_id, target_id, &target, &save.damage, false, events)?;
+        if !damage_first {
+            deal_damage_list(state, stream, actor_id, target_id, &target, &save.damage, false, events)?;
+        }
     } else if save.no_damage_on_success {
         // no damage on success
     } else {

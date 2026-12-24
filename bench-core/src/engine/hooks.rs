@@ -36,6 +36,9 @@ pub(super) struct HitCtx<'a> {
 pub(super) struct DamageCtx<'a> {
     pub i: usize,
     pub target_id: &'a str,
+    /// The damage taken, temporary Hit Points included.
+    pub amount: i32,
+    /// What temporary Hit Points did not soak.
     pub remaining: i32,
     pub drops: bool,
     pub source_id: Option<&'a str>,
@@ -68,7 +71,7 @@ const ON_CAST_EFFECT: [CastEffectHook; 2] = [zone::on_cast_effect, summoned::on_
 /// A hit has been rolled and may be taken back.
 const ON_HIT: [HitHook; 1] = [reaction::reconsider_hit];
 /// Hit points were lost. A hook that returns true has finished the target.
-const ON_DAMAGE: [DamageHook; 2] = [concentration::on_damage, summoned::on_damage];
+const ON_DAMAGE: [DamageHook; 3] = [concentration::on_damage, repeat_save::roll_on_damage, summoned::on_damage];
 /// A combatant's concentration is breaking.
 const ON_CONCENTRATION_BROKEN: [BrokenHook; 1] = [repeat::on_concentration_broken];
 /// A combatant has been set to 0 hit points by a `dies` effect. A hook that returns true has finished the target.
