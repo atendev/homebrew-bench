@@ -592,6 +592,102 @@
       ]
     },
     {
+      "id": "animate-objects",
+      "name": "Animate Objects",
+      "level": 5,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 9,
+          "cast_level": 5,
+          "control_spell_level": 5,
+          "status": "measured",
+          "control_win_rate": 0.61,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": -0.005,
+            "low": -0.0136,
+            "high": 0.0036,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": -0.0067,
+            "low": -0.0159,
+            "high": 0.0026,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": -0.0033,
+            "low": -0.018,
+            "high": 0.0113,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.005,
+            "low": -0.0148,
+            "high": 0.0048,
+            "fights": 600
+          },
+          "casts": 79,
+          "countered": 0,
+          "damage_per_cast": 31.48,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "300ec62b93a8b226b6d0c87678b03d3e408af9e68b614afdee5f8d8936183e88",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 11,
+          "cast_level": 6,
+          "control_spell_level": 6,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
+          "members": [],
+          "notes": [],
+          "fingerprint": "1161086ac0829829a06579d4698d3eb8a93699b6a6582dfb6c797b3223df4b55",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 13,
+          "cast_level": 7,
+          "control_spell_level": 7,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
+          "members": [],
+          "notes": [],
+          "fingerprint": "165ea105c7a44a0eda17806b69f8048cef57304e134dc6db608bf7e0406bf49a",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 15,
+          "cast_level": 8,
+          "control_spell_level": 8,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
+          "members": [],
+          "notes": [],
+          "fingerprint": "3462ea81361de4e5aedc055d364b5c84d0d4a3cd03da72dd5d7fb3f30cafe039",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 17,
+          "cast_level": 9,
+          "control_spell_level": 9,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
+          "members": [],
+          "notes": [],
+          "fingerprint": "d0777c5a4602d57140cf97a8d3b1c2548cad0a0e93cc208b52bcd1fa80bee6f8",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
       "id": "arcane-hand",
       "name": "Arcane Hand",
       "level": 5,
@@ -7507,6 +7603,54 @@
           "members": [],
           "notes": [],
           "fingerprint": "44d28bec4a22ce3a15673b54d064e2519fdde8bf130194dad8c0a233c85d8225",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
+      "id": "giant-insect",
+      "name": "Giant Insect",
+      "level": 4,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 7,
+          "cast_level": 4,
+          "control_spell_level": 4,
+          "status": "measured",
+          "control_win_rate": 0.6067,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.025,
+            "low": 0.0094,
+            "high": 0.0406,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0367,
+            "low": 0.0084,
+            "high": 0.0649,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0133,
+            "low": 0.0003,
+            "high": 0.0263,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0333,
+            "low": -0.0516,
+            "high": -0.015,
+            "fights": 600
+          },
+          "casts": 143,
+          "countered": 0,
+          "damage_per_cast": 23.92,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "8b03aac91e1fae09544f1e849e619a7a9d29cd3707ba6a8b89fd3dff4cc62bd1",
           "provenance": "generated"
         }
       ]
@@ -16390,6 +16534,54 @@
           "members": [],
           "notes": [],
           "fingerprint": "0e4a5f8c38ac9241c5d5eec54410c3ea07df13dac0dc1f89002dedbfbb8311ec",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
+      "id": "summon-dragon",
+      "name": "Summon Dragon",
+      "level": 5,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 9,
+          "cast_level": 5,
+          "control_spell_level": 5,
+          "status": "measured",
+          "control_win_rate": 0.61,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0067,
+            "low": -0.0072,
+            "high": 0.0205,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0067,
+            "low": -0.0195,
+            "high": 0.0328,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0067,
+            "low": -0.0026,
+            "high": 0.0159,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0117,
+            "low": -0.0273,
+            "high": 0.004,
+            "fights": 600
+          },
+          "casts": 116,
+          "countered": 0,
+          "damage_per_cast": 29.59,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "04551f86b3054b92269a529396bc7de5bc336e1bff3bdcc374e258bfb89a4265",
           "provenance": "generated"
         }
       ]
