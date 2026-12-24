@@ -3,9 +3,9 @@ id: 169
 title: Build turn-start modifiers and the forced Dodge
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [158, 168]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -20,19 +20,6 @@ Build the `turn_start` modifier with `on_turn_start` and the `forced_dodge` effe
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built per 120's Resolution in engine 0.1.98: the `turn_start` modifier with `on_turn_start`, and `forced_dodge`, with their checks, resolution and worth. Turn-start spell damage carries a `spell_damage` mark once a firing. No row moved, so no regen. A flyer with no walk speed keeps the Dodge benefit, and a skipped turn ends the Dodge. Turn-start damage is not credited to its spell in tallies; 170 should check whether it needs `source_spell`. Decision report: [../assets/169-build-turn-start-modifiers-and-the-forced-dodge-report.md](../assets/169-build-turn-start-modifiers-and-the-forced-dodge-report.md).
 
-## Handoff
-
-Branch `t3/turn-start-modifiers-forced-dodge`, code at e8b8230b (not pushed, no PR).
-
-Done: build per 120 (`engine/turn_start.rs`, `tactics/turn_start.rs`, validation in `effect.rs` `check_turn_start`, forced Dodge benefit in `engine/rolls.rs`), tests in `engine/tests/turn_start.rs` and `tactics/tests/debuffs.rs`, ADRs 0005/0012/0031, intake text, CHANGELOG, engine 0.1.98. Full `cargo test` passed. `baseline status` ok, `verify --sample 20`: no moved row. CONTEXT.md entries already existed.
-
-Left, in order:
-1. `scripts/slow-tests.sh` (started, stopped unfinished; runs over 10 min, use background).
-2. `deslop` against `wayfinder/spell-testing-master`, then `council-audit` from round 1 (no round run yet).
-3. Decision report to `assets/169-build-turn-start-modifiers-and-the-forced-dodge-report.md`, Timing close, Resolution, push, PR against `wayfinder/spell-testing-master`, link it, DONE.
-
-Judgement calls for the report: a flyer with no walk speed keeps the Dodge benefit; a skipped turn clears the dodge; turn-start binding is added to the pre-NestedBinding arm of `cast_children_mut`; turn-start damage is not credited to the spell in tallies (check whether the Bestow Curse entry ticket needs `source_spell` on those events).
-
-Read first: this ticket, 120's Resolution, `git diff wayfinder/spell-testing-master...HEAD --stat`.
+Timing: wall 39m, active 39m, user 0s, wait 0s, blocked 0s | setup 32m, audit 2m (2 rounds), fix 4m | tools 92 (5 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 187k | cost $2.33 sonnet-5-6 + $0.02 haiku-5-5
