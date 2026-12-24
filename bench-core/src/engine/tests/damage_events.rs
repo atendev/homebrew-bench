@@ -93,8 +93,15 @@ fn an_on_damage_group_rolls_once() {
 fn an_entry_filtered_out_leaves_one_event_of_the_rest() {
     let mut gated = flat(9, "cold");
     gated["if_target"] = "prone".into();
-    let events = hit(&mut current(), vec![flat(4, "fire"), gated]);
-    assert_eq!(of_kind(&events, "damage"), ["saver takes 4 damage"]);
+    let events = hit(&mut current(), vec![flat(4, "fire"), gated, flat(2, "acid")]);
+    assert_eq!(of_kind(&events, "damage"), ["saver takes 6 damage"]);
+}
+
+#[test]
+fn a_total_of_zero_does_nothing() {
+    let events = hit(&mut concentrating(current()), two_types(0));
+    assert!(of_kind(&events, "damage").is_empty(), "{events:?}");
+    assert!(of_kind(&events, "concentration_save").is_empty(), "{events:?}");
 }
 
 #[test]
