@@ -10,12 +10,12 @@
   ],
   "party": "standard",
   "inputs": {
-    "fixture_set": "f308337e0d024d105f8acb3e1a5932cc5d534fe442261dad33e84aead975a999",
+    "fixture_set": "928a25e2460c5bd350263feb35119f382ed43ad688b619a3f12e4208e2dd1658",
     "party": "91ecd9c8edd330a723a454a00090a0f851094d9884679a7ebb306d6d50f9fddd",
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 19,
     "policy": "387195e873e4fa3210b4b588142d5a6b",
-    "engine_version": "0.1.93"
+    "engine_version": "0.1.94"
   },
   "effects": "64ad28f220bb877563ef7e1e4ff024b25086fb858f13ce1be2552209accc4927",
   "excluded": [],
@@ -3229,7 +3229,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "daff6c0a5f277f3e3f7909eed626c6e6fbdce952e6d5fadbdc6b5b2be9b83078"
+          "fingerprint": "de8654c38bf7238be2b5e6d46cd5f12c2c3223cc81cd03a93c57d0b879c5c927"
         },
         {
           "shape": "single",
@@ -9432,7 +9432,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "c0712efb60604741e76815c397b5da48ddf91968ca4492dfc1f7fb80964775ad"
+          "fingerprint": "605c4a3802febc98963965226dbd27dd329ec43b46eb8234dbb9a16dfec1bfca"
         },
         {
           "shape": "single",
@@ -16343,7 +16343,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "203c53136503a981680a9a1511d80e1380e3dbf4d202872089e94f69c642d822"
+          "fingerprint": "08cb72356670e51d6bc1f5a7d3fff7c305921e5800983a6ea23d0bdd09026ed4"
         },
         {
           "shape": "single",
@@ -23891,7 +23891,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "f6af20d9157f9be4c21aed386643a07b433706badee0dd1e34976dd6333b6e28"
+          "fingerprint": "0b8b7efdfa70de87852e722968e29f44969b049adbf1efa52d76a0cb02bbc616"
         },
         {
           "shape": "single",
@@ -31645,7 +31645,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "1d55f5c4bf2f68ff64d6d4028c79a541c5e6d6b000b25082de29f6358500aa72"
+          "fingerprint": "931ab0b3bbec607a0ab346799d36706c16d1c7521666cee038e4ba284cd90a2c"
         },
         {
           "shape": "single",
@@ -39530,7 +39530,7 @@
           "wins": 3,
           "deaths": 30,
           "win_rate": 0.1,
-          "fingerprint": "464d8cdb35c19dbb421ba6eddffc7d03636f29e9165eb23ea059e70a049e5424"
+          "fingerprint": "e92d5312ac9256d777f7384c7fc0c7ea492dac2b14a0ecce40cf7fcdf3aa89fb"
         },
         {
           "shape": "single",
@@ -47515,7 +47515,7 @@
           "wins": 10,
           "deaths": 60,
           "win_rate": 0.17,
-          "fingerprint": "4a80d7d342a381981f153568fa687d42d37ce136baa23b9c0e095b74856d6dca"
+          "fingerprint": "d1a55d7393e99910fa5bebdd634ddc5da7574abdcf9f2634ade5e95501492c4f"
         },
         {
           "shape": "single",
@@ -55600,7 +55600,7 @@
           "wins": 20,
           "deaths": 89,
           "win_rate": 0.22,
-          "fingerprint": "cbdce3bf1a12e142c61a1f5bab496ff7f71c172445a5c3a5ab8db49ab70a5211"
+          "fingerprint": "0522b521d0f148bbacadca30e2effad7b05834b9d204dd1fcd464763a7d26aba"
         },
         {
           "shape": "single",
@@ -63697,7 +63697,7 @@
           "wins": 42,
           "deaths": 90,
           "win_rate": 0.42,
-          "fingerprint": "07b37720d3c3c4a9d9bf032a71d6274e52ec460dd668b5e5a52d6950bebd61be"
+          "fingerprint": "d48ea4e64ad5ad49d1d3a3a0e48ae06f0ea098dec90e88e1ddfe75c3f72e136a"
         },
         {
           "shape": "single",
