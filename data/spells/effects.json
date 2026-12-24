@@ -3948,7 +3948,8 @@
               ]
             }
           },
-          "origin": "target_point"
+          "origin": "target_point",
+          "spares": "chosen"
         }
       }
     ],
@@ -4049,7 +4050,8 @@
               ]
             }
           },
-          "origin": "target_point"
+          "origin": "target_point",
+          "spares": "chosen"
         }
       }
     ],
