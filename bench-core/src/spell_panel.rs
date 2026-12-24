@@ -911,7 +911,7 @@ mod tests {
         let controls = BTreeMap::from([(3, control_party(&Party::from([(3, party[&3].clone())]), control_spell_level(3), &book()))]);
         let block = fixture("aboleth");
         let (_, stopped) = measure(&spec, &controls, &Job::new(3, &block, Shape::Single), &book()).unwrap();
-        assert_eq!((stopped.fights, stopped.wins), (20, 0));
+        assert_eq!((stopped.fights, stopped.wins), (30, 1));
         assert!(!in_band(stopped.win_rate));
 
         let (_, assumptions) = baseline::ignoring_unresolved(&block);
@@ -924,8 +924,8 @@ mod tests {
         let whole = batch::fight::run_fights(&run(100)).unwrap();
         let full = run(100);
         let chunks = FightChunks::new(&full).unwrap();
-        let pieces: Vec<_> = [0..10, 10..20].into_iter().flat_map(|r| chunks.run(r).unwrap()).collect();
-        assert_eq!(pieces.iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>(), whole[..20].iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>());
+        let pieces: Vec<_> = [0..10, 10..20, 20..30].into_iter().flat_map(|r| chunks.run(r).unwrap()).collect();
+        assert_eq!(pieces.iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>(), whole[..30].iter().map(|r| (r.index, r.seed, r.outcome)).collect::<Vec<_>>());
     }
 
     #[test]
@@ -934,7 +934,7 @@ mod tests {
         let spec = early_spec(&party, &["aboleth", "ogre"]);
         let panel = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         let level = &panel.levels[0];
-        assert_eq!(level.cell("aboleth", Shape::Single).unwrap().member.fights, 20);
+        assert_eq!(level.cell("aboleth", Shape::Single).unwrap().member.fights, 30);
         assert!(!selected(&panel).contains(&"aboleth".to_string()));
         let (spells, constants) = (baseline::embedded_spells().unwrap(), Default::default());
         let rows = panel_rows(&spec.fixtures, &party, &spells, &constants, 3, 100, batch::DEFAULT_MAX_ROUNDS);

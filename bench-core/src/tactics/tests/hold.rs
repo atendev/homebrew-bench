@@ -1,0 +1,167 @@
+//! The hold chance and the one-roll overlap rule (ADR 0012).
+use super::*;
+use crate::rules_vintage::RulesVintage;
+use serde_json::{json, Value as Json};
+
+/// `ally`'s sword against AC 12: hits 0.7 of the time, a crit adding its dice on 0.05.
+const SWORD_HITS: f64 = 0.75;
+
+/// A caster and an ally of the party against `foes`, in that initiative order but for `ally_last`.
+fn field(foes: &[&str], ally_last: bool) -> EncounterState {
+    let mut caster = block("caster", 30, 12);
+    caster.actions.push(melee("dagger", 5, "1d4"));
+    let mut ally = block("ally", 30, 12);
+    ally.actions.push(melee("sword", 5, "1d8"));
+    let mut blocks = vec![caster, ally];
+    let mut combatants = vec![fighter("caster", "party", 30), fighter("ally", "party", 30)];
+    for (i, id) in foes.iter().enumerate() {
+        let mut foe = block(id, 200, 12);
+        foe.actions.push(melee("claw", 5, if i == 0 { "4d8" } else { "1d4" }));
+        blocks.push(foe);
+        combatants.push(fighter(id, "monsters", 200));
+    }
+    let mut state = encounter(blocks, combatants);
+    state.settings.rules_vintage = RulesVintage::CURRENT;
+    if ally_last {
+        state.initiative_order.retain(|id| id != "ally");
+        state.initiative_order.push("ally".into());
+    }
+    state
+}
+
+fn save(on_failure: Vec<Json>) -> Json {
+    json!({"saving_throw": {"ability": "wis", "dc": 30, "damage": [], "half_on_success": false, "no_damage_on_success": false, "on_failure": on_failure}})
+}
+
+fn condition(name: &str, duration: Json, ends_on_damage: bool) -> Json {
+    json!({"condition": {"condition": name, "duration": duration, "ends_on_damage": ends_on_damage}})
+}
+
+fn lasting(name: &str) -> Json {
+    condition(name, json!({"rounds": 2}), false)
+}
+
+fn woken(name: &str) -> Json {
+    condition(name, json!({"rounds": 2}), true)
+}
+
+fn repeating(name: &str, on_damage: &str) -> Json {
+    condition(name, json!({"until_save": {"ability": "wis", "dc": 12, "on_damage": on_damage}}), false)
+}
+
+/// The turns of `target`'s the caster's effect is worth: its control over the target's threat.
+fn turns(state: &EncounterState, target: &str, effect: Json) -> f64 {
+    let constants = PolicyConstants::default();
+    let ctx = ctx(state, &constants);
+    let caster = ctx.combatant("caster").unwrap();
+    let target = ctx.combatant(target).unwrap();
+    let effect: Effect = serde_json::from_value(effect).unwrap();
+    let value = ctx.effect_value(caster, ctx.block(caster).unwrap(), &effect, target, 0, Footing::default()).0;
+    value.control / ctx.threat(target)
+}
+
+fn sleep() -> Json {
+    save(vec![woken("incapacitated"), woken("unconscious")])
+}
+
+#[test]
+fn a_lone_sleeper_with_an_ally_next_is_worth_little_and_one_turn_with_no_ally_between() {
+    let next = turns(&field(&["ogre"], false), "ogre", sleep());
+    assert!(close(next, (-SWORD_HITS).exp()), "{next}");
+    let after = turns(&field(&["ogre"], true), "ogre", sleep());
+    assert!(close(after, 1.0), "{after}");
+}
+
+#[test]
+fn with_another_able_opponent_only_an_allys_area_discounts_a_sleeper() {
+    let mut state = field(&["ogre", "imp"], false);
+    assert!(close(turns(&state, "ogre", sleep()), 1.0));
+    let burst = json!({"area": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "effect": save_damage()}});
+    snapshot(&mut state, "ally").actions = vec![entry(json!({"id": "burst", "name": "burst", "kind": "modeled", "effects": [burst]}))];
+    let discounted = turns(&state, "ogre", sleep());
+    assert!(close(discounted, (-1.0f64).exp()), "{discounted}");
+}
+
+fn save_damage() -> Json {
+    json!({"saving_throw": {"ability": "dex", "dc": 15, "damage": [{"dice": "6d6", "type": "fire"}], "half_on_success": true, "no_damage_on_success": false}})
+}
+
+#[test]
+fn a_damaging_save_adds_one_event_to_a_focused_target() {
+    let mut state = field(&["ogre"], false);
+    snapshot(&mut state, "ally").actions = vec![entry(json!({"id": "zap", "name": "zap", "kind": "modeled", "effects": [save_damage()]}))];
+    assert!(close(turns(&state, "ogre", sleep()), (-1.0f64).exp()));
+}
+
+#[test]
+fn conditions_of_one_roll_count_once_at_the_highest() {
+    let state = field(&["ogre"], true);
+    let hypnotic = save(vec![woken("charmed"), woken("incapacitated")]);
+    let laughter = save(vec![repeating("prone", "advantage"), repeating("incapacitated", "advantage")]);
+    for spell in [sleep(), hypnotic, laughter] {
+        assert!(close(turns(&state, "ogre", spell), 1.0));
+    }
+    assert!(close(turns(&state, "ogre", save(vec![lasting("poisoned"), lasting("frightened")])), 0.25));
+}
+
+#[test]
+fn a_condition_is_worth_only_what_it_adds_to_what_the_target_carries() {
+    let mut state = field(&["ogre"], true);
+    afflict(&mut state, "ogre", Condition::Poisoned);
+    assert_eq!(turns(&state, "ogre", save(vec![lasting("frightened")])), 0.0);
+    assert!(close(turns(&state, "ogre", save(vec![lasting("stunned")])), 0.75));
+}
+
+#[test]
+fn a_repeat_save_on_damage_holds_more_than_ending_on_damage_and_less_with_advantage() {
+    let state = field(&["ogre"], false);
+    let held = |on_failure: Json| turns(&state, "ogre", save(vec![on_failure]));
+    let (ends, advantage, normal) = (held(woken("stunned")), held(repeating("stunned", "advantage")), held(repeating("stunned", "normal")));
+    // The repeat save at DC 12 fails 11 times in 20.
+    let fails: f64 = 0.55;
+    assert!(close(ends, (-SWORD_HITS).exp()), "{ends}");
+    assert!(close(normal, (-SWORD_HITS * (1.0 - fails)).exp()), "{normal}");
+    assert!(close(advantage, (-SWORD_HITS * (1.0 - fails * fails)).exp()), "{advantage}");
+}
+
+#[test]
+fn a_charmed_top_ranked_target_is_focused_and_another_is_not() {
+    let state = field(&["ogre", "imp"], false);
+    let charm = || save(vec![woken("charmed")]);
+    assert!(close(turns(&state, "ogre", charm()), 0.5 * (-SWORD_HITS).exp()));
+    assert!(close(turns(&state, "imp", charm()), 0.5));
+}
+
+#[test]
+fn a_choice_variant_and_a_plain_plan_value_a_condition_the_same() {
+    let state = field(&["ogre"], false);
+    let control = |effect: Json| {
+        let mut state = state.clone();
+        snapshot(&mut state, "caster").actions = vec![entry(json!({"id": "hex", "name": "hex", "kind": "modeled", "effects": [effect]}))];
+        choose_action(&state, "caster").control
+    };
+    let options = json!({"choose_one": {"options": [{"id": "nap", "effects": [woken("unconscious")]}]}});
+    let (plain, chosen) = (control(save(vec![woken("unconscious")])), control(save(vec![options])));
+    assert!(plain > 0.0 && close(plain, chosen), "{plain} {chosen}");
+}
+
+#[test]
+fn a_save_count_values_the_whole_list_in_each_state() {
+    let state = field(&["ogre"], true);
+    let counted = |on_failure: Vec<Json>| {
+        let mut effect = save(on_failure);
+        effect["saving_throw"]["save_count"] = json!({"failures": 3, "successes": 3, "conditions": [{"condition": "petrified", "duration": "permanent"}]});
+        turns(&state, "ogre", effect)
+    };
+    let held = |name: &str| {
+        let mut held = condition(name, json!({"until_save": {"ability": "wis"}}), false);
+        held["condition"]["source_ability"] = json!("stone");
+        held
+    };
+    let one = counted(vec![held("restrained")]);
+    assert!(one > 0.25, "{one}");
+    let two = counted(vec![held("restrained"), held("poisoned")]);
+    assert!(close(one, two), "{one} {two}");
+    let capped = counted(vec![held("restrained"), lasting("stunned")]);
+    assert!(close(capped, 1.0), "{capped}");
+}
