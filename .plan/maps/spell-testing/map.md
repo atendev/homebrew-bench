@@ -190,7 +190,6 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 
 ## Not yet specified
 
-- Caster-directed control spells (Dominate Beast, Compulsion, Command): the caster picks the target's action, unlike Confusion's random table. Surfaced by [083](tickets/083-confusion-random-behavior.md); state it sharply once [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md) lands.
 - Damage that grows while a spell is held; revisit when folding one growth step cannot price a homebrew spell's hold (a live held bead belongs with it). Source: [107](tickets/107-delayed-blast-fireball-growth.md).
 - Spells whose cast only readies an attack usable on the cast turn (Produce Flame, Flame Blade). Source: [090](tickets/090-actions-a-spell-grants-while-it-lasts.md).
 
@@ -245,6 +244,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Pre-cast summons](tickets/202-pre-cast-summons.md)
 - [Refuse or ask assumptions for unmodeled abilities in a summon template](tickets/203-refuse-or-ask-assumptions-for-unmodeled-summon-template-abilities.md)
 - [Keep the Restrained Advantage damage out of the kill bonus](tickets/204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus.md)
+- [Caster-directed control spells](tickets/206-caster-directed-control-spells.md)
 
 ## Build tickets
 
