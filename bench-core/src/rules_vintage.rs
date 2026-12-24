@@ -37,13 +37,16 @@ pub enum RulesVintage {
     NestedBinding,
     /// An `until_save` with `on_damage` rolls when its bearer takes damage (ADR 0005).
     DamageRepeatSaves,
+    /// One `damage` or `repeat_damage` list on one target is one damage event, and a
+    /// concentration DC stops at 30 (ADR 0005).
+    DamageEvents,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::DamageRepeatSaves;
+    pub const CURRENT: Self = Self::DamageEvents;
 
-    const CHAIN: [Self; 13] = [
+    const CHAIN: [Self; 14] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -57,6 +60,7 @@ impl RulesVintage {
         Self::DeathSaveTurns,
         Self::NestedBinding,
         Self::DamageRepeatSaves,
+        Self::DamageEvents,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -103,10 +107,12 @@ pub(crate) struct SettingsWire {
     nested_binding: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     damage_repeat_saves: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    damage_events: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 12] {
+    fn keys(&self) -> [bool; 13] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -120,6 +126,7 @@ impl SettingsWire {
             self.death_save_turns,
             self.nested_binding,
             self.damage_repeat_saves,
+            self.damage_events,
         ]
     }
 }
@@ -142,6 +149,7 @@ impl From<EncounterSettings> for SettingsWire {
             death_save_turns: on(RulesVintage::DeathSaveTurns),
             nested_binding: on(RulesVintage::NestedBinding),
             damage_repeat_saves: on(RulesVintage::DamageRepeatSaves),
+            damage_events: on(RulesVintage::DamageEvents),
         }
     }
 }

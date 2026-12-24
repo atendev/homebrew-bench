@@ -324,6 +324,10 @@ _Avoid_: Immunity, save immunity (those outlast the casting)
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
 _Avoid_: Break free
 
+**Damage event**:
+The unit that asks for one concentration save, one death save failure on a downed creature and one roll of each damage-triggered repeat save. One `damage` or `repeat_damage` list on one target from one resolution is one event, however many damage types it holds; an area save makes one per target. Sibling effects in one list, and damage that lands at another moment, are separate events. Encounters saved before the `DamageEvents` rules vintage take each entry as its own event.
+_Avoid_: Damage instance, damage packet
+
 **Damage rider**:
 A timed modifier that targets `extra_damage` and adds dice of one damage type to a hit with an attack roll. The dice roll with the hit, double on a crit and are taken after resistance. Saves and areas never trigger it (ADR 0031).
 _Avoid_: Bonus damage, extra attack

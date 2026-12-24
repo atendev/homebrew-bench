@@ -178,7 +178,9 @@ pub(super) fn adjusted_damage_roll(
     Ok(adjust_damage(state, target, amount, damage_type))
 }
 
-/// Rolls, adjusts and applies each damage in `damages` that applies to `target`, one at a time. `half` halves each adjusted amount.
+/// Rolls and adjusts each damage in `damages` that applies to `target` and applies their sum as one
+/// damage event; before the `DamageEvents` rules vintage each entry is its own event. `half` halves
+/// each adjusted amount.
 pub(super) fn deal_damage_list(
     state: &mut EncounterState,
     stream: &mut Stream,
@@ -189,13 +191,23 @@ pub(super) fn deal_damage_list(
     half: bool,
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
+    let one_event = state.settings.rules_vintage >= RulesVintage::DamageEvents;
+    let mut total = None;
     for damage in damages.iter().filter(|d| damage_applies(target, owner, d)) {
         let mut amount = adjusted_damage_roll(state, stream, owner, target, &damage.dice, damage.modifier, false, damage.damage_type)?;
         if half {
             amount /= 2;
         }
+        if one_event {
+            *total.get_or_insert(0) += amount.max(0);
+        } else {
+            let marked = state.player_dice.all_entered_since(owner);
+            apply_damage(state, stream, target_id, amount, Some(owner), marked, false, events)?;
+        }
+    }
+    if let Some(total) = total {
         let marked = state.player_dice.all_entered_since(owner);
-        apply_damage(state, stream, target_id, amount, Some(owner), marked, false, events)?;
+        apply_damage(state, stream, target_id, total, Some(owner), marked, false, events)?;
     }
     Ok(())
 }

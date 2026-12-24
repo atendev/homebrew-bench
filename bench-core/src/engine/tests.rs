@@ -6,6 +6,7 @@ mod combat_basics;
 mod concentration_repeat_saves;
 mod damage_repeat_saves;
 mod damage_and_casts;
+mod damage_events;
 mod delayed_effects;
 mod durations_and_turn_end_saves;
 mod dying_and_movement;
