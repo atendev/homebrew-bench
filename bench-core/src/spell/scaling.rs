@@ -97,7 +97,10 @@ fn add_own_dice(
             landing.or(repeat)
         }
         Effect::Damage(d) => {
-            let entry = d.plus.iter_mut().find(|entry| Some(entry.damage_type) == damage_type).unwrap_or(&mut d.first);
+            let entry = match d.plus.iter().position(|entry| Some(entry.damage_type) == damage_type) {
+                Some(index) if Some(d.first.damage_type) != damage_type => &mut d.plus[index],
+                _ => &mut d.first,
+            };
             entry.dice = grow_dice(&entry.dice, dice, times)?;
             Some(())
         }

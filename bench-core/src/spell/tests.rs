@@ -128,6 +128,10 @@ fn an_upcast_grows_the_damage_entry_of_its_type_among_plus() {
     crate::spell::scaling::add_dice(&mut effect, "1d8", Some(DamageType::Cold), 1, crate::rules_vintage::RulesVintage::CURRENT).unwrap();
     let Effect::Damage(damage) = effect else { unreachable!() };
     assert_eq!(damage.entries().map(|d| d.dice.as_str()).collect::<Vec<_>>(), ["2d6", "3d8"]);
+    let mut twice: Effect = serde_json::from_value(serde_json::json!({"damage": {"dice": "2d6", "type": "fire", "plus": [{"dice": "1d6", "type": "fire"}]}})).unwrap();
+    crate::spell::scaling::add_dice(&mut twice, "1d6", Some(DamageType::Fire), 1, crate::rules_vintage::RulesVintage::CURRENT).unwrap();
+    let Effect::Damage(damage) = twice else { unreachable!() };
+    assert_eq!(damage.entries().map(|d| d.dice.as_str()).collect::<Vec<_>>(), ["3d6", "1d6"]);
 }
 
 #[test]
