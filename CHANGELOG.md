@@ -4,6 +4,8 @@
 
 ### Added
 
+- The engine is 0.1.108 and the batch policy stays v19. The cast card prints a repeating spell's `repeat` (ADR 0030): a `Repeat:` line with the Action or Bonus Action it costs and the `bench action` that takes it, and a `repeat` key in the JSON. No outcome changes, so no row goes stale.
+- The engine is 0.1.108 and the batch policy stays v19. Confusion joins the spell effects through a new `behavior_table` modifier target: the engine rolls the d10 at the bearer's turn start, refuses what the row forbids, and batch tactics obey it. A new `bonus_actions` target blocks Bonus Actions. No existing entry changes and no epoch or vintage bump; only the Confusion rows are generated.
 - The engine is 0.1.106 and the batch policy stays v19. Summon Dragon, Giant Insect (Wasp) and Animate Objects join the spell effects. A summon template now loads at the spell's own level, and a stat block entry with no cast no longer opens the SRD book, which hung the loader. No existing entry changes; only the three new spells' rows are generated.
 - The engine is 0.1.105 and the batch policy stays v19. A spell's turn-start damage and healing now tally to the spell, so homebrew that acts at a creature's turn start counts it in damage per cast. No shipped entry deals turn-start damage, so no baseline row moves.
 - The engine is 0.1.104 and the batch policy stays v19. Bestow Curse is modelled with all nine of its curses as one `choose_one`, on one failed Wisdom save. Its upcasts are text only, so levels 5 and up read low. No existing entry changes and no epoch bump; only the Bestow Curse rows are generated.

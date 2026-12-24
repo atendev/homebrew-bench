@@ -5137,6 +5137,114 @@
       ]
     },
     {
+      "id": "confusion",
+      "name": "Confusion",
+      "level": 4,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 7,
+          "cast_level": 4,
+          "control_spell_level": 4,
+          "status": "measured",
+          "control_win_rate": 0.6067,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0183,
+            "low": -0.0025,
+            "high": 0.0392,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0367,
+            "low": -0.005,
+            "high": 0.0784,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0117,
+            "low": -0.0326,
+            "high": 0.0092,
+            "fights": 600
+          },
+          "casts": 126,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "6afafd2debdf86090bd513ad56a0e9f480188c876f9240f75edeba5550a7b303",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 9,
+          "cast_level": 5,
+          "control_spell_level": 5,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
+          "members": [],
+          "notes": [],
+          "fingerprint": "08c3ab3b5b362ea123afde569c4e752481103ca2dd4aa3e7e81a859d2857aa79",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 11,
+          "cast_level": 6,
+          "control_spell_level": 6,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
+          "members": [],
+          "notes": [],
+          "fingerprint": "9563bc87a6d691ac2ca2cf59780c7c673ec66c4a0426f34f0f8a269587ed7c8f",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 13,
+          "cast_level": 7,
+          "control_spell_level": 7,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
+          "members": [],
+          "notes": [],
+          "fingerprint": "2a9f09927f8fcbce8b7e7f29ce6e9f07e0216f33c23f8918dcc82dbee786660b",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 15,
+          "cast_level": 8,
+          "control_spell_level": 8,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
+          "members": [],
+          "notes": [],
+          "fingerprint": "2917387cbd14231420c9b498cc6263987e494e34f6618b9fcd30aaf69b45d4cc",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 17,
+          "cast_level": 9,
+          "control_spell_level": 9,
+          "status": "not_measured",
+          "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
+          "members": [],
+          "notes": [],
+          "fingerprint": "e4b4974384ecee52d21068ff57b197ea29e88bbf8f228982fbd55087ee547590",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
       "id": "conjure-fey",
       "name": "Conjure Fey",
       "level": 6,

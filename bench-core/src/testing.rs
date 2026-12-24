@@ -235,6 +235,7 @@ pub fn test_encounter(
         .map(|s| StatBlockSnapshot::from_stat_block(s.id.clone(), s))
         .collect();
     let mut state = EncounterState {
+        turn_behavior: None,
         id: "test-enc".into(),
         engine_version: "0.1.0".into(),
         origin_directory: "/tmp".into(),

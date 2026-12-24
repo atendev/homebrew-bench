@@ -1,0 +1,22 @@
+---
+id: 206
+title: Caster-directed control spells
+type: grilling
+mode: HITL
+status: open
+blocked_by: []
+claimed: false
+---
+
+## Question
+
+How should the engine run control spells where the caster picks the target's action (Dominate Beast, Compulsion, Command), unlike Confusion's random table?
+
+## Notes
+
+- Skills: `grilling`, `domain-modeling`.
+- Source: [083 Confusion random behavior](083-confusion-random-behavior.md), and [097 Build behavior tables and Confusion](097-build-behavior-tables-and-confusion.md) for the behavior table that now exists.
+
+## Resolution
+
+<Filled in at close: the decision and the reason for it.>

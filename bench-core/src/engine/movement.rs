@@ -11,6 +11,7 @@ pub(super) fn move_combatant(
     declined: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
+    behavior::refuse_move(state, i, target_id, band)?;
     let (others, cost) = price_move(state, i, actor_id, target_id, band, feet)?;
     let provoked = provoked_reactors(state, i, band, &others);
     let mut attacks = checked_opportunity_attacks(state, i, opportunity, &provoked)?;
@@ -57,12 +58,15 @@ fn price_move(
         None if band == RangeBand::Engaged => {
             return Err(EngineError::Illegal("an untargeted move cannot engage; pass --target".into()));
         }
-        None => state
-            .combatants
-            .iter()
-            .filter(|c| c.id != actor_id)
-            .map(|c| (c.id.clone(), c.end_state == EndState::Active))
-            .collect(),
+        None => {
+            let leaving = behavior::only_leaves_engagements(state, actor_id);
+            state
+                .combatants
+                .iter()
+                .filter(|c| c.id != actor_id && (!leaving || state.combatants[i].engagement.contains(&c.id)))
+                .map(|c| (c.id.clone(), c.end_state == EndState::Active))
+                .collect()
+        }
     };
     let cost = others
         .iter()

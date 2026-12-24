@@ -112,6 +112,10 @@ _Avoid_: Repeat save (a different thing), recast, follow-up attack
 The save a creature rolls to end a condition or modifier that lasts until a save. From the `EndOfTurnRepeatSaves` rules vintage on, it rolls at the end of the creature's own turn, after what expires there; older vintages roll it at the start of the turn. A creature that is down at that moment rolls nothing. From the `DamageRepeatSaves` rules vintage on, a duration with `on_damage` also rolls it each time the creature takes damage, and `turn_end: false` leaves only that roll. From the `RepeatSaves` rules vintage on, it rolls against the DC of the save that landed the effect, or a DC the entry writes, and it ends modifiers as well as conditions. Effects on one creature from one source with the same ability name, save ability and DC roll once, and a success ends them all (a group with a save count needs that many successes); an effect that names no ability rolls alone. Older vintages roll DC 10 for each condition and never for a modifier. With `until_save.concentration`, the effect also ends when its caster loses concentration, whichever comes first.
 _Avoid_: Recurring save, escape roll
 
+**Behavior table**:
+A die table a timed modifier puts on a creature (Confusion). The creature rolls it at the start of its turn and must follow the row it gets: `nothing`, `move_away`, `attack_random` or `normal`.
+_Avoid_: Confusion table, random action table
+
 **Bearer**:
 The combatant a modifier is on, whose stats or rolls it changes. A modifier lands on the target of the ability that made it unless the ability marks it as the user's own, as Shield does, or it lasts only for the triggering attack. The **source** is the combatant whose ability made it; when the source's concentration ends, a modifier held by it (a `concentration` duration, or `until_save` with `concentration: true`) ends. Haste cast on an ally has the ally as bearer and the caster as source.
 _Avoid_: Owner, holder (a legendary action holder is a different thing), recipient
@@ -229,7 +233,7 @@ A number in every row fingerprint, raised by hand when a change to the engine ca
 _Avoid_: Engine version, baseline version, policy epoch
 
 **Feature epoch**:
-A rules epoch for one feature (zones, summons, repeat saves, reactions, counterspell, restrained). Only rows whose inputs use the feature read it. The rules epoch is the `core` feature's, read by every row.
+A rules epoch for one feature (zones, summons, repeat saves, reactions, counterspell, restrained, behavior tables). Only rows whose inputs use the feature read it. The rules epoch is the `core` feature's, read by every row.
 _Avoid_: Feature flag, feature version, policy epoch
 
 **Rules vintage**:
@@ -269,7 +273,7 @@ One spell's record of what the engine runs when it is cast: its level, cast time
 _Avoid_: Spell definition, spell data
 
 **Cast card**:
-A read-only view of one spell entry that `bench spell` prints before a live cast: the entry resolved at a cast level, the caster's save DC, attack bonus and slots, every agent clause verbatim, and how many target ids the cast takes. When every effect is a save with a creature-type gate, it also says which types the cast reaches and, with `--caster`, warns which active combatants of the encounter it would skip.
+A read-only view of one spell entry that `bench spell` prints before a live cast: the entry resolved at a cast level, the caster's save DC, attack bonus and slots, every agent clause verbatim, and how many target ids the cast takes. For a repeating spell it says which action the later repeat costs. When every effect is a save with a creature-type gate, it also says which types the cast reaches and, with `--caster`, warns which active combatants of the encounter it would skip.
 _Avoid_: Spell preview, spell sheet
 
 **Target cap**:

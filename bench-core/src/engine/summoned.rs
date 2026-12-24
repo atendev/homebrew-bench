@@ -18,6 +18,8 @@ pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_i
         refuse_no_actions(state, actor_id)?;
     }
     if action_id == "command" {
+        behavior::refuse(state, actor_id, behavior::Doing::Other)?;
+        refuse_no_bonus_actions(state, actor_id)?;
         let held: Vec<usize> = (0..state.combatants.len())
             .filter(|&j| state.combatants[j].end_state == EndState::Active)
             .filter(|&j| state.combatants[j].summon.as_ref().is_some_and(|l| l.summoner == actor_id && l.command == SummonCommand::BonusAction))

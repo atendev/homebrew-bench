@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use crate::spell::{DelayTrigger, DelayedEffect};
+use crate::spell::{DelayTrigger, DelayedEffect, RepeatCost};
 use crate::effect::{Duration, Effect, SavingThrow, TargetRequirement};
 use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine::{self, block_of, sections, TargetCount};
@@ -62,6 +62,9 @@ pub struct CastCard {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub delayed: Vec<DelayedEffect>,
     pub targets: TargetCount,
+    /// What the caster's later repeat of these effects costs (ADR 0030), for a repeating spell.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<RepeatCost>,
     pub agent_clauses: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub upcast_clause: Option<String>,
@@ -152,6 +155,7 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
         effects,
         delayed,
         targets,
+        repeat: spell.repeat,
         agent_clauses: spell.agent_clauses.clone(),
         upcast_clause: spell.upcast_clause.clone(),
         upcast: cast_level > spell.level,
@@ -358,6 +362,17 @@ fn render(card: &CastCard) -> String {
         _ => "`bench action`".to_string(),
     };
     lines.push(format!("Targets: {command} {}.", card.targets));
+    if let Some(cost) = card.repeat {
+        let cost = match cost {
+            RepeatCost::Action => "Action",
+            RepeatCost::BonusAction => "Bonus Action",
+        };
+        let caster = card.caster.as_ref().map_or("<caster>", |c| c.id.as_str());
+        lines.push(format!(
+            "Repeat: {cost}. On later turns, while concentration lasts, `bench action {caster} repeat <target-id>...` repeats these effects at level {} and spends no slot.",
+            card.cast_level
+        ));
+    }
     if let Some(types) = &card.type_limit {
         lines.push(format!(
             "Reaches only {} creatures: a target of another type is skipped with a `no_effect` event and takes no save.",
@@ -438,6 +453,20 @@ mod tests {
         assert!(card.text.contains("Unattended flammable objects in the line ignite."), "{}", card.text);
         assert!(card.text.contains("At level 4 or higher the line is 10 feet wide."), "{}", card.text);
         assert!(card.text.contains("takes 1 or more target ids"), "{}", card.text);
+    }
+
+    #[test]
+    fn a_repeating_spell_prints_what_its_later_turns_cost() {
+        let mut spell = cinder_wave();
+        assert!(!card(&spell, None, None).unwrap().text.contains("Repeat:"));
+        spell.concentration = true;
+        for (cost, cost_name) in [(RepeatCost::Action, "Action"), (RepeatCost::BonusAction, "Bonus Action")] {
+            spell.repeat = Some(cost);
+            let card = card(&spell, None, Some(3)).unwrap();
+            assert_eq!(card.repeat, Some(cost));
+            let line = format!("Repeat: {cost_name}. On later turns, while concentration lasts, `bench action <caster> repeat <target-id>...` repeats these effects at level 3 and spends no slot.");
+            assert!(card.text.lines().any(|l| l == line), "{}", card.text);
+        }
     }
 
     #[test]

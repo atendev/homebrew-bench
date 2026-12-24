@@ -127,3 +127,54 @@ mod summons;
 mod turns;
 mod warnings;
 mod zones;
+
+/// The ogre engaged with one PC, holding a table and having rolled `behavior` on it.
+fn confused_ogre(behavior: &str) -> (EncounterState, String) {
+    let mut state = level_five_fight(fixture("ogre"));
+    let ogre = state.combatants.iter().position(|c| c.side_id == MONSTER_SIDE).unwrap();
+    let pc = state.combatants.iter().position(|c| c.side_id == PARTY_SIDE).unwrap();
+    let (ogre_id, pc_id) = (state.combatants[ogre].id.clone(), state.combatants[pc].id.clone());
+    state.combatants[ogre].engagement.push(pc_id.clone());
+    state.combatants[pc].engagement.push(ogre_id.clone());
+    let row = serde_json::json!({"from": 1, "to": 10, "behavior": behavior});
+    state.active_modifiers.push(
+        serde_json::from_value(serde_json::json!({
+            "target": {"behavior_table": {"die": 10, "rows": [row]}}, "change": "none", "remaining": "permanent",
+            "bearer": ogre_id, "source": pc_id, "source_ability": "daze"
+        }))
+        .unwrap(),
+    );
+    state.turn_behavior = Some(
+        serde_json::from_value(serde_json::json!({
+            "bearer": ogre_id, "source": pc_id, "source_ability": "daze", "die": 5, "row": row,
+            "target": (behavior == "attack_random").then_some(&pc_id)
+        }))
+        .unwrap(),
+    );
+    (state, ogre_id)
+}
+
+#[test]
+fn a_turn_obeys_the_rolled_behavior() {
+    let (mut state, ogre) = confused_ogre("nothing");
+    let before = serde_json::to_value(&state.combatants).unwrap();
+    turn_log(&mut state, &ogre);
+    assert_eq!(serde_json::to_value(&state.combatants).unwrap(), before);
+
+    let (mut state, ogre) = confused_ogre("move_away");
+    turn_log(&mut state, &ogre);
+    let moved = state.combatants.iter().find(|c| c.id == ogre).unwrap();
+    assert!(moved.engagement.is_empty() && !moved.action_economy.action_used);
+
+    let (mut state, ogre) = confused_ogre("move_away");
+    let block = state.combatants.iter().find(|c| c.id == ogre).unwrap().stat_block_id.clone();
+    state.stat_blocks.iter_mut().find(|s| s.id == block).unwrap().stat_block.speeds.get_mut("walk").unwrap().feet = 0;
+    let log = turn_log(&mut state, &ogre);
+    assert!(!log.contains("behavior failed"), "{log}");
+
+    let (mut state, ogre) = confused_ogre("attack_random");
+    let drawn = state.turn_behavior.clone().unwrap().target.unwrap();
+    let log = turn_log(&mut state, &ogre);
+    assert!(log.contains(&drawn) && !log.contains("behavior failed"), "{log}");
+    assert!(state.combatants.iter().find(|c| c.id == ogre).unwrap().action_economy.action_used, "{log}");
+}

@@ -77,6 +77,7 @@ pub(super) fn initiative_order(state: &EncounterState, rolls: &HashMap<String, i
 }
 
 pub(super) fn end_turn_events(state: &mut EncounterState, legendary: &[LegendaryUse]) -> Result<Vec<EngineEvent>, EngineError> {
+    behavior::refuse_end_turn(state)?;
     if legendary.is_empty() {
         let mut events = finish_turn(state)?;
         events.extend(start_next_turn(state)?);
@@ -214,6 +215,7 @@ pub(super) fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]
 pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let current = state.active_turn.clone().ok_or_else(|| EngineError::Invalid("encounter has no active turn".into()))?;
     let mut events = Vec::new();
+    state.turn_behavior = None;
     let mut ctx = TurnCtx::new(&current);
     run_hooks(&ON_TURN_START, state, TurnPoint::StartPrepare, &mut ctx, &mut events)?;
     let current_index = state.initiative_order.iter().position(|id| id == &current).unwrap_or(0);
@@ -300,6 +302,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
                 }
             }
             state.combatants[i].action_economy = ActionEconomy::default();
+            let had_table = behavior::holds_table(state, &next);
             let ended = start_of_turn(state, &next, &mut events);
             fire_ended(state, ended, &mut events)?;
             reset_cooldowns(state, &next);
@@ -311,6 +314,7 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
             run_hooks(&ON_TURN_START, state, TurnPoint::StartBegin, &mut begin, &mut events)?;
             fire_ended(state, std::mem::take(&mut begin.ended), &mut events)?;
             run_hooks(&ON_TURN_START, state, TurnPoint::StartFire, &mut begin, &mut events)?;
+            behavior::roll_turn(state, &next, had_table, &mut events)?;
         }
         events.push(event("start_turn", format!("{next} starts its turn"), &next, &next));
     }
