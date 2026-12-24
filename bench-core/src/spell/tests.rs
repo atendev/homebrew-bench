@@ -544,9 +544,35 @@ fn irresistible_dance_charms_pins_speed_and_gives_disadvantage_on_attacks_and_de
 }
 
 #[test]
+fn bestow_curse_offers_its_nine_curses_on_one_failed_wisdom_save() {
+    let cast = cast_json("bestow-curse", 3);
+    let save = &cast[0]["saving_throw"];
+    assert_eq!((&save["ability"], &save["damage"]), (&serde_json::json!("wis"), &serde_json::json!([])));
+    let options = save["on_failure"][0]["choose_one"]["options"].as_array().unwrap();
+    let ids: Vec<&str> = options.iter().map(|o| o["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["str_curse", "dex_curse", "con_curse", "int_curse", "wis_curse", "cha_curse", "attack_curse", "dodge_curse", "damage_curse"]);
+
+    let parts: Vec<Vec<&serde_json::Value>> = options.iter().map(|o| o["effects"].as_array().unwrap().iter().map(|e| &e["timed_modifier"]).collect()).collect();
+    for part in parts.iter().flatten() {
+        assert_eq!((&part["duration"], &part["source_ability"]), (&serde_json::json!("concentration"), &serde_json::json!("bestow-curse")));
+    }
+    for (curse, ability) in parts.iter().zip(["str", "dex", "con", "int", "wis", "cha"]) {
+        let targets: Vec<_> = curse.iter().map(|m| (m["target"].clone(), m["change"].clone())).collect();
+        let disadvantage = |roll: &str| (serde_json::json!({roll: {"ability": ability}}), serde_json::json!("disadvantage"));
+        assert_eq!(targets, [disadvantage("saving_throws"), disadvantage("ability_checks")]);
+    }
+    assert_eq!((&parts[6][0]["target"], &parts[6][0]["change"]), (&serde_json::json!("attack_rolls_against_source"), &serde_json::json!("disadvantage")));
+    assert_eq!(parts[7][0]["target"], serde_json::json!("turn_start"));
+    let dodge_save = &parts[7][0]["on_turn_start"][0]["saving_throw"];
+    assert_eq!((&dodge_save["ability"], &dodge_save["on_failure"]), (&serde_json::json!("wis"), &serde_json::json!(["forced_dodge"])));
+    let rider = serde_json::json!({"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source", "attack": "any", "spell_damage": true}});
+    assert_eq!(parts[8][0]["target"], rider);
+}
+
+#[test]
 fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
     let effects = effects_file();
-    for id in ["phantasmal-killer", "flesh-to-stone", "eyebite", "maze", "bestow-curse"] {
+    for id in ["phantasmal-killer", "flesh-to-stone", "eyebite", "maze"] {
         assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 078");
     }
 }

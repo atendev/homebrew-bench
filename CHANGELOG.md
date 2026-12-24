@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.104 and the batch policy stays v19. Bestow Curse is modelled with all nine of its curses as one `choose_one`, on one failed Wisdom save. Its upcasts are text only, so levels 5 and up read low. No existing entry changes and no epoch bump; only the Bestow Curse rows are generated.
 - The engine is 0.1.103 and the batch policy stays v19 (ADR 0005). Any creature may take the Dodge action in live with `bench action <actor> dodge [--extra]`, and an uncommanded summon's Dodge now gives the Dodge's benefit too. It adds the `Dodge` vintage step and raises the `summons` epoch to 1. No committed entry summons, so no row goes stale and nothing is regenerated.
 - The engine is 0.1.102 and the batch policy stays v19 (ADR 0005). Sleep and Slow take `spares: chosen`, since their text lets the caster choose the targets, so the planner catches none of the caster's allies in them. Only Slow's picks can change: Sleep's small area already caught no allies. No epoch bump; rows that can cast either spell are regenerated.
 - The engine is 0.1.101 and the batch policy stays v19. An unknown key on a damage entry or a `damage` effect is now refused instead of silently dropped, so a `plus` inside a `damage` list or another `plus` is an error. No entry changes and no vintage step or epoch.
