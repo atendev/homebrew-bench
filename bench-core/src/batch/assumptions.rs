@@ -100,12 +100,6 @@ pub fn unresolved_spell_clauses(spells: &[SpellEffect], resolutions: &BTreeMap<S
     spell_clauses(spells).into_iter().map(|(path, _)| path).filter(|path| !resolutions.contains_key(path)).collect()
 }
 
-/// Whether an assumption has anything to resolve on this ability: the engine cannot play it
-/// (`unmodeled`) or it carries agent clauses.
-pub(super) fn has_something_to_resolve(ability: &AbilityEntry) -> bool {
-    ability.kind == AbilityKind::Unmodeled || !ability.agent_clauses.is_empty()
-}
-
 /// Refuses an `abilities.<id>` assumption that names no ability of the monster or one with
 /// nothing to resolve. Spell clause paths are checked apart.
 pub fn check_ability_assumptions(monster: &StatBlock, resolutions: &BTreeMap<String, String>) -> Result<(), BatchError> {
@@ -113,7 +107,7 @@ pub fn check_ability_assumptions(monster: &StatBlock, resolutions: &BTreeMap<Str
         let Some(ability) = monster.abilities().find(|a| &a.id == id) else {
             return Err(BatchError::Invalid(format!("`abilities.{id}` names no ability of {}", monster.name)));
         };
-        if !has_something_to_resolve(ability) {
+        if !ability.needs_resolution() {
             let kind = match ability.kind {
                 AbilityKind::Modeled => "modeled",
                 AbilityKind::PartlyModeled => "partly_modeled",
@@ -133,7 +127,7 @@ pub fn check_ability_assumptions(monster: &StatBlock, resolutions: &BTreeMap<Str
 /// no imported default resolution and no standing assumption.
 pub fn unresolved(monster: &StatBlock, resolutions: &BTreeMap<String, String>) -> Vec<String> {
     monster.abilities()
-        .filter(|a| has_something_to_resolve(a))
+        .filter(|a| a.needs_resolution())
         .filter(|a| a.default_resolution.is_none() && !resolutions.contains_key(&a.id))
         .map(|a| a.id.clone())
         .collect()
