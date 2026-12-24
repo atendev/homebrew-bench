@@ -68,7 +68,7 @@ pub(super) fn end_source_turn(state: &mut EncounterState, source: &str, passing:
     let ends = |d: &Duration, s: Option<&str>| {
         s == Some(source) && (matches!(d, Duration::UntilEndOfSourceTurn) || passing && matches!(d, Duration::UntilEndOfSourceNextTurn))
     };
-    let ended = take_modifiers(state, |m| ends(&m.remaining, m.source.as_deref()));
+    let mut ended = take_modifiers(state, |m| ends(&m.remaining, m.source.as_deref()));
     for _ in &ended {
         events.push(event("modifier_expire", "a timed modifier expired".into(), source, source));
     }
@@ -79,10 +79,34 @@ pub(super) fn end_source_turn(state: &mut EncounterState, source: &str, passing:
             events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), &combatant.id, &combatant.id));
         }
     }
+    if passing {
+        ended.extend(end_at_turn_start(state, source, events));
+    }
     ended
 }
 
-pub(super) fn start_of_turn(state: &mut EncounterState, bearer: &str) {
+/// Ends the `until_start_of_next_turn` modifiers and conditions on `bearer`, whose turn starts or
+/// whose slot is skipped.
+fn end_at_turn_start(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
+    let ended = take_modifiers(state, |m| matches!(m.remaining, Duration::UntilStartOfNextTurn) && m.bearer() == Some(bearer));
+    for _ in &ended {
+        events.push(event("modifier_expire", format!("a timed modifier on {bearer} expired"), bearer, bearer));
+    }
+    let Ok(i) = index_of(state, bearer) else { return ended };
+    let combatant = &mut state.combatants[i];
+    let (gone, kept) = std::mem::take(&mut combatant.conditions).into_iter().partition::<Vec<_>, _>(|c| matches!(c.duration, Duration::UntilStartOfNextTurn));
+    combatant.conditions = kept;
+    if gone.is_empty() {
+        return ended;
+    }
+    for condition in gone {
+        events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), bearer, bearer));
+    }
+    drop_unheld_modifiers(state);
+    ended
+}
+
+pub(super) fn start_of_turn(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>) -> Vec<ActiveModifier> {
     delayed::start_of_turn(state, bearer);
     let next = |d: &mut Duration| {
         if matches!(d, Duration::UntilEndOfNextTurn) {
@@ -106,6 +130,7 @@ pub(super) fn start_of_turn(state: &mut EncounterState, bearer: &str) {
     for c in state.combatants.iter_mut().flat_map(|c| c.conditions.iter_mut()).filter(|c| c.source.as_deref() == Some(bearer)) {
         source_next(&mut c.duration);
     }
+    end_at_turn_start(state, bearer, events)
 }
 
 /// Counts a timed duration down one step and says whether it still runs. Rounds wait for their
@@ -118,7 +143,7 @@ fn counts_down(duration: &mut Duration, by_source: bool, long: bool) -> bool {
             *n = n.saturating_sub(1);
             *n > 0
         }
-        Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => true,
+        Duration::Concentration | Duration::Instant | Duration::Permanent | Duration::UntilSave { .. } | Duration::TriggeringAttack | Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilStartOfNextTurn | Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => true,
     }
 }
 
@@ -171,18 +196,21 @@ pub(super) fn expire_long_durations(state: &mut EncounterState, events: &mut Vec
     // instead (see `tick_source_rounds`); without one it runs on the round clock. The two
     // source-anchored turn durations do the same with no setting: a source in the order ends
     // them at its turn end (see `end_source_turn`), and any other runs one round.
-    let lapsed = |duration: &Duration, started: u32, source: Option<&str>| {
+    // An `until_start_of_next_turn` duration counts on its bearer's turn, and runs one round on a
+    // bearer outside the order.
+    let lapsed = |duration: &Duration, started: u32, source: Option<&str>, bearer: Option<&str>| {
         let sourceless = source.is_none_or(|s| !order.iter().any(|id| id == s));
         let length = match duration {
             Duration::UntilEndOfSourceNextTurn | Duration::UntilEndOfSourceTurn => sourceless.then_some(1),
             Duration::Rounds(n) if by_round => sourceless.then_some(*n),
+            Duration::UntilStartOfNextTurn => bearer.is_some_and(|b| !order.iter().any(|id| id == b)).then_some(1),
             _ if long => round_length(duration),
             _ => None,
         };
         length.is_some_and(|len| round >= started.saturating_add(len))
     };
     state.active_modifiers.retain(|modifier| {
-        let keep = !lapsed(&modifier.remaining, modifier.started_round, modifier.source.as_deref());
+        let keep = !lapsed(&modifier.remaining, modifier.started_round, modifier.source.as_deref(), modifier.bearer());
         if !keep {
             events.push(event("modifier_expire", "a timed modifier expired".into(), "engine", "engine"));
             ended.push(modifier.clone());
@@ -190,7 +218,7 @@ pub(super) fn expire_long_durations(state: &mut EncounterState, events: &mut Vec
         keep
     });
     for combatant in &mut state.combatants {
-        let (gone, kept) = std::mem::take(&mut combatant.conditions).into_iter().partition::<Vec<_>, _>(|c| lapsed(&c.duration, c.started_round, c.source.as_deref()));
+        let (gone, kept) = std::mem::take(&mut combatant.conditions).into_iter().partition::<Vec<_>, _>(|c| lapsed(&c.duration, c.started_round, c.source.as_deref(), Some(&combatant.id)));
         combatant.conditions = kept;
         for condition in gone {
             events.push(event("condition_expire", format!("{} loses {}", combatant.name, format!("{:?}", condition.condition).to_lowercase()), &combatant.id, &combatant.id));

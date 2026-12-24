@@ -93,6 +93,8 @@ pub(super) fn add_combatant(
     applied.items[0].0.player_dice = face.is_some();
     applied.items[0].0.roll = Some(natural);
     applied.items[0].0.total = Some(total);
+    let raised = engine::raise_auras(state, std::slice::from_ref(&id))?;
+    applied.push_events(state, raised);
     if let Some(other) = engaged_with {
         let changed = engine::zone_engagement_changed(state, &[id.as_str(), other])?;
         applied.push_events(state, changed);
@@ -131,6 +133,7 @@ pub(super) fn forget_combatant(state: &mut EncounterState, id: &str) {
     state.initiative_order.retain(|c| c != id);
     state.initiative_rolls.remove(id);
     state.pending_delayed.retain(|p| p.bearer != id);
+    state.aura_immunities.retain(|i| i.creature != id && i.bearer != id);
     for c in &mut state.combatants {
         c.engagement.retain(|e| e != id);
         c.ranges.remove(id);

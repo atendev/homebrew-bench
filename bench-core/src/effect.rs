@@ -644,6 +644,10 @@ pub enum Duration {
     UntilEndOfNextTurn,
     /// Ends when the bearer's current turn ends.
     UntilEndOfTurn,
+    /// Ends when the bearer's next turn starts, or when its slot is skipped; a turn under way
+    /// when it is applied does not count. On a bearer outside the initiative order it ends once
+    /// one round has passed (ADR 0005).
+    UntilStartOfNextTurn,
     /// Lasts until the end of the effect's source's next turn; a source turn under way when it
     /// is applied does not count. The engine turns it into `until_end_of_source_turn` when the
     /// source's next turn starts. With no source, or one outside the initiative order, it ends
@@ -1168,7 +1172,7 @@ pub enum ZoneOrigin {
 }
 
 /// A spell's area that stays for the spell's duration and acts on its members at listed moments
-/// (ADR 0025). Only a top-level effect of a spell.
+/// (ADR 0025). Only a top-level effect of a spell, or of a trait, where it is an always-on aura.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ZoneEffect {
     pub area: Area,
@@ -1195,6 +1199,12 @@ pub struct ZoneEffect {
     /// (ADR 0025, held zones). Placed zones only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hold: Option<u32>,
+    /// A trait aura's moments do nothing while its bearer cannot act.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub while_able: bool,
+    /// A trait aura skips a member that cannot see its bearer.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_sight: bool,
 }
 
 /// One effect in the closed vocabulary.
@@ -1648,7 +1658,7 @@ impl Effect {
         match self {
             Effect::Zone(z) => {
                 if !top {
-                    return Err("a zone is only a top-level effect of a spell".into());
+                    return Err("a zone is only a top-level effect of a spell or a trait".into());
                 }
                 if z.on.is_empty() {
                     return Err("a zone needs at least one moment in on".into());
@@ -1698,6 +1708,15 @@ impl Effect {
         }
         let allowed_below = matches!(self, Effect::Zone(_) | Effect::SavingThrow(_));
         self.children().try_for_each(|e| e.check_breaks(allowed_below))
+    }
+
+    /// Refuses `immunity_after_success: true`, here or in a nested effect. `direct` allows it on this
+    /// effect itself: the saving throw a trait aura makes.
+    pub fn check_immunity(&self, direct: bool) -> Result<(), String> {
+        if matches!(self, Effect::SavingThrow(save) if save.immunity_after_success && !direct) {
+            return Err("immunity_after_success belongs on the saving throw of a trait aura; write it as an agent clause".into());
+        }
+        self.children().try_for_each(|e| e.check_immunity(false))
     }
 
     /// Refuses a die change on a target the engine rolls no d20 for, here or in a nested effect.

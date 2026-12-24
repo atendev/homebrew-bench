@@ -46,7 +46,7 @@ pub fn roll_initiative(
     if state.round == 0 {
         state.round = 1;
     }
-    let events = state
+    let mut events: Vec<EngineEvent> = state
         .initiative_order
         .iter()
         .map(|id| EngineEvent {
@@ -61,6 +61,8 @@ pub fn roll_initiative(
             ..Default::default()
         })
         .collect();
+    let order = state.initiative_order.clone();
+    zone::raise_auras(state, &order, &mut events)?;
     Ok(events)
 }
 
@@ -294,7 +296,8 @@ pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, E
                 }
             }
             state.combatants[i].action_economy = ActionEconomy::default();
-            start_of_turn(state, &next);
+            let ended = start_of_turn(state, &next, &mut events);
+            fire_ended(state, ended, &mut events)?;
             reset_cooldowns(state, &next);
             roll_recharge(state, &next, &mut events)?;
             if state.settings.rules_vintage < RulesVintage::DeathSaveTurns {

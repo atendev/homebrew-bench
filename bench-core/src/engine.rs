@@ -26,6 +26,13 @@ mod turn;
 mod zone;
 pub(crate) mod query;
 pub(crate) use zone::{movable as movable_zones, repick as repick_zone};
+
+/// Put up the trait auras of creatures that have joined a fight already under way.
+pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = Vec::new();
+    zone::raise_auras(state, ids, &mut events)?;
+    Ok(events)
+}
 pub use action::*;
 use attack::*;
 pub(crate) use cast::*;

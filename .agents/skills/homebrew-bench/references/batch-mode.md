@@ -25,6 +25,17 @@ Convert the pasted text into one stat block JSON file.
 - Extra damage whenever the user damages the target, by attack or by spell (Bestow Curse), is a `timed_modifier` with target `{"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source", "spell_damage": true}}` and change `none`. Without `spell_damage` only attack-roll hits carry it.
 - "Gains an additional action" maps to a `timed_modifier` with target `{"extra_action": {"only": [...]}}` and change `none`. List the uses the text allows, `one_attack` (one attack only) and `disengage`; leave `only` empty when the action is unrestricted, and put other allowed uses (Dash, Hide, Utilize) in `agent_clauses`. Effects that happen when the modifier ends ("when the effect ends, the target is Incapacitated until the end of its next turn") go in the modifier's `on_end` list; they land on the bearer, and `until_end_of_next_turn` is the duration for "until the end of its next turn" (`until_end_of_turn` for "until the end of its turn").
 - "Can't take an action or a Bonus Action" is a `timed_modifier` with target `"actions"` and change `none` (Reactions and movement stay). When it lasts only while a condition does, list it in the condition's `while` instead: `"while": [{"target": "actions", "change": "none"}]`.
+- A trait that acts on creatures near the monster at a moment of a turn (Stench, a fear aura, a fire aura) is a `zone` effect on that `traits` entry: `{zone: {area: {emanation: {radius: 20}}, origin: "self_", on: ["start_turn"], effect: {...}}}`, with no `duration` and no `usage`. Pick the moment from the text:
+
+  | Text | Moment |
+  | --- | --- |
+  | "starts its turn in/within" | `start_turn` |
+  | "ends its turn in/within" | `end_turn` |
+  | "enters ... for the first time on a turn" | `enter` |
+  | "at the start of each of the monster's turns" | `source_start_turn` |
+  | "at the end of each of the monster's turns" | `source_end_turn` |
+
+  "Any enemy" and "of its choice" take `spares: "chosen"`; "any creature" takes none. "While it doesn't have the Incapacitated condition" takes `while_able: true`; "that can see it" takes `needs_sight: true`. A condition that lasts "until the start of its next turn" is `until_start_of_next_turn`. "A creature that succeeds is immune" is `immunity_after_success: true` on the aura's own saving throw, the only place it is allowed. An aura an action switches on stays an agent clause. The trait is `partly_modeled` only when a clause is left over.
 - "Sees invisible creatures" and "can see Invisible creatures" trait text maps to the trait effect `"see_invisible"`. Truesight already covers it, so don't add both.
 - Add an `intake_flags` entry (`path` plus `note`) for every ambiguous or non-standard phrase, and for every number that disagrees with the rest of the block: a to-hit that does not match the ability modifier plus proficiency bonus, average damage that does not match its dice, a save DC off 8 + modifier + proficiency bonus, a recharge with no die range.
 - Save the file where the user wants it. Unless they say otherwise, use `./.bench/monsters/<id>.json`; this is a convention of this skill, and `bench` reads only the path you pass it. Check the file with `bench schema validate <file>` until it passes.
