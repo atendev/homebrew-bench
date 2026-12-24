@@ -1,8 +1,43 @@
 //! Rules the engine resolves and the tactics policy scores. One copy, so the planner cannot drift from the engine.
 
-use crate::effect::Damage;
-use crate::encounter::Combatant;
-use crate::stat_block::{DamageType, StatBlock};
+use crate::effect::{Damage, Effect, SavingThrow, TargetRequirement};
+use crate::encounter::{Combatant, EndState};
+use crate::engine::STOPS_ACTING;
+use crate::stat_block::{Condition, DamageType, StatBlock};
+
+/// Whether `target` has a condition `requirement` asks of a creature `actor_id` uses an ability on.
+pub fn meets_requirement(target: &Combatant, actor_id: &str, requirement: &TargetRequirement) -> bool {
+    let implies = |held: Condition, wanted: Condition| match wanted {
+        Condition::Incapacitated => STOPS_ACTING.contains(&held),
+        Condition::Prone => matches!(held, Condition::Prone | Condition::Unconscious),
+        _ => held == wanted,
+    };
+    let down = matches!(target.end_state, EndState::Unconscious | EndState::Stable);
+    requirement.any_of.iter().any(|&wanted| {
+        (down && !requirement.from_actor && implies(Condition::Unconscious, wanted))
+            || target.conditions.iter().any(|c| implies(c.condition, wanted) && (!requirement.from_actor || c.source.as_deref() == Some(actor_id)))
+    })
+}
+
+/// Whether `save` skips `target` with no roll: its creature-type limit or its `target_has` rules the
+/// creature out. The engine and the planner both ask this.
+pub fn save_skips(save: &SavingThrow, actor_id: &str, target: &Combatant, creature_type: &str) -> bool {
+    !save.reaches(creature_type) || save.target_has.as_ref().is_some_and(|r| !meets_requirement(target, actor_id, r))
+}
+
+/// Whether `effects` cannot touch `target`: there are effects, and every one is a saving throw that
+/// [`save_skips`] it. With no `actor_id` there is nobody to judge a `target_has` against, so only the
+/// creature-type limit skips. The planner and the cast card both ask this.
+pub fn all_saves_skip(effects: &[Effect], actor_id: Option<&str>, target: &Combatant, creature_type: &str) -> bool {
+    !effects.is_empty()
+        && effects.iter().all(|e| {
+            let Effect::SavingThrow(save) = e else { return false };
+            match actor_id {
+                Some(actor_id) => save_skips(save, actor_id, target, creature_type),
+                None => !save.reaches(creature_type),
+            }
+        })
+}
 
 /// Whether a damage entry applies to this target: unconditional entries always do, gated entries need the
 /// condition on the target (and, for `if_target_from_actor`, applied by the damaging creature).

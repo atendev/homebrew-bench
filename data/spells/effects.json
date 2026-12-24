@@ -337,6 +337,64 @@
     "notes": "The curse preventing spellcasting and the Magic action is not represented mechanically; resolve via agent clauses.",
     "source": "SRD 5.2.1"
   },
+  "black-tentacles": {
+    "agent_clauses": [
+      "The area is Difficult Terrain."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "cube": {
+              "size": 20
+            }
+          },
+          "origin": "target_point",
+          "on": [
+            "appear",
+            "enter",
+            "end_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "str",
+              "damage": [
+                {
+                  "dice": "3d6",
+                  "magical": true,
+                  "type": "bludgeoning"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": false,
+              "no_damage_on_success": true,
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "restrained",
+                    "duration": {
+                      "concentration": null
+                    },
+                    "escape": {
+                      "check": "strength_athletics",
+                      "dc": "spell"
+                    },
+                    "source_ability": "black-tentacles"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "id": "black-tentacles",
+    "level": 4,
+    "name": "Black Tentacles",
+    "source": "SRD 5.2.1"
+  },
   "bless": {
     "casting_time": "action",
     "concentration": true,
@@ -824,6 +882,61 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "cloudkill": {
+    "agent_clauses": [
+      "The Sphere is Heavily Obscured.",
+      "The Sphere moves 10 feet away from the caster at the start of each of the caster's turns, and a creature it moves into makes the save.",
+      "A strong wind disperses the fog, ending the spell."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "sphere": {
+              "radius": 20
+            }
+          },
+          "origin": "target_point",
+          "on": [
+            "appear",
+            "enter",
+            "end_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "5d8",
+                  "magical": true,
+                  "type": "poison"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "cloudkill",
+    "level": 5,
+    "name": "Cloudkill",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d8"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "color-spray": {
     "casting_time": "action",
     "concentration": false,
@@ -992,6 +1105,76 @@
         "per_slot": {
           "extra_dice": {
             "dice": "1d12"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
+  "conjure-woodland-beings": {
+    "agent_clauses": [
+      "The Disengage is taken as a Bonus Action."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "emanation": {
+              "radius": 10
+            }
+          },
+          "origin": "self_",
+          "on": [
+            "enter",
+            "end_turn"
+          ],
+          "spares": "chosen",
+          "effect": {
+            "saving_throw": {
+              "ability": "wis",
+              "damage": [
+                {
+                  "dice": "5d8",
+                  "magical": true,
+                  "type": "force"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      },
+      {
+        "timed_modifier": {
+          "bearer": "self",
+          "change": "none",
+          "duration": {
+            "concentration": null
+          },
+          "source_ability": "conjure-woodland-beings",
+          "target": {
+            "extra_action": {
+              "only": [
+                "disengage"
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "id": "conjure-woodland-beings",
+    "level": 4,
+    "name": "Conjure Woodland Beings",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d8"
           }
         }
       }
@@ -1189,6 +1372,53 @@
     "name": "Dominate Person",
     "source": "SRD 5.2.1",
     "upcast_clause": "Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)."
+  },
+  "entangle": {
+    "agent_clauses": [
+      "The area is Difficult Terrain until the spell ends."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "cube": {
+              "size": 20
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "str",
+              "damage": [],
+              "dc": 0,
+              "half_on_success": false,
+              "no_damage_on_success": true,
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "restrained",
+                    "duration": {
+                      "concentration": null
+                    },
+                    "escape": {
+                      "check": "strength_athletics",
+                      "dc": "spell"
+                    },
+                    "source_ability": "entangle"
+                  }
+                }
+              ]
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "entangle",
+    "level": 1,
+    "name": "Entangle",
+    "source": "SRD 5.2.1"
   },
   "etherealness": {
     "agent_clauses": [
@@ -2333,6 +2563,51 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "incendiary-cloud": {
+    "agent_clauses": [
+      "The Sphere is Heavily Obscured.",
+      "The cloud moves 10 feet away from the caster, in a direction the caster chooses, at the start of each of the caster's turns, and a creature it moves into makes the save.",
+      "A strong wind disperses the cloud."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "sphere": {
+              "radius": 20
+            }
+          },
+          "origin": "target_point",
+          "on": [
+            "appear",
+            "enter",
+            "end_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "10d8",
+                  "magical": true,
+                  "type": "fire"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "incendiary-cloud",
+    "level": 8,
+    "name": "Incendiary Cloud",
+    "source": "SRD 5.2.1"
+  },
   "inflict-wounds": {
     "casting_time": "action",
     "concentration": false,
@@ -2368,6 +2643,59 @@
     ],
     "source": "SRD 5.2.1",
     "target_count": 1
+  },
+  "insect-plague": {
+    "agent_clauses": [
+      "The Sphere is Lightly Obscured and Difficult Terrain."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "sphere": {
+              "radius": 20
+            }
+          },
+          "origin": "target_point",
+          "on": [
+            "appear",
+            "enter",
+            "end_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "4d10",
+                  "magical": true,
+                  "type": "piercing"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "insect-plague",
+    "level": 5,
+    "name": "Insect Plague",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d10"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
   },
   "invisibility": {
     "agent_clauses": [
@@ -2807,6 +3135,62 @@
     "id": "misty-step",
     "level": 2,
     "name": "Misty Step",
+    "source": "SRD 5.2.1"
+  },
+  "moonbeam": {
+    "agent_clauses": [
+      "The caster can take a Magic action on later turns to move the Cylinder up to 60 feet, and a creature it moves into makes the save.",
+      "A shape-shifted creature that fails the save reverts to its true form and can't shape-shift until it leaves the Cylinder.",
+      "The Cylinder is filled with Dim Light."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "cylinder": {
+              "height": 40,
+              "radius": 5
+            }
+          },
+          "origin": "target_point",
+          "on": [
+            "appear",
+            "enter",
+            "end_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "con",
+              "damage": [
+                {
+                  "dice": "2d10",
+                  "magical": true,
+                  "type": "radiant"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "moonbeam",
+    "level": 2,
+    "name": "Moonbeam",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d10"
+          }
+        }
+      }
+    ],
     "source": "SRD 5.2.1"
   },
   "poison-spray": {

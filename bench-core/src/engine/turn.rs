@@ -195,6 +195,12 @@ pub(super) fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]
             lost.push(&u.holder_id);
             continue;
         }
+        let prompting = !state.player_dice.missing.is_empty() || state.reactions.waiting.is_some();
+        let holder = &state.combatants[index_of(state, &u.holder_id)?];
+        let action = stat_block(state, holder)?.legendary_actions.iter().find(|a| a.id == u.action_id);
+        if let Some(action) = action.filter(|_| !prompting) {
+            check_target_requirement(state, &u.holder_id, action, &u.target_ids).map_err(EngineError::Invalid)?;
+        }
         events.extend(use_legendary_action(state, &u.holder_id, &u.action_id, &u.target_ids)?);
     }
     Ok(events)

@@ -101,6 +101,21 @@ fn wake_on_damage(state: &mut EncounterState, stream: &mut Stream, i: usize, tar
     Ok(())
 }
 
+/// The `drop_to_zero` effect: not damage, so no resistance, massive damage, death save failure or
+/// anything that ends on damage. Temporary Hit Points stay.
+pub(super) fn drop_to_zero(state: &mut EncounterState, stream: &mut Stream, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    let i = index_of(state, target_id)?;
+    if state.combatants[i].end_state != EndState::Active {
+        return Ok(());
+    }
+    state.combatants[i].hp = 0;
+    events.push(event("drop_to_zero", format!("{target_id} drops to 0 Hit Points"), target_id, target_id));
+    if state.combatants[i].summon.is_some() {
+        return vanish(state, stream, target_id, "it drops to 0 hit points", events);
+    }
+    fall_at_zero(state, stream, i, target_id, events)
+}
+
 /// What a combatant that drops to 0 Hit Points becomes: dead, unconscious or gone, and what that ends.
 fn fall_at_zero(state: &mut EncounterState, stream: &mut Stream, i: usize, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let dying = stat_block(state, &state.combatants[i])?.dying;

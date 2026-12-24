@@ -51,6 +51,11 @@ pub(super) fn resolve_effect(
         Effect::Zone(_) => return Err(EngineError::Invalid("a zone resolves only as a top-level effect of a spell".into())),
         Effect::HitPointBands(bands) => resolve_hit_point_bands(state, stream, actor_id, bands, target_ids, events)?,
         Effect::Dies => resolve_dies(state, stream, target_ids, events)?,
+        Effect::DropToZero => {
+            for target_id in target_ids {
+                drop_to_zero(state, stream, target_id, events)?;
+            }
+        }
     }
     Ok(())
 }
@@ -428,6 +433,12 @@ pub(super) fn resolve_save(
     let creature_type = stat_block(state, &target)?.creature_type.clone();
     if !save.reaches(&creature_type) {
         events.push(event("no_effect", format!("{target_id} is {creature_type}, which this effect does not reach"), actor_id, target_id));
+        return Ok(());
+    }
+    if let Some(requirement) = save.target_has.as_ref().filter(|r| !meets_requirement(&target, actor_id, r)) {
+        let because = if requirement.from_actor { format!(" because of {actor_id}") } else { String::new() };
+        let message = format!("{target_id} is not {}{because}, which this effect needs", requirement.conditions());
+        events.push(event("no_effect", message, actor_id, target_id));
         return Ok(());
     }
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;

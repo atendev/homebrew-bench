@@ -124,7 +124,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
             extra,
             choose,
         } => {
-            crate::engine::check_action_targets(state, actor, action, *slot, targets.len()).map_err(LiveError::Invalid)?;
+            crate::engine::check_action_targets(state, actor, action, *slot, targets).map_err(LiveError::Invalid)?;
             run_engine(
                 state,
                 Held::new(StepRequest::Action {

@@ -244,3 +244,19 @@ fn every_capped_srd_spell_the_planners_can_plan_casts_at_each_level_without_a_re
     }
     assert!(planned >= 20, "only {planned} capped casts planned");
 }
+
+#[test]
+fn a_save_the_target_lacks_the_condition_for_is_not_planned_and_drop_to_zero_is_worth_its_hit_points() {
+    let glare = serde_json::json!({"saving_throw": {
+        "ability": "wis", "dc": 100, "half_on_success": false, "no_damage_on_success": true,
+        "target_has": {"any_of": ["frightened"]}, "damage": [], "on_failure": ["drop_to_zero"]
+    }});
+    let mut state = skirmish();
+    combatant(&mut state, "brute").temp_hp = 4;
+    assert!(effect_plan(&state, "archer", "glare", vec![glare.clone()]).is_none());
+    combatant(&mut state, "brute").conditions.push(crate::encounter::ConditionInstance {
+        condition: Condition::Frightened, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None,
+    });
+    let plan = effect_plan(&state, "archer", "glare", vec![glare]).expect("a frightened brute is a target");
+    assert_eq!(plan.expected_damage, 34.0, "{}", plan.reason);
+}

@@ -97,3 +97,116 @@ fn a_bare_end_turn_still_reads_and_writes_the_same() {
     let held: StepRequest = stored_request(&serde_json::json!("end_turn")).unwrap();
     assert!(matches!(held, StepRequest::EndTurn { legendary } if legendary.is_empty()));
 }
+
+/// `legendary_spec` with a glare that needs a Frightened target as the goblin's "kick", and as the
+/// striker's "volley" plus some damage, so only the first can be refused.
+fn glare_spec() -> StartSpec {
+    let mut spec = legendary_spec(PcDice::Engine);
+    let glare: crate::effect::Effect = serde_json::from_value(serde_json::json!({"saving_throw": {
+        "ability": "wis", "dc": 11, "half_on_success": false, "no_damage_on_success": true,
+        "target_has": {"any_of": ["frightened"]}, "damage": [], "on_failure": ["drop_to_zero"]
+    }}))
+    .unwrap();
+    let goblin = &mut spec.entrants[1].stat_block;
+    goblin.legendary_actions[0].effects = vec![glare.clone()];
+    let mut own = goblin.legendary_actions[0].clone();
+    own.id = "glare".into();
+    goblin.actions.push(own.clone());
+    own.id = "glare-and-dash".into();
+    own.effects = vec![glare, crate::effect::Effect::Disengage];
+    goblin.actions.push(own);
+    spec
+}
+
+#[test]
+fn a_legendary_action_no_target_qualifies_for_is_refused_before_anything_is_spent() {
+    let (mut state, _) = start(glare_spec()).unwrap();
+    until_turn(&mut state, STRIKER);
+    let history = state.command_history.len();
+    let err = execute(&mut state, legendary(GOBLIN, "kick", STRIKER)).unwrap_err();
+    assert!(matches!(&err, LiveError::Invalid(why) if why.contains("Frightened") && why.contains("bench override")), "{err:?}");
+    assert_eq!((state.command_history.len(), state.active_turn.as_deref()), (history, Some(STRIKER)));
+    assert!(state.combatants.iter().all(|c| c.resources.get(&format!("{GOBLIN}:legendary")).is_none()));
+}
+
+#[test]
+fn an_action_no_target_qualifies_for_is_refused_unless_it_does_something_else() {
+    let (mut state, _) = start(glare_spec()).unwrap();
+    until_turn(&mut state, GOBLIN);
+    let history = state.command_history.len();
+    let action = |id: &str| Command::Action { actor: GOBLIN.into(), action: id.into(), targets: vec![STRIKER.into()], slot: None, extra: false, choose: None };
+    let err = execute(&mut state, action("glare")).unwrap_err();
+    assert!(matches!(&err, LiveError::Invalid(why) if why.contains("Frightened")), "{err:?}");
+    assert_eq!(state.command_history.len(), history);
+    let bare = Command::Action { actor: GOBLIN.into(), action: "glare".into(), targets: vec![], slot: None, extra: false, choose: None };
+    assert!(matches!(execute(&mut state, bare), Err(LiveError::Invalid(why)) if why.contains("Frightened")));
+    execute(&mut state, action("glare-and-dash")).unwrap();
+}
+
+const CASTER: &str = "standard-caster-05";
+
+/// `glare_spec` with a PC caster to take the turn and `volley` as the striker's legendary effect.
+fn two_holder_spec(pc_dice: PcDice, volley: serde_json::Value) -> StartSpec {
+    let mut spec = glare_spec();
+    spec.settings.pc_dice = pc_dice;
+    spec.entrants.push(Entrant { stat_block: block(CASTER_FILE), side: PARTY_SIDE.into(), band: RangeBand::Near });
+    let crate::effect::Effect::SavingThrow(glare) = &mut spec.entrants[1].stat_block.legendary_actions[0].effects[0] else { panic!("glare is a save") };
+    glare.dc = 30;
+    spec.entrants[0].stat_block.legendary_actions[0].effects = vec![serde_json::from_value(volley).unwrap()];
+    spec
+}
+
+fn frighten() -> serde_json::Value {
+    serde_json::json!({"condition": {"condition": "frightened", "duration": {"rounds": 1}}})
+}
+
+fn volley_then_kick(at: &str) -> Command {
+    let used = |holder: &str, action: &str| LegendaryUse { holder_id: holder.into(), action_id: action.into(), target_ids: vec![at.into()] };
+    Command::EndTurn { legendary: vec![used(STRIKER, "volley"), used(GOBLIN, "kick")] }
+}
+
+#[test]
+fn a_legendary_use_can_need_the_condition_an_earlier_use_landed() {
+    let (mut state, _) = start(two_holder_spec(PcDice::Engine, frighten())).unwrap();
+    until_turn(&mut state, CASTER);
+    execute(&mut state, volley_then_kick(CASTER)).unwrap();
+    assert_eq!(state.combatants.iter().find(|c| c.id == CASTER).unwrap().hp, 0);
+}
+
+#[test]
+fn a_holder_stopped_by_an_earlier_use_loses_its_action_instead_of_being_refused() {
+    let stun = serde_json::json!({"condition": {"condition": "stunned", "duration": {"rounds": 1}}});
+    let (mut state, _) = start(two_holder_spec(PcDice::Engine, stun)).unwrap();
+    until_turn(&mut state, CASTER);
+    let out = execute(&mut state, volley_then_kick(GOBLIN)).unwrap();
+    assert!(lines(&out).iter().any(|l| l.contains("loses its remaining legendary actions")), "{:?}", lines(&out));
+}
+
+#[test]
+fn a_refused_later_use_leaves_the_earlier_one_undone() {
+    let prone = serde_json::json!({"condition": {"condition": "prone", "duration": {"rounds": 1}}});
+    let (mut state, _) = start(two_holder_spec(PcDice::Engine, prone)).unwrap();
+    until_turn(&mut state, CASTER);
+    let before = serde_json::to_value(&state).unwrap();
+    let err = execute(&mut state, volley_then_kick(CASTER)).unwrap_err();
+    assert!(matches!(&err, LiveError::Invalid(why) if why.contains("Frightened")), "{err:?}");
+    assert_eq!(serde_json::to_value(&state).unwrap(), before);
+}
+
+#[test]
+fn a_pending_pc_save_is_asked_before_a_later_use_is_judged() {
+    let dc = 2 + block(CASTER_FILE).saving_throws[&crate::stat_block::Ability::Wis];
+    let save = serde_json::json!({"saving_throw": {"ability": "wis", "dc": dc, "half_on_success": false, "no_damage_on_success": true,
+        "damage": [], "on_failure": [frighten()]}});
+    let (mut state, _) = start(two_holder_spec(PcDice::Ask, save)).unwrap();
+    while let Some(p) = state.pending.clone() {
+        execute(&mut state, Command::Respond { values: vec![10; p.remaining as usize], decline: false, take: None }).unwrap();
+    }
+    until_turn(&mut state, CASTER);
+    let asked = execute(&mut state, volley_then_kick(CASTER)).unwrap();
+    assert_eq!(asked.pending.map(|p| p.actor_id), Some(CASTER.to_string()));
+    while state.pending.is_some() {
+        execute(&mut state, Command::Respond { values: vec![1], decline: false, take: None }).unwrap();
+    }
+    assert_eq!(state.combatants.iter().find(|c| c.id == CASTER).unwrap().hp, 0);
+}

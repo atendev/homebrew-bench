@@ -91,13 +91,15 @@ impl std::fmt::Display for TargetCount {
 /// The refusal `bench action` gives when its target ids don't fit a spell the action casts. The
 /// count comes from [`TargetCount::of`] over [`cast_effects`], as on the cast card. Anything
 /// else wrong with the action is left for the engine to report.
-pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &str, slot: Option<u8>, given: usize) -> Result<(), String> {
+pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &str, slot: Option<u8>, target_ids: &[String]) -> Result<(), String> {
     let Some(actor) = state.combatants.iter().find(|c| c.id == actor_id) else { return Ok(()) };
     let Some(block) = block_of(state, actor) else { return Ok(()) };
     if slot.is_some() && block.class.is_none() {
         return Ok(());
     }
     let Some(action) = sections(block).find(|a| a.id == action_id) else { return Ok(()) };
+    check_target_requirement(state, actor_id, action, target_ids)?;
+    let given = target_ids.len();
     let Ok(book) = state.spell_book() else { return Ok(()) };
     for effect in &action.effects {
         let Effect::Cast(cast) = effect else { continue };
@@ -120,11 +122,29 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
     Ok(())
 }
 
-/// Whether a creature-type limit rules a creature of `creature_type` out of `effects`: there are
-/// effects, and every one is a saving throw whose `creature_type_gate` leaves the type out, so the
-/// engine skips the cast on it. Any other effect still reaches the creature.
-pub fn rules_out(effects: &[Effect], creature_type: &str) -> bool {
-    !effects.is_empty() && effects.iter().all(|e| matches!(e, Effect::SavingThrow(save) if !save.reaches(creature_type)))
+/// The refusal `bench action` and a direct legendary action give when every effect of the actor's
+/// own ability is a save that needs a condition and no named target has it. Sight and range are not
+/// checked, as for other actions.
+pub(super) fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
+    let requirements: Option<Vec<_>> = ability.effects.iter().map(|e| match e {
+        Effect::SavingThrow(save) => save.target_has.as_ref(),
+        _ => None,
+    }).collect();
+    let Some(requirements) = requirements.filter(|r| !r.is_empty()) else { return Ok(()) };
+    let targets: Vec<&Combatant> = target_ids.iter().filter_map(|id| state.combatants.iter().find(|c| c.id == *id)).collect();
+    if targets.len() < target_ids.len() || targets.iter().any(|t| requirements.iter().any(|r| meets_requirement(t, actor_id, r))) {
+        return Ok(());
+    }
+    let mut needed: Vec<String> = requirements
+        .iter()
+        .map(|r| format!("{}{}", r.conditions(), if r.from_actor { format!(" because of {actor_id}") } else { String::new() }))
+        .collect();
+    needed.dedup();
+    Err(format!(
+        "{} needs a target that is {}, and no named target is; `bench override` can record the condition",
+        ability.id,
+        needed.join(", or "),
+    ))
 }
 
 pub(crate) fn block_of<'a>(state: &'a EncounterState, c: &Combatant) -> Option<&'a StatBlock> {

@@ -27,6 +27,7 @@ mod source_durations;
 mod streams;
 mod nested_binding;
 mod summon;
+mod target_requirement;
 mod zone_summon;
 mod zones;
 
@@ -119,6 +120,7 @@ fn save_damage(dc: i32, half_on_success: bool, damage: Vec<Damage>, setup: impl 
         hp_gate: None,
         creature_type_gate: None,
         creature_type_exclude: None,
+        target_has: None,
         damage,
         on_failure: vec![],
         repeat_damage: vec![],
@@ -427,6 +429,7 @@ fn dex_save() -> crate::effect::SavingThrow {
         hp_gate: None,
         creature_type_gate: None,
         creature_type_exclude: None,
+        target_has: None,
         damage: vec![],
         on_failure: vec![],
         repeat_damage: vec![],
