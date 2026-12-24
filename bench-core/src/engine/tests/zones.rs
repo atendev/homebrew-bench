@@ -898,3 +898,72 @@ fn stinking_cloud_takes_a_members_actions_for_the_turn_it_fails_its_save() {
     end_turn(&mut state);
     assert!(!poisoned(&state) && !no_actions(&state, "ogre1"));
 }
+
+/// A shipped entry under its own id, with every save it makes forced to fail.
+fn srd_arena(id: &str) -> EncounterState {
+    let mut spell = crate::spell::SpellBook::srd().unwrap().get(id).unwrap().clone();
+    fn force(effect: &mut Effect) {
+        match effect {
+            Effect::Zone(z) => force(&mut z.effect),
+            Effect::Area(a) => force(&mut a.effect),
+            Effect::SavingThrow(s) => s.dc = FAIL,
+            _ => {}
+        }
+    }
+    spell.effects.iter_mut().for_each(force);
+    arena(spell)
+}
+
+#[test]
+fn black_tentacles_restrains_with_an_escape_and_saves_again_at_end_of_turn() {
+    let mut state = srd_arena("black-tentacles");
+    act(&mut state, "mage", "black-tentacles", &["ogre1"]).unwrap();
+    assert_eq!(restrained(&state, "ogre1"), 1);
+    let i = combatant_index(&state, "ogre1");
+    assert!(state.combatants[i].conditions.iter().any(|c| c.escape.is_some()));
+    let hp = state.combatants[i].hp;
+    end_turn(&mut state);
+    end_turn(&mut state);
+    assert!(state.combatants[i].hp < hp, "the end_turn save deals damage again");
+    assert_eq!(restrained(&state, "ogre1"), 1);
+}
+
+#[test]
+fn entangle_restrains_at_the_cast_and_leaves_no_zone() {
+    let mut state = srd_arena("entangle");
+    act(&mut state, "mage", "entangle", &["ogre1", "ogre2"]).unwrap();
+    assert!(state.zones.is_empty());
+    for ogre in ["ogre1", "ogre2"] {
+        assert_eq!(restrained(&state, ogre), 1);
+        let i = combatant_index(&state, ogre);
+        assert!(state.combatants[i].conditions.iter().any(|c| c.escape.is_some()));
+    }
+}
+
+#[test]
+fn the_placed_damage_zones_damage_at_the_cast_and_at_a_members_end_of_turn() {
+    for id in ["cloudkill", "incendiary-cloud", "insect-plague", "moonbeam"] {
+        let mut state = srd_arena(id);
+        let i = combatant_index(&state, "ogre1");
+        state.combatants[i].hp = 500;
+        state.combatants[i].max_hp = 500;
+        act(&mut state, "mage", id, &["ogre1"]).unwrap();
+        assert_eq!(state.zones.len(), 1, "{id}");
+        let cast = state.combatants[i].hp;
+        assert!(cast < 500, "{id} appear");
+        end_turn(&mut state);
+        end_turn(&mut state);
+        assert!(state.combatants[i].hp < cast, "{id} end_turn");
+    }
+}
+
+#[test]
+fn conjure_woodland_beings_is_an_aura_that_gives_the_caster_a_disengage_action() {
+    let mut state = srd_arena("conjure-woodland-beings");
+    engage(&mut state, "mage", "ogre1");
+    engage(&mut state, "ogre1", "mage");
+    act(&mut state, "mage", "conjure-woodland-beings", &[]).unwrap();
+    assert_eq!(state.zones.len(), 1);
+    assert!(state.active_modifiers.iter().any(|m| m.bearer.as_deref() == Some("mage") && matches!(&m.target,
+        crate::effect::ModifierTarget::ExtraAction { only } if only == &[crate::effect::ExtraActionUse::Disengage])));
+}
