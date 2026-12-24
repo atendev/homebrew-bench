@@ -270,6 +270,7 @@ pub fn test_encounter(
         reactions: Default::default(),
         rolled: vec![],
     by_spell: false,
+    source_spell: None,
         spell_marked: vec![],
     choice: None,
     };

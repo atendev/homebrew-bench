@@ -125,6 +125,9 @@ pub struct ActiveModifier {
     /// Whether a spell made this turn-start modifier, so each firing is that spell's damage.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_spell: bool,
+    /// The spell that made this turn-start modifier: each firing's damage and healing tally to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_spell: Option<String>,
     /// The round the modifier was applied, read by `minutes`, `hours` and `days` durations
     /// from the `LongDurations` rules vintage on. From the `RoundDurations` rules vintage on, each tick of a
     /// `rounds` count moves it on by one, so it plus the count stays the end round.
@@ -585,6 +588,11 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub by_spell: bool,
+    /// The id of the spell the current resolution is of. A trait aura resolves as a spell and
+    /// has none. Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub source_spell: Option<String>,
     /// The creatures a `spell_damage` mark has fired on in the resolution under way. Never stored.
     #[serde(skip)]
     #[schemars(skip)]
@@ -962,6 +970,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
         reactions: Default::default(),
         rolled: vec![],
         by_spell: false,
+        source_spell: None,
         spell_marked: vec![],
         choice: None,
     };
@@ -1166,6 +1175,7 @@ mod tests {
             reactions: Default::default(),
             rolled: vec![],
             by_spell: false,
+            source_spell: None,
             spell_marked: vec![],
             choice: None,
         };

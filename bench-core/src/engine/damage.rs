@@ -194,11 +194,13 @@ pub(super) fn adjusted_damage_roll(
 }
 
 /// Runs `resolve` as one resolution: a spell's when `by_spell`, with no creature yet marked.
-pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
+pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, spell_id: Option<&str>, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
     let was_spell = std::mem::replace(&mut state.by_spell, by_spell);
+    let was_id = std::mem::replace(&mut state.source_spell, spell_id.map(Into::into));
     let was_marked = std::mem::take(&mut state.spell_marked);
     let resolved = resolve(state);
     state.by_spell = was_spell;
+    state.source_spell = was_id;
     state.spell_marked = was_marked;
     resolved
 }

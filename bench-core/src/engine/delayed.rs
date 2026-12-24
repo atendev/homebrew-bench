@@ -107,7 +107,7 @@ fn resolve(
         }
         other => (other, vec![bearer.to_string()]),
     };
-    resolve_spell_effect(state, stream, source, effect, &targets, events)
+    resolve_spell_effect(state, stream, source, Some(spell_id), effect, &targets, events)
 }
 
 /// Fire, in queue order, each pending effect `due` picks. A dead or removed bearer drops its

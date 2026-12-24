@@ -431,7 +431,7 @@ fn movement_left_reads_speed_modifiers_on_the_bearer() {
         bearer: Some("a".into()),
         source_ability: Some("haste".into()),
         ends_on_damage: false,
-        on_end: vec![], on_turn_start: vec![], by_spell: false,
+        on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None,
         started_round: 0, while_condition: None,
     });
     state.combatants[1].action_economy.movement_used_feet = 5;
