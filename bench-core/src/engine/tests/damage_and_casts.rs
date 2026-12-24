@@ -84,6 +84,23 @@ fn conditional_damage_serializes_only_when_set() {
 }
 
 #[test]
+fn damage_entries_refuse_unknown_keys() {
+    let entry = r#""dice":"1d6","type":"fire""#;
+    let nested = format!(r#"{{{entry},"plus":[{{{entry}}}]}}"#);
+    let attack = |damage: &str| format!(r#"{{"attack":{{"modifier":5,"reach":5,"target_count":1,"damage":[{damage}]}}}}"#);
+    let effect = |fields: &str| format!(r#"{{"damage":{{{fields}}}}}"#);
+    let refused = |json: String, key: &str| {
+        let error = serde_json::from_str::<Effect>(&json).expect_err(&json).to_string();
+        assert!(error.contains(&format!("unknown field `{key}`")), "{error}");
+    };
+    serde_json::from_str::<Effect>(&attack(&format!("{{{entry}}}"))).unwrap();
+    serde_json::from_str::<Effect>(&effect(&format!(r#"{entry},"plus":[{{{entry}}}]"#))).unwrap();
+    refused(attack(&nested), "plus");
+    refused(effect(&format!(r#"{entry},"plus":[{nested}]"#)), "plus");
+    refused(effect(&format!(r#"{entry},"magcial":true"#)), "magcial");
+}
+
+#[test]
 fn casts_take_save_dc_and_attack_bonus_from_the_caster() {
     let block = caster_block(1);
     let (effects, _) = bound_cast_effects(&block, &SpellBook::srd().unwrap(), &cast("fireball", Some(3))).unwrap();
