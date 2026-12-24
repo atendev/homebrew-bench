@@ -337,6 +337,304 @@
     "notes": "The curse preventing spellcasting and the Magic action is not represented mechanically; resolve via agent clauses.",
     "source": "SRD 5.2.1"
   },
+  "bestow-curse": {
+    "agent_clauses": [
+      "The curse needs a touch; the engine does not model range here, so the caster need not be in reach of the target.",
+      "With a level 5+ slot the SRD spell needs no Concentration and lasts hours. The engine still holds the caster's Concentration on it at every slot level."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "choose_one": {
+                "options": [
+                  {
+                    "id": "str_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "saving_throws": {
+                              "ability": "str"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "ability_checks": {
+                              "ability": "str"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "dex_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "saving_throws": {
+                              "ability": "dex"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "ability_checks": {
+                              "ability": "dex"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "con_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "saving_throws": {
+                              "ability": "con"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "ability_checks": {
+                              "ability": "con"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "int_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "saving_throws": {
+                              "ability": "int"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "ability_checks": {
+                              "ability": "int"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "wis_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "saving_throws": {
+                              "ability": "wis"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "ability_checks": {
+                              "ability": "wis"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "cha_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "saving_throws": {
+                              "ability": "cha"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "ability_checks": {
+                              "ability": "cha"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "attack_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "disadvantage",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": "attack_rolls_against_source"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "dodge_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "none",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": "turn_start",
+                          "on_turn_start": [
+                            {
+                              "saving_throw": {
+                                "ability": "wis",
+                                "damage": [],
+                                "dc": 0,
+                                "half_on_success": false,
+                                "no_damage_on_success": false,
+                                "on_failure": [
+                                  "forced_dodge"
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "damage_curse",
+                    "effects": [
+                      {
+                        "timed_modifier": {
+                          "change": "none",
+                          "duration": {
+                            "concentration": null
+                          },
+                          "source_ability": "bestow-curse",
+                          "target": {
+                            "extra_damage": {
+                              "dice": "1d8",
+                              "type": "necrotic",
+                              "from": "source",
+                              "attack": "any",
+                              "spell_damage": true
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "bestow-curse",
+    "level": 3,
+    "name": "Bestow Curse",
+    "source": "SRD 5.2.1",
+    "target_count": 1,
+    "upcast_clause": "A level 4 slot lets your Concentration last up to 10 minutes. A level 5+ slot needs no Concentration and lasts 8 hours (level 5-6) or 24 hours (level 7-8); a level 9 slot lasts until dispelled."
+  },
   "black-tentacles": {
     "agent_clauses": [
       "The area is Difficult Terrain."
