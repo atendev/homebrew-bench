@@ -989,14 +989,12 @@ fn check_behavior_rows(die: u32, rows: &[BehaviorRow]) -> Result<(), String> {
     let mut sorted = rows.to_vec();
     sorted.sort_by_key(|r| r.from);
     let mut next = 1;
-    for row in &sorted {
-        if row.from != next || row.to < row.from {
-            break;
-        }
+    let tiled = sorted.iter().all(|row| {
+        let follows = row.from == next && row.to >= row.from;
         next = row.to + 1;
-    }
-    let covered = die >= 2 && next == die + 1 && sorted.last().is_some_and(|r| r.to == die);
-    if !covered {
+        follows
+    });
+    if die < 2 || !tiled || next != die + 1 {
         return Err(format!("behavior_table rows must cover 1 to {die} once each"));
     }
     Ok(())

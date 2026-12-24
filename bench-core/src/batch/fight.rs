@@ -197,7 +197,7 @@ fn follow_behavior(state: &mut EncounterState, actor: &str, constants: &PolicyCo
     let result = match behavior {
         Behavior::Normal => return false,
         Behavior::Nothing => Ok(vec![]),
-        Behavior::MoveAway if state.combatants.iter().any(|c| c.id == actor && !c.engagement.is_empty()) => engine::step_events(
+        Behavior::MoveAway if engine::must_leave(state, actor) => engine::step_events(
             state,
             StepRequest::Move { actor_id: actor.into(), target_id: None, band: RangeBand::Near, feet: u32::MAX, opportunity: vec![], declined: vec![] },
         ),

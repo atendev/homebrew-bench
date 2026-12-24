@@ -58,12 +58,15 @@ fn price_move(
         None if band == RangeBand::Engaged => {
             return Err(EngineError::Illegal("an untargeted move cannot engage; pass --target".into()));
         }
-        None => state
-            .combatants
-            .iter()
-            .filter(|c| c.id != actor_id)
-            .map(|c| (c.id.clone(), c.end_state == EndState::Active))
-            .collect(),
+        None => {
+            let leaving = behavior::only_leaves_engagements(state, actor_id);
+            state
+                .combatants
+                .iter()
+                .filter(|c| c.id != actor_id && (!leaving || state.combatants[i].engagement.contains(&c.id)))
+                .map(|c| (c.id.clone(), c.end_state == EndState::Active))
+                .collect()
+        }
     };
     let cost = others
         .iter()

@@ -74,6 +74,11 @@ pub(super) fn refuse(state: &EncounterState, actor_id: &str, doing: Doing) -> Re
     }
 }
 
+/// Whether the rolled behavior's move only breaks `actor_id`'s engagements, keeping every other band.
+pub(super) fn only_leaves_engagements(state: &EncounterState, actor_id: &str) -> bool {
+    behavior_of(state, actor_id) == Some(Behavior::MoveAway)
+}
+
 /// Refuses a move the rolled behavior doesn't allow. `move_away` takes one untargeted move to
 /// near by an engaged bearer with a Speed above 0.
 pub(super) fn refuse_move(state: &EncounterState, i: usize, target_id: Option<&str>, band: RangeBand) -> Result<(), EngineError> {
@@ -82,7 +87,7 @@ pub(super) fn refuse_move(state: &EncounterState, i: usize, target_id: Option<&s
         None | Some(Behavior::Normal) => Ok(()),
         Some(Behavior::Nothing) => Err(refused(&actor.id, "nothing", "it can't move")),
         Some(Behavior::AttackRandom) => Err(refused(&actor.id, "attack_random", "it can't move")),
-        Some(Behavior::MoveAway) if target_id.is_none() && band == RangeBand::Near && must_leave(state, i) => Ok(()),
+        Some(Behavior::MoveAway) if target_id.is_none() && band == RangeBand::Near && must_leave(state, &actor.id) => Ok(()),
         Some(Behavior::MoveAway) => Err(refused(
             &actor.id,
             "move_away",
@@ -91,9 +96,12 @@ pub(super) fn refuse_move(state: &EncounterState, i: usize, target_id: Option<&s
     }
 }
 
-fn must_leave(state: &EncounterState, i: usize) -> bool {
-    let actor = &state.combatants[i];
-    !actor.engagement.is_empty() && !rolls::speed_is_zero(state, actor)
+/// Whether `actor_id` can make the move `move_away` asks for: engaged, with a Speed above 0.
+pub(crate) fn must_leave(state: &EncounterState, actor_id: &str) -> bool {
+    state
+        .combatants
+        .iter()
+        .any(|c| c.id == actor_id && !c.engagement.is_empty() && !rolls::speed_is_zero(state, c))
 }
 
 /// Refuses an end-turn while the bearer still owes the move or the attack it rolled.
@@ -104,7 +112,7 @@ pub(super) fn refuse_end_turn(state: &EncounterState) -> Result<(), EngineError>
         return Ok(());
     }
     match behavior_of(state, actor_id) {
-        Some(Behavior::MoveAway) if must_leave(state, i) => Err(refused(actor_id, "move_away", "it must move to near before its turn ends")),
+        Some(Behavior::MoveAway) if must_leave(state, actor_id) => Err(refused(actor_id, "move_away", "it must move to near before its turn ends")),
         Some(Behavior::AttackRandom) if owes_attack(state, i)? => {
             let drawn = turn_behavior(state, actor_id).and_then(|t| t.target.as_deref()).unwrap_or_default();
             Err(refused(actor_id, "attack_random", &format!("it must attack {drawn} before its turn ends")))

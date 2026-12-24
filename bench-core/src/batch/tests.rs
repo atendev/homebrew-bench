@@ -166,6 +166,12 @@ fn a_turn_obeys_the_rolled_behavior() {
     let moved = state.combatants.iter().find(|c| c.id == ogre).unwrap();
     assert!(moved.engagement.is_empty() && !moved.action_economy.action_used);
 
+    let (mut state, ogre) = confused_ogre("move_away");
+    let block = state.combatants.iter().find(|c| c.id == ogre).unwrap().stat_block_id.clone();
+    state.stat_blocks.iter_mut().find(|s| s.id == block).unwrap().stat_block.speeds.get_mut("walk").unwrap().feet = 0;
+    let log = turn_log(&mut state, &ogre);
+    assert!(!log.contains("behavior failed"), "{log}");
+
     let (mut state, ogre) = confused_ogre("attack_random");
     let drawn = state.turn_behavior.clone().unwrap().target.unwrap();
     let log = turn_log(&mut state, &ogre);

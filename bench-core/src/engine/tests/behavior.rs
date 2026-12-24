@@ -77,6 +77,20 @@ fn move_away_takes_one_untargeted_move_before_the_turn_can_end() {
 }
 
 #[test]
+fn move_away_leaves_the_bands_of_unengaged_creatures_alone() {
+    let (mut state, _) = confused_with(Some("move_away"), true, |state| {
+        state.combatants.push(test_combatant("archer", "mage", 40, "ally"));
+        state.combatants[1].ranges.insert("archer".into(), RangeBand::Far);
+        state.combatants[2].ranges.insert("ogre".into(), RangeBand::Far);
+    });
+    step_events(&mut state, walk(None, RangeBand::Near)).unwrap();
+    let ogre = &state.combatants[1];
+    assert!(ogre.engagement.is_empty());
+    assert_eq!((ogre.ranges["mage"], ogre.ranges["archer"]), (RangeBand::Near, RangeBand::Far));
+    assert_eq!(state.combatants[2].ranges["ogre"], RangeBand::Far);
+}
+
+#[test]
 fn an_unengaged_bearer_under_move_away_stays_where_it_is() {
     let (mut state, _) = confused(Some("move_away"), false);
     says(step_events(&mut state, walk(None, RangeBand::Near)), "only move is to near");
@@ -149,6 +163,13 @@ fn each_face_of_the_confusion_table_sets_its_row() {
 #[test]
 fn a_table_whose_rows_miss_a_face_is_refused() {
     let target: ModifierTarget = serde_json::from_value(serde_json::json!({"behavior_table": {"die": 10, "rows": [{"from": 1, "to": 9, "behavior": "nothing"}]}})).unwrap();
+    assert!(crate::effect::check_die_target(&target, &ModifierChange::None).is_err());
+}
+
+#[test]
+fn a_table_whose_rows_overlap_is_refused() {
+    let rows = serde_json::json!([{"from": 1, "to": 10, "behavior": "nothing"}, {"from": 5, "to": 10, "behavior": "normal"}]);
+    let target: ModifierTarget = serde_json::from_value(serde_json::json!({"behavior_table": {"die": 10, "rows": rows}})).unwrap();
     assert!(crate::effect::check_die_target(&target, &ModifierChange::None).is_err());
 }
 

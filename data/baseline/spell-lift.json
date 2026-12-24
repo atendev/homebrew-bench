@@ -5179,7 +5179,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f053f82d2ef38c8645815308c2d5e1a05eb91f6609aae378acdf24c432afe100",
+          "fingerprint": "6afafd2debdf86090bd513ad56a0e9f480188c876f9240f75edeba5550a7b303",
           "provenance": "generated"
         },
         {
@@ -5191,7 +5191,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "622e518d6d85c86b57275d6767d34f7c5649a805cafcb6d719bbe65e7645af2e",
+          "fingerprint": "08c3ab3b5b362ea123afde569c4e752481103ca2dd4aa3e7e81a859d2857aa79",
           "provenance": "generated"
         },
         {
@@ -5203,7 +5203,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "52256a00344b21c1f91c058a20a3e83a7e582d1dcfa5abe28c27e77543bcb7fb",
+          "fingerprint": "9563bc87a6d691ac2ca2cf59780c7c673ec66c4a0426f34f0f8a269587ed7c8f",
           "provenance": "generated"
         },
         {
@@ -5215,7 +5215,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "5e381ca971eedd118209845c79380fc85516857b147f44366dfc54593a1fb6db",
+          "fingerprint": "2a9f09927f8fcbce8b7e7f29ce6e9f07e0216f33c23f8918dcc82dbee786660b",
           "provenance": "generated"
         },
         {
@@ -5227,7 +5227,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "136a1961a6540b55de6c594b69eee367c06a72abc6836c00065f8843d016abef",
+          "fingerprint": "2917387cbd14231420c9b498cc6263987e494e34f6618b9fcd30aaf69b45d4cc",
           "provenance": "generated"
         },
         {
@@ -5239,7 +5239,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "b4e3908a519047a507b57db6974736a173387d8dee2243564078e430a7b2d2d3",
+          "fingerprint": "e4b4974384ecee52d21068ff57b197ea29e88bbf8f228982fbd55087ee547590",
           "provenance": "generated"
         }
       ]

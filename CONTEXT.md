@@ -233,7 +233,7 @@ A number in every row fingerprint, raised by hand when a change to the engine ca
 _Avoid_: Engine version, baseline version, policy epoch
 
 **Feature epoch**:
-A rules epoch for one feature (zones, summons, repeat saves, reactions, counterspell, restrained). Only rows whose inputs use the feature read it. The rules epoch is the `core` feature's, read by every row.
+A rules epoch for one feature (zones, summons, repeat saves, reactions, counterspell, restrained, behavior tables). Only rows whose inputs use the feature read it. The rules epoch is the `core` feature's, read by every row.
 _Avoid_: Feature flag, feature version, policy epoch
 
 **Rules vintage**:

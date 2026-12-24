@@ -559,6 +559,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::Reactions => &["\"reactions\":[", "\"casting_time\":\"reaction\""],
         Feature::Counterspell => &["\"counter_spell\":", "\"spell_cast\":"],
         Feature::Restrained => &["\"condition\":\"restrained\""],
+        Feature::BehaviorTables => &["\"behavior_table\":"],
     }
 }
 
@@ -639,6 +640,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::Reactions => json!("no_provoke"),
         Feature::Counterspell => json!({"counter_spell": {}}),
         Feature::Restrained => json!({"condition": {"condition": "restrained", "duration": "until_end_of_turn"}}),
+        Feature::BehaviorTables => json!({"timed_modifier": {"target": {"behavior_table": {"die": 10, "rows": [{"from": 1, "to": 10, "behavior": "normal"}]}}, "change": "none", "duration": {"rounds": 1}}}),
     };
     let entry = serde_json::from_value(json!({"id": "test-ability", "name": "Test Ability", "effects": [effect]})).expect("an ability parses");
     (entry, feature == Feature::Reactions)

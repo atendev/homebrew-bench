@@ -1,5 +1,5 @@
 use super::*;
-use crate::effect::{Duration, Effect, ReactionTrigger};
+use crate::effect::{Duration, Effect, ModifierTarget, ReactionTrigger};
 use crate::spell::CastingTime;
 use crate::stat_block::Condition;
 use crate::summon::Inputs;
@@ -24,6 +24,8 @@ pub enum Feature {
     Counterspell,
     /// A `condition` effect that lands Restrained.
     Restrained,
+    /// A `behavior_table` modifier target.
+    BehaviorTables,
 }
 
 impl Feature {
@@ -36,6 +38,7 @@ impl Feature {
             Feature::Reactions => "reactions",
             Feature::Counterspell => "counterspell",
             Feature::Restrained => "restrained",
+            Feature::BehaviorTables => "behavior tables",
         }
     }
 }
@@ -53,6 +56,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::Counterspell, 0),
     // 1: the planner prices a landed Restrained at 0.5 of threat plus the side's Advantage (ticket 196).
     (Feature::Restrained, 1),
+    // 1: `move_away` leaves the bands of unengaged creatures alone.
+    (Feature::BehaviorTables, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -97,11 +102,19 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     match effect {
         Effect::Condition(c) => {
             lasts(&c.duration);
+            if c.while_.iter().any(|m| matches!(m.target, ModifierTarget::BehaviorTable { .. })) {
+                out.insert(Feature::BehaviorTables);
+            }
             if c.condition == Condition::Restrained {
                 out.insert(Feature::Restrained);
             }
         }
-        Effect::TimedModifier(m) => lasts(&m.duration),
+        Effect::TimedModifier(m) => {
+            lasts(&m.duration);
+            if matches!(m.target, ModifierTarget::BehaviorTable { .. }) {
+                out.insert(Feature::BehaviorTables);
+            }
+        }
         Effect::SavingThrow(s) => {
             if !s.repeat_damage.is_empty() || s.save_count.is_some() {
                 out.insert(Feature::RepeatSaves);
