@@ -348,8 +348,12 @@ _Avoid_: Curse, brand
 A timed modifier whose listed effects happen to its bearer at the start of each of the bearer's turns, with the creature that made the modifier as the actor (Bestow Curse's "save or Dodge" curse). A passed save leaves it in place for the next turn.
 _Avoid_: Start-of-turn zone, recurring effect
 
+**Dodge**:
+The action any creature may take to defend itself. Until its next turn starts, attack rolls against it by attackers it can see have Disadvantage and its Dexterity saves have Advantage, except while it is Incapacitated or its Speed is 0. An uncommanded summon may take no other action on its turn.
+_Avoid_: Defensive no-op, Dodge condition
+
 **Forced Dodge**:
-A Dodge that an effect makes a creature take at the start of its turn. It spends the creature's Action and nothing else, and it gives the Dodge's usual benefit until the creature's next turn starts.
+A Dodge that an effect makes a creature take at the start of its turn. It spends the creature's Action and nothing else.
 _Avoid_: Lost turn, stun
 
 **Save count**:
