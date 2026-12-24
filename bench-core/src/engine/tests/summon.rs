@@ -351,5 +351,5 @@ fn a_summon_with_no_hit_points_is_refused() {
     let summon = Summon { count: json!(1), command: SummonCommand::Free, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
     let err = cast(&mut state, summon.clone()).unwrap_err().to_string();
     assert!(err.contains("at least 1"), "{err}");
-    assert!(summon.check().unwrap_err().contains("at least 1"));
+    assert!(summon.check(0).unwrap_err().contains("at least 1"));
 }

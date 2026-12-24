@@ -384,7 +384,11 @@ fn checked_entries<'de, D: Deserializer<'de>>(deserializer: D, reactions: bool) 
 
 /// Refuses a cast whose slot is below its spell's level, or a cantrip cast that names a slot:
 /// the policy would never pick it. Spells the book lacks are left to the missing-spell warning.
+/// An entry with no cast never opens the book: a summon template loads while the book is parsed.
 fn refuse_cast_below_spell_level<E: serde::de::Error>(entry: &AbilityEntry) -> Result<(), E> {
+    if casts_of(entry).is_empty() {
+        return Ok(());
+    }
     let Ok(book) = crate::spell::SpellBook::srd() else { return Ok(()) };
     check_cast_levels(entry, &book).map_err(E::custom)
 }

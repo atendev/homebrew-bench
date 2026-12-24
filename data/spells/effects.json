@@ -109,6 +109,104 @@
     "source": "SRD 5.2.1",
     "upcast_clause": "Each target's Hit Points increase by 5 for each spell slot level above 2."
   },
+  "animate-objects": {
+    "agent_clauses": [
+      "A Large object counts as two objects and a Huge one as three, with their own Hit Points and Slam damage; this entry animates Medium objects only."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "summon": {
+          "count": {
+            "calc": "spellcasting_modifier"
+          },
+          "command": "bonus_action",
+          "stat_block": {
+            "id": "animated-object",
+            "name": "Animated Object",
+            "source": "SRD 5.2.1",
+            "schema_version": "1",
+            "size": "medium",
+            "type": "construct",
+            "alignment": "unaligned",
+            "armor_class": [
+              {
+                "value": 15
+              }
+            ],
+            "hit_points": {
+              "average": 10,
+              "dice": "10d1"
+            },
+            "speeds": {
+              "walk": {
+                "feet": 30
+              }
+            },
+            "ability_scores": {
+              "strength": 16,
+              "dexterity": 10,
+              "constitution": 10,
+              "intelligence": 3,
+              "wisdom": 3,
+              "charisma": 1
+            },
+            "initiative": 0,
+            "proficiency_bonus": {
+              "calc": "proficiency_bonus"
+            },
+            "senses": {
+              "blindsight": 30,
+              "passive_perception": 6
+            },
+            "damage_immunities": [
+              "poison",
+              "psychic"
+            ],
+            "condition_immunities": [
+              "charmed",
+              "exhaustion",
+              "frightened",
+              "paralyzed",
+              "poisoned"
+            ],
+            "actions": [
+              {
+                "id": "slam",
+                "name": "Slam",
+                "kind": "modeled",
+                "effects": [
+                  {
+                    "attack": {
+                      "damage": [
+                        {
+                          "dice": "1d4",
+                          "modifier": 3,
+                          "magical": true,
+                          "type": "force"
+                        }
+                      ],
+                      "modifier": {
+                        "calc": "spell_attack_bonus"
+                      },
+                      "reach": 5,
+                      "target_count": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "id": "animate-objects",
+    "level": 5,
+    "name": "Animate Objects",
+    "source": "SRD 5.2.1",
+    "upcast_clause": "The creature's Slam damage increases by 1d4 for each spell slot level above 5."
+  },
   "arcane-hand": {
     "agent_clauses": [
       "The hand is an object with AC 20 and Hit Points equal to the caster's maximum."
@@ -2219,6 +2317,126 @@
         }
       }
     ],
+    "source": "SRD 5.2.1"
+  },
+  "giant-insect": {
+    "agent_clauses": [
+      "This entry summons the Wasp. The Spider has Web Bolt and no flight; the Centipede has Venomous Spew and no flight."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "summon": {
+          "count": 1,
+          "command": "free",
+          "stat_block": {
+            "id": "giant-wasp-spirit",
+            "name": "Giant Insect (Wasp)",
+            "source": "SRD 5.2.1",
+            "schema_version": "1",
+            "size": "large",
+            "type": "beast",
+            "alignment": "unaligned",
+            "armor_class": [
+              {
+                "value": {
+                  "calc": "11 + cast_level"
+                }
+              }
+            ],
+            "hit_points": {
+              "average": {
+                "calc": "30 + 10 * (cast_level - 4)"
+              },
+              "dice": "30d1"
+            },
+            "speeds": {
+              "walk": {
+                "feet": 40
+              },
+              "climb": {
+                "feet": 40
+              },
+              "fly": {
+                "feet": 40
+              }
+            },
+            "ability_scores": {
+              "strength": 17,
+              "dexterity": 13,
+              "constitution": 15,
+              "intelligence": 4,
+              "wisdom": 14,
+              "charisma": 3
+            },
+            "initiative": 1,
+            "proficiency_bonus": {
+              "calc": "proficiency_bonus"
+            },
+            "senses": {
+              "darkvision": 60,
+              "passive_perception": 12
+            },
+            "actions": [
+              {
+                "id": "multiattack",
+                "name": "Multiattack",
+                "kind": "modeled",
+                "effects": [
+                  {
+                    "multiattack": {
+                      "steps": [
+                        {
+                          "action": {
+                            "action_id": "poison-jab",
+                            "count": {
+                              "calc": "cast_level / 2"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "poison-jab",
+                "name": "Poison Jab",
+                "kind": "modeled",
+                "effects": [
+                  {
+                    "attack": {
+                      "damage": [
+                        {
+                          "dice": "1d6",
+                          "modifier": {
+                            "calc": "3 + cast_level"
+                          },
+                          "type": "piercing"
+                        },
+                        {
+                          "dice": "1d4",
+                          "type": "poison"
+                        }
+                      ],
+                      "modifier": {
+                        "calc": "spell_attack_bonus"
+                      },
+                      "reach": 10,
+                      "target_count": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "id": "giant-insect",
+    "level": 4,
+    "name": "Giant Insect",
     "source": "SRD 5.2.1"
   },
   "globe-of-invulnerability": {
@@ -4537,6 +4755,179 @@
     "id": "stinking-cloud",
     "level": 3,
     "name": "Stinking Cloud",
+    "source": "SRD 5.2.1"
+  },
+  "summon-dragon": {
+    "agent_clauses": [
+      "You have Resistance to one of the spirit's Resistances, your choice, until the spell ends.",
+      "The Breath Weapon's damage type is one of the spirit's Resistances, chosen at the cast; this entry uses Fire."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "summon": {
+          "count": 1,
+          "command": "free",
+          "stat_block": {
+            "id": "draconic-spirit",
+            "name": "Draconic Spirit",
+            "source": "SRD 5.2.1",
+            "schema_version": "1",
+            "size": "large",
+            "type": "dragon",
+            "alignment": "neutral",
+            "armor_class": [
+              {
+                "value": {
+                  "calc": "14 + cast_level"
+                }
+              }
+            ],
+            "hit_points": {
+              "average": {
+                "calc": "50 + 10 * (cast_level - 5)"
+              },
+              "dice": "50d1"
+            },
+            "speeds": {
+              "walk": {
+                "feet": 30
+              },
+              "fly": {
+                "feet": 60
+              },
+              "swim": {
+                "feet": 30
+              }
+            },
+            "ability_scores": {
+              "strength": 19,
+              "dexterity": 14,
+              "constitution": 17,
+              "intelligence": 10,
+              "wisdom": 14,
+              "charisma": 14
+            },
+            "initiative": 2,
+            "proficiency_bonus": {
+              "calc": "proficiency_bonus"
+            },
+            "senses": {
+              "blindsight": 30,
+              "darkvision": 60,
+              "passive_perception": 12
+            },
+            "damage_resistances": [
+              "acid",
+              "cold",
+              "fire",
+              "lightning",
+              "poison"
+            ],
+            "condition_immunities": [
+              "charmed",
+              "frightened",
+              "poisoned"
+            ],
+            "languages": [
+              "Draconic"
+            ],
+            "actions": [
+              {
+                "id": "multiattack",
+                "name": "Multiattack",
+                "kind": "modeled",
+                "effects": [
+                  {
+                    "multiattack": {
+                      "steps": [
+                        {
+                          "action": {
+                            "action_id": "rend",
+                            "count": {
+                              "calc": "cast_level / 2"
+                            }
+                          }
+                        },
+                        {
+                          "action": {
+                            "action_id": "breath-weapon",
+                            "count": 1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "rend",
+                "name": "Rend",
+                "kind": "modeled",
+                "effects": [
+                  {
+                    "attack": {
+                      "damage": [
+                        {
+                          "dice": "1d6",
+                          "modifier": {
+                            "calc": "4 + cast_level"
+                          },
+                          "type": "piercing"
+                        }
+                      ],
+                      "modifier": {
+                        "calc": "spell_attack_bonus"
+                      },
+                      "reach": 10,
+                      "target_count": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "breath-weapon",
+                "name": "Breath Weapon",
+                "kind": "modeled",
+                "effects": [
+                  {
+                    "area": {
+                      "area": {
+                        "cone": {
+                          "size": 30
+                        }
+                      },
+                      "origin": "self_",
+                      "effect": {
+                        "saving_throw": {
+                          "ability": "dex",
+                          "dc": {
+                            "calc": "spell_save_dc"
+                          },
+                          "half_on_success": true,
+                          "no_damage_on_success": false,
+                          "damage": [
+                            {
+                              "dice": "2d6",
+                              "magical": true,
+                              "type": "fire"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "id": "summon-dragon",
+    "level": 5,
+    "name": "Summon Dragon",
     "source": "SRD 5.2.1"
   },
   "sunbeam": {
