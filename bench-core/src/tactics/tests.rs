@@ -811,3 +811,13 @@ fn a_strike_takes_a_band_kill_only_when_no_bigger_threat_is_above_the_band() {
     assert_eq!(pick(["1d8", "1d8"]), ["b"]);
     assert_eq!(pick(["6d12", "1d4"]), ["a"]);
 }
+
+#[test]
+fn a_confusion_table_removes_70_percent_of_a_turns_threat() {
+    let rows = serde_json::from_value::<Vec<crate::effect::BehaviorRow>>(serde_json::json!([
+        {"from": 1, "to": 1, "behavior": "move_away"}, {"from": 2, "to": 6, "behavior": "nothing"},
+        {"from": 7, "to": 8, "behavior": "attack_random"}, {"from": 9, "to": 10, "behavior": "normal"}
+    ]))
+    .unwrap();
+    assert!(close(behavior::table_factor(10, &rows), 0.7));
+}
