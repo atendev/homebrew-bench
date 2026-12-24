@@ -18,7 +18,7 @@ pub(super) fn hit_riders(state: &EncounterState, actor_id: &str, target_id: &str
             .modifiers_on(bearer)
             .filter(|m| !from_actor || m.source.as_deref() == Some(actor_id))
             .filter_map(|m| match &m.target {
-                ModifierTarget::ExtraDamage { dice, damage_type, from, attack: filter }
+                ModifierTarget::ExtraDamage { dice, damage_type, from, attack: filter, .. }
                     if *from == wanted && filter.matches_roll(attack, state.by_spell, engaged) =>
                 {
                     Some(HitRider { dice: dice.clone(), damage_type: *damage_type, name: m.source_ability.clone() })

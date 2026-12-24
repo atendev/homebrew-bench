@@ -260,3 +260,24 @@ fn a_save_the_target_lacks_the_condition_for_is_not_planned_and_drop_to_zero_is_
     let plan = effect_plan(&state, "archer", "glare", vec![glare]).expect("a frightened brute is a target");
     assert_eq!(plan.expected_damage, 34.0, "{}", plan.reason);
 }
+
+#[test]
+fn a_list_that_removes_the_target_is_worth_its_hit_points_once() {
+    let word = |max: u32| serde_json::json!({"saving_throw": {
+        "ability": "cha", "dc": 100, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+        "on_failure": [
+            {"hit_point_bands": {"bands": [{"max": max, "effects": ["dies"]}], "otherwise": [{"condition": {"condition": "stunned", "duration": {"rounds": 10}}}]}},
+            {"vanishes": {"creature_types": ["fiend"]}}
+        ]
+    }});
+    // The brute has 30 Hit Points and 4 temporary: a band of 30 holds it, a band of 20 does not.
+    for (max, creature_type, removed) in [(30, "Fiend (demon)", true), (20, "Fiend (demon)", true), (30, "humanoid", true), (20, "humanoid", false)] {
+        let mut state = skirmish();
+        combatant(&mut state, "brute").temp_hp = 4;
+        let id = combatant(&mut state, "brute").stat_block_id.clone();
+        state.stat_blocks.iter_mut().find(|s| s.id == id).unwrap().stat_block.creature_type = creature_type.into();
+        let damage = effect_plan(&state, "archer", "word", vec![word(max)]).map_or(0.0, |p| p.expected_damage);
+        assert_eq!(damage == 34.0, removed, "{creature_type} under {max}: {damage}");
+        assert!(damage <= 34.0, "{creature_type} under {max}: {damage}");
+    }
+}

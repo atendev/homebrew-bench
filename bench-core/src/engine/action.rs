@@ -148,28 +148,28 @@ fn run_action_effects(
         let was_choice = std::mem::replace(&mut state.choice, picked);
         let was_reacting = state.reactions.reacting;
         let was_origin = state.reactions.origin.replace(action_id.to_string());
-        let was_spell = std::mem::replace(&mut state.by_spell, casting.is_some());
         state.reactions.reacting |= section == ActionSection::Reaction;
-        for effect in effects {
-            if matches!(effect, Effect::Disengage) {
-                events.push(set_disengaged(state, actor_id, Some(&action.name))?);
-                continue;
+        in_resolution(state, casting.is_some(), |state| -> Result<(), EngineError> {
+            for effect in effects {
+                if matches!(effect, Effect::Disengage) {
+                    events.push(set_disengaged(state, actor_id, Some(&action.name))?);
+                    continue;
+                }
+                let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, &mut events);
+                if resolved.is_err() {
+                    state.reactions.reacting = was_reacting;
+                    state.reactions.origin = was_origin.clone();
+                    state.choice = was_choice.clone();
+                }
+                resolved?;
+                if state.pending.is_some() {
+                    break;
+                }
             }
-            let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, &mut events);
-            if resolved.is_err() {
-                state.reactions.reacting = was_reacting;
-                state.reactions.origin = was_origin.clone();
-                state.by_spell = was_spell;
-                state.choice = was_choice.clone();
-            }
-            resolved?;
-            if state.pending.is_some() {
-                break;
-            }
-        }
+            Ok(())
+        })?;
         state.reactions.reacting = was_reacting;
         state.reactions.origin = was_origin;
-        state.by_spell = was_spell;
         state.choice = was_choice;
         Ok(())
     })?;

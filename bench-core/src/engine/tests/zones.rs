@@ -967,3 +967,20 @@ fn conjure_woodland_beings_is_an_aura_that_gives_the_caster_a_disengage_action()
     assert!(state.active_modifiers.iter().any(|m| m.bearer.as_deref() == Some("mage") && matches!(&m.target,
         crate::effect::ModifierTarget::ExtraAction { only } if only == &[crate::effect::ExtraActionUse::Disengage])));
 }
+
+#[test]
+fn a_vanished_bearers_aura_ends_except_for_a_summon_in_an_older_save() {
+    let summon = crate::encounter::SummonLink { summoner: "pc".into(), spell_id: "conjure".into(), command: crate::summon::SummonCommand::Free, commanded: false };
+    let old = crate::rules_vintage::RulesVintage::Departures.before();
+    let current = crate::rules_vintage::RulesVintage::CURRENT;
+    for (vintage, link, left) in [(current, None, 0), (current, Some(summon.clone()), 0), (old, None, 0), (old, Some(summon), 1)] {
+        let mut state = arena(mending("self_"));
+        act(&mut state, "mage", "mending", &["pc"]).unwrap();
+        state.settings.rules_vintage = vintage;
+        let mage = state.combatants.iter_mut().find(|c| c.id == "mage").unwrap();
+        mage.summon = link.clone();
+        mage.end_state = EndState::Vanished;
+        super::super::zone::prune(&mut state, &mut Vec::new());
+        assert_eq!(state.zones.len(), left, "{vintage:?} {link:?}");
+    }
+}

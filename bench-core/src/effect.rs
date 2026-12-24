@@ -382,9 +382,7 @@ impl SavingThrow {
     /// planner and the engine both ask this, so a plan never names a target the cast would skip.
     pub fn reaches(&self, creature_type: &str) -> bool {
         let allowed = self.creature_type_gate.as_ref().map_or(true, |gate| gate.iter().any(|t| t.eq_ignore_ascii_case(creature_type)));
-        let excluded = self.creature_type_exclude.as_ref().is_some_and(|ban| {
-            creature_type.split(|c: char| !c.is_alphanumeric()).any(|word| ban.iter().any(|t| t.eq_ignore_ascii_case(word)))
-        });
+        let excluded = self.creature_type_exclude.as_ref().is_some_and(|ban| names_a_type_word(ban, creature_type));
         allowed && !excluded
     }
 }
@@ -781,11 +779,19 @@ pub enum ModifierTarget {
     /// is `advantage` or `disadvantage`; every attack on the bearer reads it, and the bearer's own
     /// attacks do not.
     AttacksAgainst,
+    /// The attack rolls the bearer makes against the modifier's source (Bestow Curse). Its change
+    /// is `advantage` or `disadvantage`; the bearer's attacks on anyone else don't read it.
+    AttackRollsAgainstSource,
     /// A damage rider (ADR 0031): `dice` of `type` damage added to a hit, rolled with the hit and
     /// doubled on a critical hit. Its change is `none`. With `from: source` it sits on a marked
     /// creature and fires when the modifier's source hits it (Hex, Hunter's Mark); with
     /// `from: bearer` it sits on the attacker and fires on each of the attacker's hits. Only an
-    /// attack roll that `attack` matches carries it; saves and areas never do.
+    /// attack roll that `attack` matches carries it; saves and areas never do, unless
+    /// `spell_damage` is set.
+    ///
+    /// With `spell_damage`, only on a `from: source` mark, it also fires when a spell of the source
+    /// damages the bearer without an attack roll: once per target for each cast, repeat, zone
+    /// moment, delayed effect or repeat-save tick, when that damage is above 0.
     ExtraDamage {
         #[serde(deserialize_with = "dice_expression")]
         dice: String,
@@ -794,6 +800,8 @@ pub enum ModifierTarget {
         from: RiderFrom,
         #[serde(default = "RiderFrom::any_attack")]
         attack: AttackFilter,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        spell_damage: bool,
     },
 }
 
@@ -909,10 +917,17 @@ impl ModifierTarget {
 }
 
 /// Refuses a change a target cannot take: a die on any target but attack rolls and saving
-/// throws, and anything but advantage or disadvantage on attacks against the bearer.
+/// throws, anything but advantage or disadvantage on `attacks_against` and
+/// `attack_rolls_against_source`, and `spell_damage` on a rider that isn't a mark.
 pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Result<(), String> {
     if *target == ModifierTarget::AttacksAgainst && !matches!(change, ModifierChange::Advantage | ModifierChange::Disadvantage) {
         return Err("attacks_against takes only advantage or disadvantage".into());
+    }
+    if *target == ModifierTarget::AttackRollsAgainstSource && !matches!(change, ModifierChange::Advantage | ModifierChange::Disadvantage) {
+        return Err("attack_rolls_against_source takes only advantage or disadvantage".into());
+    }
+    if matches!(target, ModifierTarget::ExtraDamage { from: RiderFrom::Bearer, spell_damage: true, .. }) {
+        return Err("spell_damage belongs to a mark (from: source), not a rider on the bearer".into());
     }
     if matches!(target, ModifierTarget::ExtraDamage { .. }) && !matches!(change, ModifierChange::None) {
         return Err("extra_damage takes only the change none".into());
@@ -1221,12 +1236,45 @@ pub enum Effect {
     /// The target dies with no damage and no death saves. Only in a Hit Point band, in `otherwise`,
     /// or directly in a saving throw's `on_failure`.
     Dies,
+    /// The target leaves the fight for good without dying (Vanished), as when it is sent to another
+    /// plane it cannot come back from. Allowed where `dies` is.
+    Vanishes(Vanishes),
     /// The target's Hit Points become 0: a party member falls Unconscious, a monster dies and a
     /// summon vanishes. Not damage; a creature already at 0 is unchanged. Allowed where `dies` is.
     DropToZero,
     /// The user picks one option per use, before any roll, and its `effects` resolve in this
     /// element's place.
     ChooseOne(ChooseOne),
+}
+
+/// The `vanishes` effect.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Vanishes {
+    /// The creature types it sends away, matched against any whole word of the target's type;
+    /// absent means every creature.
+    #[serde(default, deserialize_with = "non_empty_creature_types", skip_serializing_if = "Option::is_none")]
+    pub creature_types: Option<Vec<String>>,
+}
+
+impl Vanishes {
+    /// Whether it sends away a creature of `creature_type`.
+    pub fn reaches(&self, creature_type: &str) -> bool {
+        self.creature_types.as_ref().map_or(true, |types| names_a_type_word(types, creature_type))
+    }
+}
+
+/// Whether any whole word of `creature_type` is in `types`, case ignored.
+fn names_a_type_word(types: &[String], creature_type: &str) -> bool {
+    creature_type.split(|c: char| !c.is_alphanumeric()).any(|word| types.iter().any(|t| t.eq_ignore_ascii_case(word)))
+}
+
+fn non_empty_creature_types<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<Vec<String>>, D::Error> {
+    let types = Vec::<String>::deserialize(deserializer)?;
+    if types.is_empty() {
+        return Err(serde::de::Error::custom("creature_types needs at least one type; leave the key out for every creature"));
+    }
+    Ok(Some(types))
 }
 
 /// The `choose_one` effect.
@@ -1346,7 +1394,7 @@ enum Parent {
     Other,
     OnFailure { save_has_damage: bool },
     Band,
-    /// An area in a damaging save's `on_failure`: neither bands nor `dies` may sit here.
+    /// An area in a damaging save's `on_failure`: no bands, `dies` or `vanishes` may sit here.
     DamagingArea,
 }
 
@@ -1548,7 +1596,7 @@ impl Effect {
 
     /// Refuses Hit Point bands that are malformed, nested in a band, in a zone, `on_end` or a delayed
     /// effect, or directly in the `on_failure` of a save that deals damage (the engine lands
-    /// `on_failure` first), and a `dies` outside a band or an `on_failure`. `delayed` is true for a
+    /// `on_failure` first), and a `dies`, `vanishes` or `drop_to_zero` outside a band or an `on_failure`. `delayed` is true for a
     /// delayed effect.
     pub fn check_bands(&self, delayed: bool) -> Result<(), String> {
         self.check_bands_at(Parent::Other, false, delayed)
@@ -1561,6 +1609,9 @@ impl Effect {
             }
             Effect::Dies if !matches!(parent, Parent::Band | Parent::OnFailure { .. }) => {
                 return Err("dies is only allowed in a Hit Point band, in otherwise, or directly in a saving throw's on_failure".into())
+            }
+            Effect::Vanishes(_) if !matches!(parent, Parent::Band | Parent::OnFailure { .. }) => {
+                return Err("vanishes is only allowed in a Hit Point band, in otherwise, or directly in a saving throw's on_failure".into())
             }
             Effect::HitPointBands(h) => {
                 if in_band {

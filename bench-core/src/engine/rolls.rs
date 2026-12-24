@@ -63,6 +63,7 @@ pub(crate) fn disposition_with(state: &EncounterState, actor: &Combatant, target
             .filter_map(|(applies, d)| applies.then_some(d))
             .chain(modifier_dispositions(state, actor, ModifierTarget::AttackRolls))
             .chain(modifier_dispositions(state, target, ModifierTarget::AttacksAgainst))
+            .chain(dispositions(state.modifiers_on(&actor.id).filter(|m| m.source.as_deref() == Some(target.id.as_str())), ModifierTarget::AttackRollsAgainstSource))
             .chain(lighting_modifiers(state, actor, Roll::Attack).into_iter().map(|(d, _)| d)),
     )
 }
@@ -276,8 +277,11 @@ pub(super) fn modifier_dispositions<'a>(
     combatant: &'a Combatant,
     target: ModifierTarget,
 ) -> impl Iterator<Item = RollDisposition> + 'a {
-    state
-        .modifiers_on(&combatant.id)
+    dispositions(state.modifiers_on(&combatant.id), target)
+}
+
+fn dispositions<'a>(modifiers: impl Iterator<Item = &'a ActiveModifier> + 'a, target: ModifierTarget) -> impl Iterator<Item = RollDisposition> + 'a {
+    modifiers
         .filter(move |m| m.target == target)
         .filter_map(|m| match m.change {
             ModifierChange::Advantage => Some(RollDisposition::Advantage),

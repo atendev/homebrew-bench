@@ -28,6 +28,7 @@ mod streams;
 mod nested_binding;
 mod summon;
 mod target_requirement;
+mod vanishes;
 mod zone_summon;
 mod zones;
 

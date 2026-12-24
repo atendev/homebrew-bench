@@ -65,17 +65,23 @@ impl<'a> Ctx<'a> {
         let mut expected = 0.0;
         let mut largest: f64 = 0.0;
         for foe in self.opponents(reactor).filter(|o| can_act(o)) {
-            let Some(block) = self.block(foe) else { continue };
-            let best = block
-                .actions
-                .iter()
-                .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a))
-                .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0))
-                .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b });
+            let best = self.foe_rolls(foe, reactor, kind);
             expected += best.0;
             largest = largest.max(best.1);
         }
         (expected, largest)
+    }
+
+    /// The expected damage `foe`'s best ready action for them deals `reactor` through the rolls
+    /// `kind` selects, and that action's largest average attack hit.
+    pub(super) fn foe_rolls(&self, foe: &Combatant, reactor: &Combatant, kind: Rolls) -> (f64, f64) {
+        let Some(block) = self.block(foe) else { return (0.0, 0.0) };
+        block
+            .actions
+            .iter()
+            .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a))
+            .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0))
+            .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b })
     }
 
     pub(super) fn roll_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], target: &Combatant, kind: Rolls, depth: u8) -> (f64, f64) {
@@ -116,6 +122,10 @@ impl<'a> Ctx<'a> {
                 Effect::MoveThenAttack(m) => add(nested(&m.attack_id), 1.0),
                 Effect::Cast(c) => {
                     if let Some((fx, _)) = query::bound_cast_effects(block, &self.book, c) {
+                        if let Rolls::SpellDamage { average } = kind {
+                            add((average * self.spell_damage_chance(actor, &fx, target), 0.0), 1.0);
+                            continue;
+                        }
                         let inside = match kind {
                             Rolls::Rider { filter, average, .. } => Rolls::Rider { filter, average, by_spell: true },
                             other => other,
@@ -165,6 +175,35 @@ impl<'a> Ctx<'a> {
                 })
                 .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b }),
         }
+    }
+
+    /// The chance one cast of `effects` deals `target` damage above 0 without an attack roll:
+    /// 1 when a passed save still deals some.
+    fn spell_damage_chance(&self, actor: &Combatant, effects: &[Effect], target: &Combatant) -> f64 {
+        let Some(target_block) = self.block(target) else { return 0.0 };
+        let dealt = |d: &crate::effect::Damage| {
+            damage_applies(target, &actor.id, d) && adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier)) > 0.0
+        };
+        let none = effects.iter().fold(1.0, |none, effect| {
+            let chance = match effect {
+                Effect::Damage(damage) => f64::from(u8::from(damage.entries().any(dealt))),
+                Effect::SavingThrow(save) if !save_skips(save, &actor.id, target, &target_block.creature_type) => {
+                    let p_fail = 1.0 - self.save_success(target, save.ability, save.dc);
+                    let own = save.damage.iter().any(dealt);
+                    if own && !save.no_damage_on_success {
+                        1.0
+                    } else if own {
+                        p_fail
+                    } else {
+                        p_fail * self.spell_damage_chance(actor, &save.on_failure, target)
+                    }
+                }
+                Effect::Area(area) => self.spell_damage_chance(actor, std::slice::from_ref(&*area.effect), target),
+                _ => 0.0,
+            };
+            none * (1.0 - chance)
+        });
+        1.0 - none
     }
 
     pub(super) fn hit_average(&self, actor: &Combatant, attack: &crate::effect::Attack, target: &Combatant) -> f64 {

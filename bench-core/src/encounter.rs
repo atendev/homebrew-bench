@@ -449,6 +449,9 @@ pub struct RepeatDamage {
     pub ability: crate::stat_block::Ability,
     pub dc: i32,
     pub damage: Vec<crate::effect::Damage>,
+    /// Whether a spell made it, so a `spell_damage` mark fires on each tick (ADR 0031).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_spell: bool,
 }
 
 impl RepeatDamage {
@@ -550,6 +553,10 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub by_spell: bool,
+    /// The creatures a `spell_damage` mark has fired on in the resolution under way. Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub spell_marked: Vec<String>,
     /// The option picked for the action being resolved. Never stored.
     #[serde(skip)]
     #[schemars(skip)]
@@ -922,6 +929,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
         reactions: Default::default(),
         rolled: vec![],
         by_spell: false,
+        spell_marked: vec![],
         choice: None,
     };
     Ok(Setup { state, surprised, warnings })
@@ -1124,6 +1132,7 @@ mod tests {
             reactions: Default::default(),
             rolled: vec![],
             by_spell: false,
+            spell_marked: vec![],
             choice: None,
         };
         state.update_tamper_hash();

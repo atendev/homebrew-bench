@@ -45,8 +45,8 @@ A combatant a summon made. It joins the summoner's side directly after the summo
 _Avoid_: Pet, minion, ally
 
 **Vanished**:
-The terminal state of a summoned combatant that reached 0 HP, lost its spell or lost its summoner. It is neither Dead nor Unconscious and makes no death saves.
-_Avoid_: Dead, killed, dismissed
+The terminal state of a creature that left the fight without dying: a summoned combatant that reached 0 HP, lost its spell or lost its summoner, or a creature sent where it cannot come back from during the fight (the `vanishes` effect). It is neither Dead nor Unconscious and makes no death saves. A creature that can come back is not Vanished.
+_Avoid_: Dead, killed, dismissed, banished
 
 **Commanded**:
 A summoned combatant with `command: bonus_action` acts only after its summoner spends a Bonus Action to command it, which lasts one turn of the summon. Until then it may only Dodge. A `free` summon is always commanded.
@@ -337,11 +337,11 @@ The unit that asks for one concentration save, one death save failure on a downe
 _Avoid_: Damage instance, damage packet
 
 **Damage rider**:
-A timed modifier that targets `extra_damage` and adds dice of one damage type to a hit with an attack roll. The dice roll with the hit, double on a crit and are taken after resistance. Saves and areas never trigger it (ADR 0031).
+A timed modifier that targets `extra_damage` and adds dice of one damage type to a hit with an attack roll. The dice roll with the hit, double on a crit and are taken after resistance. Saves and areas never trigger it, except a mark with `spell_damage`, which also rides its source's spell damage that has no attack roll, once per target per resolution (ADR 0031).
 _Avoid_: Bonus damage, extra attack
 
 **Mark**:
-A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark). It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
+A damage rider with `from: source`, sitting on a creature and firing when the modifier's source hits it (Hex, Hunter's Mark), and with `spell_damage` also when the source's spell damages it without an attack roll. It follows its creature, ends with the caster's concentration, and does not move when its creature drops. The batch planner values it as its rider times the caster's expected hits on that creature and casts it before the Action.
 _Avoid_: Curse, brand
 
 **Turn-start modifier**:
@@ -375,6 +375,14 @@ _Avoid_: Persistent area, field
 **Aura**:
 A zone with origin `self_`. It moves with its bearer, and its members are read from engagement each time the engine checks: the opponents engaged with the bearer, then a fill from the melee the bearer's side is in, up to the area's size-class count.
 _Avoid_: Emanation (that is the area shape)
+
+**Stat block aura**:
+An aura a monster has as a trait instead of from a spell (Ghast's Stench, Pit Fiend's Fear Aura). It is up from the moment its bearer joins the fight until the bearer dies, with no cast, duration or concentration. Two bearers of the same trait are two auras, and each acts on a creature on its own.
+_Avoid_: Passive aura, trait zone
+
+**Aura immunity**:
+What a creature gains when it succeeds on the save of a stat block aura whose text grants it ("The target is immune to this ghast's Stench for 24 hours"). It holds for the rest of the encounter, against that bearer's aura only, and the aura then skips the creature with no roll.
+_Avoid_: Saver bar (that one ends with a casting), save immunity
 
 **Placed zone**:
 A zone with origin `target_point`. It keeps the roster the cast picked and drops a member that moves, is force-moved or teleported, or dies. Nothing joins it in batch.

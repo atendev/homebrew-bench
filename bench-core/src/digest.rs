@@ -3,7 +3,7 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::encounter::{Combatant, EncounterState};
+use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine;
 
 /// Public stand-in for a monster's hit points.
@@ -86,7 +86,9 @@ pub fn digest(state: &EncounterState, public: bool) -> Value {
                 obj.insert("repeat".into(), serde_json::json!({"spell": grant.spell_id, "level": grant.level, "ready": grant.armed}));
             }
             if public && !state.is_party(&c.id) {
-                obj.insert("wounded".into(), Value::from(wounded(c).word()));
+                if c.end_state != EndState::Vanished {
+                    obj.insert("wounded".into(), Value::from(wounded(c).word()));
+                }
             } else {
                 obj.insert("hp".into(), Value::from(c.hp));
                 obj.insert("temp_hp".into(), Value::from(c.temp_hp));
