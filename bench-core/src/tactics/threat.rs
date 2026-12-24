@@ -46,14 +46,17 @@ impl<'a> Ctx<'a> {
             return best;
         }
         let n = foes.len() as f64;
-        for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
+        for (index, a) in block.actions.iter().enumerate().filter(|(_, a)| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
             let mut parts = ThreatParts::default();
             for f in &foes {
                 let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
                 parts.damage += v.damage.min(hit_points(f)) / n;
                 parts.total += (v.damage + v.heal) / n;
             }
-            best.damage = best.damage.max(parts.damage);
+            if parts.damage > best.damage {
+                best.damage = parts.damage;
+                best.likely = Some(index);
+            }
             best.total = best.total.max(parts.total);
         }
         best

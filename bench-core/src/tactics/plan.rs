@@ -44,7 +44,7 @@ impl<'a> Ctx<'a> {
         let mut ability = ability.clone();
         splice(&mut ability);
         let book = SpellBook::new(&homebrew).unwrap_or_else(|_| SpellBook::homebrew_only(&homebrew));
-        let variant = Ctx { book, choice_variant: true, ..Ctx::new(self.state, self.constants, self.section) };
+        let variant = Ctx { book, ..Ctx::new(self.state, self.constants, self.section) };
         variant.threat_nesting.set(self.threat_nesting.get());
         variant.plan_written(actor, &block, &ability, section)
     }
