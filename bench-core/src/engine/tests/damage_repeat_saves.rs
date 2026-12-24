@@ -183,8 +183,11 @@ fn the_loader_refuses_what_could_not_roll_as_written() {
 }
 
 #[test]
-fn the_keys_are_left_out_at_their_defaults() {
+fn the_keys_are_written_only_off_their_defaults() {
     let plain = serde_json::json!({"until_save": {"ability": "wis"}});
-    let parsed: Duration = serde_json::from_value(plain.clone()).unwrap();
-    assert_eq!(serde_json::to_value(parsed).unwrap(), plain);
+    let damage_only = serde_json::json!({"until_save": {"ability": "wis", "on_damage": "normal", "turn_end": false}});
+    for written in [plain, damage_only] {
+        let parsed: Duration = serde_json::from_value(written.clone()).unwrap();
+        assert_eq!(serde_json::to_value(parsed).unwrap(), written);
+    }
 }
