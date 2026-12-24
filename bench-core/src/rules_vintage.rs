@@ -42,13 +42,15 @@ pub enum RulesVintage {
     DamageEvents,
     /// A vanished summon's self-origin zones end and a heal leaves it at 0 Hit Points (ADR 0026).
     Departures,
+    /// Every Dodge gives the Dodge's benefit, and any creature may take the Dodge action (ADR 0026).
+    Dodge,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::Departures;
+    pub const CURRENT: Self = Self::Dodge;
 
-    const CHAIN: [Self; 15] = [
+    const CHAIN: [Self; 16] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -64,6 +66,7 @@ impl RulesVintage {
         Self::DamageRepeatSaves,
         Self::DamageEvents,
         Self::Departures,
+        Self::Dodge,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -114,10 +117,12 @@ pub(crate) struct SettingsWire {
     damage_events: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     departures: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    dodge: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 14] {
+    fn keys(&self) -> [bool; 15] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -133,6 +138,7 @@ impl SettingsWire {
             self.damage_repeat_saves,
             self.damage_events,
             self.departures,
+            self.dodge,
         ]
     }
 }
@@ -157,6 +163,7 @@ impl From<EncounterSettings> for SettingsWire {
             damage_repeat_saves: on(RulesVintage::DamageRepeatSaves),
             damage_events: on(RulesVintage::DamageEvents),
             departures: on(RulesVintage::Departures),
+            dodge: on(RulesVintage::Dodge),
         }
     }
 }

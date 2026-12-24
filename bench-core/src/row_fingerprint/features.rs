@@ -42,7 +42,8 @@ impl Feature {
 pub const RULES: &[(Feature, u32)] = &[
     (Feature::Core, RULES_EPOCH),
     (Feature::Zones, 0),
-    (Feature::Summons, 0),
+    // 1: an uncommanded summon's Dodge gives the Dodge's benefit (ticket 193).
+    (Feature::Summons, 1),
     (Feature::RepeatSaves, 0),
     (Feature::Reactions, 0),
     (Feature::Counterspell, 0),

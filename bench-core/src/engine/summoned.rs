@@ -3,11 +3,11 @@
 use super::*;
 use crate::rules_vintage::RulesVintage;
 
-/// The built-in `command` and `dodge` actions of summoned combatants (ADR 0026). `command` is the
+/// The built-in `command` action and the limits on summoned combatants (ADR 0026). `command` is the
 /// summoner's bonus action and readies every summon of `bonus_action` command for its next turn.
-/// An uncommanded summon may only Dodge, which spends its action and changes nothing else.
-/// `None` means the action is an ordinary one for the stat block to resolve.
-pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str) -> Result<Option<Vec<EngineEvent>>, EngineError> {
+/// An uncommanded summon may only take the built-in Dodge, whatever its stat block names; below the
+/// `Dodge` rules vintage that only spends its action. `None` leaves the action to the caller.
+pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str, extra: bool) -> Result<Option<Vec<EngineEvent>>, EngineError> {
     use crate::summon::SummonCommand;
     let i = index_of(state, actor_id)?;
     let reaction = state.combatants[i].summon.is_some() && stat_block(state, &state.combatants[i])?.reactions.iter().any(|a| a.id == action_id);
@@ -48,6 +48,9 @@ pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_i
     if link.is_uncommanded() {
         if action_id != "dodge" {
             return Err(EngineError::Illegal(format!("{actor_id} was not commanded: command first or Dodge")));
+        }
+        if state.settings.rules_vintage >= RulesVintage::Dodge {
+            return action::dodge(state, actor_id, extra).map(Some);
         }
         if state.combatants[i].action_economy.action_used {
             return Err(spent_action(&state.combatants[i].action_economy, actor_id));
