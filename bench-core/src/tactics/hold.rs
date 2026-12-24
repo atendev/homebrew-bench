@@ -42,9 +42,14 @@ impl<'a> Ctx<'a> {
         let stops = stops || effects.iter().any(|e| matches!(e, Effect::Condition(c) if stops_acting(c)));
         let mut total = Value::default();
         let mut control = 0.0f64;
+        let mut advantage = 0.0f64;
         for effect in effects {
             match effect {
-                Effect::Condition(c) => control = control.max(self.condition_value(actor, c, save_dc, stops, target, depth)),
+                Effect::Condition(c) => {
+                    let value = self.condition_value(actor, c, save_dc, stops, target, depth);
+                    control = control.max(value.control);
+                    advantage = advantage.max(value.damage);
+                }
                 Effect::HitPointBands(bands) => {
                     let applying = bands.applying(target.hp);
                     let (value, highest) = self.roll_parts(actor, block, applying, save_dc, stops, target, depth, footing);
@@ -65,26 +70,44 @@ impl<'a> Ctx<'a> {
                 _ => total.add(self.effect_value(actor, block, effect, target, depth, footing).0),
             }
         }
+        total.damage += advantage;
         (total, control)
     }
 
-    /// The share of `target`'s threat the condition takes, times its hold chance, less the share
-    /// a condition the target already carries takes. `stops` says the same roll stops it acting.
-    pub(super) fn condition_value(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8) -> f64 {
+    /// Control: the share of `target`'s threat the condition takes, times its hold chance, less the
+    /// share a condition the target already carries takes. Damage: what a landed Restrained adds to
+    /// the actor's side's attacks (ADR 0012). `stops` says the same roll stops it acting.
+    pub(super) fn condition_value(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8) -> Value {
         let immune = self.block(target).map_or(true, |b| b.condition_immunities.contains(&c.condition));
         if immune || depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
-            return 0.0;
+            return Value::default();
         }
         let factor = condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 });
         let carried = self.carried_factor(target);
         if factor <= carried {
-            return 0.0;
+            return Value::default();
         }
+        let advantage = self.advantage_damage(actor, c, save_dc, stops, target);
         let threat = self.threat(target);
         if threat == 0.0 {
+            return Value { damage: advantage, ..Default::default() };
+        }
+        let control = (factor * self.hold_chance(actor, c, save_dc, stops, target) - carried).max(0.0) * threat;
+        Value { control, damage: advantage, ..Default::default() }
+    }
+
+    /// The expected attack damage Advantage against a Restrained `target` adds for the actor's side.
+    /// Counted only on the actor's top-ranked opponent, which its allies focus too, and never
+    /// inside a `threat` or expected-damage read.
+    fn advantage_damage(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant) -> f64 {
+        if c.condition != Condition::Restrained || self.threat_nesting.get() > 0 || self.reading_rolls.get() {
             return 0.0;
         }
-        (factor * self.hold_chance(actor, c, save_dc, stops, target) - carried).max(0.0) * threat
+        if self.ranked_opponents(actor, None).first().map(|t| t.id.as_str()) != Some(target.id.as_str()) {
+            return 0.0;
+        }
+        let attacks = self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0;
+        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.hold_chance(actor, c, save_dc, stops, target) * attacks
     }
 
     /// The highest factor among the conditions `target` carries, from any source.

@@ -76,12 +76,15 @@ impl<'a> Ctx<'a> {
     /// `kind` selects, and that action's largest average attack hit.
     pub(super) fn foe_rolls(&self, foe: &Combatant, reactor: &Combatant, kind: Rolls) -> (f64, f64) {
         let Some(block) = self.block(foe) else { return (0.0, 0.0) };
-        block
+        let outer = self.reading_rolls.replace(true);
+        let best = block
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a))
             .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0))
-            .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b })
+            .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b });
+        self.reading_rolls.set(outer);
+        best
     }
 
     pub(super) fn roll_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], target: &Combatant, kind: Rolls, depth: u8) -> (f64, f64) {

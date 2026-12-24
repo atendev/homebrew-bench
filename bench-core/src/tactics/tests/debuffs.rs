@@ -345,3 +345,61 @@ fn a_turn_start_curse_counts_its_damage_and_its_forced_dodge() {
     let dodge = caster_plan(&state, vec![curse(serde_json::json!(["forced_dodge"]))]).expect("a plan");
     assert!(dodge.control > 0.0, "{}", dodge.reason);
 }
+
+fn restrained() -> crate::effect::ConditionEffect {
+    let Effect::Condition(c) = takes_actions_on("restrained", false) else { unreachable!() };
+    c
+}
+
+fn condition_on_brute(state: &EncounterState, condition: &crate::effect::ConditionEffect, nesting: u8) -> Value {
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(state, &constants, Some(Section::Action));
+    ctx.threat_nesting.set(nesting);
+    let (caster, brute) = (ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
+    ctx.condition_value(caster, condition, None, false, brute, 0)
+}
+
+#[test]
+fn a_landed_restrained_is_worth_half_the_threat_plus_our_sides_advantage_against_it() {
+    let state = haste_fight(25, 300);
+    let plan = rider_plan(&state, &takes_actions_on("restrained", false)).expect("a plan");
+    let stunned = rider_control(&state, &takes_actions_on("stunned", false));
+    assert!((plan.control / stunned - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS).abs() < 1e-9);
+    // Only the striker's sword rolls to hit, and it averages `SWORD`.
+    assert!((plan.expected_damage - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD).abs() < 1e-9, "{}", plan.expected_damage);
+    assert_eq!(rider_damage(&state, &takes_actions_on("poisoned", false)), 0.0);
+}
+
+#[test]
+fn restrained_gives_no_advantage_inside_a_threat_read_or_off_the_top_target() {
+    let mut state = haste_fight(25, 300);
+    assert!(condition_on_brute(&state, &restrained(), 0).damage > 0.0);
+    let nested = condition_on_brute(&state, &restrained(), 1);
+    assert_eq!(nested.damage, 0.0);
+    assert!(nested.control > 0.0);
+
+    let mut champion = block("champion", 300, 12);
+    champion.actions.push(melee("maul", 9, "8d10"));
+    state.stat_blocks.push(crate::encounter::StatBlockSnapshot { id: champion.id.clone(), hash: String::new(), stat_block: champion });
+    let mut fighter = fighter("champion", "monsters", 300);
+    for other in &mut state.combatants {
+        if other.side_id == "party" {
+            other.ranges.insert("champion".into(), RangeBand::Near);
+            fighter.ranges.insert(other.id.clone(), RangeBand::Near);
+        }
+    }
+    state.combatants.push(fighter);
+    let off_top = condition_on_brute(&state, &restrained(), 0);
+    assert_eq!(off_top.damage, 0.0);
+    assert!(off_top.control > 0.0);
+}
+
+#[test]
+fn an_allys_restraining_attack_reads_as_its_own_damage_in_expected_attack_damage() {
+    let mut state = haste_fight(25, 300);
+    let striker = state.stat_blocks.iter_mut().find(|b| b.id == "striker").expect("striker");
+    let Effect::Attack(sword) = &mut striker.stat_block.actions.last_mut().expect("sword").effects[0] else { unreachable!() };
+    sword.on_hit.push(takes_actions_on("restrained", false));
+    let advantage = condition_on_brute(&state, &restrained(), 0).damage;
+    assert!((advantage - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD).abs() < 1e-9, "{advantage}");
+}
