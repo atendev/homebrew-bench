@@ -126,27 +126,22 @@ pub(super) fn commit_cast(
     let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
     let mut rolled = Vec::new();
     let ctx = CastCtx::new(state, actor_id, spell, level, target_ids);
-    let was_spell = std::mem::replace(&mut state.by_spell, true);
-    for element in effects {
-        let mark = state.rolled.len();
-        let spliced = match &state.choice {
-            Some(id) => element.chosen(id),
-            None => vec![element],
-        };
-        for effect in spliced {
-            let resolved = match hooks::on_cast_effect(state, stream, &ctx, effect, events) {
-                Ok(Some(effect)) => resolve_effect(state, stream, actor_id, effect, target_ids, events),
-                Ok(None) => Ok(()),
-                Err(e) => Err(e),
+    in_resolution(state, true, |state| -> Result<(), EngineError> {
+        for element in effects {
+            let mark = state.rolled.len();
+            let spliced = match &state.choice {
+                Some(id) => element.chosen(id),
+                None => vec![element],
             };
-            if resolved.is_err() {
-                state.by_spell = was_spell;
+            for effect in spliced {
+                if let Some(effect) = hooks::on_cast_effect(state, stream, &ctx, effect, events)? {
+                    resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
+                }
             }
-            resolved?;
+            rolled.push(state.rolled.split_off(mark));
         }
-        rolled.push(state.rolled.split_off(mark));
-    }
-    state.by_spell = was_spell;
+        Ok(())
+    })?;
     delayed::queue(state, stream, actor_id, &spell, level, delayed, &rolled, target_ids, &reaches, events)
 }
 

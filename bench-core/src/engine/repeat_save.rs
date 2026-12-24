@@ -42,6 +42,7 @@ pub(super) fn record_repeat_damage(state: &mut EncounterState, actor_id: &str, t
         ability,
         dc: save.dc,
         damage: save.repeat_damage.clone(),
+        by_spell: state.by_spell,
     });
 }
 
@@ -338,7 +339,7 @@ pub(super) fn deal_repeat_damage(
         }
         let target = state.combatants[i].clone();
         events.push(event("repeat_damage", format!("{bearer} takes repeat-save damage from {name}"), &record.source, bearer));
-        deal_damage_list(state, stream, &record.source, bearer, &target, &record.damage, false, events)?;
+        in_resolution(state, record.by_spell, |state| deal_damage_list(state, stream, &record.source, bearer, &target, &record.damage, false, events))?;
     }
     Ok(())
 }

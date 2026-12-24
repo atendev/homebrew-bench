@@ -3,7 +3,12 @@ use super::*;
 use crate::effect::{AttackFilter, RiderFrom};
 
 fn rider(dice: &str, damage_type: DamageType, from: RiderFrom, attack: AttackFilter) -> ModifierTarget {
-    ModifierTarget::ExtraDamage { dice: dice.into(), damage_type, from, attack }
+    ModifierTarget::ExtraDamage { dice: dice.into(), damage_type, from, attack, spell_damage: false }
+}
+
+fn curse() -> ActiveModifier {
+    let mark = ModifierTarget::ExtraDamage { dice: "4d1".into(), damage_type: DamageType::Necrotic, from: RiderFrom::Source, attack: AttackFilter::Any, spell_damage: true };
+    borne("goblin", "fighter", Some("bestow-curse"), mark, ModifierChange::None)
 }
 
 fn attack_roll(reach: Option<u32>, range: Option<(u32, u32)>) -> Attack {
@@ -187,4 +192,98 @@ fn a_save_that_deals_damage_never_carries_a_rider() {
 fn a_hit_on_a_creature_at_zero_hit_points_still_carries_the_rider() {
     let (riders, _, _) = swing(vec![hex("fighter", "goblin")], attack_roll(Some(5), None), false, 1, |_, c| c[1].hp = 0);
     assert_eq!(riders.len(), 1, "{riders:?}");
+}
+
+fn fire_save(dc: i32, amount: &str, half: bool, none: bool) -> serde_json::Value {
+    serde_json::json!({"saving_throw": {"ability": "dex", "dc": dc, "half_on_success": half, "no_damage_on_success": none,
+        "damage": [{"dice": amount, "modifier": 0, "type": "fire"}], "on_failure": []}})
+}
+
+/// The cursing fighter casts a spell of `effects` on the goblin, or uses them outside a spell.
+/// Returns the Hit Points the goblin lost and how often the mark fired.
+fn hurt(effects: Vec<serde_json::Value>, by_spell: bool, setup: impl FnOnce(&mut Vec<StatBlock>, &mut Vec<Combatant>)) -> (i32, usize) {
+    let mut state = duel(|b, c| {
+        c[1].hp = 500;
+        c[1].max_hp = 500;
+        setup(b, c);
+    });
+    state.active_modifiers.push(curse());
+    let events = if by_spell {
+        state.homebrew_spells.push(crate::testing::homebrew_spell("test-blast", 1, "action", serde_json::json!({"effects": effects})));
+        cast_effect(&mut state, "fighter", Effect::Cast(crate::effect::Cast { spell_id: "test-blast".into(), slot_level: None, upcast: false }), &["goblin"]).unwrap()
+    } else {
+        effects.into_iter().flat_map(|e| cast_effect(&mut state, "fighter", serde_json::from_value(e).unwrap(), &["goblin"]).unwrap()).collect()
+    };
+    (500 - state.combatants[1].hp, events.iter().filter(|e| e.kind == "rider").count())
+}
+
+#[test]
+fn a_spell_damage_mark_fires_on_a_spells_save_damage_and_is_not_halved() {
+    assert_eq!(hurt(vec![fire_save(40, "10d1", true, false)], true, |_, _| {}), (14, 1));
+    assert_eq!(hurt(vec![fire_save(-20, "10d1", true, false)], true, |_, _| {}), (9, 1), "half of 10 plus the whole rider");
+}
+
+#[test]
+fn a_spell_damage_mark_fires_once_per_target_for_one_cast() {
+    let dart = || serde_json::json!({"damage": {"dice": "2d1", "type": "force"}});
+    assert_eq!(hurt(vec![dart(), dart(), dart()], true, |_, _| {}), (10, 1));
+}
+
+#[test]
+fn a_spell_damage_mark_needs_a_spell_and_damage_above_zero() {
+    assert_eq!(hurt(vec![fire_save(40, "10d1", false, false)], false, |_, _| {}), (10, 0), "a breath weapon");
+    assert_eq!(hurt(vec![fire_save(-20, "10d1", false, true)], true, |_, _| {}), (0, 0), "a passed save that deals none");
+    assert_eq!(hurt(vec![fire_save(40, "10d1", false, false)], true, |b, _| b[1].damage_immunities.push(DamageType::Fire)), (0, 0));
+}
+
+#[test]
+fn a_spell_attack_hit_carries_a_spell_damage_mark_once() {
+    let (riders, critical, _) = swing(vec![curse()], attack_roll(Some(5), None), true, 1, |_, _| {});
+    assert_eq!((riders.len(), critical), (1, false), "{riders:?}");
+}
+
+#[test]
+fn a_repeat_save_tick_carries_a_spell_damage_mark_only_when_a_spell_made_it() {
+    for (by_spell, lost) in [(true, 6), (false, 2)] {
+        let mut state = duel(|_, c| c[1].hp = 500);
+        state.active_modifiers.push(curse());
+        state.repeat_damage.push(crate::encounter::RepeatDamage {
+            bearer: "goblin".into(),
+            source: "fighter".into(),
+            source_ability: "rot".into(),
+            ability: Ability::Con,
+            dc: 10,
+            damage: vec![serde_json::from_value(serde_json::json!({"dice": "2d1", "type": "fire"})).unwrap()],
+            by_spell,
+        });
+        let failed = [(Some("fighter".to_string()), "rot".to_string(), Ability::Con, Some(10))];
+        crate::engine::repeat_save::deal_repeat_damage(&mut state, &mut Stream::from_seed(1), "goblin", &failed, &[], &mut Vec::new()).unwrap();
+        assert_eq!(500 - state.combatants[1].hp, lost, "by_spell {by_spell}");
+    }
+}
+
+#[test]
+fn a_cursed_creature_attacks_its_curser_with_disadvantage_and_others_normally() {
+    for (source, expected) in [("goblin", RollDisposition::Disadvantage), ("someone-else", RollDisposition::Normal)] {
+        let mut state = duel(|_, _| {});
+        state.active_modifiers.push(borne("fighter", source, Some("bestow-curse"), ModifierTarget::AttackRollsAgainstSource, ModifierChange::Disadvantage));
+        assert_eq!(disposition(&state, &state.combatants[0], &state.combatants[1], &sword()), expected, "{source}");
+    }
+}
+
+#[test]
+fn the_new_keys_are_refused_where_they_mean_nothing() {
+    let parse = |target: serde_json::Value, change: &str| {
+        serde_json::from_value::<Effect>(serde_json::json!({"timed_modifier": {"target": target, "change": change, "duration": "concentration"}}))
+            .map(|e| match e {
+                Effect::TimedModifier(m) => crate::effect::check_die_target(&m.target, &m.change),
+                _ => unreachable!(),
+            })
+            .unwrap()
+    };
+    assert!(parse("attack_rolls_against_source".into(), "none").is_err());
+    assert!(parse("attack_rolls_against_source".into(), "disadvantage").is_ok());
+    let rider = |from: &str| serde_json::json!({"extra_damage": {"dice": "1d8", "type": "necrotic", "from": from, "spell_damage": true}});
+    assert!(parse(rider("bearer"), "none").is_err());
+    assert!(parse(rider("source"), "none").is_ok());
 }

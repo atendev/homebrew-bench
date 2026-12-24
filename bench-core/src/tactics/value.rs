@@ -463,7 +463,12 @@ impl<'a> Ctx<'a> {
                 h = h.min(self.rounds_to_drop(actor, bearer));
             }
             let k = if concentration { *outlook.keep.get_or_init(|| self.concentration_keep(actor)) } else { 1.0 };
-            let rounds = weighted_rounds(h, k, !opposed && self.acts_before_opponents(actor, bearer));
+            let safe = !opposed && self.acts_before_opponents(actor, bearer);
+            let mut rounds = weighted_rounds(h, k, safe);
+            // A mark cast with the Action lands after the caster's hits this turn.
+            if outlook.action_cast && matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
+                rounds -= weighted_rounds(h.min(1.0), k, safe);
+            }
             if (k < 1.0 || h < cap) && out.horizon.is_none() {
                 out.horizon = Some((rounds, h, k));
             }
@@ -536,8 +541,15 @@ impl<'a> Ctx<'a> {
                 let d = attacks();
                 term(Value { survival: d * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attacks against {d:.1} attack damage"))
             }
-            (ModifierTarget::ExtraDamage { dice, damage_type, from: RiderFrom::Source, attack }, _, true) => {
-                let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack)?;
+            (ModifierTarget::AttackRollsAgainstSource, ModifierChange::Disadvantage, true) => {
+                if self.ranked_opponents(bearer, None).first().map(|c| c.id.as_str()) != Some(actor.id.as_str()) {
+                    return None;
+                }
+                let d = self.foe_rolls(bearer, actor, Rolls::Attacks(AttackFilter::Any)).0;
+                term(Value { survival: d * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on its attacks against {d:.1} attack damage"))
+            }
+            (ModifierTarget::ExtraDamage { dice, damage_type, from: RiderFrom::Source, attack, spell_damage }, _, true) => {
+                let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack, *spell_damage)?;
                 term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
             }
             (ModifierTarget::Actions, _, true) => {
@@ -589,8 +601,9 @@ impl<'a> Ctx<'a> {
     /// What a mark of `dice` adds per round when `actor` attacks `target` with its best Action
     /// (ADR 0031): the rider's average after the target's resistance, crit-weighted, times the
     /// expected hits per round. `None` when `target` isn't the opponent that Action goes at, or
-    /// the Action lands no matching hit. The second number is the expected matching hits.
-    pub(super) fn mark_per_round(&self, actor: &Combatant, target: &Combatant, dice: &str, damage_type: crate::stat_block::DamageType, filter: AttackFilter) -> Option<(f64, f64)> {
+    /// the Action lands no matching hit. The second number is the expected matching hits. With
+    /// `spell_damage`, the casts of that Action that damage `target` without an attack roll count too.
+    pub(super) fn mark_per_round(&self, actor: &Combatant, target: &Combatant, dice: &str, damage_type: crate::stat_block::DamageType, filter: AttackFilter, spell_damage: bool) -> Option<(f64, f64)> {
         let block = self.block(actor)?;
         let target_block = self.block(target)?;
         if self.ranked_opponents(actor, None).first().map(|t| t.id.as_str()) != Some(target.id.as_str()) {
@@ -605,7 +618,10 @@ impl<'a> Ctx<'a> {
             .1;
         let average = adjust_damage_mean(target_block, damage_type, dice_mean(dice));
         let kind = Rolls::Rider { filter, average, by_spell: false };
-        let per_round = self.roll_value(actor, block, &best.effects, target, kind, 0).0;
+        let mut per_round = self.roll_value(actor, block, &best.effects, target, kind, 0).0;
+        if spell_damage {
+            per_round += self.roll_value(actor, block, &best.effects, target, Rolls::SpellDamage { average }, 0).0;
+        }
         let hits = if average > 0.0 { per_round / average } else { 0.0 };
         (per_round > 0.0).then_some((per_round, hits))
     }

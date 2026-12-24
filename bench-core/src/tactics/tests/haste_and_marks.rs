@@ -440,3 +440,71 @@ fn movement_left_reads_speed_modifiers_on_the_bearer() {
     assert_eq!(feet("b"), 30);
     assert_eq!(feet("a"), engine::walk_speed(&state, &state.combatants[1]) - 5);
 }
+
+/// `marking_fight` where the caster's one Action casts `spell`, a homebrew spell of `effects`.
+fn casting_fight(effects: Vec<serde_json::Value>) -> EncounterState {
+    let mut state = marking_fight(300);
+    let spell = crate::testing::homebrew_spell("test-spell", 1, "action", serde_json::json!({"concentration": true, "effects": effects}));
+    state.homebrew_spells.push(spell);
+    snapshot(&mut state, "caster").actions = vec![entry(serde_json::json!({"id": "test-spell", "name": "test-spell", "kind": "modeled",
+        "effects": [{"cast": {"spell_id": "test-spell", "slot_level": null, "upcast": false}}]}))];
+    state
+}
+
+fn spell_damage_mark() -> TimedModifier {
+    debuff("curse", serde_json::json!({"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source", "spell_damage": true}}), serde_json::json!("none"))
+}
+
+#[test]
+fn a_spell_damage_mark_counts_the_casts_that_damage_without_an_attack_roll() {
+    let blast = serde_json::json!({"saving_throw": {"ability": "dex", "dc": 0, "half_on_success": true, "no_damage_on_success": false,
+        "damage": [{"dice": "2d6", "magical": true, "type": "fire"}]}});
+    let state = casting_fight(vec![blast]);
+    assert!(marked(&state, "1d8", "any").is_none(), "a plain mark has no attack roll to ride");
+    let plan = buff_plan(&state, "caster", &[spell_damage_mark()]).expect("a plan");
+    assert!(plan.reason.contains("on 1.0 expected hits"), "{}", plan.reason);
+}
+
+#[test]
+fn a_mark_a_cast_lands_with_the_action_skips_its_first_round() {
+    let mark = serde_json::json!({"timed_modifier": mark_of("1d8", "necrotic", "any")});
+    let mut state = casting_fight(vec![mark.clone()]);
+    snapshot(&mut state, "caster").actions.push(melee("dagger", 5, "1d4"));
+    let constants = PolicyConstants::default();
+    let cast = snapshot(&mut state, "caster").actions[0].clone();
+    let damage = |ability: &AbilityEntry, section: Section| {
+        let ctx = Ctx::new(&state, &constants, Some(section));
+        let actor = ctx.combatant("caster").unwrap();
+        ctx.plan_for(actor, ctx.block(actor).unwrap(), ability, section).expect("a plan").expected_damage
+    };
+    let direct = entry(serde_json::json!({"id": "mark", "name": "mark", "kind": "modeled", "effects": [mark]}));
+    assert_eq!(damage(&cast, Section::Bonus), damage(&direct, Section::Action), "a Bonus Action mark scores as before");
+    assert!(damage(&cast, Section::Action) < damage(&cast, Section::Bonus));
+}
+
+#[test]
+fn a_curse_on_attacks_against_the_caster_counts_only_when_the_caster_is_the_bearers_target() {
+    let curse = || debuff("curse", serde_json::json!("attack_rolls_against_source"), serde_json::json!("disadvantage"));
+    let plan = buff_plan(&vigil(true), "caster", &[curse()]).expect("a plan");
+    assert_eq!(plan.targets, ["brute"]);
+    assert!(plan.survival > 0.0, "{}", plan.reason);
+    assert!(buff_plan(&vigil(false), "caster", &[curse()]).map_or(true, |plan| plan.survival == 0.0));
+}
+
+#[test]
+fn a_mark_that_rides_a_failed_save_scores_the_same_under_either_cost() {
+    let save = serde_json::json!({"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+        "on_failure": [{"timed_modifier": mark_of("1d8", "necrotic", "any")}]}});
+    let mut state = casting_fight(vec![save]);
+    snapshot(&mut state, "caster").spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Int, save_dc: 30, attack_bonus: 5 });
+    let cast = snapshot(&mut state, "caster").actions[0].clone();
+    snapshot(&mut state, "caster").actions.push(melee("dagger", 5, "8d10"));
+    let constants = PolicyConstants::default();
+    let damage = |section: Section| {
+        let ctx = Ctx::new(&state, &constants, Some(section));
+        let actor = ctx.combatant("caster").unwrap();
+        ctx.plan_for(actor, ctx.block(actor).unwrap(), &cast, section).expect("a plan").expected_damage
+    };
+    assert!(damage(Section::Action) > 0.0);
+    assert_eq!(damage(Section::Action), damage(Section::Bonus));
+}

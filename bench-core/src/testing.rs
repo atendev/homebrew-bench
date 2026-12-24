@@ -269,6 +269,7 @@ pub fn test_encounter(
         reactions: Default::default(),
         rolled: vec![],
     by_spell: false,
+        spell_marked: vec![],
     choice: None,
     };
     state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();

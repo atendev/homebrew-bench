@@ -321,7 +321,7 @@ fn a_delayed_spell_attack_never_carries_a_weapon_rider() {
         "level": 1, "casting_time": "action", "concentration": false, "effects": [],
         "delayed": [{"delay": "until_end_of_next_turn", "trigger": "always", "effect": attack}],
     }));
-    let rider = ModifierTarget::ExtraDamage { dice: "1d1".into(), damage_type: DamageType::Necrotic, from: crate::effect::RiderFrom::Source, attack: crate::effect::AttackFilter::Weapon };
+    let rider = ModifierTarget::ExtraDamage { dice: "1d1".into(), damage_type: DamageType::Necrotic, from: crate::effect::RiderFrom::Source, attack: crate::effect::AttackFilter::Weapon, spell_damage: false };
     state.active_modifiers.push(borne("ogre", "mage", Some("hex"), rider, ModifierChange::None));
     act(&mut state, "mage", "linger", &["ogre"]).unwrap();
     turn(&mut state);

@@ -13,10 +13,7 @@ pub(super) fn resolve_spell_effect(
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    let was_spell = std::mem::replace(&mut state.by_spell, true);
-    let resolved = resolve_effect(state, stream, actor_id, effect, target_ids, events);
-    state.by_spell = was_spell;
-    resolved
+    in_resolution(state, true, |state| resolve_effect(state, stream, actor_id, effect, target_ids, events))
 }
 
 pub(super) fn resolve_effect(
@@ -81,7 +78,8 @@ fn resolve_damage(
             .filter(|(entry, _)| damage_applies(&target, actor_id, entry))
             .map(|&(entry, amount)| adjust_damage(state, &target, amount, entry.damage_type))
             .reduce(|total, amount| total.max(0) + amount.max(0));
-        if let Some(total) = total {
+        if let Some(mut total) = total {
+            total += spell_mark_damage(state, stream, actor_id, target_id, total, events)?;
             apply_damage(state, stream, target_id, total, Some(actor_id), marked, false, events)?;
         }
     }
