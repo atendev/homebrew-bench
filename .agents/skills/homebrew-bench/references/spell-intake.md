@@ -20,7 +20,7 @@ Done when the spell is refused with its message, or accepted with an id that `be
 Write the file to `./.bench/spells/<id>.json` unless the user names another path; `bench` reads only the path you pass it.
 
 - Read the schema with `bench schema spell`. To copy the shape of an attack, save, area or scaling rule, print a similar SRD spell's cast card: `bench spell <srd-id>` shows its effects.
-- A spell whose text puts each creature in a shaped area, such as "each creature in a 20-foot-radius Sphere", gets an `area` effect with that shape and origin. Copy the shape of `fireball` or `cone-of-cold` from its cast card, never a plain save.
+- A spell whose text puts each creature in a shaped area, such as "each creature in a 20-foot-radius Sphere", gets an `area` effect with that shape and origin. Copy the shape of `fireball` or `cone-of-cold` from its cast card, never a plain save. When the caster picks who in the area is affected ("each creature of your choice"), add `"spares": "chosen"` beside `origin`; an area takes no other `spares` value.
 - A spell whose area stays and acts again at later moments, or an aura that follows its caster, is a `zone` (ADR 0025). Read [spell-zones.md](spell-zones.md) in full before you write it: it covers moments, `spares`, `escape`, movable and held zones, and the zone intake flags.
 - Fill every field from the text: `id`, `name`, `level` (0 for a cantrip), `casting_time`, `concentration`, `effects`, and `scaling`, `delayed`, `agent_clauses` and `upcast_clause` when the spell has them. Set `source` to `homebrew` and put the user's text verbatim in `pasted_source`.
 - `casting_time` is `action`, `bonus_action`, `reaction`, or `long` for 1 minute or more.

@@ -546,9 +546,40 @@ fn irresistible_dance_charms_pins_speed_and_gives_disadvantage_on_attacks_and_de
 #[test]
 fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
     let effects = effects_file();
-    for id in ["phantasmal-killer", "flesh-to-stone", "eyebite", "divine-word", "maze", "bestow-curse"] {
+    for id in ["phantasmal-killer", "flesh-to-stone", "eyebite", "maze", "bestow-curse"] {
         assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 078");
     }
+}
+
+#[test]
+fn divine_word_is_a_bonus_action_that_spares_allies_and_bands_the_failed_save_before_the_trip() {
+    let spell = SpellEffect::parse(effects_file()["divine-word"].clone()).unwrap();
+    assert_eq!(spell.casting_time, crate::spell::CastingTime::BonusAction);
+    let area = &cast_json("divine-word", 7)[0]["area"];
+    assert_eq!(area["area"], serde_json::json!({"sphere": {"radius": 30}}));
+    assert_eq!((&area["origin"], &area["spares"]), (&serde_json::json!("self_"), &serde_json::json!("chosen")));
+    let save = &area["effect"]["saving_throw"];
+    assert_eq!((&save["ability"], &save["damage"]), (&serde_json::json!("cha"), &serde_json::json!([])));
+    let failure = save["on_failure"].as_array().unwrap();
+    assert_eq!(failure.len(), 2);
+    let held = |names: &[&str], rounds: u32| {
+        names.iter().map(|c| serde_json::json!({"condition": {"condition": c, "duration": {"rounds": rounds}, "source_ability": "divine-word"}})).collect::<Vec<_>>()
+    };
+    let bands = serde_json::json!([
+        {"max": 20, "effects": ["dies"]},
+        {"max": 30, "effects": held(&["blinded", "deafened", "stunned"], 600)},
+        {"max": 40, "effects": held(&["blinded", "deafened"], 100)},
+        {"max": 50, "effects": held(&["deafened"], 10)},
+    ]);
+    assert_eq!(failure[0]["hit_point_bands"]["bands"], bands);
+    assert!(failure[0]["hit_point_bands"].get("otherwise").is_none());
+    assert_eq!(failure[1], serde_json::json!({"vanishes": {"creature_types": ["celestial", "elemental", "fey", "fiend"]}}));
+}
+
+#[test]
+fn an_area_refuses_to_spare_opponents() {
+    let area = |spares: &str| serde_json::json!([{"area": {"area": {"sphere": {"radius": 30}}, "origin": "self_", "spares": spares, "effect": {"heal": {"dice": "1d4", "modifier": 0}}}}]);
+    assert!(refusal(area("opponents"), serde_json::json!([])).contains("an area cannot spare opponents"));
 }
 
 #[test]
