@@ -23,6 +23,7 @@ mod buff;
 mod cast;
 mod constants;
 mod heal;
+mod hold;
 mod plan;
 mod read;
 mod reaction;
@@ -36,6 +37,7 @@ mod tests;
 pub use constants::*;
 use cast::*;
 use read::*;
+use hold::stops_acting;
 pub use area::zone_repick;
 pub(crate) use buff::rank_buff_bearers;
 
@@ -379,8 +381,6 @@ struct Ctx<'a> {
     /// immutable state for one decision, so it holds nothing across an engine step. A combatant
     /// valued as other than the state holds it (`revived_threat`) bypasses the cache.
     threats: [std::cell::RefCell<FastMap<String, ThreatParts>>; MAX_THREAT_NESTING as usize + 1],
-    /// Planning one option of an ability's `choose_one`.
-    choice_variant: bool,
 }
 
 /// Open nesting levels past which a control effect, an Opportunity Attack, the
@@ -394,6 +394,8 @@ const SHORT_DISPLACEMENT_SHARE: f64 = 0.25;
 struct ThreatParts {
     damage: f64,
     total: f64,
+    /// Index into the block's actions of the one `damage` came from.
+    likely: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -535,7 +537,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default(), choice_variant: false }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default() }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost

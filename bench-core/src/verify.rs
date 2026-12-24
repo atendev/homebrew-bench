@@ -304,11 +304,11 @@ mod tests {
         let fixtures: Vec<StatBlock> = vec![crate::testing::fixture("aboleth")];
         let spec = spell_panel::GenerateSpec { fixtures: fixtures.clone(), party_name: "standard".into(), party: &party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 1 };
         let mut panel = spell_panel::generate(&spec, &crate::regen::Regen::full(), &|_, _, _| {}, None).unwrap().table;
-        assert_eq!(panel.levels[0].cells[0].member.fights, 20);
+        assert_eq!(panel.levels[0].cells[0].member.fights, 30);
         let picks = rows(&Tables { curve: None, panel: Some(&panel), lift: None }, &[Table::Panel]);
-        assert_eq!(picks.iter().map(|p| (p.key.to_string(), p.simulated)).collect::<Vec<_>>(), vec![("panel aboleth single level 3".to_string(), 20)]);
+        assert_eq!(picks.iter().map(|p| (p.key.to_string(), p.simulated)).collect::<Vec<_>>(), vec![("panel aboleth single level 3".to_string(), 30)]);
         assert_eq!(panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap(), Vec::<String>::new());
-        for cut in [10, 30, 100] {
+        for cut in [10, 20, 100] {
             panel.levels[0].cells[0].member.fights = cut;
             assert!(panel_row(&panel, &party, &fixtures, "aboleth", 3, Shape::Single).unwrap().iter().any(|d| d.starts_with("fights:")), "stopped at {cut}");
         }

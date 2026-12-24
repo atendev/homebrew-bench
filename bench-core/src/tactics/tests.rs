@@ -146,11 +146,6 @@ fn the_planner_takes_the_best_option_and_the_first_listed_on_a_tie() {
     assert_eq!(choice_of("ogre", [("first", "poisoned"), ("second", "poisoned")]).as_deref(), Some("first"));
 }
 
-#[test]
-fn a_choice_does_not_put_a_lone_opponent_to_sleep() {
-    assert_eq!(choice_of("a", [("sleep", "unconscious"), ("scare", "frightened")]).as_deref(), Some("scare"));
-}
-
 fn ranged(id: &str, modifier: i32, dice: &str) -> AbilityEntry {
     entry(serde_json::json!({"id": id, "name": id, "kind": "modeled", "effects": [{"attack": {"modifier": modifier, "range": [80, 320],
         "target_count": 1, "damage": [{"dice": dice, "type": "piercing"}]}}]}))
@@ -779,6 +774,7 @@ mod fills;
 mod summons_and_repeats;
 mod zones;
 mod valuation_cache;
+mod hold;
 
 /// Solar's Slaying Bow in miniature: a save that kills at 100 Hit Points or fewer, else deals damage.
 fn slaying() -> serde_json::Value {

@@ -25,15 +25,6 @@ impl<'a> Ctx<'a> {
             .unwrap_or_default()
     }
 
-    /// In a choice variant only, a condition that ends on damage is worth nothing while the target
-    /// is the one opponent able to act: the caster's side's next hit would end it.
-    fn wakes_at_once(&self, actor: &Combatant, target: &Combatant, condition: &crate::effect::ConditionEffect) -> bool {
-        self.choice_variant
-            && self.threat_nesting.get() == 0
-            && condition.ends_on_damage
-            && !self.opponents(actor).any(|o| o.id != target.id && query::can_act(o))
-    }
-
     pub(super) fn effect_value(&self, actor: &Combatant, block: &StatBlock, effect: &Effect, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
         let Some(target_block) = self.block(target) else { return (Value::default(), vec![]) };
         let value = match effect {
@@ -46,9 +37,7 @@ impl<'a> Ctx<'a> {
                     crit_dice += adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice));
                 }
                 let mut v = Value { damage: p_hit * dmg + p_crit * crit_dice, ..Default::default() };
-                for on_hit in &attack.on_hit {
-                    v.add(self.effect_value(actor, block, on_hit, target, depth + 1, footing).0.scaled(p_hit));
-                }
+                v.add(self.landed_value(actor, block, &attack.on_hit, None, target, depth + 1, footing).scaled(p_hit));
                 v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1).scaled(p_hit));
                 v
             }
@@ -64,9 +53,7 @@ impl<'a> Ctx<'a> {
                     .sum();
                 let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
                 let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
-                for fail in &save.on_failure {
-                    v.add(self.effect_value(actor, block, fail, target, depth + 1, footing).0.scaled(p_fail));
-                }
+                v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
                 v.add(self.rider_value(actor, &save.on_failure, target, depth + 1).scaled(p_fail));
                 v.damage += self.repeat_damage_value(actor, target, target_block, save) * p_fail;
                 v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
@@ -80,13 +67,7 @@ impl<'a> Ctx<'a> {
                 };
                 Value { damage: amount, ..Default::default() }
             }
-            Effect::Condition(c) => {
-                let immune = target_block.condition_immunities.contains(&c.condition);
-                let has = target.conditions.iter().any(|x| x.condition == c.condition);
-                let factor = if immune || has || depth > 3 || self.wakes_at_once(actor, target, c) { 0.0 } else { condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 }) };
-                let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
-                Value { control: factor * target_threat, ..Default::default() }
-            }
+            Effect::Condition(c) => Value { control: self.condition_value(actor, c, None, stops_acting(c), target, depth), ..Default::default() },
             Effect::Heal(h) => Value { heal: h.dice.as_deref().map_or(0.0, dice_mean) + f64::from(h.modifier), ..Default::default() },
             Effect::MoveThenAttack(m) => self.action_value(actor, block, &m.attack_id, target, depth, footing),
             Effect::UseAction(u) => self.action_value(actor, block, &u.action_id, target, depth, footing),
@@ -103,28 +84,8 @@ impl<'a> Ctx<'a> {
             Effect::Area(area) => self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0,
             // A zone cast is planned by `zone_plan`; read inside another effect it is no value.
             Effect::Zone(_) => Value::default(),
-            Effect::HitPointBands(bands) => {
-                let applying = bands.applying(target.hp);
-                let mut v = Value::default();
-                for e in applying {
-                    v.add(self.effect_value(actor, block, e, target, depth, footing).0);
-                }
-                v.add(self.rider_value(actor, applying, target, depth));
-                v
-            }
+            Effect::HitPointBands(_) | Effect::ChooseOne(_) => self.landed_value(actor, block, std::slice::from_ref(effect), None, target, depth, footing),
             Effect::Dies => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
-            Effect::ChooseOne(choice) => choice
-                .options
-                .iter()
-                .map(|option| {
-                    let mut v = Value::default();
-                    for e in &option.effects {
-                        v.add(self.effect_value(actor, block, e, target, depth, footing).0);
-                    }
-                    v
-                })
-                .max_by(|a, b| a.worth().total_cmp(&b.worth()))
-                .unwrap_or_default(),
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
                 let factor = if depth > 3 { 0.0 } else { self.forced_move_factor(target, target_block, m) };
@@ -174,7 +135,9 @@ impl<'a> Ctx<'a> {
     /// counted (ADR 0005), as a difference to add. A walk over the tally states (successes, failures) for
     /// the buff horizon gives, per round `k` and after its repeat save, the chance the group has converted
     /// (`c_k`) and the chance it has ended on its successes (`e_k`). The value is the mean over the rounds of
-    /// `held × (1 - c_k - e_k) + converted × c_k`, less the flat `held` already counted. A group tied to
+    /// `held × (1 - c_k - e_k) + rest × e_k + converted × c_k`, less the flat `held` already counted: `held` values
+    /// the whole `on_failure` list, `rest` the list without the group, `converted` the rest with the count's
+    /// conditions, so conditions of one roll are never summed (ADR 0012). A group tied to
     /// concentration is weighed by the chance the actor still concentrates; converted conditions that last
     /// for concentration stay weighed, and others only up to the round they converted. 0 without `repeat_saves`.
     pub(super) fn save_count_value(&self, actor: &Combatant, block: &StatBlock, target: &Combatant, save: &crate::effect::SavingThrow, depth: u8, footing: Footing) -> Value {
@@ -236,16 +199,16 @@ impl<'a> Ctx<'a> {
             mean_alive += 1.0 - converted - ended;
         }
         let n = rounds as f64;
-        let held: Value = group.iter().fold(Value::default(), |mut v, e| {
-            v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
-            v
-        });
+        let rest: Vec<Effect> = save.on_failure.iter().filter(|e| !group.iter().any(|g| std::ptr::eq(*g, *e))).cloned().collect();
+        let converted_list: Vec<Effect> = rest.iter().cloned().chain(count.conditions.iter().cloned().map(Effect::Condition)).collect();
+        let value_of = |list: &[Effect]| self.landed_value(actor, block, list, Some(save.dc), target, depth + 1, footing);
+        let without = value_of(&rest).scaled(-1.0);
+        let mut held = value_of(&save.on_failure);
+        held.add(without);
+        let mut landed = value_of(&converted_list);
+        landed.add(without);
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
         let riders = self.rider_value(actor, &modifiers, target, depth + 1);
-        let landed: Value = count.conditions.iter().fold(Value::default(), |mut v, c| {
-            v.add(self.effect_value(actor, block, &Effect::Condition(c.clone()), target, depth + 1, footing).0);
-            v
-        });
         let mut delta = landed.scaled(mean_converted / n);
         delta.add(held.scaled(mean_held / n - 1.0));
         // A tied modifier's own value already carries the concentration discount.
