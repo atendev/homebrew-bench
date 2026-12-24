@@ -120,6 +120,7 @@ pub(super) fn resolve_summon(
         state.initiative_rolls.insert(id.clone(), roll);
         state.combatants.push(combatant);
         events.push(event("summon", format!("{summoner_id} summons {name} ({id})"), summoner_id, &id));
+        zone::raise_auras(state, &[id], events)?;
     }
     Ok(())
 }

@@ -45,6 +45,18 @@ Built from ticket 096 (Conjure spells as zones) as ticket 111.
 - **`spares: opponents`.** The zone affects only the caster's side, the mirror of `spares: chosen`. A zone has at most one `spares` value. The loader refuses it on a zone whose effect holds nothing for an ally (a heal, temporary HP or a beneficial modifier is what it accepts). A placed zone takes only the caster's side at cast, repick and the `zone` command. An ally-only aura reads the bearer's engaged allies (never the bearer, never an opponent), capped by the area's size-class count, with no fill.
 - **Known limits.** The planner for ally zones is a later ticket: `zone_repick` for an ally-only zone keeps the current roster. A held creature that fails its repeat save logs `zone_hold`, not `zone_skip`.
 
+## Stat block auras
+
+Settled by ticket 180 and built in ticket 190.
+
+- **Where.** A zone is refused on a stat block except as a top-level effect of a `traits` entry, where it is an always-on aura. Its origin is `self_`; `duration`, `turns`, `move`, `hold`, the `appear` moment and a `usage` on the trait are refused, since nothing is cast. An aura an action switches on stays an agent clause.
+- **Life.** It goes up when its bearer joins the fight (start, `bench add`, summon) and ends when the bearer dies or leaves. While the bearer is down it has no members.
+- **Names.** It carries the trait's id where a cast zone carries the spell id, keeps a `zone-N` id, and no spell tally counts its events. Each bearer's aura has its own once-per-turn record.
+- **`while_able`.** The moments do nothing while the bearer cannot act.
+- **`needs_sight`.** A member that cannot see the bearer is skipped with no roll. Both keys are refused on a spell's zone.
+- **Aura immunity.** `immunity_after_success: true` on the aura's own saving throw bars a creature that succeeds from that bearer's trait for the rest of the encounter. The key is refused everywhere else.
+- **Planner.** The aura takes no decision, and no creature closes or keeps away because of it. A `near` creature out of melee escapes it, and a 5-foot aura never reaches the bearer's allies.
+
 ## Known limits
 
 - In batch no foe walks into a placed zone and a member never leaves on its own, so repeat damage reads low and high at once. No net is claimed.

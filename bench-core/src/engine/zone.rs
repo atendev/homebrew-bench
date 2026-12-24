@@ -1,9 +1,9 @@
-//! Zones: a spell's area that stays for the spell's duration (ADR 0025).
+//! Zones: a spell's area that stays for the spell's duration, and a trait's aura (ADR 0025).
 
 use super::*;
 use crate::rules_vintage::RulesVintage;
 use crate::effect::{ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
-use crate::encounter::{ZoneFired, ZoneInstance};
+use crate::encounter::{AuraImmunity, ZoneFired, ZoneInstance};
 
 fn active(state: &EncounterState, id: &str) -> bool {
     index_of(state, id).is_ok_and(|i| state.combatants[i].end_state == EndState::Active)
@@ -160,6 +160,8 @@ pub(super) fn register(
         by_source: by_source && rounds_left.is_some(),
         cast,
         source_turn: 1,
+        trait_aura: false,
+        lapsed: false,
         zone,
     };
     match instance.zone.origin {
@@ -201,6 +203,69 @@ pub(super) fn register(
     Ok(())
 }
 
+/// Put up the trait auras of the creatures `ids`, which have just joined the fight, in that order.
+pub(super) fn raise_auras(state: &mut EncounterState, ids: &[String], events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    for id in ids {
+        if state.zones.iter().any(|z| z.trait_aura && &z.source == id) {
+            continue;
+        }
+        let bearer = &state.combatants[index_of(state, id)?];
+        let auras: Vec<(String, ZoneEffect)> = stat_block(state, bearer)?
+            .traits
+            .iter()
+            .flat_map(|t| t.effects.iter().filter_map(|e| if let Effect::Zone(zone) = e { Some((t.id.clone(), zone.clone())) } else { None }))
+            .collect();
+        for (trait_id, zone) in auras {
+            let mut instance = ZoneInstance {
+                id: next_id(state),
+                spell_id: trait_id,
+                source: id.clone(),
+                level: 0,
+                concentration: false,
+                members: vec![],
+                fill: vec![],
+                added: vec![],
+                removed: vec![],
+                started_round: state.round,
+                rounds_left: None,
+                by_source: false,
+                cast: next_cast(state),
+                source_turn: 1,
+                trait_aura: true,
+                lapsed: !active(state, id),
+                zone,
+            };
+            (instance.members, instance.fill) = read_aura(state, &instance);
+            let roster: Vec<&str> = instance.members.iter().chain(&instance.fill).map(String::as_str).collect();
+            let roster = if roster.is_empty() { "none".to_string() } else { roster.join(", ") };
+            events.push(event("zone", format!("ZONE {} begins: an aura around {id}; members {roster}", zone_name(&instance)), id, id));
+            state.zones.push(instance);
+        }
+    }
+    Ok(())
+}
+
+/// The trait auras of `bearer` end with it when it is taken out of the fight.
+pub(super) fn end_auras(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>) {
+    while let Some(n) = state.zones.iter().position(|z| z.trait_aura && z.source == bearer) {
+        end_zone(state, n, "its bearer left the fight", events);
+    }
+}
+
+/// Why a trait aura leaves `creature` alone at a moment, when it does.
+fn aura_skips(state: &EncounterState, zone: &ZoneInstance, creature: &str) -> Option<String> {
+    let bearer = state.combatants.iter().find(|c| c.id == zone.source)?;
+    let member = state.combatants.iter().find(|c| c.id == creature)?;
+    if zone.zone.while_able && !can_act(bearer) {
+        return Some(format!("{} cannot act, so it does nothing to {creature}", bearer.id));
+    }
+    if zone.zone.needs_sight && !sees(state, member, bearer) {
+        return Some(format!("{creature} cannot see {}, so it does nothing to it", bearer.id));
+    }
+    let immune = state.aura_immunities.iter().any(|i| i.creature == creature && i.bearer == zone.source && i.trait_id == zone.spell_id);
+    immune.then(|| format!("{creature} is immune to it after a successful save"))
+}
+
 /// The opponents a zone's `pick` leaves affected: the first `pick` opponents of the caster on the roster in initiative
 /// order, or `None` when the zone has no pick (ADR 0025).
 fn pick_list(state: &EncounterState, zone: &ZoneInstance) -> Option<Vec<String>> {
@@ -230,6 +295,12 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
     if !zone.zone.on.contains(&moment) || !active(state, creature) || pick.is_some_and(|p| !p.iter().any(|id| id == creature)) {
         return Ok(());
     }
+    if zone.trait_aura {
+        if let Some(why) = aura_skips(state, &zone, creature) {
+            events.push(event("zone_skip", format!("ZONE {}: {why}", zone_name(&zone)), &zone.source, creature));
+            return Ok(());
+        }
+    }
     if let Some(n) = zone.zone.hold {
         let gripped = holders(state, &zone.id);
         if gripped.len() >= n as usize {
@@ -242,17 +313,27 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
             return Ok(());
         }
     }
-    let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone() };
+    let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone(), bearer: zone.trait_aura.then(|| zone.source.clone()) };
     if state.zone_fired.contains(&key) {
         events.push(event("zone_skip", format!("ZONE {}: {creature} was already affected by {} this turn, so {} does nothing", zone_name(&zone), zone.spell_id, moment.word()), &zone.source, creature));
         return Ok(());
     }
     state.zone_fired.push(key);
-    events.push(EngineEvent { source_spell: Some(zone.spell_id.clone()), cast_id: Some(zone.cast), ..event("zone", format!("ZONE {}: {} for {creature}", zone_name(&zone), moment.word()), &zone.source, creature) });
+    let announce = event("zone", format!("ZONE {}: {} for {creature}", zone_name(&zone), moment.word()), &zone.source, creature);
+    events.push(if zone.trait_aura { announce } else { EngineEvent { source_spell: Some(zone.spell_id.clone()), cast_id: Some(zone.cast), ..announce } });
     let held: Vec<(usize, usize)> = state.combatants.iter().enumerate().find(|(_, c)| c.id == creature).map(|(i, c)| vec![(i, c.conditions.len())]).unwrap_or_default();
     let mark = events.len();
-    resolve_spell_effect(state, stream, &zone.source, (*zone.zone.effect).clone(), &[creature.to_string()], events)?;
-    credit_firing(&zone, &mut events[mark..]);
+    match &*zone.zone.effect {
+        Effect::SavingThrow(save) if zone.trait_aura && save.immunity_after_success => {
+            if resolve_aura_save(state, stream, &zone.source, creature, save, events)? == Some(true) {
+                state.aura_immunities.push(AuraImmunity { creature: creature.to_string(), bearer: zone.source.clone(), trait_id: zone.spell_id.clone() });
+            }
+        }
+        effect => resolve_spell_effect(state, stream, &zone.source, effect.clone(), &[creature.to_string()], events)?,
+    }
+    if !zone.trait_aura {
+        credit_firing(&zone, &mut events[mark..]);
+    }
     for &(i, before) in &held {
         if zone.zone.hold.is_some() {
             for condition in &mut state.combatants[i].conditions[before..] {
@@ -298,7 +379,7 @@ pub(super) fn note_repeat_save(state: &mut EncounterState, creature: &str, zone_
         if zone.zone.hold.is_none() {
             continue;
         }
-        let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone() };
+        let key = ZoneFired { creature: creature.to_string(), spell_id: zone.spell_id.clone(), bearer: None };
         if !state.zone_fired.contains(&key) {
             state.zone_fired.push(key);
         }
@@ -357,6 +438,9 @@ pub(super) fn prune(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
             end_zone(state, n, why, events);
             continue;
         }
+        if state.zones[n].trait_aura {
+            refresh_lapse(state, n);
+        }
         n += 1;
     }
     let live: Vec<bool> = state.combatants.iter().map(|c| c.end_state == EndState::Active).collect();
@@ -365,6 +449,22 @@ pub(super) fn prune(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
     for z in &mut state.zones {
         z.members.retain(keep);
         z.fill.retain(keep);
+    }
+}
+
+/// A trait aura holds nobody while its bearer is down, and reads its roster again once the bearer is up.
+fn refresh_lapse(state: &mut EncounterState, n: usize) {
+    let up = active(state, &state.zones[n].source);
+    if up && state.zones[n].lapsed {
+        let (members, fill) = read_aura(state, &state.zones[n]);
+        let zone = &mut state.zones[n];
+        (zone.members, zone.fill, zone.lapsed) = (members, fill, false);
+    } else if !up {
+        let zone = &mut state.zones[n];
+        zone.members.clear();
+        zone.fill.clear();
+        zone.added.clear();
+        zone.lapsed = true;
     }
 }
 
@@ -599,6 +699,9 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
         return Err(EngineError::Invalid(format!("{zone} names more than one zone; use a zone id")));
     }
     let i = index_of(state, creature)?;
+    if let Some(zone) = matches.first().map(|&n| &state.zones[n]).filter(|z| enter && z.lapsed) {
+        return Err(EngineError::Illegal(format!("{} holds nobody while {} is down", zone_name(zone), zone.source)));
+    }
     let group: Vec<usize> = state.zones.iter().enumerate().filter(|(_, z)| z.cast == cast).map(|(n, _)| n).collect();
     let spares = |state: &EncounterState, n: usize| spares_side(&state.zones[n].zone, side_of(state, &state.zones[n].source), Some(state.combatants[i].side_id.as_str()));
     if enter {

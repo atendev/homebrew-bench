@@ -1,6 +1,7 @@
 mod attack_and_save_dice;
 mod attack_dispositions;
 mod attacks_against;
+mod auras;
 mod cast_windows;
 mod combat_basics;
 mod concentration_repeat_saves;

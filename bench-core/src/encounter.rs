@@ -429,6 +429,12 @@ pub struct ZoneInstance {
     /// The caster's turn of the spell the zone has reached, the cast turn counting as 1.
     #[serde(default)]
     pub source_turn: u32,
+    /// Raised by a trait of `source`, not by a cast; `spell_id` is then the trait's id.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trait_aura: bool,
+    /// The bearer of a trait aura was down when the roster was last checked, so it holds no members.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lapsed: bool,
 }
 
 /// A creature a spell's zones have already acted on during the current initiative turn.
@@ -436,6 +442,17 @@ pub struct ZoneInstance {
 pub struct ZoneFired {
     pub creature: String,
     pub spell_id: String,
+    /// Set for a trait aura, so each bearer's aura acts on its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bearer: Option<String>,
+}
+
+/// A creature that saved against a trait aura and is immune to it for the rest of the encounter (ADR 0025).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct AuraImmunity {
+    pub creature: String,
+    pub bearer: String,
+    pub trait_id: String,
 }
 
 /// The repeat-save damage a failed save left on a bearer (ADR 0032), keyed by the repeat-save group it
@@ -510,6 +527,8 @@ pub struct EncounterState {
     /// Who a spell's zones have acted on this initiative turn; cleared when the active turn changes.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zone_fired: Vec<ZoneFired>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub aura_immunities: Vec<AuraImmunity>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repeat_damage: Vec<RepeatDamage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -913,6 +932,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
         pending_delayed: vec![],
         zones: vec![],
         zone_fired: vec![],
+        aura_immunities: vec![],
         repeat_damage: vec![],
         save_tallies: vec![],
         homebrew_spells: spec.homebrew_spells.clone(),
@@ -1116,6 +1136,7 @@ mod tests {
             pending_delayed: vec![],
             zones: vec![],
             zone_fired: vec![],
+        aura_immunities: vec![],
             repeat_damage: vec![],
             save_tallies: vec![],
             homebrew_spells: vec![],

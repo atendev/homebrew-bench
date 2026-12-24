@@ -67,7 +67,10 @@ pub(crate) fn open_first_turn(state: &mut EncounterState) -> Result<Vec<EngineEv
             on_stream_ok(state, |state, stream| fire_on_end(state, stream, ended, &mut events))?;
         }
     }
-    start_of_turn(state, &first);
+    let ended = start_of_turn(state, &first, &mut events);
+    if !ended.is_empty() {
+        on_stream_ok(state, |state, stream| fire_on_end(state, stream, ended, &mut events))?;
+    }
     Ok(events)
 }
 

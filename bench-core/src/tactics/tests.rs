@@ -86,6 +86,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
         pending_delayed: vec![],
         zones: vec![],
         zone_fired: vec![],
+        aura_immunities: vec![],
         repeat_damage: vec![],
         save_tallies: vec![],
         homebrew_spells: vec![],

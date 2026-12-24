@@ -284,7 +284,7 @@ pub(super) fn section_word(section: Section) -> &'static str {
 pub(super) fn horizon(duration: &Duration) -> u32 {
     match duration {
         Duration::Rounds(n) => (*n).min(BUFF_HORIZON),
-        Duration::UntilEndOfNextTurn | Duration::UntilEndOfSourceNextTurn => 1.min(BUFF_HORIZON),
+        Duration::UntilEndOfNextTurn | Duration::UntilStartOfNextTurn | Duration::UntilEndOfSourceNextTurn => 1.min(BUFF_HORIZON),
         Duration::Instant | Duration::TriggeringAttack | Duration::UntilEndOfTurn | Duration::UntilEndOfSourceTurn => 0,
         Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_) | Duration::UntilSave { .. } | Duration::Concentration | Duration::Permanent => BUFF_HORIZON,
     }

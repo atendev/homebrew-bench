@@ -68,6 +68,7 @@ pub fn end_concentration_on_leaving(state: &mut EncounterState, ids: &[String]) 
                 end_held(state, stream, id, &mut events)?;
             }
             vanish_summons(state, stream, id, None, &mut events)?;
+            zone::end_auras(state, id, &mut events);
         }
         Ok(())
     })?;
