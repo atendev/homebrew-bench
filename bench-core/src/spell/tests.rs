@@ -540,7 +540,7 @@ fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
 #[test]
 fn the_converted_srd_entries_tie_their_repeat_save_to_concentration_only_when_the_spell_does() {
     let effects = effects_file();
-    for (id, ability, tied, count) in [("hold-person", "wis", true, 1), ("hold-monster", "wis", true, 1), ("slow", "wis", true, 4), ("sunburst", "con", false, 1)] {
+    for (id, ability, tied, count) in [("hold-person", "wis", true, 1), ("hold-monster", "wis", true, 1), ("slow", "wis", true, 4), ("sunburst", "con", false, 1), ("dominate-person", "wis", true, 1), ("dominate-monster", "wis", true, 1)] {
         let entry = &effects[id];
         assert_eq!(entry["concentration"], tied, "{id}");
         let mut found = vec![];
@@ -556,9 +556,19 @@ fn the_converted_srd_entries_tie_their_repeat_save_to_concentration_only_when_th
 }
 
 #[test]
+fn the_dominates_roll_their_repeat_save_on_damage_only() {
+    let effects = effects_file();
+    for id in ["dominate-person", "dominate-monster"] {
+        let mut found = vec![];
+        until_saves(&effects[id], &mut found);
+        assert_eq!(found, [serde_json::json!({"ability": "wis", "concentration": true, "on_damage": "normal", "turn_end": false})], "{id}");
+    }
+}
+
+#[test]
 fn no_agent_clause_of_a_converted_srd_entry_or_polymorph_repeats_a_save() {
     let effects = effects_file();
-    for id in ["hold-person", "hold-monster", "slow", "sunburst", "polymorph"] {
+    for id in ["hold-person", "hold-monster", "slow", "sunburst", "polymorph", "dominate-person", "dominate-monster"] {
         for clause in effects[id].get("agent_clauses").and_then(|c| c.as_array()).into_iter().flatten() {
             let clause = clause.as_str().unwrap().to_lowercase();
             assert!(!clause.contains("repeat"), "{id}: {clause}");

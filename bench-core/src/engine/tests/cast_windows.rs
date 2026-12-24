@@ -221,16 +221,32 @@ fn a_cast_at_the_entrys_own_level_has_no_upcast_clause_and_an_unmodeled_cast_has
 fn an_srd_cast_logs_its_clauses_after_concentration_and_before_the_upcast_clause_and_effects() {
     let events = srd_clause_cast(40, ReactionAnswer::Pass);
     let clauses: Vec<&str> = events.iter().filter(|e| e.kind == "agent_clause").map(|e| e.message.as_str()).collect();
-    assert_eq!(clauses.len(), 3, "{clauses:?}");
-    for (clause, text) in clauses.iter().zip(["Advantage on the save", "repeats the save whenever it takes damage", "telepathic link"]) {
+    assert_eq!(clauses.len(), 2, "{clauses:?}");
+    for (clause, text) in clauses.iter().zip(["Advantage on the save", "telepathic link"]) {
         assert!(clause.starts_with("mage dominate-person") && clause.contains(text), "{clause}");
     }
     assert_eq!(
-        kinds(&events)[..7],
-        ["cast", "concentration", "agent_clause", "agent_clause", "agent_clause", "upcast_clause", "save"],
+        kinds(&events)[..6],
+        ["cast", "concentration", "agent_clause", "agent_clause", "upcast_clause", "save"],
         "{:?}",
         kinds(&events)
     );
+}
+
+#[test]
+fn an_srd_dominate_rolls_its_save_again_when_the_target_takes_damage() {
+    let mut state = counter_encounter(40, true);
+    state.settings.rules_vintage = RulesVintage::CURRENT;
+    let mut block = slotted_caster("dominate-person", Some(6));
+    block.id = "mage".into();
+    state.stat_blocks[0].stat_block = block;
+    let mut state = answering(&state, vec![ReactionAnswer::Pass]);
+    act(&mut state, "mage", "dominate-person", &["other"]).unwrap();
+    let charmed = |s: &EncounterState| s.combatants.iter().find(|c| c.id == "other").unwrap().conditions.iter().any(|c| c.condition == Condition::Charmed);
+    assert!(charmed(&state));
+    let mut events = vec![];
+    apply_damage(&mut state, &mut Stream::from_seed(1), "other", 1, Some("mage"), false, false, &mut events).unwrap();
+    assert!(events.iter().any(|e| e.kind == "repeat_save" && e.message.contains("after taking damage")), "{events:?}");
 }
 
 #[test]

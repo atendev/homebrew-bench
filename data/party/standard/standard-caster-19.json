@@ -480,7 +480,6 @@
     {
       "agent_clauses": [
         "Target has Advantage on the save if the caster or its allies are fighting it.",
-        "The target repeats the save whenever it takes damage, ending the spell on a success.",
         "The caster has a telepathic link with the Charmed target."
       ],
       "desc": "Level 7 spell. Cast Dominate Person.",
@@ -621,8 +620,7 @@
     },
     {
       "agent_clauses": [
-        "Target has Advantage on the save if the caster or its allies are fighting it.",
-        "The target repeats the save whenever it takes damage, ending the spell on a success."
+        "Target has Advantage on the save if the caster or its allies are fighting it."
       ],
       "desc": "Level 9 spell. Cast Dominate Monster.",
       "effects": [

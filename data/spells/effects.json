@@ -1111,8 +1111,7 @@
   },
   "dominate-monster": {
     "agent_clauses": [
-      "Target has Advantage on the save if the caster or its allies are fighting it.",
-      "The target repeats the save whenever it takes damage, ending the spell on a success."
+      "Target has Advantage on the save if the caster or its allies are fighting it."
     ],
     "casting_time": "action",
     "concentration": true,
@@ -1130,7 +1129,12 @@
               "condition": {
                 "condition": "charmed",
                 "duration": {
-                  "concentration": null
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true,
+                    "on_damage": "normal",
+                    "turn_end": false
+                  }
                 },
                 "source_ability": "dominate-monster"
               }
@@ -1148,7 +1152,6 @@
   "dominate-person": {
     "agent_clauses": [
       "Target has Advantage on the save if the caster or its allies are fighting it.",
-      "The target repeats the save whenever it takes damage, ending the spell on a success.",
       "The caster has a telepathic link with the Charmed target."
     ],
     "casting_time": "action",
@@ -1167,7 +1170,12 @@
               "condition": {
                 "condition": "charmed",
                 "duration": {
-                  "concentration": null
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true,
+                    "on_damage": "normal",
+                    "turn_end": false
+                  }
                 },
                 "source_ability": "dominate-person"
               }
