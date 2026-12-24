@@ -125,7 +125,7 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
 /// The refusal `bench action` and a direct legendary action give when every effect of the actor's
 /// own ability is a save that needs a condition and no named target has it. Sight and range are not
 /// checked, as for other actions.
-pub fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
+fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
     let requirements: Option<Vec<_>> = ability.effects.iter().map(|e| match e {
         Effect::SavingThrow(save) => save.target_has.as_ref(),
         _ => None,
