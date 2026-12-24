@@ -241,7 +241,7 @@ fn a_modifier_tied_to_concentration_by_a_repeat_save_is_valued_with_keep_and_let
     let state = haste_fight(25, 300);
     let tied = |concentration: bool| -> Vec<TimedModifier> {
         let mut modifiers = haste_modifiers();
-        modifiers.iter_mut().for_each(|m| m.duration = Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration });
+        modifiers.iter_mut().for_each(|m| m.duration = Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration, on_damage: None, turn_end: true });
         modifiers
     };
     let plain = buff_plan(&state, "caster", &haste_modifiers()).unwrap();
@@ -308,7 +308,7 @@ fn a_modifier_tied_to_concentration_by_a_repeat_save_counts_as_held_and_an_untie
         recast_after_holding(|state| {
             state.active_modifiers = hasted_by("standard-caster-05", "standard-striker-05");
             for m in &mut state.active_modifiers {
-                m.remaining = Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: tied };
+                m.remaining = Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: tied, on_damage: None, turn_end: true };
             }
         })
     };
@@ -318,7 +318,7 @@ fn a_modifier_tied_to_concentration_by_a_repeat_save_counts_as_held_and_an_untie
 
 #[test]
 fn a_condition_the_caster_put_on_an_opponent_counts_as_held_whatever_its_duration() {
-    for duration in [Duration::Rounds(3), Duration::Concentration, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: true }, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: false }] {
+    for duration in [Duration::Rounds(3), Duration::Concentration, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: true, on_damage: None, turn_end: true }, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: false, on_damage: None, turn_end: true }] {
         let recast = recast_after_holding(|state| {
             let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
             ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });

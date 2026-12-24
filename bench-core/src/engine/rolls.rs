@@ -157,9 +157,10 @@ pub(crate) fn automatic_save_failure(saver: &Combatant, ability: Ability) -> Opt
     Some(format!("{} fails the save automatically ({why}, {word})", saver.id))
 }
 
-pub(super) fn save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability) -> Result<(u32, String), EngineError> {
+pub(super) fn save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, extra: Option<(RollDisposition, String)>) -> Result<(u32, String), EngineError> {
     let saver = &state.combatants[index_of(state, saver_id)?];
-    let sources = save_sources(state, saver, ability);
+    let mut sources = save_sources(state, saver, ability);
+    sources.extend(extra);
     let advantage = combined_disposition(sources.iter().map(|(d, _)| *d));
     let note = disposition_note(advantage, sources);
     let first = stream.roll_die(20);
@@ -349,7 +350,12 @@ pub(super) struct SaveRoll {
 }
 
 pub(super) fn roll_save(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, modifier: i32) -> Result<SaveRoll, EngineError> {
-    let (roll, note) = save_d20(state, stream, saver_id, ability)?;
+    roll_save_with(state, stream, saver_id, ability, modifier, None)
+}
+
+/// `roll_save` with one more Advantage or Disadvantage source.
+pub(super) fn roll_save_with(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, modifier: i32, extra: Option<(RollDisposition, String)>) -> Result<SaveRoll, EngineError> {
+    let (roll, note) = save_d20(state, stream, saver_id, ability, extra)?;
     let (die, die_note) = save_dice(state, stream, saver_id, ability)?;
     let marked = state.player_dice.all_entered_since(saver_id);
     Ok(SaveRoll { roll, total: roll as i32 + modifier + die, notes: format!("{note}{die_note}"), marked })

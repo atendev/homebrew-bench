@@ -1,7 +1,7 @@
 use super::*;
 use crate::stat_block::Ability;
 
-const TIED: fn(Option<i32>) -> Duration = |dc| Duration::UntilSave { ability: Ability::Wis, dc, concentration: true };
+const TIED: fn(Option<i32>) -> Duration = |dc| Duration::UntilSave { ability: Ability::Wis, dc, concentration: true, on_damage: None, turn_end: true };
 
 fn tied_condition(condition: Condition, dc: Option<i32>, source_ability: Option<&str>) -> ConditionInstance {
     ConditionInstance { condition, duration: TIED(dc), source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into), zone: None, escape: None }
@@ -153,7 +153,7 @@ fn the_flag_is_written_only_when_true_so_old_states_keep_their_json_and_hash() {
 fn only_concentration_and_tied_until_save_are_held_by_concentration() {
     assert!(Duration::Concentration.held_by_concentration());
     assert!(TIED(None).held_by_concentration());
-    assert!(!Duration::UntilSave { ability: Ability::Wis, dc: None, concentration: false }.held_by_concentration());
+    assert!(!Duration::UntilSave { ability: Ability::Wis, dc: None, concentration: false, on_damage: None, turn_end: true }.held_by_concentration());
     assert!(!Duration::Rounds(10).held_by_concentration());
     assert!(!Duration::Permanent.held_by_concentration());
 }

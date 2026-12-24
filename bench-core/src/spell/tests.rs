@@ -467,11 +467,11 @@ fn failure_of(id: &str, level: u8) -> Vec<serde_json::Value> {
 fn the_save_or_suck_condition_spells_pin_their_save_condition_and_duration() {
     let effects = effects_file();
     let conc = serde_json::json!("concentration");
-    let wis_conc = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+    let laughing = serde_json::json!({"until_save": {"ability": "wis", "concentration": true, "on_damage": "advantage"}});
     let until = |c: &str, d: &serde_json::Value, id: &str| serde_json::json!({"condition": {"condition": c, "duration": d, "source_ability": id}});
     for (id, level, ability, concentration, cap, conditions) in [
         ("banishment", 4, "cha", true, Some(1), vec![until("incapacitated", &conc, "banishment")]),
-        ("hideous-laughter", 1, "wis", true, Some(1), vec![until("prone", &wis_conc, "hideous-laughter"), until("incapacitated", &wis_conc, "hideous-laughter")]),
+        ("hideous-laughter", 1, "wis", true, Some(1), vec![until("prone", &laughing, "hideous-laughter"), until("incapacitated", &laughing, "hideous-laughter")]),
         ("blindness-deafness", 2, "con", false, Some(1), vec![serde_json::json!({"choose_one": {"options": [
             {"id": "blinded", "effects": [until("blinded", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]},
             {"id": "deafened", "effects": [until("deafened", &serde_json::json!({"until_save": {"ability": "con"}}), "blindness-deafness")]},
@@ -670,7 +670,7 @@ fn a_summon_over_the_cap_or_with_a_foreign_reference_is_refused() {
 fn repeating_entry(effects: serde_json::Value) -> serde_json::Value {
     let mut entry = homebrew_entry();
     entry["concentration"] = true.into();
-    entry["repeat"] = true.into();
+    entry["repeat"] = "bonus_action".into();
     entry["effects"] = effects;
     entry
 }
@@ -682,10 +682,10 @@ fn strike() -> serde_json::Value {
 #[test]
 fn a_repeat_takes_a_concentration_spell_of_attacks_and_saves() {
     let spell = SpellEffect::parse(repeating_entry(serde_json::json!([strike()]))).unwrap();
-    assert!(spell.repeat);
-    assert_ne!(spell.fingerprint(), SpellEffect::parse({ let mut e = repeating_entry(serde_json::json!([strike()])); e["repeat"] = false.into(); e }).unwrap().fingerprint());
+    assert!(spell.repeat.is_some());
+    assert_ne!(spell.fingerprint(), SpellEffect::parse({ let mut e = repeating_entry(serde_json::json!([strike()])); e.as_object_mut().unwrap().remove("repeat"); e }).unwrap().fingerprint());
     let off = SpellEffect::parse(homebrew_entry()).unwrap();
-    assert!(!off.repeat && !serde_json::to_string(&off).unwrap().contains("repeat"));
+    assert!(off.repeat.is_none() && !serde_json::to_string(&off).unwrap().contains("repeat"));
 }
 
 #[test]

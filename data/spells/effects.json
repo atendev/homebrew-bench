@@ -134,7 +134,7 @@
     "id": "arcane-hand",
     "level": 5,
     "name": "Arcane Hand",
-    "repeat": true,
+    "repeat": "bonus_action",
     "scaling": [
       {
         "effect_index": 0,
@@ -170,7 +170,7 @@
     "id": "arcane-sword",
     "level": 7,
     "name": "Arcane Sword",
-    "repeat": true,
+    "repeat": "bonus_action",
     "source": "SRD 5.2.1"
   },
   "aura-of-life": {
@@ -572,6 +572,56 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "call-lightning": {
+    "agent_clauses": [
+      "The point struck must be directly under the storm cloud, which forms 100 feet above the caster; the engine does not model the cloud.",
+      "If the caster is outdoors in a storm when casting, the spell takes control of that storm and its damage increases by 1d10."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 5
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "3d10",
+                  "magical": true,
+                  "type": "lightning"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "call-lightning",
+    "level": 3,
+    "name": "Call Lightning",
+    "repeat": "action",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d10"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "chain-lightning": {
     "agent_clauses": [
       "Three bolts leap from the first target to up to three other targets within 30 feet; each target can be hit only once."
@@ -935,7 +985,7 @@
     "id": "conjure-fey",
     "level": 6,
     "name": "Conjure Fey",
-    "repeat": true,
+    "repeat": "bonus_action",
     "scaling": [
       {
         "effect_index": 0,
@@ -1851,8 +1901,7 @@
   },
   "hideous-laughter": {
     "agent_clauses": [
-      "The target laughs uncontrollably if it can laugh, and it cannot end the Prone condition on itself.",
-      "The target also repeats the Wisdom save each time it takes damage, with Advantage on that save; a success ends the spell. The engine rolls only the end-of-turn repeat save."
+      "The target laughs uncontrollably if it can laugh, and it cannot end the Prone condition on itself."
     ],
     "casting_time": "action",
     "concentration": true,
@@ -1872,7 +1921,8 @@
                 "duration": {
                   "until_save": {
                     "ability": "wis",
-                    "concentration": true
+                    "concentration": true,
+                    "on_damage": "advantage"
                   }
                 },
                 "source_ability": "hideous-laughter"
@@ -1884,7 +1934,8 @@
                 "duration": {
                   "until_save": {
                     "ability": "wis",
-                    "concentration": true
+                    "concentration": true,
+                    "on_damage": "advantage"
                   }
                 },
                 "source_ability": "hideous-laughter"
@@ -3577,7 +3628,7 @@
     "id": "spiritual-weapon",
     "level": 2,
     "name": "Spiritual Weapon",
-    "repeat": true,
+    "repeat": "bonus_action",
     "scaling": [
       {
         "effect_index": 0,
@@ -3671,7 +3722,6 @@
   },
   "sunbeam": {
     "agent_clauses": [
-      "Until the spell ends, the caster can take a Magic action to create a new Line of radiance. The engine models the first Line only.",
       "A mote of brilliant radiance above the caster sheds Bright Light in a 30-foot radius and Dim Light for 30 feet more; this light is sunlight."
     ],
     "casting_time": "action",
@@ -3718,6 +3768,7 @@
     "id": "sunbeam",
     "level": 6,
     "name": "Sunbeam",
+    "repeat": "action",
     "source": "SRD 5.2.1"
   },
   "sunburst": {

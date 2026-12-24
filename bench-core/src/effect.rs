@@ -402,6 +402,7 @@ impl SavingThrow {
         if self.two_stage.is_some() {
             return Err("two_stage is not read; use save_count for a failure count".into());
         }
+        self.check_damage_triggers()?;
         if let Some(count) = &self.save_count {
             self.check_save_count(count)?;
         }
@@ -409,6 +410,37 @@ impl SavingThrow {
             return Ok(());
         }
         self.repeat_group().map(|_| ())
+    }
+
+    /// The direct `until_save` elements of `on_failure`: duration and `source_ability`.
+    fn until_saves(&self) -> impl Iterator<Item = (&Duration, Option<&str>)> {
+        self.on_failure.iter().filter_map(|effect| match effect {
+            Effect::Condition(c) => Some((&c.duration, c.source_ability.as_deref())),
+            Effect::TimedModifier(m) => Some((&m.duration, m.source_ability.as_deref())),
+            _ => None,
+        }).filter(|(duration, _)| matches!(duration, Duration::UntilSave { .. }))
+    }
+
+    /// Whether `on_failure` directly lands an instance whose repeat save damage triggers.
+    pub(crate) fn lands_damage_trigger(&self) -> bool {
+        self.until_saves().any(|(duration, _)| duration.saves_on_damage())
+    }
+
+    /// Refuses `on_damage` beside `repeat_damage` or `save_count`, and elements of one repeat-save
+    /// group that differ in `on_damage` or `turn_end`.
+    fn check_damage_triggers(&self) -> Result<(), String> {
+        if self.lands_damage_trigger() && (!self.repeat_damage.is_empty() || self.save_count.is_some()) {
+            return Err("on_damage may not sit on a save with repeat_damage or save_count".into());
+        }
+        let mut seen: Vec<(&str, Ability, Option<OnDamage>, bool)> = Vec::new();
+        for (duration, source_ability) in self.until_saves() {
+            let (&Duration::UntilSave { ability, on_damage, turn_end, .. }, Some(name)) = (duration, source_ability) else { continue };
+            if seen.iter().any(|&(n, a, d, t)| n == name && a == ability && (d, t) != (on_damage, turn_end)) {
+                return Err(format!("the until_save elements of {name} share one repeat save, so they need the same on_damage and turn_end"));
+            }
+            seen.push((name, ability, on_damage, turn_end));
+        }
+        Ok(())
     }
 
     /// Refuses a `save_count` with no repeat-save group to ride on, a count that says nothing a plain
@@ -541,6 +573,14 @@ pub enum Duration {
         dc: Option<i32>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         concentration: bool,
+        /// The repeat save also rolls each time the bearer takes damage, from the
+        /// `DamageRepeatSaves` rules vintage on (ADR 0005). Refused with `ends_on_damage`, or on a
+        /// save with `repeat_damage` or `save_count`; the elements of one group may not differ.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on_damage: Option<OnDamage>,
+        /// `false` leaves only the damage trigger, so it needs `on_damage`.
+        #[serde(default = "turn_end_default", skip_serializing_if = "is_turn_end_default")]
+        turn_end: bool,
     },
     Concentration,
     Instant,
@@ -565,7 +605,28 @@ pub enum Duration {
     UntilEndOfSourceTurn,
 }
 
+/// The d20 of a repeat save that damage triggers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum OnDamage {
+    Normal,
+    Advantage,
+}
+
+fn turn_end_default() -> bool {
+    true
+}
+
+fn is_turn_end_default(turn_end: &bool) -> bool {
+    *turn_end
+}
+
 impl Duration {
+    /// True for `until_save` with `on_damage`.
+    pub(crate) fn saves_on_damage(&self) -> bool {
+        matches!(self, Duration::UntilSave { on_damage: Some(_), .. })
+    }
+
     /// True when the source's concentration holds the instance: `concentration`, or
     /// `until_save` with `concentration: true`. Every site asking whether concentration holds
     /// an instance calls this.
@@ -587,9 +648,19 @@ impl Duration {
             Duration::UntilSave { dc: None, .. } if !under_save => Err(
                 "an until_save duration here needs a \"dc\": add one, or put the effect directly in a saving throw's on_failure list".into(),
             ),
+            Duration::UntilSave { turn_end: false, on_damage: None, .. } => {
+                Err("an until_save with turn_end: false needs on_damage, or its repeat save would never roll".into())
+            }
             _ => Ok(()),
         }
     }
+}
+
+fn check_damage_ending(duration: &Duration, ends_on_damage: bool) -> Result<(), String> {
+    if ends_on_damage && duration.saves_on_damage() {
+        return Err("on_damage may not sit beside ends_on_damage, which ends the effect before any save".into());
+    }
+    Ok(())
 }
 
 /// Timed modifier applied to a combatant.
@@ -1543,8 +1614,12 @@ impl Effect {
                     _ => {}
                 }
                 c.duration.check_repeat_dc(under_save)?;
+                check_damage_ending(&c.duration, c.ends_on_damage)?;
             }
-            Effect::TimedModifier(m) => m.duration.check_repeat_dc(under_save)?,
+            Effect::TimedModifier(m) => {
+                m.duration.check_repeat_dc(under_save)?;
+                check_damage_ending(&m.duration, m.ends_on_damage)?;
+            }
             Effect::SavingThrow(s) => s.check_repeat_damage()?,
             _ => {}
         }

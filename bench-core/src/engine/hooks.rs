@@ -36,13 +36,16 @@ pub(super) struct HitCtx<'a> {
 pub(super) struct DamageCtx<'a> {
     pub i: usize,
     pub target_id: &'a str,
+    /// The damage taken, temporary Hit Points included.
+    pub amount: i32,
+    /// What temporary Hit Points did not soak.
     pub remaining: i32,
     pub drops: bool,
     pub source_id: Option<&'a str>,
 }
 
 type InterceptHook = fn(&mut EncounterState, &str, &str) -> Result<Option<Vec<EngineEvent>>, EngineError>;
-type GrantHook = fn(&EncounterState, &str, &str) -> Option<crate::stat_block::AbilityEntry>;
+type GrantHook = fn(&EncounterState, &str, &str) -> Option<(crate::stat_block::AbilityEntry, action::ActionSection)>;
 type GrantCheckHook = fn(&EncounterState, usize, &str, &str, &[String]) -> Result<Option<String>, EngineError>;
 type BeginHook = fn(&str, &Option<String>, &mut Vec<EngineEvent>);
 type CommittedHook = fn(&mut EncounterState, usize, &crate::spell::SpellEffect, u8);
@@ -68,7 +71,7 @@ const ON_CAST_EFFECT: [CastEffectHook; 2] = [zone::on_cast_effect, summoned::on_
 /// A hit has been rolled and may be taken back.
 const ON_HIT: [HitHook; 1] = [reaction::reconsider_hit];
 /// Hit points were lost. A hook that returns true has finished the target.
-const ON_DAMAGE: [DamageHook; 2] = [concentration::on_damage, summoned::on_damage];
+const ON_DAMAGE: [DamageHook; 3] = [concentration::on_damage, repeat_save::roll_on_damage, summoned::on_damage];
 /// A combatant's concentration is breaking.
 const ON_CONCENTRATION_BROKEN: [BrokenHook; 1] = [repeat::on_concentration_broken];
 /// A combatant has been set to 0 hit points by a `dies` effect. A hook that returns true has finished the target.
@@ -85,7 +88,7 @@ pub(super) fn intercept_action(state: &mut EncounterState, actor_id: &str, actio
     Ok(None)
 }
 
-pub(super) fn granted_action(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<crate::stat_block::AbilityEntry> {
+pub(super) fn granted_action(state: &EncounterState, actor_id: &str, action_id: &str) -> Option<(crate::stat_block::AbilityEntry, action::ActionSection)> {
     GRANTED_ACTION.iter().find_map(|hook| hook(state, actor_id, action_id))
 }
 

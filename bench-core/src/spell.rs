@@ -105,6 +105,14 @@ impl CastingTime {
 /// The `source` value of an entry the user pasted.
 pub const HOMEBREW_SOURCE: &str = "homebrew";
 
+/// The action a repeating spell's grant costs on the caster's later turns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RepeatCost {
+    BonusAction,
+    Action,
+}
+
 /// One entry in `data/spells/effects.json`, or one homebrew spell file.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -131,10 +139,10 @@ pub struct SpellEffect {
     pub scaling: Vec<ScalingRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty", deserialize_with = "checked_delayed")]
     pub delayed: Vec<DelayedEffect>,
-    /// While the spell lasts, the caster gets a Bonus Action on its later turns that repeats
+    /// While the spell lasts, the caster may spend this action on its later turns to repeat
     /// `effects` at the cast level (ADR 0030). Concentration spells only.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub repeat: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "checked_repeat")]
+    pub repeat: Option<RepeatCost>,
     /// Sentences the engine does not model, which the agent resolves.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub agent_clauses: Vec<String>,
@@ -267,9 +275,9 @@ impl SpellEffect {
 
     /// Refuses a `repeat` the engine cannot play: a spell that is not concentration (the engine
     /// ends a grant only on concentration loss), one with nothing to repeat, a delayed effect,
-    /// or any effect other than an attack or a saving throw.
+    /// or any effect other than an attack or a saving throw, alone or in an area.
     fn check_repeat(&self) -> Result<(), String> {
-        if !self.repeat {
+        if self.repeat.is_none() {
             return Ok(());
         }
         let id = &self.id;
@@ -282,8 +290,15 @@ impl SpellEffect {
         if !self.delayed.is_empty() {
             return Err(format!("spell {id} repeats and has delayed effects; a repeat takes attack and saving_throw effects only"));
         }
-        match self.effects.iter().position(|e| !matches!(e, Effect::Attack(_) | Effect::SavingThrow(_))) {
-            Some(i) => Err(format!("spell {id} effects[{i}] cannot repeat; a repeat takes attack and saving_throw effects only")),
+        let repeats = |e: &Effect| {
+            let e = match e {
+                Effect::Area(area) => &*area.effect,
+                e => e,
+            };
+            matches!(e, Effect::Attack(_) | Effect::SavingThrow(_))
+        };
+        match self.effects.iter().position(|e| !repeats(e)) {
+            Some(i) => Err(format!("spell {id} effects[{i}] cannot repeat; a repeat takes attack and saving_throw effects only, alone or in an area")),
             None => Ok(()),
         }
     }
@@ -475,6 +490,11 @@ fn checked_delayed<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<
         .try_for_each(|d| d.delay.check_repeat_dc(false).and_then(|()| d.effect.check_repeat_dc()))
         .map_err(serde::de::Error::custom)?;
     Ok(delayed)
+}
+
+fn checked_repeat<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<RepeatCost>, D::Error> {
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Option::<RepeatCost>::deserialize(&value).map_err(|_| serde::de::Error::custom(format!("repeat is \"bonus_action\" or \"action\", not {value}")))
 }
 
 /// The embedded spell effects file, parsed once and keyed by spell id.

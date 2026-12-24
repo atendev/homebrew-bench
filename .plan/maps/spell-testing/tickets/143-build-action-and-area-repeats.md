@@ -3,7 +3,7 @@ id: 143
 title: Build action and area repeats
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
 claimed: false
 ---
@@ -21,4 +21,6 @@ Build 090's action and area repeats: the `repeat: "bonus_action" | "action"` val
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as 090 decided (engine 0.1.91). `repeat` is `"bonus_action"` or `"action"`, may repeat an `area`, and an action repeat is an action plan whose gain is netted against the best slot-free action. `call-lightning` is new and Sunbeam repeats as an action. Policy version, `RULES_EPOCH` and rules vintage are unchanged; curve, panel and spell tables were regenerated for stale rows. Audit: single mode, claude APPROVE 8 in round 2. Report: [../assets/143-build-action-and-area-repeats-report.md](../assets/143-build-action-and-area-repeats-report.md).
+
+Timing: wall 1h38m, active 1h38m, user 0s, wait 0s, blocked 0s | setup 7m, audit 44s (1 round), fix 1h30m | tools 65 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 191k | cost $1.83 sonnet-5-6 + $0.02 haiku-5-5

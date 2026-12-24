@@ -177,7 +177,7 @@ fn a_die_reaches_concentration_and_repeat_saves() {
 
     let mut state = saver_with(&[]);
     state.active_modifiers.push(bless_on("saver", all_saves()));
-    state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false }, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[0].conditions.push(ConditionInstance { condition: Condition::Restrained, duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false, on_damage: None, turn_end: true }, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     let events = repeat(&mut state);
     let save = &events[0];
     assert_eq!(save.total, Some(save.roll.unwrap() as i32 + face_after(&save.message, "(+1d4 bless:")), "{}", save.message);

@@ -4,7 +4,7 @@ use super::*;
 fn blade() -> crate::spell::SpellEffect {
     crate::spell::SpellEffect::parse(serde_json::json!({
         "id": "blade", "name": "Blade", "source": "homebrew", "pasted_source": "Blade.",
-        "level": 2, "casting_time": "bonus_action", "concentration": true, "repeat": true, "target_count": 1,
+        "level": 2, "casting_time": "bonus_action", "concentration": true, "repeat": "bonus_action", "target_count": 1,
         "effects": [{"attack": {"modifier": 100, "reach": 5, "target_count": 1,
             "damage": [{"dice": "1d8", "type": "force", "magical": true}]}}],
         "scaling": [{"effect_index": 0, "per_slot": {"extra_dice": {"dice": "1d8"}}}],
@@ -155,4 +155,74 @@ fn a_repeat_is_a_spell_attack_so_a_weapon_rider_skips_it() {
     assert_eq!(riders, 0, "a weapon rider fired on a repeated spell attack");
     let (hits, riders) = riders_on_hits(AttackFilter::Any);
     assert_eq!(riders, hits, "an any rider fires on every repeat hit");
+}
+
+fn storm() -> crate::spell::SpellEffect {
+    crate::spell::SpellEffect::parse(serde_json::json!({
+        "id": "storm", "name": "Storm", "source": "homebrew", "pasted_source": "Storm.",
+        "level": 2, "casting_time": "action", "concentration": true, "repeat": "action",
+        "effects": [{"area": {"area": {"sphere": {"radius": 5}}, "origin": "target_point",
+            "effect": {"attack": {"modifier": 100, "reach": 5, "target_count": 2,
+                "damage": [{"dice": "1d8", "type": "lightning", "magical": true}]}}}}],
+    }))
+    .unwrap()
+}
+
+/// The mage casts `storm` on its turn, then the round comes back to it.
+fn storm_and_return() -> EncounterState {
+    let mut state = arena(2);
+    state.homebrew_spells.push(storm());
+    state.stat_blocks[0].stat_block.actions.push(ability("storm", vec![Effect::Cast(crate::effect::Cast { spell_id: "storm".into(), slot_level: Some(2), upcast: false })], None));
+    act(&mut state, "mage", "storm", &["ogre1"]).unwrap();
+    end_turn(&mut state);
+    while state.active_turn.as_deref() != Some("mage") {
+        end_turn(&mut state);
+    }
+    state
+}
+
+#[test]
+fn an_action_repeat_spends_the_action_and_picks_its_targets_afresh() {
+    let mut state = storm_and_return();
+    let events = act(&mut state, "mage", "repeat", &["ogre2"]).unwrap();
+    assert!(events.iter().any(|e| e.kind == "area"), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "attack" && e.target_id.as_deref() == Some("ogre2")), "{events:?}");
+    let economy = &state.combatants[0].action_economy;
+    assert!(economy.action_used && !economy.bonus_action_used);
+    assert!(act(&mut state, "mage", "repeat", &["ogre1"]).unwrap_err().to_string().contains("action already used"));
+}
+
+#[test]
+fn each_area_repeat_takes_the_creatures_named_that_time() {
+    let mut state = storm_and_return();
+    let attacked = |events: &[EngineEvent]| events.iter().filter(|e| e.kind == "attack").filter_map(|e| e.target_id.clone()).collect::<Vec<_>>();
+    let events = act(&mut state, "mage", "repeat", &["ogre1", "ogre2"]).unwrap();
+    assert_eq!(attacked(&events), ["ogre1", "ogre2"]);
+    end_turn(&mut state);
+    while state.active_turn.as_deref() != Some("mage") {
+        end_turn(&mut state);
+    }
+    let events = act(&mut state, "mage", "repeat", &["ogre2"]).unwrap();
+    assert_eq!(attacked(&events), ["ogre2"]);
+}
+
+#[test]
+fn an_area_repeat_takes_an_attack_or_a_save_and_no_zone() {
+    let area = |inner: serde_json::Value| {
+        let mut entry = serde_json::to_value(storm()).unwrap();
+        entry["effects"] = serde_json::json!([{"area": {"area": {"sphere": {"radius": 5}}, "origin": "target_point", "effect": inner}}]);
+        crate::spell::SpellEffect::parse(entry)
+    };
+    let damage = serde_json::json!([{"dice": "1d4", "type": "acid", "magical": true}]);
+    area(serde_json::json!({"saving_throw": {"ability": "dex", "dc": 0, "damage": damage, "half_on_success": true, "no_damage_on_success": false}})).unwrap();
+    let err = area(serde_json::json!({"damage": {"dice": "1d4", "type": "acid", "magical": true}})).unwrap_err();
+    assert!(err.contains("effects[0] cannot repeat"), "{err}");
+}
+
+#[test]
+fn the_loader_refuses_a_boolean_repeat_and_names_both_values() {
+    let mut entry = serde_json::to_value(blade()).unwrap();
+    entry["repeat"] = true.into();
+    let err = crate::spell::SpellEffect::parse(entry).unwrap_err();
+    assert!(err.contains("bonus_action") && err.contains("action"), "{err}");
 }

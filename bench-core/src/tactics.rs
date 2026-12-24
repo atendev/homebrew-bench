@@ -198,8 +198,10 @@ pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constant
             candidates.push(plan);
         }
     }
-    if section == Section::Bonus {
-        candidates.extend(ctx.summon_bonus_plans(actor, block));
+    match section {
+        Section::Action => candidates.extend(ctx.repeat_plan(actor, block, section)),
+        Section::Bonus => candidates.extend(ctx.summon_bonus_plans(actor, block)),
+        Section::Extra | Section::Legendary => {}
     }
     pick_best(block, &ctx.book, abilities, candidates)
 }
@@ -367,6 +369,7 @@ struct Ctx<'a> {
     /// The part of the turn being planned. Only an action plan may Disengage first.
     section: Option<Section>,
     disengages: std::cell::RefCell<FastMap<String, Option<(DisengageBy, f64)>>>,
+    slot_free: std::cell::RefCell<FastMap<String, f64>>,
     /// `summon_round_damage` results, keyed by the summoner and the summon's definition.
     summon_damage: std::cell::RefCell<FastMap<String, Option<(f64, usize)>>>,
     /// `commanded_damage_of` results, keyed by the summon's id.
@@ -531,7 +534,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), threats: Default::default(), choice_variant: false }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default(), choice_variant: false }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost
