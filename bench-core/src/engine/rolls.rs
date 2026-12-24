@@ -88,10 +88,6 @@ pub(super) fn within_5_feet(a: &Combatant, b: &Combatant) -> bool {
     a.engagement.contains(&b.id) || b.engagement.contains(&a.id)
 }
 
-/// The one sight rule (ADR 0017): `observer` sees `observed` unless `observed` is Invisible and
-/// `observer` has no Blindsight, Truesight or See Invisible, `observer` is Blinded without Blindsight, or the
-/// lighting is `darkness` and `observer` has no Darkvision, Blindsight or Truesight. Sense ranges are
-/// ignored and Tremorsense doesn't see. Each refusal names one reason, in that order.
 /// Whether `c` has the benefit of a forced Dodge: it loses it while Incapacitated or at Speed 0.
 fn dodging(state: &EncounterState, c: &Combatant) -> bool {
     c.action_economy.dodging && can_act(c) && !speed_is_zero(state, c)
@@ -110,6 +106,10 @@ fn speed_is_zero(state: &EncounterState, c: &Combatant) -> bool {
         || state.modifiers_on(&c.id).any(|m| m.target == ModifierTarget::Speed && matches!(m.change, ModifierChange::Set(0)))
 }
 
+/// The one sight rule (ADR 0017): `observer` sees `observed` unless `observed` is Invisible and
+/// `observer` has no Blindsight, Truesight or See Invisible, `observer` is Blinded without Blindsight, or the
+/// lighting is `darkness` and `observer` has no Darkvision, Blindsight or Truesight. Sense ranges are
+/// ignored and Tremorsense doesn't see. Each refusal names one reason, in that order.
 pub(super) fn sees(state: &EncounterState, observer: &Combatant, observed: &Combatant) -> bool {
     unseen_reason(state, observer, observed).is_none()
 }

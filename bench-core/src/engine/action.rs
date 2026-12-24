@@ -89,12 +89,12 @@ if section != ActionSection::Reaction {
     Ok(())
 }
 
-/// The action is refused when the extra action cannot take it or its section's economy is spent.
 /// The refusal for an Action that is already gone, naming a forced Dodge when that took it.
 pub(super) fn spent_action(economy: &ActionEconomy, actor_id: &str) -> EngineError {
     EngineError::Illegal(if economy.dodging { format!("{actor_id}'s action was spent on a forced Dodge") } else { "action already used".into() })
 }
 
+/// The action is refused when the extra action cannot take it or its section's economy is spent.
 fn refuse_spent_action(
     state: &EncounterState,
     actor_index: usize,
