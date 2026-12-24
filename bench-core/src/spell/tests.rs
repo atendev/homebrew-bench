@@ -34,7 +34,7 @@ fn sizes(effect: &Effect) -> Vec<(Option<DamageType>, u32)> {
             .iter()
             .map(|d| (Some(d.damage_type), die_size(&d.dice)))
             .collect(),
-        Effect::Damage(d) => vec![(Some(d.damage_type), die_size(&d.dice))],
+        Effect::Damage(d) => d.entries().map(|e| (Some(e.damage_type), die_size(&e.dice))).collect(),
         Effect::Heal(h) => h.dice.iter().map(|d| (None, die_size(d))).collect(),
         Effect::TempHp(t) => vec![(None, die_size(&t.dice))],
         Effect::TimedModifier(m) => match &m.target {
@@ -120,6 +120,14 @@ fn every_scaling_rule_fits_the_effect_it_names() {
         }
     }
     assert!(faults.is_empty(), "{}", faults.join("\n"));
+}
+
+#[test]
+fn an_upcast_grows_the_damage_entry_of_its_type_among_plus() {
+    let mut effect: Effect = serde_json::from_value(serde_json::json!({"damage": {"dice": "2d6", "type": "fire", "plus": [{"dice": "2d8", "type": "cold"}]}})).unwrap();
+    crate::spell::scaling::add_dice(&mut effect, "1d8", Some(DamageType::Cold), 1, crate::rules_vintage::RulesVintage::CURRENT).unwrap();
+    let Effect::Damage(damage) = effect else { unreachable!() };
+    assert_eq!(damage.entries().map(|d| d.dice.as_str()).collect::<Vec<_>>(), ["2d6", "3d8"]);
 }
 
 #[test]

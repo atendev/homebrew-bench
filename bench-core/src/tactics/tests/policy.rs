@@ -198,7 +198,7 @@ fn area_counts_and_ally_harm_are_logged() {
         effects: vec![Effect::Area(crate::effect::AreaEffect {
             area: Area::Sphere { radius: 20 },
             origin: crate::effect::AreaOrigin::TargetPoint,
-            effect: Box::new(Effect::Damage(Damage { dice: "8d6".into(), damage_type: DamageType::Fire, modifier: 0, magical: true, if_target: None, if_target_from_actor: false })),
+            effect: Box::new(Effect::Damage(DamageEffect { first: Damage { dice: "8d6".into(), damage_type: DamageType::Fire, modifier: 0, magical: true, if_target: None, if_target_from_actor: false }, plus: vec![] })),
             target_count: None,
         })],
         ..melee("fireball", 0, "1d1")

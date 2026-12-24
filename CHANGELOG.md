@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.94 and the batch policy stays v19 (ADR 0005). A `damage` effect takes `plus: [Damage]`, and the Solar's Slaying Bow uses it, so its piercing and radiant damage are one damage event with one concentration save. The curve and spell tables are regenerated for the rows that read the Solar.
 - The engine is 0.1.93 and the batch policy is v19. One `damage` or `repeat_damage` list on one target is now one damage event: the types are summed and applied once, so they ask for one concentration save, one death save failure and one damage-triggered repeat save (new rules vintage `DamageEvents`). From that vintage a concentration DC also stops at 30. `RULES_EPOCH` is 4. Older encounters play as they did.
 - `dominate-person` and `dominate-monster` now repeat their save as an engine roll each time the target takes damage, and no longer state it as an agent clause (ADR 0005). Standard casters from level 13 carry them.
 - The batch policy discounts a condition that damage can end by the chance it holds, and counts the conditions of one roll once (`CONTEXT.md`, **Hold chance**; ADR 0012).

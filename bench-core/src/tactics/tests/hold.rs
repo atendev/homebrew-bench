@@ -177,3 +177,15 @@ fn a_save_count_values_the_whole_list_in_each_state() {
     let capped = counted(vec![held("restrained"), lasting("stunned")]);
     assert!(close(capped, 1.0), "{capped}");
 }
+
+#[test]
+fn a_damage_effect_with_plus_is_worth_every_entry() {
+    let state = field(&["ogre"], false);
+    let constants = PolicyConstants::default();
+    let ctx = ctx(&state, &constants);
+    let caster = ctx.combatant("caster").unwrap();
+    let target = ctx.combatant("ogre").unwrap();
+    let effect: Effect = serde_json::from_value(json!({"damage": {"dice": "2d6", "type": "fire", "plus": [{"dice": "1d8", "type": "cold"}]}})).unwrap();
+    let value = ctx.effect_value(caster, ctx.block(caster).unwrap(), &effect, target, 0, Footing::default()).0;
+    assert!(close(value.damage, 11.5), "{}", value.damage);
+}

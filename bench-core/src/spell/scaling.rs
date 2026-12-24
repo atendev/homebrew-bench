@@ -97,7 +97,8 @@ fn add_own_dice(
             landing.or(repeat)
         }
         Effect::Damage(d) => {
-            d.dice = grow_dice(&d.dice, dice, times)?;
+            let entry = d.plus.iter_mut().find(|entry| Some(entry.damage_type) == damage_type).unwrap_or(&mut d.first);
+            entry.dice = grow_dice(&entry.dice, dice, times)?;
             Some(())
         }
         Effect::Heal(h) => {
@@ -126,7 +127,7 @@ pub(crate) fn add_modifier(effect: &mut Effect, amount: i32, vintage: RulesVinta
     match effect {
         Effect::Heal(h) => h.modifier += amount,
         Effect::TempHp(t) => t.modifier += amount,
-        Effect::Damage(d) => d.modifier += amount,
+        Effect::Damage(d) => d.first.modifier += amount,
         Effect::Attack(crate::effect::Attack { damage, .. })
         | Effect::SavingThrow(crate::effect::SavingThrow { damage, .. }) => {
             if let Some(first) = damage.first_mut() {

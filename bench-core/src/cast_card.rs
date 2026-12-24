@@ -263,7 +263,7 @@ fn delayed_line(entry: &DelayedEffect) -> String {
         format!("{}{modifier} {}", d.dice, word(serde_json::to_value(d.damage_type)))
     };
     let inner = |effect: &Effect| match effect {
-        Effect::Damage(d) => dice(d),
+        Effect::Damage(d) => d.entries().map(dice).collect::<Vec<_>>().join(" and "),
         Effect::SavingThrow(save) => {
             let damage: Vec<String> = save.damage.iter().map(dice).collect();
             format!("{} on a failed {} save", damage.join(" and "), word(serde_json::to_value(save.ability)))
@@ -576,5 +576,16 @@ mod tests {
         let book = crate::spell::SpellBook::srd().unwrap();
         let text = card(book.get("acid-arrow").unwrap(), None, None).unwrap().text;
         assert!(text.contains("- then 2d4 acid at the end of the target's next turn, on a hit"), "{text}");
+    }
+
+    #[test]
+    fn a_delayed_damage_line_names_every_type() {
+        let entry: DelayedEffect = serde_json::from_value(serde_json::json!({
+            "trigger": "hit", "effect_index": 0, "delay": "until_end_of_next_turn",
+            "effect": {"damage": {"dice": "2d4", "type": "acid", "plus": [{"dice": "1d6", "type": "fire"}]}}
+        }))
+        .unwrap();
+        let line = delayed_line(&entry);
+        assert!(line.contains("2d4 acid and 1d6 fire"), "{line}");
     }
 }
