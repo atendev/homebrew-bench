@@ -10,7 +10,7 @@
 use serde::Serialize;
 
 use crate::spell::DelayTrigger;
-use crate::effect::{dice_mean, Area, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
+use crate::effect::{dice_mean, Area, AreaEffect, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
 use crate::engine::concentration_dc;

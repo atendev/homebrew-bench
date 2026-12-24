@@ -1096,6 +1096,9 @@ pub struct AreaEffect {
     pub origin: AreaOrigin,
     pub effect: Box<Effect>,
     pub target_count: Option<u32>,
+    /// `chosen` when the caster picks who is affected, so the planner catches no allies. `opponents` is refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spares: Option<ZoneSpares>,
 }
 
 /// A moment a zone acts on one of its members (ADR 0025).
@@ -1134,7 +1137,7 @@ impl ZoneMoment {
     }
 }
 
-/// Who a zone leaves alone.
+/// Who a zone or an area leaves alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ZoneSpares {
@@ -1681,6 +1684,7 @@ impl Effect {
                     return Err("a zone that spares opponents needs an effect that holds something for an ally (a heal, temporary hit points or a beneficial modifier)".into());
                 }
             }
+            Effect::Area(a) if a.spares == Some(ZoneSpares::Opponents) => return Err("an area cannot spare opponents".into()),
             _ => {}
         }
         self.children().try_for_each(|e| e.check_zones(false))
