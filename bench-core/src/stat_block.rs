@@ -223,6 +223,11 @@ pub struct AbilityEntry {
 }
 
 impl AbilityEntry {
+    /// The engine can't play all of it: it is `unmodeled` or it carries agent clauses.
+    pub(crate) fn needs_resolution(&self) -> bool {
+        self.kind == AbilityKind::Unmodeled || !self.agent_clauses.is_empty()
+    }
+
     /// Flyby and Agile: the creature never provokes an Opportunity Attack by moving.
     pub fn is_no_provoke(&self) -> bool {
         self.effects.iter().any(|e| matches!(e, crate::effect::Effect::NoProvoke))

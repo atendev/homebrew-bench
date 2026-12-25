@@ -4,7 +4,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::stat_block::StatBlock;
+use crate::stat_block::{sections, StatBlock};
 
 /// Most combatants one cast may make.
 pub const MAX_SUMMONS: i64 = 10;
@@ -223,7 +223,8 @@ impl Summon {
 
     /// The loader's rules: every formula reads, the count never passes 10 at the largest input
     /// of any cast number (checked at every low and high corner), and the stat block reads at
-    /// both extremes. No slot is below the spell's own level, so that is the stat block's lowest
+    /// both extremes with no `unmodeled` ability and no agent clause, since nothing asks about a
+    /// template's abilities. No slot is below the spell's own level, so that is the stat block's lowest
     /// `cast_level`.
     pub fn check(&self, spell_level: u8) -> Result<(), String> {
         for inputs in Inputs::corners() {
@@ -243,6 +244,13 @@ impl Summon {
             let block = self.stat_block_at(&inputs).map_err(|e| format!("summon stat_block: {e}"))?;
             if block.hit_points.average < 1 {
                 return Err(format!("summon stat_block has {} hit points at cast_level {}; a summon needs at least 1", block.hit_points.average, inputs.cast_level));
+            }
+            let unplayable = sections(&block).find(|(_, a)| a.needs_resolution());
+            if let Some((_, ability)) = unplayable {
+                return Err(format!(
+                    "summon stat_block: ability {} is unmodeled or has agent_clauses; make it modeled and put the leftover sentence in the spell's agent_clauses",
+                    ability.id
+                ));
             }
         }
         Ok(())
@@ -308,6 +316,21 @@ mod tests {
     #[test]
     fn count_that_never_reaches_one_is_refused() {
         assert!(summon(json!(0)).check(0).unwrap_err().contains("below 1"));
+    }
+
+    #[test]
+    fn a_template_ability_that_needs_an_assumption_is_refused() {
+        let clause = json!({"id": "gore", "name": "Gore", "kind": "modeled", "agent_clauses": ["The target is dazed."]});
+        let unmodeled = json!({"id": "gore", "name": "Gore"});
+        for (section, ability) in [("actions", &clause), ("traits", &unmodeled)] {
+            let mut drake = summon(json!(1));
+            drake.stat_block[section] = json!([ability]);
+            let err = drake.check(0).unwrap_err();
+            assert!(err.contains("gore") && err.contains("agent_clauses"), "{err}");
+        }
+        let mut drake = summon(json!(1));
+        drake.stat_block["traits"] = json!([{"id": "scales", "name": "Scales", "kind": "inert"}]);
+        assert_eq!(drake.check(0), Ok(()));
     }
 
     #[test]

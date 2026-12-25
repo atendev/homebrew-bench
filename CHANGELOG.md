@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.109 and the batch policy stays v19. A homebrew spell whose summon template holds an `unmodeled` ability or one with `agent_clauses` is now refused at load (ADR 0026); put the sentence in the spell's `agent_clauses`. A saved encounter carrying such an entry no longer loads. No SRD entry is affected and no row goes stale.
 - The engine is 0.1.108 and the batch policy stays v19. The cast card prints a repeating spell's `repeat` (ADR 0030): a `Repeat:` line with the Action or Bonus Action it costs and the `bench action` that takes it, and a `repeat` key in the JSON. No outcome changes, so no row goes stale.
 - The engine is 0.1.108 and the batch policy stays v19. Confusion joins the spell effects through a new `behavior_table` modifier target: the engine rolls the d10 at the bearer's turn start, refuses what the row forbids, and batch tactics obey it. A new `bonus_actions` target blocks Bonus Actions. No existing entry changes and no epoch or vintage bump; only the Confusion rows are generated.
 - The engine is 0.1.106 and the batch policy stays v19. Summon Dragon, Giant Insect (Wasp) and Animate Objects join the spell effects. A summon template now loads at the spell's own level, and a stat block entry with no cast no longer opens the SRD book, which hung the loader. No existing entry changes; only the three new spells' rows are generated.
