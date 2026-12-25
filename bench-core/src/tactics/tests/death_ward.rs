@@ -135,3 +135,12 @@ fn an_opportunity_attack_earns_no_kill_bonus_against_a_ward() {
     state.active_modifiers.push(ward("a"));
     assert_eq!(pick(&state), (false, 5.0));
 }
+
+#[test]
+fn a_use_that_vanishes_a_warded_target_keeps_the_kill_bonus() {
+    let mut state = duel(5);
+    state.active_modifiers.push(ward("a"));
+    let banish = serde_json::json!({"hit_point_bands": {"bands": [{"max": 1000, "effects": [{"vanishes": {}}]}]}});
+    let plan = effect_plan(&state, "ogre", "banish", vec![banish]).unwrap();
+    assert!(plan.survival > 0.0, "{}", plan.reason);
+}
