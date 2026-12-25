@@ -329,7 +329,10 @@ fn trait_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Abili
                 }
                 Effect::RollModifier(_) => {}
                 Effect::Zone(zone) => check_aura(entry, effect, zone).map_err(|e| serde::de::Error::custom(format!("{}: {e}", entry.id)))?,
-                nested => refuse_roll_modifier(entry, nested)?,
+                nested => {
+                    nested.check_immunity(false).map_err(|e| serde::de::Error::custom(format!("{}: {e}", entry.id)))?;
+                    refuse_roll_modifier(entry, nested)?;
+                }
             }
         }
     }
@@ -378,7 +381,9 @@ fn checked_entries<'de, D: Deserializer<'de>>(deserializer: D, reactions: bool) 
     let entries = Vec::<AbilityEntry>::deserialize(deserializer)?;
     for entry in &entries {
         check_trigger(entry, reactions)?;
-        crate::effect::check_choices(&entry.effects).map_err(|e| <D::Error as serde::de::Error>::custom(format!("{}: {e}", entry.id)))?;
+        let named = |e: String| <D::Error as serde::de::Error>::custom(format!("{}: {e}", entry.id));
+        crate::effect::check_choices(&entry.effects).map_err(named)?;
+        Effect::check_ability_immunity(&entry.effects).map_err(named)?;
         for effect in &crate::effect::variants(&entry.effects).concat() {
             refuse_roll_modifier(entry, effect)?;
         }
@@ -511,7 +516,7 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
-    effect.check_summons(None).and_then(|()| effect.check_dice()).and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
+    effect.check_summons(None).and_then(|()| effect.check_dice()).and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
 impl StatBlock {

@@ -45,7 +45,7 @@ impl<'a> Ctx<'a> {
         match &*zone.zone.effect {
             Effect::SavingThrow(save)
                 if save.on_failure.iter().any(lands)
-                    && self.block(actor).is_some_and(|b| !save_skips(save, &zone.source, actor, &b.creature_type)) =>
+                    && self.block(actor).is_some_and(|b| !save_skips(save, SaveSource::new(self.state, &zone.source, None), actor, &b.creature_type)) =>
             {
                 self.save_success(actor, save.ability, save.dc)
             }

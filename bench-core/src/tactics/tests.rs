@@ -106,6 +106,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
     by_spell: false,
     source_spell: None,
     spell_marked: vec![],
+    resolving: None,
     choice: None,
     }
 }

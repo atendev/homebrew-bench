@@ -6,7 +6,7 @@ use crate::spell::{DelayTrigger, DelayedEffect, RepeatCost};
 use crate::effect::{Duration, Effect, SavingThrow, TargetRequirement};
 use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine::{self, block_of, sections, TargetCount};
-use crate::rules::all_saves_skip;
+use crate::rules::{all_saves_skip, SaveSource};
 use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 
@@ -233,7 +233,7 @@ pub fn flag_gated_out(card: &mut CastCard, state: &EncounterState) {
         let creature_type = &block.creature_type;
         if all_saves_skip(&effects, None, c, creature_type) {
             gated_out.push(GatedOut { id: c.id.clone(), creature_type: creature_type.clone() });
-        } else if caster.is_some() && all_saves_skip(&effects, caster, c, creature_type) {
+        } else if caster.is_some_and(|id| all_saves_skip(&effects, Some(SaveSource::new(state, id, None)), c, creature_type)) {
             unmet.push(c.id.clone());
         }
     }
@@ -580,7 +580,7 @@ mod tests {
         let free = combatant("free", &block);
         let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
         let creature_type = block.creature_type.clone();
-        let barred = crate::rules::all_saves_skip(&unwrapped(&card.effects), Some("mage"), &free, &creature_type);
+        let barred = crate::rules::all_saves_skip(&unwrapped(&card.effects), Some(crate::rules::SaveSource { actor: "mage", ability: None, immunities: &[] }), &free, &creature_type);
         let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), free]);
         flag_gated_out(&mut card, &state);
         (card, barred)

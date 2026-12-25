@@ -54,7 +54,7 @@ Settled by ticket 180 and built in ticket 190.
 - **Names.** It carries the trait's id where a cast zone carries the spell id, keeps a `zone-N` id, and no spell tally counts its events. Each bearer's aura has its own once-per-turn record.
 - **`while_able`.** The moments do nothing while the bearer cannot act.
 - **`needs_sight`.** A member that cannot see the bearer is skipped with no roll. Both keys are refused on a spell's zone.
-- **Aura immunity.** `immunity_after_success: true` on the aura's own saving throw bars a creature that succeeds from that bearer's trait for the rest of the encounter. The key is refused everywhere else.
+- **Aura immunity.** `immunity_after_success: true` on the aura's own saving throw bars a creature that succeeds from that bearer's trait for the rest of the encounter. ADR 0005 says where else the key is allowed: one saving throw of a stat block ability.
 - **Planner.** The aura takes no decision, and no creature closes or keeps away because of it. A `near` creature out of melee escapes it, and a 5-foot aura never reaches the bearer's allies.
 
 ## Known limits

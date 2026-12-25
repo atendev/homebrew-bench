@@ -3,7 +3,7 @@
 use super::*;
 use crate::rules_vintage::RulesVintage;
 use crate::effect::{ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
-use crate::encounter::{AuraImmunity, ZoneFired, ZoneInstance};
+use crate::encounter::{SaveImmunity, ZoneFired, ZoneInstance};
 
 fn active(state: &EncounterState, id: &str) -> bool {
     index_of(state, id).is_ok_and(|i| state.combatants[i].end_state == EndState::Active)
@@ -333,14 +333,19 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
     events.push(if zone.trait_aura { announce } else { EngineEvent { source_spell: Some(zone.spell_id.clone()), cast_id: Some(zone.cast), ..announce } });
     let held: Vec<(usize, usize)> = state.combatants.iter().enumerate().find(|(_, c)| c.id == creature).map(|(i, c)| vec![(i, c.conditions.len())]).unwrap_or_default();
     let mark = events.len();
-    match &*zone.zone.effect {
+    let outer = state.resolving.take();
+    let resolved = match &*zone.zone.effect {
         Effect::SavingThrow(save) if zone.trait_aura && save.immunity_after_success => {
-            if resolve_aura_save(state, stream, &zone.source, creature, save, events)? == Some(true) {
-                state.aura_immunities.push(AuraImmunity { creature: creature.to_string(), bearer: zone.source.clone(), trait_id: zone.spell_id.clone() });
-            }
+            resolve_aura_save(state, stream, &zone.source, creature, save, events).map(|saved| {
+                if saved == Some(true) {
+                    state.aura_immunities.push(SaveImmunity { creature: creature.to_string(), bearer: zone.source.clone(), trait_id: zone.spell_id.clone() });
+                }
+            })
         }
-        effect => resolve_spell_effect(state, stream, &zone.source, (!zone.trait_aura).then_some(zone.spell_id.as_str()), effect.clone(), &[creature.to_string()], events)?,
-    }
+        effect => resolve_spell_effect(state, stream, &zone.source, (!zone.trait_aura).then_some(zone.spell_id.as_str()), effect.clone(), &[creature.to_string()], events),
+    };
+    state.resolving = outer;
+    resolved?;
     if !zone.trait_aura {
         credit_firing(&zone, &mut events[mark..]);
     }

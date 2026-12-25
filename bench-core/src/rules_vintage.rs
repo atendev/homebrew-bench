@@ -44,13 +44,15 @@ pub enum RulesVintage {
     Departures,
     /// Every Dodge gives the Dodge's benefit, and any creature may take the Dodge action (ADR 0026).
     Dodge,
+    /// `immunity_after_success` on a stat block ability records the creature that saves (ADR 0005).
+    SaveImmunity,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::Dodge;
+    pub const CURRENT: Self = Self::SaveImmunity;
 
-    const CHAIN: [Self; 16] = [
+    const CHAIN: [Self; 17] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -67,6 +69,7 @@ impl RulesVintage {
         Self::DamageEvents,
         Self::Departures,
         Self::Dodge,
+        Self::SaveImmunity,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -119,10 +122,12 @@ pub(crate) struct SettingsWire {
     departures: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     dodge: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    save_immunity: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 15] {
+    fn keys(&self) -> [bool; 16] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -139,6 +144,7 @@ impl SettingsWire {
             self.damage_events,
             self.departures,
             self.dodge,
+            self.save_immunity,
         ]
     }
 }
@@ -164,6 +170,7 @@ impl From<EncounterSettings> for SettingsWire {
             damage_events: on(RulesVintage::DamageEvents),
             departures: on(RulesVintage::Departures),
             dodge: on(RulesVintage::Dodge),
+            save_immunity: on(RulesVintage::SaveImmunity),
         }
     }
 }

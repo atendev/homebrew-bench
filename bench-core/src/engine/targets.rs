@@ -123,9 +123,10 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
 }
 
 /// The refusal `bench action` and a direct legendary action give when every effect of the actor's
-/// own ability is a save that needs a condition and no named target has it. Sight and range are not
-/// checked, as for other actions.
+/// own ability is a save that would skip every named target, for a missing condition or an immunity.
+/// Sight and range are not checked, as for other actions.
 pub(super) fn check_target_requirement(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
+    check_save_immunity(state, actor_id, ability, target_ids)?;
     let requirements: Option<Vec<_>> = ability.effects.iter().map(|e| match e {
         Effect::SavingThrow(save) => save.target_has.as_ref(),
         _ => None,
@@ -144,6 +145,30 @@ pub(super) fn check_target_requirement(state: &EncounterState, actor_id: &str, a
         "{} needs a target that is {}, and no named target is; `bench override` can record the condition",
         ability.id,
         needed.join(", or "),
+    ))
+}
+
+/// Refuses an ability whose saves would skip every named target, at least one for its immunity.
+fn check_save_immunity(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
+    let source = SaveSource::new(state, actor_id, Some(&ability.id));
+    let mut immune = Vec::new();
+    for id in target_ids {
+        let Some(target) = state.combatants.iter().find(|c| c.id == *id) else { return Ok(()) };
+        let Some(block) = block_of(state, target) else { return Ok(()) };
+        if !all_saves_skip(&ability.effects, Some(source), target, &block.creature_type) {
+            return Ok(());
+        }
+        if ability.effects.iter().any(|e| matches!(e, Effect::SavingThrow(save) if source.bars(save, id))) {
+            immune.push(id.as_str());
+        }
+    }
+    if immune.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "{} cannot touch any named target: {} is immune to it after a successful save; `bench override` can record the condition",
+        ability.id,
+        immune.join(", "),
     ))
 }
 
