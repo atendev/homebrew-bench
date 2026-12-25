@@ -262,6 +262,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md)
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md)
 - [Open resistance windows for saves set off by `bench add` and `bench override`](tickets/224-open-resistance-windows-for-add-and-override-saves.md)
+- [Follow up the batch 19 review findings](tickets/225-follow-up-the-batch-19-review-findings.md)
 
 ## Build tickets
 
@@ -428,6 +429,7 @@ Blocking in brackets.
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md)
 - [Regenerate the baselines for the concentration estimate](tickets/223-regenerate-the-baselines-for-the-concentration-estimate.md) (blocked by 222)
 - [Open resistance windows for saves set off by `bench add` and `bench override`](tickets/224-open-resistance-windows-for-add-and-override-saves.md)
+- [Follow up the batch 19 review findings](tickets/225-follow-up-the-batch-19-review-findings.md)
 
 ### Grilling tickets
 
