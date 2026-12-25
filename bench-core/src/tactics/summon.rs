@@ -215,6 +215,7 @@ impl<'a> Ctx<'a> {
                 agent_clauses: vec![],
                 default_resolution: None,
                 usage: None,
+                magical_effect: false,
                 trigger: None,
             };
             gain += self.repeat_per_round(actor, block, &repeat, cost)? * self.repeat_rounds(actor);

@@ -12,18 +12,18 @@ pub(super) struct TurnStartValue {
 
 impl<'a> Ctx<'a> {
     /// Damage and control on an `opposed` bearer; healing and helpful modifiers on an ally.
-    pub(super) fn turn_start_value(&self, actor: &Combatant, bearer: &Combatant, effects: &[Effect], opposed: bool) -> TurnStartValue {
+    pub(super) fn turn_start_value(&self, actor: &Combatant, bearer: &Combatant, effects: &[Effect], opposed: bool, magic: Magic) -> TurnStartValue {
         let mut out = TurnStartValue::default();
         if let (Some(block), Some(bearer_block)) = (self.block(actor), self.block(bearer)) {
             for effect in effects {
-                self.add_turn_start(&mut out, (actor, block), (bearer, bearer_block), effect, opposed, 1.0);
+                self.add_turn_start(&mut out, (actor, block), (bearer, bearer_block), effect, opposed, 1.0, magic);
             }
         }
         out
     }
 
-    fn add_turn_start(&self, out: &mut TurnStartValue, actor: (&Combatant, &StatBlock), bearer: (&Combatant, &StatBlock), effect: &Effect, opposed: bool, chance: f64) {
-        let value = |e: &Effect| self.effect_value(actor.0, actor.1, e, bearer.0, 1, Footing::default()).0;
+    fn add_turn_start(&self, out: &mut TurnStartValue, actor: (&Combatant, &StatBlock), bearer: (&Combatant, &StatBlock), effect: &Effect, opposed: bool, chance: f64, magic: Magic) {
+        let value = |e: &Effect| self.effect_value(actor.0, actor.1, e, bearer.0, 1, Footing { magic, ..Footing::default() }).0;
         let lasting = |duration: &Duration| horizon(duration) > 1;
         match effect {
             Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.0.id, None), bearer.0, &bearer.1.creature_type) => {}
@@ -32,9 +32,9 @@ impl<'a> Ctx<'a> {
                     let own = Effect::SavingThrow(crate::effect::SavingThrow { on_failure: vec![], ..save.clone() });
                     out.per_round.add(value(&own).scaled(chance));
                 }
-                let fail = chance * (1.0 - self.save_success(bearer.0, save.ability, save.dc));
+                let fail = chance * (1.0 - self.save_success(bearer.0, save.ability, save.dc, magic));
                 for e in &save.on_failure {
-                    self.add_turn_start(out, actor, bearer, e, opposed, fail);
+                    self.add_turn_start(out, actor, bearer, e, opposed, fail, magic);
                 }
             }
             Effect::Damage(_) if opposed => out.per_round.add(value(effect).scaled(chance)),
@@ -45,7 +45,7 @@ impl<'a> Ctx<'a> {
             }
             Effect::TimedModifier(m) => {
                 let held = if lasting(&m.duration) { &mut out.once } else { &mut out.per_round };
-                held.add(self.rider_value(actor.0, std::slice::from_ref(effect), bearer.0, 1, false).scaled(chance));
+                held.add(self.rider_value(actor.0, std::slice::from_ref(effect), bearer.0, 1, false, magic).scaled(chance));
             }
             Effect::ForcedDodge if opposed => out.per_round.control += self.forced_dodge_value(bearer.0) * chance,
             _ => {}

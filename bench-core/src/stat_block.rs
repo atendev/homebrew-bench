@@ -217,6 +217,10 @@ pub struct AbilityEntry {
     pub default_resolution: Option<DefaultResolution>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
+    /// The ability or aura is a magical effect that is not a spell, so Magic Resistance applies
+    /// to its saves. Set only where the text says so.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub magical_effect: bool,
     /// On a reaction, the trigger that opens a reaction window for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trigger: Option<ReactionTrigger>,
@@ -537,6 +541,23 @@ impl StatBlock {
     }
 
     /// Whether an ability, in any list, lets this creature see Invisible creatures.
+    pub fn magic_resistance(&self) -> Option<crate::effect::MagicResistance> {
+        self.traits.iter().flat_map(|t| &t.effects).find_map(|e| match e {
+            crate::effect::Effect::MagicResistance(m) => Some(*m),
+            _ => None,
+        })
+    }
+
+    /// Whether a save against magic succeeds with no roll.
+    pub fn succeeds_against_magic(&self) -> bool {
+        self.magic_resistance().is_some_and(|m| m.saves == crate::effect::MagicResistanceSaves::Succeed)
+    }
+
+    /// Whether an attack roll carrying `magic` misses the creature whatever it rolls.
+    pub fn turns_aside(&self, magic: crate::effect::Magic) -> bool {
+        magic == crate::effect::Magic::Spell && self.magic_resistance().is_some_and(|m| m.spell_attacks_miss)
+    }
+
     pub fn has_see_invisible(&self) -> bool {
         self.abilities().any(|a| a.effects.iter().any(|e| matches!(e, crate::effect::Effect::SeeInvisible)))
     }

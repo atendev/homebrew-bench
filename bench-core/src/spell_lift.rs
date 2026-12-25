@@ -81,6 +81,7 @@ pub fn with_spell(block: &StatBlock, spell: &SpellEffect, cast_level: Option<u8>
         agent_clauses: spell.agent_clauses.clone(),
         default_resolution: None,
         usage: (spell.level == 0).then_some(Usage::AtWill),
+        magical_effect: false,
         trigger: (spell.casting_time == CastingTime::Reaction).then(|| {
             if counters {
                 ReactionTrigger::enemy_spell_cast()

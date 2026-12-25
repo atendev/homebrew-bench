@@ -46,7 +46,7 @@ impl<'a> Ctx<'a> {
         for effect in effects {
             match effect {
                 Effect::Condition(c) => {
-                    let value = self.condition_value(actor, c, save_dc, stops, target, depth);
+                    let value = self.condition_value(actor, c, save_dc, stops, target, depth, footing.magic);
                     control = control.max(value.control);
                     advantage = advantage.max(value.damage);
                 }
@@ -58,7 +58,7 @@ impl<'a> Ctx<'a> {
                     let (value, highest) = self.roll_parts(actor, block, applying, save_dc, stops, target, depth, footing);
                     total.add(value);
                     // Only a save's failure list has a `save_dc`.
-                    total.add(self.rider_value(actor, applying, target, depth, footing.action_cast && save_dc.is_some()));
+                    total.add(self.rider_value(actor, applying, target, depth, footing.action_cast && save_dc.is_some(), footing.magic));
                     control = control.max(highest);
                 }
                 Effect::ChooseOne(choice) => {
@@ -81,7 +81,7 @@ impl<'a> Ctx<'a> {
     /// Control: the share of `target`'s threat the condition takes, times its hold chance, less the
     /// share a condition the target already carries takes. Damage: what a landed Restrained adds to
     /// the actor's side's attacks (ADR 0012). `stops` says the same roll stops it acting.
-    pub(super) fn condition_value(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8) -> Value {
+    pub(super) fn condition_value(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8, magic: Magic) -> Value {
         let immune = self.block(target).map_or(true, |b| b.condition_immunities.contains(&c.condition));
         if immune || depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
             return Value::default();
@@ -91,9 +91,9 @@ impl<'a> Ctx<'a> {
         if factor <= carried {
             return Value::default();
         }
-        let advantage = self.advantage_damage(actor, c, save_dc, stops, target);
+        let advantage = self.advantage_damage(actor, c, save_dc, stops, target, magic);
         let threat = self.threat(target);
-        let control = if threat == 0.0 { 0.0 } else { (factor * self.hold_chance(actor, c, save_dc, stops, target) - carried).max(0.0) * threat };
+        let control = if threat == 0.0 { 0.0 } else { (factor * self.hold_chance(actor, c, save_dc, stops, target, magic) - carried).max(0.0) * threat };
         Value { control, damage: advantage, ..Default::default() }
     }
 
@@ -108,7 +108,7 @@ impl<'a> Ctx<'a> {
     /// The expected attack damage Advantage against a Restrained `target` adds for the actor's side.
     /// Counted only on the actor's top-ranked opponent, which its allies focus too, and never
     /// inside a `threat` read or a read of a foe's damage.
-    fn advantage_damage(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant) -> f64 {
+    fn advantage_damage(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, magic: Magic) -> f64 {
         if c.condition != Condition::Restrained || self.threat_nesting.get() > 0 || self.reading_rolls.get() {
             return 0.0;
         }
@@ -116,7 +116,7 @@ impl<'a> Ctx<'a> {
             return 0.0;
         }
         let attacks = self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0;
-        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.hold_chance(actor, c, save_dc, stops, target) * attacks
+        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.hold_chance(actor, c, save_dc, stops, target, magic) * attacks
     }
 
     /// The highest factor among the conditions and behavior tables `target` carries, from any source.
@@ -140,7 +140,7 @@ impl<'a> Ctx<'a> {
     /// The chance a condition that damage can end still stands when `target`'s next turn starts:
     /// `exp(-N * (1 - q))`, `q` the chance it survives one damage event and `N` the expected
     /// events before then. 1 for any other condition, and inside a `threat` read.
-    fn hold_chance(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant) -> f64 {
+    fn hold_chance(&self, actor: &Combatant, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, magic: Magic) -> f64 {
         if self.threat_nesting.get() > 0 {
             return 1.0;
         }
@@ -148,7 +148,7 @@ impl<'a> Ctx<'a> {
             _ if c.ends_on_damage => 0.0,
             Duration::UntilSave { ability, dc, on_damage: Some(trigger), .. } if self.state.settings.rules_vintage >= RulesVintage::DamageRepeatSaves => {
                 // The engine rolls a repeat save with no DC at 10.
-                let fails = 1.0 - self.save_success(target, ability, dc.or(save_dc).unwrap_or(10));
+                let fails = 1.0 - self.save_success(target, ability, dc.or(save_dc).unwrap_or(10), magic);
                 match trigger {
                     OnDamage::Normal => fails,
                     OnDamage::Advantage => fails * fails,

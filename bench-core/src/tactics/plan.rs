@@ -70,7 +70,7 @@ impl<'a> Ctx<'a> {
         if only_self_teleports(block, &self.book, &ability.effects) {
             return Some(self.teleport_plan(actor, block, ability, section, resource));
         }
-        let own = self.bearer_value(&BuffOutlook::new(actor), actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
+        let own = self.bearer_value(&BuffOutlook::new(actor, Magic::of(ability)), actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
         if let Some(a) = area_of(block, &self.book, &ability.effects) {
             let chosen = a.spares == Some(ZoneSpares::Chosen);
             return self.area_plan(actor, block, ability, section, resource, &a.area, &a.effect, chosen, false, Footing::for_plan(ability, section));

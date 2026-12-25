@@ -98,7 +98,7 @@ impl<'a> Ctx<'a> {
     /// counted damage. Each expected hit, and each save effect, is one Constitution save at
     /// `concentration_dc`. 0 when the counted damage would drop the caster.
     pub(super) fn concentration_keep(&self, caster: &Combatant) -> f64 {
-        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32));
+        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32), Magic::None);
         let mut counted = 0.0;
         let mut keep = 1.0;
         for foe in self.opponents(caster).filter(|o| can_act(o)) {

@@ -129,7 +129,7 @@ pub(super) fn commit_cast(
     let reaches = target_ids.iter().map(|id| (id.clone(), delayed::reach(state, id))).collect();
     let mut rolled = Vec::new();
     let ctx = CastCtx::new(state, actor_id, spell, level, target_ids);
-    in_resolution(state, true, Some(spell_id), |state| -> Result<(), EngineError> {
+    in_resolution(state, true, Magic::Spell, Some(spell_id), |state| -> Result<(), EngineError> {
         for element in effects {
             let mark = state.rolled.len();
             let spliced = match &state.choice {

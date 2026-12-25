@@ -29,7 +29,7 @@ fn fire(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>)
             let name = modifier.source_ability.as_deref().unwrap_or("a timed modifier");
             events.push(event("turn_start_effect", format!("{name} from {source} acts on {bearer} as its turn starts"), &source, bearer));
             let mark = events.len();
-            in_resolution(state, modifier.by_spell, modifier.source_spell.as_deref(), |state| {
+            in_resolution(state, modifier.by_spell, stored_magic(modifier.magical, modifier.source_spell.as_deref()), modifier.source_spell.as_deref(), |state| {
                 modifier.on_turn_start.into_iter().try_for_each(|effect| resolve_effect(state, stream, &source, effect, &[bearer.to_string()], events))
             })?;
             if let Some(spell) = &modifier.source_spell {

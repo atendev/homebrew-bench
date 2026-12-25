@@ -63,7 +63,7 @@ impl<'a> Ctx<'a> {
         from_prose: bool,
         footing: Footing,
     ) -> Option<Plan> {
-        let footing = Footing { ability: Some(&ability.id), ..footing };
+        let footing = Footing { ability: Some(&ability.id), magic: Magic::of(ability), ..footing };
         let class = area_class(area);
         let count = self.constants.area_counts.of(class);
         let per_target = |t: &Combatant| {
@@ -144,7 +144,7 @@ pub fn zone_repick(state: &EncounterState, zone_id: &str, constants: &PolicyCons
     let class = area_class(&zone.zone.area);
     let count = constants.area_counts.of(class);
     let per_target = |t: &Combatant| {
-        let mut v = ctx.effect_value(actor, block, effect, t, 0, Footing::default()).0;
+        let mut v = ctx.effect_value(actor, block, effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0;
         v.damage = v.damage.min(hit_points(t));
         v
     };

@@ -177,9 +177,9 @@ pub(crate) fn automatic_save_failure(saver: &Combatant, ability: Ability) -> Opt
     Some(format!("{} fails the save automatically ({why}, {word})", saver.id))
 }
 
-pub(super) fn save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, extra: Option<(RollDisposition, String)>) -> Result<(u32, String), EngineError> {
+pub(super) fn save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, magical: bool, extra: Option<(RollDisposition, String)>) -> Result<(u32, String), EngineError> {
     let saver = &state.combatants[index_of(state, saver_id)?];
-    let mut sources = save_sources(state, saver, ability);
+    let mut sources = save_sources(state, saver, ability, magical);
     sources.extend(extra);
     let advantage = combined_disposition(sources.iter().map(|(d, _)| *d));
     let note = disposition_note(advantage, sources);
@@ -196,15 +196,18 @@ pub(super) fn save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id
     Ok((roll, note))
 }
 
-pub(crate) fn save_disposition(state: &EncounterState, target: &Combatant, ability: Ability) -> RollDisposition {
-    combined_disposition(save_sources(state, target, ability).into_iter().map(|(d, _)| d))
+pub(crate) fn save_disposition(state: &EncounterState, target: &Combatant, ability: Ability, magical: bool) -> RollDisposition {
+    combined_disposition(save_sources(state, target, ability, magical).into_iter().map(|(d, _)| d))
 }
 
 /// Every Advantage and Disadvantage source on a save, named for the event note: lighting traits,
 /// Restrained on Dexterity, and the saver's timed modifiers. Legacy modifiers (saved before 0.1.6)
 /// give none, as on 0.1.5.
-pub(super) fn save_sources(state: &EncounterState, target: &Combatant, ability: Ability) -> Vec<(RollDisposition, String)> {
+pub(super) fn save_sources(state: &EncounterState, target: &Combatant, ability: Ability, magical: bool) -> Vec<(RollDisposition, String)> {
     let mut sources = lighting_sources(state, target, Roll::Save(ability));
+    if magical && stat_block(state, target).is_ok_and(|b| b.magic_resistance().is_some_and(|m| m.saves == MagicResistanceSaves::Advantage)) {
+        sources.push((RollDisposition::Advantage, "Magic Resistance".into()));
+    }
     if ability == Ability::Dex && dodging(state, target) {
         sources.push((RollDisposition::Advantage, "Dodge".into()));
     }
@@ -375,13 +378,13 @@ pub(super) struct SaveRoll {
     pub(super) marked: bool,
 }
 
-pub(super) fn roll_save(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, modifier: i32) -> Result<SaveRoll, EngineError> {
-    roll_save_with(state, stream, saver_id, ability, modifier, None)
+pub(super) fn roll_save(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, modifier: i32, magical: bool) -> Result<SaveRoll, EngineError> {
+    roll_save_with(state, stream, saver_id, ability, modifier, magical, None)
 }
 
 /// `roll_save` with one more Advantage or Disadvantage source.
-pub(super) fn roll_save_with(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, modifier: i32, extra: Option<(RollDisposition, String)>) -> Result<SaveRoll, EngineError> {
-    let (roll, note) = save_d20(state, stream, saver_id, ability, extra)?;
+pub(super) fn roll_save_with(state: &mut EncounterState, stream: &mut Stream, saver_id: &str, ability: Ability, modifier: i32, magical: bool, extra: Option<(RollDisposition, String)>) -> Result<SaveRoll, EngineError> {
+    let (roll, note) = save_d20(state, stream, saver_id, ability, magical, extra)?;
     let (die, die_note) = save_dice(state, stream, saver_id, ability)?;
     let marked = state.player_dice.all_entered_since(saver_id);
     Ok(SaveRoll { roll, total: roll as i32 + modifier + die, notes: format!("{note}{die_note}"), marked })

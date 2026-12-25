@@ -219,17 +219,42 @@ pub(super) fn adjusted_damage_roll(
 /// immunity records, and puts the outer ability back however it ends.
 pub(super) fn in_ability<T>(state: &mut EncounterState, user: &str, ability_id: &str, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
     let outer = state.resolving.replace((user.to_string(), ability_id.to_string()));
-    let resolved = resolve(state);
+    let magic = ability_magic(state, user, ability_id);
+    let resolved = in_magic(state, magic, resolve);
     state.resolving = outer;
     resolved
 }
 
+/// The magic of the ability `user`'s stat block lists as `ability_id`.
+pub(super) fn ability_magic(state: &EncounterState, user: &str, ability_id: &str) -> Magic {
+    let Ok(i) = index_of(state, user) else { return Magic::None };
+    let Ok(block) = stat_block(state, &state.combatants[i]) else { return Magic::None };
+    block.abilities().find(|a| a.id == ability_id).map_or(Magic::None, Magic::of)
+}
+
+/// The magic a stored instance's later effects carry.
+pub(super) fn stored_magic(magical: Option<bool>, source_spell: Option<&str>) -> Magic {
+    match (magical, source_spell) {
+        (Some(true), Some(_)) => Magic::Spell,
+        (Some(true), None) => Magic::Other,
+        _ => Magic::None,
+    }
+}
+
+/// Runs `resolve` with `magic` as the current resolution's.
+pub(super) fn in_magic<T>(state: &mut EncounterState, magic: Magic, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
+    let outer = std::mem::replace(&mut state.magic, magic);
+    let resolved = resolve(state);
+    state.magic = outer;
+    resolved
+}
+
 /// Runs `resolve` as one resolution: a spell's when `by_spell`, with no creature yet marked.
-pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, spell_id: Option<&str>, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
+pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, magic: Magic, spell_id: Option<&str>, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
     let was_spell = std::mem::replace(&mut state.by_spell, by_spell);
     let was_id = std::mem::replace(&mut state.source_spell, spell_id.map(Into::into));
     let was_marked = std::mem::take(&mut state.spell_marked);
-    let resolved = resolve(state);
+    let resolved = in_magic(state, magic, resolve);
     state.by_spell = was_spell;
     state.source_spell = was_id;
     state.spell_marked = was_marked;
