@@ -555,7 +555,7 @@ impl StatBlock {
         self.abilities().find(|a| a.is_no_provoke())
     }
 
-    /// Whether an ability, in any list, lets this creature see Invisible creatures.
+    /// The Magic Resistance one of its traits gives, if any.
     pub fn magic_resistance(&self) -> Option<crate::effect::MagicResistance> {
         self.traits.iter().flat_map(|t| &t.effects).find_map(|e| match e {
             crate::effect::Effect::MagicResistance(m) => Some(*m),
@@ -573,6 +573,7 @@ impl StatBlock {
         magic == crate::effect::Magic::Spell && self.magic_resistance().is_some_and(|m| m.spell_attacks_miss)
     }
 
+    /// Whether an ability, in any list, lets this creature see Invisible creatures.
     pub fn has_see_invisible(&self) -> bool {
         self.abilities().any(|a| a.effects.iter().any(|e| matches!(e, crate::effect::Effect::SeeInvisible)))
     }
