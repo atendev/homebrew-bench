@@ -86,7 +86,7 @@ fn each_drop_spends_one_of_two_wards() {
 fn a_warded_concentrating_creature_rolls_its_save_instead_of_losing_it() {
     let mut state = warded(20, 1, |_, c| c.concentration = Some("bless".into()));
     let events = land(&mut state, hit(20));
-    assert!(events.iter().any(|e| e.kind == "concentration" || e.roll.is_some()), "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "concentration_save"), "{events:?}");
     assert!(!events.iter().any(|e| e.kind == "unconscious"), "{events:?}");
 }
 
