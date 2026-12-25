@@ -4,6 +4,7 @@
 //! `EncounterState` or a stat block and changes neither. Items the engine also uses itself are
 //! re-exported; the ones only the policy reads are defined here.
 
+use crate::stat_block::AbilityEntry;
 use super::*;
 
 pub(crate) use super::zone::{acts_on, aura_reading};
