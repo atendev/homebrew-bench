@@ -320,6 +320,10 @@ _Avoid_: Withdraw
 One row of an effect that depends on the target's current Hit Points: a highest Hit Point total and what happens to a creature at or below it. A creature gets the first band it fits and no other, or the "otherwise" result above every band. Temporary Hit Points do not count.
 _Avoid_: HP gate, threshold, execute range
 
+**Death ward**:
+A timed modifier that catches the next time its bearer would drop to 0 Hit Points and leaves it at 1 instead, or negates the next effect that would kill it outright. Either one spends the ward.
+_Avoid_: Hit Point floor, death save, extra life
+
 **Target requirement**:
 A condition a creature must already have for a saving throw to affect it (the Sea Hag's Death Glare works only on a Frightened creature). It can also ask that the creature using the ability caused that condition. A creature without it is skipped with no roll.
 _Avoid_: Condition gate, prerequisite, trigger
