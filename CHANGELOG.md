@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.111 and the batch policy stays v19. The batch escape choice now multiplies its value by the chance of passing every zone save that would land the escaped condition again before the creature next acts (ADR 0025). It raises the `zones` epoch; only the affected spell lift rows were regenerated.
 - The engine is 0.1.110 and the batch policy stays v19. A `summon` written directly in a stat block ability now gets the loader rules a spell's summon gets, and takes no `{calc}` formula (ADR 0026). A monster file or saved encounter that breaks one is now refused at load. No shipped entry is affected and no row goes stale.
 - The engine is 0.1.109 and the batch policy stays v19. A homebrew spell whose summon template holds an `unmodeled` ability or one with `agent_clauses` is now refused at load (ADR 0026); put the sentence in the spell's `agent_clauses`. A saved encounter carrying such an entry no longer loads. No SRD entry is affected and no row goes stale.
 - The engine is 0.1.108 and the batch policy stays v19. The cast card prints a repeating spell's `repeat` (ADR 0030): a `Repeat:` line with the Action or Bonus Action it costs and the `bench action` that takes it, and a `repeat` key in the JSON. No outcome changes, so no row goes stale.
