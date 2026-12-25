@@ -158,10 +158,6 @@
       "name": "Aura of Life"
     },
     {
-      "agent_clauses": [
-        "The first time the target would drop to 0 Hit Points before the spell ends, it instead drops to 1 Hit Point and the spell ends.",
-        "An instant-kill effect that does not deal damage is negated against the target and ends the spell."
-      ],
       "desc": "Level 4 spell. Cast Death Ward.",
       "effects": [
         {
@@ -173,7 +169,7 @@
         }
       ],
       "id": "death-ward",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Death Ward"
     }
   ],

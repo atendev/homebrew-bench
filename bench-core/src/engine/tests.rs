@@ -4,6 +4,7 @@ mod attack_dispositions;
 mod attacks_against;
 mod auras;
 mod cast_windows;
+mod death_ward;
 mod combat_basics;
 mod concentration_repeat_saves;
 mod damage_repeat_saves;

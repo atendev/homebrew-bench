@@ -39,7 +39,8 @@ impl<'a> Ctx<'a> {
     /// A plan for an ability whose effects are all timed modifiers. `self` modifiers are valued
     /// on the actor; `target` ones on the actor, a living ally, or a living opponent on which a
     /// harmful change scores, whichever scores best (ties to the actor, then allies, then
-    /// opponents, each by lower id), and the plan targets that bearer.
+    /// opponents, each by lower id), and the plan targets that bearer. A ward's ties go to the
+    /// higher threat first.
     pub(super) fn modifier_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, modifiers: &[TimedModifier]) -> Option<Plan> {
         let targeted = modifiers.iter().any(|m| m.bearer == ModifierBearer::Target);
         let barred = self.target_barred(actor, block, ability);
@@ -53,6 +54,9 @@ impl<'a> Ctx<'a> {
         let on = |bearer: &Combatant| self.bearer_value(&outlook, bearer, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Target));
         let mut candidates: Vec<(&Combatant, BearerValue)> = std::iter::once(actor).filter(|c| !targeted || !barred(c)).chain(allies).map(|c| (c, on(c))).collect();
         candidates.extend(opponents.into_iter().map(|c| (c, on(c))).filter(|(_, v)| v.damage + v.control + v.survival > 0.0));
+        if modifiers.iter().any(|m| m.target == ModifierTarget::DeathWard) {
+            candidates.sort_by(|a, b| self.threat(b.0).total_cmp(&self.threat(a.0)));
+        }
         let own = self.bearer_value(&outlook, actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
         let mut ranked: Vec<(f64, &Combatant, BearerValue)> = candidates.into_iter().map(|(c, v)| (self.buff_score(&v), c, v)).collect();
@@ -121,15 +125,20 @@ impl<'a> Ctx<'a> {
 }
 
 /// The caster's standing side by what the target-borne `modifiers` are worth on each over the
-/// buff horizon, best first; ties go to the caster, then to the lower id.
+/// buff horizon, best first; ties go to the caster, then to the lower id. A ward's ties go to the
+/// higher threat first.
 pub(crate) fn rank_buff_bearers(state: &EncounterState, constants: &PolicyConstants, caster_id: &str, modifiers: &[&TimedModifier]) -> Vec<String> {
     let ctx = Ctx::new(state, constants, None);
     let Some(caster) = state.combatants.iter().find(|c| c.id == caster_id) else { return vec![] };
     let mut allies: Vec<&Combatant> = ctx.allies(caster).filter(|c| c.id != caster.id && c.end_state == EndState::Active).collect();
     allies.sort_by(|a, b| a.id.cmp(&b.id));
     let outlook = BuffOutlook::new(caster);
-    let mut scored: Vec<(f64, &str)> = std::iter::once(caster)
-        .chain(allies)
+    let mut bearers: Vec<&Combatant> = std::iter::once(caster).chain(allies).collect();
+    if modifiers.iter().any(|m| m.target == ModifierTarget::DeathWard) {
+        bearers.sort_by(|a, b| ctx.threat(b).total_cmp(&ctx.threat(a)));
+    }
+    let mut scored: Vec<(f64, &str)> = bearers
+        .into_iter()
         .map(|bearer| (ctx.buff_score(&ctx.bearer_value(&outlook, bearer, modifiers.iter().copied())), bearer.id.as_str()))
         .collect();
     scored.sort_by(|a, b| b.0.total_cmp(&a.0));

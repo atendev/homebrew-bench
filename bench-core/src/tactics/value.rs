@@ -88,10 +88,12 @@ impl<'a> Ctx<'a> {
             // A zone cast is planned by `zone_plan`; read inside another effect it is no value.
             Effect::Zone(_) => Value::default(),
             Effect::HitPointBands(_) | Effect::ChooseOne(_) => self.landed_value(actor, block, std::slice::from_ref(effect), None, target, depth, footing),
+            Effect::Dies if self.state.ward_on(&target.id).is_some() => Value::default(),
             Effect::Dies => removal_value(target),
             Effect::Vanishes(vanishes) if vanishes.reaches(&target_block.creature_type) => removal_value(target),
             Effect::Vanishes(_) => Value::default(),
             Effect::DropToZero if target.end_state != EndState::Active => Value::default(),
+            Effect::DropToZero if self.state.ward_on(&target.id).is_some() => Value { damage: f64::from((target.hp - 1).max(0)), ..Default::default() },
             Effect::DropToZero => Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() },
             Effect::Multiattack(multi) => return self.multiattack_value(actor, block, &multi.steps, target, depth, footing),
             Effect::ForcedMove(m) => {
@@ -568,12 +570,39 @@ impl<'a> Ctx<'a> {
                 let threat = self.threat(bearer);
                 term(Value { control: threat * NO_ACTION_FACTOR, ..Default::default() }, format!("no actions against {threat:.1} threat"))
             }
+            (ModifierTarget::DeathWard, _, false) => {
+                let saved = self.ward_price(actor, bearer, &m.duration)?;
+                let once = Value { survival: saved, ..Default::default() };
+                Some(Term { value: Value::default(), extra_action: false, once, damage_cap: f64::INFINITY, note: Some(format!("a ward against a {saved:.1} damage hit")) })
+            }
             (ModifierTarget::ExtraAction { only }, _, false) => {
                 let value = Value { damage: self.extra_action_value(bearer, only), ..Default::default() };
                 Some(Term { value, extra_action: true, once: Value::default(), damage_cap: f64::INFINITY, note: None })
             }
             _ => None,
         }
+    }
+
+    /// What a ward is worth on `bearer`, once: the largest average attack hit an opponent has
+    /// ready, or the expected save damage when none has an attack. `None` when the bearer has a
+    /// ward already, or is unlikely to drop before the buff horizon or the fight ends.
+    fn ward_price(&self, actor: &Combatant, bearer: &Combatant, duration: &Duration) -> Option<f64> {
+        if self.state.ward_on(&bearer.id).is_some() {
+            return None;
+        }
+        let (mut per_round, mut hit, mut save) = (0.0, 0.0_f64, 0.0);
+        for foe in self.opponents(bearer).filter(|o| can_act(o)) {
+            let (attack, largest) = self.foe_rolls(foe, bearer, Rolls::Attacks(AttackFilter::Any));
+            let saves = self.foe_rolls(foe, bearer, Rolls::Saves(None)).0;
+            per_round += f64::max(attack, saves);
+            hit = hit.max(largest);
+            save += saves;
+        }
+        let rounds = f64::from(horizon(duration)).min(self.rounds_left(actor));
+        if per_round * rounds < hit_points(bearer) {
+            return None;
+        }
+        Some(if hit > 0.0 { hit } else { save })
     }
 
     /// The timed modifiers among an attack's `on_hit` or a save's `on_failure` that land on the

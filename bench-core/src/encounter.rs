@@ -189,6 +189,7 @@ fn checked_modifiers<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resul
     let modifiers = Vec::<ActiveModifier>::deserialize(deserializer)?;
     for m in &modifiers {
         crate::effect::check_die_target(&m.target, &m.change).map_err(serde::de::Error::custom)?;
+        crate::effect::check_ward_ending(&m.target, m.ends_on_damage).map_err(serde::de::Error::custom)?;
         m.on_end.iter().try_for_each(crate::effect::Effect::check_dice).map_err(serde::de::Error::custom)?;
         if (m.target == crate::effect::ModifierTarget::TurnStart) == m.on_turn_start.is_empty() {
             return Err(serde::de::Error::custom("the target turn_start and a non-empty on_turn_start go together"));
@@ -708,6 +709,11 @@ impl EncounterState {
     /// Where `id` sits in initiative order; a creature not in it ranks last.
     pub fn initiative_rank(&self, id: &str) -> usize {
         self.initiative_order.iter().position(|x| x == id).unwrap_or(usize::MAX)
+    }
+
+    /// The ward that would catch `bearer`'s next drop to 0 Hit Points or instant kill.
+    pub fn ward_on<'a>(&'a self, bearer: &'a str) -> Option<&'a ActiveModifier> {
+        self.modifiers_on(bearer).find(|m| m.target == crate::effect::ModifierTarget::DeathWard)
     }
 
     /// The modifiers that apply to `bearer`. Among modifiers on one bearer with the same

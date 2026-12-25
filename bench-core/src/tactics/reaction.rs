@@ -30,7 +30,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             let (damage, _, attack) = best?;
-            let drops = damage >= hit_points(mover);
+            let drops = damage >= hit_points(mover) && self.state.ward_on(&mover.id).is_none();
             let value = damage.min(hit_points(mover)) + if drops { self.threat(mover) } else { 0.0 };
             Some(OpportunityPick { attack_id: attack.id.clone(), value, drops })
         })

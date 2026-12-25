@@ -132,7 +132,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             value.damage = value.damage.min(hit_points(target));
-            let kill = if value.damage >= hit_points(target) { self.threat(target) } else { 0.0 };
+            let kill = if value.damage >= hit_points(target) && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
             let survival = kill - penalty + value.survival + own.survival;
             let w = &self.constants.weights;
             let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
@@ -172,7 +172,7 @@ impl<'a> Ctx<'a> {
                 }
                 let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
                 let hit = v.damage.min(hit_points(extra));
-                let kill = if hit >= hit_points(extra) { self.threat(extra) } else { 0.0 };
+                let kill = if hit >= hit_points(extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
                 if hit + v.control + v.survival <= 0.0 {
                     continue;
                 }
@@ -205,5 +205,29 @@ impl<'a> Ctx<'a> {
             });
         }
         None
+    }
+
+    /// Whether a ward on `target` keeps one use of `ability` from dropping it: a ward is spent by
+    /// one damage event, so only a use that lands several, as a Multiattack does, or one that
+    /// removes the target anyway, can get past it.
+    fn ward_holds(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
+        if self.state.ward_on(&target.id).is_none() {
+            return false;
+        }
+        let landed: Vec<Effect> = through_casts(block, &self.book, &ability.effects, CAST_DEPTH)
+            .filter_map(|reached| match reached.look {
+                Look::Effect(effect) => Some(effect.into_owned()),
+                _ => None,
+            })
+            .collect();
+        let events: usize = landed
+            .iter()
+            .map(|effect| match effect {
+                Effect::Multiattack(_) => 2,
+                Effect::Attack(_) | Effect::Damage(_) | Effect::SavingThrow(_) | Effect::MoveThenAttack(_) | Effect::UseAction(_) => 1,
+                _ => 0,
+            })
+            .sum();
+        events < 2 && !self.removes(&landed, target)
     }
 }
