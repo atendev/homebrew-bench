@@ -57,8 +57,8 @@ impl<'a> Ctx<'a> {
         if self.breaks_own_concentration(actor, block, ability) || only_disengages(&ability.effects) {
             return None;
         }
-        if let Some((zone, concentration, spell_id)) = top_zone(block, &self.book, &ability.effects) {
-            return self.zone_plan(actor, block, ability, section, resource, &zone, concentration, &spell_id);
+        if let Some((zones, concentration, spell_id)) = top_zones(block, &self.book, &ability.effects) {
+            return self.zone_plan(actor, block, ability, section, resource, &zones, concentration, &spell_id);
         }
         if self.heals(block, &ability.effects) {
             return self.heal_plan(actor, block, ability, section, resource);

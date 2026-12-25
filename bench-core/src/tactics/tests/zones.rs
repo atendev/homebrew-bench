@@ -203,3 +203,97 @@ fn cloudkill_and_insect_plague_are_worth_their_hand_computed_firings() {
         assert!((plan.expected_damage - 3.0 * per_firing).abs() < 1e-9, "{id}: {} vs {}: {}", plan.expected_damage, 3.0 * per_firing, plan.reason);
     }
 }
+
+/// A two-ogre state whose ogres deal no damage, so concentration always holds, casting `zones` as a homebrew spell.
+fn harmless_cast(zones: &[serde_json::Value]) -> EncounterState {
+    let mut state = filler("caster-turns", Some(3), &[("a", 30)], 2);
+    for snap in state.stat_blocks.iter_mut().filter(|s| s.id.starts_with("ogre")) {
+        snap.stat_block.actions.clear();
+    }
+    let effects: Vec<serde_json::Value> = zones.iter().map(|z| serde_json::json!({"zone": z})).collect();
+    state.homebrew_spells.push(
+        serde_json::from_value(serde_json::json!({"id": "caster-turns", "name": "Turns", "level": 3, "casting_time": "action",
+            "concentration": true, "source": "homebrew", "pasted_source": "x", "effects": effects}))
+        .unwrap(),
+    );
+    state
+}
+
+fn flat_zone(on: &[&str], turns: &[u32], pick: Option<u32>) -> serde_json::Value {
+    let mut zone = serde_json::json!({"area": {"sphere": {"radius": 100}}, "origin": "target_point", "on": on, "turns": turns,
+        "effect": {"damage": {"dice": "2d6", "type": "cold"}}});
+    if let Some(n) = pick {
+        zone["pick"] = n.into();
+    }
+    zone
+}
+
+fn zone_damage(zones: &[serde_json::Value]) -> f64 {
+    choose(&harmless_cast(zones), "cleric", Section::Action, &PolicyConstants::default()).map_or(0.0, |p| p.expected_damage)
+}
+
+#[test]
+fn a_caster_turn_zone_is_worth_one_firing_per_caster_turn_inside_the_horizon() {
+    let appear = zone_damage(&[flat_zone(&["appear"], &[], None)]);
+    assert!((appear - 14.0).abs() < 1e-9, "two foes at 7: {appear}");
+    assert!((zone_damage(&[flat_zone(&["appear", "source_end_turn"], &[], None)]) - 2.0 * appear).abs() < 1e-9, "the cast turn fires once");
+    assert!((zone_damage(&[flat_zone(&["source_end_turn"], &[], None)]) - 2.0 * appear).abs() < 1e-9);
+    assert!((zone_damage(&[flat_zone(&["source_start_turn"], &[], None)]) - appear).abs() < 1e-9, "the cast turn's start has passed");
+}
+
+#[test]
+fn the_zones_of_one_cast_add_up_and_turns_past_the_horizon_count_zero() {
+    let appear = flat_zone(&["appear"], &[], None);
+    let turn = |t: u32| flat_zone(&["source_start_turn"], &[t], None);
+    assert!((zone_damage(&[appear.clone(), turn(2)]) - 28.0).abs() < 1e-9);
+    assert!((zone_damage(&[appear.clone(), turn(2), turn(3), turn(4)]) - 28.0).abs() < 1e-9);
+    assert!((zone_damage(&[appear.clone(), appear]) - 14.0).abs() < 1e-9, "one firing per spell per turn");
+}
+
+#[test]
+fn a_pick_zone_is_worth_the_smaller_of_its_pick_and_the_opponents_caught() {
+    let picked = |n| zone_damage(&[flat_zone(&["appear"], &[], Some(n))]);
+    assert!((picked(1) - 7.0).abs() < 1e-9, "{}", picked(1));
+    assert!((picked(6) - 14.0).abs() < 1e-9, "{}", picked(6));
+}
+
+#[test]
+fn break_concentration_adds_no_value_to_a_zone() {
+    let plain = flat_zone(&["appear"], &[], None);
+    let mut breaking = plain.clone();
+    breaking["effect"] = serde_json::json!({"saving_throw": {"ability": "dex", "dc": 14, "half_on_success": false, "no_damage_on_success": true,
+        "damage": [{"dice": "2d6", "type": "cold"}], "on_failure": ["break_concentration"]}});
+    let mut saving = breaking.clone();
+    saving["effect"]["saving_throw"]["on_failure"] = serde_json::json!([]);
+    assert_eq!(zone_damage(&[breaking.clone()]), zone_damage(&[saving]));
+}
+
+#[test]
+fn storm_of_vengeance_is_worth_its_appear_and_second_turn_zones() {
+    let storm = |id: &str, slot| {
+        let mut state = filler(id, Some(slot), &[], 2);
+        for snap in state.stat_blocks.iter_mut().filter(|s| s.id.starts_with("ogre")) {
+            snap.stat_block.actions.clear();
+        }
+        state
+    };
+    let whole = cast_plan(&storm("storm-of-vengeance", 9));
+    let mut cut = storm("storm-of-vengeance", 9);
+    let mut spell = crate::spell::SpellBook::new(&[]).unwrap().get("storm-of-vengeance").unwrap().clone();
+    spell.effects.truncate(2);
+    cut.homebrew_spells.push(spell);
+    assert!((whole.expected_damage - cast_plan(&cut).expected_damage).abs() < 1e-9, "turn 3 on is past the horizon: {}", whole.reason);
+    let mut appear_only = storm("storm-of-vengeance", 9);
+    let mut spell = crate::spell::SpellBook::new(&[]).unwrap().get("storm-of-vengeance").unwrap().clone();
+    spell.effects.truncate(1);
+    appear_only.homebrew_spells.push(spell);
+    let acid = whole.expected_damage - cast_plan(&appear_only).expected_damage;
+    assert!((acid - 2.0 * 14.0).abs() < 1e-9, "4d6 acid on two foes: {acid}");
+}
+
+#[test]
+fn earthquake_is_planned_as_a_zone_with_no_damage() {
+    let plan = cast_plan(&filler("earthquake", Some(8), &[], 2));
+    assert!(plan.reason.starts_with("zone, "), "{}", plan.reason);
+    assert!(plan.control > 0.0 && plan.expected_damage == 0.0, "{}", plan.reason);
+}
