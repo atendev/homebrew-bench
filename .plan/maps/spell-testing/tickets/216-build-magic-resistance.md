@@ -3,9 +3,9 @@ id: 216
 title: Build Magic Resistance
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -30,21 +30,6 @@ No fixture changes.
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Magic Resistance is built as ticket 188 decided (engine 0.1.114): the `magic_resistance` trait effect, `magical_effect`, a three-valued origin (none, spell, other) carried through the engine and planner, loader checks, ADR 0005, glossary terms and the intake rule. A repeated spell, a spell's `on_end` effects and a multiattack's cast step all read as a spell. `zone_repick` keeps Spell, since only spell zones can reach it. Report: [216 report](../assets/216-build-magic-resistance-report.md).
 
-## Handoff
-
-Branch `t3/magic-resistance-auto-mode-1` (holds d96eed1e plus later wip commits), cut from `wayfinder/spell-testing-master`.
-
-Done: loader checks, synthetic tests, ADR 0005, CONTEXT terms, intake rule, engine 0.1.114, deslop. `cargo test` green before the last commit (1417 lib); the added Counterspell test passes alone. `bench baseline verify --sample 40` OK (120 rows, 0 moved). Slow feature tests OK.
-
-Audit round 1 done (next is round 2). claude APPROVE 8, gemini DISAPPROVE 7. gpt skipped (Copilot credits 17).
-
-Left, in order:
-1. gemini blocking: repeat abilities (`engine/repeat.rs` `repeat_ability`, synthetic entry in `tactics/summon.rs:~218`) hold spell effects with no `Effect::Cast`, so `Magic::of` gives None. Planner (and check the engine action path) must read Spell for a repeated spell. `magical_effect: true` alone gives Other and misses `spell_attacks_miss`. Add a test.
-2. gemini minor: `a_concentration_save_is_not_against_magic` pushes `greater()` after `advantage()`; `magic_resistance()` finds the first. Use greater only, and spell damage.
-3. gemini minor: spell `on_end` effects read as Other, not Spell (`resolve.rs:~200` keeps `source_spell` only with `on_turn_start`). Fix or decline.
-4. claude minor, rebut: `zone_repick` hard-codes Spell; only held spell zones reach it (trait auras refuse `hold`). Its doc-comment and Counterspell findings are fixed.
-5. `cargo test`, `scripts/slow-tests.sh` (was still running), round 2, report, timing close, resolution, push, PR to `wayfinder/spell-testing-master`.
-
-Read first: this ticket, ticket 188 Magic Resistance part, `bench-core/src/engine/tests/magic_resistance.rs`.
+Timing: wall 34m, active 30m, user 0s, wait 3m, blocked 0s | implement 24m, audit 3m (1 round), fix 5m | tools 166 (8 subagent) | limits 0, compactions 0, handoffs 2 | ctx peak 197k | cost $4.66 sonnet-5-6 + $0.03 haiku-5-5
