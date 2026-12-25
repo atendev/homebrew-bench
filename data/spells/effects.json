@@ -2220,7 +2220,7 @@
     "id": "fear",
     "level": 3,
     "name": "Fear",
-    "notes": "The duration assumes each creature is out of line of sight at the end of every turn, the earliest exit the text allows, so Fear reads low: in open ground, where the spell holds while concentration does, it measured +12.1 win-lift points against +5.4 (level 3, party level 5, engine 0.1.111). Also understated: no Opportunity Attacks as the creature leaves melee and no turns spent coming back; batch walks it toward its top opponent. Overstated: it also loses its Bonus Action and any extra action, and a cornered creature still loses its action.",
+    "notes": "The duration assumes each creature is out of line of sight at the end of every turn, the earliest exit the text allows, so Fear reads low: in open ground, where the spell holds while concentration does, it measured +12.1 win-lift points against +5.4 (level 3, party level 5, 500 fights per panel member, engine 0.1.113). Also understated: no Opportunity Attacks as the creature leaves melee and no turns spent coming back; batch walks it toward its top opponent. Overstated: it also loses its Bonus Action and any extra action, and a cornered creature still loses its action.",
     "source": "SRD 5.2.1"
   },
   "finger-of-death": {
