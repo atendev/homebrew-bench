@@ -16,6 +16,7 @@ How should the engine run control spells where the caster picks the target's act
 
 - Skills: `grilling`, `domain-modeling`.
 - Source: [083 Confusion random behavior](083-confusion-random-behavior.md), and [097 Build behavior tables and Confusion](097-build-behavior-tables-and-confusion.md) for the behavior table that now exists.
+- From [162](162-forced-dash-of-a-frightened-creature.md): Command's Flee and Halt stay here; `while` or a plain `actions: none` for one turn is available to them.
 
 ## Resolution
 
