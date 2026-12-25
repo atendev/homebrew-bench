@@ -1297,6 +1297,10 @@ pub struct ZoneEffect {
     /// A trait aura skips a member that cannot see its bearer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub needs_sight: bool,
+    /// A placed zone that is a wall: in batch a member that can move steps out at the start of its own turn, and the
+    /// planner counts its turn-end damage only on members that cannot (ADR 0025, wall zones).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall: bool,
 }
 
 /// One effect in the closed vocabulary.
@@ -1777,6 +1781,12 @@ impl Effect {
                 }
                 if z.move_.is_some() && z.origin != ZoneOrigin::TargetPoint {
                     return Err("a zone's move needs origin target_point; an aura already moves with its bearer".into());
+                }
+                if z.wall && z.origin != ZoneOrigin::TargetPoint {
+                    return Err("a wall needs origin target_point".into());
+                }
+                if z.wall && z.on.iter().any(|m| !matches!(m, ZoneMoment::Appear | ZoneMoment::Enter | ZoneMoment::EndTurn)) {
+                    return Err("a wall acts only at appear, enter and end_turn".into());
                 }
                 if z.hold == Some(0) {
                     return Err("a zone's hold must be 1 or more".into());

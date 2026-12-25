@@ -984,3 +984,53 @@ fn a_vanished_bearers_aura_ends_except_for_a_summon_in_an_older_save() {
         assert_eq!(state.zones.len(), left, "{vintage:?} {link:?}");
     }
 }
+
+fn blades() -> crate::spell::SpellEffect {
+    spell(serde_json::json!({
+        "id": "blades", "name": "Blades", "source": "homebrew", "pasted_source": "Blades.",
+        "level": 5, "casting_time": "action", "concentration": true,
+        "effects": [{"zone": {
+            "area": {"line": {"length": 100, "width": 5}}, "origin": "target_point", "on": ["appear", "enter", "end_turn"], "wall": true,
+            "effect": {"saving_throw": {"ability": "dex", "dc": FAIL, "half_on_success": true, "no_damage_on_success": false,
+                "damage": [{"dice": "6d10", "type": "force"}]}},
+        }}],
+    }))
+}
+
+#[test]
+fn a_wall_member_that_can_move_steps_out_and_one_that_cannot_stays() {
+    let mut state = arena(blades());
+    act(&mut state, "mage", "blades", &["ogre1", "ogre2"]).unwrap();
+    let held = combatant_index(&state, "ogre2");
+    state.combatants[held].conditions.push(serde_json::from_value(serde_json::json!({"condition": "restrained", "duration": "permanent"})).unwrap());
+    let events = crate::engine::step_out_of_walls(&mut state, "ogre1");
+    assert_eq!(kinds(&events), vec!["zone_leave"], "{events:?}");
+    assert!(crate::engine::step_out_of_walls(&mut state, "ogre2").is_empty());
+    assert_eq!(state.zones[0].members, vec!["ogre2".to_string()]);
+}
+
+#[test]
+fn a_member_that_cannot_act_stays_in_a_wall_and_no_one_steps_out_of_another_zone() {
+    let mut state = arena(blades());
+    act(&mut state, "mage", "blades", &["ogre1"]).unwrap();
+    let held = combatant_index(&state, "ogre1");
+    state.combatants[held].conditions.push(serde_json::from_value(serde_json::json!({"condition": "incapacitated", "duration": "permanent"})).unwrap());
+    assert!(crate::engine::step_out_of_walls(&mut state, "ogre1").is_empty());
+    let mut state = arena(tentacles());
+    act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
+    state.combatants[held].conditions.clear();
+    assert!(crate::engine::step_out_of_walls(&mut state, "ogre1").is_empty());
+}
+
+#[test]
+fn a_wall_is_a_placed_zone_that_acts_only_at_appear_enter_and_end_turn() {
+    let wall = |origin: &str, on: &str| {
+        let effect: Effect = serde_json::from_value(serde_json::json!({"zone": {"area": {"cube": {"size": 10}}, "origin": origin, "on": [on], "wall": true,
+            "effect": {"damage": {"dice": "1d8", "type": "fire"}}}}))
+        .unwrap();
+        effect.check_zones(true)
+    };
+    assert!(wall("target_point", "end_turn").is_ok());
+    assert!(wall("self_", "end_turn").is_err());
+    assert!(wall("target_point", "start_turn").is_err());
+}

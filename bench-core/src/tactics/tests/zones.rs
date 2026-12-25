@@ -297,3 +297,35 @@ fn earthquake_is_planned_as_a_zone_with_no_damage() {
     assert!(plan.reason.starts_with("zone, "), "{}", plan.reason);
     assert!(plan.control > 0.0 && plan.expected_damage == 0.0, "{}", plan.reason);
 }
+
+fn wall_state(on: &[&str]) -> EncounterState {
+    let mut state = filler("blades", Some(5), &[("a", 30)], 2);
+    state.homebrew_spells.push(
+        serde_json::from_value(serde_json::json!({"id": "blades", "name": "Blades", "level": 5, "casting_time": "action",
+            "concentration": true, "source": "homebrew", "pasted_source": "x", "effects": [{"zone": {
+                "area": {"line": {"length": 100, "width": 5}}, "origin": "target_point", "on": on, "wall": true,
+                "effect": {"saving_throw": {"ability": "dex", "dc": 14, "half_on_success": true, "no_damage_on_success": false,
+                    "damage": [{"dice": "6d10", "type": "force"}]}}}}]}))
+        .unwrap(),
+    );
+    state
+}
+
+#[test]
+fn a_wall_is_worth_its_appear_damage_on_members_that_can_step_out() {
+    let appear_only = cast_plan(&wall_state(&["appear"]));
+    let full = cast_plan(&wall_state(&["appear", "enter", "end_turn"]));
+    assert!(appear_only.expected_damage > 0.0, "{}", appear_only.reason);
+    assert!((full.expected_damage - appear_only.expected_damage).abs() < 1e-9, "{} vs {}", full.reason, appear_only.reason);
+}
+
+#[test]
+fn a_wall_counts_its_turn_end_damage_on_members_that_cannot_move() {
+    let free = cast_plan(&wall_state(&["appear", "enter", "end_turn"]));
+    let mut state = wall_state(&["appear", "enter", "end_turn"]);
+    for ogre in state.combatants.iter_mut().filter(|c| c.side_id == "monsters") {
+        ogre.conditions.push(serde_json::from_value(serde_json::json!({"condition": "restrained", "duration": "permanent"})).unwrap());
+    }
+    let held = cast_plan(&state);
+    assert!(held.expected_damage > free.expected_damage, "{} vs {}", held.reason, free.reason);
+}

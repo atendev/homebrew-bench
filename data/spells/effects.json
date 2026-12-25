@@ -791,6 +791,30 @@
     "name": "Black Tentacles",
     "source": "SRD 5.2.1"
   },
+  "blade-barrier": {
+    "agent_clauses": [
+      "The wall gives Three-Quarters Cover.",
+      "The wall's space is Difficult Terrain.",
+      "The wall can instead be a ring up to 60 feet in diameter."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {"line": {"length": 100, "width": 5}},
+          "effect": {"saving_throw": {"ability": "dex", "damage": [{"dice": "6d10", "magical": true, "type": "force"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}},
+          "on": ["appear", "enter", "end_turn"],
+          "origin": "target_point",
+          "wall": true
+        }
+      }
+    ],
+    "id": "blade-barrier",
+    "level": 6,
+    "name": "Blade Barrier",
+    "source": "SRD 5.2.1"
+  },
   "bless": {
     "casting_time": "action",
     "concentration": true,
@@ -2611,6 +2635,28 @@
     "id": "goodberry",
     "level": 1,
     "name": "Goodberry",
+    "source": "SRD 5.2.1"
+  },
+  "grease": {
+    "agent_clauses": [
+      "The area is Difficult Terrain until the spell ends."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "effects": [
+      {
+        "zone": {
+          "area": {"cube": {"size": 10}},
+          "duration": {"minutes": 1},
+          "effect": {"saving_throw": {"ability": "dex", "damage": [], "dc": 0, "half_on_success": false, "no_damage_on_success": false, "on_failure": [{"condition": {"condition": "prone", "duration": "instant", "source_ability": "grease"}}]}},
+          "on": ["appear", "enter", "end_turn"],
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "grease",
+    "level": 1,
+    "name": "Grease",
     "source": "SRD 5.2.1"
   },
   "greater-invisibility": {
@@ -5521,31 +5567,104 @@
   },
   "wall-of-fire": {
     "agent_clauses": [
-      "Creates a wall of fire up to 60 feet long, 20 feet high, and 1 foot thick, or a 20-foot-radius ring.",
-      "Creatures within the wall or passing through take 5d8 Fire damage (or 8d8 on a failed Dexterity save if passing through)."
+      "The wall is opaque and can instead be a ring up to 20 feet in diameter.",
+      "Only one side, chosen at the cast, deals damage: to creatures that end their turn within 10 feet of it or inside the wall."
     ],
     "casting_time": "action",
     "concentration": true,
-    "effects": [],
+    "effects": [
+      {
+        "zone": {
+          "area": {"line": {"length": 60, "width": 5}},
+          "effect": {"saving_throw": {"ability": "dex", "damage": [{"dice": "5d8", "magical": true, "type": "fire"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}},
+          "on": ["appear"],
+          "origin": "target_point",
+          "wall": true
+        }
+      },
+      {
+        "zone": {
+          "area": {"line": {"length": 60, "width": 5}},
+          "effect": {"damage": {"dice": "5d8", "magical": true, "type": "fire"}},
+          "on": ["enter", "end_turn"],
+          "origin": "target_point",
+          "wall": true
+        }
+      }
+    ],
     "id": "wall-of-fire",
     "level": 4,
     "name": "Wall of Fire",
-    "source": "SRD 5.2.1",
-    "upcast_clause": "The damage increases by 1d8 for each spell slot level above 4."
+    "scaling": [
+      {"effect_index": 0, "per_slot": {"extra_dice": {"dice": "1d8"}}},
+      {"effect_index": 1, "per_slot": {"extra_dice": {"dice": "1d8"}}}
+    ],
+    "source": "SRD 5.2.1"
   },
   "wall-of-ice": {
     "agent_clauses": [
-      "Creates a wall of ice; creatures within its area take 10d6 Cold damage on a failed Dexterity save.",
-      "Passing through a sheet of frigid air deals 5d6 Cold damage."
+      "The wall can instead be a dome or globe with a radius of up to 10 feet.",
+      "A creature in the wall's space when it appears is pushed to one side.",
+      "The wall can be breached: AC 12 and 30 Hit Points per 10-foot section.",
+      "A creature moving through the sheet of frigid air a destroyed section leaves takes 5d6 Cold damage, half on a successful Constitution save."
     ],
     "casting_time": "action",
     "concentration": true,
-    "effects": [],
+    "effects": [
+      {
+        "zone": {
+          "area": {"line": {"length": 100, "width": 5}},
+          "effect": {"saving_throw": {"ability": "dex", "damage": [{"dice": "10d6", "magical": true, "type": "cold"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}},
+          "on": ["appear"],
+          "origin": "target_point",
+          "wall": true
+        }
+      }
+    ],
     "id": "wall-of-ice",
     "level": 6,
     "name": "Wall of Ice",
+    "scaling": [
+      {"effect_index": 0, "per_slot": {"extra_dice": {"dice": "2d6"}}}
+    ],
     "source": "SRD 5.2.1",
-    "upcast_clause": "The damage the wall deals when it appears increases by 2d6 and the damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6."
+    "upcast_clause": "The damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6."
+  },
+  "wall-of-thorns": {
+    "agent_clauses": [
+      "The wall blocks line of sight and can instead be a circle 20 feet in diameter.",
+      "Moving through the wall costs 4 feet of movement for every 1 foot."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {"line": {"length": 60, "width": 5}},
+          "effect": {"saving_throw": {"ability": "dex", "damage": [{"dice": "7d8", "magical": true, "type": "piercing"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}},
+          "on": ["appear"],
+          "origin": "target_point",
+          "wall": true
+        }
+      },
+      {
+        "zone": {
+          "area": {"line": {"length": 60, "width": 5}},
+          "effect": {"saving_throw": {"ability": "dex", "damage": [{"dice": "7d8", "magical": true, "type": "slashing"}], "dc": 0, "half_on_success": true, "no_damage_on_success": false}},
+          "on": ["enter", "end_turn"],
+          "origin": "target_point",
+          "wall": true
+        }
+      }
+    ],
+    "id": "wall-of-thorns",
+    "level": 6,
+    "name": "Wall of Thorns",
+    "scaling": [
+      {"effect_index": 0, "per_slot": {"extra_dice": {"dice": "1d8"}}},
+      {"effect_index": 1, "per_slot": {"extra_dice": {"dice": "1d8"}}}
+    ],
+    "source": "SRD 5.2.1"
   },
   "web": {
     "agent_clauses": [
