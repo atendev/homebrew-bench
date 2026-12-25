@@ -296,6 +296,14 @@ _Avoid_: Interrupt, callback
 A pending prompt that offers one combatant a chance to use a reaction, such as Shield or an Opportunity Attack. It holds the move or action that triggered it. When the user (for a PC) or the agent (for a monster) takes or declines the reaction, the engine runs that command again with the answer. Legendary actions have no window.
 _Avoid_: Interrupt
 
+**Legendary Resistance**:
+A monster trait with limited uses that turns a failed saving throw into a success. It costs no Reaction and works while the creature can't act.
+_Avoid_: Legendary save
+
+**Resistance window**:
+A pending prompt that offers a creature with a Legendary Resistance use the choice to turn the save it just failed into a success, before anything that failure does.
+_Avoid_: Reaction window (a resistance window spends no Reaction)
+
 **Reaction trigger**:
 The event named on a reaction that lets the engine open a reaction window for it. Three triggers open windows: a creature leaving the reactor's reach, which offers the Opportunity Attack every creature has; being hit by an attack roll, which offers reactions such as Shield and Parry; and an enemy casting a leveled spell, which offers Counterspell and holds the cast (ADR 0019). The spell-cast trigger may carry `within_feet`, the caster-to-reactor distance copied from the reaction's text: 5 or less needs the two engaged, longer reads as anywhere, and no key reaches the whole encounter. A spell-cast reaction with a melee attack is listed only when the reactor is engaged with the caster. A reaction with any other trigger is agent judgment.
 _Avoid_: Reaction condition, hook

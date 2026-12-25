@@ -43,6 +43,7 @@ pub(super) fn event_line(state: &EncounterState, e: &EngineEvent) -> LogLine {
         ("temp_hp", true, Some(_)) => LogLine::replaced(text, format!("{target} gains temporary HP")),
         ("recharge", _, _) if !state.is_party(e.actor_id.as_deref().unwrap_or_default()) => LogLine::hidden(text),
         ("agent_clause" | "upcast_clause", _, _) if !state.is_party(e.actor_id.as_deref().unwrap_or_default()) => LogLine::hidden(text),
+        ("legendary_resistance", true, _) => LogLine::replaced(text, format!("{target} uses Legendary Resistance and succeeds")),
         ("legendary", _, _) if !state.is_party(e.actor_id.as_deref().unwrap_or_default()) => {
             let public = text.rsplit_once(" (").map_or(text.as_str(), |(head, _)| head).to_string();
             LogLine::replaced(text, public)

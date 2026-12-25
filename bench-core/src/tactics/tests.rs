@@ -781,6 +781,7 @@ mod zones;
 mod death_ward;
 mod valuation_cache;
 mod hold;
+mod legendary_resistance;
 mod magic_resistance;
 
 /// Solar's Slaying Bow in miniature: a save that kills at 100 Hit Points or fewer, else deals damage.

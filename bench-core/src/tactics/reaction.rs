@@ -302,7 +302,11 @@ impl<'a> Ctx<'a> {
         let priced = riders.into_iter().map(|(i, r, effects)| {
             let cost = if is_limited(block, &self.book, r) { self.constants.weights.resource_cost } else { 0.0 };
             let use_cost = if self.counter_spends_scarce_use(reactor, caster, block, r) { reserve } else { 0.0 };
-            let chance = self.counter_chance(block, r, caster);
+            let mut chance = self.counter_chance(block, r, caster);
+            let left = query::resistance_uses_left(self.state, &caster.id);
+            if left > 0 && value >= resist::resistance_threshold(caster, left) {
+                chance /= f64::from(left + 1);
+            }
             let expected = chance * value.max(0.0) + effects;
             let key = (u8::from(is_limited(block, &self.book, r)), slot_level(block, &self.book, r), i);
             (r, expected, chance, effects, use_cost, cost, key)

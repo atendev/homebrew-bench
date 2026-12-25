@@ -4,6 +4,7 @@
 //! `EncounterState` or a stat block and changes neither. Items the engine also uses itself are
 //! re-exported; the ones only the policy reads are defined here.
 
+use crate::stat_block::AbilityEntry;
 use super::*;
 
 pub(crate) use super::zone::{acts_on, aura_reading};
@@ -43,6 +44,20 @@ pub(crate) fn per_day_group_left(state: &EncounterState, actor_id: &str, ability
     let i = index_of(state, actor_id).ok()?;
     let spent = state.combatants[i].resources.get(&usage_key(actor_id, &ability.id, usage)).copied().unwrap_or(0);
     Some((group.clone(), *uses as i32 - spent))
+}
+
+/// The Legendary Resistance uses `id` has left; 0 without the trait.
+pub(crate) fn resistance_uses_left(state: &EncounterState, id: &str) -> u32 {
+    resistance(state, id).map_or(0, |(.., left)| left)
+}
+
+/// The holder's Legendary Resistance trait, its usage and the uses left.
+pub(super) fn resistance<'a>(state: &'a EncounterState, id: &str) -> Option<(&'a AbilityEntry, &'a Usage, u32)> {
+    let actor = &state.combatants[index_of(state, id).ok()?];
+    let entry = stat_block(state, actor).ok()?.legendary_resistance()?;
+    let usage @ (Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. }) = entry.usage.as_ref()? else { return None };
+    let spent = actor.resources.get(&usage_key(id, &entry.id, usage)).copied().unwrap_or(0);
+    Some((entry, usage, (*uses as i32 - spent).max(0) as u32))
 }
 
 /// Whether `reactor_id` may make an Opportunity Attack on `mover_id` under the

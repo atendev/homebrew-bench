@@ -28,6 +28,7 @@ mod hold;
 mod plan;
 mod read;
 mod reaction;
+mod resist;
 mod summon;
 mod threat;
 mod turn_start;
@@ -339,6 +340,7 @@ pub fn decide_reaction(state: &EncounterState, window: &ReactionWindow, constant
     match &window.trigger {
         WindowTrigger::Hit { total, ac, critical, .. } => ctx.decide_hit(window, *total, *ac, *critical),
         WindowTrigger::Opportunity { mover_id } => ctx.decide_opportunity(window, mover_id),
+        WindowTrigger::FailedSave { source_id, stakes, .. } => ctx.decide_resistance(window, source_id, stakes),
         WindowTrigger::SpellCast { caster_id, spell_id, level, target_ids, origin } => ctx.decide_counter(window, caster_id, spell_id, *level, target_ids, origin.as_deref()),
     }
 }
