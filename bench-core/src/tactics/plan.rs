@@ -214,7 +214,12 @@ impl<'a> Ctx<'a> {
         if self.state.ward_on(&target.id).is_none() {
             return false;
         }
-        let landed = self.cast_expanded(block, &ability.effects);
+        let landed: Vec<Effect> = through_casts(block, &self.book, &ability.effects, CAST_DEPTH)
+            .filter_map(|reached| match reached.look {
+                Look::Effect(effect) => Some(effect.into_owned()),
+                _ => None,
+            })
+            .collect();
         let events: usize = landed
             .iter()
             .map(|effect| match effect {
@@ -224,16 +229,5 @@ impl<'a> Ctx<'a> {
             })
             .sum();
         events < 2 && !self.removes(&landed, target)
-    }
-
-    /// `effects` with each cast replaced by what it resolves.
-    fn cast_expanded(&self, block: &StatBlock, effects: &[Effect]) -> Vec<Effect> {
-        effects
-            .iter()
-            .flat_map(|effect| match effect {
-                Effect::Cast(cast) => query::bound_cast_effects(block, &self.book, cast).map_or_else(Vec::new, |(bound, _)| self.cast_expanded(block, &bound)),
-                other => vec![other.clone()],
-            })
-            .collect()
     }
 }
