@@ -38,16 +38,17 @@ Measure the rule against always spending on three holders with different use cou
 
 ## Handoff
 
-Branch `t3/legendary-resistance-auto-mode`, code at the `wip:` commit before this one. It builds and the existing tests pass. No audit round yet (last round: 0).
+Second handoff. Branch `t3/legendary-resistance-auto-mode-217b` (HEAD is this commit). Base: `wayfinder/spell-testing-master`.
 
-Done: `legendary_resistance` effect and loader/spell refusals; `engine/resist.rs` (window from `save_succeeds`, repeat and concentration saves); `WindowTrigger::FailedSave`, `SaveStakes`, `resistance` prompt kind (live/prompt.rs, history.rs, digest.rs); `tactics/resist.rs` (spend rule, planner credit), counter chance.
+Done: build, tests (16 engine, planner, live), docs (ADR 0037, 0018 note, CONTEXT, intake, live-mode), version 0.1.115, `cargo test` green, `baseline verify --sample 40` ok, 0 stale, no slow test, deslop, measurement in `../assets/217-build-legendary-resistance-measurement.md`.
 
-Left, in order:
-1. Tests from the ticket's list, plus: loader refusals, concentration save, repeat save, older save with the trait `unmodeled`.
-2. Check: live paths that resolve saves outside `run_engine` (`bench add` aura raise, overrides' `end_concentration`, zone engagement changes) use the PassAll decider and silently keep the use. Decide whether they need a window.
-3. Check: `delayed_value` FailedSave chance, `tactics/zone.rs` stays chance, `turn_start.rs` do not read the rule. Multi-member zone moments set no `later_targets`.
-4. ADR 0037, note in ADR 0018, CONTEXT.md terms (Legendary Resistance, Resistance window), intake rule in `.agents/skills/homebrew-bench/SKILL.md`, engine version bump.
-5. Measure rule vs always-spend on holders with 3, 4, 6 uses in a scratch folder; report, no tuning.
-6. `bench baseline verify --sample 40 --threads 4`, `scripts/slow-tests.sh`, deslop, council audit, decision report, push, PR, resolution.
+Audit: round 1 dispatched (auto, two-seat; gpt out of credits). gemini cancelled before replying. claude (haiku) DISAPPROVE 7, all minor:
+1. `SaveStakes` always-true PartialEq + serde skip. Rebuttal: `respond_reaction` reads no stakes; the request reruns and builds fresh ones.
+2. No test for save-count completion or damage-triggered repeat save. Fixed (two tests added).
+3. Engine version bump unclear. Rebuttal: `ENGINE_VERSION = env!("CARGO_PKG_VERSION")` (bench-core/src/lib.rs:45).
+4. Measurement unverifiable. Fixed: assets file.
+5. `ask` returning None reads as Pass. Rebuttal: `run_engine` drops the trial when `reactions.waiting` is set (live/prompt.rs ~l.81), as for every window.
 
-Read first: ticket 188 Resolution, `engine/resist.rs`, `tactics/resist.rs`, `engine/decider.rs`, `engine/tests/magic_resistance.rs` (test helpers).
+Left: full `cargo test` once; council round 2 (new council, full diff; keep `.plan` out of the diff); decision report; push; PR against `wayfinder/spell-testing-master`; Timing close; resolution (delete this section). Report to the master: the `bench add`/`override` no-window limit is in ADR 0037 (possible new ticket).
+
+Read first: this section, ADR 0037, the measurement file.

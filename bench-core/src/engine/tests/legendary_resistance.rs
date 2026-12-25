@@ -242,3 +242,40 @@ fn the_loader_takes_one_limited_copy_in_traits_only() {
     refused(&|b| b.traits.extend([resistance(), crate::stat_block::AbilityEntry { id: "again".into(), ..resistance() }]), "once per stat block");
     refused(&|b| b.actions.push(resistance()), "legendary_resistance");
 }
+
+#[test]
+fn batch_spends_on_the_failure_that_would_complete_a_save_count_into_a_stop() {
+    let spends = |failures: u32| {
+        let stiffen = serde_json::json!({"saving_throw": {"ability": "wis", "dc": FAIL, "half_on_success": false,
+            "no_damage_on_success": true, "damage": [], "on_failure": [{"condition": {"condition": "restrained",
+            "duration": {"until_save": {"ability": "wis"}}, "source_ability": "stiffen"}}],
+            "save_count": {"successes": 3, "failures": failures, "conditions": [{"condition": "petrified", "duration": "permanent", "source_ability": "stiffen"}]}}});
+        let mut base = facing(blight("1d4"), &["ogre"]);
+        base.stat_blocks[0].stat_block.actions.push(ability("stiffen", vec![fx(stiffen)], None));
+        base.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+        let mut state = answering(&base, vec![ReactionAnswer::Pass]);
+        cast_on(&mut state, "stiffen", &["ogre"]);
+        let mut state = by_policy(&state);
+        end_turn(&mut state);
+        end_turn(&mut state);
+        spent(&state, "ogre")
+    };
+    assert_eq!(spends(2), 1);
+    assert_eq!(spends(3), 0);
+}
+
+#[test]
+fn batch_reads_a_damage_triggered_repeat_save_by_the_same_rule() {
+    let spends = |condition: Condition| {
+        let mut state = facing(blight("1d4"), &["ogre"]);
+        let mut held = condition_from(condition, "mage");
+        held.duration = serde_json::from_value(serde_json::json!({"until_save": {"ability": "wis", "dc": FAIL, "on_damage": "advantage", "turn_end": false}})).unwrap();
+        state.combatants[1].conditions.push(held);
+        state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+        let mut state = by_policy(&state);
+        crate::testing::strike(&mut state, "mage", "ogre", 5).unwrap();
+        spent(&state, "ogre")
+    };
+    assert_eq!(spends(Condition::Stunned), 1);
+    assert_eq!(spends(Condition::Restrained), 0);
+}
