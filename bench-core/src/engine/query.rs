@@ -33,7 +33,7 @@ pub(crate) fn reaction_refusal(state: &EncounterState, reactor_id: &str, ability
     if !ability_ready(state, reactor_id, ability) {
         return Err(EngineError::Illegal(format!("{reactor_id}'s {} is not ready", ability.id)));
     }
-    action_refusal(state, index, &ability.effects, target_ids.len())
+    action_refusal(state, index, &ability.effects, target_ids)
 }
 
 /// The uses left in the per-day pool `ability` draws from, and that pool's group, when the

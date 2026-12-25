@@ -38,6 +38,7 @@ pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<
 pub use action::*;
 pub(crate) use behavior::must_leave;
 pub use behavior::{is_single_melee_attack, turn_behavior};
+pub(crate) use movement::{band_between, fear_bars};
 use attack::*;
 pub(crate) use cast::*;
 pub use concentration::*;
