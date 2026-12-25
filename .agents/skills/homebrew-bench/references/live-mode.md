@@ -47,7 +47,7 @@ Read `digest.active_turn` after every command. For each turn:
    - **Fear.** A creature that fails the save can't take actions or Bonus Actions while the engine holds it Frightened. On its turn, move it away from the caster with `bench move` (leaving melee opens Opportunity Attacks) and drop what it holds. The text allows the repeat save only out of the caster's line of sight, but the engine rolls it at the end of every turn. If the save succeeded while the creature could still see the caster, put both halves back. Each override replaces a whole list, so keep the entries already there (`conditions` in `bench state`, `active_modifiers` in the encounter's state file):
 
      ```
-     bench override <id>.conditions '[{"condition":"frightened","duration":{"until_save":{"ability":"wis","concentration":true,"dc":<dc>}},"source":"<caster>","source_ability":"fear"}]' --reason "still had line of sight"
+     bench override <id>.conditions '[{"condition":"frightened","duration":{"until_save":{"ability":"wis","concentration":true,"dc":<dc>}},"source":"<caster>","source_ability":"fear","magical":true}]' --reason "still had line of sight"
      bench override active_modifiers '[{"target":"actions","change":"none","remaining":"permanent","source":"<caster>","bearer":"<id>","started_round":<round>,"while_condition":"frightened"}]' --reason "still had line of sight"
      ```
 

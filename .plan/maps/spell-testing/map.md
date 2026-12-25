@@ -258,6 +258,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build Legendary Resistance](tickets/217-build-legendary-resistance.md)
 - [Build the can't-approach rule](tickets/219-build-the-cant-approach-rule.md)
 - [Decide whether zone plans look past the buff horizon](tickets/220-decide-whether-zone-plans-look-past-the-buff-horizon.md)
+- [Tidy how magic is carried](tickets/221-tidy-how-magic-is-carried.md)
 
 ## Build tickets
 
@@ -420,6 +421,7 @@ Blocking in brackets.
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md) (blocked by 216, 217)
 - [Build the can't-approach rule](tickets/219-build-the-cant-approach-rule.md) (blocked by 211)
 - [Decide whether zone plans look past the buff horizon](tickets/220-decide-whether-zone-plans-look-past-the-buff-horizon.md)
+- [Tidy how magic is carried](tickets/221-tidy-how-magic-is-carried.md)
 
 ### Grilling tickets
 
