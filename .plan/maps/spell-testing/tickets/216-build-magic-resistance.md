@@ -34,18 +34,17 @@ No fixture changes.
 
 ## Handoff
 
-Branch `t3/magic-resistance-auto-mode` (wip commit at its tip), cut from `wayfinder/spell-testing-master` at a425460f.
+Branch `t3/magic-resistance-auto-mode-1` (holds d96eed1e plus later wip commits), cut from `wayfinder/spell-testing-master`.
 
-Done (`cargo build -p bench-core` passes; no tests run yet):
-- `effect.rs`: `MagicResistance {saves, spell_attacks_miss}`, `Magic {None, Spell, Other}`, `Magic::of`.
-- `magical_effect` on `AbilityEntry`; `magical: Option<bool>` on condition and modifier instances; `state.magic` set by `in_ability`, `in_resolution`, `in_magic` (engine/damage.rs).
-- Save, repeat save, concentration (false), spell-attack miss, save_count conversion, planner (`Footing.magic`, `BuffOutlook.magic`, `save_success`).
+Done: loader checks, synthetic tests, ADR 0005, CONTEXT terms, intake rule, engine 0.1.114, deslop. `cargo test` green before the last commit (1417 lib); the added Counterspell test passes alone. `bench baseline verify --sample 40` OK (120 rows, 0 moved). Slow feature tests OK.
+
+Audit round 1 done (next is round 2). claude APPROVE 8, gemini DISAPPROVE 7. gpt skipped (Copilot credits 17).
 
 Left, in order:
-1. Loader checks: `magic_resistance` only in `traits`, once per block, no `usage` (see `trait_entries` in stat_block.rs; refuse it in spells too).
-2. Synthetic tests from the ticket, engine and planner (`bench-core/src/engine/tests`, `tactics/tests`), incl. older save with no `magical` and an unmodeled trait.
-3. ADR 0005 bullet, `CONTEXT.md` terms **Magic Resistance** and **Magical effect**, intake rule in `.agents/skills/homebrew-bench/`, engine version bump, schema snapshot if tests ask.
-4. Review planner paths for missed `Footing::default()` on spell effects. No vintage step, no epoch bump.
-5. `nice -n 19 cargo test`, `bench baseline verify --sample 40 --threads 4`, `scripts/slow-tests.sh`, deslop, council audit (round 1 next), report, timing close, resolution, push, PR to `wayfinder/spell-testing-master`.
+1. gemini blocking: repeat abilities (`engine/repeat.rs` `repeat_ability`, synthetic entry in `tactics/summon.rs:~218`) hold spell effects with no `Effect::Cast`, so `Magic::of` gives None. Planner (and check the engine action path) must read Spell for a repeated spell. `magical_effect: true` alone gives Other and misses `spell_attacks_miss`. Add a test.
+2. gemini minor: `a_concentration_save_is_not_against_magic` pushes `greater()` after `advantage()`; `magic_resistance()` finds the first. Use greater only, and spell damage.
+3. gemini minor: spell `on_end` effects read as Other, not Spell (`resolve.rs:~200` keeps `source_spell` only with `on_turn_start`). Fix or decline.
+4. claude minor, rebut: `zone_repick` hard-codes Spell; only held spell zones reach it (trait auras refuse `hold`). Its doc-comment and Counterspell findings are fixed.
+5. `cargo test`, `scripts/slow-tests.sh` (was still running), round 2, report, timing close, resolution, push, PR to `wayfinder/spell-testing-master`.
 
-No council rounds yet. Read first: this ticket, ticket 188 Resolution (Magic Resistance part), `git diff a425460f --stat`.
+Read first: this ticket, ticket 188 Magic Resistance part, `bench-core/src/engine/tests/magic_resistance.rs`.
