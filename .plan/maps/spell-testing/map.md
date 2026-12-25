@@ -187,6 +187,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Cast card prints an entry's `repeat`](tickets/200-cast-card-prints-an-entrys-repeat.md): the card has a `Repeat:` line with the action cost and command, plus a `repeat` JSON key, and the skill points to it instead of naming six spells (engine 0.1.108).
 - [Value conditions over the buff horizon](tickets/197-value-conditions-over-the-buff-horizon.md): yes, up to two rounds cut to the fight's length; attack Disadvantage is priced on the attack-roll share of threat only, and Blinded is priced like Restrained. Color Spray got worse because the planner counted a dragon's breath as partly prevented by Blinded; it stays a weak spell. Web's win lift goes from +0.078 to +0.127 in the probe. Report: [197 report](assets/197-value-conditions-over-the-buff-horizon-report.md).
 - [Build behavior tables and Confusion](tickets/097-build-behavior-tables-and-confusion.md): `behavior_table` and `bonus_actions` targets, engine-rolled and enforced at turn start, planner factor 0.70; Confusion's level 4 win lift is +0.018 and its upcasts are not measured (engine 0.1.108).
+- [Refuse or ask assumptions for unmodeled abilities in a summon template](tickets/203-refuse-or-ask-assumptions-for-unmodeled-summon-template-abilities.md): the loader refuses a summon template ability that is `unmodeled` or has `agent_clauses`, so the leftover sentence goes in the spell's `agent_clauses`; a saved encounter with such an entry no longer loads (engine 0.1.109, no epoch or vintage bump). Report: [203 report](assets/203-refuse-or-ask-assumptions-for-unmodeled-summon-template-abilities-report.md).
+- [Keep the Restrained Advantage damage out of the kill bonus](tickets/204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus.md): yes, and the same goes for every part of a strike's damage that lands later (landed modifiers, non-`instant` delayed damage, `repeat_damage`). `Value` keeps `later` apart from `damage`, and one kill test reads `damage` alone for first targets, extra targets and Opportunity Attacks. Built as the first commit of 205 under its `POLICY_VERSION` bump. In the probe no win lift outside Blindness/Deafness moved by more than 0.002, and that spell rose in all eight rows. Report: [204 report](assets/204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus-report.md).
+- [Build the first-round drop for save-landed marks](tickets/199-build-the-first-round-drop-for-save-landed-marks.md): a mark an Action cast lands on a failed save now skips its first round, under `save_marks` epoch 1; the regenerated Bestow Curse row changed no number (only fingerprints), as the prototype predicted, and `verify --sample 40` passed. Report: [199 report](assets/199-build-the-first-round-drop-for-save-landed-marks-report.md).
 
 ## Not yet specified
 
@@ -239,12 +242,11 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Switch the SRD aura entries](tickets/191-switch-the-srd-aura-entries.md)
 - [Speed 0 while Paralyzed, Petrified or Unconscious](tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md)
 - [Faerie Fire's Advantage as a modifier](tickets/198-faerie-fires-advantage-as-a-modifier.md)
-- [Build the first-round drop for save-landed marks](tickets/199-build-the-first-round-drop-for-save-landed-marks.md)
 - [Upcast rows for summon entries that scale only through `cast_level` formulas](tickets/201-upcast-rows-for-summon-entries-that-scale-only-through-cast-level.md)
 - [Pre-cast summons](tickets/202-pre-cast-summons.md)
-- [Refuse or ask assumptions for unmodeled abilities in a summon template](tickets/203-refuse-or-ask-assumptions-for-unmodeled-summon-template-abilities.md)
-- [Keep the Restrained Advantage damage out of the kill bonus](tickets/204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus.md)
 - [Caster-directed control spells](tickets/206-caster-directed-control-spells.md)
+- [Build the condition horizon](tickets/205-build-the-condition-horizon.md)
+- [Check summon effects written in a monster stat block](tickets/207-check-summon-effects-written-in-a-monster-stat-block.md)
 
 ## Build tickets
 
