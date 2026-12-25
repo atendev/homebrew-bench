@@ -129,7 +129,8 @@ pub struct ActiveModifier {
     /// Whether a spell made this turn-start modifier, so each firing is that spell's damage.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_spell: bool,
-    /// The spell that made this turn-start modifier: each firing's damage and healing tally to it.
+    /// The spell that made this modifier, kept when it has `on_turn_start` or `on_end` effects. Each
+    /// turn-start firing's damage and healing tally to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_spell: Option<String>,
     /// The round the modifier was applied, read by `minutes`, `hours` and `days` durations

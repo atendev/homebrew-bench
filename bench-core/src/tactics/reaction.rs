@@ -1,7 +1,11 @@
 use super::*;
 
 fn ability_magic(block: &StatBlock, ability: Option<&str>) -> Magic {
-    ability.and_then(|id| block.abilities().find(|a| a.id == id)).map_or(Magic::None, Magic::of)
+    let Some(id) = ability else { return Magic::None };
+    if id == query::REPEAT_ABILITY_ID {
+        return Magic::Spell;
+    }
+    block.abilities().find(|a| a.id == id).map_or(Magic::None, Magic::of)
 }
 
 impl<'a> Ctx<'a> {

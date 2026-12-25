@@ -1097,7 +1097,7 @@ pub enum Magic {
 
 impl Magic {
     pub fn of(ability: &crate::stat_block::AbilityEntry) -> Self {
-        if ability.effects.iter().any(|e| matches!(e, Effect::Cast(_))) {
+        if ability.id == crate::engine::query::REPEAT_ABILITY_ID || ability.effects.iter().any(|e| matches!(e, Effect::Cast(_))) {
             Magic::Spell
         } else if ability.magical_effect {
             Magic::Other

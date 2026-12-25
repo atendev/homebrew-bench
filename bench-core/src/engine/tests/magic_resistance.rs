@@ -128,11 +128,40 @@ fn a_stat_block_aura_is_magical_only_when_marked() {
 
 #[test]
 fn a_concentration_save_is_not_against_magic() {
-    let mut state = against_ogre(|_| {});
-    resists(&mut state.stat_blocks[0].stat_block, greater());
-    state.combatants[0].concentration = Some("snare".into());
-    let events = strike(&mut state, "ogre", "mage", 8).unwrap();
+    let burn = serde_json::json!([{"saving_throw": {"ability": "dex", "dc": FAIL, "half_on_success": true,
+        "no_damage_on_success": false, "damage": [{"dice": "4d6", "type": "fire"}]}}]);
+    let mut state = facing(homebrew("burn", burn), Some(greater()));
+    state.combatants[1].concentration = Some("snare".into());
+    let events = act(&mut state, "mage", "burn", &["ogre"]).unwrap();
+    assert!(resisted(&says(&events, "save")), "{events:?}");
     assert!(!resisted(&says(&events, "concentration_save")), "{events:?}");
+}
+
+#[test]
+fn a_repeated_spell_is_still_a_spell() {
+    let mut spell = serde_json::to_value(snare()).unwrap();
+    spell["concentration"] = true.into();
+    spell["repeat"] = "bonus_action".into();
+    let spell = crate::spell::SpellEffect::parse(spell).unwrap();
+    let mut state = facing(spell, Some(advantage()));
+    act(&mut state, "mage", "snare", &["ogre"]).unwrap();
+    end_turn(&mut state);
+    end_turn(&mut state);
+    assert_eq!(Magic::of(&repeat_ability(&state, "mage").unwrap()), Magic::Spell);
+    let repeated = act(&mut state, "mage", REPEAT_ABILITY_ID, &["ogre"]).unwrap();
+    assert!(resisted(&says(&repeated, "save")), "{repeated:?}");
+}
+
+#[test]
+fn a_spells_on_end_effect_is_still_a_spells() {
+    let lapse = serde_json::json!([{"timed_modifier": {"target": "armor_class", "change": {"add": 1}, "duration": {"rounds": 1},
+        "on_end": [swing()]}}]);
+    let mut state = facing(homebrew("lapse", lapse), Some(greater()));
+    act(&mut state, "mage", "lapse", &["ogre"]).unwrap();
+    let mut events = end_turn(&mut state);
+    events.extend(end_turn(&mut state));
+    assert!(resisted(&says(&events, "attack")), "{events:?}");
+    assert_eq!(hp(&state, "ogre"), 500);
 }
 
 #[test]

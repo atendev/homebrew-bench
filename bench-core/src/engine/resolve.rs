@@ -199,7 +199,7 @@ fn resolve_timed_modifier(
             on_end: modifier.on_end.clone(),
             on_turn_start: modifier.on_turn_start.clone(),
             by_spell: state.by_spell && !modifier.on_turn_start.is_empty(),
-            source_spell: state.source_spell.clone().filter(|_| !modifier.on_turn_start.is_empty()),
+            source_spell: state.source_spell.clone().filter(|_| !modifier.on_turn_start.is_empty() || !modifier.on_end.is_empty()),
             started_round: state.round,
             while_condition: None,
             magical: (state.magic.is_magical()
