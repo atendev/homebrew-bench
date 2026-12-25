@@ -29,9 +29,9 @@ How should Death Ward work: dropping to 1 Hit Point instead of 0, and negating a
 
 The bearer, the expiry, the pre-cast and the rule that same-spell modifiers do not stack come with the modifier. A general "Hit Point floor with N uses and a save" was rejected: Undead Fortitude is a save that never ends, so nothing else fits it. Undead Fortitude and Relentless Endurance stay clauses. The ward goes before them, because the engine applies it at the drop.
 
-**What spends it.** One check on an Active creature that would reach 0:
+**What spends it.** One shared check. The first two cases need an Active creature; `dies` is also caught on a creature already at 0:
 
-- Damage: Hit Points become 1. This covers massive damage too, which only happens on a drop to 0. Temporary Hit Points soak first, as now.
+- Damage: Hit Points become 1. This covers massive damage that would kill an Active creature on its drop to 0. Temporary Hit Points soak first, as now.
 - `drop_to_zero`: Hit Points become 1. Temporary Hit Points stay.
 - `dies`: nothing changes. Hit Points and temporary Hit Points stay. The ward is spent only when `dies` would land, not when the save is passed.
 
@@ -46,7 +46,7 @@ One event spends one ward. Two wards never merge: the engine reads one same-name
 **Batch price.** A term in `modifier_term`, counted once and not per round, in `survival`:
 
 - The value is one landing hit: the largest average attack hit an opponent has ready (`incoming_rolls(bearer, Attacks(Any)).1`, the number Shield is capped by), or the expected save damage when no opponent has an attack. A creature left at 1 falls to the next hit, so a ward costs the enemy about one more hit. Heals are also counted in Hit Points saved.
-- It applies only when the bearer is likely to drop in time: its opponents' summed damage per round, times the smaller of `BUFF_HORIZON` and `rounds_left`, is at least its Hit Points plus temporary Hit Points. Otherwise it is 0.
+- It applies only when the bearer is likely to drop in time: its opponents' summed damage per round, times the smaller of the modifier's own `horizon` (at most `BUFF_HORIZON`) and `rounds_left`, is at least its Hit Points plus temporary Hit Points. Otherwise it is 0.
 - It is 0 on a bearer that already has any `death_ward`, whatever the source.
 - Many bearers tie, since one monster has one largest hit. When the ability holds a `death_ward`, candidates are ordered by threat, then the caster, then the lower id. Other buffs keep their tie rule, so their rows do not move. `rank_buff_bearers` uses the same order.
 - Monster casters price it the same way. No committed fixture has the spell.
@@ -64,3 +64,18 @@ The spell is still cast in the fight, as [Casts before an encounter](024-casts-b
 1. **Build Death Ward**: task, AFK, regen. The `death_ward` target, the shared check, the load rules, the planner terms, and the `death-ward` entry with both clauses removed. The spell intake reference gets the modifier and the ward-first line. Tests: massive damage on a warded creature; a ward cast at 0, then a heal and a drop; two wards; a warded concentrating caster; a warded summon; `dies` at full Hit Points and at 0; `drop_to_zero`; a passed save keeps the ward; the refusals; each price rule above. The standard healer has the spell at levels 7 to 20, so its rows go stale. The tests for the one-event kill bonus cover a single attack, an area and an Opportunity Attack. Name the stale rows with `bench baseline status`, and regen last.
 
 Report: [157 report](../assets/157-death-ward-report.md).
+
+## Handoff
+
+- **Branch:** `t3/death-ward-auto-mode`, at the `wip:` commit that adds this section. Not pushed, no PR.
+- **Done:** both grilling rounds (nothing left open), the Resolution above, the report in `assets/157-death-ward-report.md`, and the **Death ward** term in `CONTEXT.md`. Ticket frontmatter is still open and claimed.
+- **Audit:** round 1 of 5 used. Two seats, because Copilot has 17 credits left and `gpt` was skipped by auto mode. claude (haiku) APPROVE 8; gemini APPROVE 8. No blocking problem.
+  - gemini, three minor, all fixed after its verdict and not re-checked: massive damage wording, the "Active creature" framing above `dies`, and the cutoff now uses the modifier's own `horizon`.
+  - claude, one minor, rebut or decline: it had not checked the `never_cast` row or healer levels 7 to 20. Evidence: `data/baseline/spell-lift.json` has `death-ward` as `never_cast`, and 14 files under `data/party/standard` cast it.
+- **Left, in order:**
+  1. Audit round 2, a confirming round on the changed hunks for both seats.
+  2. Add the verdicts and the declined problem to the report.
+  3. Run the runner's Timing close (`--slug spell-testing --ticket 157 --name 'Death Ward'`).
+  4. Delete this section, set `status: closed` and `claimed: false`, commit, push.
+  5. Open a PR against `wayfinder/spell-testing-master`, link it, and return DONE with the Decisions line and one surfaced ticket: Build Death Ward, task, no blocker. Leave `map.md` alone.
+- **Read first:** this file and the report. Source is needed only to answer the council: `bench-core/src/engine/damage.rs`, `bench-core/src/tactics/value.rs:442`.
