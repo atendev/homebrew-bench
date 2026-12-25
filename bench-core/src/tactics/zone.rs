@@ -42,7 +42,7 @@ impl<'a> Ctx<'a> {
         };
         let (once, harm, targets, closing, note) = match zone.origin {
             ZoneOrigin::TargetPoint => {
-                let pick = self.area_plan(actor, block, ability, section, None, &zone.area, &zone.effect, false, false)?;
+                let pick = self.area_plan(actor, block, ability, section, None, &zone.area, &zone.effect, false, false, Footing::default())?;
                 let note = pick.area.clone().unwrap_or_default();
                 (Value { damage: pick.expected_damage, control: pick.control, ..Default::default() }, -pick.survival, pick.targets, false, note)
             }

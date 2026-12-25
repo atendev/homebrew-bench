@@ -49,8 +49,7 @@ impl<'a> Ctx<'a> {
             list
         };
         let (allies, opponents) = if targeted { (living(self.allies(actor).collect()), living(self.opponents(actor).collect())) } else { (vec![], vec![]) };
-        let casts = ability.effects.iter().any(|e| matches!(e, Effect::Cast(_)));
-        let outlook = BuffOutlook { action_cast: section == Section::Action && casts, ..BuffOutlook::new(actor) };
+        let outlook = BuffOutlook { action_cast: Footing::for_plan(ability, section).action_cast, ..BuffOutlook::new(actor) };
         let on = |bearer: &Combatant| self.bearer_value(&outlook, bearer, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Target));
         let mut candidates: Vec<(&Combatant, BearerValue)> = std::iter::once(actor).filter(|c| !targeted || !barred(c)).chain(allies).map(|c| (c, on(c))).collect();
         candidates.extend(opponents.into_iter().map(|c| (c, on(c))).filter(|(_, v)| v.damage + v.control + v.survival > 0.0));

@@ -560,7 +560,31 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::Counterspell => &["\"counter_spell\":", "\"spell_cast\":"],
         Feature::Restrained => &["\"condition\":\"restrained\""],
         Feature::BehaviorTables => &["\"behavior_table\":"],
+        Feature::SaveMarks => &["\"from\":\"source\""],
     }
+}
+
+/// Whether serialized inputs use `feature`. A save mark counts only inside a failure list.
+fn uses_feature(feature: Feature, inputs: &str) -> bool {
+    let within: Vec<&str> = match feature {
+        Feature::SaveMarks => inputs.match_indices("\"on_failure\":[").map(|(at, key)| list_at(&inputs[at + key.len() - 1..])).collect(),
+        _ => vec![inputs],
+    };
+    within.iter().any(|text| markers(feature).iter().any(|m| text.contains(m)))
+}
+
+/// The JSON list `text` starts with, by bracket depth; no serialized string here holds a bracket.
+fn list_at(text: &str) -> &str {
+    let mut depth = 0;
+    let end = text.find(|c| {
+        depth += match c {
+            '[' => 1,
+            ']' => -1,
+            _ => 0,
+        };
+        depth == 0
+    });
+    &text[..=end.expect("a closed list")]
 }
 
 /// The spell ids a serialized input names.
@@ -623,7 +647,7 @@ fn a_bumped_feature_stales_the_curve_rows_whose_inputs_use_it() {
         .collect();
     for (&feature, stale) in base_users() {
         for (key, inputs) in &curve {
-            let uses = markers(feature).iter().any(|m| inputs.contains(m));
+            let uses = uses_feature(feature, inputs);
             assert_eq!(stale.contains(*key), uses, "{} and {key}", feature.word());
         }
     }
@@ -641,6 +665,8 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::Counterspell => json!({"counter_spell": {}}),
         Feature::Restrained => json!({"condition": {"condition": "restrained", "duration": "until_end_of_turn"}}),
         Feature::BehaviorTables => json!({"timed_modifier": {"target": {"behavior_table": {"die": 10, "rows": [{"from": 1, "to": 10, "behavior": "normal"}]}}, "change": "none", "duration": {"rounds": 1}}}),
+        Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
+            "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };
     let entry = serde_json::from_value(json!({"id": "test-ability", "name": "Test Ability", "effects": [effect]})).expect("an ability parses");
     (entry, feature == Feature::Reactions)

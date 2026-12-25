@@ -57,7 +57,8 @@ impl<'a> Ctx<'a> {
                     let applying = bands.applying(target.hp);
                     let (value, highest) = self.roll_parts(actor, block, applying, save_dc, stops, target, depth, footing);
                     total.add(value);
-                    total.add(self.rider_value(actor, applying, target, depth));
+                    // Only a save's failure list has a `save_dc`.
+                    total.add(self.rider_value(actor, applying, target, depth, footing.action_cast && save_dc.is_some()));
                     control = control.max(highest);
                 }
                 Effect::ChooseOne(choice) => {
