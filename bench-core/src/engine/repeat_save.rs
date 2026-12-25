@@ -226,7 +226,8 @@ pub(super) fn roll_on_damage(state: &mut EncounterState, stream: &mut Stream, ct
     let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
     for group in repeat_groups(state, ctx.i, ctx.target_id) {
         let Some(trigger) = group.on_damage else { continue };
-        let stakes = |state: &EncounterState| group.stakes(state, ctx.i, ctx.target_id);
+        // This save adds to no save count, so it converts nothing.
+        let stakes = |state: &EncounterState| repeat_stakes(state, ctx.i, &group.conditions, &group.modifiers, Vec::new());
         if roll_repeat_save(state, stream, ctx.target_id, group.ability, group.dc, Some(trigger), group.magical, stakes, events)? {
             conditions_over.extend(group.conditions);
             modifiers_over.extend(group.modifiers);

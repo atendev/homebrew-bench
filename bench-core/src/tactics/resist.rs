@@ -16,7 +16,7 @@ impl<'a> Ctx<'a> {
     pub(super) fn credited_save_value(&self, actor: &Combatant, block: &StatBlock, save: &SavingThrow, target: &Combatant, target_block: &StatBlock, depth: u8, footing: Footing, p_success: f64) -> Value {
         let left = query::resistance_uses_left(self.state, &target.id);
         if left > 0 {
-            let (spends, loss) = self.save_stakes(actor, block, save, target, target_block, depth, footing);
+            let (spends, loss) = self.save_stakes(actor, block, save, target, target_block, depth, footing.magic);
             if spends {
                 let mut v = self.save_value(actor, block, save, target, target_block, depth, footing, 1.0);
                 v.control += (1.0 - p_success) * loss.max(0.0) / f64::from(left + 1) / self.constants.weights.control;
@@ -29,7 +29,7 @@ impl<'a> Ctx<'a> {
     /// The chance `target` ends up failing `save`: none when it would spend a use on the failure.
     pub(super) fn failed_save_chance(&self, actor: &Combatant, block: &StatBlock, save: &SavingThrow, target: &Combatant, depth: u8, footing: Footing) -> f64 {
         let spends = query::resistance_uses_left(self.state, &target.id) > 0
-            && self.block(target).is_some_and(|b| self.save_stakes(actor, block, save, target, b, depth, footing).0);
+            && self.block(target).is_some_and(|b| self.save_stakes(actor, block, save, target, b, depth, footing.magic).0);
         if spends {
             return 0.0;
         }
@@ -39,7 +39,9 @@ impl<'a> Ctx<'a> {
     /// Whether `target` would spend a use on failing `save`, and what the failure costs it over
     /// a success.
     #[allow(clippy::too_many_arguments)]
-    fn save_stakes(&self, actor: &Combatant, block: &StatBlock, save: &SavingThrow, target: &Combatant, target_block: &StatBlock, depth: u8, footing: Footing) -> (bool, f64) {
+    fn save_stakes(&self, actor: &Combatant, block: &StatBlock, save: &SavingThrow, target: &Combatant, target_block: &StatBlock, depth: u8, magic: Magic) -> (bool, f64) {
+        // The decider has no plan to stand on, so the planner's footing stays out of the rule.
+        let footing = Footing { magic, ..Footing::default() };
         let worth = |p_success| {
             let v = self.save_value(actor, block, save, target, target_block, depth, footing, p_success);
             self.constants.weights.value(v.damage, v.control, v.survival)
@@ -94,8 +96,7 @@ impl<'a> Ctx<'a> {
                 let actor = self.combatant(source_id);
                 match (actor.and_then(|a| Some((a, self.block(a)?))), self.block(saver)) {
                     (Some((actor, block)), Some(saver_block)) => {
-                        let footing = Footing { magic: *magic, ..Footing::default() };
-                        self.save_stakes(actor, block, save, saver, saver_block, 0, footing).0
+                        self.save_stakes(actor, block, save, saver, saver_block, 0, *magic).0
                     }
                     _ => false,
                 }

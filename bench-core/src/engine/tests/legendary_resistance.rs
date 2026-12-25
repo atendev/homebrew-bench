@@ -112,6 +112,16 @@ fn two_holders_in_one_area_get_a_window_each_in_target_order() {
 }
 
 #[test]
+fn a_save_set_off_by_the_damage_lists_no_later_target() {
+    let mut state = facing(blight("80d8"), &["ogre", "troll"]);
+    state.combatants[1].concentration = Some("hold".into());
+    let mut state = answering(&state, vec![ReactionAnswer::Pass]);
+    cast_on(&mut state, "blight", &["ogre", "troll"]);
+    assert!(detail(&state).starts_with("failed a Con save"), "{}", detail(&state));
+    assert!(!detail(&state).contains("later targets"), "{}", detail(&state));
+}
+
+#[test]
 fn an_automatic_failure_opens_a_window() {
     let crush = homebrew("crush", serde_json::json!([save("dex", 5, serde_json::json!([]), serde_json::json!([]))]));
     let mut state = facing(crush, &["ogre"]);

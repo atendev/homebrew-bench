@@ -513,6 +513,8 @@ pub(super) fn resolve_save(
     }
     let stakes = |state: &EncounterState| SaveStakes::Effect { save: Box::new(save.clone()), magic: state.magic };
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, stakes, events)?;
+    // The saves this one's damage sets off are not part of the area.
+    state.reactions.later_targets.clear();
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if success && save.immunity_after_success {
         record_save_immunity(state, actor_id, target_id);
