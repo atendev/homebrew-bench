@@ -54,83 +54,81 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// Plan for a cast whose top-level effect is a zone (ADR 0028): the `appear` value, the creatures the
-    /// zone acts on at the cast, plus the net value of its other moments, one firing per member per round over
-    /// the buff horizon, weighted by the chance concentration holds. A placed zone takes the cast's area pick
-    /// for both. An aura reads its members from engagement once a melee has formed, from the size class with
-    /// the horizon less one round of closing while the bearer stands `near`, and as nothing at `far`.
-    pub(super) fn zone_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, zone: &ZoneEffect, concentration: bool, spell_id: &str) -> Option<Plan> {
+    /// Plan for a cast of zones (ADR 0028): per zone, the `appear` value, the creatures it acts on at the cast,
+    /// plus the net value of its other moments over the buff horizon, weighted by the chance concentration
+    /// holds. A member's own turn moments fire once per member per round; `appear` and the caster-turn moments
+    /// once per caster turn of the spell, across all the cast's zones. Placed zones share the roster the area
+    /// pick takes for the first zone with `appear`. An aura reads its members from engagement once a melee
+    /// has formed, from the size class with the horizon less one round of closing while the bearer stands
+    /// `near`, and as nothing at `far`.
+    pub(super) fn zone_plan(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, zones: &[ZoneEffect], concentration: bool, spell_id: &str) -> Option<Plan> {
         let held = |z: &&crate::encounter::ZoneInstance| z.source == actor.id;
         if self.state.zones.iter().filter(held).any(|z| z.spell_id == spell_id || (concentration && z.concentration)) {
             return None;
         }
-        let own = zone.on.iter().any(|m| matches!(m, ZoneMoment::StartTurn | ZoneMoment::EndTurn));
-        let source = zone.on.iter().any(|m| m.is_source());
-        let appear = zone.on.contains(&ZoneMoment::Appear);
-        let enter = zone.on.contains(&ZoneMoment::Enter);
         let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
         let k = if concentration { self.concentration_keep(actor) } else { 1.0 };
-        let per_target = |t: &Combatant| {
-            let mut v = self.effect_value(actor, block, &zone.effect, t, 0, Footing::default()).0;
-            v.damage = v.damage.min(hit_points(t));
-            v
+        let placed = zones.iter().filter(|z| z.origin == ZoneOrigin::TargetPoint);
+        let roster = match placed.clone().find(|z| z.on.contains(&ZoneMoment::Appear)).or_else(|| placed.clone().next()) {
+            Some(z) => Some(self.area_plan(actor, block, ability, section, None, &z.area, &z.effect, false, false, Footing::default())?),
+            None => None,
         };
-        let firings = |closing: bool| {
-            let rounds_h = if closing { (h - 1.0).max(0.0) } else { h };
-            let lag = if closing { k } else { 1.0 };
-            let mut n = 0.0;
-            if appear && !closing {
-                n += 1.0;
-            }
-            if own {
-                n += lag * weighted_rounds(rounds_h, k, false);
-            }
-            if source {
-                n += lag * weighted_rounds(rounds_h, k, true);
-            }
-            if enter && closing {
-                n += k;
-            }
-            n
-        };
-        let (once, harm, targets, closing, note) = match zone.origin {
-            ZoneOrigin::TargetPoint => {
-                let pick = self.area_plan(actor, block, ability, section, None, &zone.area, &zone.effect, false, false, Footing::default())?;
-                let note = pick.area.clone().unwrap_or_default();
-                (Value { damage: pick.expected_damage, control: pick.control, ..Default::default() }, -pick.survival, pick.targets, false, note)
-            }
-            ZoneOrigin::Self_ => {
-                let (engaged, fill) = query::aura_reading(self.state, &actor.id, zone);
-                let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter_map(|id| self.combatant(id)).collect();
-                let (mut foes, allies, closing, note): (Vec<&Combatant>, Vec<&Combatant>, bool, String) = if !read.is_empty() {
-                    let (f, a) = read.into_iter().partition(|c| c.side_id != actor.side_id);
-                    (f, a, false, "read from engagement".into())
-                } else if self.opponents(actor).any(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Near) {
-                    let class = area_class(&zone.area);
-                    let count = self.constants.area_counts.of(class);
-                    let immediate = |t: &Combatant| per_target(t).damage;
-                    let mut ranked = self.ranked_opponents(actor, Some(&immediate));
-                    ranked.truncate(count);
-                    (ranked, vec![], true, "projected: the size class closes in, one round of closing".into())
-                } else {
-                    (vec![], vec![], false, "bearer at far: no members".into())
-                };
-                if let Some(n) = zone.pick {
-                    foes.sort_by_key(|c| self.state.initiative_rank(&c.id));
-                    foes.truncate(n as usize);
+        let mut taken = Vec::new();
+        let (mut total, mut total_harm, mut firings) = (Value::default(), 0.0, 0.0);
+        let mut once = Value::default();
+        let mut aura_note = None;
+        for zone in zones {
+            let per_target = |t: &Combatant| {
+                let mut v = self.effect_value(actor, block, &zone.effect, t, 0, Footing::default()).0;
+                v.damage = v.damage.min(hit_points(t));
+                v
+            };
+            let (mut foes, mut allies, closing, aura): (Vec<&Combatant>, Vec<&Combatant>, bool, Option<&str>) = match zone.origin {
+                ZoneOrigin::TargetPoint => {
+                    let ids = roster.as_ref().map_or(&[][..], |p| &p.targets);
+                    let (f, a) = ids.iter().filter_map(|id| self.combatant(id)).partition(|c: &&Combatant| c.side_id != actor.side_id);
+                    (f, a, false, None)
                 }
-                let sum = |list: &[&Combatant]| list.iter().fold(Value::default(), |mut acc, t| {
-                    acc.add(per_target(t));
-                    acc
-                });
-                let (full, harm) = (sum(&foes), sum(&allies));
-                let note = format!("{note}, {} opponents, {} allies", foes.len(), allies.len());
-                (full, harm.damage + harm.control, Vec::new(), closing, note)
+                ZoneOrigin::Self_ => {
+                    let (foes, allies, closing, why) = self.aura_members(actor, zone, &per_target);
+                    (foes, allies, closing, Some(why))
+                }
+            };
+            if let Some(n) = zone.pick {
+                foes.sort_by_key(|c| self.state.initiative_rank(&c.id));
+                foes.truncate(n as usize);
+                allies.clear();
             }
+            aura_note = aura.map(|why| format!("{why}, {} opponents, {} allies", foes.len(), allies.len()));
+            let sum = |list: &[&Combatant]| list.iter().fold(Value::default(), |mut acc, t| {
+                acc.add(per_target(t));
+                acc
+            });
+            let (full, harm) = (sum(&foes), sum(&allies));
+            let harm = harm.damage + harm.control;
+            let n = zone_firings(zone, h, k, closing, &mut taken);
+            total.damage += full.damage * n;
+            total.control += full.control * n;
+            total_harm += harm * n;
+            firings += n;
+            once = full;
+        }
+        let (targets, note) = match roster {
+            Some(pick) => (pick.targets, pick.area.unwrap_or_default()),
+            None => (Vec::new(), aura_note.unwrap_or_default()),
         };
-        let n = firings(closing);
+        let value = if zones.len() == 1 {
+            format!(
+                "per firing {:.1} damage {:.1} control {:.1} ally harm; {firings:.2} firings",
+                once.damage,
+                once.control,
+                if firings > 0.0 { total_harm / firings } else { 0.0 }
+            )
+        } else {
+            format!("{:.1} damage {:.1} control {total_harm:.1} ally harm from {} zones", total.damage, total.control, zones.len())
+        };
         let w = &self.constants.weights;
-        let (damage, control, survival) = (once.damage * n, once.control * n, -harm * n);
+        let (damage, control, survival) = (total.damage, total.control, -total_harm);
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
         Some(Plan {
             kind: PlanKind::Zone,
@@ -144,14 +142,55 @@ impl<'a> Ctx<'a> {
             control,
             survival,
             score: w.score(damage, control, survival, cost),
-            reason: format!(
-                "zone, {note}; per firing {:.1} damage {:.1} control {harm:.1} ally harm; {n:.2} firings over {h:.2} rounds at keep {k:.2}",
-                once.damage, once.control
-            ),
+            reason: format!("zone, {note}; {value} over {h:.2} rounds at keep {k:.2}"),
             resource,
             area: None,
             choice: None,
             disengage: None,
         })
     }
+
+    /// The opponents and allies an aura is read to hold, whether they still have to close, and why.
+    fn aura_members(&self, actor: &Combatant, zone: &ZoneEffect, per_target: &dyn Fn(&Combatant) -> Value) -> (Vec<&Combatant>, Vec<&Combatant>, bool, &'static str) {
+        let (engaged, fill) = query::aura_reading(self.state, &actor.id, zone);
+        let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter_map(|id| self.combatant(id)).collect();
+        if !read.is_empty() {
+            let (foes, allies) = read.into_iter().partition(|c| c.side_id != actor.side_id);
+            return (foes, allies, false, "read from engagement");
+        }
+        if !self.opponents(actor).any(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Near) {
+            return (vec![], vec![], false, "bearer at far: no members");
+        }
+        let immediate = |t: &Combatant| per_target(t).damage;
+        let mut ranked = self.ranked_opponents(actor, Some(&immediate));
+        ranked.truncate(self.constants.area_counts.of(area_class(&zone.area)));
+        (ranked, vec![], true, "projected: the size class closes in, one round of closing")
+    }
+}
+
+/// How many times `zone` is expected to act on each member within `h` rounds, the cast turn counting as 1, at
+/// per-round concentration keep `k`. `taken` holds the caster turns an earlier zone of the cast already fires
+/// on, since a spell acts on a creature once a turn. A `closing` aura has no members on the cast turn.
+fn zone_firings(zone: &ZoneEffect, h: f64, k: f64, closing: bool, taken: &mut Vec<u32>) -> f64 {
+    use ZoneMoment::{Appear, EndTurn, Enter, SourceEndTurn, SourceStartTurn, StartTurn};
+    let on = |m| zone.on.contains(&m);
+    let mut n = 0.0;
+    if on(StartTurn) || on(EndTurn) {
+        let (rounds, lag) = if closing { ((h - 1.0).max(0.0), k) } else { (h, 1.0) };
+        n += lag * weighted_rounds(rounds, k, false);
+    }
+    if on(Enter) && closing {
+        n += k;
+    }
+    for turn in 1..=(h.ceil() as u32).max(1) {
+        let named = zone.turns.is_empty() || zone.turns.contains(&turn);
+        let fires = (turn == 1 && on(Appear)) || (named && (on(SourceEndTurn) || (turn > 1 && on(SourceStartTurn))));
+        if !fires || (closing && turn == 1) || taken.contains(&turn) {
+            continue;
+        }
+        taken.push(turn);
+        let share = if turn == 1 && on(Appear) { 1.0 } else { (h - f64::from(turn - 1)).clamp(0.0, 1.0) };
+        n += k.powi(turn as i32 - 1) * share;
+    }
+    n
 }

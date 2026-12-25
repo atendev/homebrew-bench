@@ -23,7 +23,7 @@ Built from ticket 082 (Barrier, cage and terrain spells), so Earthquake and Stor
 - **`pick: N`.** At most N members are affected, opponents of the caster only, the first N in initiative order. Fewer opponents, fewer land; allies on the roster are never taken. The loader refuses 0. It applies at every moment.
 - **One roster per cast.** Every zone one cast puts up carries the same `cast` id. A `zone enter` or `zone leave` command names the cast and acts on all its zones, and a spell id that names zones of two casts is still refused. A move, forced move, teleport or death takes the creature out of all of them.
 - **`break_concentration`.** A new effect that ends the target's concentration through the existing concentration-end path, so the target's concentration zones and held conditions end too. The loader allows it in a saving throw's `on_failure` and as a zone's effect, and refuses it elsewhere: at the top level or in an `on_hit`, `on_end` or Area of a spell or a stat block.
-- **Known limits.** The planner values the caster-turn moments and reads `pick` for auras only; it does not read `turns`, and `break_concentration` is worth zero to it. `pick` takes the first opponents in initiative order, not the best ones.
+- **Known limits.** The planner values the caster-turn moments, `turns` and `pick` ([ADR 0028](0028-zone-planning.md)); `break_concentration` is worth zero to it. `pick` takes the first opponents in initiative order, not the best ones.
 
 ## Movable zones
 
