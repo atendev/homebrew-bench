@@ -218,6 +218,8 @@ fn follow_behavior(state: &mut EncounterState, actor: &str, constants: &PolicyCo
 }
 
 pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
+    let left = engine::step_out_of_walls(state, actor);
+    log.events(state, &left, damage);
     if follow_behavior(state, actor, constants, log, damage) {
         return;
     }

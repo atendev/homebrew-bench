@@ -165,6 +165,7 @@ fn zoned_fight(caster: &str, moments: &[ZoneMoment], effect: serde_json::Value) 
         hold: None,
         while_able: false,
         needs_sight: false,
+        wall: false,
     };
     state.zones.push(crate::encounter::ZoneInstance {
         id: "zone-1".into(),

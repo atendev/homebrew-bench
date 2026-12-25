@@ -27,7 +27,7 @@ mod turn;
 mod turn_start;
 mod zone;
 pub(crate) mod query;
-pub(crate) use zone::{movable as movable_zones, repick as repick_zone};
+pub(crate) use zone::{can_move, movable as movable_zones, repick as repick_zone, step_out_of_walls};
 
 /// Put up the trait auras of creatures that have joined a fight already under way.
 pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {

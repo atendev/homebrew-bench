@@ -45,6 +45,16 @@ Built from ticket 096 (Conjure spells as zones) as ticket 111.
 - **`spares: opponents`.** The zone affects only the caster's side, the mirror of `spares: chosen`. A zone has at most one `spares` value. The loader refuses it on a zone whose effect holds nothing for an ally (a heal, temporary HP or a beneficial modifier is what it accepts). A placed zone takes only the caster's side at cast, repick and the `zone` command. An ally-only aura reads the bearer's engaged allies (never the bearer, never an opponent), capped by the area's size-class count, with no fill.
 - **Known limits.** The planner for ally zones is a later ticket: `zone_repick` for an ally-only zone keeps the current roster. A held creature that fails its repeat save logs `zone_hold`, not `zone_skip`.
 
+## Wall zones
+
+Built from ticket 082 (Barrier, cage and terrain spells) as ticket 102.
+
+- **`wall: true`.** An optional key on a placed zone. The loader refuses it on an aura and with any moment other than `appear`, `enter` and `end_turn`.
+- **Batch step-out.** At the start of its own turn, a member that can move (walk speed above 0 and `can_act`) leaves every wall it is in (`zone_leave`), before it acts. A member that cannot move stays and takes the `end_turn` moment. So in batch a wall deals its `appear` damage to the cast's pick.
+- **Live mode.** Nothing steps out by itself. The DM uses `zone leave`.
+- **Entries.** Blade Barrier, Wall of Fire, Wall of Ice and Wall of Thorns are wall zones read as a Line 5 feet wide. Grease is an ordinary placed zone, not a wall. Cover, Difficult Terrain, blocked passage and ring walls stay agent clauses.
+- **Known limits.** No crossing reading: an opponent never enters a wall in batch. A creature under a behavior that only says it does nothing still steps out if it can move and act.
+
 ## Stat block auras
 
 Settled by ticket 180 and built in ticket 190.

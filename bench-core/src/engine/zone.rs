@@ -642,12 +642,30 @@ pub(super) fn held_by(state: &EncounterState, source: &str) -> bool {
     state.zones.iter().any(|z| z.concentration && z.source == source)
 }
 
+/// Whether `c` can move itself on its turn: a walk speed above 0 and able to act.
+pub(crate) fn can_move(state: &EncounterState, c: &Combatant) -> bool {
+    walk_speed(state, c) > 0 && can_act(c)
+}
+
+/// The start of `creature`'s own turn in batch: a creature that can move walks out of every wall it is in (ADR 0025, wall zones).
+pub(crate) fn step_out_of_walls(state: &mut EncounterState, creature: &str) -> Vec<EngineEvent> {
+    let mut events = Vec::new();
+    if !index_of(state, creature).is_ok_and(|i| can_move(state, &state.combatants[i])) {
+        return events;
+    }
+    for zone in state.zones.iter_mut().filter(|z| z.zone.wall && is_member(z, creature)) {
+        zone.members.retain(|m| m != creature);
+        events.push(event("zone_leave", format!("ZONE {}: {creature} leaves the zone", zone_name(zone)), &zone.source, creature));
+    }
+    events
+}
+
 /// The ids of `source`'s movable zones due a re-pick at the start of its turn: a placed zone with `move: with_caster`, from
 /// the caster's second turn of the spell on, while the caster can move (walk speed above 0 and able to act).
 pub(crate) fn movable(state: &EncounterState, source: &str) -> Vec<String> {
     let Ok(i) = index_of(state, source) else { return vec![] };
     let caster = &state.combatants[i];
-    if walk_speed(state, caster) == 0 || !can_act(caster) {
+    if !can_move(state, caster) {
         return vec![];
     }
     state.zones.iter().filter(|z| z.source == source && z.zone.move_.is_some() && z.source_turn >= 2).map(|z| z.id.clone()).collect()
