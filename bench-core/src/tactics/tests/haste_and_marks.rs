@@ -143,7 +143,7 @@ fn save_advantage_counts_only_damage_from_saves_of_its_ability() {
 fn a_bearer_that_cant_act_gets_no_extra_action_value() {
     let mut state = caster_with(vec![party_block("defender", 5), party_block("striker", 5)]);
     let striker = state.combatants.iter_mut().find(|c| c.id == "standard-striker-05").unwrap();
-    striker.conditions.push(crate::encounter::ConditionInstance {
+    striker.conditions.push(crate::encounter::ConditionInstance { magical: None,
         source_ability: None,
         condition: Condition::Incapacitated,
         duration: Duration::UntilEndOfNextTurn,
@@ -321,7 +321,7 @@ fn a_condition_the_caster_put_on_an_opponent_counts_as_held_whatever_its_duratio
     for duration in [Duration::Rounds(3), Duration::Concentration, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: true, on_damage: None, turn_end: true }, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: false, on_damage: None, turn_end: true }] {
         let recast = recast_after_holding(|state| {
             let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
-            ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+            ogre.conditions.push(crate::encounter::ConditionInstance { magical: None, condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
         });
         assert!(!recast, "{duration:?}");
     }
@@ -361,7 +361,7 @@ fn a_condition_on_an_opponent_at_zero_hit_points_no_longer_holds_the_caster() {
     let recast = recast_after_holding(|state| {
         let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
         ogre.hp = 0;
-        ogre.conditions.push(crate::encounter::ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+        ogre.conditions.push(crate::encounter::ConditionInstance { magical: None, condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     });
     assert!(recast);
 }
@@ -423,7 +423,7 @@ fn an_extra_action_plan_is_one_allowed_attack_and_needs_an_extra_action() {
 #[test]
 fn movement_left_reads_speed_modifiers_on_the_bearer() {
     let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
-    state.active_modifiers.push(crate::encounter::ActiveModifier {
+    state.active_modifiers.push(crate::encounter::ActiveModifier { magical: None,
         target: ModifierTarget::Speed,
         change: ModifierChange::Double,
         remaining: crate::effect::Duration::Concentration,

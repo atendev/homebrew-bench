@@ -57,7 +57,7 @@ fn leaving_ends_what_death_ends() {
         c.temp_hp = 5;
         c.concentration = Some("bless".into());
         c.engagement = vec!["goblin".into()];
-        c.conditions.push(crate::encounter::ConditionInstance {
+        c.conditions.push(crate::encounter::ConditionInstance { magical: None,
             condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None,
         });
     });

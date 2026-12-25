@@ -8,7 +8,7 @@ fn tentacled(check: EscapeCheck, dc: EscapeDc, setup: impl FnOnce(&mut StatBlock
         vec![prisoner, test_stat_block("mage", "Mage", 40, 12)],
         vec![test_combatant("prisoner", "prisoner", 40, "enemy"), test_combatant("mage", "mage", 40, "ally")],
     );
-    state.combatants[0].conditions.push(ConditionInstance {
+    state.combatants[0].conditions.push(ConditionInstance { magical: None,
         condition: Condition::Restrained,
         duration: Duration::Permanent,
         source: Some("mage".into()),
@@ -54,7 +54,7 @@ fn a_check_below_the_dc_keeps_the_condition_and_still_spends_the_action() {
 #[test]
 fn an_escape_ends_only_its_own_condition() {
     let mut state = tentacled(EscapeCheck::Best, EscapeDc::Fixed(1), |_| {});
-    state.combatants[0].conditions.push(ConditionInstance {
+    state.combatants[0].conditions.push(ConditionInstance { magical: None,
         condition: Condition::Poisoned,
         duration: Duration::Permanent,
         source: None,

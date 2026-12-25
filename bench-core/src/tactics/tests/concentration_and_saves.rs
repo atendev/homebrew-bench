@@ -149,7 +149,7 @@ fn a_single_target_save_counts_only_from_an_opponent_aiming_at_the_caster() {
 #[test]
 fn advantage_on_constitution_saves_squares_the_failure_chance() {
     let mut state = vigil(true);
-    state.active_modifiers.push(crate::encounter::ActiveModifier {
+    state.active_modifiers.push(crate::encounter::ActiveModifier { magical: None,
         target: ModifierTarget::SavingThrows { ability: Some(crate::stat_block::Ability::Con) },
         change: ModifierChange::Advantage,
         remaining: Duration::Rounds(10),

@@ -164,6 +164,7 @@ impl SpellEffect {
         let spell: Self = serde_json::from_value(value).map_err(|e| e.to_string())?;
         spell.check_source()?;
         spell.check_roll_modifiers()?;
+        spell.check_magic_resistance()?;
         spell.check_concentration_saves()?;
         spell.check_choice()?;
         spell.check_delayed()?;
@@ -214,6 +215,14 @@ impl SpellEffect {
                 self.id
             )),
             None => Ok(()),
+        }
+    }
+
+    fn check_magic_resistance(&self) -> Result<(), String> {
+        let mut effects = self.effects.iter().chain(self.delayed.iter().map(|d| &d.effect));
+        match effects.any(Effect::holds_magic_resistance) {
+            true => Err(format!("spell {} holds magic_resistance, which is a trait effect", self.id)),
+            false => Ok(()),
         }
     }
 

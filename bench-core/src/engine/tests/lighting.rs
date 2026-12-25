@@ -47,7 +47,7 @@ fn darkness_blinds_a_creature_without_darkvision_to_everyone() {
 #[test]
 fn darkness_names_one_reason_after_invisible_and_blinded() {
     let mut state = dark(false);
-    let cond = |condition| ConditionInstance { condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None };
+    let cond = |condition| ConditionInstance { magical: None, condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None };
     state.combatants[0].conditions.push(cond(Condition::Invisible));
     assert!(unseen_reason(&state, &state.combatants[1], &state.combatants[0]).unwrap().ends_with("who is invisible"));
     state.combatants[1].conditions.push(cond(Condition::Blinded));
@@ -112,7 +112,7 @@ fn save_sources_cancel_whatever_their_count_or_order() {
             }).collect();
             block.traits.rotate_left(rotation);
             let state = lit(block, crate::effect::Lighting::Sunlight);
-            assert_eq!(save_disposition(&state, &state.combatants[0], Ability::Dex), RollDisposition::Normal, "flip {flip} rotation {rotation}");
+            assert_eq!(save_disposition(&state, &state.combatants[0], Ability::Dex, false), RollDisposition::Normal, "flip {flip} rotation {rotation}");
         }
     }
 }

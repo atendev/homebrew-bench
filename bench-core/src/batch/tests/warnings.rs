@@ -245,7 +245,7 @@ fn a_clean_batch_has_no_plan_failure_warning() {
 #[test]
 fn skipped_defaults_warn() {
     let mut monster = fixture("ogre");
-    monster.traits.push(AbilityEntry {
+    monster.traits.push(AbilityEntry { magical_effect: false,
         id: "odd-aura".into(),
         name: "Odd Aura".into(),
         desc: None,
@@ -264,7 +264,7 @@ fn skipped_defaults_warn() {
 #[test]
 fn no_provoke_and_disengage_abilities_are_not_called_unmodeled() {
     let mut monster = fixture("goblin-warrior");
-    monster.traits.push(AbilityEntry {
+    monster.traits.push(AbilityEntry { magical_effect: false,
         id: "flyby".into(),
         name: "Flyby".into(),
         desc: None,

@@ -32,13 +32,13 @@ fn an_ineligible_named_reactor_fails_the_whole_move() {
     ally.combatants[1].side_id = "ally".into();
     refused(&mut ally, None, RangeBand::Far, &[oa("b", None)], "on a's side");
     let mut stunned = base.clone();
-    stunned.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    stunned.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Stunned, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     refused(&mut stunned, None, RangeBand::Far, &[oa("b", None)], "cannot act");
     let mut slowed = base.clone();
-    slowed.active_modifiers.push(ActiveModifier { target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some("b".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None, started_round: 0, while_condition: None });
+    slowed.active_modifiers.push(ActiveModifier { magical: None, target: ModifierTarget::Reactions, change: ModifierChange::None, remaining: Duration::Rounds(1), source: Some("b".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None, started_round: 0, while_condition: None });
     refused(&mut slowed, None, RangeBand::Far, &[oa("b", None)], "cannot take reactions");
     let mut unseen = base.clone();
-    unseen.combatants[0].conditions.push(ConditionInstance { condition: Condition::Invisible, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    unseen.combatants[0].conditions.push(ConditionInstance { magical: None, condition: Condition::Invisible, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     refused(&mut unseen, None, RangeBand::Far, &[oa("b", None)], "who is invisible (assumption)");
     refused(&mut base.clone(), None, RangeBand::Far, &[oa("b", Some("bite"))], "action bite not found");
 }
@@ -47,7 +47,7 @@ fn an_ineligible_named_reactor_fails_the_whole_move() {
 fn notices_name_only_eligible_reactors() {
     let mut state = provoking_encounter(0);
     state.combatants[1].action_economy.reaction_used = true;
-    state.combatants[2].conditions.push(ConditionInstance { condition: Condition::Blinded, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[2].conditions.push(ConditionInstance { magical: None, condition: Condition::Blinded, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     let events = move_step(&mut state, "a", None, RangeBand::Far, 35, &[], &[]).unwrap();
     assert!(events.iter().all(|e| e.kind != "opportunity_attack"), "{events:?}");
     let assumption = events.iter().find(|e| e.kind == "assumption").expect("sight assumption");
@@ -60,7 +60,7 @@ fn the_default_attack_is_the_first_at_will_melee_leaf() {
     use crate::effect::{ChoiceOption, Multiattack, MultiattackStep};
     let mut block = test_stat_block("m", "M", 20, 10);
     block.actions = vec![
-        crate::stat_block::AbilityEntry {
+        crate::stat_block::AbilityEntry { magical_effect: false,
             id: "multiattack".into(),
             name: "Multiattack".into(),
             desc: None,
@@ -147,7 +147,7 @@ fn an_ineligible_declaration_fails_the_whole_end_turn() {
     assert!(err.contains("turn is ending"), "{err}");
 
     state.active_turn = Some("pc".into());
-    state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Stunned, source: None, duration: Duration::Permanent, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Stunned, source: None, duration: Duration::Permanent, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     let err = refused(&mut state, vec![lu("dragon", "tail", &["pc"])]);
     assert!(err.contains("dragon cannot act"), "{err}");
 }

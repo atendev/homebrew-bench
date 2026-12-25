@@ -1720,6 +1720,11 @@ impl Effect {
     }
 
     /// Whether this effect is a roll modifier or holds one in a nested effect.
+    /// Whether this effect or any nested one is `magic_resistance`.
+    pub fn holds_magic_resistance(&self) -> bool {
+        matches!(self, Effect::MagicResistance(_)) || self.children().any(Effect::holds_magic_resistance)
+    }
+
     pub fn holds_roll_modifier(&self) -> bool {
         self.roll_modifier_path().is_some()
     }

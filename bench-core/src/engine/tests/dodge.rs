@@ -56,7 +56,7 @@ fn any_creature_may_dodge_and_keeps_the_benefit_until_its_next_turn() {
     dodge(&mut state, "ogre", false).unwrap();
     assert!(economy(&state, "ogre").action_used);
     assert_eq!(attack_on(&state, "druid", "ogre"), RollDisposition::Disadvantage);
-    assert_eq!(save_disposition(&state, combatant(&state, "ogre"), Ability::Dex), RollDisposition::Advantage);
+    assert_eq!(save_disposition(&state, combatant(&state, "ogre"), Ability::Dex, false), RollDisposition::Advantage);
     let err = dodge(&mut state, "ogre", false).unwrap_err().to_string();
     assert!(err.contains("action already used: ogre is Dodging"), "{err}");
 
