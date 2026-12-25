@@ -91,3 +91,43 @@ fn an_old_state_leaves_spell_cast_windows_off() {
     let (_, state) = old_state();
     assert!((state.settings.rules_vintage < RulesVintage::SpellCastWindows));
 }
+
+#[test]
+fn a_resistance_window_is_answered_by_respond_and_the_public_view_shows_only_a_taken_one() {
+    let mut spec = reaction_spec(&[(CASTER_FILE, PARTY_SIDE), ("fixtures/knight.json", "monsters")], 1, PcDice::Engine);
+    spec.entrants[0].stat_block.spellcasting.as_mut().unwrap().save_dc = 40;
+    spec.entrants[1].stat_block.traits.push(
+        serde_json::from_value(serde_json::json!({
+            "id": "legendary-resistance", "name": "Legendary Resistance", "kind": "modeled",
+            "effects": [{"legendary_resistance": {}}], "usage": {"per_day": {"uses": 3}}
+        }))
+        .unwrap(),
+    );
+    let (mut state, _) = start(spec).unwrap();
+    turn_of(&mut state, CASTER);
+    execute(&mut state, swing(CASTER, "fireball", "knight")).unwrap();
+    let prompt = state.pending.clone().expect("resistance window");
+    assert_eq!((prompt.kind.as_str(), prompt.actor_id.as_str()), ("resistance", "knight"));
+    assert!(prompt.message.contains("failed a Dex save against DC 40") && prompt.message.contains("3 uses left"), "{}", prompt.message);
+    let public = |state: &EncounterState| {
+        let digest = crate::digest::digest(state, true).to_string();
+        let log = state.log.iter().flat_map(|e| &e.lines).filter_map(|l| l.public_text()).collect::<Vec<_>>().join("\n");
+        format!("{digest}\n{log}")
+    };
+    assert!(!public(&state).contains("Legendary Resistance"), "{}", public(&state));
+
+    let mut declined = state.clone();
+    execute(&mut declined, decline()).unwrap();
+    assert!(declined.pending.is_none());
+    assert!(!public(&declined).contains("Legendary Resistance"), "{}", public(&declined));
+
+    let taken = execute(&mut state, take("")).unwrap();
+    assert!(lines(&taken).join("\n").contains("knight uses Legendary Resistance (2 left) and succeeds"), "{:?}", lines(&taken));
+    let shown = public(&state);
+    assert!(shown.contains("knight uses Legendary Resistance and succeeds"), "{shown}");
+    assert!(!shown.contains("uses left") && !shown.contains("2 left"), "{shown}");
+    assert!(replay(&state).matches);
+    execute(&mut state, Command::Undo).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| p.kind.as_str()), Some("resistance"), "undo returns to the open window");
+    assert!(replay(&state).matches);
+}

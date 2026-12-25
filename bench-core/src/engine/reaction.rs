@@ -23,7 +23,10 @@ pub(super) fn spell_cast_countered(
             Some(ReactionAnswer::Pass) => continue,
             None => return Ok(true),
         };
-        let name = take_reaction(state, stream, &window, &id, &caster_id, "cast", Some(spell_id), events)?;
+        state.reactions.held_cast = Some(HeldCast { spell_id: spell_id.into(), level, target_ids: target_ids.to_vec(), origin: state.reactions.origin.clone() });
+        let name = take_reaction(state, stream, &window, &id, &caster_id, "cast", Some(spell_id), events);
+        state.reactions.held_cast = None;
+        let name = name?;
         if !state.player_dice.missing.is_empty() {
             // The counter's save waits on a player's die: hold the cast like a waiting window.
             return Ok(true);
@@ -76,7 +79,8 @@ pub(super) fn resolve_counter_spell(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     for target_id in target_ids {
-        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, events)? {
+        let held = |state: &EncounterState| state.reactions.held_cast.clone().map_or(SaveStakes::Concentration, SaveStakes::Counter);
+        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, held, events)? {
             let spell = state.reactions.casting.clone().unwrap_or_else(|| "the spell".into());
             events.push(event("spell_countered", format!("{target_id}'s {spell} is countered by {actor_id} (slot not expended)"), actor_id, target_id));
             state.reactions.countered = true;

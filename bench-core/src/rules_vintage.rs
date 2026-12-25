@@ -46,13 +46,15 @@ pub enum RulesVintage {
     Dodge,
     /// `immunity_after_success` on a stat block ability records the creature that saves (ADR 0005).
     SaveImmunity,
+    /// A Frightened creature can't willingly move closer to the source of its fear (ADR 0017).
+    FearApproach,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::SaveImmunity;
+    pub const CURRENT: Self = Self::FearApproach;
 
-    const CHAIN: [Self; 17] = [
+    const CHAIN: [Self; 18] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -70,6 +72,7 @@ impl RulesVintage {
         Self::Departures,
         Self::Dodge,
         Self::SaveImmunity,
+        Self::FearApproach,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -124,10 +127,12 @@ pub(crate) struct SettingsWire {
     dodge: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     save_immunity: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    fear_approach: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 16] {
+    fn keys(&self) -> [bool; 17] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -145,6 +150,7 @@ impl SettingsWire {
             self.departures,
             self.dodge,
             self.save_immunity,
+            self.fear_approach,
         ]
     }
 }
@@ -171,6 +177,7 @@ impl From<EncounterSettings> for SettingsWire {
             departures: on(RulesVintage::Departures),
             dodge: on(RulesVintage::Dodge),
             save_immunity: on(RulesVintage::SaveImmunity),
+            fear_approach: on(RulesVintage::FearApproach),
         }
     }
 }

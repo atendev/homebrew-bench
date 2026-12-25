@@ -28,6 +28,7 @@ mod hold;
 mod plan;
 mod read;
 mod reaction;
+mod resist;
 mod summon;
 mod threat;
 mod turn_start;
@@ -308,8 +309,10 @@ pub fn fallback(state: &EncounterState, actor_id: &str, constants: &PolicyConsta
     let ctx = Ctx::new(state, constants, None);
     let mut out = Fallback { actor_id: actor_id.into(), movement: vec![], reason: "no ability is ready and in reach".into() };
     let Some(actor) = ctx.combatant(actor_id) else { return out };
-    let Some(target) = ctx.ranked_opponents(actor, None).into_iter().next() else {
-        out.reason = "no opponent is left".into();
+    let opponents = ctx.ranked_opponents(actor, None);
+    let approachable = opponents.iter().find(|t| !crate::engine::fear_bars(state, actor, &t.id, RangeBand::Engaged));
+    let Some(&target) = approachable else {
+        out.reason = if opponents.is_empty() { "no opponent is left" } else { "it can't approach any opponent it fears" }.into();
         return out;
     };
     let band = ctx.band(actor, target);
@@ -337,6 +340,7 @@ pub fn decide_reaction(state: &EncounterState, window: &ReactionWindow, constant
     match &window.trigger {
         WindowTrigger::Hit { total, ac, critical, .. } => ctx.decide_hit(window, *total, *ac, *critical),
         WindowTrigger::Opportunity { mover_id } => ctx.decide_opportunity(window, mover_id),
+        WindowTrigger::FailedSave { source_id, stakes, .. } => ctx.decide_resistance(window, source_id, stakes),
         WindowTrigger::SpellCast { caster_id, spell_id, level, target_ids, origin } => ctx.decide_counter(window, caster_id, spell_id, *level, target_ids, origin.as_deref()),
     }
 }
@@ -622,13 +626,7 @@ impl<'a> Ctx<'a> {
     }
 
     fn band(&self, a: &Combatant, b: &Combatant) -> RangeBand {
-        if a.engagement.contains(&b.id) || b.engagement.contains(&a.id) {
-            return RangeBand::Engaged;
-        }
-        match a.ranges.get(&b.id).or_else(|| b.ranges.get(&a.id)) {
-            Some(RangeBand::Engaged) | None => RangeBand::Near,
-            Some(band) => *band,
-        }
+        crate::engine::band_between(a, b)
     }
 
     fn movement_left(&self, c: &Combatant) -> u32 {

@@ -89,7 +89,8 @@ impl<'a> Ctx<'a> {
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, cast).0.damage;
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         let barred = self.target_barred(actor, block, ability);
-        ranked.retain(|t| !barred(t));
+        let approaches = melee || ability.effects.iter().any(|e| matches!(e, Effect::MoveThenAttack(_)));
+        ranked.retain(|t| !barred(t) && !(approaches && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
         for &target in &ranked {
             let band = self.band(actor, target);
             let mut movement = Vec::new();

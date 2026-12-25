@@ -39,7 +39,7 @@ fn with_sole_option(state: &EncounterState, cmd: Command) -> Command {
     let sole = state
         .pending
         .as_ref()
-        .filter(|p| p.kind == "reaction" && id.is_empty())
+        .filter(|p| matches!(p.kind.as_str(), "reaction" | "resistance") && id.is_empty())
         .and_then(|p| serde_json::from_value::<Held>(p.metadata.clone()).ok())
         .and_then(|held| held.window)
         .filter(|w| w.options.len() == 1)

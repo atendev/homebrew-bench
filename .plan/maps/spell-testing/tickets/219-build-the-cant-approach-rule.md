@@ -3,7 +3,7 @@ id: 219
 title: Build the can't-approach rule
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [211]
 claimed: false
 ---
@@ -31,4 +31,6 @@ Tests:
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built as 212 decided. The engine refuses a willing move closer to a Frightened condition's source and the batch planner shares the check, from the `FearApproach` vintage; the `frightened` feature epoch staled only the Fear and Conjure Fey spell-lift rows, which were regenerated and verified. Report: [219 report](../assets/219-build-the-cant-approach-rule-report.md).
+
+Timing: wall 34m, active 33m, user 0s, wait 52s, blocked 0s | implement 20m, audit 11m (2 rounds), fix 2m | tools 79 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 199k | cost $1.86 sonnet-5-6 + $0.02 haiku-5-5
