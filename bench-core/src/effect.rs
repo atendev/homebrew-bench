@@ -736,6 +736,13 @@ impl Duration {
     }
 }
 
+pub(crate) fn check_ward_ending(target: &ModifierTarget, ends_on_damage: bool) -> Result<(), String> {
+    if ends_on_damage && *target == ModifierTarget::DeathWard {
+        return Err("death_ward may not end on damage: the hit it exists for would strip it".into());
+    }
+    Ok(())
+}
+
 fn check_damage_ending(duration: &Duration, ends_on_damage: bool) -> Result<(), String> {
     if ends_on_damage && duration.saves_on_damage() {
         return Err("on_damage may not sit beside ends_on_damage, which ends the effect before any save".into());
@@ -849,6 +856,10 @@ pub enum ModifierTarget {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         spell_damage: bool,
     },
+    /// A ward (Death Ward): damage or `drop_to_zero` that would drop the bearer to 0 Hit Points
+    /// leaves it at 1, and a `dies` is negated, even at 0. Either spends the ward. Its change is
+    /// `none`, and it may not end on damage.
+    DeathWard,
 }
 
 /// Whose hits a damage rider rides on.
@@ -970,7 +981,7 @@ impl ModifierTarget {
     pub fn takes_none(&self) -> bool {
         matches!(
             self,
-            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::BehaviorTable { .. } | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::BehaviorTable { .. } | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart | ModifierTarget::DeathWard
         )
     }
 
@@ -1028,11 +1039,14 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
         }
         check_behavior_rows(*die, rows)?;
     }
+    if *target == ModifierTarget::DeathWard && !matches!(change, ModifierChange::None) {
+        return Err("death_ward takes only the change none".into());
+    }
     if *target == ModifierTarget::TurnStart && !matches!(change, ModifierChange::None) {
         return Err("turn_start takes only the change none".into());
     }
     if matches!(change, ModifierChange::None) && !target.takes_none() {
-        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible, extra_damage and turn_start, not {}", target.name()));
+        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible, extra_damage, turn_start and death_ward, not {}", target.name()));
     }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
@@ -1645,7 +1659,7 @@ impl Effect {
                 ModifierChange::Disadvantage | ModifierChange::Halve | ModifierChange::SubtractDice(_) => false,
                 ModifierChange::None => matches!(
                     m.target,
-                    ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { from: RiderFrom::Bearer, .. }
+                    ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::DeathWard | ModifierTarget::ExtraDamage { from: RiderFrom::Bearer, .. }
                 ),
                 ModifierChange::Advantage | ModifierChange::Double | ModifierChange::AddDice(_) => true,
             },
@@ -1914,10 +1928,12 @@ impl Effect {
                 }
                 c.duration.check_repeat_dc(under_save)?;
                 check_damage_ending(&c.duration, c.ends_on_damage)?;
+                c.while_.iter().try_for_each(|m| check_ward_ending(&m.target, c.ends_on_damage))?;
             }
             Effect::TimedModifier(m) => {
                 m.duration.check_repeat_dc(under_save)?;
                 check_damage_ending(&m.duration, m.ends_on_damage)?;
+                check_ward_ending(&m.target, m.ends_on_damage)?;
             }
             Effect::SavingThrow(s) => s.check_repeat_damage()?,
             _ => {}

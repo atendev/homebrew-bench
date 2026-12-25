@@ -1757,14 +1757,20 @@
     "source": "SRD 5.2.1"
   },
   "death-ward": {
-    "agent_clauses": [
-      "The first time the target would drop to 0 Hit Points before the spell ends, it instead drops to 1 Hit Point and the spell ends.",
-      "An instant-kill effect that does not deal damage is negated against the target and ends the spell."
-    ],
     "casting_time": "action",
     "concentration": false,
     "target_count": 1,
-    "effects": [],
+    "effects": [
+      {
+        "timed_modifier": {
+          "target": "death_ward",
+          "change": "none",
+          "duration": {
+            "hours": 8
+          }
+        }
+      }
+    ],
     "id": "death-ward",
     "level": 4,
     "name": "Death Ward",

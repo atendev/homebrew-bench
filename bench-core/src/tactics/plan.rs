@@ -132,7 +132,7 @@ impl<'a> Ctx<'a> {
                 }
             }
             value.damage = value.damage.min(hit_points(target));
-            let kill = if value.damage >= hit_points(target) { self.threat(target) } else { 0.0 };
+            let kill = if value.damage >= hit_points(target) && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
             let survival = kill - penalty + value.survival + own.survival;
             let w = &self.constants.weights;
             let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
@@ -172,7 +172,7 @@ impl<'a> Ctx<'a> {
                 }
                 let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
                 let hit = v.damage.min(hit_points(extra));
-                let kill = if hit >= hit_points(extra) { self.threat(extra) } else { 0.0 };
+                let kill = if hit >= hit_points(extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
                 if hit + v.control + v.survival <= 0.0 {
                     continue;
                 }
@@ -205,5 +205,24 @@ impl<'a> Ctx<'a> {
             });
         }
         None
+    }
+
+    /// Whether a ward on `target` keeps one use of `ability` from dropping it: a ward is spent by
+    /// one damage event, so only a use that lands several, as a Multiattack does, can get past it.
+    fn ward_holds(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
+        self.state.ward_on(&target.id).is_some() && self.landed_events(block, &ability.effects) < 2
+    }
+
+    /// How many separate damage events the effects can land on one target. A Multiattack counts as several.
+    fn landed_events(&self, block: &StatBlock, effects: &[Effect]) -> usize {
+        effects
+            .iter()
+            .map(|effect| match effect {
+                Effect::Multiattack(_) => 2,
+                Effect::Attack(_) | Effect::Damage(_) | Effect::SavingThrow(_) | Effect::MoveThenAttack(_) | Effect::UseAction(_) => 1,
+                Effect::Cast(cast) => query::bound_cast_effects(block, &self.book, cast).map_or(0, |(bound, _)| self.landed_events(block, &bound)),
+                _ => 0,
+            })
+            .sum()
     }
 }

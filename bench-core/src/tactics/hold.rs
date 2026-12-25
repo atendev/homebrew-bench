@@ -13,10 +13,10 @@ pub(super) fn stops_acting(c: &ConditionEffect) -> bool {
 
 impl<'a> Ctx<'a> {
     /// Whether landing `effects` takes `target` out of the fight for good: a `dies` that applies
-    /// or a `vanishes` that reaches it.
+    /// on a target with no ward, or a `vanishes` that reaches it.
     pub(super) fn removes(&self, effects: &[Effect], target: &Combatant) -> bool {
         effects.iter().any(|effect| match effect {
-            Effect::Dies => true,
+            Effect::Dies => self.state.ward_on(&target.id).is_none(),
             Effect::Vanishes(vanishes) => self.block(target).is_some_and(|b| vanishes.reaches(&b.creature_type)),
             Effect::HitPointBands(bands) => self.removes(bands.applying(target.hp), target),
             _ => false,
