@@ -421,3 +421,13 @@ fn the_spell_cast_trigger_belongs_on_a_reaction_and_counter_spell_binds_the_cast
     let (effects, _) = bound_cast_effects(&counterer("warlock", 19), &SpellBook::srd().unwrap(), &cast("counterspell", Some(3))).unwrap();
     assert!(matches!(&effects[0], Effect::CounterSpell(c) if c.dc == 19));
 }
+
+#[test]
+fn a_counterspells_save_is_against_magic() {
+    let mut state = answering(&counter_encounter(40, true), vec![ReactionAnswer::Take("counterspell".into())]);
+    let resistance = fx(serde_json::json!({"magic_resistance": {"saves": "advantage"}}));
+    state.stat_blocks[0].stat_block.traits.push(ability("magic-resistance", vec![resistance], None));
+    let events = act(&mut state, "mage", "fireball", &["warlock"]).unwrap();
+    let save = events.iter().find(|e| e.kind == "save").unwrap();
+    assert!(save.message.contains("Magic Resistance"), "{save:?}");
+}
