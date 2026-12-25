@@ -20,7 +20,7 @@ pub(crate) fn apply_damage(
     }
     let remaining = soak_temp_hp(&mut state.combatants[i], amount.max(0));
     state.combatants[i].hp -= remaining;
-    let drops = state.combatants[i].hp <= 0 && state.combatants[i].end_state == EndState::Active;
+    let mut drops = state.combatants[i].hp <= 0 && state.combatants[i].end_state == EndState::Active;
     if amount > 0 {
         events.push(EngineEvent {
             kind: "damage".into(),
@@ -33,6 +33,9 @@ pub(crate) fn apply_damage(
             player_dice: marked,
             ..Default::default()
         });
+    }
+    if drops && spend_ward(state, stream, target_id, Some(1), events)? {
+        drops = false;
     }
     if hooks::on_damage(state, stream, &DamageCtx { i, target_id, amount, remaining, drops, source_id }, events)? {
         return Ok(());
@@ -108,12 +111,31 @@ pub(super) fn drop_to_zero(state: &mut EncounterState, stream: &mut Stream, targ
     if state.combatants[i].end_state != EndState::Active {
         return Ok(());
     }
+    if spend_ward(state, stream, target_id, Some(1), events)? {
+        return Ok(());
+    }
     state.combatants[i].hp = 0;
     events.push(event("drop_to_zero", format!("{target_id} drops to 0 Hit Points"), target_id, target_id));
     if state.combatants[i].summon.is_some() {
         return vanish(state, stream, target_id, format!("{target_id} vanishes (it drops to 0 hit points)"), events);
     }
     fall_at_zero(state, stream, i, target_id, events)
+}
+
+/// Spends one ward on `target_id`, if it has one, setting its Hit Points to `left_at` before the
+/// ward's `on_end` fires.
+fn spend_ward(state: &mut EncounterState, stream: &mut Stream, target_id: &str, left_at: Option<i32>, events: &mut Vec<EngineEvent>) -> Result<bool, EngineError> {
+    let Some(ward) = state.ward_on(target_id) else { return Ok(false) };
+    let at = state.active_modifiers.iter().position(|m| std::ptr::eq(m, ward)).expect("the ward is an active modifier");
+    let ward = state.active_modifiers.remove(at);
+    if let Some(hp) = left_at {
+        let i = index_of(state, target_id)?;
+        state.combatants[i].hp = hp;
+    }
+    let what = ward.source_ability.as_deref().unwrap_or("a ward");
+    events.push(event("death_ward", format!("{what} spares {target_id}"), target_id, target_id));
+    fire_on_end(state, stream, vec![ward], events)?;
+    Ok(true)
 }
 
 /// What a combatant that drops to 0 Hit Points becomes: dead, unconscious or gone, and what that ends.
@@ -150,10 +172,10 @@ pub(super) fn die_from_massive_damage(state: &mut EncounterState, stream: &mut S
 /// The `dies` effect: not damage, so no resistance, massive damage or death saves.
 pub(super) fn die_outright(state: &mut EncounterState, stream: &mut Stream, target_id: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     let i = index_of(state, target_id)?;
-    let target = &mut state.combatants[i];
-    if matches!(target.end_state, EndState::Dead | EndState::Vanished) {
+    if matches!(state.combatants[i].end_state, EndState::Dead | EndState::Vanished) || spend_ward(state, stream, target_id, None, events)? {
         return Ok(());
     }
+    let target = &mut state.combatants[i];
     target.hp = 0;
     target.temp_hp = 0;
     if hooks::on_dies_outright(state, stream, i, target_id, events)? {

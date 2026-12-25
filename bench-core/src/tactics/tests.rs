@@ -778,6 +778,7 @@ mod debuffs;
 mod fills;
 mod summons_and_repeats;
 mod zones;
+mod death_ward;
 mod valuation_cache;
 mod hold;
 

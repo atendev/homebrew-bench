@@ -1,0 +1,68 @@
+diff --git a/bench-core/src/engine.rs b/bench-core/src/engine.rs
+index d1fb276d..e4c646db 100644
+--- a/bench-core/src/engine.rs
++++ b/bench-core/src/engine.rs
+@@ -37,6 +37,7 @@ pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<
+ }
+ pub use action::*;
+ pub(crate) use behavior::must_leave;
++pub(crate) use movement::fear_bars;
+ pub use behavior::{is_single_melee_attack, turn_behavior};
+ use attack::*;
+ pub(crate) use cast::*;
+diff --git a/bench-core/src/engine/movement.rs b/bench-core/src/engine/movement.rs
+index 6bce6de7..01478ff2 100644
+--- a/bench-core/src/engine/movement.rs
++++ b/bench-core/src/engine/movement.rs
+@@ -13,6 +13,9 @@ pub(super) fn move_combatant(
+     let i = index_of(state, actor_id)?;
+     behavior::refuse_move(state, i, target_id, band)?;
+     let (others, cost) = price_move(state, i, actor_id, target_id, band, feet)?;
++    if let Some((id, _)) = others.iter().find(|(id, _)| fear_bars(state, &state.combatants[i], id, band)) {
++        return Err(EngineError::Illegal(format!("{actor_id} is Frightened of {id} and can't willingly move closer to it")));
++    }
+     let provoked = provoked_reactors(state, i, band, &others);
+     let mut attacks = checked_opportunity_attacks(state, i, opportunity, &provoked)?;
+     let mut attacking: Vec<String> = opportunity.iter().map(|oa| oa.reactor_id.clone()).collect();
+@@ -332,3 +335,14 @@ pub(super) fn near_after_teleport(state: &mut EncounterState, i: usize, subject:
+         }
+     }
+ }
++
++/// Probe of ticket 212: whether `mover` is Frightened of `other` and `band` is closer to it than now.
++pub(crate) fn fear_bars(state: &EncounterState, mover: &Combatant, other: &str, band: RangeBand) -> bool {
++    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    if !*ON.get_or_init(|| std::env::var_os("PROBE_FEAR").is_some()) {
++        return false;
++    }
++    let feared = mover.conditions.iter().any(|c| c.condition == Condition::Frightened && c.source.as_deref() == Some(other));
++    let engaged = mover.engagement.iter().any(|e| e == other) || state.combatants.iter().any(|c| c.id == other && c.engagement.contains(&mover.id));
++    feared && !engaged && (band == RangeBand::Engaged || (band == RangeBand::Near && mover.ranges.get(other) == Some(&RangeBand::Far)))
++}
+diff --git a/bench-core/src/tactics.rs b/bench-core/src/tactics.rs
+index aeda8d22..43e70537 100644
+--- a/bench-core/src/tactics.rs
++++ b/bench-core/src/tactics.rs
+@@ -308,7 +308,7 @@ pub fn fallback(state: &EncounterState, actor_id: &str, constants: &PolicyConsta
+     let ctx = Ctx::new(state, constants, None);
+     let mut out = Fallback { actor_id: actor_id.into(), movement: vec![], reason: "no ability is ready and in reach".into() };
+     let Some(actor) = ctx.combatant(actor_id) else { return out };
+-    let Some(target) = ctx.ranked_opponents(actor, None).into_iter().next() else {
++    let Some(target) = ctx.ranked_opponents(actor, None).into_iter().find(|t| !crate::engine::fear_bars(state, actor, &t.id, RangeBand::Engaged)) else {
+         out.reason = "no opponent is left".into();
+         return out;
+     };
+diff --git a/bench-core/src/tactics/plan.rs b/bench-core/src/tactics/plan.rs
+index 8cb0d046..b8c42618 100644
+--- a/bench-core/src/tactics/plan.rs
++++ b/bench-core/src/tactics/plan.rs
+@@ -96,6 +96,9 @@ impl<'a> Ctx<'a> {
+             let mut penalty = 0.0;
+             let mut disengaged: Option<(DisengageBy, f64, f64)> = None;
+             if melee && band != RangeBand::Engaged {
++                if crate::engine::fear_bars(self.state, actor, &target.id, RangeBand::Engaged) {
++                    continue;
++                }
+                 let cost = band.cost_to(RangeBand::Engaged);
+                 if self.movement_left(actor) < cost || section == Section::Legendary {
+                     continue;
