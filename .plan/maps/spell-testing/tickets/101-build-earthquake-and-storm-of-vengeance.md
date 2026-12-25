@@ -3,9 +3,9 @@ id: 101
 title: Build Earthquake and Storm of Vengeance
 type: task
 mode: AFK
-status: open
+status: closed
 blocked_by: [100, 086]
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -20,4 +20,6 @@ Build the planner value of caster-turn moments from 082 (expected net value on c
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built. Batch now sums a cast's zones over one roster, counts `appear` and caster-turn moments once per caster turn within the buff horizon (weighted by concentration keep), and values a `pick: N` zone on the first N opponents; `break_concentration` stays at zero. Policy v20, engine 0.1.112, Earthquake and Storm of Vengeance added, ADR 0025 and 0028 updated. All three baselines regenerated once: apart from stamps, every existing curve cell, panel level and spell row is unchanged. New rows: Earthquake reads 0 win lift from one cast, and Storm of Vengeance reads `never_cast`. 1459 tests pass. Council (two-seat): approve in round 2, claude 8, gemini 8. Report: [../assets/101-build-earthquake-and-storm-of-vengeance-report.md](../assets/101-build-earthquake-and-storm-of-vengeance-report.md).
+
+Timing: wall 58m, active 58m, user 0s, wait 30s, blocked 0s | setup 1m, implement 48m, audit 3m (2 rounds), gate 5m | tools 80 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 195k | cost $1.96 sonnet-5-6 + $0.02 haiku-5-5
