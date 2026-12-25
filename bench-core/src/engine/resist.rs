@@ -15,13 +15,10 @@ pub(super) fn resisted(
     stakes: impl FnOnce(&EncounterState) -> SaveStakes,
     events: &mut Vec<EngineEvent>,
 ) -> Result<bool, EngineError> {
-    let left = query::resistance_uses_left(state, target_id);
-    if left == 0 {
-        return Ok(false);
-    }
+    let Some((entry, usage, left)) = query::resistance(state, target_id).filter(|(.., left)| *left > 0) else { return Ok(false) };
+    let (entry, usage) = (entry.clone(), usage.clone());
     let i = index_of(state, target_id)?;
     let target = &state.combatants[i];
-    let Some(entry) = stat_block(state, target)?.legendary_resistance().cloned() else { return Ok(false) };
     let stakes = stakes(state);
     let later: Vec<&str> = state.reactions.later_targets.iter().map(String::as_str).filter(|id| query::resistance_uses_left(state, id) > 0).collect();
     let mut detail = format!(
@@ -41,8 +38,7 @@ pub(super) fn resisted(
         options: vec![ReactionOption { id: entry.id.clone(), name: entry.name.clone() }],
     };
     let Some(ReactionAnswer::Take(_)) = ask(state, window, events) else { return Ok(false) };
-    let Some(usage) = &entry.usage else { return Ok(false) };
-    spend_usage(state, i, &entry.id, usage)?;
+    spend_usage(state, i, &entry.id, &usage)?;
     events.push(event("legendary_resistance", format!("{target_id} uses Legendary Resistance ({} left) and succeeds", left - 1), target_id, target_id));
     Ok(true)
 }

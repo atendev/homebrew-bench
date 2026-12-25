@@ -47,12 +47,16 @@ pub(crate) fn per_day_group_left(state: &EncounterState, actor_id: &str, ability
 
 /// The Legendary Resistance uses `id` has left; 0 without the trait.
 pub(crate) fn resistance_uses_left(state: &EncounterState, id: &str) -> u32 {
-    let Ok(i) = index_of(state, id) else { return 0 };
-    let actor = &state.combatants[i];
-    let Some(entry) = stat_block(state, actor).ok().and_then(|b| b.legendary_resistance()) else { return 0 };
-    let Some(usage @ (Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. })) = &entry.usage else { return 0 };
+    resistance(state, id).map_or(0, |(.., left)| left)
+}
+
+/// The holder's Legendary Resistance trait, its usage and the uses left.
+pub(super) fn resistance<'a>(state: &'a EncounterState, id: &str) -> Option<(&'a AbilityEntry, &'a Usage, u32)> {
+    let actor = &state.combatants[index_of(state, id).ok()?];
+    let entry = stat_block(state, actor).ok()?.legendary_resistance()?;
+    let usage @ (Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. }) = entry.usage.as_ref()? else { return None };
     let spent = actor.resources.get(&usage_key(id, &entry.id, usage)).copied().unwrap_or(0);
-    (*uses as i32 - spent).max(0) as u32
+    Some((entry, usage, (*uses as i32 - spent).max(0) as u32))
 }
 
 /// Whether `reactor_id` may make an Opportunity Attack on `mover_id` under the
