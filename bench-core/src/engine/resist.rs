@@ -4,6 +4,7 @@ use super::*;
 
 /// Lets `target_id` turn the failed save just logged into a success, if it has a use left and
 /// its window is taken. Draws nothing. `stakes` is read only for a holder.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn resisted(
     state: &mut EncounterState,
     source_id: &str,
