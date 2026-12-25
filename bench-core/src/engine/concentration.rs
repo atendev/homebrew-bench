@@ -125,7 +125,7 @@ fn concentration_check(
 ) -> Result<(), EngineError> {
     let dc = if state.settings.rules_vintage >= RulesVintage::DamageEvents { concentration_dc(remaining) } else { (remaining / 2).max(10) };
     let modifier = lasting_save_modifier(state, &state.combatants[i], Ability::Con)?;
-    let save = roll_save(state, stream, target_id, Ability::Con, modifier)?;
+    let save = roll_save(state, stream, target_id, Ability::Con, modifier, false)?;
     let success = save.total >= dc;
     events.push(EngineEvent {
         kind: "concentration_save".into(),

@@ -222,8 +222,8 @@ fn failed_saves_apply_their_on_failure_effects() {
 fn damage_ends_conditions_marked_ends_on_damage() {
     let blocks = vec![test_stat_block("a", "A", 20, 10), test_stat_block("b", "B", 20, 10)];
     let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
-    state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Unconscious, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: true, started_round: 0, source_ability: None, zone: None, escape: None });
-    state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Unconscious, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: true, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     let events = strike(&mut state, "a", "b", 3).unwrap();
     let left: Vec<Condition> = state.combatants[1].conditions.iter().map(|c| c.condition).collect();
     assert_eq!(left, vec![Condition::Prone]);
@@ -235,9 +235,9 @@ fn breaking_concentration_ends_what_it_held() {
     let blocks = vec![test_stat_block("a", "A", 20, 10), test_stat_block("b", "B", 20, 10)];
     let mut state = test_encounter(blocks, vec![test_combatant("a", "a", 20, "ally"), test_combatant("b", "b", 20, "enemy")]);
     state.combatants[0].concentration = Some("hold-person".into());
-    state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
-    state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
-    state.active_modifiers.push(ActiveModifier { target: ModifierTarget::ArmorClass, change: ModifierChange::Add(2), remaining: Duration::Concentration, source: Some("a".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None, started_round: 0, while_condition: None });
+    state.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("a".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Prone, duration: Duration::Concentration, source: Some("b".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.active_modifiers.push(ActiveModifier { magical: None, target: ModifierTarget::ArmorClass, change: ModifierChange::Add(2), remaining: Duration::Concentration, source: Some("a".into()), bearer: None, source_ability: None, ends_on_damage: false, on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None, started_round: 0, while_condition: None });
     end_concentration(&mut state, &["a".to_string()]).unwrap();
     assert_eq!(state.combatants[1].conditions.len(), 1);
     assert_eq!(state.combatants[1].conditions[0].condition, Condition::Prone);

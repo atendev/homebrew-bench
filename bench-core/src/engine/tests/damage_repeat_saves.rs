@@ -7,7 +7,7 @@ fn until(dc: i32, trigger: Option<OnDamage>, turn_end: bool) -> Duration {
 }
 
 fn laughing(condition: Condition, source_ability: &str, duration: Duration) -> ConditionInstance {
-    ConditionInstance { condition, duration, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: Some(source_ability.into()), zone: None, escape: None }
+    ConditionInstance { magical: None, condition, duration, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: Some(source_ability.into()), zone: None, escape: None }
 }
 
 fn current() -> EncounterState {

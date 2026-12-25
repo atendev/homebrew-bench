@@ -74,7 +74,7 @@ fn a_restrained_creature_with_nothing_in_reach_spends_its_action_to_escape() {
         c.engagement.clear();
         c.ranges.values_mut().for_each(|b| *b = RangeBand::Near);
     }
-    state.combatants[0].conditions.push(crate::encounter::ConditionInstance {
+    state.combatants[0].conditions.push(crate::encounter::ConditionInstance { magical: None,
         condition: crate::stat_block::Condition::Restrained,
         duration: crate::effect::Duration::Permanent,
         source: None,

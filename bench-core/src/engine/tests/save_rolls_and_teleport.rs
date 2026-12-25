@@ -5,7 +5,7 @@ use crate::rules_vintage::RulesVintage;
 fn haste_gives_its_bearer_advantage_on_dexterity_saves_and_the_caster_none() {
     let mut state = caster_and(true, "haste");
     act(&mut state, "mage", "haste", &["other"]).unwrap();
-    let disposition_of = |id: &str, ability| save_disposition(&state, &state.combatants[combatant_index(&state, id)], ability);
+    let disposition_of = |id: &str, ability| save_disposition(&state, &state.combatants[combatant_index(&state, id)], ability, false);
     assert_eq!(disposition_of("other", Ability::Dex), RollDisposition::Advantage);
     assert_eq!(disposition_of("other", Ability::Str), RollDisposition::Normal);
     assert_eq!(disposition_of("mage", Ability::Dex), RollDisposition::Normal);
@@ -33,7 +33,7 @@ fn an_advantage_source_cancels_restrained_on_a_dexterity_save() {
     let mut hasted = saver_with(&[Condition::Restrained]);
     hasted.active_modifiers.push(borne("saver", "fighter", Some("haste"), ModifierTarget::SavingThrows { ability: Some(Ability::Dex) }, ModifierChange::Advantage));
     for state in [&sunlit, &hasted] {
-        assert_eq!(save_disposition(state, &state.combatants[0], Ability::Dex), RollDisposition::Normal);
+        assert_eq!(save_disposition(state, &state.combatants[0], Ability::Dex, false), RollDisposition::Normal);
         let mut probe = Stream::from_seed(4);
         let a = probe.roll_die(20);
         let (event, _, after) = save_by(&mut state.clone(), save_on(Ability::Dex), 4);
@@ -106,7 +106,7 @@ fn an_automatic_failure_applies_the_failed_save_effects() {
 #[test]
 fn a_stunned_creature_fails_its_strength_repeat_save_without_a_die() {
     let mut state = saver_with(&[Condition::Stunned]);
-    state.combatants[0].conditions.push(ConditionInstance {
+    state.combatants[0].conditions.push(ConditionInstance { magical: None,
         condition: Condition::Restrained,
         duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false, on_damage: None, turn_end: true },
         source: None,
@@ -128,7 +128,7 @@ fn a_legacy_save_modifier_gives_no_advantage_as_on_0_1_5() {
     let state = crate::store::load(&path, crate::store::VersionCheck::Require).expect("an engine 0.1.5 state loads");
     assert!(state.active_modifiers.iter().any(|m| m.is_legacy() && matches!(m.change, ModifierChange::Advantage)));
     let caster = &state.combatants[combatant_index(&state, CASTER)];
-    assert_eq!(save_disposition(&state, caster, Ability::Dex), RollDisposition::Normal);
+    assert_eq!(save_disposition(&state, caster, Ability::Dex, false), RollDisposition::Normal);
 }
 
 #[test]

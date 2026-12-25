@@ -22,7 +22,7 @@ fn price(state: &EncounterState, bearer: &str) -> f64 {
     let ctx = ctx(state, &constants);
     let actor = ctx.combatant("a").unwrap();
     let bearer = ctx.combatant(bearer).unwrap();
-    ctx.modifier_term(actor, bearer, &modifier(), false).map_or(0.0, |t| t.once.survival)
+    ctx.modifier_term(actor, bearer, &modifier(), false, Default::default()).map_or(0.0, |t| t.once.survival)
 }
 
 #[test]
@@ -33,7 +33,7 @@ fn a_ward_is_worth_the_largest_hit_once_on_a_bearer_likely_to_drop() {
     let constants = PolicyConstants::default();
     let ctx = ctx(&state, &constants);
     let actor = ctx.combatant("a").unwrap();
-    let term = ctx.modifier_term(actor, actor, &modifier(), false).unwrap();
+    let term = ctx.modifier_term(actor, actor, &modifier(), false, Default::default()).unwrap();
     assert_eq!((term.value.survival, term.value.damage), (0.0, 0.0));
 }
 

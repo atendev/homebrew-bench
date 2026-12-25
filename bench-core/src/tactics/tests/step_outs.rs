@@ -43,7 +43,7 @@ fn step_outs_that_draw_no_attack_price_zero() {
     let setups: [fn(&mut EncounterState); 5] = [
         |s| s.combatants[0].action_economy.disengaged = true,
         |s| snapshot(s, "archer").traits.push(AbilityEntry { effects: vec![Effect::NoProvoke], ..melee("flyby", 0, "1d1") }),
-        |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }),
+        |s| s.combatants[1].conditions.push(crate::encounter::ConditionInstance { magical: None, condition: Condition::Blinded, duration: crate::effect::Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }),
         |s| snapshot(s, "brute").actions = vec![ranged("sling", 5, "1d4")],
         |s| {
             snapshot(s, "brute").actions = vec![melee("claw", 5, "1d4")];

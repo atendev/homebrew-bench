@@ -147,7 +147,7 @@ fn walk_speed_reads_set_add_double_and_halve() {
         assert_eq!(speed_of(&state, "other"), feet, "{:?}", state.active_modifiers);
     }
     state.active_modifiers = vec![speed("a", ModifierChange::Double)];
-    state.combatants[1].conditions.push(ConditionInstance { condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
     assert_eq!(speed_of(&state, "other"), 0);
 }
 

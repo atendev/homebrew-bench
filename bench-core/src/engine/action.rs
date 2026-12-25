@@ -181,7 +181,7 @@ fn run_action_effects(
         let was_reacting = state.reactions.reacting;
         let was_origin = state.reactions.origin.replace(action_id.to_string());
         state.reactions.reacting |= section == ActionSection::Reaction;
-        in_ability(state, actor_id, action_id, |state| in_resolution(state, casting.is_some(), casting.as_deref(), |state| -> Result<(), EngineError> {
+        in_ability(state, actor_id, action_id, |state| in_resolution(state, casting.is_some(), if casting.is_some() { Magic::Spell } else { state.magic }, casting.as_deref(), |state| -> Result<(), EngineError> {
             for effect in effects {
                 if matches!(effect, Effect::Disengage) {
                     events.push(set_disengaged(state, actor_id, Some(&action.name))?);

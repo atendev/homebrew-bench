@@ -254,7 +254,7 @@ fn a_save_the_target_lacks_the_condition_for_is_not_planned_and_drop_to_zero_is_
     let mut state = skirmish();
     combatant(&mut state, "brute").temp_hp = 4;
     assert!(effect_plan(&state, "archer", "glare", vec![glare.clone()]).is_none());
-    combatant(&mut state, "brute").conditions.push(crate::encounter::ConditionInstance {
+    combatant(&mut state, "brute").conditions.push(crate::encounter::ConditionInstance { magical: None,
         condition: Condition::Frightened, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None,
     });
     let plan = effect_plan(&state, "archer", "glare", vec![glare]).expect("a frightened brute is a target");

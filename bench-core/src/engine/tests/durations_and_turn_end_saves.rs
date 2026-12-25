@@ -240,7 +240,7 @@ fn applying_a_condition_or_modifier_records_the_round_and_a_zero_stays_out_of_th
     act(&mut state, "fighter", "ward", &[]).unwrap();
     assert_eq!(state.combatants[1].conditions[0].started_round, 3);
     assert_eq!(state.active_modifiers[0].started_round, 3);
-    let zero = ConditionInstance { condition: Condition::Blinded, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None };
+    let zero = ConditionInstance { magical: None, condition: Condition::Blinded, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None };
     assert!(!serde_json::to_string(&zero).unwrap().contains("started_round"));
     let old: ConditionInstance = serde_json::from_str(r#"{"condition":"blinded","duration":{"minutes":1}}"#).unwrap();
     assert_eq!(old.started_round, 0);

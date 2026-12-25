@@ -41,7 +41,7 @@ fn refused(result: Result<Vec<EngineEvent>, EngineError>) {
 fn a_gassed_creature_takes_no_action_disengage_or_extra_action() {
     let mut state = gassed("permanent".into(), false, false);
     end_turn(&mut state);
-    state.active_modifiers.push(ActiveModifier {
+    state.active_modifiers.push(ActiveModifier { magical: None,
         target: ModifierTarget::ExtraAction { only: vec![] },
         change: ModifierChange::None,
         remaining: Duration::Permanent,

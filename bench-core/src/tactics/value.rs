@@ -3,7 +3,7 @@ use crate::rules_vintage::RulesVintage;
 
 impl<'a> Ctx<'a> {
     pub(super) fn ability_value(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
-        let footing = Footing { ability: Some(&ability.id), ..footing };
+        let footing = Footing { ability: Some(&ability.id), magic: Magic::of(ability), ..footing };
         let mut total = Value::default();
         let mut picks = Vec::new();
         for effect in &ability.effects {
@@ -41,12 +41,12 @@ impl<'a> Ctx<'a> {
                 // A later attack roll of the same cast can carry an on-hit mark (ADR 0012).
                 let on_hit = Footing { action_cast: false, ..footing };
                 v.add(self.landed_value(actor, block, &attack.on_hit, None, target, depth + 1, on_hit).scaled(p_hit));
-                v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1, false).scaled(p_hit));
+                v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1, false, footing.magic).scaled(p_hit));
                 v
             }
             Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.id, footing.ability), target, &target_block.creature_type) => Value::default(),
             Effect::SavingThrow(save) => {
-                let p_success = self.save_success(target, save.ability, save.dc);
+                let p_success = self.save_success(target, save.ability, save.dc, footing.magic);
                 let p_fail = 1.0 - p_success;
                 let dmg: f64 = save
                     .damage
@@ -57,8 +57,8 @@ impl<'a> Ctx<'a> {
                 let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
                 let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
                 v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
-                v.add(self.rider_value(actor, &save.on_failure, target, depth + 1, footing.action_cast).scaled(p_fail));
-                v.damage += self.repeat_damage_value(actor, target, target_block, save) * p_fail;
+                v.add(self.rider_value(actor, &save.on_failure, target, depth + 1, footing.action_cast, footing.magic).scaled(p_fail));
+                v.damage += self.repeat_damage_value(actor, target, target_block, save, footing.magic) * p_fail;
                 v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
                 v
             }
@@ -70,12 +70,13 @@ impl<'a> Ctx<'a> {
                     .sum();
                 Value { damage: amount, ..Default::default() }
             }
-            Effect::Condition(c) => self.condition_value(actor, c, None, stops_acting(c), target, depth),
+            Effect::Condition(c) => self.condition_value(actor, c, None, stops_acting(c), target, depth, footing.magic),
             Effect::Heal(h) => Value { heal: h.dice.as_deref().map_or(0.0, dice_mean) + f64::from(h.modifier), ..Default::default() },
             Effect::MoveThenAttack(m) => self.action_value(actor, block, &m.attack_id, target, depth, footing),
             Effect::UseAction(u) => self.action_value(actor, block, &u.action_id, target, depth, footing),
             Effect::Cast(cast) => match query::bound_cast_effects(block, &self.book, cast) {
                 Some((effects, _)) if depth < 4 => {
+                    let footing = Footing { magic: Magic::Spell, ..footing };
                     let mut v = self.delayed_value(actor, block, cast, target, depth + 1, footing);
                     for e in &effects {
                         v.add(self.effect_value(actor, block, e, target, depth + 1, footing).0);
@@ -107,7 +108,7 @@ impl<'a> Ctx<'a> {
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
-            Effect::ForcedDodge | Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
+            Effect::ForcedDodge | Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::MagicResistance(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
         };
         (value, vec![])
     }
@@ -115,7 +116,7 @@ impl<'a> Ctx<'a> {
     /// What a failed save's `repeat_damage` adds if the target fails: its average damage times
     /// `Σ_{k=1..H} p^k` over the buff horizon `H`, `p` being the chance a repeat save fails and, for a
     /// concentration-tied repeat save, the actor keeps concentration (ADR 0032). 0 without `repeat_saves`.
-    pub(super) fn repeat_damage_value(&self, actor: &Combatant, target: &Combatant, target_block: &StatBlock, save: &crate::effect::SavingThrow) -> f64 {
+    pub(super) fn repeat_damage_value(&self, actor: &Combatant, target: &Combatant, target_block: &StatBlock, save: &crate::effect::SavingThrow, magic: Magic) -> f64 {
         if self.state.settings.rules_vintage < RulesVintage::RepeatSaves || save.repeat_damage.is_empty() {
             return 0.0;
         }
@@ -135,7 +136,7 @@ impl<'a> Ctx<'a> {
             matches!(duration, Duration::UntilSave { concentration: true, .. })
         });
         let keep = if tied { self.concentration_keep(actor) } else { 1.0 };
-        let p = (1.0 - self.save_success(target, ability, save.dc)) * keep;
+        let p = (1.0 - self.save_success(target, ability, save.dc, magic)) * keep;
         let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
         each * weighted_rounds(h, p, false)
     }
@@ -177,7 +178,7 @@ impl<'a> Ctx<'a> {
         let converted_tied = count.conditions.iter().any(|c| matches!(c.duration, Duration::Concentration));
         let keep = if tied || converted_tied { self.concentration_keep(actor) } else { 1.0 };
         let held_keep = if tied { keep } else { 1.0 };
-        let p = 1.0 - self.save_success(target, ability, save.dc);
+        let p = 1.0 - self.save_success(target, ability, save.dc, footing.magic);
         let (successes, failures) = (count.successes as usize, count.failures as usize);
         let mut live = vec![vec![0.0f64; failures]; successes];
         live[0][1] = 1.0;
@@ -217,7 +218,7 @@ impl<'a> Ctx<'a> {
         let mut landed = value_of(&converted_list);
         landed.add(without);
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
-        let riders = self.rider_value(actor, &modifiers, target, depth + 1, footing.action_cast);
+        let riders = self.rider_value(actor, &modifiers, target, depth + 1, footing.action_cast, footing.magic);
         let mut delta = landed.scaled(mean_converted / n);
         delta.add(held.scaled(mean_held / n - 1.0));
         // A tied modifier's own value already carries the concentration discount.
@@ -227,6 +228,9 @@ impl<'a> Ctx<'a> {
 
     /// The chances `attack` by `actor` hits `target` and crits it.
     pub(super) fn hit_chance(&self, actor: &Combatant, target: &Combatant, target_block: &StatBlock, attack: &crate::effect::Attack, footing: Footing) -> (f64, f64) {
+        if target_block.turns_aside(footing.magic) {
+            return (0.0, 0.0);
+        }
         let ac = target_block.armor_class.first().map_or(10, |a| a.value);
         let within = match footing.moves {
             Moves::Stays => Within::Held,
@@ -250,6 +254,7 @@ impl<'a> Ctx<'a> {
         if self.state.settings.rules_vintage < RulesVintage::DelayedEffects || depth > 4 {
             return total;
         }
+        let footing = Footing { magic: Magic::Spell, ..footing };
         let delayed = query::bound_cast_delayed(block, &self.book, cast);
         if delayed.is_empty() {
             return total;
@@ -265,7 +270,7 @@ impl<'a> Ctx<'a> {
                 (Some(DelayTrigger::Hit), Some(Effect::Attack(attack))) => {
                     self.block(target).map_or(0.0, |b| self.hit_chance(actor, target, b, attack, footing).0)
                 }
-                (Some(DelayTrigger::FailedSave), Some(Effect::SavingThrow(save))) => 1.0 - self.save_success(target, save.ability, save.dc),
+                (Some(DelayTrigger::FailedSave), Some(Effect::SavingThrow(save))) => 1.0 - self.save_success(target, save.ability, save.dc, footing.magic),
                 _ => 0.0,
             };
             let value = match &entry.effect {
@@ -290,7 +295,10 @@ impl<'a> Ctx<'a> {
     /// The chance `saver` succeeds on a save of `ability` against `dc`, from every source the engine
     /// reads: the stat block's save, timed save bonuses, Advantage and Disadvantage, and the
     /// automatic Strength and Dexterity failures. A save has no natural 1 or 20 rule.
-    pub(super) fn save_success(&self, saver: &Combatant, ability: crate::stat_block::Ability, dc: i32) -> f64 {
+    pub(super) fn save_success(&self, saver: &Combatant, ability: crate::stat_block::Ability, dc: i32, magic: Magic) -> f64 {
+        if magic.is_magical() && self.block(saver).is_some_and(StatBlock::succeeds_against_magic) {
+            return 1.0;
+        }
         if query::automatic_save_failure(saver, ability).is_some() {
             return 0.0;
         }
@@ -298,7 +306,7 @@ impl<'a> Ctx<'a> {
         let modifier = block.saving_throws.get(&ability).copied().unwrap_or_else(|| block.ability_scores.modifier(ability));
         let bonus = query::mean_save_bonus(self.state, saver, ability);
         let p = ((f64::from(21 - (dc - modifier)) + bonus) / 20.0).clamp(0.0, 1.0);
-        match query::save_disposition(self.state, saver, ability) {
+        match query::save_disposition(self.state, saver, ability, magic.is_magical()) {
             RollDisposition::Advantage => 1.0 - (1.0 - p).powi(2),
             RollDisposition::Disadvantage => p * p,
             RollDisposition::Normal => p,
@@ -459,7 +467,7 @@ impl<'a> Ctx<'a> {
                 && concentration
                 && can_act(bearer)
                 && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if query::STOPS_ACTING.contains(&c.condition)));
-            let term = self.modifier_term(actor, bearer, m, opposed);
+            let term = self.modifier_term(actor, bearer, m, opposed, outlook.magic);
             if term.is_none() && !lethargic {
                 continue;
             }
@@ -497,7 +505,7 @@ impl<'a> Ctx<'a> {
     /// What one modifier is worth per round on `bearer` (ADR 0012), or `None` when it scores
     /// nothing there. A helpful change counts only on the actor's side and a harmful one only on
     /// an `opposed` bearer.
-    pub(super) fn modifier_term(&self, actor: &Combatant, bearer: &Combatant, m: &TimedModifier, opposed: bool) -> Option<Term> {
+    pub(super) fn modifier_term(&self, actor: &Combatant, bearer: &Combatant, m: &TimedModifier, opposed: bool, magic: Magic) -> Option<Term> {
         let attacks = || self.incoming_rolls(bearer, Rolls::Attacks(AttackFilter::Any)).0;
         let saves = |ability: Option<crate::stat_block::Ability>| self.incoming_rolls(bearer, Rolls::Saves(ability)).0;
         let saves_note = |word: String, ability: &Option<crate::stat_block::Ability>, saves: f64| match ability {
@@ -558,7 +566,7 @@ impl<'a> Ctx<'a> {
                 term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
             }
             (ModifierTarget::TurnStart, _, _) => {
-                let worth = self.turn_start_value(actor, bearer, &m.on_turn_start, opposed);
+                let worth = self.turn_start_value(actor, bearer, &m.on_turn_start, opposed, magic);
                 let total = |v: &Value| v.damage + v.control + v.survival;
                 if total(&worth.per_round) + total(&worth.once) <= 0.0 {
                     return None;
@@ -609,7 +617,7 @@ impl<'a> Ctx<'a> {
     /// target, valued there through `bearer_value` (ADR 0012). The caller scales them by the hit
     /// or failure chance. Nothing past the depth or threat-nesting limit conditions use. With
     /// `skips_first_round`, a mark among them counts from the actor's next turn.
-    pub(super) fn rider_value(&self, actor: &Combatant, riders: &[Effect], target: &Combatant, depth: u8, skips_first_round: bool) -> Value {
+    pub(super) fn rider_value(&self, actor: &Combatant, riders: &[Effect], target: &Combatant, depth: u8, skips_first_round: bool, magic: Magic) -> Value {
         let modifiers: Vec<&TimedModifier> = riders
             .iter()
             .filter_map(|e| match e {
@@ -620,7 +628,7 @@ impl<'a> Ctx<'a> {
         if modifiers.is_empty() || depth > 3 || self.removes(riders, target) {
             return Value::default();
         }
-        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(actor) };
+        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(actor, magic) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
         Value { damage: value.damage, control: value.control, survival: value.survival, heal: 0.0 }
     }
@@ -662,9 +670,9 @@ impl<'a> Ctx<'a> {
             .1;
         let average = adjust_damage_mean(target_block, damage_type, dice_mean(dice));
         let kind = Rolls::Rider { filter, average, by_spell: false };
-        let mut per_round = self.roll_value(actor, block, &best.effects, target, kind, 0, Some(&best.id)).0;
+        let mut per_round = self.roll_value(actor, block, &best.effects, target, kind, 0, Footing::of(best)).0;
         if spell_damage {
-            per_round += self.roll_value(actor, block, &best.effects, target, Rolls::SpellDamage { average }, 0, Some(&best.id)).0;
+            per_round += self.roll_value(actor, block, &best.effects, target, Rolls::SpellDamage { average }, 0, Footing::of(best)).0;
         }
         let hits = if average > 0.0 { per_round / average } else { 0.0 };
         (per_round > 0.0).then_some((per_round, hits))

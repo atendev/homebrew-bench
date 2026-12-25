@@ -26,7 +26,7 @@ pub fn choose_behavior_attack(state: &EncounterState, actor_id: &str, constants:
     let actor = ctx.combatant(actor_id)?;
     let target = ctx.combatant(drawn)?;
     let block = ctx.block(actor)?;
-    let damage = |a: &AbilityEntry| ctx.roll_value(actor, block, &a.effects, target, Rolls::Attacks(AttackFilter::Any), 0, Some(&a.id)).0;
+    let damage = |a: &AbilityEntry| ctx.roll_value(actor, block, &a.effects, target, Rolls::Attacks(AttackFilter::Any), 0, Footing::of(a)).0;
     let (attack, expected) = block
         .actions
         .iter()

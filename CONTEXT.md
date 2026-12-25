@@ -392,6 +392,14 @@ _Avoid_: Emanation (that is the area shape)
 An aura a monster has as a trait instead of from a spell (Ghast's Stench, Pit Fiend's Fear Aura). It is up from the moment its bearer joins the fight until the bearer dies, with no cast, duration or concentration. Two bearers of the same trait are two auras, and each acts on a creature on its own.
 _Avoid_: Passive aura, trait zone
 
+**Magic Resistance**:
+A monster trait that helps its saves against spells and other magical effects: Advantage, or for Greater Magic Resistance an automatic success and spell attack rolls that miss. It does not help a concentration save, and Advantage does not help against an automatic failure.
+_Avoid_: Spell resistance
+
+**Magical effect**:
+An effect created by a spell or by a monster ability the stat block calls magical, with its zones, delayed effects and repeat saves. A dragon's breath is not one.
+_Avoid_: Magical attack (that is damage that counts as magical)
+
 **Save immunity**:
 What a creature gains when it succeeds on the save of a monster's ability whose text grants it ("The target is immune to this mummy's Dreadful Glare for 24 hours"). It holds for the rest of the encounter, against that monster's ability only, and that save then skips the creature with no roll. The ability can be a stat block aura (Ghast's Stench) or one the monster uses.
 _Avoid_: Aura immunity, saver bar (that one ends with a casting)

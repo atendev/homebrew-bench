@@ -356,7 +356,7 @@ fn condition_on_brute(state: &EncounterState, condition: &crate::effect::Conditi
     let ctx = Ctx::new(state, &constants, Some(Section::Action));
     ctx.threat_nesting.set(nesting);
     let (caster, brute) = (ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
-    ctx.condition_value(caster, condition, None, false, brute, 0)
+    ctx.condition_value(caster, condition, None, false, brute, 0, Default::default())
 }
 
 #[test]

@@ -217,6 +217,10 @@ pub struct AbilityEntry {
     pub default_resolution: Option<DefaultResolution>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
+    /// The ability or aura is a magical effect that is not a spell, so Magic Resistance applies
+    /// to its saves. Set only where the text says so.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub magical_effect: bool,
     /// On a reaction, the trigger that opens a reaction window for it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trigger: Option<ReactionTrigger>,
@@ -317,6 +321,7 @@ pub struct StatBlock {
 
 fn trait_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<AbilityEntry>, D::Error> {
     let entries = Vec::<AbilityEntry>::deserialize(deserializer)?;
+    let mut resists_magic = false;
     for entry in &entries {
         check_trigger(entry, false)?;
         for effect in &entry.effects {
@@ -328,6 +333,14 @@ fn trait_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Abili
                     return Err(serde::de::Error::custom(format!("{}: a roll modifier can't target turn_start", entry.id)));
                 }
                 Effect::RollModifier(_) => {}
+                Effect::MagicResistance(_) => {
+                    if entry.usage.is_some() {
+                        return Err(serde::de::Error::custom(format!("{}: magic_resistance takes no usage", entry.id)));
+                    }
+                    if std::mem::replace(&mut resists_magic, true) {
+                        return Err(serde::de::Error::custom(format!("{}: magic_resistance appears once per stat block", entry.id)));
+                    }
+                }
                 Effect::Zone(zone) => check_aura(entry, effect, zone).map_err(|e| serde::de::Error::custom(format!("{}: {e}", entry.id)))?,
                 nested => {
                     nested.check_immunity(false).map_err(|e| serde::de::Error::custom(format!("{}: {e}", entry.id)))?;
@@ -359,6 +372,9 @@ fn check_aura(entry: &AbilityEntry, effect: &Effect, zone: &crate::effect::ZoneE
     }
     if zone.effect.holds_summon() {
         return Err("a summon may not sit inside a zone".into());
+    }
+    if effect.holds_magic_resistance() {
+        return Err("magic_resistance is a trait effect of its own".into());
     }
     effect.check_zones(true)?;
     effect.check_dice()?;
@@ -516,6 +532,9 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
+    if effect.holds_magic_resistance() {
+        return Err(E::custom(format!("{}: magic_resistance is a trait effect of its own", entry.id)));
+    }
     effect.check_summons(None).and_then(|()| effect.check_dice()).and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
@@ -534,6 +553,24 @@ impl StatBlock {
     /// Opportunity Attacks.
     pub fn no_provoke_ability(&self) -> Option<&AbilityEntry> {
         self.abilities().find(|a| a.is_no_provoke())
+    }
+
+    /// The Magic Resistance one of its traits gives, if any.
+    pub fn magic_resistance(&self) -> Option<crate::effect::MagicResistance> {
+        self.traits.iter().flat_map(|t| &t.effects).find_map(|e| match e {
+            crate::effect::Effect::MagicResistance(m) => Some(*m),
+            _ => None,
+        })
+    }
+
+    /// Whether a save against magic succeeds with no roll.
+    pub fn succeeds_against_magic(&self) -> bool {
+        self.magic_resistance().is_some_and(|m| m.saves == crate::effect::MagicResistanceSaves::Succeed)
+    }
+
+    /// Whether an attack roll carrying `magic` misses the creature whatever it rolls.
+    pub fn turns_aside(&self, magic: crate::effect::Magic) -> bool {
+        magic == crate::effect::Magic::Spell && self.magic_resistance().is_some_and(|m| m.spell_attacks_miss)
     }
 
     /// Whether an ability, in any list, lets this creature see Invisible creatures.
@@ -846,6 +883,30 @@ mod tests {
             let err = result.expect_err("refused");
             assert!(err.contains("a roll modifier is a trait effect"), "{err}");
         }
+    }
+
+    #[test]
+    fn magic_resistance_is_refused_anywhere_but_once_on_a_trait_with_no_usage() {
+        let effect = || serde_json::json!({"magic_resistance": {"saves": "advantage"}});
+        let resist = |id: &str| serde_json::json!({"id": id, "name": id, "effects": [effect()]});
+        let block = kobold_with(|v| v["traits"] = serde_json::json!([resist("a")])).unwrap();
+        assert!(block.magic_resistance().is_some());
+        let mut limited = resist("a");
+        limited["usage"] = serde_json::json!({"per_day": {"uses": 1}});
+        let refused = [
+            (kobold_with(|v| v["traits"] = serde_json::json!([resist("a"), resist("b")])), "once per stat block"),
+            (kobold_with(|v| v["traits"] = serde_json::json!([limited])), "takes no usage"),
+            (kobold_with(|v| v["actions"][0]["effects"] = serde_json::json!([effect()])), "a trait effect of its own"),
+            (kobold_with(|v| v["actions"][0]["effects"][0]["attack"]["on_hit"] = serde_json::json!([effect()])), "a trait effect of its own"),
+        ];
+        for (result, why) in refused {
+            let err = result.expect_err("refused");
+            assert!(err.contains(why), "{err}");
+        }
+        let spell = serde_json::json!({"id": "ward", "name": "Ward", "source": "homebrew", "pasted_source": "Ward.",
+            "level": 1, "casting_time": "action", "concentration": false, "effects": [effect()]});
+        let err = crate::spell::SpellEffect::parse(spell).expect_err("refused");
+        assert!(err.contains("a trait effect"), "{err}");
     }
 
     #[test]
