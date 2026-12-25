@@ -1,5 +1,5 @@
 use super::*;
-use crate::effect::{Duration, Effect, ModifierTarget, ReactionTrigger};
+use crate::effect::{Duration, Effect, ModifierBearer, ModifierTarget, ReactionTrigger, RiderFrom};
 use crate::spell::CastingTime;
 use crate::stat_block::Condition;
 use crate::summon::Inputs;
@@ -26,6 +26,8 @@ pub enum Feature {
     Restrained,
     /// A `behavior_table` modifier target.
     BehaviorTables,
+    /// A save whose failure list holds a source-only `extra_damage` modifier on the target.
+    SaveMarks,
 }
 
 impl Feature {
@@ -39,6 +41,7 @@ impl Feature {
             Feature::Counterspell => "counterspell",
             Feature::Restrained => "restrained",
             Feature::BehaviorTables => "behavior tables",
+            Feature::SaveMarks => "save marks",
         }
     }
 }
@@ -48,7 +51,8 @@ impl Feature {
 /// change that could reach any other fight raises [`RULES_EPOCH`] instead, and so does any doubt.
 pub const RULES: &[(Feature, u32)] = &[
     (Feature::Core, RULES_EPOCH),
-    (Feature::Zones, 0),
+    // 1: the planner discounts an escape by the zone saves that would undo it (ticket 108).
+    (Feature::Zones, 1),
     // 1: an uncommanded summon's Dodge gives the Dodge's benefit (ticket 193).
     (Feature::Summons, 1),
     (Feature::RepeatSaves, 0),
@@ -58,6 +62,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::Restrained, 1),
     // 1: `move_away` leaves the bands of unengaged creatures alone.
     (Feature::BehaviorTables, 1),
+    // 1: a mark an Action cast lands on a failed save skips its first round (ticket 199).
+    (Feature::SaveMarks, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -119,6 +125,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             if !s.repeat_damage.is_empty() || s.save_count.is_some() {
                 out.insert(Feature::RepeatSaves);
             }
+            if s.on_failure.iter().any(holds_mark) {
+                out.insert(Feature::SaveMarks);
+            }
         }
         Effect::Zone(_) => {
             out.insert(Feature::Zones);
@@ -155,5 +164,13 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     }
     for child in effect.children() {
         add_effect(child, out);
+    }
+}
+
+fn holds_mark(effect: &Effect) -> bool {
+    match effect {
+        Effect::TimedModifier(m) => m.bearer == ModifierBearer::Target && matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }),
+        Effect::HitPointBands(_) | Effect::ChooseOne(_) => effect.children().into_iter().any(holds_mark),
+        _ => false,
     }
 }

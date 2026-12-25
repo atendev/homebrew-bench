@@ -1,6 +1,59 @@
 use super::*;
 
 impl<'a> Ctx<'a> {
+    /// The chance `actor` passes every zone save that could land `condition` on it again before it next acts: the
+    /// zone moments of the rest of this turn, of the other casters' turns and of its own next turn start, one per
+    /// spell per turn (ADR 0025). `self.state` has the escaped condition already gone. A zone that would run out
+    /// before its moment is still counted.
+    pub(super) fn zone_pass_chance(&self, actor: &Combatant, condition: Condition) -> f64 {
+        use ZoneMoment::{EndTurn, SourceEndTurn, SourceStartTurn, StartTurn};
+        let order = &self.state.initiative_order;
+        let at = self.state.initiative_rank(&actor.id);
+        let others = (1..order.len()).map(|n| (order[(at + n) % order.len()].as_str(), [SourceStartTurn, SourceEndTurn]));
+        let turns = std::iter::once((actor.id.as_str(), [EndTurn, SourceEndTurn]))
+            .chain(others)
+            .chain(std::iter::once((actor.id.as_str(), [StartTurn, SourceStartTurn])));
+        let mut chance = 1.0;
+        for (n, (owner, moments)) in turns.enumerate() {
+            let mut fired: Vec<(&str, Option<&str>)> = match n {
+                0 => self.state.zone_fired.iter().filter(|f| f.creature == actor.id).map(|f| (f.spell_id.as_str(), f.bearer.as_deref())).collect(),
+                _ => Vec::new(),
+            };
+            let owner_up = self.combatant(owner).is_some_and(|c| c.end_state == EndState::Active);
+            for zone in &self.state.zones {
+                let due = moments.iter().any(|m| {
+                    let caster_turn = || {
+                        let turn = zone.source_turn + u32::from(n > 0);
+                        owner_up && zone.source == owner && (zone.zone.turns.is_empty() || zone.zone.turns.contains(&turn))
+                    };
+                    zone.zone.on.contains(m) && (!m.is_source() || caster_turn())
+                });
+                let key = (zone.spell_id.as_str(), zone.trait_aura.then_some(zone.source.as_str()));
+                if !due || fired.contains(&key) || !query::acts_on(self.state, zone, &actor.id) {
+                    continue;
+                }
+                fired.push(key);
+                chance *= self.zone_resist_chance(actor, zone, condition);
+            }
+        }
+        chance
+    }
+
+    /// The chance one firing of `zone` leaves `actor` without `condition`.
+    fn zone_resist_chance(&self, actor: &Combatant, zone: &crate::encounter::ZoneInstance, condition: Condition) -> f64 {
+        let lands = |effect: &Effect| matches!(effect, Effect::Condition(c) if c.condition == condition);
+        match &*zone.zone.effect {
+            Effect::SavingThrow(save)
+                if save.on_failure.iter().any(lands)
+                    && self.block(actor).is_some_and(|b| !save_skips(save, &zone.source, actor, &b.creature_type)) =>
+            {
+                self.save_success(actor, save.ability, save.dc)
+            }
+            effect if lands(effect) => 0.0,
+            _ => 1.0,
+        }
+    }
+
     /// Plan for a cast whose top-level effect is a zone (ADR 0028): the `appear` value, the creatures the
     /// zone acts on at the cast, plus the net value of its other moments, one firing per member per round over
     /// the buff horizon, weighted by the chance concentration holds. A placed zone takes the cast's area pick
@@ -42,7 +95,7 @@ impl<'a> Ctx<'a> {
         };
         let (once, harm, targets, closing, note) = match zone.origin {
             ZoneOrigin::TargetPoint => {
-                let pick = self.area_plan(actor, block, ability, section, None, &zone.area, &zone.effect, false, false)?;
+                let pick = self.area_plan(actor, block, ability, section, None, &zone.area, &zone.effect, false, false, Footing::default())?;
                 let note = pick.area.clone().unwrap_or_default();
                 (Value { damage: pick.expected_damage, control: pick.control, ..Default::default() }, -pick.survival, pick.targets, false, note)
             }

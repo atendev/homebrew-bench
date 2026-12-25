@@ -266,6 +266,16 @@ fn aura_skips(state: &EncounterState, zone: &ZoneInstance, creature: &str) -> Op
     immune.then(|| format!("{creature} is immune to it after a successful save"))
 }
 
+/// Whether a moment of `zone` would act on `creature` as the state stands, the once-per-turn record aside: the batch
+/// planner's reading of the gates `fire_picked` applies.
+pub(crate) fn acts_on(state: &EncounterState, zone: &ZoneInstance, creature: &str) -> bool {
+    is_member(zone, creature)
+        && active(state, creature)
+        && pick_list(state, zone).is_none_or(|p| p.iter().any(|id| id == creature))
+        && !(zone.trait_aura && aura_skips(state, zone, creature).is_some())
+        && zone.zone.hold.is_none_or(|n| holders(state, &zone.id).len() < n as usize)
+}
+
 /// The opponents a zone's `pick` leaves affected: the first `pick` opponents of the caster on the roster in initiative
 /// order, or `None` when the zone has no pick (ADR 0025).
 fn pick_list(state: &EncounterState, zone: &ZoneInstance) -> Option<Vec<String>> {

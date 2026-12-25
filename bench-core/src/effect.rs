@@ -1684,7 +1684,7 @@ impl Effect {
     }
 
     /// Runs the summon loader rules on every `summon` here or in a nested effect (ADR 0026).
-    pub fn check_summons(&self, spell_level: u8) -> Result<(), String> {
+    pub fn check_summons(&self, spell_level: Option<u8>) -> Result<(), String> {
         match self {
             Effect::Summon(s) => s.check(spell_level),
             Effect::Zone(z) if z.effect.holds_summon() => {
@@ -2013,10 +2013,10 @@ mod tests {
         assert!(zone_around(held_by_save()).applies_condition());
 
         let summon = serde_json::json!({"summon": {"count": 1, "stat_block": {"id": "x"}}});
-        assert!(serde_json::from_value::<Effect>(summon.clone()).unwrap().check_summons(0).is_err(), "the bare summon is refused");
+        assert!(serde_json::from_value::<Effect>(summon.clone()).unwrap().check_summons(Some(0)).is_err(), "the bare summon is refused");
         let in_zone = zone_around(summon);
         assert!(in_zone.holds_summon());
-        let err = in_zone.check_summons(0).unwrap_err();
+        let err = in_zone.check_summons(Some(0)).unwrap_err();
         assert!(err.contains("inside a zone"), "a summon inside a zone is refused as such, not for its stat block: {err}");
     }
 

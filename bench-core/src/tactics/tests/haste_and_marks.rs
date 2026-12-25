@@ -491,20 +491,100 @@ fn a_curse_on_attacks_against_the_caster_counts_only_when_the_caster_is_the_bear
     assert!(buff_plan(&vigil(false), "caster", &[curse()]).map_or(true, |plan| plan.survival == 0.0));
 }
 
-#[test]
-fn a_mark_that_rides_a_failed_save_scores_the_same_under_either_cost() {
+/// `casting_fight` whose caster can make the save DC and has an `8d10` dagger for the mark to ride.
+fn save_fight(on_failure: Vec<serde_json::Value>) -> EncounterState {
     let save = serde_json::json!({"saving_throw": {"ability": "wis", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": [],
-        "on_failure": [{"timed_modifier": mark_of("1d8", "necrotic", "any")}]}});
+        "on_failure": on_failure}});
     let mut state = casting_fight(vec![save]);
     snapshot(&mut state, "caster").spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Int, save_dc: 30, attack_bonus: 5 });
-    let cast = snapshot(&mut state, "caster").actions[0].clone();
     snapshot(&mut state, "caster").actions.push(melee("dagger", 5, "8d10"));
+    state
+}
+
+fn plan_of(state: &EncounterState, ability: &AbilityEntry, section: Section) -> Plan {
     let constants = PolicyConstants::default();
-    let damage = |section: Section| {
-        let ctx = Ctx::new(&state, &constants, Some(section));
-        let actor = ctx.combatant("caster").unwrap();
-        ctx.plan_for(actor, ctx.block(actor).unwrap(), &cast, section).expect("a plan").expected_damage
+    let ctx = Ctx::new(state, &constants, Some(section));
+    let actor = ctx.combatant("caster").unwrap();
+    ctx.plan_for(actor, ctx.block(actor).unwrap(), ability, section).expect("a plan")
+}
+
+/// The first ability's expected damage as an Action and as a Bonus Action.
+fn action_and_bonus(state: &EncounterState) -> (f64, f64) {
+    let ability = state.stat_blocks.iter().find(|s| s.id == "caster").unwrap().stat_block.actions[0].clone();
+    (plan_of(state, &ability, Section::Action).expected_damage, plan_of(state, &ability, Section::Bonus).expected_damage)
+}
+
+fn marked_entry(effect: serde_json::Value) -> EncounterState {
+    let mut state = casting_fight(vec![]);
+    snapshot(&mut state, "caster").actions = vec![
+        entry(serde_json::json!({"id": "mark", "name": "mark", "kind": "modeled", "effects": [effect]})),
+        melee("dagger", 5, "8d10"),
+    ];
+    state
+}
+
+#[test]
+fn a_mark_a_failed_save_lands_skips_its_first_round_only_when_the_cast_takes_the_action() {
+    let mark = serde_json::json!({"timed_modifier": mark_of("1d8", "necrotic", "any")});
+    let banded = serde_json::json!({"hit_point_bands": {"bands": [{"max": 1000, "effects": [mark]}]}});
+    let chosen = serde_json::json!({"choose_one": {"options": [{"id": "rot", "effects": [mark]}, {"id": "blight", "effects": [mark]}]}});
+    for on_failure in [mark, banded, chosen] {
+        let (action, bonus) = action_and_bonus(&save_fight(vec![on_failure.clone()]));
+        assert!(action > 0.0 && action < bonus, "{on_failure}: {action} vs {bonus}");
+        let no_cast = serde_json::json!({"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": true, "damage": [],
+            "on_failure": [on_failure]}});
+        assert_eq!(bonus, action_and_bonus(&marked_entry(no_cast)).0, "{on_failure}: no drop at Bonus Action cost");
+    }
+}
+
+#[test]
+fn a_damage_curse_loses_the_top_rank_only_because_of_the_drop() {
+    let curse = serde_json::json!({"choose_one": {"options": [
+        {"id": "damage", "effects": [{"timed_modifier": mark_of("2d8", "necrotic", "any")}]},
+        {"id": "armor", "effects": [{"timed_modifier": debuff("curse", serde_json::json!("armor_class"), serde_json::json!({"add": -1}))}]},
+    ]}});
+    let state = save_fight(vec![curse]);
+    let ability = state.stat_blocks.iter().find(|s| s.id == "caster").unwrap().stat_block.actions[0].clone();
+    let choice = |section| plan_of(&state, &ability, section).choice;
+    assert_eq!(choice(Section::Bonus).as_deref(), Some("damage"));
+    assert_eq!(choice(Section::Action).as_deref(), Some("armor"));
+}
+
+#[test]
+fn a_mark_that_no_save_of_an_action_cast_lands_keeps_its_first_round() {
+    let mark = serde_json::json!({"timed_modifier": mark_of("1d8", "necrotic", "any")});
+    let save = serde_json::json!({"saving_throw": {"ability": "wis", "dc": 30, "half_on_success": false, "no_damage_on_success": true, "damage": [], "on_failure": [mark]}});
+    let attack = |on_hit: serde_json::Value| serde_json::json!({"attack": {"modifier": 5, "range": [60, 60], "target_count": 1, "damage": [], "on_hit": [on_hit]}});
+    let banded = serde_json::json!({"hit_point_bands": {"bands": [{"max": 1000, "effects": [mark]}]}});
+    let on_hit = [mark.clone(), banded, save.clone()].map(|on_hit| casting_fight(vec![attack(on_hit)]));
+    for mut state in on_hit {
+        snapshot(&mut state, "caster").actions.push(melee("dagger", 5, "8d10"));
+        let (action, bonus) = action_and_bonus(&state);
+        assert!(action > 0.0, "the mark is valued");
+        assert_eq!(action, bonus, "an on_hit mark");
+    }
+    let (action, bonus) = action_and_bonus(&marked_entry(save));
+    assert!(action > 0.0);
+    assert_eq!(action, bonus, "a save no cast makes");
+}
+
+#[test]
+fn a_save_count_subtracts_the_same_dropped_mark_that_was_added() {
+    let share = |section_of: fn((f64, f64)) -> f64| {
+        let mut mark = mark_of("1d8", "necrotic", "any");
+        mark.duration = serde_json::from_value(serde_json::json!({"until_save": {"ability": "wis"}})).unwrap();
+        let mut plain = save_fight(vec![serde_json::json!({"timed_modifier": mark})]);
+        plain.settings.rules_vintage = crate::rules_vintage::RulesVintage::RepeatSaves;
+        snapshot(&mut plain, "caster").spellcasting.as_mut().unwrap().save_dc = 12;
+        let mut counted = plain.clone();
+        let spell = counted.homebrew_spells.iter_mut().find(|s| s.id == "test-spell").unwrap();
+        let Effect::SavingThrow(save) = &mut spell.effects[0] else { panic!("a save") };
+        save.save_count = Some(serde_json::from_value(serde_json::json!({"failures": 3, "successes": 2,
+            "conditions": [{"condition": "petrified", "duration": "permanent"}]})).unwrap());
+        snapshot(&mut counted, "brute").condition_immunities.push(Condition::Petrified);
+        section_of(action_and_bonus(&counted)) / section_of(action_and_bonus(&plain))
     };
-    assert!(damage(Section::Action) > 0.0);
-    assert_eq!(damage(Section::Action), damage(Section::Bonus));
+    let (action, bonus) = (share(|v| v.0), share(|v| v.1));
+    assert!(action > 0.0 && action < 1.0, "{action}");
+    assert!((action - bonus).abs() < 1e-9, "{action} vs {bonus}");
 }

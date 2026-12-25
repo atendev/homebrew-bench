@@ -63,7 +63,7 @@ Settled by ticket 180 and built in ticket 190.
 - A melee member stays in a zone even when the creature it is engaged with stands outside the area. The fill reading is coarse.
 - A zone that runs out by its own `duration` while its spell still holds concentration releases no condition tied to that concentration; the condition ends when the caster stops concentrating.
 - A zone lasting minutes, hours or days has no clock before the `LongDurations` rules vintage, so it holds until concentration ends or the encounter does.
-- A creature that escapes a placed zone's condition does not walk out, so it saves again at the next `end_turn`.
+- A creature that escapes a placed zone's condition does not walk out, so it saves again at the next `end_turn`. The batch escape choice multiplies in the chance of passing each save that would land the same condition before the creature next acts: the rest of this turn, the other casters' turns and its own next turn start, one per spell per turn. It does not count a different condition that would also spoil the plan, a creature newly entering, or that a zone or its concentration could end first.
 - The batch planner values a cast zone (ADR 0028), and the shipped set includes zone entries such as Spirit Guardians and Stinking Cloud.
 
 ## Considered options

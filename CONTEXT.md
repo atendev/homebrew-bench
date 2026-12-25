@@ -37,7 +37,7 @@ One creature taking part in an encounter, created from a stat block and carrying
 _Avoid_: Creature, unit, token
 
 **Summon**:
-A spell effect that makes combatants from an inline stat block template. Its numbers may name the cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (ADR 0026).
+An effect of a spell or a stat block ability that makes combatants from an inline stat block template. In a spell, its numbers may name the cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (ADR 0026).
 _Avoid_: Pet, minion, familiar
 
 **Summoned combatant**:
@@ -319,6 +319,10 @@ _Avoid_: Withdraw
 **Hit Point band**:
 One row of an effect that depends on the target's current Hit Points: a highest Hit Point total and what happens to a creature at or below it. A creature gets the first band it fits and no other, or the "otherwise" result above every band. Temporary Hit Points do not count.
 _Avoid_: HP gate, threshold, execute range
+
+**Death ward**:
+A timed modifier that catches the next time its bearer would drop to 0 Hit Points and leaves it at 1 instead, or negates the next effect that would kill it outright. Either one spends the ward.
+_Avoid_: Hit Point floor, death save, extra life
 
 **Target requirement**:
 A condition a creature must already have for a saving throw to affect it (the Sea Hag's Death Glare works only on a Frightened creature). It can also ask that the creature using the ability caused that condition. A creature without it is skipped with no roll.

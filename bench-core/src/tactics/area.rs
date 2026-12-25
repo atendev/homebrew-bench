@@ -61,14 +61,15 @@ impl<'a> Ctx<'a> {
         effect: &Effect,
         spares_chosen: bool,
         from_prose: bool,
+        footing: Footing,
     ) -> Option<Plan> {
         let class = area_class(area);
         let count = self.constants.area_counts.of(class);
         let per_target = |t: &Combatant| {
-            let mut v = self.effect_value(actor, block, effect, t, 0, Footing::default()).0;
+            let mut v = self.effect_value(actor, block, effect, t, 0, footing).0;
             for e in &ability.effects {
                 if let Effect::Cast(c) = e {
-                    v.add(self.delayed_value(actor, block, c, t, 0, Footing::default()));
+                    v.add(self.delayed_value(actor, block, c, t, 0, footing));
                 }
             }
             v.damage = v.damage.min(hit_points(t));

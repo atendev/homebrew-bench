@@ -37,8 +37,10 @@ impl<'a> Ctx<'a> {
                     crit_dice += adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice));
                 }
                 let mut v = Value { damage: p_hit * dmg + p_crit * crit_dice, ..Default::default() };
-                v.add(self.landed_value(actor, block, &attack.on_hit, None, target, depth + 1, footing).scaled(p_hit));
-                v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1).scaled(p_hit));
+                // A later attack roll of the same cast can carry an on-hit mark (ADR 0012).
+                let on_hit = Footing { action_cast: false, ..footing };
+                v.add(self.landed_value(actor, block, &attack.on_hit, None, target, depth + 1, on_hit).scaled(p_hit));
+                v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1, false).scaled(p_hit));
                 v
             }
             Effect::SavingThrow(save) if save_skips(save, &actor.id, target, &target_block.creature_type) => Value::default(),
@@ -54,7 +56,7 @@ impl<'a> Ctx<'a> {
                 let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
                 let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
                 v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
-                v.add(self.rider_value(actor, &save.on_failure, target, depth + 1).scaled(p_fail));
+                v.add(self.rider_value(actor, &save.on_failure, target, depth + 1, footing.action_cast).scaled(p_fail));
                 v.damage += self.repeat_damage_value(actor, target, target_block, save) * p_fail;
                 v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
                 v
@@ -212,7 +214,7 @@ impl<'a> Ctx<'a> {
         let mut landed = value_of(&converted_list);
         landed.add(without);
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
-        let riders = self.rider_value(actor, &modifiers, target, depth + 1);
+        let riders = self.rider_value(actor, &modifiers, target, depth + 1, footing.action_cast);
         let mut delta = landed.scaled(mean_converted / n);
         delta.add(held.scaled(mean_held / n - 1.0));
         // A tied modifier's own value already carries the concentration discount.
@@ -575,8 +577,9 @@ impl<'a> Ctx<'a> {
 
     /// The timed modifiers among an attack's `on_hit` or a save's `on_failure` that land on the
     /// target, valued there through `bearer_value` (ADR 0012). The caller scales them by the hit
-    /// or failure chance. Nothing past the depth or threat-nesting limit conditions use.
-    pub(super) fn rider_value(&self, actor: &Combatant, riders: &[Effect], target: &Combatant, depth: u8) -> Value {
+    /// or failure chance. Nothing past the depth or threat-nesting limit conditions use. With
+    /// `skips_first_round`, a mark among them counts from the actor's next turn.
+    pub(super) fn rider_value(&self, actor: &Combatant, riders: &[Effect], target: &Combatant, depth: u8, skips_first_round: bool) -> Value {
         let modifiers: Vec<&TimedModifier> = riders
             .iter()
             .filter_map(|e| match e {
@@ -587,7 +590,8 @@ impl<'a> Ctx<'a> {
         if modifiers.is_empty() || depth > 3 || self.removes(riders, target) {
             return Value::default();
         }
-        let value = self.nested(|| self.bearer_value(&BuffOutlook::new(actor), target, modifiers.into_iter()));
+        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(actor) };
+        let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
         Value { damage: value.damage, control: value.control, survival: value.survival, heal: 0.0 }
     }
 

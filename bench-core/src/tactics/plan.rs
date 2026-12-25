@@ -73,10 +73,10 @@ impl<'a> Ctx<'a> {
         let own = self.bearer_value(&BuffOutlook::new(actor), actor, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Actor));
         if let Some(a) = area_of(block, &self.book, &ability.effects) {
             let chosen = a.spares == Some(ZoneSpares::Chosen);
-            return self.area_plan(actor, block, ability, section, resource, &a.area, &a.effect, chosen, false);
+            return self.area_plan(actor, block, ability, section, resource, &a.area, &a.effect, chosen, false, Footing::for_plan(ability, section));
         }
         if let Some((area, effect)) = prose_area(ability) {
-            return self.area_plan(actor, block, ability, section, resource, &area, &effect, false, true);
+            return self.area_plan(actor, block, ability, section, resource, &area, &effect, false, true, Footing::default());
         }
         self.strike_plan(actor, block, ability, section, resource, &own)
     }
@@ -85,7 +85,8 @@ impl<'a> Ctx<'a> {
         let repeating = ability.id == query::REPEAT_ABILITY_ID;
         let melee = !repeating && needs_engaged(block, &self.book, &ability.effects, 0);
         let ranged = !repeating && has_ranged_attack(block, &self.book, &ability.effects, 0);
-        let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, Footing::default()).0.damage;
+        let cast = Footing::for_plan(ability, section);
+        let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, cast).0.damage;
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         let barred = self.target_barred(actor, block, ability);
         ranked.retain(|t| !barred(t));
@@ -105,12 +106,12 @@ impl<'a> Ctx<'a> {
                 .opponents(actor)
                 .filter(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Engaged)
                 .collect();
-            let footing = Footing { moves: if movement.is_empty() { Moves::Stays } else { Moves::In } };
+            let footing = Footing { moves: if movement.is_empty() { Moves::Stays } else { Moves::In }, ..cast };
             let (mut value, mut picks) = self.ability_value(actor, block, ability, target, 0, footing);
             if ranged && !melee && !engaged_foes.is_empty() && section != Section::Legendary {
                 let cost = 5 * engaged_foes.len() as u32;
                 if self.movement_left(actor) >= cost {
-                    let (stepped, stepped_picks) = self.ability_value(actor, block, ability, target, 0, Footing::STEPPED_OUT);
+                    let (stepped, stepped_picks) = self.ability_value(actor, block, ability, target, 0, Footing { moves: Moves::Out, ..cast });
                     let oa = self.step_out_penalty(actor, &engaged_foes);
                     let w = &self.constants.weights;
                     let disengage = if oa > 0.0 { self.disengage_option(actor).filter(|(_, cost)| *cost < w.survival * oa) } else { None };
@@ -169,7 +170,7 @@ impl<'a> Ctx<'a> {
                 if targets.len() >= cap {
                     break;
                 }
-                let (v, _) = self.ability_value(actor, block, ability, extra, 0, Footing::default());
+                let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
                 let hit = v.damage.min(hit_points(extra));
                 let kill = if hit >= hit_points(extra) { self.threat(extra) } else { 0.0 };
                 if hit + v.control + v.survival <= 0.0 {
