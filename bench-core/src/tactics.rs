@@ -441,6 +441,8 @@ impl Value {
 #[derive(Debug, Clone, Copy, Default)]
 struct Footing {
     moves: Moves,
+    /// A spell cast that takes the actor's Action is being planned.
+    action_cast: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -455,7 +457,10 @@ enum Moves {
 }
 
 impl Footing {
-    const STEPPED_OUT: Footing = Footing { moves: Moves::Out };
+    fn for_plan(ability: &AbilityEntry, section: Section) -> Footing {
+        let casts = ability.effects.iter().any(|e| matches!(e, Effect::Cast(_)));
+        Footing { action_cast: section == Section::Action && casts, ..Footing::default() }
+    }
 }
 
 /// Which rolls an incoming-damage sum counts: attack rolls through a filter, saving throws
