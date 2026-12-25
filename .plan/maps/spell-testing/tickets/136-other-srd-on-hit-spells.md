@@ -16,6 +16,7 @@ Which of Divine Favor, Searing Smite, Shining Smite and Ensnaring Strike can be 
 
 - Skills: `grilling`, `domain-modeling`.
 - Source: [125 On-hit damage riders: Hex, Hunter's Mark and Divine Smite](125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite.md) (report: ../assets/125-on-hit-damage-riders-hex-hunters-mark-and-divine-smite-report.md).
+- From [165](165-phantasmal-force.md): Ensnaring Strike has a real Restrained condition, and a creature immune to it should take no damage. 165 does not settle that shape.
 
 ## Resolution
 
