@@ -9,6 +9,7 @@ Ticket 087 of the spell-testing map ([Build the no-action modifier and Stinking 
 - **`while`.** A condition may list `while: [{target, change}]`. The modifiers land only when the condition does and apply only while the bearer carries that condition from that source. Ending the condition by any route ends them; dead ones are dropped at turn end.
 - **Planner.** A condition whose `while` takes actions is worth `max(condition factor, 0.75)` of the target's threat, not the sum. A standalone `actions: none` modifier is worth 0.75 of the bearer's threat per round.
 - **Stinking Cloud.** A placed 20-foot Sphere that fires at `start_turn`; a failed CON save gives Poisoned until the end of the current turn with `while: [actions none]`. Heavily Obscured is an agent clause.
+- **Forced Dash of a frightened creature** (tickets 162 and 211). Fear puts `while: [actions none]` on its Frightened condition and lasts `until_save` (WIS, tied to concentration). The text allows that save only out of line of sight, which the engine can't test, so it rolls at every turn end: the shortest the text allows, and so a low reading. A text with no save that ends on distance or sight lasts `until_end_of_next_turn`. Leaving melee stays an agent clause.
 
 ## Considered options
 

@@ -6594,36 +6594,36 @@
           "control_win_rate": 0.5633,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.005,
-            "low": -0.0123,
-            "high": 0.0023,
+            "mean": 0.015,
+            "low": -0.0151,
+            "high": 0.0451,
             "fights": 600
           },
           "single_lift": {
-            "mean": -0.0133,
-            "low": -0.0263,
-            "high": -0.0003,
+            "mean": 0.0067,
+            "low": -0.0465,
+            "high": 0.0598,
             "fights": 300
           },
           "group_lift": {
-            "mean": 0.0033,
-            "low": -0.0032,
-            "high": 0.0099,
+            "mean": 0.0233,
+            "low": -0.0051,
+            "high": 0.0517,
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.0017,
-            "low": -0.0016,
-            "high": 0.0049,
+            "mean": -0.0317,
+            "low": -0.0631,
+            "high": -0.0002,
             "fights": 600
           },
-          "casts": 38,
-          "countered": 0,
+          "casts": 487,
+          "countered": 2,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "afd8256234cfcfbd6e1e670cc008291a74722570745a55cd610189ae9a682a80",
+          "fingerprint": "96854d2711d455f7d442ce79534c5c760be8865e3ac789a5831e888352e65df9",
           "provenance": "generated"
         }
       ]
