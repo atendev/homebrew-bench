@@ -46,7 +46,21 @@ Auto mode. The main thread wrote the questions and recommendations. A sonnet gri
 
 ## Audit
 
-Pending.
+APPROVE in round 5 of 5. Two seats: claude (haiku) and gemini (`gemini-4-neon`). Auto mode skipped the gpt seat because Copilot had 17 credits left and needs more than 20.
+
+| Round | claude | gemini | What changed after it |
+| --- | --- | --- | --- |
+| 1 | 7 | no verdict (the main thread cancelled it too early) | Magical effect defined from the SRD PDF, versions paragraph made firm, Solar figures cited |
+| 2 | 8 | 8 | Prompt lists later holders |
+| 3 | DISAPPROVE 7 | APPROVE 8 | Window moved inside `save_succeeds`; later targets described; the natural 20 marked as our ruling; three-valued origin |
+| 4 | APPROVE 8 | APPROVE 8 | The same-dice claim now covers only dice before the window; call site cited; which origin each reader uses |
+| 5 | APPROVE 8 | APPROVE 9 | nothing |
+
+Declined, all minor and from the claude seat:
+
+- Round 2: the "13 of 15" panel count has no line reference. It is a count over the whole panel file.
+- Round 5: the origin a batch resolution passes is left implicit. Batch and live use the same engine resolution code, so the same origin is passed.
+- Round 5: how an attack roll reads a stored boolean origin. A stored origin belongs to a repeat save, which makes no attack roll.
 
 ## Gates
 

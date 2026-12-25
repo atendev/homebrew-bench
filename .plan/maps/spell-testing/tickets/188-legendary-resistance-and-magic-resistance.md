@@ -3,9 +3,9 @@ id: 188
 title: Legendary Resistance and Magic Resistance
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -32,7 +32,7 @@ Resolved in auto mode: 27 questions over two rounds, decided by a sonnet grillin
 
 **What a use does.** The save becomes a success everywhere: half or no damage, no failure list, save immunity recorded, no failed-save trigger, and a repeat save counts as passed: it ends its group, or adds one success where the group has a save count. The log keeps the failed roll, then adds "<id> uses Legendary Resistance (n left) and succeeds". Deciding draws no random numbers.
 
-**Live.** A failed save by a creature with a use left opens a **resistance window**, a new kind of pending prompt that uses ADR 0018's held request: the trial is dropped and the request runs again with the answer from `bench respond --take` or `--decline`. The agent answers for a monster, the user for a PC. Several creatures in one area get a window each, in target order. The prompt gives the creature's Hit Points and temporary Hit Points, uses left, the source, the save ability, DC and total (or "automatic failure"), the failure list and damage dice, what a success gives, and which later targets of the same effect also hold uses. The engine resolves one target at a time (`resolve_saving_throw`, `bench-core/src/engine/resolve.rs:107`), its save and then its damage, so this target's damage is not rolled yet and nobody knows which later targets will fail. The window opens only for a holder, inside the save itself (`save_succeeds`), before `resolve_save` reads the result: before the failed-save trigger, the save-immunity record, the failure list and the damage. Later targets wait while it is open, then resolve in the same order with the same dice when the request runs again. The public view shows only a window that was taken.
+**Live.** A failed save by a creature with a use left opens a **resistance window**, a new kind of pending prompt that uses ADR 0018's held request: the trial is dropped and the request runs again with the answer from `bench respond --take` or `--decline`. The agent answers for a monster, the user for a PC. Several creatures in one area get a window each, in target order. The prompt gives the creature's Hit Points and temporary Hit Points, uses left, the source, the save ability, DC and total (or "automatic failure"), the failure list and damage dice, what a success gives, and which later targets of the same effect also hold uses. The engine resolves one target at a time (`resolve_saving_throw`, `bench-core/src/engine/resolve.rs:107`), its save and then its damage, so this target's damage is not rolled yet and nobody knows which later targets will fail. The window opens only for a holder, inside the save itself (`save_succeeds`), before its caller `resolve_save` reads the result (`resolve.rs:497`): before the failed-save trigger, the save-immunity record, the failure list and the damage. Later targets wait while it is open, then resolve in the same order when the request runs again. The dice up to the window are the same whichever way it is answered. After it they can differ, because a failure and a success can draw different dice. The public view shows only a window that was taken.
 
 **Batch, when to spend.** One predicate, shared by the decider and the planner. `L` is the planner's value of the failed outcome minus that of the successful one, for this save on this creature. It spends when any of these holds:
 
@@ -52,7 +52,7 @@ For scale, a full Solar (297 Hit Points, 4 uses) has a threshold of about 59, so
 
 **What counts as magical.** SRD 5.2.1 (page 185): "An effect is magical if it is created by a spell, a magic item, or a phenomenon that a rule labels as magical." So these count: a save made by a spell, whoever casts it, with its zones, delayed effects and repeat saves; Counterspell's save; and a stat block ability or aura with the new optional key `magical_effect: true`, set only where the text says so. A dragon's breath does not count. A concentration save does not count, since it is against damage. The key is not `magical`, which damage entries already use.
 
-**Carrying the origin.** The builder passes the magical origin explicitly. `state.by_spell` cannot serve: `resolve_aura_save` (`bench-core/src/engine/resolve.rs:7`) sets it for stat block auras too. A condition or modifier that waits on a repeat save stores whether the origin was magical as an optional boolean, absent meaning not (a repeat save has no need to tell a spell from another magical effect). A group is magical if any member is. The planner's `save_success` (`tactics/value.rs:291`) takes the same origin.
+**Carrying the origin.** The builder passes the magical origin explicitly. `state.by_spell` cannot serve: `resolve_aura_save` (`bench-core/src/engine/resolve.rs:7`) sets it for stat block auras too. A condition or modifier that waits on a repeat save stores whether the origin was magical as an optional boolean, absent meaning not (a repeat save has no need to tell a spell from another magical effect). A group is magical if any member is. The planner's `save_success` (`tactics/value.rs:291`) takes the same origin. The three-valued origin is what the builder passes for a live resolution; a save reads it only as magical or not, and an attack roll reads whether it is a spell.
 
 **Order in one save.** Skip rules, then Greater success (no roll, logged), then automatic failure, then the roll, then Legendary Resistance on a failure. Plain Magic Resistance is a named source in `save_sources`, so Advantage never stacks and any Disadvantage cancels it. It does not help against an automatic failure.
 
@@ -74,23 +74,4 @@ The master numbers them; this session leaves `map.md` alone.
 2. **Build Legendary Resistance**: task, AFK, blocked by Build Magic Resistance (both change the save path). The effect, the window, the batch rule, the planner credit, the ADR and the intake rule. Tests: each kind of save above, a Counterspell against a holder, two holders in one area, a 3-use creature that keeps its uses against three cantrips, a condition the holder is immune to, a repeat-save group where one of two conditions stops it acting, an automatic failure, the same dice before the window whichever way it is answered, replay and undo across a window, the public view. It measures the rule against always spending on three holders with different use counts (3, 4 and 6), built in a scratch folder, and reports the result without tuning.
 3. **Import Legendary Resistance and Magic Resistance**: task, AFK, regen, blocked by both. The importer rule for all 63 fixtures, the Rakshasa, then the curve, the panel and the spell baseline rows that `bench baseline status` names. It asks the user first if that needs `--full`. It reports lift before and after for Hold Monster, Banishment, Fireball and one spell with no save, and how the curve moves in the CR bands that hold these monsters. It drops the "neither is modelled" notes from spell entries.
 
-## Handoff
-
-Branch `t3/legendary-magic-resistance-auto-mode`, SHA: the commit that adds this section. Stopped at the 200k context limit, not on a problem.
-
-**Done.** Grilling (27 questions, two rounds). The Resolution above and the report are written. Three audit rounds used; seats are claude (haiku) and gemini (`gemini-4-neon`). GPT is skipped by auto mode (17 Copilot credits left, needs more than 20).
-
-**Last verdicts (round 3).** claude DISAPPROVE 7, gemini APPROVE 8. All four problems are fixed in the text but not re-checked:
-
-1. claude, blocking: the window opened too late. Now inside `save_succeeds`, before `resolve_save` reads the result (`bench-core/src/engine/resolve.rs:438` and `:472`).
-2. claude, minor: what later targets do while the window is open. Now stated.
-3. claude, minor: "natural 20 included" had no source. Now marked as our ruling.
-4. gemini, minor: `spell_attacks_miss` mixed spells with other magical effects. The origin now has three values.
-
-**Left, in order.**
-
-1. Council round 4 with both seats on those four hunks. Round 5 is the last.
-2. Fill the report's `## Audit` section. Earlier rounds: round 1 claude 7 (glossary definition came from mirror sites, versions paragraph hedged, Solar uncited; all fixed). The round 1 gemini seat was cancelled too early by the main thread and gave no verdict. Round 2 claude 8, gemini 8. Declined: claude's note that the "13 of 15" panel count has no line reference.
-3. Run the Timing close, set `status: closed` and `claimed: false`, delete this section, commit, push, report DONE. The Surfaced list is "Tickets to add" above.
-
-**Read first.** This ticket, then the report.
+Timing: wall 14m, active 11m, user 0s, wait 3m, blocked 0s | grill 4m, audit 7m (5 rounds), fix 2m | tools 102 (15 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 206k | cost $4.26 opus-5-6 + $0.03 haiku-5-5 + $0.19 sonnet-5-5
