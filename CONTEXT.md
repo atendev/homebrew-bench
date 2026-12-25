@@ -399,6 +399,10 @@ _Avoid_: Aura immunity, saver bar (that one ends with a casting)
 **Placed zone**:
 A zone with origin `target_point`. It keeps the roster the cast picked and drops a member that moves, is force-moved or teleported, or dies. Nothing joins it in batch.
 
+**Wall zone**:
+A placed zone with `wall: true`. In batch a member that can move (walk speed above 0 and able to act) steps out at the start of its own turn. Live mode uses `zone leave`.
+_Avoid_: Barrier zone
+
 **Movable zone**:
 A placed zone with `move: with_caster`, which the caster drags along. In batch the cast's area pick runs again at the start of each of the caster's turns after the cast turn, while the caster can move (walk speed above 0 and able to act). A creature the new pick drops leaves the roster and keeps any condition that lasts until the spell ends. A creature it adds joins and fires `enter`, once per turn per spell. A kept member fires nothing. Live mode has no command for it: the DM uses `zone enter|leave`. Ties keep current members.
 

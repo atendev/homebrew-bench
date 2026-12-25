@@ -1,4 +1,5 @@
 use super::*;
+use crate::engine::can_move;
 
 impl<'a> Ctx<'a> {
     /// The chance `actor` passes every zone save that could land `condition` on it again before it next acts: the
@@ -45,7 +46,7 @@ impl<'a> Ctx<'a> {
         match &*zone.zone.effect {
             Effect::SavingThrow(save)
                 if save.on_failure.iter().any(lands)
-                    && self.block(actor).is_some_and(|b| !save_skips(save, &zone.source, actor, &b.creature_type)) =>
+                    && self.block(actor).is_some_and(|b| !save_skips(save, SaveSource::new(self.state, &zone.source, None), actor, &b.creature_type)) =>
             {
                 self.save_success(actor, save.ability, save.dc)
             }
@@ -104,14 +105,20 @@ impl<'a> Ctx<'a> {
                 acc.add(per_target(t));
                 acc
             });
-            let (full, harm) = (sum(&foes), sum(&allies));
-            let harm = harm.damage + harm.control;
-            let n = zone_firings(zone, h, k, closing, &mut taken);
-            total.damage += full.damage * n;
-            total.control += full.control * n;
-            total_harm += harm * n;
-            firings += n;
-            once = full;
+            let parts = if zone.wall {
+                let stuck = |list: &[&Combatant]| sum(&list.iter().copied().filter(|c| !can_move(self.state, c)).collect::<Vec<_>>());
+                let (appear, turn_ends) = wall_firings(zone, h, k, &mut taken);
+                vec![(sum(&foes), sum(&allies), appear), (stuck(&foes), stuck(&allies), turn_ends)]
+            } else {
+                vec![(sum(&foes), sum(&allies), zone_firings(zone, h, k, closing, &mut taken))]
+            };
+            once = parts[0].0;
+            for (full, harm, n) in parts {
+                total.damage += full.damage * n;
+                total.control += full.control * n;
+                total_harm += (harm.damage + harm.control) * n;
+                firings += n;
+            }
         }
         let (targets, note) = match roster {
             Some(pick) => (pick.targets, pick.area.unwrap_or_default()),
@@ -166,6 +173,19 @@ impl<'a> Ctx<'a> {
         ranked.truncate(self.constants.area_counts.of(area_class(&zone.area)));
         (ranked, vec![], true, "projected: the size class closes in, one round of closing")
     }
+}
+
+/// The expected firings of a wall on each member: the cast's `appear`, and the turn ends of a member that cannot
+/// step out. `enter` is never counted, since a batch member does not walk into a wall.
+fn wall_firings(zone: &ZoneEffect, h: f64, k: f64, taken: &mut Vec<u32>) -> (f64, f64) {
+    let appear = if zone.on.contains(&ZoneMoment::Appear) && !taken.contains(&1) {
+        taken.push(1);
+        1.0
+    } else {
+        0.0
+    };
+    let turn_ends = if zone.on.contains(&ZoneMoment::EndTurn) { weighted_rounds(h, k, false) } else { 0.0 };
+    (appear, turn_ends)
 }
 
 /// How many times `zone` is expected to act on each member within `h` rounds, the cast turn counting as 1, at

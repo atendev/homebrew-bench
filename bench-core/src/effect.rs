@@ -1297,6 +1297,10 @@ pub struct ZoneEffect {
     /// A trait aura skips a member that cannot see its bearer.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub needs_sight: bool,
+    /// A placed zone that is a wall: in batch a member that can move steps out at the start of its own turn, and the
+    /// planner counts its turn-end damage only on members that cannot (ADR 0025, wall zones).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wall: bool,
 }
 
 /// One effect in the closed vocabulary.
@@ -1778,6 +1782,12 @@ impl Effect {
                 if z.move_.is_some() && z.origin != ZoneOrigin::TargetPoint {
                     return Err("a zone's move needs origin target_point; an aura already moves with its bearer".into());
                 }
+                if z.wall && z.origin != ZoneOrigin::TargetPoint {
+                    return Err("a wall needs origin target_point".into());
+                }
+                if z.wall && z.on.iter().any(|m| !matches!(m, ZoneMoment::Appear | ZoneMoment::Enter | ZoneMoment::EndTurn)) {
+                    return Err("a wall acts only at appear, enter and end_turn".into());
+                }
                 if z.hold == Some(0) {
                     return Err("a zone's hold must be 1 or more".into());
                 }
@@ -1811,9 +1821,34 @@ impl Effect {
     /// effect itself: the saving throw a trait aura makes.
     pub fn check_immunity(&self, direct: bool) -> Result<(), String> {
         if matches!(self, Effect::SavingThrow(save) if save.immunity_after_success && !direct) {
-            return Err("immunity_after_success belongs on the saving throw of a trait aura; write it as an agent clause".into());
+            return Err("immunity_after_success belongs on a trait aura's saving throw, or on one saving throw of an ability (direct, in an area or in an attack's on_hit); write it as an agent clause".into());
         }
         self.children().try_for_each(|e| e.check_immunity(false))
+    }
+
+    /// Refuses `immunity_after_success: true` anywhere in an ability's effects but one saving throw:
+    /// a direct effect, an area's effect or an attack's `on_hit` (ADR 0005). The record names the
+    /// ability, so a second marked save would share it.
+    pub fn check_ability_immunity(effects: &[Effect]) -> Result<(), String> {
+        fn marked(effect: &Effect) -> Result<usize, String> {
+            match effect {
+                Effect::SavingThrow(save) => {
+                    effect.check_immunity(true)?;
+                    Ok(usize::from(save.immunity_after_success))
+                }
+                Effect::Area(area) => marked(&area.effect),
+                Effect::Attack(attack) => attack.on_hit.iter().try_fold(0, |count, e| match e {
+                    Effect::SavingThrow(_) => Ok(count + marked(e)?),
+                    _ => e.check_immunity(false).map(|()| count),
+                }),
+                _ => effect.check_immunity(false).map(|()| 0),
+            }
+        }
+        let count = effects.iter().try_fold(0, |count, e| Ok::<_, String>(count + marked(e)?))?;
+        if count > 1 {
+            return Err("immunity_after_success belongs on one saving throw of an ability; write the others as agent clauses".into());
+        }
+        Ok(())
     }
 
     /// Refuses a die change on a target the engine rolls no d20 for, and a misplaced turn-start

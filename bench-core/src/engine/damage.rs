@@ -193,6 +193,15 @@ pub(super) fn adjusted_damage_roll(
     Ok(adjust_damage(state, target, amount, damage_type))
 }
 
+/// Runs `resolve` as `user`'s use of `ability_id`, so its saves read and write that ability's
+/// immunity records, and puts the outer ability back however it ends.
+pub(super) fn in_ability<T>(state: &mut EncounterState, user: &str, ability_id: &str, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
+    let outer = state.resolving.replace((user.to_string(), ability_id.to_string()));
+    let resolved = resolve(state);
+    state.resolving = outer;
+    resolved
+}
+
 /// Runs `resolve` as one resolution: a spell's when `by_spell`, with no creature yet marked.
 pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, spell_id: Option<&str>, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
     let was_spell = std::mem::replace(&mut state.by_spell, by_spell);

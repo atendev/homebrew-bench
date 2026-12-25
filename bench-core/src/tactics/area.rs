@@ -63,6 +63,7 @@ impl<'a> Ctx<'a> {
         from_prose: bool,
         footing: Footing,
     ) -> Option<Plan> {
+        let footing = Footing { ability: Some(&ability.id), ..footing };
         let class = area_class(area);
         let count = self.constants.area_counts.of(class);
         let per_target = |t: &Combatant| {

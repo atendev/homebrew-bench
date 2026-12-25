@@ -463,9 +463,12 @@ pub struct ZoneFired {
     pub bearer: Option<String>,
 }
 
-/// A creature that saved against a trait aura and is immune to it for the rest of the encounter (ADR 0025).
+/// A creature that saved against a trait aura or an ability and is immune to it for the rest of the
+/// encounter (ADR 0005, ADR 0025). `trait_id` is the ability's id.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
-pub struct AuraImmunity {
+#[serde(rename = "AuraImmunity")]
+#[schemars(rename = "AuraImmunity")]
+pub struct SaveImmunity {
     pub creature: String,
     pub bearer: String,
     pub trait_id: String,
@@ -546,7 +549,7 @@ pub struct EncounterState {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub zone_fired: Vec<ZoneFired>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub aura_immunities: Vec<AuraImmunity>,
+    pub aura_immunities: Vec<SaveImmunity>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repeat_damage: Vec<RepeatDamage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -599,6 +602,11 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub spell_marked: Vec<String>,
+    /// The creature and the id of the ability whose effects are resolving, so a save knows which
+    /// ability an immunity names. Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub resolving: Option<(String, String)>,
     /// The option picked for the action being resolved. Never stored.
     #[serde(skip)]
     #[schemars(skip)]
@@ -998,6 +1006,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
         by_spell: false,
         source_spell: None,
         spell_marked: vec![],
+        resolving: None,
         choice: None,
     };
     Ok(Setup { state, surprised, warnings })
@@ -1204,6 +1213,7 @@ mod tests {
             by_spell: false,
             source_spell: None,
             spell_marked: vec![],
+            resolving: None,
             choice: None,
         };
         state.update_tamper_hash();

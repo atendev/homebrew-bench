@@ -27,7 +27,7 @@ mod turn;
 mod turn_start;
 mod zone;
 pub(crate) mod query;
-pub(crate) use zone::{movable as movable_zones, repick as repick_zone};
+pub(crate) use zone::{can_move, movable as movable_zones, repick as repick_zone, step_out_of_walls};
 
 /// Put up the trait auras of creatures that have joined a fight already under way.
 pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
@@ -69,12 +69,13 @@ use crate::effect::{
     recharge_minimum, Attack, RiderFrom, ConditionEffect, Duration, Effect, EscapeCheck, EscapeDc, ExtraActionUse, Lighting, ModifierBearer, ModifierChange, ModifierTarget, ReactionTrigger, SpellCaster, RollDisposition, TeleportSubject, Usage,
 };
 use crate::encounter::{
+    SaveImmunity,
     ActionEconomy, ActiveModifier, Combatant, ConditionInstance, EndState, EncounterState,
     PcDice, PendingPrompt, RangeBand,
 };
 use crate::rng::Stream;
 use crate::rules_vintage::RulesVintage;
-use crate::rules::{self, damage_applies, meets_requirement};
+use crate::rules::{self, all_saves_skip, damage_applies, meets_requirement, SaveSource};
 use crate::spell::SpellBook;
 use crate::stat_block::{Ability, Condition, DamageType, DeathSaves, StatBlock};
 

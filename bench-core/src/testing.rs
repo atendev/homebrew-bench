@@ -273,6 +273,7 @@ pub fn test_encounter(
     by_spell: false,
     source_spell: None,
         spell_marked: vec![],
+        resolving: None,
     choice: None,
     };
     state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
