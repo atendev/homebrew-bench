@@ -51,7 +51,8 @@ impl Feature {
 /// change that could reach any other fight raises [`RULES_EPOCH`] instead, and so does any doubt.
 pub const RULES: &[(Feature, u32)] = &[
     (Feature::Core, RULES_EPOCH),
-    (Feature::Zones, 0),
+    // 1: the planner discounts an escape by the zone saves that would undo it (ticket 108).
+    (Feature::Zones, 1),
     // 1: an uncommanded summon's Dodge gives the Dodge's benefit (ticket 193).
     (Feature::Summons, 1),
     (Feature::RepeatSaves, 0),

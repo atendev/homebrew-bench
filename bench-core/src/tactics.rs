@@ -256,18 +256,12 @@ pub(crate) fn check_success(modifier: i32, dc: i32) -> f64 {
     f64::from((21 - dc + modifier).clamp(0, 20)) / 20.0
 }
 
-/// The chance the creature passes every zone save still due before its next turn. A creature in
-/// a zone re-saves at the zone's `end_turn`, so an escape that the next save undoes wins less. No
-/// zone save is counted yet: the stub always passes, until spell testing wires it.
-fn zone_pass_chance(_state: &EncounterState, _actor_id: &str) -> f64 {
-    1.0
-}
-
 /// Whether `actor_id` spends its action escaping rather than on `best`, the best plan for the
 /// action (`None` when nothing scored). It escapes only when the escape's value beats that plan's
 /// score: the condition factor times the value of its plan for the next round once the condition
 /// is gone (a one-round horizon), the chance the escape check succeeds, and the chance it passes
-/// every zone save still due before then. Of several escapable conditions it takes the best.
+/// every zone save that could land the condition again before then. Of several escapable
+/// conditions it takes the best.
 pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>, constants: &PolicyConstants) -> Option<EscapePlan> {
     let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
     if !can_act(actor) || actor.action_economy.action_used || query::no_actions(state, actor_id) {
@@ -278,7 +272,6 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
     }
     let block = state.stat_blocks.iter().find(|s| s.id == actor.stat_block_id).map(|s| &s.stat_block)?;
     let kept = best.map_or(0.0, |p| p.score);
-    let zone = zone_pass_chance(state, actor_id);
     let mut chosen: Option<EscapePlan> = None;
     let mut scratch: Option<EncounterState> = None;
     for (index, instance) in actor.conditions.iter().enumerate() {
@@ -292,6 +285,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         let i = freed.combatants.iter().position(|c| c.id == actor_id)?;
         let removed = freed.combatants[i].conditions.remove(index);
         let next = choose(freed, actor_id, Section::Action, constants).map_or(0.0, |p| p.score);
+        let zone = Ctx::new(freed, constants, None).zone_pass_chance(&freed.combatants[i], instance.condition);
         freed.combatants[i].conditions.insert(index, removed);
         let factor = condition_factor(instance.condition);
         let value = factor * next * success * zone;

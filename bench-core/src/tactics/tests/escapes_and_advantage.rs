@@ -146,3 +146,102 @@ fn a_restrained_target_saves_dexterity_at_disadvantage() {
     assert!(dex_restrained > dex, "{dex_restrained} vs {dex}");
     assert!((str_restrained - str).abs() < 1e-9, "{str_restrained} vs {str}");
 }
+
+/// A restrained ogre that can escape, standing in a zone of `caster`'s with `effect` at `moments`.
+fn zoned_fight(caster: &str, moments: &[ZoneMoment], effect: serde_json::Value) -> EncounterState {
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
+    afflict(&mut state, "ogre", Condition::Restrained);
+    bind(&mut state, "ogre", 11);
+    let zone = crate::effect::ZoneEffect {
+        area: serde_json::from_value(serde_json::json!({"cube": {"size": 20}})).unwrap(),
+        origin: crate::effect::ZoneOrigin::TargetPoint,
+        on: moments.to_vec(),
+        effect: Box::new(serde_json::from_value(effect).unwrap()),
+        spares: None,
+        duration: None,
+        turns: vec![],
+        pick: None,
+        move_: None,
+        hold: None,
+        while_able: false,
+        needs_sight: false,
+    };
+    state.zones.push(crate::encounter::ZoneInstance {
+        id: "zone-1".into(),
+        spell_id: "black-tentacles".into(),
+        source: caster.into(),
+        level: 4,
+        zone,
+        concentration: true,
+        members: vec!["ogre".into()],
+        fill: vec![],
+        added: vec![],
+        removed: vec![],
+        started_round: 1,
+        rounds_left: None,
+        by_source: false,
+        cast: 1,
+        source_turn: 1,
+        trait_aura: false,
+        lapsed: false,
+    });
+    state
+}
+
+/// A Strength save against DC 15 that restrains: the ogre passes on 6 of 20 faces.
+fn gripping_save() -> serde_json::Value {
+    serde_json::json!({"saving_throw": {"ability": "str", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": true,
+        "on_failure": [{"condition": {"condition": "restrained", "duration": {"concentration": null}}}]}})
+}
+
+/// The escape's value as a share of the same escape with no zone up.
+fn zone_share(state: &EncounterState) -> f64 {
+    let constants = PolicyConstants::default();
+    let value = |s: &EncounterState| choose_escape(s, "ogre", None, &constants).map_or(0.0, |e| e.value);
+    let mut clear = state.clone();
+    clear.zones.clear();
+    value(state) / value(&clear)
+}
+
+#[test]
+fn a_zone_save_at_this_turns_end_discounts_the_escape() {
+    let state = zoned_fight("a", &[ZoneMoment::EndTurn], gripping_save());
+    assert!((zone_share(&state) - 0.3).abs() < 1e-9, "{}", zone_share(&state));
+}
+
+#[test]
+fn a_zone_that_already_acted_this_turn_saves_again_only_at_the_next_turn_start() {
+    let mut state = zoned_fight("a", &[ZoneMoment::EndTurn], gripping_save());
+    state.zone_fired.push(crate::encounter::ZoneFired { creature: "ogre".into(), spell_id: "black-tentacles".into(), bearer: None });
+    assert!((zone_share(&state) - 1.0).abs() < 1e-9, "{}", zone_share(&state));
+    state.zones[0].zone.on.push(ZoneMoment::StartTurn);
+    assert!((zone_share(&state) - 0.3).abs() < 1e-9, "{}", zone_share(&state));
+}
+
+#[test]
+fn every_save_due_before_the_creature_acts_again_multiplies() {
+    let state = zoned_fight("a", &[ZoneMoment::StartTurn, ZoneMoment::EndTurn, ZoneMoment::SourceEndTurn], gripping_save());
+    assert!((zone_share(&state) - 0.3 * 0.3 * 0.3).abs() < 1e-9, "this end, the caster's turn, the next start: {}", zone_share(&state));
+}
+
+#[test]
+fn a_caster_turn_save_reads_the_zones_turn_list() {
+    let mut state = zoned_fight("a", &[ZoneMoment::SourceStartTurn], gripping_save());
+    state.zones[0].zone.turns = vec![3];
+    assert!((zone_share(&state) - 1.0).abs() < 1e-9, "{}", zone_share(&state));
+    state.zones[0].zone.turns = vec![2];
+    assert!((zone_share(&state) - 0.3).abs() < 1e-9, "{}", zone_share(&state));
+}
+
+#[test]
+fn a_zone_that_cannot_land_the_condition_again_leaves_the_escape_whole() {
+    let damage = serde_json::json!({"damage": {"dice": "3d6", "type": "bludgeoning"}});
+    let burns = zoned_fight("a", &[ZoneMoment::EndTurn], damage);
+    assert!((zone_share(&burns) - 1.0).abs() < 1e-9, "{}", zone_share(&burns));
+    let mut outside = zoned_fight("a", &[ZoneMoment::EndTurn], gripping_save());
+    outside.zones[0].members.clear();
+    assert!((zone_share(&outside) - 1.0).abs() < 1e-9, "{}", zone_share(&outside));
+    let mut downed = zoned_fight("a", &[ZoneMoment::SourceStartTurn], gripping_save());
+    downed.combatants[1].end_state = crate::encounter::EndState::Unconscious;
+    assert!((zone_share(&downed) - 1.0).abs() < 1e-9, "{}", zone_share(&downed));
+}
