@@ -1018,6 +1018,7 @@ fn a_member_that_cannot_act_stays_in_a_wall_and_no_one_steps_out_of_another_zone
     assert!(crate::engine::step_out_of_walls(&mut state, "ogre1").is_empty());
     let mut state = arena(tentacles());
     act(&mut state, "mage", "tentacles", &["ogre1"]).unwrap();
+    state.combatants[held].conditions.clear();
     assert!(crate::engine::step_out_of_walls(&mut state, "ogre1").is_empty());
 }
 
