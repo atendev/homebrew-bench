@@ -273,7 +273,7 @@ impl SpellEffect {
         if let Some(i) = self.delayed.iter().position(|d| d.effect.holds_summon()) {
             return Err(format!("spell {} delayed[{i}] holds a summon; a summon belongs in effects, not a delayed effect", self.id));
         }
-        self.effects.iter().try_for_each(|e| e.check_summons(self.level)).map_err(|e| format!("spell {}: {e}", self.id))
+        self.effects.iter().try_for_each(|e| e.check_summons(Some(self.level))).map_err(|e| format!("spell {}: {e}", self.id))
     }
 
     /// Refuses a `repeat` the engine cannot play: a spell that is not concentration (the engine

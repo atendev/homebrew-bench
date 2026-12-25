@@ -37,7 +37,7 @@ One creature taking part in an encounter, created from a stat block and carrying
 _Avoid_: Creature, unit, token
 
 **Summon**:
-A spell effect that makes combatants from an inline stat block template. Its numbers may name the cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (ADR 0026).
+An effect of a spell or a stat block ability that makes combatants from an inline stat block template. In a spell, its numbers may name the cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (ADR 0026).
 _Avoid_: Pet, minion, familiar
 
 **Summoned combatant**:
