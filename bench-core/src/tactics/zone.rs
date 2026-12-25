@@ -48,7 +48,11 @@ impl<'a> Ctx<'a> {
                 if save.on_failure.iter().any(lands)
                     && self.block(actor).is_some_and(|b| !save_skips(save, SaveSource::new(self.state, &zone.source, None), actor, &b.creature_type)) =>
             {
-                self.save_success(actor, save.ability, save.dc)
+                let magic = match zone.trait_aura {
+                    true => self.combatant(&zone.source).and_then(|c| self.block(c)).and_then(|b| b.traits.iter().find(|t| t.id == zone.spell_id)).map_or(Magic::None, Magic::of),
+                    false => Magic::Spell,
+                };
+                self.save_success(actor, save.ability, save.dc, magic)
             }
             effect if lands(effect) => 0.0,
             _ => 1.0,
@@ -80,7 +84,7 @@ impl<'a> Ctx<'a> {
         let mut aura_note = None;
         for zone in zones {
             let per_target = |t: &Combatant| {
-                let mut v = self.effect_value(actor, block, &zone.effect, t, 0, Footing::default()).0;
+                let mut v = self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0;
                 v.damage = v.damage.min(hit_points(t));
                 v
             };

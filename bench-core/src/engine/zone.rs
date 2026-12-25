@@ -336,13 +336,16 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
     let outer = state.resolving.take();
     let resolved = match &*zone.zone.effect {
         Effect::SavingThrow(save) if zone.trait_aura && save.immunity_after_success => {
-            resolve_aura_save(state, stream, &zone.source, creature, save, events).map(|saved| {
+            resolve_aura_save(state, stream, &zone.source, &zone.spell_id, creature, save, events).map(|saved| {
                 if saved == Some(true) {
                     state.aura_immunities.push(SaveImmunity { creature: creature.to_string(), bearer: zone.source.clone(), trait_id: zone.spell_id.clone() });
                 }
             })
         }
-        effect => resolve_spell_effect(state, stream, &zone.source, (!zone.trait_aura).then_some(zone.spell_id.as_str()), effect.clone(), &[creature.to_string()], events),
+        effect => {
+            let magic = if zone.trait_aura { ability_magic(state, &zone.source, &zone.spell_id) } else { Magic::Spell };
+            resolve_spell_effect(state, stream, &zone.source, (!zone.trait_aura).then_some(zone.spell_id.as_str()), magic, effect.clone(), &[creature.to_string()], events)
+        }
     };
     state.resolving = outer;
     resolved?;

@@ -41,7 +41,7 @@ fn refused(result: Result<Vec<EngineEvent>, EngineError>) {
 fn a_gassed_creature_takes_no_action_disengage_or_extra_action() {
     let mut state = gassed("permanent".into(), false, false);
     end_turn(&mut state);
-    state.active_modifiers.push(ActiveModifier {
+    state.active_modifiers.push(ActiveModifier { magical: None,
         target: ModifierTarget::ExtraAction { only: vec![] },
         change: ModifierChange::None,
         remaining: Duration::Permanent,
@@ -108,4 +108,67 @@ fn a_gassed_creature_loses_bonus_actions_but_keeps_reactions_movement_and_concen
     let walk = StepRequest::Move { actor_id: "prisoner".into(), target_id: Some("mage".into()), band: RangeBand::Engaged, feet: 30, opportunity: vec![], declined: vec![] };
     step_events(&mut state, walk).unwrap();
     assert_eq!(state.combatants[1].concentration.as_deref(), Some("bless"));
+}
+
+/// The mage casts the SRD `fear` on the prisoner, whose first save always fails.
+fn feared(immune: bool) -> EncounterState {
+    let mut prisoner = test_stat_block("prisoner", "Prisoner", 40, 12);
+    prisoner.actions.push(blast("jab", 1, None));
+    if immune {
+        prisoner.condition_immunities.push(Condition::Frightened);
+    }
+    let mut mage = caster_block(5);
+    mage.spellcasting.as_mut().unwrap().save_dc = 40;
+    mage.actions.push(ability("fear", vec![Effect::Cast(cast("fear", Some(3)))], None));
+    let mut state = test_encounter(
+        vec![prisoner, mage],
+        vec![test_combatant("mage", "mage", 30, "ally"), test_combatant("prisoner", "prisoner", 40, "enemy")],
+    );
+    state.settings = crate::encounter::EncounterSettings::current();
+    state.initiative_order = vec!["mage".into(), "prisoner".into()];
+    state.active_turn = Some("mage".into());
+    act(&mut state, "mage", "fear", &["prisoner"]).unwrap();
+    end_turn(&mut state);
+    state
+}
+
+fn frightened(state: &EncounterState) -> bool {
+    state.combatants[1].conditions.iter().any(|c| c.condition == Condition::Frightened)
+}
+
+#[test]
+fn a_feared_creature_takes_no_action_and_stays_feared_after_a_failed_turn_end_save() {
+    let mut state = feared(false);
+    refused(act(&mut state, "prisoner", "jab", &["mage"]));
+    let events = step_events(&mut state, StepRequest::end_turn()).unwrap();
+    assert!(events.iter().any(|e| e.kind == "repeat_save"), "{events:?}");
+    assert!(frightened(&state));
+    assert!(no_actions(&state, "prisoner"));
+}
+
+#[test]
+fn a_successful_turn_end_save_frees_a_feared_creatures_action() {
+    let mut state = feared(false);
+    state.stat_blocks[0].stat_block.ability_scores.wisdom = 100;
+    end_turn(&mut state);
+    assert!(!frightened(&state));
+    assert!(!no_actions(&state, "prisoner"));
+    end_turn(&mut state);
+    act(&mut state, "prisoner", "jab", &["mage"]).unwrap();
+}
+
+#[test]
+fn losing_concentration_ends_fear_and_frees_the_action() {
+    let mut state = feared(false);
+    assert!(frightened(&state));
+    drop_concentration(&mut state, "mage");
+    assert!(!frightened(&state));
+    act(&mut state, "prisoner", "jab", &["mage"]).unwrap();
+}
+
+#[test]
+fn a_creature_immune_to_frightened_keeps_its_action() {
+    let mut state = feared(true);
+    assert!(!frightened(&state));
+    act(&mut state, "prisoner", "jab", &["mage"]).unwrap();
 }

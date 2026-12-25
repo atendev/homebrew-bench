@@ -10,7 +10,7 @@
 use serde::Serialize;
 
 use crate::spell::DelayTrigger;
-use crate::effect::{dice_mean, Area, AreaEffect, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
+use crate::effect::{dice_mean, Magic, Area, AreaEffect, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
 use crate::engine::concentration_dc;
@@ -439,6 +439,8 @@ struct Footing<'f> {
     moves: Moves,
     /// A spell cast that takes the actor's Action is being planned.
     action_cast: bool,
+    /// The magic of the effects being scored, read by their saves and attack rolls.
+    magic: Magic,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -454,7 +456,7 @@ enum Moves {
 
 impl<'f> Footing<'f> {
     fn of(ability: &'f AbilityEntry) -> Self {
-        Footing { ability: Some(&ability.id), ..Footing::default() }
+        Footing { ability: Some(&ability.id), magic: Magic::of(ability), ..Footing::default() }
     }
 
     fn for_plan(ability: &'f AbilityEntry, section: Section) -> Self {
@@ -508,6 +510,8 @@ struct Term {
 /// What a buff's value reads from its caster alone, computed at most once per plan however many
 /// bearers it is weighed on: the rounds the fight has left and the caster's keep chance.
 struct BuffOutlook<'c> {
+    /// The magic of the effects being scored.
+    magic: Magic,
     actor: &'c Combatant,
     rounds_left: std::cell::OnceCell<f64>,
     keep: std::cell::OnceCell<f64>,
@@ -516,8 +520,8 @@ struct BuffOutlook<'c> {
 }
 
 impl<'c> BuffOutlook<'c> {
-    fn new(actor: &'c Combatant) -> Self {
-        BuffOutlook { actor, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
+    fn new(actor: &'c Combatant, magic: Magic) -> Self {
+        BuffOutlook { magic, actor, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
     }
 }
 

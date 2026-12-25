@@ -60,7 +60,7 @@ fn poisons(state: &EncounterState, id: &str) -> usize {
 
 fn give(state: &mut EncounterState, id: &str, condition: Condition) {
     let i = combatant_index(state, id);
-    state.combatants[i].conditions.push(ConditionInstance {
+    state.combatants[i].conditions.push(ConditionInstance { magical: None,
         condition,
         duration: Duration::Permanent,
         source: None,

@@ -28,7 +28,7 @@ fn override_ending_concentration_with_an_incapacitating_condition() {
     let goblin = |state: &EncounterState| state.combatants.iter().find(|c| c.id == "goblin-warrior").unwrap().concentration.clone();
 
     let mut stunned = concentrating();
-    stunned.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance {
+    stunned.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance { magical: None,
         source_ability: None,
         condition: crate::stat_block::Condition::Blinded,
         duration: crate::effect::Duration::Concentration,
@@ -88,7 +88,7 @@ fn override_ending_concentration_for_end_state_and_concentration_overrides() {
     assert_eq!(goblin(&able), Some("bless".into()), "an able creature keeps it");
 
     let mut holding = concentrating();
-    holding.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance {
+    holding.combatants.iter_mut().find(|c| c.id == "standard-striker-03").unwrap().conditions.push(crate::encounter::ConditionInstance { magical: None,
         source_ability: None,
         condition: crate::stat_block::Condition::Blinded,
         duration: crate::effect::Duration::Concentration,

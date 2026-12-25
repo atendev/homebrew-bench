@@ -50,7 +50,7 @@ impl<'a> Ctx<'a> {
             list
         };
         let (allies, opponents) = if targeted { (living(self.allies(actor).collect()), living(self.opponents(actor).collect())) } else { (vec![], vec![]) };
-        let outlook = BuffOutlook { action_cast: Footing::for_plan(ability, section).action_cast, ..BuffOutlook::new(actor) };
+        let outlook = BuffOutlook { action_cast: Footing::for_plan(ability, section).action_cast, ..BuffOutlook::new(actor, Magic::of(ability)) };
         let on = |bearer: &Combatant| self.bearer_value(&outlook, bearer, modifiers.iter().filter(|m| m.bearer == ModifierBearer::Target));
         let mut candidates: Vec<(&Combatant, BearerValue)> = std::iter::once(actor).filter(|c| !targeted || !barred(c)).chain(allies).map(|c| (c, on(c))).collect();
         candidates.extend(opponents.into_iter().map(|c| (c, on(c))).filter(|(_, v)| v.damage + v.control + v.survival > 0.0));
@@ -132,7 +132,7 @@ pub(crate) fn rank_buff_bearers(state: &EncounterState, constants: &PolicyConsta
     let Some(caster) = state.combatants.iter().find(|c| c.id == caster_id) else { return vec![] };
     let mut allies: Vec<&Combatant> = ctx.allies(caster).filter(|c| c.id != caster.id && c.end_state == EndState::Active).collect();
     allies.sort_by(|a, b| a.id.cmp(&b.id));
-    let outlook = BuffOutlook::new(caster);
+    let outlook = BuffOutlook::new(caster, Magic::Spell);
     let mut bearers: Vec<&Combatant> = std::iter::once(caster).chain(allies).collect();
     if modifiers.iter().any(|m| m.target == ModifierTarget::DeathWard) {
         bearers.sort_by(|a, b| ctx.threat(b).total_cmp(&ctx.threat(a)));

@@ -95,7 +95,7 @@ fn a_turn_end_runs_expiries_then_repeat_saves_then_delayed_effects() {
         (Condition::Restrained, Duration::UntilEndOfTurn),
         (Condition::Frightened, Duration::UntilSave { ability: Ability::Wis, dc: Some(30), concentration: false, on_damage: None, turn_end: true }),
     ] {
-        state.combatants[ogre].conditions.push(ConditionInstance { condition, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None });
+        state.combatants[ogre].conditions.push(ConditionInstance { magical: None, condition, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None });
     }
     let kinds: Vec<String> = turn(&mut state).into_iter().map(|e| e.kind).collect();
     let at = |kind: &str| kinds.iter().position(|k| k == kind).unwrap_or_else(|| panic!("no {kind} in {kinds:?}"));

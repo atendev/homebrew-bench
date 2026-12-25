@@ -67,9 +67,11 @@ pub(super) fn resolve_attack(
         let base_ac = stat_block(state, &target)?.armor_class.first().map(|a| a.value).unwrap_or(10);
         let ac = base_ac + ac_modifier(state, &target);
         let natural_20 = natural == 20;
-        let mut hit = natural_20 || (natural != 1 && total >= ac);
+        let resisted = stat_block(state, &target)?.turns_aside(state.magic);
+        let mut hit = !resisted && (natural_20 || (natural != 1 && total >= ac));
         let automatic = automatic_critical(&actor, &target);
-        let critical = natural_20 || automatic.is_some();
+        let critical = !resisted && (natural_20 || automatic.is_some());
+        let note = if resisted { note + " (magic resistance)" } else { note };
         let why_critical = match automatic {
             Some(why) if hit && !natural_20 => format!(" (critical: {why}, within 5 feet)"),
             _ => String::new(),

@@ -98,7 +98,7 @@ impl<'a> Ctx<'a> {
     /// counted damage. Each expected hit, and each save effect, is one Constitution save at
     /// `concentration_dc`. 0 when the counted damage would drop the caster.
     pub(super) fn concentration_keep(&self, caster: &Combatant) -> f64 {
-        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32));
+        let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32), Magic::None);
         let mut counted = 0.0;
         let mut keep = 1.0;
         for foe in self.opponents(caster).filter(|o| can_act(o)) {
@@ -106,8 +106,8 @@ impl<'a> Ctx<'a> {
             let focused = self.ranked_opponents(foe, None).first().is_some_and(|t| t.id == caster.id);
             let mut best: Option<((f64, f64), f64)> = None;
             for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a)) {
-                let attacks = if focused { self.roll_value(foe, block, &a.effects, caster, Rolls::Attacks(AttackFilter::Any), 0, Some(&a.id)) } else { (0.0, 0.0) };
-                let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { Rolls::AreaSaves }, 0, Some(&a.id)).0;
+                let attacks = if focused { self.roll_value(foe, block, &a.effects, caster, Rolls::Attacks(AttackFilter::Any), 0, Footing::of(a)) } else { (0.0, 0.0) };
+                let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { Rolls::AreaSaves }, 0, Footing::of(a)).0;
                 if best.map_or(true, |(b, s)| attacks.0 + saves > b.0 + s + 1e-9) {
                     best = Some((attacks, saves));
                 }

@@ -130,7 +130,7 @@ fn the_cr_curve_assumptions_pass_the_ability_check_on_every_fixture() {
 #[test]
 fn an_upcast_with_an_unapplied_clause_warns() {
     let mut monster = fixture("ogre");
-    monster.actions.push(AbilityEntry {
+    monster.actions.push(AbilityEntry { magical_effect: false,
         id: "dominate-person".into(),
         name: "Dominate Person".into(),
         desc: None,

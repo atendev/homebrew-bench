@@ -212,7 +212,7 @@ fn the_policy_gives_an_uncommanded_summon_no_plan_so_it_dodges() {
     use crate::tactics::{choose, PolicyConstants, Section};
     let mut state = party();
     let mut block = test_stat_block("wolf", "Wolf", 11, 13);
-    block.actions.push(crate::stat_block::AbilityEntry {
+    block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false,
         id: "bite".into(),
         name: "Bite".into(),
         desc: None,
@@ -284,7 +284,7 @@ fn a_summoner_that_dies_of_death_saves_takes_its_summons_with_it() {
 #[test]
 fn a_stat_block_with_its_own_command_action_still_resolves_it() {
     let mut state = party();
-    state.stat_blocks.iter_mut().find(|s| s.id == "ogre").unwrap().stat_block.actions.push(crate::stat_block::AbilityEntry {
+    state.stat_blocks.iter_mut().find(|s| s.id == "ogre").unwrap().stat_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false,
         id: "command".into(),
         name: "Command".into(),
         desc: None,
@@ -323,7 +323,7 @@ fn an_uncommanded_summon_may_not_disengage_or_escape_either() {
 fn a_summon_may_take_a_reaction_on_another_combatants_turn() {
     let mut state = party();
     let mut block = test_stat_block("wolf", "Wolf", 11, 13);
-    block.reactions.push(crate::stat_block::AbilityEntry {
+    block.reactions.push(crate::stat_block::AbilityEntry { magical_effect: false,
         id: "snap".into(),
         name: "Snap".into(),
         desc: None,

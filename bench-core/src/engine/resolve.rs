@@ -8,11 +8,13 @@ pub(super) fn resolve_aura_save(
     state: &mut EncounterState,
     stream: &mut Stream,
     actor_id: &str,
+    trait_id: &str,
     target_id: &str,
     save: &crate::effect::SavingThrow,
     events: &mut Vec<EngineEvent>,
 ) -> Result<Option<bool>, EngineError> {
-    in_resolution(state, true, None, |state| resolve_save(state, stream, actor_id, target_id, save, events))
+    let magic = ability_magic(state, actor_id, trait_id);
+    in_resolution(state, true, magic, None, |state| resolve_save(state, stream, actor_id, target_id, save, events))
 }
 
 /// Resolves one effect a spell makes outside its cast turn (a zone moment, a delayed effect), so
@@ -22,11 +24,12 @@ pub(super) fn resolve_spell_effect(
     stream: &mut Stream,
     actor_id: &str,
     spell_id: Option<&str>,
+    magic: Magic,
     effect: Effect,
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    in_resolution(state, true, spell_id, |state| resolve_effect(state, stream, actor_id, effect, target_ids, events))
+    in_resolution(state, true, magic, spell_id, |state| resolve_effect(state, stream, actor_id, effect, target_ids, events))
 }
 
 pub(super) fn resolve_effect(
@@ -57,7 +60,7 @@ pub(super) fn resolve_effect(
         Effect::Multiattack(multi) => resolve_multiattack(state, stream, actor_id, multi, target_ids, events)?,
         Effect::UseAction(use_action) => resolve_use_action(state, stream, actor_id, use_action, target_ids, events)?,
         Effect::Cast(cast) => resolve_cast(state, stream, actor_id, cast, target_ids, events)?,
-        Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible => {}
+        Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::MagicResistance(_) => {}
         Effect::BreakConcentration => resolve_break_concentration(state, stream, target_ids, events)?,
         Effect::CounterSpell(counter) => resolve_counter_spell(state, stream, actor_id, counter, target_ids, events)?,
         Effect::Summon(summon) => resolve_summon(state, actor_id, &summon, events)?,
@@ -139,6 +142,7 @@ fn resolve_condition(
                 source_ability: condition.source_ability.clone().filter(|_| state.settings.rules_vintage >= RulesVintage::RepeatSaves),
                 zone: None,
                 escape: condition.escape,
+                magical: (state.magic.is_magical() && matches!(condition.duration, Duration::UntilSave { .. })).then_some(true),
             });
             events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
             for held in &condition.while_ {
@@ -156,6 +160,7 @@ fn resolve_condition(
                     source_spell: None,
                     started_round: state.round,
                     while_condition: Some(condition.condition),
+                    magical: None,
                 });
             }
             if incapacitates(condition.condition) {
@@ -194,9 +199,12 @@ fn resolve_timed_modifier(
             on_end: modifier.on_end.clone(),
             on_turn_start: modifier.on_turn_start.clone(),
             by_spell: state.by_spell && !modifier.on_turn_start.is_empty(),
-            source_spell: state.source_spell.clone().filter(|_| !modifier.on_turn_start.is_empty()),
+            source_spell: state.source_spell.clone().filter(|_| !modifier.on_turn_start.is_empty() || !modifier.on_end.is_empty()),
             started_round: state.round,
             while_condition: None,
+            magical: (state.magic.is_magical()
+                && (matches!(modifier.duration, Duration::UntilSave { .. }) || !modifier.on_end.is_empty() || !modifier.on_turn_start.is_empty()))
+            .then_some(true),
         });
     }
     Ok(())
@@ -449,11 +457,16 @@ pub(super) fn save_succeeds(
     let modifier = block.saving_throws.get(&ability).copied()
         .unwrap_or_else(|| block.ability_scores.modifier(ability))
         + save_modifier(state, &target, ability);
+    let magical = state.magic.is_magical();
+    if magical && block.succeeds_against_magic() {
+        events.push(event("save", format!("{target_id} succeeds on the save without rolling (magic resistance)"), actor_id, target_id));
+        return Ok(true);
+    }
     if let Some(message) = automatic_save_failure(&target, ability) {
         events.push(event("save", message, actor_id, target_id));
         return Ok(false);
     }
-    let save = roll_save(state, stream, target_id, ability, modifier)?;
+    let save = roll_save(state, stream, target_id, ability, modifier, magical)?;
     let success = save.total >= dc;
     events.push(EngineEvent {
         kind: "save".into(),

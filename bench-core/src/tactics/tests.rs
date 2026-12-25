@@ -18,7 +18,7 @@ fn block(id: &str, hp: i32, ac: i32) -> StatBlock {
 }
 
 fn melee(id: &str, modifier: i32, dice: &str) -> AbilityEntry {
-    AbilityEntry {
+    AbilityEntry { magical_effect: false,
         id: id.into(),
         name: id.into(),
         desc: None,
@@ -70,7 +70,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
         }
     }
     let order = combatants.iter().map(|c| c.id.clone()).collect::<Vec<_>>();
-    EncounterState {
+    EncounterState { magic: Default::default(),
         turn_behavior: None,
         id: "t".into(),
         engine_version: "0".into(),
@@ -417,7 +417,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
         .into_iter()
         .map(|e| {
             let Effect::TimedModifier(m) = e else { panic!() };
-            crate::encounter::ActiveModifier {
+            crate::encounter::ActiveModifier { magical: None,
                 target: m.target,
                 change: m.change,
                 remaining: m.duration,
@@ -516,7 +516,7 @@ fn marking_fight(brute_hp: i32) -> EncounterState {
 
 fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
     let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-    c.conditions.push(crate::encounter::ConditionInstance { condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    c.conditions.push(crate::encounter::ConditionInstance { magical: None, condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
 }
 
 fn bind(state: &mut EncounterState, id: &str, dc: i32) {
@@ -781,6 +781,7 @@ mod zones;
 mod death_ward;
 mod valuation_cache;
 mod hold;
+mod magic_resistance;
 
 /// Solar's Slaying Bow in miniature: a save that kills at 100 Hit Points or fewer, else deals damage.
 fn slaying() -> serde_json::Value {

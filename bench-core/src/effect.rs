@@ -1067,6 +1067,50 @@ pub struct RollModifier {
     pub target: ModifierTarget,
 }
 
+/// Magic Resistance on a trait: what the bearer gets on saves against spells and other magical
+/// effects. `spell_attacks_miss` makes every spell attack roll against the bearer miss.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MagicResistance {
+    pub saves: MagicResistanceSaves,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub spell_attacks_miss: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MagicResistanceSaves {
+    Advantage,
+    /// The save succeeds without a roll, even one the bearer would fail automatically.
+    Succeed,
+}
+
+/// Where a resolution's magic comes from: a spell, a stat block ability marked
+/// `magical_effect`, or nothing magical.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Magic {
+    #[default]
+    None,
+    Spell,
+    Other,
+}
+
+impl Magic {
+    pub fn of(ability: &crate::stat_block::AbilityEntry) -> Self {
+        if ability.id == crate::engine::query::REPEAT_ABILITY_ID || ability.effects.iter().any(|e| matches!(e, Effect::Cast(_))) {
+            Magic::Spell
+        } else if ability.magical_effect {
+            Magic::Other
+        } else {
+            Magic::None
+        }
+    }
+
+    pub fn is_magical(self) -> bool {
+        self != Magic::None
+    }
+}
+
 /// Forced movement.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct ForcedMove {
@@ -1344,6 +1388,8 @@ pub enum Effect {
     NoProvoke,
     /// The creature sees Invisible creatures (a "sees invisible creatures" trait).
     SeeInvisible,
+    /// The creature resists magic. Only in `traits`, once per stat block, with no usage.
+    MagicResistance(MagicResistance),
     /// The creature takes the Disengage step as part of this ability (Nimble Escape,
     /// Cunning Action): its moves provoke no Opportunity Attack until its turn ends.
     Disengage,
@@ -1671,6 +1717,11 @@ impl Effect {
     pub fn rolls_against_target(&self) -> bool {
         matches!(self, Effect::Attack(_) | Effect::SavingThrow(_) | Effect::MoveThenAttack(_) | Effect::CounterSpell(_))
             || self.children().any(Effect::rolls_against_target)
+    }
+
+    /// Whether this effect or any nested one is `magic_resistance`.
+    pub fn holds_magic_resistance(&self) -> bool {
+        matches!(self, Effect::MagicResistance(_)) || self.children().any(Effect::holds_magic_resistance)
     }
 
     /// Whether this effect is a roll modifier or holds one in a nested effect.

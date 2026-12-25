@@ -81,13 +81,13 @@ impl<'a> Ctx<'a> {
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a))
-            .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0, Some(&a.id)))
+            .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0, Footing::of(a)))
             .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b });
         self.reading_rolls.set(outer);
         best
     }
 
-    pub(super) fn roll_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], target: &Combatant, kind: Rolls, depth: u8, ability: Option<&str>) -> (f64, f64) {
+    pub(super) fn roll_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], target: &Combatant, kind: Rolls, depth: u8, footing: Footing) -> (f64, f64) {
         if depth > 4 {
             return (0.0, 0.0);
         }
@@ -96,7 +96,7 @@ impl<'a> Ctx<'a> {
                 .actions
                 .iter()
                 .find(|a| a.id == id)
-                .map_or((0.0, 0.0), |a| self.roll_value(actor, block, &a.effects, target, kind, depth + 1, Some(&a.id)))
+                .map_or((0.0, 0.0), |a| self.roll_value(actor, block, &a.effects, target, kind, depth + 1, Footing::of(a)))
         };
         let mut total = (0.0, 0.0f64);
         let mut add = |v: (f64, f64), count: f64| {
@@ -106,20 +106,20 @@ impl<'a> Ctx<'a> {
         for effect in effects {
             match effect {
                 Effect::Attack(a) if matches!(kind, Rolls::Attacks(filter) if filter.matches(a)) => {
-                    let expected = self.effect_value(actor, block, effect, target, depth, Footing { ability, ..Footing::default() }).0.damage;
+                    let expected = self.effect_value(actor, block, effect, target, depth, footing).0.damage;
                     add((expected, self.hit_average(actor, a, target)), 1.0);
                 }
                 Effect::Attack(a) if matches!(kind, Rolls::Rider { filter, by_spell, .. } if filter.matches_roll(a, by_spell, a.reach.is_some())) => {
                     let (Rolls::Rider { average, .. }, Some(target_block)) = (kind, self.block(target)) else { continue };
-                    let (p_hit, p_crit) = self.hit_chance(actor, target, target_block, a, Footing::default());
+                    let (p_hit, p_crit) = self.hit_chance(actor, target, target_block, a, footing);
                     add(((p_hit + p_crit) * average, 0.0), 1.0);
                 }
                 Effect::SavingThrow(save) if matches!(kind, Rolls::Saves(ability) if ability.map_or(true, |a| a == save.ability)) => {
-                    add((self.effect_value(actor, block, effect, target, depth, Footing { ability, ..Footing::default() }).0.damage, 0.0), 1.0);
+                    add((self.effect_value(actor, block, effect, target, depth, footing).0.damage, 0.0), 1.0);
                 }
                 Effect::Area(area) if matches!(kind, Rolls::Saves(_) | Rolls::AreaSaves) => {
                     let inner = if matches!(kind, Rolls::AreaSaves) { Rolls::Saves(None) } else { kind };
-                    add(self.roll_value(actor, block, std::slice::from_ref(&*area.effect), target, inner, depth + 1, ability), 1.0);
+                    add(self.roll_value(actor, block, std::slice::from_ref(&*area.effect), target, inner, depth + 1, footing), 1.0);
                 }
                 Effect::UseAction(u) => add(nested(&u.action_id), 1.0),
                 Effect::MoveThenAttack(m) => add(nested(&m.attack_id), 1.0),
@@ -133,12 +133,12 @@ impl<'a> Ctx<'a> {
                             Rolls::Rider { filter, average, .. } => Rolls::Rider { filter, average, by_spell: true },
                             other => other,
                         };
-                        add(self.roll_value(actor, block, &fx, target, inside, depth + 1, ability), 1.0);
+                        add(self.roll_value(actor, block, &fx, target, inside, depth + 1, Footing { magic: Magic::Spell, ..footing }), 1.0);
                     }
                 }
                 Effect::Multiattack(m) => {
                     for step in &m.steps {
-                        add(self.multiattack_step_rolls(actor, block, step, target, kind, depth + 1, ability), 1.0);
+                        add(self.multiattack_step_rolls(actor, block, step, target, kind, depth + 1, footing), 1.0);
                     }
                 }
                 _ => {}
@@ -147,10 +147,10 @@ impl<'a> Ctx<'a> {
         total
     }
 
-    pub(super) fn multiattack_step_rolls(&self, actor: &Combatant, block: &StatBlock, step: &MultiattackStep, target: &Combatant, kind: Rolls, depth: u8, ability: Option<&str>) -> (f64, f64) {
+    pub(super) fn multiattack_step_rolls(&self, actor: &Combatant, block: &StatBlock, step: &MultiattackStep, target: &Combatant, kind: Rolls, depth: u8, footing: Footing) -> (f64, f64) {
         let slot = |action_id: &str, cast: Option<&crate::effect::Cast>| match cast {
-            Some(c) => self.roll_value(actor, block, &[Effect::Cast(c.clone())], target, kind, depth, ability),
-            None => self.roll_value(actor, block, &[Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() })], target, kind, depth, ability),
+            Some(c) => self.roll_value(actor, block, &[Effect::Cast(c.clone())], target, kind, depth, footing),
+            None => self.roll_value(actor, block, &[Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() })], target, kind, depth, footing),
         };
         match step {
             MultiattackStep::Action { action_id, count, cast } => {
@@ -173,7 +173,7 @@ impl<'a> Ctx<'a> {
                 .iter()
                 .map(|set| {
                     set.iter()
-                        .map(|s| self.multiattack_step_rolls(actor, block, s, target, kind, depth + 1, ability))
+                        .map(|s| self.multiattack_step_rolls(actor, block, s, target, kind, depth + 1, footing))
                         .fold((0.0, 0.0), |acc, v| (acc.0 + v.0, f64::max(acc.1, v.1)))
                 })
                 .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b }),
@@ -191,7 +191,7 @@ impl<'a> Ctx<'a> {
             let chance = match effect {
                 Effect::Damage(damage) => f64::from(u8::from(damage.entries().any(dealt))),
                 Effect::SavingThrow(save) if !save_skips(save, SaveSource::new(self.state, &actor.id, None), target, &target_block.creature_type) => {
-                    let p_fail = 1.0 - self.save_success(target, save.ability, save.dc);
+                    let p_fail = 1.0 - self.save_success(target, save.ability, save.dc, Magic::Spell);
                     let own = save.damage.iter().any(dealt);
                     if own && !save.no_damage_on_success {
                         1.0
@@ -383,7 +383,7 @@ impl<'a> Ctx<'a> {
                 other => vec![other.clone()],
             })
             .filter_map(|effect| match effect {
-                Effect::CounterSpell(c) => Some(self.save_success(caster, crate::stat_block::Ability::Con, c.dc)),
+                Effect::CounterSpell(c) => Some(self.save_success(caster, crate::stat_block::Ability::Con, c.dc, Magic::Spell)),
                 _ => None,
             })
             .product();
@@ -410,7 +410,7 @@ impl<'a> Ctx<'a> {
             .map(|target| {
                 let mut value = Value::default();
                 for effect in &effects {
-                    value.add(self.effect_value(caster, block, effect, target, 0, Footing::default()).0);
+                    value.add(self.effect_value(caster, block, effect, target, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0);
                 }
                 value.add(self.delayed_value(caster, block, &cast, target, 0, Footing::default()));
                 let downed = matches!(target.end_state, EndState::Unconscious | EndState::Stable);
@@ -438,7 +438,7 @@ impl<'a> Ctx<'a> {
             return 0.0;
         }
         let (modifiers, only_modifiers) = top_modifiers(block, &self.book, effects);
-        let outlook = BuffOutlook::new(caster);
+        let outlook = BuffOutlook::new(caster, Magic::Spell);
         let borne_by = |bearer: ModifierBearer| modifiers.iter().filter(move |m| m.bearer == bearer);
         let mut value = self.bearer_value(&outlook, caster, borne_by(ModifierBearer::Actor));
         if only_modifiers {

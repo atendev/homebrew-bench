@@ -92,6 +92,10 @@ pub struct ConditionInstance {
     /// already bound to a `fixed` one here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub escape: Option<crate::effect::Escape>,
+    /// A magical effect applied this instance, so its repeat save is one against magic. Set only
+    /// on an instance that a save ends; absent means not magical.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub magical: Option<bool>,
     /// The id of the held zone that applied this condition. A held zone counts the living creatures that carry one of its
     /// conditions (ADR 0025, held zones). Cleared when the zone ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -125,7 +129,8 @@ pub struct ActiveModifier {
     /// Whether a spell made this turn-start modifier, so each firing is that spell's damage.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_spell: bool,
-    /// The spell that made this turn-start modifier: each firing's damage and healing tally to it.
+    /// The spell that made this modifier, kept when it has `on_turn_start` or `on_end` effects. Each
+    /// turn-start firing's damage and healing tally to it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_spell: Option<String>,
     /// The round the modifier was applied, read by `minutes`, `hours` and `days` durations
@@ -138,6 +143,10 @@ pub struct ActiveModifier {
     /// the condition is gone, by whatever road.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub while_condition: Option<Condition>,
+    /// A magical effect made this modifier, so its repeat save, turn-start effects and `on_end`
+    /// effects are magical. Set only on a modifier that has one of those; absent means not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub magical: Option<bool>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -594,6 +603,10 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub by_spell: bool,
+    /// The magic of the current resolution, which a save or attack roll reads. Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub magic: crate::effect::Magic,
     /// The id of the spell the current resolution is of. A trait aura resolves as a spell and
     /// has none. Never stored.
     #[serde(skip)]
@@ -1010,6 +1023,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
         reactions: Default::default(),
         rolled: vec![],
         by_spell: false,
+        magic: Default::default(),
         source_spell: None,
         spell_marked: vec![],
         resolving: None,
@@ -1217,6 +1231,7 @@ mod tests {
             reactions: Default::default(),
             rolled: vec![],
             by_spell: false,
+            magic: Default::default(),
             source_spell: None,
             spell_marked: vec![],
             resolving: None,
