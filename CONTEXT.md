@@ -334,7 +334,7 @@ _Avoid_: Mode, variant, random effect
 
 **Saver bar**:
 The rule that a creature which succeeds on its save against one casting of a repeating spell can't be a target of that casting again (Eyebite). The save against the cast itself counts, as do the repeats'. A creature that failed may be targeted again. A new casting starts clean.
-_Avoid_: Immunity, save immunity (those outlast the casting)
+_Avoid_: Immunity, save immunity (that one outlasts the casting)
 
 **Escape**:
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
@@ -392,9 +392,9 @@ _Avoid_: Emanation (that is the area shape)
 An aura a monster has as a trait instead of from a spell (Ghast's Stench, Pit Fiend's Fear Aura). It is up from the moment its bearer joins the fight until the bearer dies, with no cast, duration or concentration. Two bearers of the same trait are two auras, and each acts on a creature on its own.
 _Avoid_: Passive aura, trait zone
 
-**Aura immunity**:
-What a creature gains when it succeeds on the save of a stat block aura whose text grants it ("The target is immune to this ghast's Stench for 24 hours"). It holds for the rest of the encounter, against that bearer's aura only, and the aura then skips the creature with no roll.
-_Avoid_: Saver bar (that one ends with a casting), save immunity
+**Save immunity**:
+What a creature gains when it succeeds on the save of a monster's ability whose text grants it ("The target is immune to this mummy's Dreadful Glare for 24 hours"). It holds for the rest of the encounter, against that monster's ability only, and that save then skips the creature with no roll. The ability can be a stat block aura (Ghast's Stench) or one the monster uses.
+_Avoid_: Aura immunity, saver bar (that one ends with a casting)
 
 **Placed zone**:
 A zone with origin `target_point`. It keeps the roster the cast picked and drops a member that moves, is force-moved or teleported, or dies. Nothing joins it in batch.
