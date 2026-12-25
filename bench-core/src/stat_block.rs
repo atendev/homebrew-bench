@@ -322,6 +322,7 @@ pub struct StatBlock {
 fn trait_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<AbilityEntry>, D::Error> {
     let entries = Vec::<AbilityEntry>::deserialize(deserializer)?;
     let mut resists_magic = false;
+    let mut resists_failure = false;
     for entry in &entries {
         check_trigger(entry, false)?;
         for effect in &entry.effects {
@@ -333,6 +334,14 @@ fn trait_entries<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Abili
                     return Err(serde::de::Error::custom(format!("{}: a roll modifier can't target turn_start", entry.id)));
                 }
                 Effect::RollModifier(_) => {}
+                Effect::LegendaryResistance(_) => {
+                    if !matches!(entry.usage, Some(Usage::PerDay { uses: 1.., .. } | Usage::PerRest { uses: 1.., .. })) {
+                        return Err(serde::de::Error::custom(format!("{}: legendary_resistance needs a per_day or per_rest usage of at least 1", entry.id)));
+                    }
+                    if std::mem::replace(&mut resists_failure, true) {
+                        return Err(serde::de::Error::custom(format!("{}: legendary_resistance appears once per stat block", entry.id)));
+                    }
+                }
                 Effect::MagicResistance(_) => {
                     if entry.usage.is_some() {
                         return Err(serde::de::Error::custom(format!("{}: magic_resistance takes no usage", entry.id)));
@@ -373,8 +382,8 @@ fn check_aura(entry: &AbilityEntry, effect: &Effect, zone: &crate::effect::ZoneE
     if zone.effect.holds_summon() {
         return Err("a summon may not sit inside a zone".into());
     }
-    if effect.holds_magic_resistance() {
-        return Err("magic_resistance is a trait effect of its own".into());
+    if let Some(name) = effect.held_resistance() {
+        return Err(format!("{name} is a trait effect of its own").into());
     }
     effect.check_zones(true)?;
     effect.check_dice()?;
@@ -532,8 +541,8 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
-    if effect.holds_magic_resistance() {
-        return Err(E::custom(format!("{}: magic_resistance is a trait effect of its own", entry.id)));
+    if let Some(name) = effect.held_resistance() {
+        return Err(E::custom(format!("{}: {name} is a trait effect of its own", entry.id)));
     }
     effect.check_summons(None).and_then(|()| effect.check_dice()).and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
@@ -553,6 +562,11 @@ impl StatBlock {
     /// Opportunity Attacks.
     pub fn no_provoke_ability(&self) -> Option<&AbilityEntry> {
         self.abilities().find(|a| a.is_no_provoke())
+    }
+
+    /// The trait that gives Legendary Resistance, if any.
+    pub fn legendary_resistance(&self) -> Option<&AbilityEntry> {
+        self.traits.iter().find(|t| t.effects.iter().any(|e| matches!(e, crate::effect::Effect::LegendaryResistance(_))))
     }
 
     /// The Magic Resistance one of its traits gives, if any.

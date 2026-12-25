@@ -219,10 +219,10 @@ impl SpellEffect {
     }
 
     fn check_magic_resistance(&self) -> Result<(), String> {
-        let mut effects = self.effects.iter().chain(self.delayed.iter().map(|d| &d.effect));
-        match effects.any(Effect::holds_magic_resistance) {
-            true => Err(format!("spell {} holds magic_resistance, which is a trait effect", self.id)),
-            false => Ok(()),
+        let effects = self.effects.iter().chain(self.delayed.iter().map(|d| &d.effect));
+        match effects.map(Effect::held_resistance).find_map(|n| n) {
+            Some(name) => Err(format!("spell {} holds {name}, which is a trait effect", self.id)),
+            None => Ok(()),
         }
     }
 

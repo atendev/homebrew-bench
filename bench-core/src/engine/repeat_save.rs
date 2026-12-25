@@ -95,6 +95,7 @@ pub(super) fn roll_repeat_save(
     dc: Option<i32>,
     trigger: Option<OnDamage>,
     magical: bool,
+    stakes: impl FnOnce(&EncounterState) -> SaveStakes,
     events: &mut Vec<EngineEvent>,
 ) -> Result<bool, EngineError> {
     let i = index_of(state, combatant_id)?;
@@ -106,7 +107,7 @@ pub(super) fn roll_repeat_save(
     }
     if let Some(message) = automatic_save_failure(&state.combatants[i], ability) {
         events.push(event("repeat_save", format!("{message}{after}"), combatant_id, combatant_id));
-        return Ok(false);
+        return resisted(state, combatant_id, combatant_id, ability, dc.unwrap_or(10), None, stakes, events);
     }
     let modifier = lasting_save_modifier(state, &state.combatants[i], ability)?;
     let extra = (trigger == Some(OnDamage::Advantage)).then(|| (RollDisposition::Advantage, "damage".to_string()));
@@ -118,7 +119,7 @@ pub(super) fn roll_repeat_save(
     let success = save.total >= dc;
     let message = format!("{combatant_id} {} repeat save {against}{after}{}", if success { "passes" } else { "fails" }, save.notes);
     events.push(EngineEvent { roll: Some(save.roll), total: Some(save.total), player_dice: save.marked, ..event("repeat_save", message, combatant_id, combatant_id) });
-    Ok(success)
+    Ok(success || resisted(state, combatant_id, combatant_id, ability, dc, Some(save.total), stakes, events)?)
 }
 
 /// The creature's repeat saves. Returns the modifiers they ended, whose `on_end` the caller fires.
@@ -135,7 +136,8 @@ pub(super) fn process_repeat_saves(state: &mut EncounterState, combatant_id: &st
         for idx in conditions_to_check.into_iter().rev() {
             if let Duration::UntilSave { ability, .. } = state.combatants[i].conditions[idx].duration {
                 let magical = state.combatants[i].conditions[idx].magical == Some(true);
-                let saved = roll_repeat_save(state, stream, combatant_id, ability, Some(10), None, magical, events)?;
+                let stakes = |state: &EncounterState| repeat_stakes(state, i, &[idx], &[], Vec::new());
+                let saved = roll_repeat_save(state, stream, combatant_id, ability, Some(10), None, magical, stakes, events)?;
                 if let Some(zone_id) = state.combatants[i].conditions[idx].zone.clone() {
                     zone::note_repeat_save(state, combatant_id, &[zone_id]);
                 }
@@ -161,6 +163,19 @@ pub(super) struct RepeatGroup {
     modifiers: Vec<usize>,
     /// Any member is magical.
     magical: bool,
+}
+
+impl RepeatGroup {
+    /// The stakes of one failure of this group, a save count it would complete included.
+    fn stakes(&self, state: &EncounterState, i: usize, bearer: &str) -> SaveStakes {
+        let converts = self.shared.as_ref().and_then(|(source, name)| {
+            state.save_tallies.iter()
+                .find(|t| t.is_group(bearer, source.as_deref(), name, self.ability, self.dc))
+                .filter(|t| t.failures + 1 >= t.count.failures)
+                .map(|t| t.count.conditions.clone())
+        });
+        repeat_stakes(state, i, &self.conditions, &self.modifiers, converts.unwrap_or_default())
+    }
 }
 
 /// The repeat-save groups on the creature, in order of each group's first member.
@@ -211,7 +226,8 @@ pub(super) fn roll_on_damage(state: &mut EncounterState, stream: &mut Stream, ct
     let (mut conditions_over, mut modifiers_over) = (Vec::new(), Vec::new());
     for group in repeat_groups(state, ctx.i, ctx.target_id) {
         let Some(trigger) = group.on_damage else { continue };
-        if roll_repeat_save(state, stream, ctx.target_id, group.ability, group.dc, Some(trigger), group.magical, events)? {
+        let stakes = |state: &EncounterState| group.stakes(state, ctx.i, ctx.target_id);
+        if roll_repeat_save(state, stream, ctx.target_id, group.ability, group.dc, Some(trigger), group.magical, stakes, events)? {
             conditions_over.extend(group.conditions);
             modifiers_over.extend(group.modifiers);
         }
@@ -232,7 +248,8 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
         let mut passed_but_held: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
         let mut counted: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
         for group in groups.into_iter().filter(|g| g.turn_end) {
-            let saved = roll_repeat_save(state, stream, combatant_id, group.ability, group.dc, None, group.magical, events)?;
+            let stakes = |state: &EncounterState| group.stakes(state, i, combatant_id);
+            let saved = roll_repeat_save(state, stream, combatant_id, group.ability, group.dc, None, group.magical, stakes, events)?;
             let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
             zone::note_repeat_save(state, combatant_id, &zone_ids);
             let tally = group.shared.as_ref().and_then(|(source, name)| {

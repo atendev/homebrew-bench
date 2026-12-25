@@ -60,7 +60,7 @@ pub(super) fn resolve_effect(
         Effect::Multiattack(multi) => resolve_multiattack(state, stream, actor_id, multi, target_ids, events)?,
         Effect::UseAction(use_action) => resolve_use_action(state, stream, actor_id, use_action, target_ids, events)?,
         Effect::Cast(cast) => resolve_cast(state, stream, actor_id, cast, target_ids, events)?,
-        Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::MagicResistance(_) => {}
+        Effect::RollModifier(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::MagicResistance(_) | Effect::LegendaryResistance(_) => {}
         Effect::BreakConcentration => resolve_break_concentration(state, stream, target_ids, events)?,
         Effect::CounterSpell(counter) => resolve_counter_spell(state, stream, actor_id, counter, target_ids, events)?,
         Effect::Summon(summon) => resolve_summon(state, actor_id, &summon, events)?,
@@ -115,8 +115,11 @@ fn resolve_saving_throw(
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    for target_id in target_ids {
-        resolve_save(state, stream, actor_id, target_id, &save, events)?;
+    for (i, target_id) in target_ids.iter().enumerate() {
+        let outer = std::mem::replace(&mut state.reactions.later_targets, target_ids[i + 1..].to_vec());
+        let resolved = resolve_save(state, stream, actor_id, target_id, &save, events);
+        state.reactions.later_targets = outer;
+        resolved?;
     }
     Ok(())
 }
@@ -450,6 +453,7 @@ pub(super) fn save_succeeds(
     target_id: &str,
     ability: Ability,
     dc: i32,
+    stakes: impl FnOnce(&EncounterState) -> SaveStakes,
     events: &mut Vec<EngineEvent>,
 ) -> Result<bool, EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
@@ -464,7 +468,7 @@ pub(super) fn save_succeeds(
     }
     if let Some(message) = automatic_save_failure(&target, ability) {
         events.push(event("save", message, actor_id, target_id));
-        return Ok(false);
+        return resisted(state, actor_id, target_id, ability, dc, None, stakes, events);
     }
     let save = roll_save(state, stream, target_id, ability, modifier, magical)?;
     let success = save.total >= dc;
@@ -479,7 +483,7 @@ pub(super) fn save_succeeds(
         player_dice: save.marked,
         ..Default::default()
     });
-    Ok(success)
+    Ok(success || resisted(state, actor_id, target_id, ability, dc, Some(save.total), stakes, events)?)
 }
 
 pub(super) fn resolve_save(
@@ -507,7 +511,8 @@ pub(super) fn resolve_save(
         events.push(event("no_effect", message, actor_id, target_id));
         return Ok(None);
     }
-    let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
+    let stakes = |state: &EncounterState| SaveStakes::Effect { save: Box::new(save.clone()), magic: state.magic };
+    let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, stakes, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if success && save.immunity_after_success {
         record_save_immunity(state, actor_id, target_id);

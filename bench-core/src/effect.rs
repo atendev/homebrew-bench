@@ -1067,6 +1067,11 @@ pub struct RollModifier {
     pub target: ModifierTarget,
 }
 
+/// Legendary Resistance on a trait. Its uses are the entry's usage.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LegendaryResistance {}
+
 /// Magic Resistance on a trait: what the bearer gets on saves against spells and other magical
 /// effects. `spell_attacks_miss` makes every spell attack roll against the bearer miss.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, schemars::JsonSchema)]
@@ -1390,6 +1395,9 @@ pub enum Effect {
     SeeInvisible,
     /// The creature resists magic. Only in `traits`, once per stat block, with no usage.
     MagicResistance(MagicResistance),
+    /// The creature may turn a failed save into a success (ADR 0037). Only in `traits`, once
+    /// per stat block, with a `per_day` or `per_rest` usage.
+    LegendaryResistance(LegendaryResistance),
     /// The creature takes the Disengage step as part of this ability (Nimble Escape,
     /// Cunning Action): its moves provoke no Opportunity Attack until its turn ends.
     Disengage,
@@ -1719,9 +1727,13 @@ impl Effect {
             || self.children().any(Effect::rolls_against_target)
     }
 
-    /// Whether this effect or any nested one is `magic_resistance`.
-    pub fn holds_magic_resistance(&self) -> bool {
-        matches!(self, Effect::MagicResistance(_)) || self.children().any(Effect::holds_magic_resistance)
+    /// The name of a resistance this effect or a nested one is; only a trait may hold one.
+    pub fn held_resistance(&self) -> Option<&'static str> {
+        match self {
+            Effect::MagicResistance(_) => Some("magic_resistance"),
+            Effect::LegendaryResistance(_) => Some("legendary_resistance"),
+            _ => self.children().find_map(Effect::held_resistance),
+        }
     }
 
     /// Whether this effect is a roll modifier or holds one in a nested effect.

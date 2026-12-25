@@ -121,13 +121,15 @@ fn reaction_prompt(state: &mut EncounterState, held: Held, window: ReactionWindo
             window.reactor_id,
             options.join(" or ")
         ),
+        WindowTrigger::FailedSave { detail, .. } => format!("{}: {detail}. Use {}?", window.reactor_id, options.join(" or ")),
     };
+    let kind = if matches!(window.trigger, WindowTrigger::FailedSave { .. }) { "resistance" } else { "reaction" };
     let reactor = window.reactor_id.clone();
     let line = format!("PROMPT {message}");
     let line = if state.is_party(&reactor) { LogLine::same(line) } else { LogLine::hidden(line) };
     state.pending = Some(PendingPrompt {
         id: format!("reaction-{}-{}", state.rng.cursor, held.answered),
-        kind: "reaction".into(),
+        kind: kind.into(),
         actor_id: reactor.clone(),
         message,
         sides: None,
@@ -139,7 +141,7 @@ fn reaction_prompt(state: &mut EncounterState, held: Held, window: ReactionWindo
 
 pub(super) fn respond(state: &mut EncounterState, values: &[u32], decline: bool, take: Option<&str>) -> Result<Applied, LiveError> {
     let prompt = state.pending.clone().ok_or_else(|| LiveError::Invalid("there is no pending prompt".into()))?;
-    if prompt.kind == "reaction" {
+    if prompt.kind == "reaction" || prompt.kind == "resistance" {
         return respond_reaction(state, &prompt, values, decline, take);
     }
     if take.is_some() {
@@ -229,7 +231,7 @@ fn respond_reaction(
             ReactionAnswer::Pass => declined.push(window.reactor_id.clone()),
         },
         (WindowTrigger::Opportunity { .. }, _) => return Err(LiveError::Invalid("an Opportunity Attack prompt must hold a move".into())),
-        (WindowTrigger::Hit { .. } | WindowTrigger::SpellCast { .. }, _) => held.answers.push(answer.clone()),
+        (WindowTrigger::Hit { .. } | WindowTrigger::SpellCast { .. } | WindowTrigger::FailedSave { .. }, _) => held.answers.push(answer.clone()),
     }
     held.answered += 1;
     state.pending = None;

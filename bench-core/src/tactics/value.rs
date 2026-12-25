@@ -26,6 +26,25 @@ impl<'a> Ctx<'a> {
             .unwrap_or_default()
     }
 
+    /// A save's value when `target` succeeds on it with chance `p_success`.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn save_value(&self, actor: &Combatant, block: &StatBlock, save: &crate::effect::SavingThrow, target: &Combatant, target_block: &StatBlock, depth: u8, footing: Footing, p_success: f64) -> Value {
+        let p_fail = 1.0 - p_success;
+        let dmg: f64 = save
+            .damage
+            .iter()
+            .filter(|d| damage_applies(target, &actor.id, d))
+            .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier)))
+            .sum();
+        let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
+        let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
+        v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
+        v.add(self.rider_value(actor, &save.on_failure, target, depth + 1, footing.action_cast, footing.magic).scaled(p_fail));
+        v.damage += self.repeat_damage_value(actor, target, target_block, save, footing.magic) * p_fail;
+        v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
+        v
+    }
+
     pub(super) fn effect_value(&self, actor: &Combatant, block: &StatBlock, effect: &Effect, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
         let Some(target_block) = self.block(target) else { return (Value::default(), vec![]) };
         let value = match effect {
@@ -47,20 +66,7 @@ impl<'a> Ctx<'a> {
             Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.id, footing.ability), target, &target_block.creature_type) => Value::default(),
             Effect::SavingThrow(save) => {
                 let p_success = self.save_success(target, save.ability, save.dc, footing.magic);
-                let p_fail = 1.0 - p_success;
-                let dmg: f64 = save
-                    .damage
-                    .iter()
-                    .filter(|d| damage_applies(target, &actor.id, d))
-                    .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier)))
-                    .sum();
-                let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
-                let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
-                v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
-                v.add(self.rider_value(actor, &save.on_failure, target, depth + 1, footing.action_cast, footing.magic).scaled(p_fail));
-                v.damage += self.repeat_damage_value(actor, target, target_block, save, footing.magic) * p_fail;
-                v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
-                v
+                self.credited_save_value(actor, block, save, target, target_block, depth, footing, p_success)
             }
             Effect::Damage(d) => {
                 let amount = d
@@ -108,7 +114,7 @@ impl<'a> Ctx<'a> {
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
-            Effect::ForcedDodge | Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::MagicResistance(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
+            Effect::ForcedDodge | Effect::TempHp(_) | Effect::TimedModifier(_) | Effect::RollModifier(_) | Effect::MagicResistance(_) | Effect::LegendaryResistance(_) | Effect::NoProvoke | Effect::SeeInvisible | Effect::Disengage | Effect::CounterSpell(_) | Effect::BreakConcentration | Effect::Summon(_) => Value::default(),
         };
         (value, vec![])
     }

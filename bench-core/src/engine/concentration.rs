@@ -138,6 +138,7 @@ fn concentration_check(
         player_dice: save.marked,
         ..Default::default()
     });
+    let success = success || resisted(state, source_id.unwrap_or("damage"), target_id, Ability::Con, dc, Some(save.total), |_| SaveStakes::Concentration, events)?;
     if !success {
         break_concentration(state, stream, target_id, events)?;
     }

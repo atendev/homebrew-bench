@@ -143,6 +143,7 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         | Effect::Damage(_)
         | Effect::RollModifier(_)
         | Effect::MagicResistance(_)
+        | Effect::LegendaryResistance(_)
         | Effect::ForcedMove(_)
         | Effect::Heal(_)
         | Effect::TempHp(_)

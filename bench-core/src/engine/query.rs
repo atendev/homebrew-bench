@@ -45,6 +45,16 @@ pub(crate) fn per_day_group_left(state: &EncounterState, actor_id: &str, ability
     Some((group.clone(), *uses as i32 - spent))
 }
 
+/// The Legendary Resistance uses `id` has left; 0 without the trait.
+pub(crate) fn resistance_uses_left(state: &EncounterState, id: &str) -> u32 {
+    let Ok(i) = index_of(state, id) else { return 0 };
+    let actor = &state.combatants[i];
+    let Some(entry) = stat_block(state, actor).ok().and_then(|b| b.legendary_resistance()) else { return 0 };
+    let Some(usage @ (Usage::PerDay { uses, .. } | Usage::PerRest { uses, .. })) = &entry.usage else { return 0 };
+    let spent = actor.resources.get(&usage_key(id, &entry.id, usage)).copied().unwrap_or(0);
+    (*uses as i32 - spent).max(0) as u32
+}
+
 /// Whether `reactor_id` may make an Opportunity Attack on `mover_id` under the
 /// engine's one eligibility rule. The batch policy prices step-outs with it.
 pub(crate) fn opportunity_eligible(state: &EncounterState, reactor_id: &str, mover_id: &str) -> bool {
