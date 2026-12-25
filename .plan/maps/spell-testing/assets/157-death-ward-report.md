@@ -25,3 +25,20 @@ Mode: auto. The main thread wrote each question and recommendation. A Sonnet gri
 Evidence read: `bench-core/src/engine/damage.rs`, `engine/hooks.rs`, `engine/summoned.rs:204`, `engine/concentration.rs:104`, `encounter.rs:713`, `tactics/value.rs`, `tactics/heal.rs`, `tactics/buff.rs`, `tactics/reaction.rs:64`. The current lift row for Death Ward is `never_cast`.
 
 No engine code changed and no fight was run, so the price is a design choice that the build's rows will test.
+
+## Audit
+
+Council in auto mode, two seats. `gpt` was skipped in both rounds: Copilot had 17 credits left.
+
+| Round | claude (haiku) | gemini (gemini-4-neon) | Problems |
+| --- | --- | --- | --- |
+| 1 | APPROVE 8 | APPROVE 8 | No blocking. Three minor from gemini, all fixed; one minor from claude, rebutted |
+| 2 | APPROVE 8 | APPROVE 9 | No blocking. One minor from claude, declined |
+
+Fixed after round 1: the massive damage wording, the "Active creature" framing above `dies`, and the price cutoff, which now uses the modifier's own `horizon`.
+
+Declined: claude did not re-run the check that the healer has the spell at levels 7 to 20. The main thread did: `death-ward` is in `standard-healer-07.json` through `standard-healer-20.json`, 14 files. Its only lift row (`data/baseline/spell-lift.json:6103`) is `never_cast`.
+
+## Gates skipped
+
+Auto mode: no user interview and no commit question. The master runs CI and merges.

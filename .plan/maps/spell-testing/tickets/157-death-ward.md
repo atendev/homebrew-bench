@@ -3,9 +3,9 @@ id: 157
 title: Death Ward
 type: grilling
 mode: HITL
-status: open
+status: closed
 blocked_by: []
-claimed: true
+claimed: false
 ---
 
 ## Question
@@ -65,17 +65,4 @@ The spell is still cast in the fight, as [Casts before an encounter](024-casts-b
 
 Report: [157 report](../assets/157-death-ward-report.md).
 
-## Handoff
-
-- **Branch:** `t3/death-ward-auto-mode`, at the `wip:` commit that adds this section. Not pushed, no PR.
-- **Done:** both grilling rounds (nothing left open), the Resolution above, the report in `assets/157-death-ward-report.md`, and the **Death ward** term in `CONTEXT.md`. Ticket frontmatter is still open and claimed.
-- **Audit:** round 1 of 5 used. Two seats, because Copilot has 17 credits left and `gpt` was skipped by auto mode. claude (haiku) APPROVE 8; gemini APPROVE 8. No blocking problem.
-  - gemini, three minor, all fixed after its verdict and not re-checked: massive damage wording, the "Active creature" framing above `dies`, and the cutoff now uses the modifier's own `horizon`.
-  - claude, one minor, rebut or decline: it had not checked the `never_cast` row or healer levels 7 to 20. Evidence: `data/baseline/spell-lift.json` has `death-ward` as `never_cast`, and 14 files under `data/party/standard` cast it.
-- **Left, in order:**
-  1. Audit round 2, a confirming round on the changed hunks for both seats.
-  2. Add the verdicts and the declined problem to the report.
-  3. Run the runner's Timing close (`--slug spell-testing --ticket 157 --name 'Death Ward'`).
-  4. Delete this section, set `status: closed` and `claimed: false`, commit, push.
-  5. Open a PR against `wayfinder/spell-testing-master`, link it, and return DONE with the Decisions line and one surfaced ticket: Build Death Ward, task, no blocker. Leave `map.md` alone.
-- **Read first:** this file and the report. Source is needed only to answer the council: `bench-core/src/engine/damage.rs`, `bench-core/src/tactics/value.rs:442`.
+Timing: wall 8m, active 7m, user 0s, wait 1m, blocked 0s | grill 3m, audit 4m (2 rounds) | tools 75 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 204k | cost $3.41 opus-5-6 + $0.01 haiku-5-5 + $0.15 sonnet-5-5
