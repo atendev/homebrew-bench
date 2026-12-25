@@ -317,16 +317,22 @@ pub(super) fn only_self_teleports(block: &StatBlock, book: &SpellBook, effects: 
         })
 }
 
-/// The top-level zone of an ability, read through a cast: the zone as cast, whether its spell takes concentration
-/// and the spell id. An ally-only zone (`spares: opponents`) is left to the generic plan.
-pub(super) fn top_zone(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<(ZoneEffect, bool, String)> {
-    through_casts(block, book, effects, 1).find_map(|r| {
-        let (Look::Effect(e), Some((cast, conc))) = (r.look, r.root) else { return None };
-        match e.into_owned() {
-            Effect::Zone(z) if z.spares != Some(ZoneSpares::Opponents) => Some((z, conc, cast.spell_id.clone())),
-            _ => None,
+/// The zones of the first cast among an ability's effects that puts any up, whether that cast holds
+/// concentration, and its spell id. Ally-only zones are not planned.
+pub(super) fn top_zones(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> Option<(Vec<ZoneEffect>, bool, String)> {
+    let mut found: Option<(Vec<ZoneEffect>, bool, String)> = None;
+    for r in through_casts(block, book, effects, 1) {
+        let (Look::Effect(e), Some((cast, conc))) = (r.look, r.root) else { continue };
+        let Effect::Zone(z) = e.into_owned() else { continue };
+        if z.spares == Some(ZoneSpares::Opponents) {
+            continue;
         }
-    })
+        let (zones, _, spell_id) = found.get_or_insert_with(|| (Vec::new(), conc, cast.spell_id.clone()));
+        if *spell_id == cast.spell_id {
+            zones.push(z);
+        }
+    }
+    found
 }
 
 /// The summons among an ability's effects, read through a cast's bound effects, and whether the
