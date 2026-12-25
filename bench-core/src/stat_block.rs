@@ -511,7 +511,7 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if effect.holds_roll_modifier() {
         return Err(E::custom(format!("{}: a roll modifier is a trait effect", entry.id)));
     }
-    effect.check_dice().and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
+    effect.check_summons(None).and_then(|()| effect.check_dice()).and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
 impl StatBlock {
@@ -615,6 +615,45 @@ mod tests {
             hit(save(held(&bare))),
         ] {
             load("actions", accepted.clone()).unwrap_or_else(|e| panic!("{accepted}: {e}"));
+        }
+    }
+
+    #[test]
+    fn a_summon_in_a_stat_block_ability_gets_the_loader_rules() {
+        use serde_json::json;
+        let base: serde_json::Value = serde_json::from_str(crate::embedded::fixture_json("adult-black-dragon").unwrap()).unwrap();
+        let load = |section: &str, effect: serde_json::Value| {
+            let mut block = base.clone();
+            let entry = json!({"id": "call", "name": "Call", "effects": [effect]});
+            block.as_object_mut().unwrap().entry(section).or_insert(json!([])).as_array_mut().unwrap().push(entry);
+            serde_json::from_value::<StatBlock>(block).map(|_| ()).map_err(|e| e.to_string())
+        };
+        let summon = |count: serde_json::Value, template: &serde_json::Value| json!({"summon": {"count": count, "command": "free", "stat_block": template}});
+        let mut template = base.clone();
+        for list in ["traits", "actions", "bonus_actions", "reactions", "legendary_actions"] {
+            template[list] = json!([]);
+        }
+        let mut unmodeled = template.clone();
+        unmodeled["actions"] = json!([{"id": "gaze", "name": "Gaze", "effects": [], "agent_clauses": ["x"]}]);
+        let mut formula = template.clone();
+        formula["hit_points"]["average"] = json!({"calc": "10 * cast_level"});
+        let hit = |effect: serde_json::Value| json!({"attack": {"modifier": 5, "reach": 5, "target_count": 1, "damage": [], "on_hit": [effect]}});
+
+        for section in ["traits", "actions", "bonus_actions", "reactions", "legendary_actions"] {
+            load(section, summon(json!(2), &template)).unwrap_or_else(|e| panic!("{section}: {e}"));
+            let err = load(section, summon(json!(11), &template)).unwrap_err();
+            assert!(err.starts_with("call: summon count reaches 11"), "{section}: {err}");
+        }
+        for (effect, expected) in [
+            (summon(json!(0), &template), "never makes a creature"),
+            (summon(json!(1), &unmodeled), "gaze is unmodeled or has agent_clauses"),
+            (summon(json!({"calc": "cast_level"}), &template), "takes no formula"),
+            (summon(json!(1), &formula), "takes no formula"),
+            (summon(json!(1), &json!({"id": "x"})), "summon stat_block:"),
+            (hit(summon(json!(11), &template)), "summon count reaches 11"),
+        ] {
+            let err = load("actions", effect).unwrap_err();
+            assert!(err.starts_with("call: ") && err.contains(expected), "{expected}: {err}");
         }
     }
 
