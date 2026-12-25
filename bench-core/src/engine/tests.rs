@@ -23,6 +23,7 @@ mod repeat_damage;
 mod save_count;
 mod repeat_saves_and_holds;
 mod riders;
+mod save_immunity;
 mod save_rolls_and_teleport;
 mod shield_parry_and_windows;
 mod source_durations;

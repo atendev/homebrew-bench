@@ -510,10 +510,12 @@ pub fn use_legendary_action(
         holder_id,
     )];
     on_stream_ok(state, |state, stream| {
-        for effect in action.effects {
-            resolve_effect(state, stream, holder_id, effect, target_ids, &mut events)?;
-        }
-        Ok(())
+        in_ability(state, holder_id, action_id, |state| {
+            for effect in action.effects {
+                resolve_effect(state, stream, holder_id, effect, target_ids, &mut events)?;
+            }
+            Ok(())
+        })
     })?;
     Ok(events)
 }

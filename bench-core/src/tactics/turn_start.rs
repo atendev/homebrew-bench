@@ -26,7 +26,7 @@ impl<'a> Ctx<'a> {
         let value = |e: &Effect| self.effect_value(actor.0, actor.1, e, bearer.0, 1, Footing::default()).0;
         let lasting = |duration: &Duration| horizon(duration) > 1;
         match effect {
-            Effect::SavingThrow(save) if save_skips(save, &actor.0.id, bearer.0, &bearer.1.creature_type) => {}
+            Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.0.id, None), bearer.0, &bearer.1.creature_type) => {}
             Effect::SavingThrow(save) => {
                 if opposed {
                     let own = Effect::SavingThrow(crate::effect::SavingThrow { on_failure: vec![], ..save.clone() });

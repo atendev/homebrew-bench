@@ -185,10 +185,10 @@ impl<'a> Ctx<'a> {
     /// one for a damaging save if `target` is focused, else one if it is a damaging area save.
     fn events_from(&self, ally: &Combatant, focused: bool, target: &Combatant) -> f64 {
         let (Some(block), Some(likely)) = (self.block(ally), self.threat_parts(ally).likely) else { return 0.0 };
-        let effects = &block.actions[likely].effects;
+        let likely = &block.actions[likely];
         let open = self.threat_nesting.get();
         self.threat_nesting.set(open + 1);
-        let rolls = |kind| self.roll_value(ally, block, effects, target, kind, 0);
+        let rolls = |kind| self.roll_value(ally, block, &likely.effects, target, kind, 0, Some(&likely.id));
         let save = |kind| if rolls(kind).0 > 0.0 { 1.0 } else { 0.0 };
         let events = if focused {
             let (damage, per_hit) = rolls(Rolls::Attacks(AttackFilter::Any));

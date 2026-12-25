@@ -14,7 +14,7 @@ use crate::effect::{dice_mean, Area, AreaEffect, AttackFilter, Duration, Effect,
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
 use crate::engine::concentration_dc;
-use crate::rules::{adjust_damage_mean, all_saves_skip, damage_applies, save_skips};
+use crate::rules::{adjust_damage_mean, all_saves_skip, damage_applies, save_skips, SaveSource};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 
@@ -433,7 +433,9 @@ impl Value {
 /// the actor from it (the target's Prone and the engine's close-combat rule), and a teleport reads
 /// which engagements it escapes.
 #[derive(Debug, Clone, Copy, Default)]
-struct Footing {
+struct Footing<'f> {
+    /// The id of the ability being scored, so a save reads that ability's immunity records.
+    ability: Option<&'f str>,
     moves: Moves,
     /// A spell cast that takes the actor's Action is being planned.
     action_cast: bool,
@@ -450,10 +452,14 @@ enum Moves {
     Out,
 }
 
-impl Footing {
-    fn for_plan(ability: &AbilityEntry, section: Section) -> Footing {
+impl<'f> Footing<'f> {
+    fn of(ability: &'f AbilityEntry) -> Self {
+        Footing { ability: Some(&ability.id), ..Footing::default() }
+    }
+
+    fn for_plan(ability: &'f AbilityEntry, section: Section) -> Self {
         let casts = ability.effects.iter().any(|e| matches!(e, Effect::Cast(_)));
-        Footing { action_cast: section == Section::Action && casts, ..Footing::default() }
+        Footing { action_cast: section == Section::Action && casts, ..Footing::of(ability) }
     }
 }
 
@@ -685,8 +691,10 @@ impl<'a> Ctx<'a> {
         let mut effects: Vec<Effect> = Vec::new();
         let mut resolved = true;
         flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
+        let id = ability.id.clone();
         move |target| {
-            resolved && self.block(target).is_some_and(|b| all_saves_skip(&effects, Some(&actor.id), target, &b.creature_type))
+            let source = SaveSource::new(self.state, &actor.id, Some(&id));
+            resolved && self.block(target).is_some_and(|b| all_saves_skip(&effects, Some(source), target, &b.creature_type))
         }
     }
 }

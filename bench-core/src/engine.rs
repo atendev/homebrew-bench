@@ -69,12 +69,13 @@ use crate::effect::{
     recharge_minimum, Attack, RiderFrom, ConditionEffect, Duration, Effect, EscapeCheck, EscapeDc, ExtraActionUse, Lighting, ModifierBearer, ModifierChange, ModifierTarget, ReactionTrigger, SpellCaster, RollDisposition, TeleportSubject, Usage,
 };
 use crate::encounter::{
+    SaveImmunity,
     ActionEconomy, ActiveModifier, Combatant, ConditionInstance, EndState, EncounterState,
     PcDice, PendingPrompt, RangeBand,
 };
 use crate::rng::Stream;
 use crate::rules_vintage::RulesVintage;
-use crate::rules::{self, damage_applies, meets_requirement};
+use crate::rules::{self, all_saves_skip, damage_applies, meets_requirement, SaveSource};
 use crate::spell::SpellBook;
 use crate::stat_block::{Ability, Condition, DamageType, DeathSaves, StatBlock};
 

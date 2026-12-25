@@ -3,6 +3,7 @@ use crate::rules_vintage::RulesVintage;
 
 impl<'a> Ctx<'a> {
     pub(super) fn ability_value(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
+        let footing = Footing { ability: Some(&ability.id), ..footing };
         let mut total = Value::default();
         let mut picks = Vec::new();
         for effect in &ability.effects {
@@ -43,7 +44,7 @@ impl<'a> Ctx<'a> {
                 v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1, false).scaled(p_hit));
                 v
             }
-            Effect::SavingThrow(save) if save_skips(save, &actor.id, target, &target_block.creature_type) => Value::default(),
+            Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.id, footing.ability), target, &target_block.creature_type) => Value::default(),
             Effect::SavingThrow(save) => {
                 let p_success = self.save_success(target, save.ability, save.dc);
                 let p_fail = 1.0 - p_success;
@@ -632,9 +633,9 @@ impl<'a> Ctx<'a> {
             .1;
         let average = adjust_damage_mean(target_block, damage_type, dice_mean(dice));
         let kind = Rolls::Rider { filter, average, by_spell: false };
-        let mut per_round = self.roll_value(actor, block, &best.effects, target, kind, 0).0;
+        let mut per_round = self.roll_value(actor, block, &best.effects, target, kind, 0, Some(&best.id)).0;
         if spell_damage {
-            per_round += self.roll_value(actor, block, &best.effects, target, Rolls::SpellDamage { average }, 0).0;
+            per_round += self.roll_value(actor, block, &best.effects, target, Rolls::SpellDamage { average }, 0, Some(&best.id)).0;
         }
         let hits = if average > 0.0 { per_round / average } else { 0.0 };
         (per_round > 0.0).then_some((per_round, hits))

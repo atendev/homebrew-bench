@@ -350,7 +350,10 @@ fn resolve_cast(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     events.push(EngineEvent { source_spell: Some(cast.spell_id.clone()), ..event("cast", format!("{} casts {}", actor_id, cast.spell_id), actor_id, actor_id) });
-    cast_spell(state, stream, actor_id, &cast, target_ids, events)?;
+    let outer = state.resolving.take();
+    let resolved = cast_spell(state, stream, actor_id, &cast, target_ids, events);
+    state.resolving = outer;
+    resolved?;
     Ok(())
 }
 
@@ -476,6 +479,11 @@ pub(super) fn resolve_save(
 ) -> Result<Option<bool>, EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
     let creature_type = stat_block(state, &target)?.creature_type.clone();
+    let source = SaveSource::resolving(state, actor_id);
+    if source.bars(save, target_id) {
+        events.push(event("no_effect", format!("{target_id} is immune to it after a successful save"), actor_id, target_id));
+        return Ok(None);
+    }
     if !save.reaches(&creature_type) {
         events.push(event("no_effect", format!("{target_id} is {creature_type}, which this effect does not reach"), actor_id, target_id));
         return Ok(None);
@@ -488,6 +496,9 @@ pub(super) fn resolve_save(
     }
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
+    if success && save.immunity_after_success {
+        record_save_immunity(state, actor_id, target_id);
+    }
     if !success {
         // A save's own damage must not trigger the repeat save it is about to land, so it goes first.
         let damage_first = state.settings.rules_vintage >= RulesVintage::DamageRepeatSaves && save.lands_damage_trigger();
@@ -513,6 +524,19 @@ pub(super) fn resolve_save(
         deal_damage_list(state, stream, actor_id, target_id, &target, &save.damage, save.half_on_success, events)?;
     }
     Ok(Some(success))
+}
+
+/// Records `target_id`'s success against the ability `actor_id` is using. A zone or a spell resolves
+/// with no ability, so an aura's own record is written by its zone.
+fn record_save_immunity(state: &mut EncounterState, actor_id: &str, target_id: &str) {
+    if state.settings.rules_vintage < RulesVintage::SaveImmunity {
+        return;
+    }
+    let Some(ability) = SaveSource::resolving(state, actor_id).ability else { return };
+    let record = SaveImmunity { creature: target_id.to_string(), bearer: actor_id.to_string(), trait_id: ability.to_string() };
+    if !state.aura_immunities.contains(&record) {
+        state.aura_immunities.push(record);
+    }
 }
 
 pub(super) fn resolve_multiattack_steps(
@@ -635,8 +659,7 @@ pub(super) fn resolve_nested_action(
         Some(id) => crate::effect::splice(&action.effects, id),
         None => action.effects,
     };
-    for effect in effects {
-        resolve_effect(state, stream, actor_id, effect, target_ids, events)?;
-    }
-    Ok(())
+    in_ability(state, actor_id, action_id, |state| {
+        effects.into_iter().try_for_each(|effect| resolve_effect(state, stream, actor_id, effect, target_ids, events))
+    })
 }
