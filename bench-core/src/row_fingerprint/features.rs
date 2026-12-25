@@ -28,6 +28,8 @@ pub enum Feature {
     BehaviorTables,
     /// A save whose failure list holds a source-only `extra_damage` modifier on the target.
     SaveMarks,
+    /// A `condition` effect that lands Frightened.
+    Frightened,
 }
 
 impl Feature {
@@ -42,6 +44,7 @@ impl Feature {
             Feature::Restrained => "restrained",
             Feature::BehaviorTables => "behavior tables",
             Feature::SaveMarks => "save marks",
+            Feature::Frightened => "frightened",
         }
     }
 }
@@ -64,6 +67,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::BehaviorTables, 1),
     // 1: a mark an Action cast lands on a failed save skips its first round (ticket 199).
     (Feature::SaveMarks, 1),
+    // 1: a Frightened creature can't willingly move closer to its source (ticket 219).
+    (Feature::Frightened, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -113,6 +118,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             }
             if c.condition == Condition::Restrained {
                 out.insert(Feature::Restrained);
+            }
+            if c.condition == Condition::Frightened {
+                out.insert(Feature::Frightened);
             }
         }
         Effect::TimedModifier(m) => {

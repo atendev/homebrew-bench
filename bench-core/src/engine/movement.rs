@@ -13,6 +13,8 @@ pub(super) fn move_combatant(
     let i = index_of(state, actor_id)?;
     behavior::refuse_move(state, i, target_id, band)?;
     let (others, cost) = price_move(state, i, actor_id, target_id, band, feet)?;
+    refuse_fear_approach(state, i, others.iter().map(|(id, _)| id.as_str()), band)?;
+    let unsourced = unsourced_fear(state, i, others.iter().map(|(id, _)| id.as_str()), band);
     let provoked = provoked_reactors(state, i, band, &others);
     let mut attacks = checked_opportunity_attacks(state, i, opportunity, &provoked)?;
     let mut attacking: Vec<String> = opportunity.iter().map(|oa| oa.reactor_id.clone()).collect();
@@ -26,6 +28,7 @@ pub(super) fn move_combatant(
     }
 
     let mut events = reasons;
+    events.extend(unsourced);
     let stopped = run_opportunity_attacks(state, i, actor_id, attacks, &mut events)?;
     if stopped {
         events.push(event("move_stopped", format!("{actor_id} does not finish its move"), actor_id, actor_id));
@@ -41,6 +44,56 @@ pub(super) fn move_combatant(
     zone::after_change_own(state, &[actor_id], &touched, &mut events)?;
     announce_open_opportunities(state, i, actor_id, &provoked, &attacking, declined, &held, &mut events)?;
     Ok(events)
+}
+
+/// The band between two combatants as a willing move reads it: an engagement on either side is
+/// engaged, and a missing or leftover engaged band is near.
+pub(crate) fn band_between(a: &Combatant, b: &Combatant) -> RangeBand {
+    if a.engagement.contains(&b.id) || b.engagement.contains(&a.id) {
+        return RangeBand::Engaged;
+    }
+    match a.ranges.get(&b.id).or_else(|| b.ranges.get(&a.id)) {
+        Some(RangeBand::Engaged) | None => RangeBand::Near,
+        Some(band) => *band,
+    }
+}
+
+fn closes(state: &EncounterState, mover: &Combatant, other: &str, band: RangeBand) -> bool {
+    state.combatants.iter().any(|c| c.id == other && band < band_between(mover, c))
+}
+
+/// From the `FearApproach` rules vintage, whether `mover` is Frightened of `other` and a willing
+/// move to `band` from it would bring it closer. The engine and the batch policy both ask this.
+pub(crate) fn fear_bars(state: &EncounterState, mover: &Combatant, other: &str, band: RangeBand) -> bool {
+    state.settings.rules_vintage >= RulesVintage::FearApproach
+        && mover.conditions.iter().any(|c| c.condition == Condition::Frightened && c.source.as_deref() == Some(other))
+        && closes(state, mover, other, band)
+}
+
+pub(super) fn refuse_fear_approach<'a>(
+    state: &EncounterState,
+    i: usize,
+    mut others: impl Iterator<Item = &'a str>,
+    band: RangeBand,
+) -> Result<(), EngineError> {
+    let mover = &state.combatants[i];
+    match others.find(|other| fear_bars(state, mover, other, band)) {
+        None => Ok(()),
+        Some(source) => Err(EngineError::Illegal(format!(
+            "{} is Frightened of {source} and can't willingly move closer to it; move toward someone else with --target <other id>, and set a move against its will with bench override",
+            mover.id
+        ))),
+    }
+}
+
+/// The note for a move that closes on anyone while a Frightened instance names no source.
+pub(super) fn unsourced_fear<'a>(state: &EncounterState, i: usize, mut others: impl Iterator<Item = &'a str>, band: RangeBand) -> Option<EngineEvent> {
+    let mover = &state.combatants[i];
+    let unsourced = state.settings.rules_vintage >= RulesVintage::FearApproach
+        && mover.conditions.iter().any(|c| c.condition == Condition::Frightened && c.source.is_none());
+    (unsourced && others.any(|other| closes(state, mover, other, band))).then(|| {
+        event("assumption", format!("ASSUMPTION {} is Frightened with no source recorded, so no move is barred", mover.id), &mover.id, &mover.id)
+    })
 }
 
 /// The other combatants a move reaches and what it costs: the greatest band change among those that price it.

@@ -49,7 +49,7 @@ pub(super) fn resolve_action(
         Some(id) => crate::effect::splice(&effects, id),
         None => effects,
     };
-    action_refusal(state, actor_index, &effects, target_ids.len())?;
+    action_refusal(state, actor_index, &effects, target_ids)?;
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
@@ -653,20 +653,23 @@ pub(super) fn movement_affordable(state: &EncounterState, actor_index: usize, fe
 
 /// What stops `actor_index` taking an action of `effects` on `given` targets before any effect
 /// rolls: it cannot act, a cast's target cap rejects the count, or a move-then-attack costs more
-/// movement than it has left. `resolve_action` raises this refusal, and the batch policy (v10,
+/// movement than it has left or closes on a source of its fear. `resolve_action` raises this refusal, and the batch policy (v10,
 /// ADR 0019) calls it too, so the policy never takes a reaction the engine would refuse.
-pub(super) fn action_refusal(state: &EncounterState, actor_index: usize, effects: &[Effect], given: usize) -> Result<(), EngineError> {
+pub(super) fn action_refusal(state: &EncounterState, actor_index: usize, effects: &[Effect], target_ids: &[String]) -> Result<(), EngineError> {
     let actor = &state.combatants[actor_index];
     if !can_act(actor) {
         return Err(EngineError::Illegal(format!("{} cannot act", actor.id)));
     }
-    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), given)?;
+    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), target_ids.len())?;
     let (moves, feet) = effects.iter().fold((0, 0), |(n, sum), e| match e {
         Effect::MoveThenAttack(m) => (n + 1, sum + m.move_feet),
         _ => (n, sum),
     });
     if moves > 0 && !movement_affordable(state, actor_index, feet) {
         return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
+    }
+    if moves > 0 {
+        refuse_fear_approach(state, actor_index, target_ids.iter().map(String::as_str), RangeBand::Engaged)?;
     }
     Ok(())
 }

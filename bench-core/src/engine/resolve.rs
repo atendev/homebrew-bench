@@ -320,6 +320,9 @@ fn resolve_move_then_attack(
     if !movement_affordable(state, i, movement.move_feet) {
         return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
     }
+    let targets = || target_ids.iter().map(String::as_str);
+    refuse_fear_approach(state, i, targets(), RangeBand::Engaged)?;
+    events.extend(unsourced_fear(state, i, targets(), RangeBand::Engaged));
     state.combatants[i].action_economy.movement_used_feet += movement.move_feet;
     resolve_nested_action(state, stream, actor_id, &movement.attack_id, target_ids, events)?;
     Ok(())

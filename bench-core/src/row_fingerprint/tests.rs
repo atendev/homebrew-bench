@@ -561,6 +561,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::Restrained => &["\"condition\":\"restrained\""],
         Feature::BehaviorTables => &["\"behavior_table\":"],
         Feature::SaveMarks => &["\"from\":\"source\""],
+        Feature::Frightened => &["\"condition\":\"frightened\""],
     }
 }
 
@@ -665,6 +666,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::Counterspell => json!({"counter_spell": {}}),
         Feature::Restrained => json!({"condition": {"condition": "restrained", "duration": "until_end_of_turn"}}),
         Feature::BehaviorTables => json!({"timed_modifier": {"target": {"behavior_table": {"die": 10, "rows": [{"from": 1, "to": 10, "behavior": "normal"}]}}, "change": "none", "duration": {"rounds": 1}}}),
+        Feature::Frightened => json!({"condition": {"condition": "frightened", "duration": "until_end_of_turn"}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };
@@ -713,4 +715,26 @@ fn a_feature_at_epoch_zero_is_in_no_fingerprint() {
         *epoch = 0;
     }
     assert_eq!(without.fingerprints(), zeroed.fingerprints());
+}
+
+#[test]
+fn frightened_is_detected_on_actions_traits_aura_zones_and_spells_however_nested() {
+    let feared = || json!({"condition": {"condition": "frightened", "duration": "until_end_of_turn"}});
+    let save = json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false, "on_failure": [feared()]}});
+    let aura = json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": save.clone()}});
+    let entry = |effect: &serde_json::Value| -> AbilityEntry { serde_json::from_value(json!({"id": "dread", "name": "Dread", "effects": [effect]})).expect("an ability parses") };
+    let mut blank = base().rated().next().expect("a fixture").clone();
+    (blank.traits, blank.actions, blank.bonus_actions, blank.reactions, blank.legendary_actions) = Default::default();
+    assert!(!features::of_block(&blank).contains(&Feature::Frightened));
+    for effect in [&save, &aura] {
+        let mut action = blank.clone();
+        action.actions.push(entry(effect));
+        let mut trait_ = blank.clone();
+        trait_.traits.push(entry(effect));
+        for block in [action, trait_] {
+            assert!(features::of_block(&block).contains(&Feature::Frightened), "{effect}");
+        }
+    }
+    let spell: SpellEffect = serde_json::from_value(json!({"id": "dread", "name": "Dread", "source": "test", "level": 3, "casting_time": "action", "concentration": false, "effects": [aura]})).expect("a spell parses");
+    assert!(features::of_spell(&spell).contains(&Feature::Frightened));
 }
