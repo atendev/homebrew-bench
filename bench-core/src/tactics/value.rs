@@ -670,9 +670,9 @@ impl<'a> Ctx<'a> {
             .1;
         let average = adjust_damage_mean(target_block, damage_type, dice_mean(dice));
         let kind = Rolls::Rider { filter, average, by_spell: false };
-        let mut per_round = self.roll_value(actor, block, &best.effects, target, kind, 0, Some(&best.id)).0;
+        let mut per_round = self.roll_value(actor, block, &best.effects, target, kind, 0, Footing::of(best)).0;
         if spell_damage {
-            per_round += self.roll_value(actor, block, &best.effects, target, Rolls::SpellDamage { average }, 0, Some(&best.id)).0;
+            per_round += self.roll_value(actor, block, &best.effects, target, Rolls::SpellDamage { average }, 0, Footing::of(best)).0;
         }
         let hits = if average > 0.0 { per_round / average } else { 0.0 };
         (per_round > 0.0).then_some((per_round, hits))

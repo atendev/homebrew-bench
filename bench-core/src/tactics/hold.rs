@@ -188,7 +188,7 @@ impl<'a> Ctx<'a> {
         let likely = &block.actions[likely];
         let open = self.threat_nesting.get();
         self.threat_nesting.set(open + 1);
-        let rolls = |kind| self.roll_value(ally, block, &likely.effects, target, kind, 0, Some(&likely.id));
+        let rolls = |kind| self.roll_value(ally, block, &likely.effects, target, kind, 0, Footing::of(likely));
         let save = |kind| if rolls(kind).0 > 0.0 { 1.0 } else { 0.0 };
         let events = if focused {
             let (damage, per_hit) = rolls(Rolls::Attacks(AttackFilter::Any));

@@ -1,13 +1,5 @@
 use super::*;
 
-fn ability_magic(block: &StatBlock, ability: Option<&str>) -> Magic {
-    let Some(id) = ability else { return Magic::None };
-    if id == query::REPEAT_ABILITY_ID {
-        return Magic::Spell;
-    }
-    block.abilities().find(|a| a.id == id).map_or(Magic::None, Magic::of)
-}
-
 impl<'a> Ctx<'a> {
     pub(super) fn step_out_penalty(&self, mover: &Combatant, reactors: &[&Combatant]) -> f64 {
         self.nested(|| {
@@ -89,13 +81,13 @@ impl<'a> Ctx<'a> {
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a))
-            .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0, Some(&a.id)))
+            .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0, Footing::of(a)))
             .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b });
         self.reading_rolls.set(outer);
         best
     }
 
-    pub(super) fn roll_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], target: &Combatant, kind: Rolls, depth: u8, ability: Option<&str>) -> (f64, f64) {
+    pub(super) fn roll_value(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], target: &Combatant, kind: Rolls, depth: u8, footing: Footing) -> (f64, f64) {
         if depth > 4 {
             return (0.0, 0.0);
         }
@@ -104,7 +96,7 @@ impl<'a> Ctx<'a> {
                 .actions
                 .iter()
                 .find(|a| a.id == id)
-                .map_or((0.0, 0.0), |a| self.roll_value(actor, block, &a.effects, target, kind, depth + 1, Some(&a.id)))
+                .map_or((0.0, 0.0), |a| self.roll_value(actor, block, &a.effects, target, kind, depth + 1, Footing::of(a)))
         };
         let mut total = (0.0, 0.0f64);
         let mut add = |v: (f64, f64), count: f64| {
@@ -114,21 +106,20 @@ impl<'a> Ctx<'a> {
         for effect in effects {
             match effect {
                 Effect::Attack(a) if matches!(kind, Rolls::Attacks(filter) if filter.matches(a)) => {
-                    let expected = self.effect_value(actor, block, effect, target, depth, Footing { ability, magic: ability_magic(block, ability), ..Footing::default() }).0.damage;
+                    let expected = self.effect_value(actor, block, effect, target, depth, footing).0.damage;
                     add((expected, self.hit_average(actor, a, target)), 1.0);
                 }
                 Effect::Attack(a) if matches!(kind, Rolls::Rider { filter, by_spell, .. } if filter.matches_roll(a, by_spell, a.reach.is_some())) => {
-                    let (Rolls::Rider { average, by_spell, .. }, Some(target_block)) = (kind, self.block(target)) else { continue };
-                    let magic = if by_spell { Magic::Spell } else { ability_magic(block, ability) };
-                    let (p_hit, p_crit) = self.hit_chance(actor, target, target_block, a, Footing { magic, ..Footing::default() });
+                    let (Rolls::Rider { average, .. }, Some(target_block)) = (kind, self.block(target)) else { continue };
+                    let (p_hit, p_crit) = self.hit_chance(actor, target, target_block, a, footing);
                     add(((p_hit + p_crit) * average, 0.0), 1.0);
                 }
                 Effect::SavingThrow(save) if matches!(kind, Rolls::Saves(ability) if ability.map_or(true, |a| a == save.ability)) => {
-                    add((self.effect_value(actor, block, effect, target, depth, Footing { ability, magic: ability_magic(block, ability), ..Footing::default() }).0.damage, 0.0), 1.0);
+                    add((self.effect_value(actor, block, effect, target, depth, footing).0.damage, 0.0), 1.0);
                 }
                 Effect::Area(area) if matches!(kind, Rolls::Saves(_) | Rolls::AreaSaves) => {
                     let inner = if matches!(kind, Rolls::AreaSaves) { Rolls::Saves(None) } else { kind };
-                    add(self.roll_value(actor, block, std::slice::from_ref(&*area.effect), target, inner, depth + 1, ability), 1.0);
+                    add(self.roll_value(actor, block, std::slice::from_ref(&*area.effect), target, inner, depth + 1, footing), 1.0);
                 }
                 Effect::UseAction(u) => add(nested(&u.action_id), 1.0),
                 Effect::MoveThenAttack(m) => add(nested(&m.attack_id), 1.0),
@@ -142,12 +133,12 @@ impl<'a> Ctx<'a> {
                             Rolls::Rider { filter, average, .. } => Rolls::Rider { filter, average, by_spell: true },
                             other => other,
                         };
-                        add(self.roll_value(actor, block, &fx, target, inside, depth + 1, ability), 1.0);
+                        add(self.roll_value(actor, block, &fx, target, inside, depth + 1, Footing { magic: Magic::Spell, ..footing }), 1.0);
                     }
                 }
                 Effect::Multiattack(m) => {
                     for step in &m.steps {
-                        add(self.multiattack_step_rolls(actor, block, step, target, kind, depth + 1, ability), 1.0);
+                        add(self.multiattack_step_rolls(actor, block, step, target, kind, depth + 1, footing), 1.0);
                     }
                 }
                 _ => {}
@@ -156,10 +147,10 @@ impl<'a> Ctx<'a> {
         total
     }
 
-    pub(super) fn multiattack_step_rolls(&self, actor: &Combatant, block: &StatBlock, step: &MultiattackStep, target: &Combatant, kind: Rolls, depth: u8, ability: Option<&str>) -> (f64, f64) {
+    pub(super) fn multiattack_step_rolls(&self, actor: &Combatant, block: &StatBlock, step: &MultiattackStep, target: &Combatant, kind: Rolls, depth: u8, footing: Footing) -> (f64, f64) {
         let slot = |action_id: &str, cast: Option<&crate::effect::Cast>| match cast {
-            Some(c) => self.roll_value(actor, block, &[Effect::Cast(c.clone())], target, kind, depth, ability),
-            None => self.roll_value(actor, block, &[Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() })], target, kind, depth, ability),
+            Some(c) => self.roll_value(actor, block, &[Effect::Cast(c.clone())], target, kind, depth, footing),
+            None => self.roll_value(actor, block, &[Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() })], target, kind, depth, footing),
         };
         match step {
             MultiattackStep::Action { action_id, count, cast } => {
@@ -182,7 +173,7 @@ impl<'a> Ctx<'a> {
                 .iter()
                 .map(|set| {
                     set.iter()
-                        .map(|s| self.multiattack_step_rolls(actor, block, s, target, kind, depth + 1, ability))
+                        .map(|s| self.multiattack_step_rolls(actor, block, s, target, kind, depth + 1, footing))
                         .fold((0.0, 0.0), |acc, v| (acc.0 + v.0, f64::max(acc.1, v.1)))
                 })
                 .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b }),

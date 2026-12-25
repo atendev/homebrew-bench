@@ -31,3 +31,27 @@ fn the_planner_prices_advantage_automatic_success_and_a_spell_attack_that_cannot
     assert_eq!(odds(greater.clone(), Magic::Other).0, 1.0);
     assert!(odds(greater, Magic::Other).1 > 0.0);
 }
+
+#[test]
+fn a_multiattacks_cast_step_is_a_spell() {
+    let constants = PolicyConstants::default();
+    let damage = |with: serde_json::Value| {
+        let mut state = resisting(with);
+        state.homebrew_spells = vec![crate::spell::SpellEffect::parse(serde_json::json!({"id": "sting", "name": "Sting", "source": "homebrew",
+            "pasted_source": "Sting.", "level": 0, "casting_time": "action", "concentration": false,
+            "effects": [{"saving_throw": {"ability": "wis", "dc": 11, "half_on_success": false, "no_damage_on_success": true,
+                "damage": [{"dice": "2d8", "type": "psychic"}]}}]}))
+        .unwrap()];
+        state.stat_blocks[0].stat_block.actions.push(entry(serde_json::json!({"id": "volley", "name": "Volley",
+            "effects": [{"multiattack": {"steps": [{"action": {"action_id": "cast-sting", "count": 1, "cast": {"spell_id": "sting", "upcast": false}}}]}}]})));
+        let ctx = ctx(&state, &constants);
+        let bearer = ctx.combatant(&state.stat_blocks[1].id).unwrap();
+        let actor = ctx.combatant(&state.stat_blocks[0].id).unwrap();
+        let block = ctx.block(actor).unwrap();
+        let volley = block.actions.iter().find(|a| a.id == "volley").unwrap();
+        ctx.roll_value(actor, block, &volley.effects, bearer, Rolls::Saves(None), 0, Footing::of(volley)).0
+    };
+    let resisted = damage(serde_json::json!({"saves": "advantage"}));
+    assert_eq!(damage(serde_json::json!({"saves": "succeed"})), 0.0);
+    assert!(resisted > 0.0);
+}
