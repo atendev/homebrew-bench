@@ -76,6 +76,9 @@ fn an_untargeted_move_is_refused_whole_when_one_source_is_far() {
     refusal(&mut state, None, Near);
     let mut state = scared(&[Some("b")]);
     walk(&mut state, "a", None, Near).unwrap();
+    let mut state = scared(&[Some("b"), Some("c")]);
+    band(&mut state, 0, 2, Far);
+    assert!(refusal(&mut state, None, Near).contains("Frightened of c"));
 }
 
 #[test]
@@ -136,14 +139,17 @@ fn a_move_then_attack_at_an_unengaged_source_is_refused_before_anything_is_spent
 }
 
 #[test]
-fn below_the_fear_approach_vintage_the_move_is_allowed_and_replays_the_same() {
-    let run = || {
-        let mut state = scared(&[Some("b")]);
-        state.settings.rules_vintage = RulesVintage::FearApproach.before();
-        walk(&mut state, "a", Some("b"), Engaged).unwrap();
-        state.game_hash()
-    };
-    assert_eq!(run(), run());
+fn below_the_fear_approach_vintage_the_move_goes_as_it_did_before_the_rule() {
+    for source in [Some("b"), None] {
+        let run = |sources: &[Option<&str>]| {
+            let mut state = scared(sources);
+            state.settings.rules_vintage = RulesVintage::FearApproach.before();
+            let events = walk(&mut state, "a", Some("b"), Engaged).unwrap();
+            state.combatants[0].conditions.clear();
+            (serde_json::to_value(events).unwrap(), state.game_hash())
+        };
+        assert_eq!(run(&[source]), run(&[]), "{source:?}");
+    }
 }
 
 fn melee_only(sources: &[Option<&str>]) -> EncounterState {
