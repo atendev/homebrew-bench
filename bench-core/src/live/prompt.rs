@@ -241,7 +241,12 @@ fn respond_reaction(
     };
     fill_choice(state, &mut held.request);
     let mut applied = run_engine(state, held)?;
-    applied.items.insert(0, prompt_line(prompt, &text, hidden));
+    let (event, mut line) = prompt_line(prompt, &text, hidden);
+    // A resistance prompt names a monster's Hit Points, so only the answer is public.
+    if !hidden && matches!(window.trigger, WindowTrigger::FailedSave { .. }) && !state.is_party(&window.reactor_id) {
+        line = LogLine::replaced(line.text, format!("PROMPT {} {text}", window.reactor_id));
+    }
+    applied.items.insert(0, (event, line));
     Ok(applied)
 }
 

@@ -26,6 +26,16 @@ impl<'a> Ctx<'a> {
         self.save_value(actor, block, save, target, target_block, depth, footing, p_success)
     }
 
+    /// The chance `target` ends up failing `save`: none when it would spend a use on the failure.
+    pub(super) fn failed_save_chance(&self, actor: &Combatant, block: &StatBlock, save: &SavingThrow, target: &Combatant, depth: u8, footing: Footing) -> f64 {
+        let spends = query::resistance_uses_left(self.state, &target.id) > 0
+            && self.block(target).is_some_and(|b| self.save_stakes(actor, block, save, target, b, depth, footing).0);
+        if spends {
+            return 0.0;
+        }
+        1.0 - self.save_success(target, save.ability, save.dc, footing.magic)
+    }
+
     /// Whether `target` would spend a use on failing `save`, and what the failure costs it over
     /// a success.
     #[allow(clippy::too_many_arguments)]

@@ -276,7 +276,7 @@ impl<'a> Ctx<'a> {
                 (Some(DelayTrigger::Hit), Some(Effect::Attack(attack))) => {
                     self.block(target).map_or(0.0, |b| self.hit_chance(actor, target, b, attack, footing).0)
                 }
-                (Some(DelayTrigger::FailedSave), Some(Effect::SavingThrow(save))) => 1.0 - self.save_success(target, save.ability, save.dc, footing.magic),
+                (Some(DelayTrigger::FailedSave), Some(Effect::SavingThrow(save))) => self.failed_save_chance(actor, block, save, target, depth, footing),
                 _ => 0.0,
             };
             let value = match &entry.effect {

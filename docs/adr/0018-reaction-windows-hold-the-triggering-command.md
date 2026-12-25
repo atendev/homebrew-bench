@@ -25,3 +25,4 @@ ADR 0004 says live mode pauses on a pending prompt when a reaction changes an ac
 - This ADR's original imports left batch numbers alone, and their fingerprint change left the curve stale until ticket 056 regenerated it. Ticket 102's later imports move the batch numbers of the Mage, Archmage and Lich, and that ticket regenerates the curve.
 - `schema_version` stays 1. `trigger` and `triggering_attack` only add to the vocabulary, and every stat block that loaded before still loads, by the exception ADR 0015 recorded.
 - The engine version moves to 0.1.5 because a live encounter started on it can replay into prompts an older engine never opened.
+- A failed save by a Legendary Resistance holder reuses the held request for a resistance window, which spends no Reaction (ADR 0037).
