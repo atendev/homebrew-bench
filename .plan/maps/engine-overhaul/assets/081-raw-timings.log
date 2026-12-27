@@ -1,0 +1,175 @@
+# 081 raw timing logs: label, wall, user and sys CPU, 1-minute load at start, other processes at 40% CPU or more at start
+## first run
+## builds 07:48:56
+release_clean rc=0 wall=62.0s user=242.4s sys=9.8s load=1.8 busy=bun:167,python3:75.0,python3:150
+release_noop rc=0 wall=0.1s user=0.0s sys=0.1s load=5.6 busy=bun:138
+release_edit rc=0 wall=46.1s user=170.2s sys=2.7s load=5.6 busy=bun:138
+release_restore rc=0 wall=44.3s user=167.0s sys=2.8s load=6.6 busy=bun:134
+fast_clean rc=0 wall=55.8s user=241.0s sys=11.4s load=6.5 busy=bun:132
+fast_probe2 rc=0 wall=4.2s user=3.0s sys=1.9s load=6.1 busy=bun:130
+fast_restore rc=0 wall=4.1s user=3.0s sys=1.7s load=5.8 busy=bun:130
+fast_probe3 rc=0 wall=4.0s user=3.0s sys=1.7s load=5.8 busy=bun:129,npm pack:138
+fast_restore rc=0 wall=4.1s user=3.0s sys=1.7s load=5.6 busy=none
+test_clean rc=0 wall=84.3s user=337.6s sys=18.7s load=5.4 busy=python3:100
+test_noop rc=0 wall=0.2s user=0.0s sys=0.1s load=6.5 busy=none
+test_probe4 rc=0 wall=10.3s user=11.2s sys=8.4s load=6.5 busy=none
+test_restore rc=0 wall=9.3s user=11.3s sys=7.7s load=6.3 busy=bun:158
+test_probe5 rc=0 wall=9.8s user=11.1s sys=7.9s load=7.3 busy=bun:141
+test_restore rc=0 wall=9.8s user=11.5s sys=7.6s load=6.5 busy=bun:139
+test_probe6 rc=0 wall=10.1s user=12.0s sys=8.0s load=6.4 busy=node-MainThread:237
+test_restore rc=0 wall=10.0s user=10.8s sys=8.2s load=7.5 busy=bun:126
+## bodies 07:55:12
+warm_fast rc=0 wall=4.0s user=2.8s sys=1.9s load=9.4 busy=bun:152
+warm_test rc=0 wall=0.1s user=0.0s sys=0.1s load=8.9 busy=bun:147
+test_body_policy1 rc=0 wall=15.2s user=19.9s sys=8.3s load=8.9 busy=bun:146
+test_body_policy1_restore rc=0 wall=14.6s user=19.8s sys=8.7s load=7.8 busy=bun:139
+fast_body_policy1 rc=0 wall=9.3s user=14.5s sys=2.2s load=7.1 busy=bun:140
+fast_body_policy1_restore rc=0 wall=9.1s user=14.0s sys=1.9s load=6.5 busy=bun:142
+test_body_engine1 rc=0 wall=14.3s user=18.2s sys=8.4s load=6.0 busy=bun:137
+test_body_engine1_restore rc=0 wall=14.1s user=18.2s sys=8.3s load=5.4 busy=bun:136
+fast_body_engine1 rc=0 wall=5.0s user=4.7s sys=2.0s load=5.7 busy=bun:134
+fast_body_engine1_restore rc=0 wall=5.9s user=5.0s sys=1.7s load=5.8 busy=bun:133
+test_body_policy2 rc=0 wall=14.5s user=19.9s sys=8.5s load=5.5 busy=bun:132
+test_body_policy2_restore rc=0 wall=14.1s user=19.8s sys=8.0s load=7.1 busy=bun:132
+fast_body_policy2 rc=0 wall=9.1s user=14.3s sys=2.0s load=6.1 busy=bun:132
+fast_body_policy2_restore rc=0 wall=9.2s user=15.0s sys=2.0s load=5.5 busy=bun:131
+test_body_engine2 rc=0 wall=14.2s user=18.0s sys=8.4s load=5.2 busy=bun:132
+test_body_engine2_restore rc=0 wall=14.5s user=18.5s sys=8.2s load=4.7 busy=bun:130
+fast_body_engine2 rc=0 wall=5.0s user=4.8s sys=1.9s load=4.4 busy=bun:131
+fast_body_engine2_restore rc=0 wall=4.8s user=4.7s sys=1.7s load=4.2 busy=bun:130
+test_body_policy3 rc=0 wall=14.8s user=20.2s sys=8.5s load=4.0 busy=bun:130
+test_body_policy3_restore rc=0 wall=14.9s user=19.6s sys=8.3s load=3.9 busy=none
+fast_body_policy3 rc=0 wall=9.2s user=14.3s sys=2.1s load=3.5 busy=node-MainThread:250
+fast_body_policy3_restore rc=0 wall=9.2s user=15.0s sys=1.9s load=3.4 busy=node-MainThread:258
+test_body_engine3 rc=0 wall=15.0s user=19.0s sys=8.7s load=3.2 busy=node-MainThread:260
+test_body_engine3_restore rc=0 wall=15.3s user=19.3s sys=7.9s load=3.2 busy=bun:166
+fast_body_engine3 rc=0 wall=5.1s user=4.8s sys=1.9s load=3.3 busy=bun:143
+fast_body_engine3_restore rc=0 wall=4.7s user=4.7s sys=1.7s load=3.3 busy=bun:142
+## tests 07:59:50
+test_warm rc=0 wall=9.0s user=10.4s sys=8.1s load=3.5 busy=none
+test_full1 rc=0 wall=29.4s user=90.5s sys=3.8s load=3.4 busy=none
+test_full2 rc=0 wall=27.6s user=89.2s sys=3.3s load=3.9 busy=none
+edit_to_green rc=0 wall=41.1s user=101.4s sys=12.0s load=4.0 busy=none
+restore_green rc=0 wall=40.8s user=105.0s sys=11.9s load=5.0 busy=node-MainThread:261
+test_full3 rc=0 wall=28.4s user=92.5s sys=3.5s load=5.2 busy=bun:157
+## passes 08:02:49
+release_build rc=0 wall=44.5s user=166.8s sys=2.6s load=5.5 busy=bun:147
+curve_disk1 rc=0 wall=8.2s user=8.0s sys=0.1s load=5.1 busy=bun:134
+panel_disk1 rc=0 wall=10.2s user=9.6s sys=0.3s load=5.0 busy=bun:135
+spells_disk1 rc=0 wall=23.3s user=22.8s sys=0.2s load=4.5 busy=bun:133
+curve_disk2 rc=0 wall=8.0s user=7.8s sys=0.1s load=3.9 busy=bun:132
+panel_disk2 rc=0 wall=10.2s user=9.6s sys=0.3s load=3.9 busy=bun:133
+spells_disk2 rc=0 wall=23.3s user=22.9s sys=0.2s load=3.6 busy=bun:132
+curve_shm1 rc=0 wall=8.0s user=8.0s sys=0.1s load=3.2 busy=bun:131
+panel_shm1 rc=0 wall=9.9s user=9.8s sys=0.1s load=3.2 busy=bun:132
+spells_shm1 rc=0 wall=22.5s user=22.4s sys=0.1s load=3.0 busy=bun:131
+curve_shm2 rc=0 wall=8.2s user=8.1s sys=0.0s load=2.8 busy=bun:166
+panel_shm2 rc=0 wall=9.7s user=9.5s sys=0.2s load=3.1 busy=bun:164
+spells_shm2 rc=0 wall=22.5s user=22.4s sys=0.1s load=3.1 busy=bun:147
+ALLDONE
+## repeat of builds and tests
+## builds 08:09:27
+release_clean rc=0 wall=52.5s user=211.0s sys=8.6s load=2.0 busy=python3:66.6,python3:100
+release_noop rc=0 wall=0.1s user=0.0s sys=0.1s load=4.9 busy=none
+release_edit rc=0 wall=44.7s user=167.2s sys=2.7s load=4.9 busy=none
+release_restore rc=0 wall=45.4s user=167.2s sys=2.8s load=5.4 busy=bun:140
+fast_clean rc=0 wall=54.6s user=237.3s sys=11.4s load=6.0 busy=bun:138
+fast_probe2 rc=0 wall=4.3s user=2.9s sys=2.1s load=6.7 busy=bun:133
+fast_restore rc=0 wall=4.2s user=2.9s sys=1.7s load=7.6 busy=bun:132
+fast_probe3 rc=0 wall=4.2s user=3.1s sys=1.7s load=7.2 busy=bun:131
+fast_restore rc=0 wall=4.1s user=3.1s sys=1.7s load=7.0 busy=bun:132
+test_clean rc=0 wall=88.5s user=352.7s sys=18.6s load=6.7 busy=bun:132
+test_noop rc=0 wall=0.2s user=0.0s sys=0.1s load=7.8 busy=python3:99.4
+test_probe4 rc=0 wall=9.3s user=10.9s sys=8.4s load=7.8 busy=none
+test_restore rc=0 wall=9.7s user=11.0s sys=8.1s load=6.9 busy=none
+test_probe5 rc=0 wall=9.1s user=11.2s sys=8.0s load=6.0 busy=claude:53.4
+test_restore rc=0 wall=8.9s user=10.6s sys=8.1s load=5.3 busy=none
+test_probe6 rc=0 wall=9.1s user=10.7s sys=7.8s load=4.9 busy=none
+test_restore rc=0 wall=9.0s user=10.8s sys=8.0s load=4.4 busy=none
+## tests 08:15:33
+test_warm rc=0 wall=0.1s user=0.0s sys=0.1s load=4.3 busy=none
+test_full1 rc=0 wall=28.5s user=88.6s sys=3.6s load=4.3 busy=none
+test_full2 rc=0 wall=26.9s user=88.3s sys=3.5s load=4.0 busy=none
+edit_to_green rc=0 wall=37.2s user=99.2s sys=11.6s load=3.6 busy=none
+restore_green rc=0 wall=39.4s user=99.9s sys=11.6s load=3.4 busy=none
+test_full3 rc=0 wall=27.6s user=89.3s sys=3.7s load=3.8 busy=none
+ALLDONE
+## incremental cases
+## inc 08:20:45
+A_build_base rc=0 wall=41.7s user=153.6s sys=2.9s load=1.9 busy=python3:66.6
+base status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 0, 'total': 532} []
+verify_sample40 rc=0 wall=47.4s user=182.3s sys=0.1s load=3.0 busy=none
+A_build rc=0 wall=41.6s user=154.5s sys=2.7s load=3.8 busy=none
+A status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 0, 'total': 532} []
+A dry generate {'dry_run': True, 'fights': 0, 'note': None, 'path': '/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-e32e6afa-648062fd1f7d7491/850ae747-a193-499a-ad6c-9dde2967c8c2/scratchpad/m/src/data/baseline/curve.json', 'reused': 341, 'units': 0}
+A dry panel {'dry_run': True, 'fights': 0, 'note': 'group fights for the fixtures too easy alone are not counted: they depend on the single results', 'path': '/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-e32e6afa-648062fd1f7d7491/850ae747-a193-499a-ad6c-9dde2967c8c2/scratchpad/m/src/data/baseline/spell-panel.json', 'reused': 9, 'units': 0}
+A dry spells {'dry_run': True, 'fights': 0, 'note': None, 'path': '/tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-e32e6afa-648062fd1f7d7491/850ae747-a193-499a-ad6c-9dde2967c8c2/scratchpad/m/src/data/baseline/spell-lift.json', 'reused': 117, 'units': 0}
+B_build rc=0 wall=11.4s user=41.6s sys=1.3s load=3.9 busy=none
+B status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 1, 'total': 532} ['1 of 532 spell rows committed are stale (an input of the row changed since it was stamped): lift holy-aura at level 8 for party level 15']
+B_regen_spells rc=0 wall=2.0s user=3.5s sys=0.1s load=4.3 busy=none
+B_after status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 0, 'total': 532} []
+C_build rc=0 wall=11.6s user=42.1s sys=1.2s load=4.0 busy=none
+C status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 6, 'total': 532} ['6 of 532 spell rows committed are stale (an input of the row changed since it was stamped): lift banishment at level 4 for party level 7, lift banishment at level 5 for party level 9, lift banishment at level 6 for par
+C_regen_spells rc=0 wall=5.1s user=15.2s sys=0.1s load=4.4 busy=none
+C_after status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 0, 'total': 532} []
+D_build rc=0 wall=11.3s user=41.4s sys=1.3s load=3.9 busy=none
+D status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 9, 'total': 532} ['9 of 532 spell rows committed are stale (an input of the row changed since it was stamped): lift bane at level 1 for party level 1, lift bane at level 2 for party level 3, lift bane at level 3 for party level 5, and ot
+D_regen_spells rc=0 wall=8.8s user=29.7s sys=0.1s load=3.7 busy=none
+D_after status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 0, 'total': 532} []
+E_build rc=0 wall=11.4s user=41.6s sys=1.3s load=3.8 busy=none
+E status curve={'stale': 20, 'total': 6820} panel_current=False ['party level 1: an input of panel spider single level 1 changed since it was measured', 'party level 3: an input of panel spider single level 3 changed since it was measured'] spells={'stale': 0, 'total': 532} []
+E_regen_generate rc=0 wall=1.0s user=0.9s sys=0.1s load=4.2 busy=none
+E_mid status curve={'stale': 0, 'total': 6820} panel_current=False ['party level 1: an input of panel spider single level 1 changed since it was measured', 'party level 3: an input of panel spider single level 3 changed since it was measured'] spells={'stale': 0, 'total': 532} []
+E_regen_panel rc=0 wall=0.5s user=0.8s sys=0.0s load=4.0 busy=none
+E_after status curve={'stale': 0, 'total': 6820} panel_current=True [] spells={'stale': 0, 'total': 532} []
+ALLDONE
+
+## lib tests with --report-time (tests of 1 s or more, and the result)
+test row_fingerprint::tests::a_feature_at_epoch_zero_is_in_no_fingerprint ... ok <1.302s>
+test row_fingerprint::tests::adding_a_spell_a_fixture_already_casts_stales_that_fixture ... ok <1.256s>
+test row_fingerprint::tests::each_input_knob_moves_a_fingerprint_it_belongs_to ... ok <1.463s>
+test row_fingerprint::tests::json_key_order_changes_no_fingerprint ... ok <1.336s>
+test row_fingerprint::tests::the_rules_epoch_and_the_constants_change_every_fingerprint ... ok <1.261s>
+test spell_lift::generate::tests::a_missing_or_stale_stored_control_is_run_again_and_counted_in_the_status ... ok <2.015s>
+test spell_lift::generate::tests::a_regen_of_one_changed_spell_reads_every_control_from_the_stored_rows ... ok <2.040s>
+test row_fingerprint::tests::a_bumped_feature_stales_the_curve_rows_whose_inputs_use_it ... ok <8.196s>
+test spell_lift::generate::tests::generate_leaves_out_a_stale_panel_level_and_refuses_an_unknown_spell ... ok <1.180s>
+test spell_lift::generate::tests::a_resumed_spell_pass_skips_the_jobs_the_stopped_pass_finished ... ok <2.401s>
+test spell_lift::generate::tests::only_the_spells_whose_rows_are_stale_run_again ... ok <1.120s>
+test spell_lift::tests::a_current_stored_control_is_read_and_gives_the_row_a_live_control_gives ... ok <1.349s>
+test spell_lift::tests::a_run_places_its_measured_rows_flags_a_stale_spell_baseline_and_shows_homebrew_entries ... ok <1.403s>
+test spell_lift::tests::a_stale_or_unservable_stored_control_runs_live_and_says_so ... ok <2.182s>
+test row_fingerprint::tests::a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_bump ... ok <15.305s>
+test result: ok. 1190 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.58s
+
+## full cargo test result lines
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 37 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.77s
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+test result: ok. 1190 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 17.76s
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+## baseline check --spells and verify --sample 100 --threads 4
+08:25:12 up 17 days, 15:01,  0 users,  load average: 4.05, 3.76, 3.96
+check rc=0
+ 08:26:03 up 17 days, 15:02,  0 users,  load average: 4.21, 3.86, 3.99
+verify rc=0 wall=93s
+ 08:27:36 up 17 days, 15:04,  0 users,  load average: 4.54, 4.07, 4.05
+{
+  "schema_version": "1",
+  "status": "ok",
+  "data": {
+    "seed": 1798035963,
+    "total_fights": 135580,
+    "verified": 300
+  }
+}

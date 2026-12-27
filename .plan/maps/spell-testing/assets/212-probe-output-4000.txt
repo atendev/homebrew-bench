@@ -1,0 +1,7 @@
+Monster rows of 212-probe.py at 4000 fights, seed 212, party wins (rule off, rule on)
+hydra L5 turn 2801 2688
+hydra L5 save 2605 2437
+tyrannosaurus-rex L5 turn 3775 3723
+tyrannosaurus-rex L5 save 3734 3645
+stone-giant L4 turn 765 768
+stone-giant L4 save 637 633

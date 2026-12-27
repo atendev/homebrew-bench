@@ -1,0 +1,179 @@
+# Raw build timings for ticket 069, HEAD 42bd4883, scratch git-archive copy, jobs 6, nice 19, heavy-job lock.
+# Part 1: appended `#[allow(dead_code)] pub fn timing_probe_*` per file. Seconds are cargo's own "Finished in" ("m" = minutes).
+fast clean | rc 0 | load 1.57 | 53.00s | Compiling bench Compiling bench-core 
+fast noop | rc 0 | load 3.80 | 0.07s | 
+fast edit1 bench-core/src/tactics.rs | rc 0 | load 3.80 | 8.52s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 3.45 | 8.19s | Compiling bench-core Compiling bench 
+fast edit1 bench-core/src/engine.rs | rc 0 | load 3.49 | 7.73s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 3.35 | 7.63s | Compiling bench-core Compiling bench 
+fast edit1 bench-core/src/effect.rs | rc 0 | load 3.64 | 12.44s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.34 | 12.23s | Compiling bench-core Compiling bench 
+fast edit1 bench-core/src/live.rs | rc 0 | load 4.82 | 4.43s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.68 | 4.38s | Compiling bench-core Compiling bench 
+fast edit1 bench/src/main.rs | rc 0 | load 4.54 | 0.94s | Compiling bench 
+  restore | rc 0 | load 4.42 | 1.00s | Compiling bench 
+fast edit2 bench-core/src/tactics.rs | rc 0 | load 4.42 | 8.21s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 3.97 | 8.19s | Compiling bench-core Compiling bench 
+fast edit2 bench-core/src/engine.rs | rc 0 | load 3.66 | 7.66s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 3.93 | 8.36s | Compiling bench-core Compiling bench 
+fast edit2 bench-core/src/effect.rs | rc 0 | load 3.56 | 12.66s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.17 | 13.59s | Compiling bench-core Compiling bench 
+fast edit2 bench-core/src/live.rs | rc 0 | load 4.53 | 4.83s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.48 | 4.55s | Compiling bench-core Compiling bench 
+fast edit2 bench/src/main.rs | rc 0 | load 4.37 | 1.01s | Compiling bench 
+  restore | rc 0 | load 4.37 | 0.96s | Compiling bench 
+fast edit3 bench-core/src/tactics.rs | rc 0 | load 4.37 | 8.64s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.38 | 8.66s | Compiling bench-core Compiling bench 
+fast edit3 bench-core/src/engine.rs | rc 0 | load 4.49 | 8.25s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.70 | 8.31s | Compiling bench-core Compiling bench 
+fast edit3 bench-core/src/effect.rs | rc 0 | load 4.88 | 13.26s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 5.89 | 13.35s | Compiling bench-core Compiling bench 
+fast edit3 bench-core/src/live.rs | rc 0 | load 6.66 | 4.54s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 6.66 | 4.63s | Compiling bench-core Compiling bench 
+fast edit3 bench/src/main.rs | rc 0 | load 6.29 | 1.03s | Compiling bench 
+  restore | rc 0 | load 6.02 | 1.08s | Compiling bench 
+test clean | rc 0 | load 6.02 | 1m 58s | Compiling bench Compiling bench-core 
+test noop | rc 0 | load 7.31 | 0.15s | 
+test edit1 bench-core/src/tactics.rs | rc 0 | load 7.31 | 15.27s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 6.65 | 14.31s | Compiling bench-core Compiling bench 
+test edit1 bench-core/src/engine.rs | rc 0 | load 6.46 | 14.09s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 6.14 | 14.25s | Compiling bench-core Compiling bench 
+test edit1 bench-core/src/effect.rs | rc 0 | load 6.71 | 19.25s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 5.79 | 18.48s | Compiling bench-core Compiling bench 
+test edit1 bench-core/src/live.rs | rc 0 | load 5.44 | 9.92s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 6.25 | 9.38s | Compiling bench-core Compiling bench 
+test edit1 bench/src/main.rs | rc 0 | load 7.07 | 1.18s | Compiling bench 
+  restore | rc 0 | load 7.07 | 1.18s | Compiling bench 
+test edit2 bench-core/src/tactics.rs | rc 0 | load 7.07 | 14.53s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 5.72 | 14.73s | Compiling bench-core Compiling bench 
+test edit2 bench-core/src/engine.rs | rc 0 | load 5.12 | 14.10s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.41 | 13.48s | Compiling bench-core Compiling bench 
+test edit2 bench-core/src/effect.rs | rc 0 | load 5.53 | 18.39s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 5.37 | 18.82s | Compiling bench-core Compiling bench 
+test edit2 bench-core/src/live.rs | rc 0 | load 5.11 | 9.99s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 4.63 | 9.51s | Compiling bench-core Compiling bench 
+test edit2 bench/src/main.rs | rc 0 | load 4.07 | 1.18s | Compiling bench 
+  restore | rc 0 | load 4.07 | 1.14s | Compiling bench 
+test edit3 bench-core/src/tactics.rs | rc 0 | load 4.07 | 14.38s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 3.69 | 14.50s | Compiling bench-core Compiling bench 
+test edit3 bench-core/src/engine.rs | rc 0 | load 3.24 | 13.71s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 2.81 | 13.73s | Compiling bench-core Compiling bench 
+test edit3 bench-core/src/effect.rs | rc 0 | load 2.85 | 18.54s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 3.42 | 19.09s | Compiling bench-core Compiling bench 
+test edit3 bench-core/src/live.rs | rc 0 | load 3.87 | 9.67s | Compiling bench-core Compiling bench 
+  restore | rc 0 | load 3.66 | 9.40s | Compiling bench-core Compiling bench 
+test edit3 bench/src/main.rs | rc 0 | load 3.48 | 1.17s | Compiling bench 
+  restore | rc 0 | load 3.48 | 1.14s | Compiling bench 
+
+# Part 2: function-body edits and lto=off (CARGO_PROFILE_FAST_LTO=off, CARGO_PROFILE_DEV_LTO=off, own target dir). Wall by the wrapper. Body edits: value.rs `half_on_success { 0.5 }` to another factor; turn.rs `successes >= 3` to 16/17/18.
+default fast warm | 9.78 s wall | 25.6 s user | rc 0 | load 2.59
+default fast body tactics/value.rs edit1 | 8.08 s wall | 12.3 s user | rc 0 | load 2.72
+default fast   restore | 7.97 s wall | 12.2 s user | rc 0 | load 2.74
+default fast body engine/turn.rs edit1 | 4.51 s wall | 4.5 s user | rc 0 | load 2.62
+default fast   restore | 4.49 s wall | 4.6 s user | rc 0 | load 2.49
+default fast private-fn probe engine.rs edit1 | 4.03 s wall | 3.0 s user | rc 0 | load 2.61
+default fast   restore | 3.92 s wall | 2.9 s user | rc 0 | load 2.61
+default fast body tactics/value.rs edit2 | 8.11 s wall | 12.4 s user | rc 0 | load 2.49
+default fast   restore | 8.05 s wall | 12.3 s user | rc 0 | load 2.33
+default fast body engine/turn.rs edit2 | 4.51 s wall | 4.4 s user | rc 0 | load 2.78
+default fast   restore | 4.45 s wall | 4.5 s user | rc 0 | load 2.64
+default fast private-fn probe engine.rs edit2 | 3.98 s wall | 3.0 s user | rc 0 | load 2.59
+default fast   restore | 3.89 s wall | 2.9 s user | rc 0 | load 2.46
+default fast body tactics/value.rs edit3 | 8.12 s wall | 12.6 s user | rc 0 | load 2.42
+default fast   restore | 7.96 s wall | 12.3 s user | rc 0 | load 2.87
+default fast body engine/turn.rs edit3 | 4.52 s wall | 4.5 s user | rc 0 | load 2.74
+default fast   restore | 4.61 s wall | 4.6 s user | rc 0 | load 2.76
+default fast private-fn probe engine.rs edit3 | 4.00 s wall | 3.0 s user | rc 0 | load 2.86
+default fast   restore | 3.82 s wall | 2.9 s user | rc 0 | load 2.87
+default test warm | 10.15 s wall | 10.9 s user | rc 0 | load 2.87
+default test body tactics/value.rs edit1 | 22.17 s wall | 44.0 s user | rc 0 | load 3.12
+default test   restore | 22.51 s wall | 45.4 s user | rc 0 | load 5.86
+default test body engine/turn.rs edit1 | 39.02 s wall | 163.7 s user | rc 0 | load 5.13
+default test   restore | 38.50 s wall | 160.2 s user | rc 0 | load 5.74
+default test private-fn probe engine.rs edit1 | 9.90 s wall | 11.9 s user | rc 0 | load 6.53
+default test   restore | 9.36 s wall | 11.2 s user | rc 0 | load 5.91
+default test body tactics/value.rs edit2 | 21.88 s wall | 43.4 s user | rc 0 | load 6.93
+default test   restore | 22.83 s wall | 43.9 s user | rc 0 | load 7.82
+default test body engine/turn.rs edit2 | 39.10 s wall | 164.0 s user | rc 0 | load 6.78
+default test   restore | 39.45 s wall | 164.7 s user | rc 0 | load 6.92
+default test private-fn probe engine.rs edit2 | 9.96 s wall | 11.7 s user | rc 0 | load 7.44
+default test   restore | 9.28 s wall | 11.1 s user | rc 0 | load 6.90
+default test body tactics/value.rs edit3 | 21.78 s wall | 43.1 s user | rc 0 | load 6.23
+default test   restore | 21.49 s wall | 41.9 s user | rc 0 | load 5.47
+default test body engine/turn.rs edit3 | 36.32 s wall | 152.3 s user | rc 0 | load 4.63
+default test   restore | 36.12 s wall | 151.2 s user | rc 0 | load 4.72
+default test private-fn probe engine.rs edit3 | 10.02 s wall | 11.6 s user | rc 0 | load 4.76
+default test   restore | 8.96 s wall | 10.9 s user | rc 0 | load 4.87
+default lib run | 117.76 s wall | 482.1 s user | rc 0 | load 4.58
+default lib run | 9.63 s wall | 34.5 s user | rc 0 | load 6.65
+off fast clean | 42.30 s wall | 156.8 s user | rc 0 | load 6.52
+off fast body tactics/value.rs edit1 | 5.20 s wall | 4.2 s user | rc 0 | load 5.72
+off fast   restore | 5.15 s wall | 4.2 s user | rc 0 | load 5.67
+off fast body engine/turn.rs edit1 | 4.34 s wall | 3.5 s user | rc 0 | load 5.45
+off fast   restore | 5.06 s wall | 3.9 s user | rc 0 | load 5.25
+off fast body tactics/value.rs edit2 | 5.44 s wall | 4.3 s user | rc 0 | load 5.07
+off fast   restore | 5.09 s wall | 4.1 s user | rc 0 | load 4.91
+off fast body engine/turn.rs edit2 | 4.11 s wall | 3.4 s user | rc 0 | load 4.67
+off fast   restore | 4.18 s wall | 3.5 s user | rc 0 | load 4.46
+off fast body tactics/value.rs edit3 | 5.33 s wall | 4.4 s user | rc 0 | load 4.26
+off fast   restore | 5.04 s wall | 4.1 s user | rc 0 | load 4.16
+off fast body engine/turn.rs edit3 | 4.28 s wall | 3.6 s user | rc 0 | load 4.07
+off fast   restore | 4.57 s wall | 3.8 s user | rc 0 | load 4.38
+off test clean | 84.62 s wall | 338.7 s user | rc 0 | load 4.38
+off test body tactics/value.rs edit1 | 11.33 s wall | 13.4 s user | rc 0 | load 5.87
+off test   restore | 11.80 s wall | 14.3 s user | rc 0 | load 5.10
+off test body engine/turn.rs edit1 | 13.64 s wall | 17.4 s user | rc 0 | load 4.69
+off test   restore | 13.81 s wall | 17.2 s user | rc 0 | load 3.87
+off test body tactics/value.rs edit2 | 11.71 s wall | 13.0 s user | rc 0 | load 3.24
+off test   restore | 11.26 s wall | 13.1 s user | rc 0 | load 3.33
+off test body engine/turn.rs edit2 | 13.16 s wall | 17.0 s user | rc 0 | load 3.34
+off test   restore | 13.65 s wall | 17.2 s user | rc 0 | load 2.82
+off test body tactics/value.rs edit3 | 11.09 s wall | 13.7 s user | rc 0 | load 2.54
+off test   restore | 11.26 s wall | 13.4 s user | rc 0 | load 2.80
+off test body engine/turn.rs edit3 | 13.96 s wall | 17.0 s user | rc 0 | load 2.60
+off test   restore | 14.13 s wall | 17.2 s user | rc 0 | load 2.59
+off lib run | 83.39 s wall | 301.4 s user | rc 0 | load 3.75
+off lib run | 9.61 s wall | 36.9 s user | rc 0 | load 5.00
+default pass curve 1 | 2.27 s wall | 7.9 s user | rc 0 | load 4.84
+   sha 6061a3383c9f
+default pass curve 2 | 2.27 s wall | 8.0 s user | rc 0 | load 4.78
+   sha 6061a3383c9f
+default pass curve 3 | 2.22 s wall | 7.9 s user | rc 0 | load 4.78
+   sha 6061a3383c9f
+default pass spells 1 | 6.85 s wall | 22.6 s user | rc 0 | load 4.78
+   sha 11fe5bebb2f8
+default pass spells 2 | 6.85 s wall | 22.5 s user | rc 0 | load 4.52
+   sha 11fe5bebb2f8
+default pass spells 3 | 6.86 s wall | 22.7 s user | rc 0 | load 4.47
+   sha 11fe5bebb2f8
+off pass curve 1 | 2.70 s wall | 9.7 s user | rc 0 | load 4.56
+   sha 6061a3383c9f
+off pass curve 2 | 2.65 s wall | 9.4 s user | rc 0 | load 4.56
+   sha 6061a3383c9f
+off pass curve 3 | 2.64 s wall | 9.4 s user | rc 0 | load 4.59
+   sha 6061a3383c9f
+off pass spells 1 | 8.69 s wall | 28.7 s user | rc 0 | load 4.59
+   sha 11fe5bebb2f8
+off pass spells 2 | 8.69 s wall | 28.6 s user | rc 0 | load 4.36
+   sha 11fe5bebb2f8
+off pass spells 3 | 8.80 s wall | 28.8 s user | rc 0 | load 4.30
+   sha 11fe5bebb2f8
+ALLDONE
+
+# Part 3: rustc -Ztime-passes, fast profile, bench-core lib, pub fn probe, passes over 0.4 s
+== tactics.rs
+time:   7.658; rss:   30MB ->  131MB ( +101MB)	total
+time:   4.136; rss:  600MB ->  525MB (  -75MB)	finish_ongoing_codegen
+time:   3.647; rss:  605MB ->  682MB (  +77MB)	LLVM_thinlto
+time:   0.697; rss:  754MB ->  607MB ( -147MB)	LLVM_passes
+time:   0.681; rss:  602MB ->  731MB ( +129MB)	generate_crate_metadata
+time:   0.580; rss:  224MB ->  366MB ( +141MB)	macro_expand_crate
+time:   0.580; rss:  224MB ->  366MB ( +141MB)	expand_crate
+== effect.rs
+time:  11.326; rss:   28MB ->  137MB ( +108MB)	total
+time:   7.934; rss:  610MB ->  405MB ( -206MB)	finish_ongoing_codegen
+time:   7.726; rss:  610MB ->  421MB ( -189MB)	LLVM_thinlto
+time:   0.673; rss:  600MB ->  728MB ( +129MB)	generate_crate_metadata
+time:   0.578; rss:  225MB ->  367MB ( +142MB)	macro_expand_crate
+time:   0.578; rss:  225MB ->  367MB ( +142MB)	expand_crate
+time:   0.416; rss:  751MB ->  611MB ( -140MB)	LLVM_passes

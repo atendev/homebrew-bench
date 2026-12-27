@@ -1,0 +1,7643 @@
+[
+ {
+  "id": "summon-dragon",
+  "name": "Summon Dragon",
+  "level": 5,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [
+   "charmed",
+   "frightened",
+   "poisoned"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [
+   "resistance to"
+  ],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1733,
+  "score": 16.4,
+  "tier": "A"
+ },
+ {
+  "id": "animate-objects",
+  "name": "Animate Objects",
+  "level": 5,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 6,
+  "saves": [],
+  "conditions": [
+   "charmed",
+   "frightened",
+   "paralyzed",
+   "poisoned"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 2048,
+  "score": 16.2,
+  "tier": "A"
+ },
+ {
+  "id": "earthquake",
+  "name": "Earthquake",
+  "level": 8,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid",
+   "sorcerer"
+  ],
+  "casting_time": "Action",
+  "range": "500 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [
+   "prone"
+  ],
+  "area": true,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "contact"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1573,
+  "score": 16.2,
+  "tier": "A"
+ },
+ {
+  "id": "confusion",
+  "name": "Confusion",
+  "level": 4,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 600,
+  "score": 14.6,
+  "tier": "A"
+ },
+ {
+  "id": "conjure-elemental",
+  "name": "Conjure Elemental",
+  "level": 5,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [
+   "restrained"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 890,
+  "score": 14.3,
+  "tier": "A"
+ },
+ {
+  "id": "spirit-guardians",
+  "name": "Spirit Guardians",
+  "level": 3,
+  "school": "Conjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 802,
+  "score": 13.9,
+  "tier": "A"
+ },
+ {
+  "id": "giant-insect",
+  "name": "Giant Insect",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "poisoned"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1956,
+  "score": 13.9,
+  "tier": "A"
+ },
+ {
+  "id": "cloudkill",
+  "name": "Cloudkill",
+  "level": 5,
+  "school": "Conjuration",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 709,
+  "score": 13.8,
+  "tier": "A"
+ },
+ {
+  "id": "weird",
+  "name": "Weird",
+  "level": 9,
+  "school": "Illusion",
+  "classes": [
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "frightened"
+  ],
+  "area": true,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 524,
+  "score": 13.8,
+  "tier": "A"
+ },
+ {
+  "id": "conjure-celestial",
+  "name": "Conjure Celestial",
+  "level": 7,
+  "school": "Conjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [
+   "regain",
+   "hit points equal"
+  ],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 952,
+  "score": 13.4,
+  "tier": "A"
+ },
+ {
+  "id": "prismatic-wall",
+  "name": "Prismatic Wall",
+  "level": 9,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "10 minutes",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution",
+   "dexterity"
+  ],
+  "conditions": [
+   "blinded",
+   "petrified",
+   "restrained"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 2444,
+  "score": 13.3,
+  "tier": "A"
+ },
+ {
+  "id": "enlarge-reduce",
+  "name": "Enlarge/Reduce",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution",
+   "strength"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1122,
+  "score": 13.1,
+  "tier": "A"
+ },
+ {
+  "id": "eyebite",
+  "name": "Eyebite",
+  "level": 6,
+  "school": "Necromancy",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "frightened",
+   "poisoned",
+   "unconscious"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 922,
+  "score": 13.1,
+  "tier": "A"
+ },
+ {
+  "id": "find-steed",
+  "name": "Find Steed",
+  "level": 2,
+  "school": "Conjuration",
+  "classes": [
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet Component: V, S",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "frightened",
+   "incapacitated"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "regain",
+   "hit points equal"
+  ],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": true,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 2588,
+  "score": 12.9,
+  "tier": "A"
+ },
+ {
+  "id": "flame-strike",
+  "name": "Flame Strike",
+  "level": 5,
+  "school": "Evocation",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 376,
+  "score": 12.9,
+  "tier": "A"
+ },
+ {
+  "id": "conjure-animals",
+  "name": "Conjure Animals",
+  "level": 3,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "dexterity",
+   "strength"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 842,
+  "score": 12.8,
+  "tier": "A"
+ },
+ {
+  "id": "conjure-woodland-beings",
+  "name": "Conjure Woodland Beings",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 594,
+  "score": 12.8,
+  "tier": "A"
+ },
+ {
+  "id": "freezing-sphere",
+  "name": "Freezing Sphere",
+  "level": 6,
+  "school": "Evocation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "300 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "restrained"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1230,
+  "score": 12.8,
+  "tier": "A"
+ },
+ {
+  "id": "call-lightning",
+  "name": "Call Lightning",
+  "level": 3,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 842,
+  "score": 12.4,
+  "tier": "A"
+ },
+ {
+  "id": "calm-emotions",
+  "name": "Calm Emotions",
+  "level": 2,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [
+   "charmed",
+   "frightened"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [
+   "immunity to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 637,
+  "score": 12.3,
+  "tier": "A"
+ },
+ {
+  "id": "hideous-laughter",
+  "name": "Hideous Laughter",
+  "level": 1,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "incapacitated",
+   "prone"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 576,
+  "score": 12.2,
+  "tier": "A"
+ },
+ {
+  "id": "phantasmal-force",
+  "name": "Phantasmal Force",
+  "level": 2,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "intelligence"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1237,
+  "score": 12.2,
+  "tier": "A"
+ },
+ {
+  "id": "incendiary-cloud",
+  "name": "Incendiary Cloud",
+  "level": 8,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "150 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 677,
+  "score": 12.2,
+  "tier": "A"
+ },
+ {
+  "id": "thunderwave",
+  "name": "Thunderwave",
+  "level": 1,
+  "school": "Evocation",
+  "classes": [
+   "bard",
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 534,
+  "score": 12.1,
+  "tier": "A"
+ },
+ {
+  "id": "wall-of-thorns",
+  "name": "Wall of Thorns",
+  "level": 6,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1019,
+  "score": 11.9,
+  "tier": "A"
+ },
+ {
+  "id": "vampiric-touch",
+  "name": "Vampiric Touch",
+  "level": 3,
+  "school": "Necromancy",
+  "classes": [
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "regain",
+   "hit points equal"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 485,
+  "score": 11.7,
+  "tier": "A"
+ },
+ {
+  "id": "circle-of-death",
+  "name": "Circle of Death",
+  "level": 6,
+  "school": "Necromancy",
+  "classes": [
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "150 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 305,
+  "score": 11.7,
+  "tier": "A"
+ },
+ {
+  "id": "black-tentacles",
+  "name": "Black Tentacles",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "strength"
+  ],
+  "conditions": [
+   "restrained"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 623,
+  "score": 11.4,
+  "tier": "A"
+ },
+ {
+  "id": "storm-of-vengeance",
+  "name": "Storm of Vengeance",
+  "level": 9,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "1 mile",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 5,
+  "saves": [
+   "constitution",
+   "dexterity"
+  ],
+  "conditions": [
+   "deafened"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1098,
+  "score": 11.4,
+  "tier": "A"
+ },
+ {
+  "id": "phantasmal-killer",
+  "name": "Phantasmal Killer",
+  "level": 4,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [
+   "illusion of"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 638,
+  "score": 11.3,
+  "tier": "A"
+ },
+ {
+  "id": "contagion",
+  "name": "Contagion",
+  "level": 5,
+  "school": "Necromancy",
+  "classes": [
+   "cleric",
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "Touch Component: V, S",
+  "duration": "7 days",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "poisoned"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 758,
+  "score": 11.3,
+  "tier": "A"
+ },
+ {
+  "id": "irresistible-dance",
+  "name": "Irresistible Dance",
+  "level": 6,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "dexterity",
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 646,
+  "score": 11.3,
+  "tier": "A"
+ },
+ {
+  "id": "delayed-blast-fireball",
+  "name": "Delayed Blast Fireball",
+  "level": 7,
+  "school": "Evocation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "150 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1046,
+  "score": 11.3,
+  "tier": "A"
+ },
+ {
+  "id": "flaming-sphere",
+  "name": "Flaming Sphere",
+  "level": 2,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 889,
+  "score": 11.2,
+  "tier": "A"
+ },
+ {
+  "id": "bestow-curse",
+  "name": "Bestow Curse",
+  "level": 3,
+  "school": "Necromancy",
+  "classes": [
+   "bard",
+   "cleric",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 948,
+  "score": 11.2,
+  "tier": "A"
+ },
+ {
+  "id": "gaseous-form",
+  "name": "Gaseous Form",
+  "level": 3,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "prone"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on",
+   "resistance to",
+   "immunity to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 970,
+  "score": 11.2,
+  "tier": "A"
+ },
+ {
+  "id": "insect-plague",
+  "name": "Insect Plague",
+  "level": 5,
+  "school": "Conjuration",
+  "classes": [
+   "cleric",
+   "druid",
+   "sorcerer"
+  ],
+  "casting_time": "Action",
+  "range": "300 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 581,
+  "score": 11.2,
+  "tier": "A"
+ },
+ {
+  "id": "flesh-to-stone",
+  "name": "Flesh to Stone",
+  "level": 6,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "petrified",
+   "restrained"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 874,
+  "score": 11.2,
+  "tier": "B"
+ },
+ {
+  "id": "sunbeam",
+  "name": "Sunbeam",
+  "level": 6,
+  "school": "Evocation",
+  "classes": [
+   "cleric",
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "blinded"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 555,
+  "score": 11.1,
+  "tier": "B"
+ },
+ {
+  "id": "dragons-breath",
+  "name": "Dragon's Breath",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Touch",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 421,
+  "score": 10.8,
+  "tier": "B"
+ },
+ {
+  "id": "ray-of-enfeeblement",
+  "name": "Ray of Enfeeblement",
+  "level": 2,
+  "school": "Necromancy",
+  "classes": [
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 497,
+  "score": 10.8,
+  "tier": "B"
+ },
+ {
+  "id": "blindness-deafness",
+  "name": "Blindness/Deafness",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "cleric",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "blinded",
+   "deafened"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 340,
+  "score": 10.6,
+  "tier": "B"
+ },
+ {
+  "id": "moonbeam",
+  "name": "Moonbeam",
+  "level": 2,
+  "school": "Evocation",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 871,
+  "score": 10.4,
+  "tier": "B"
+ },
+ {
+  "id": "holy-aura",
+  "name": "Holy Aura",
+  "level": 8,
+  "school": "Abjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "blinded"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 418,
+  "score": 10.4,
+  "tier": "B"
+ },
+ {
+  "id": "conjure-minor-elementals",
+  "name": "Conjure Minor Elementals",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 448,
+  "score": 10.3,
+  "tier": "B"
+ },
+ {
+  "id": "dispel-evil-and-good",
+  "name": "Dispel Evil and Good",
+  "level": 5,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [
+   "charmed",
+   "frightened"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 789,
+  "score": 10.3,
+  "tier": "B"
+ },
+ {
+  "id": "modify-memory",
+  "name": "Modify Memory",
+  "level": 5,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed",
+   "incapacitated"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1957,
+  "score": 10.3,
+  "tier": "B"
+ },
+ {
+  "id": "sleet-storm",
+  "name": "Sleet Storm",
+  "level": 3,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "150 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [
+   "prone"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 429,
+  "score": 10.2,
+  "tier": "B"
+ },
+ {
+  "id": "stinking-cloud",
+  "name": "Stinking Cloud",
+  "level": 3,
+  "school": "Conjuration",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "poisoned"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 494,
+  "score": 10.2,
+  "tier": "B"
+ },
+ {
+  "id": "fire-shield",
+  "name": "Fire Shield",
+  "level": 4,
+  "school": "Evocation",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "10 minutes",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [
+   "resistance to"
+  ],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 538,
+  "score": 10.2,
+  "tier": "B"
+ },
+ {
+  "id": "blight",
+  "name": "Blight",
+  "level": 4,
+  "school": "Necromancy",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 416,
+  "score": 10.1,
+  "tier": "B"
+ },
+ {
+  "id": "symbol",
+  "name": "Symbol",
+  "level": 7,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Touch",
+  "duration": "Until dispelled or triggered",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "constitution",
+   "wisdom"
+  ],
+  "conditions": [
+   "frightened",
+   "incapacitated",
+   "stunned",
+   "unconscious"
+  ],
+  "area": true,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 2672,
+  "score": 10.1,
+  "tier": "B"
+ },
+ {
+  "id": "entangle",
+  "name": "Entangle",
+  "level": 1,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "strength"
+  ],
+  "conditions": [
+   "restrained"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 554,
+  "score": 9.8,
+  "tier": "B"
+ },
+ {
+  "id": "ray-of-sickness",
+  "name": "Ray of Sickness",
+  "level": 1,
+  "school": "Necromancy",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [
+   "poisoned"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 305,
+  "score": 9.8,
+  "tier": "B"
+ },
+ {
+  "id": "flame-blade",
+  "name": "Flame Blade",
+  "level": 2,
+  "school": "Evocation",
+  "classes": [
+   "druid",
+   "sorcerer"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 550,
+  "score": 9.8,
+  "tier": "B"
+ },
+ {
+  "id": "heat-metal",
+  "name": "Heat Metal",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [
+   "contact"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 751,
+  "score": 9.8,
+  "tier": "B"
+ },
+ {
+  "id": "true-strike",
+  "name": "True Strike",
+  "level": 0,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 500,
+  "score": 9.6,
+  "tier": "B"
+ },
+ {
+  "id": "freedom-of-movement",
+  "name": "Freedom of Movement",
+  "level": 4,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "grappled",
+   "paralyzed",
+   "restrained"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 551,
+  "score": 9.6,
+  "tier": "B"
+ },
+ {
+  "id": "conjure-fey",
+  "name": "Conjure Fey",
+  "level": 6,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [
+   "frightened"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": true,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 774,
+  "score": 9.4,
+  "tier": "B"
+ },
+ {
+  "id": "spike-growth",
+  "name": "Spike Growth",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "150 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 554,
+  "score": 9.3,
+  "tier": "B"
+ },
+ {
+  "id": "dominate-beast",
+  "name": "Dominate Beast",
+  "level": 4,
+  "school": "Enchantment",
+  "classes": [
+   "druid",
+   "ranger",
+   "sorcerer"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 963,
+  "score": 9.2,
+  "tier": "B"
+ },
+ {
+  "id": "banishment",
+  "name": "Banishment",
+  "level": 4,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "paladin",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [
+   "incapacitated"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 652,
+  "score": 9.0,
+  "tier": "B"
+ },
+ {
+  "id": "produce-flame",
+  "name": "Produce Flame",
+  "level": 0,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Self",
+  "duration": "10 minutes",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 5,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 547,
+  "score": 8.9,
+  "tier": "B"
+ },
+ {
+  "id": "dissonant-whispers",
+  "name": "Dissonant Whispers",
+  "level": 1,
+  "school": "Enchantment",
+  "classes": [
+   "bard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 427,
+  "score": 8.9,
+  "tier": "B"
+ },
+ {
+  "id": "ensnaring-strike",
+  "name": "Ensnaring Strike",
+  "level": 1,
+  "school": "Conjuration",
+  "classes": [
+   "ranger"
+  ],
+  "casting_time": "Bonus Action, which you take immediately after hitting a creature with a weapon",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "strength"
+  ],
+  "conditions": [
+   "restrained"
+  ],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 603,
+  "score": 8.9,
+  "tier": "B"
+ },
+ {
+  "id": "inflict-wounds",
+  "name": "Inflict Wounds",
+  "level": 1,
+  "school": "Necromancy",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 208,
+  "score": 8.9,
+  "tier": "B"
+ },
+ {
+  "id": "heroism",
+  "name": "Heroism",
+  "level": 1,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "frightened"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "temporary hit points",
+   "hit points equal"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 309,
+  "score": 8.8,
+  "tier": "B"
+ },
+ {
+  "id": "protection-from-poison",
+  "name": "Protection from Poison",
+  "level": 2,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "druid",
+   "paladin",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "poisoned"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on",
+   "resistance to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 199,
+  "score": 8.6,
+  "tier": "B"
+ },
+ {
+  "id": "suggestion",
+  "name": "Suggestion",
+  "level": 2,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 8 hours",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 849,
+  "score": 8.6,
+  "tier": "B"
+ },
+ {
+  "id": "faithful-hound",
+  "name": "Faithful Hound",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 743,
+  "score": 8.4,
+  "tier": "B"
+ },
+ {
+  "id": "tsunami",
+  "name": "Tsunami",
+  "level": 8,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "1 minute",
+  "range": "1 mile",
+  "duration": "up to 6 rounds",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "strength"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1183,
+  "score": 8.4,
+  "tier": "B"
+ },
+ {
+  "id": "wish",
+  "name": "Wish",
+  "level": 9,
+  "school": "Conjuration",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "resistance to",
+   "immunity to",
+   "regain"
+  ],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 3465,
+  "score": 8.3,
+  "tier": "B"
+ },
+ {
+  "id": "fire-storm",
+  "name": "Fire Storm",
+  "level": 7,
+  "school": "Evocation",
+  "classes": [
+   "cleric",
+   "druid",
+   "sorcerer"
+  ],
+  "casting_time": "Action",
+  "range": "150 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 411,
+  "score": 8.2,
+  "tier": "B"
+ },
+ {
+  "id": "fog-cloud",
+  "name": "Fog Cloud",
+  "level": 1,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 281,
+  "score": 8.1,
+  "tier": "B"
+ },
+ {
+  "id": "major-image",
+  "name": "Major Image",
+  "level": 3,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1373,
+  "score": 8.1,
+  "tier": "B"
+ },
+ {
+  "id": "hex",
+  "name": "Hex",
+  "level": 1,
+  "school": "Enchantment",
+  "classes": [
+   "warlock"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "90 feet",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 554,
+  "score": 7.9,
+  "tier": "B"
+ },
+ {
+  "id": "hunters-mark",
+  "name": "Hunter's Mark",
+  "level": 1,
+  "school": "Divination",
+  "classes": [
+   "ranger"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "90 feet",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 532,
+  "score": 7.9,
+  "tier": "B"
+ },
+ {
+  "id": "enhance-ability",
+  "name": "Enhance Ability",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 300,
+  "score": 7.9,
+  "tier": "B"
+ },
+ {
+  "id": "blade-barrier",
+  "name": "Blade Barrier",
+  "level": 6,
+  "school": "Evocation",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 634,
+  "score": 7.9,
+  "tier": "B"
+ },
+ {
+  "id": "divine-word",
+  "name": "Divine Word",
+  "level": 7,
+  "school": "Evocation",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "30 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [
+   "blinded",
+   "deafened",
+   "stunned"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 740,
+  "score": 7.9,
+  "tier": "B"
+ },
+ {
+  "id": "color-spray",
+  "name": "Color Spray",
+  "level": 1,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [
+   "blinded"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 217,
+  "score": 7.7,
+  "tier": "B"
+ },
+ {
+  "id": "silent-image",
+  "name": "Silent Image",
+  "level": 1,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 962,
+  "score": 7.7,
+  "tier": "B"
+ },
+ {
+  "id": "zone-of-truth",
+  "name": "Zone of Truth",
+  "level": 2,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "cleric",
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "10 minutes",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 582,
+  "score": 7.7,
+  "tier": "B"
+ },
+ {
+  "id": "wall-of-stone",
+  "name": "Wall of Stone",
+  "level": 5,
+  "school": "Evocation",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "immunity to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1663,
+  "score": 7.7,
+  "tier": "B"
+ },
+ {
+  "id": "move-earth",
+  "name": "Move Earth",
+  "level": 6,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 2 hours",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 1190,
+  "score": 7.7,
+  "tier": "B"
+ },
+ {
+  "id": "searing-smite",
+  "name": "Searing Smite",
+  "level": 1,
+  "school": "Evocation",
+  "classes": [
+   "paladin"
+  ],
+  "casting_time": "Bonus Action, which you take immediately after hitting a target with a Melee weapon or an Unarmed Strike",
+  "range": "Self Component: V",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": true,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 350,
+  "score": 7.4,
+  "tier": "B"
+ },
+ {
+  "id": "compulsion",
+  "name": "Compulsion",
+  "level": 4,
+  "school": "Enchantment",
+  "classes": [
+   "bard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 477,
+  "score": 7.4,
+  "tier": "B"
+ },
+ {
+  "id": "false-life",
+  "name": "False Life",
+  "level": 1,
+  "school": "Necromancy",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "temporary hit points"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 116,
+  "score": 7.3,
+  "tier": "B"
+ },
+ {
+  "id": "shield-of-faith",
+  "name": "Shield of Faith",
+  "level": 1,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "paladin"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "bonus to ac",
+   "+2 bonus"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 116,
+  "score": 7.3,
+  "tier": "B"
+ },
+ {
+  "id": "alter-self",
+  "name": "Alter Self",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1311,
+  "score": 7.3,
+  "tier": "B"
+ },
+ {
+  "id": "pass-without-trace",
+  "name": "Pass without Trace",
+  "level": 2,
+  "school": "Abjuration",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 191,
+  "score": 7.3,
+  "tier": "B"
+ },
+ {
+  "id": "warding-bond",
+  "name": "Warding Bond",
+  "level": 2,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "bonus to ac",
+   "+1 bonus",
+   "resistance to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 504,
+  "score": 7.3,
+  "tier": "B"
+ },
+ {
+  "id": "animal-friendship",
+  "name": "Animal Friendship",
+  "level": 1,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 287,
+  "score": 7.2,
+  "tier": "B"
+ },
+ {
+  "id": "silence",
+  "name": "Silence",
+  "level": 2,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "cleric",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "deafened"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [
+   "immunity to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 354,
+  "score": 7.2,
+  "tier": "B"
+ },
+ {
+  "id": "control-water",
+  "name": "Control Water",
+  "level": 4,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "300 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "strength"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 3136,
+  "score": 7.2,
+  "tier": "B"
+ },
+ {
+  "id": "reverse-gravity",
+  "name": "Reverse Gravity",
+  "level": 7,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "100 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 676,
+  "score": 7.2,
+  "tier": "B"
+ },
+ {
+  "id": "true-polymorph",
+  "name": "True Polymorph",
+  "level": 9,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "temporary hit points",
+   "hit points equal"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 2140,
+  "score": 7.2,
+  "tier": "B"
+ },
+ {
+  "id": "gust-of-wind",
+  "name": "Gust of Wind",
+  "level": 2,
+  "school": "Evocation",
+  "classes": [
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "strength"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 756,
+  "score": 7.1,
+  "tier": "B"
+ },
+ {
+  "id": "stoneskin",
+  "name": "Stoneskin",
+  "level": 4,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "resistance to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 115,
+  "score": 7.1,
+  "tier": "C"
+ },
+ {
+  "id": "sorcerous-burst",
+  "name": "Sorcerous Burst",
+  "level": 0,
+  "school": "Evocation",
+  "classes": [
+   "sorcerer"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet Component: V, S",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 5,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 562,
+  "score": 6.9,
+  "tier": "C"
+ },
+ {
+  "id": "antilife-shell",
+  "name": "Antilife Shell",
+  "level": 5,
+  "school": "Abjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 365,
+  "score": 6.9,
+  "tier": "C"
+ },
+ {
+  "id": "harm",
+  "name": "Harm",
+  "level": 6,
+  "school": "Necromancy",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 369,
+  "score": 6.9,
+  "tier": "C"
+ },
+ {
+  "id": "chromatic-orb",
+  "name": "Chromatic Orb",
+  "level": 1,
+  "school": "Evocation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 760,
+  "score": 6.8,
+  "tier": "C"
+ },
+ {
+  "id": "grease",
+  "name": "Grease",
+  "level": 1,
+  "school": "Conjuration",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [
+   "prone"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 377,
+  "score": 6.8,
+  "tier": "C"
+ },
+ {
+  "id": "wind-wall",
+  "name": "Wind Wall",
+  "level": 3,
+  "school": "Evocation",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "strength"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 921,
+  "score": 6.8,
+  "tier": "C"
+ },
+ {
+  "id": "dispel-magic",
+  "name": "Dispel Magic",
+  "level": 3,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "paladin",
+   "ranger",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 430,
+  "score": 6.7,
+  "tier": "C"
+ },
+ {
+  "id": "speak-with-plants",
+  "name": "Speak with Plants",
+  "level": 3,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "10 minutes",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 829,
+  "score": 6.7,
+  "tier": "C"
+ },
+ {
+  "id": "arcane-eye",
+  "name": "Arcane Eye",
+  "level": 4,
+  "school": "Divination",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 410,
+  "score": 6.4,
+  "tier": "C"
+ },
+ {
+  "id": "wall-of-force",
+  "name": "Wall of Force",
+  "level": 5,
+  "school": "Evocation",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 916,
+  "score": 6.4,
+  "tier": "C"
+ },
+ {
+  "id": "create-or-destroy-water",
+  "name": "Create or Destroy Water",
+  "level": 1,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 512,
+  "score": 6.3,
+  "tier": "C"
+ },
+ {
+  "id": "blur",
+  "name": "Blur",
+  "level": 2,
+  "school": "Illusion",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 191,
+  "score": 6.3,
+  "tier": "C"
+ },
+ {
+  "id": "enthrall",
+  "name": "Enthrall",
+  "level": 2,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "warlock"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 341,
+  "score": 6.3,
+  "tier": "C"
+ },
+ {
+  "id": "levitate",
+  "name": "Levitate",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "constitution"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 815,
+  "score": 6.3,
+  "tier": "C"
+ },
+ {
+  "id": "blink",
+  "name": "Blink",
+  "level": 3,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 919,
+  "score": 6.3,
+  "tier": "C"
+ },
+ {
+  "id": "demiplane",
+  "name": "Demiplane",
+  "level": 8,
+  "school": "Conjuration",
+  "classes": [
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "prone"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 861,
+  "score": 6.2,
+  "tier": "C"
+ },
+ {
+  "id": "longstrider",
+  "name": "Longstrider",
+  "level": 1,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "druid",
+   "ranger",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "speed increases"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 157,
+  "score": 6.1,
+  "tier": "C"
+ },
+ {
+  "id": "magic-weapon",
+  "name": "Magic Weapon",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "paladin",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "+1 bonus"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 289,
+  "score": 6.1,
+  "tier": "C"
+ },
+ {
+  "id": "daylight",
+  "name": "Daylight",
+  "level": 3,
+  "school": "Evocation",
+  "classes": [
+   "cleric",
+   "druid",
+   "paladin",
+   "ranger",
+   "sorcerer"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 565,
+  "score": 6.0,
+  "tier": "C"
+ },
+ {
+  "id": "protection-from-energy",
+  "name": "Protection from Energy",
+  "level": 3,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "resistance to"
+  ],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 140,
+  "score": 6.0,
+  "tier": "C"
+ },
+ {
+  "id": "divine-favor",
+  "name": "Divine Favor",
+  "level": 1,
+  "school": "Transmutation",
+  "classes": [
+   "paladin"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Self",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 91,
+  "score": 5.9,
+  "tier": "C"
+ },
+ {
+  "id": "shining-smite",
+  "name": "Shining Smite",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "paladin"
+  ],
+  "casting_time": "Bonus Action, which you take immediately after hitting a creature with a Melee weapon or an Unarmed Strike",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 305,
+  "score": 5.9,
+  "tier": "C"
+ },
+ {
+  "id": "resilient-sphere",
+  "name": "Resilient Sphere",
+  "level": 4,
+  "school": "Abjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 913,
+  "score": 5.9,
+  "tier": "C"
+ },
+ {
+  "id": "animal-shapes",
+  "name": "Animal Shapes",
+  "level": 8,
+  "school": "Transmutation",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "temporary hit points",
+   "hit points equal"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 1019,
+  "score": 5.9,
+  "tier": "C"
+ },
+ {
+  "id": "guidance",
+  "name": "Guidance",
+  "level": 0,
+  "school": "Divination",
+  "classes": [
+   "cleric",
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "Touch Component: V, S",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 138,
+  "score": 5.8,
+  "tier": "C"
+ },
+ {
+  "id": "arcane-sword",
+  "name": "Arcane Sword",
+  "level": 7,
+  "school": "Evocation",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "90 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 448,
+  "score": 5.8,
+  "tier": "C"
+ },
+ {
+  "id": "antimagic-field",
+  "name": "Antimagic Field",
+  "level": 8,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 833,
+  "score": 5.8,
+  "tier": "C"
+ },
+ {
+  "id": "shapechange",
+  "name": "Shapechange",
+  "level": 9,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "temporary hit points",
+   "hit points equal"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 996,
+  "score": 5.8,
+  "tier": "C"
+ },
+ {
+  "id": "expeditious-retreat",
+  "name": "Expeditious Retreat",
+  "level": 1,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 102,
+  "score": 5.7,
+  "tier": "C"
+ },
+ {
+  "id": "spider-climb",
+  "name": "Spider Climb",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 297,
+  "score": 5.7,
+  "tier": "C"
+ },
+ {
+  "id": "glyph-of-warding",
+  "name": "Glyph of Warding",
+  "level": 3,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "cleric",
+   "wizard"
+  ],
+  "casting_time": "1 hour",
+  "range": "Touch",
+  "duration": "Until dispelled or triggered",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 2591,
+  "score": 5.7,
+  "tier": "C"
+ },
+ {
+  "id": "mislead",
+  "name": "Mislead",
+  "level": 5,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "locate"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 519,
+  "score": 5.7,
+  "tier": "C"
+ },
+ {
+  "id": "magic-circle",
+  "name": "Magic Circle",
+  "level": 3,
+  "school": "Abjuration",
+  "classes": [
+   "cleric",
+   "paladin",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "10 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [
+   "charmed",
+   "frightened"
+  ],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": false,
+  "text_len": 1061,
+  "score": 5.6,
+  "tier": "C"
+ },
+ {
+  "id": "dimension-door",
+  "name": "Dimension Door",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "500 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 694,
+  "score": 5.6,
+  "tier": "C"
+ },
+ {
+  "id": "tongues",
+  "name": "Tongues",
+  "level": 3,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 304,
+  "score": 5.5,
+  "tier": "C"
+ },
+ {
+  "id": "true-seeing",
+  "name": "True Seeing",
+  "level": 6,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 89,
+  "score": 5.5,
+  "tier": "C"
+ },
+ {
+  "id": "locate-object",
+  "name": "Locate Object",
+  "level": 2,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "paladin",
+   "ranger",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "locate"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 585,
+  "score": 5.4,
+  "tier": "C"
+ },
+ {
+  "id": "rope-trick",
+  "name": "Rope Trick",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 595,
+  "score": 5.4,
+  "tier": "C"
+ },
+ {
+  "id": "locate-creature",
+  "name": "Locate Creature",
+  "level": 4,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "paladin",
+   "ranger",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "locate"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 701,
+  "score": 5.4,
+  "tier": "C"
+ },
+ {
+  "id": "detect-evil-and-good",
+  "name": "Detect Evil and Good",
+  "level": 1,
+  "school": "Divination",
+  "classes": [
+   "cleric",
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 307,
+  "score": 5.3,
+  "tier": "C"
+ },
+ {
+  "id": "tree-stride",
+  "name": "Tree Stride",
+  "level": 5,
+  "school": "Conjuration",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 739,
+  "score": 5.3,
+  "tier": "C"
+ },
+ {
+  "id": "continual-flame",
+  "name": "Continual Flame",
+  "level": 2,
+  "school": "Evocation",
+  "classes": [
+   "cleric",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 280,
+  "score": 5.2,
+  "tier": "C"
+ },
+ {
+  "id": "forcecage",
+  "name": "Forcecage",
+  "level": 7,
+  "school": "Evocation",
+  "classes": [
+   "bard",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "100 feet",
+  "duration": "up to 1 hour",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 1225,
+  "score": 5.2,
+  "tier": "C"
+ },
+ {
+  "id": "jump",
+  "name": "Jump",
+  "level": 1,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Touch",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 221,
+  "score": 5.1,
+  "tier": "C"
+ },
+ {
+  "id": "darkvision",
+  "name": "Darkvision",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 88,
+  "score": 5.1,
+  "tier": "C"
+ },
+ {
+  "id": "geas",
+  "name": "Geas",
+  "level": 5,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "paladin",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "60 feet",
+  "duration": "30 days",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 893,
+  "score": 5.0,
+  "tier": "C"
+ },
+ {
+  "id": "thaumaturgy",
+  "name": "Thaumaturgy",
+  "level": 0,
+  "school": "Transmutation",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "Up to 1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "advantage on"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 851,
+  "score": 4.9,
+  "tier": "C"
+ },
+ {
+  "id": "divine-smite",
+  "name": "Divine Smite",
+  "level": 1,
+  "school": "Evocation",
+  "classes": [
+   "paladin"
+  ],
+  "casting_time": "Bonus Action, which you take immediately after hitting a target with a Melee weapon or an Unarmed Strike",
+  "range": "Self Component: V",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 191,
+  "score": 4.9,
+  "tier": "C"
+ },
+ {
+  "id": "guardian-of-faith",
+  "name": "Guardian of Faith",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 534,
+  "score": 4.9,
+  "tier": "C"
+ },
+ {
+  "id": "reincarnate",
+  "name": "Reincarnate",
+  "level": 5,
+  "school": "Necromancy",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "1 hour",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 3,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 690,
+  "score": 4.9,
+  "tier": "C"
+ },
+ {
+  "id": "maze",
+  "name": "Maze",
+  "level": 8,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 458,
+  "score": 4.9,
+  "tier": "C"
+ },
+ {
+  "id": "programmed-illusion",
+  "name": "Programmed Illusion",
+  "level": 6,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "illusion of"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1320,
+  "score": 4.8,
+  "tier": "C"
+ },
+ {
+  "id": "time-stop",
+  "name": "Time Stop",
+  "level": 9,
+  "school": "Transmutation",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 504,
+  "score": 4.8,
+  "tier": "C"
+ },
+ {
+  "id": "stone-shape",
+  "name": "Stone Shape",
+  "level": 4,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 469,
+  "score": 4.7,
+  "tier": "C"
+ },
+ {
+  "id": "gate",
+  "name": "Gate",
+  "level": 9,
+  "school": "Conjuration",
+  "classes": [
+   "cleric",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1200,
+  "score": 4.6,
+  "tier": "C"
+ },
+ {
+  "id": "eldritch-blast",
+  "name": "Eldritch Blast",
+  "level": 0,
+  "school": "Evocation",
+  "classes": [
+   "warlock"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 372,
+  "score": 4.4,
+  "tier": "C"
+ },
+ {
+  "id": "shillelagh",
+  "name": "Shillelagh",
+  "level": 0,
+  "school": "Transmutation",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Self",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 530,
+  "score": 4.4,
+  "tier": "C"
+ },
+ {
+  "id": "mage-armor",
+  "name": "Mage Armor",
+  "level": 1,
+  "school": "Abjuration",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 184,
+  "score": 4.3,
+  "tier": "C"
+ },
+ {
+  "id": "barkskin",
+  "name": "Barkskin",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Bonus Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 172,
+  "score": 4.3,
+  "tier": "C"
+ },
+ {
+  "id": "create-food-and-water",
+  "name": "Create Food and Water",
+  "level": 3,
+  "school": "Conjuration",
+  "classes": [
+   "cleric",
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 313,
+  "score": 4.3,
+  "tier": "C"
+ },
+ {
+  "id": "glibness",
+  "name": "Glibness",
+  "level": 8,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "warlock"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 234,
+  "score": 4.3,
+  "tier": "C"
+ },
+ {
+  "id": "light",
+  "name": "Light",
+  "level": 0,
+  "school": "Evocation",
+  "classes": [
+   "bard",
+   "cleric",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 338,
+  "score": 4.1,
+  "tier": "C"
+ },
+ {
+  "id": "minor-illusion",
+  "name": "Minor Illusion",
+  "level": 0,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1111,
+  "score": 4.1,
+  "tier": "C"
+ },
+ {
+  "id": "scrying",
+  "name": "Scrying",
+  "level": 5,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1093,
+  "score": 4.0,
+  "tier": "C"
+ },
+ {
+  "id": "hellish-rebuke",
+  "name": "Hellish Rebuke",
+  "level": 1,
+  "school": "Evocation",
+  "classes": [
+   "warlock"
+  ],
+  "casting_time": "Reaction, which you take in response to taking damage from a creature that you can see within 60 feet of yourself",
+  "range": "60 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 2,
+  "saves": [
+   "dexterity"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 256,
+  "score": 3.9,
+  "tier": "C"
+ },
+ {
+  "id": "arcane-lock",
+  "name": "Arcane Lock",
+  "level": 2,
+  "school": "Abjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 360,
+  "score": 3.9,
+  "tier": "C"
+ },
+ {
+  "id": "secret-chest",
+  "name": "Secret Chest",
+  "level": 4,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 870,
+  "score": 3.9,
+  "tier": "C"
+ },
+ {
+  "id": "passwall",
+  "name": "Passwall",
+  "level": 5,
+  "school": "Transmutation",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 507,
+  "score": 3.9,
+  "tier": "C"
+ },
+ {
+  "id": "transport-via-plants",
+  "name": "Transport via Plants",
+  "level": 6,
+  "school": "Conjuration",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "10 feet",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 358,
+  "score": 3.9,
+  "tier": "C"
+ },
+ {
+  "id": "wind-walk",
+  "name": "Wind Walk",
+  "level": 6,
+  "school": "Transmutation",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "1 minute",
+  "range": "30 feet",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "prone",
+   "stunned"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "resistance to",
+   "immunity to"
+  ],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": false,
+  "text_len": 873,
+  "score": 3.9,
+  "tier": "C"
+ },
+ {
+  "id": "project-image",
+  "name": "Project Image",
+  "level": 7,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "500 miles",
+  "duration": "up to 1 day",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 986,
+  "score": 3.8,
+  "tier": "C"
+ },
+ {
+  "id": "elementalism",
+  "name": "Elementalism",
+  "level": 0,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1144,
+  "score": 3.7,
+  "tier": "C"
+ },
+ {
+  "id": "purify-food-and-drink",
+  "name": "Purify Food and Drink",
+  "level": 1,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid",
+   "paladin"
+  ],
+  "casting_time": "Action",
+  "range": "10 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 117,
+  "score": 3.7,
+  "tier": "C"
+ },
+ {
+  "id": "detect-thoughts",
+  "name": "Detect Thoughts",
+  "level": 2,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn",
+   "detect"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1360,
+  "score": 3.7,
+  "tier": "C"
+ },
+ {
+  "id": "meld-into-stone",
+  "name": "Meld into Stone",
+  "level": 3,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [
+   "prone"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "detect"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 1097,
+  "score": 3.7,
+  "tier": "C"
+ },
+ {
+  "id": "antipathy-sympathy",
+  "name": "Antipathy/Sympathy",
+  "level": 8,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "1 hour",
+  "range": "60 feet",
+  "duration": "10 days",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "charmed",
+   "frightened"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1343,
+  "score": 3.7,
+  "tier": "C"
+ },
+ {
+  "id": "mage-hand",
+  "name": "Mage Hand",
+  "level": 0,
+  "school": "Conjuration",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 610,
+  "score": 3.6,
+  "tier": "C"
+ },
+ {
+  "id": "detect-magic",
+  "name": "Detect Magic",
+  "level": 1,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "paladin",
+   "ranger",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 417,
+  "score": 3.2,
+  "tier": "C"
+ },
+ {
+  "id": "find-traps",
+  "name": "Find Traps",
+  "level": 2,
+  "school": "Divination",
+  "classes": [
+   "cleric",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "alarm"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 512,
+  "score": 3.2,
+  "tier": "C"
+ },
+ {
+  "id": "speak-with-dead",
+  "name": "Speak with Dead",
+  "level": 3,
+  "school": "Necromancy",
+  "classes": [
+   "bard",
+   "cleric",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "10 feet",
+  "duration": "10 minutes",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "comprehend"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 869,
+  "score": 3.2,
+  "tier": "C"
+ },
+ {
+  "id": "detect-poison-and-disease",
+  "name": "Detect Poison and Disease",
+  "level": 1,
+  "school": "Divination",
+  "classes": [
+   "cleric",
+   "druid",
+   "paladin",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 304,
+  "score": 3.1,
+  "tier": "C"
+ },
+ {
+  "id": "druidcraft",
+  "name": "Druidcraft",
+  "level": 0,
+  "school": "Transmutation",
+  "classes": [
+   "druid"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 749,
+  "score": 2.9,
+  "tier": "C"
+ },
+ {
+  "id": "dancing-lights",
+  "name": "Dancing Lights",
+  "level": 0,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "up to 1 minute",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 523,
+  "score": 2.7,
+  "tier": "C"
+ },
+ {
+  "id": "dream",
+  "name": "Dream",
+  "level": 5,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Special",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "incapacitated"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "message"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1107,
+  "score": 2.7,
+  "tier": "C"
+ },
+ {
+  "id": "seeming",
+  "name": "Seeming",
+  "level": 5,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "disguise",
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 985,
+  "score": 2.7,
+  "tier": "C"
+ },
+ {
+  "id": "control-weather",
+  "name": "Control Weather",
+  "level": 8,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "Self",
+  "duration": "up to 8 hours",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 343,
+  "score": 2.7,
+  "tier": "D"
+ },
+ {
+  "id": "clairvoyance",
+  "name": "Clairvoyance",
+  "level": 3,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "1 mile",
+  "duration": "up to 10 minutes",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 647,
+  "score": 2.6,
+  "tier": "D"
+ },
+ {
+  "id": "plane-shift",
+  "name": "Plane Shift",
+  "level": 7,
+  "school": "Conjuration",
+  "classes": [
+   "cleric",
+   "druid",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 638,
+  "score": 2.5,
+  "tier": "D"
+ },
+ {
+  "id": "arcanists-magic-aura",
+  "name": "Arcanist's Magic Aura",
+  "level": 2,
+  "school": "Illusion",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "detect"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 819,
+  "score": 2.4,
+  "tier": "D"
+ },
+ {
+  "id": "word-of-recall",
+  "name": "Word of Recall",
+  "level": 6,
+  "school": "Conjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "Action",
+  "range": "5 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": true,
+  "text_len": 452,
+  "score": 2.4,
+  "tier": "D"
+ },
+ {
+  "id": "sequester",
+  "name": "Sequester",
+  "level": 7,
+  "school": "Transmutation",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible",
+   "unconscious"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "divination",
+   "detect"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 660,
+  "score": 2.4,
+  "tier": "D"
+ },
+ {
+  "id": "message",
+  "name": "Message",
+  "level": 0,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "120 feet",
+  "duration": "1 round",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "message"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 378,
+  "score": 2.1,
+  "tier": "D"
+ },
+ {
+  "id": "prestidigitation",
+  "name": "Prestidigitation",
+  "level": 0,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "10 feet",
+  "duration": "Up to 1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 932,
+  "score": 2.1,
+  "tier": "D"
+ },
+ {
+  "id": "water-breathing",
+  "name": "Water Breathing",
+  "level": 3,
+  "school": "Transmutation",
+  "classes": [
+   "druid",
+   "ranger",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 195,
+  "score": 2.1,
+  "tier": "D"
+ },
+ {
+  "id": "water-walk",
+  "name": "Water Walk",
+  "level": 3,
+  "school": "Transmutation",
+  "classes": [
+   "cleric",
+   "druid",
+   "ranger",
+   "sorcerer"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 534,
+  "score": 2.1,
+  "tier": "D"
+ },
+ {
+  "id": "hallucinatory-terrain",
+  "name": "Hallucinatory Terrain",
+  "level": 4,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "druid",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "300 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 892,
+  "score": 2.1,
+  "tier": "D"
+ },
+ {
+  "id": "disguise-self",
+  "name": "Disguise Self",
+  "level": 1,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "disguise",
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 735,
+  "score": 1.7,
+  "tier": "D"
+ },
+ {
+  "id": "gentle-repose",
+  "name": "Gentle Repose",
+  "level": 2,
+  "school": "Necromancy",
+  "classes": [
+   "cleric",
+   "paladin",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "10 days",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 320,
+  "score": 1.7,
+  "tier": "D"
+ },
+ {
+  "id": "knock",
+  "name": "Knock",
+  "level": 2,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "arcane lock",
+   "knock"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 617,
+  "score": 1.7,
+  "tier": "D"
+ },
+ {
+  "id": "nondetection",
+  "name": "Nondetection",
+  "level": 3,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "ranger",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Touch",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "divination",
+   "scry"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 287,
+  "score": 1.7,
+  "tier": "D"
+ },
+ {
+  "id": "plant-growth",
+  "name": "Plant Growth",
+  "level": 3,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action (Overgrowth) or 8 hours (Enrichment)",
+  "range": "150 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 701,
+  "score": 1.7,
+  "tier": "D"
+ },
+ {
+  "id": "sending",
+  "name": "Sending",
+  "level": 3,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Unlimited",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn",
+   "message"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 782,
+  "score": 1.7,
+  "tier": "D"
+ },
+ {
+  "id": "magic-jar",
+  "name": "Magic Jar",
+  "level": 6,
+  "school": "Necromancy",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Self",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [
+   "incapacitated"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 2090,
+  "score": 1.4,
+  "tier": "D"
+ },
+ {
+  "id": "creation",
+  "name": "Creation",
+  "level": 5,
+  "school": "Illusion",
+  "classes": [
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "30 feet",
+  "duration": "Special",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 797,
+  "score": 1.3,
+  "tier": "D"
+ },
+ {
+  "id": "telepathic-bond",
+  "name": "Telepathic Bond",
+  "level": 5,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 468,
+  "score": 1.3,
+  "tier": "D"
+ },
+ {
+  "id": "animal-messenger",
+  "name": "Animal Messenger",
+  "level": 2,
+  "school": "Enchantment",
+  "classes": [
+   "bard",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "message"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 940,
+  "score": 1.2,
+  "tier": "D"
+ },
+ {
+  "id": "floating-disk",
+  "name": "Floating Disk",
+  "level": 1,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "30 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 915,
+  "score": 0.9,
+  "tier": "D"
+ },
+ {
+  "id": "awaken",
+  "name": "Awaken",
+  "level": 5,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "druid"
+  ],
+  "casting_time": "8 hours",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "charmed"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 833,
+  "score": 0.8,
+  "tier": "D"
+ },
+ {
+  "id": "find-the-path",
+  "name": "Find the Path",
+  "level": 6,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid"
+  ],
+  "casting_time": "1 minute",
+  "range": "Self",
+  "duration": "up to 1 day",
+  "concentration": true,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 547,
+  "score": 0.7,
+  "tier": "D"
+ },
+ {
+  "id": "comprehend-languages",
+  "name": "Comprehend Languages",
+  "level": 1,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "message"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 326,
+  "score": 0.6,
+  "tier": "D"
+ },
+ {
+  "id": "speak-with-animals",
+  "name": "Speak with Animals",
+  "level": 1,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "druid",
+   "ranger",
+   "warlock"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "10 minutes",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "comprehend"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 384,
+  "score": 0.6,
+  "tier": "D"
+ },
+ {
+  "id": "planar-binding",
+  "name": "Planar Binding",
+  "level": 5,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 hour",
+  "range": "60 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "charisma"
+  ],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "message"
+  ],
+  "summons": true,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1215,
+  "score": 0.5,
+  "tier": "D"
+ },
+ {
+  "id": "unseen-servant",
+  "name": "Unseen Servant",
+  "level": 1,
+  "school": "Conjuration",
+  "classes": [
+   "bard",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "60 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "mending",
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 901,
+  "score": 0.2,
+  "tier": "D"
+ },
+ {
+  "id": "locate-animals-or-plants",
+  "name": "Locate Animals or Plants",
+  "level": 2,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 199,
+  "score": 0.2,
+  "tier": "D"
+ },
+ {
+  "id": "divination",
+  "name": "Divination",
+  "level": 4,
+  "school": "Divination",
+  "classes": [
+   "cleric",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "Action",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "contact"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": true,
+  "text_len": 507,
+  "score": 0.2,
+  "tier": "D"
+ },
+ {
+  "id": "feather-fall",
+  "name": "Feather Fall",
+  "level": 1,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "Reaction, which you take when you or a creature you can see within 60 feet of you falls",
+  "range": "60 feet",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 261,
+  "score": -0.3,
+  "tier": "D"
+ },
+ {
+  "id": "legend-lore",
+  "name": "Legend Lore",
+  "level": 5,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "cleric",
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 644,
+  "score": -0.3,
+  "tier": "D"
+ },
+ {
+  "id": "create-undead",
+  "name": "Create Undead",
+  "level": 6,
+  "school": "Necromancy",
+  "classes": [
+   "cleric",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "10 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1550,
+  "score": -0.3,
+  "tier": "D"
+ },
+ {
+  "id": "astral-projection",
+  "name": "Astral Projection",
+  "level": 9,
+  "school": "Necromancy",
+  "classes": [
+   "cleric",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 hour",
+  "range": "10 feet",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "unconscious"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1339,
+  "score": -0.3,
+  "tier": "D"
+ },
+ {
+  "id": "fabricate",
+  "name": "Fabricate",
+  "level": 4,
+  "school": "Transmutation",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "120 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "fabricate"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 891,
+  "score": -0.6,
+  "tier": "D"
+ },
+ {
+  "id": "animate-dead",
+  "name": "Animate Dead",
+  "level": 3,
+  "school": "Necromancy",
+  "classes": [
+   "cleric",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "10 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1408,
+  "score": -0.7,
+  "tier": "D"
+ },
+ {
+  "id": "contact-other-plane",
+  "name": "Contact Other Plane",
+  "level": 5,
+  "school": "Divination",
+  "classes": [
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Self",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 1,
+  "saves": [
+   "intelligence"
+  ],
+  "conditions": [
+   "incapacitated"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "contact"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 803,
+  "score": -0.7,
+  "tier": "D"
+ },
+ {
+  "id": "teleportation-circle",
+  "name": "Teleportation Circle",
+  "level": 5,
+  "school": "Conjuration",
+  "classes": [
+   "bard",
+   "sorcerer",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "10 feet",
+  "duration": "1 round",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn",
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": false,
+  "text_len": 1114,
+  "score": -0.9,
+  "tier": "D"
+ },
+ {
+  "id": "mending",
+  "name": "Mending",
+  "level": 0,
+  "school": "Transmutation",
+  "classes": [
+   "bard",
+   "cleric",
+   "druid",
+   "sorcerer",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 379,
+  "score": -1.0,
+  "tier": "D"
+ },
+ {
+  "id": "contingency",
+  "name": "Contingency",
+  "level": 6,
+  "school": "Abjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "Self",
+  "duration": "10 days",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1008,
+  "score": -1.1,
+  "tier": "D"
+ },
+ {
+  "id": "planar-ally",
+  "name": "Planar Ally",
+  "level": 6,
+  "school": "Conjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "10 minutes",
+  "range": "60 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 2034,
+  "score": -1.1,
+  "tier": "D"
+ },
+ {
+  "id": "clone",
+  "name": "Clone",
+  "level": 8,
+  "school": "Necromancy",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "1 hour",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 766,
+  "score": -1.1,
+  "tier": "D"
+ },
+ {
+  "id": "hallow",
+  "name": "Hallow",
+  "level": 5,
+  "school": "Abjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "24 hours",
+  "range": "Touch",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "charmed",
+   "frightened"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [
+   "resistance to"
+  ],
+  "noncombat_phrases": [
+   "teleport",
+   "tongues",
+   "light"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": false,
+  "text_len": 1815,
+  "score": -1.6,
+  "tier": "D"
+ },
+ {
+  "id": "magnificent-mansion",
+  "name": "Magnificent Mansion",
+  "level": 7,
+  "school": "Conjuration",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "300 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1484,
+  "score": -1.7,
+  "tier": "D"
+ },
+ {
+  "id": "simulacrum",
+  "name": "Simulacrum",
+  "level": 7,
+  "school": "Illusion",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "12 hours",
+  "range": "Touch",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1113,
+  "score": -2.6,
+  "tier": "D"
+ },
+ {
+  "id": "imprisonment",
+  "name": "Imprisonment",
+  "level": 9,
+  "school": "Abjuration",
+  "classes": [
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "30 feet",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [
+   "wisdom"
+  ],
+  "conditions": [
+   "restrained",
+   "unconscious"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport",
+   "divination",
+   "locate",
+   "light"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": false,
+  "text_len": 1952,
+  "score": -2.7,
+  "tier": "D"
+ },
+ {
+  "id": "alarm",
+  "name": "Alarm",
+  "level": 1,
+  "school": "Abjuration",
+  "classes": [
+   "ranger",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "30 feet",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "alarm"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 600,
+  "score": -3.2,
+  "tier": "D"
+ },
+ {
+  "id": "tiny-hut",
+  "name": "Tiny Hut",
+  "level": 3,
+  "school": "Evocation",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Self",
+  "duration": "8 hours",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 864,
+  "score": -3.2,
+  "tier": "D"
+ },
+ {
+  "id": "guards-and-wards",
+  "name": "Guards and Wards",
+  "level": 6,
+  "school": "Abjuration",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "1 hour",
+  "range": "Touch",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": true,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "magic mouth",
+   "arcane lock",
+   "light"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 2059,
+  "score": -3.2,
+  "tier": "D"
+ },
+ {
+  "id": "augury",
+  "name": "Augury",
+  "level": 2,
+  "school": "Divination",
+  "classes": [
+   "cleric",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 573,
+  "score": -3.3,
+  "tier": "D"
+ },
+ {
+  "id": "mirage-arcane",
+  "name": "Mirage Arcane",
+  "level": 7,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "druid",
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "Sight",
+  "duration": "10 days",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "disguise"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1079,
+  "score": -3.3,
+  "tier": "D"
+ },
+ {
+  "id": "forbiddance",
+  "name": "Forbiddance",
+  "level": 6,
+  "school": "Abjuration",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "10 minutes",
+  "range": "Touch",
+  "duration": "1 day",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 1,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": false,
+  "text_len": 1255,
+  "score": -3.6,
+  "tier": "D"
+ },
+ {
+  "id": "find-familiar",
+  "name": "Find Familiar",
+  "level": 1,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "1 hour",
+  "range": "10 feet",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1866,
+  "score": -4.1,
+  "tier": "D"
+ },
+ {
+  "id": "phantom-steed",
+  "name": "Phantom Steed",
+  "level": 3,
+  "school": "Illusion",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "30 feet",
+  "duration": "1 hour",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 668,
+  "score": -4.1,
+  "tier": "D"
+ },
+ {
+  "id": "private-sanctum",
+  "name": "Private Sanctum",
+  "level": 4,
+  "school": "Abjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "10 minutes",
+  "range": "120 feet",
+  "duration": "24 hours",
+  "concentration": false,
+  "ritual": false,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "teleport",
+   "divination"
+  ],
+  "summons": false,
+  "needs_move": true,
+  "quick_cast": false,
+  "text_len": 950,
+  "score": -4.1,
+  "tier": "D"
+ },
+ {
+  "id": "illusory-script",
+  "name": "Illusory Script",
+  "level": 1,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "warlock",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Touch",
+  "duration": "10 days",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "message"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 700,
+  "score": -4.8,
+  "tier": "D"
+ },
+ {
+  "id": "identify",
+  "name": "Identify",
+  "level": 1,
+  "school": "Divination",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Touch",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 497,
+  "score": -5.2,
+  "tier": "D"
+ },
+ {
+  "id": "magic-mouth",
+  "name": "Magic Mouth",
+  "level": 2,
+  "school": "Illusion",
+  "classes": [
+   "bard",
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "30 feet",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "message"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 1199,
+  "score": -5.2,
+  "tier": "D"
+ },
+ {
+  "id": "commune",
+  "name": "Commune",
+  "level": 5,
+  "school": "Divination",
+  "classes": [
+   "cleric"
+  ],
+  "casting_time": "1 minute",
+  "range": "Self",
+  "duration": "1 minute",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "contact"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 687,
+  "score": -5.6,
+  "tier": "D"
+ },
+ {
+  "id": "instant-summons",
+  "name": "Instant Summons",
+  "level": 6,
+  "school": "Conjuration",
+  "classes": [
+   "wizard"
+  ],
+  "casting_time": "1 minute",
+  "range": "Touch",
+  "duration": "Until dispelled",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [
+   "invisible"
+  ],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn",
+   "locate"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 691,
+  "score": -5.6,
+  "tier": "D"
+ },
+ {
+  "id": "commune-with-nature",
+  "name": "Commune with Nature",
+  "level": 5,
+  "school": "Divination",
+  "classes": [
+   "druid",
+   "ranger"
+  ],
+  "casting_time": "1 minute",
+  "range": "Self",
+  "duration": "Instantaneous",
+  "concentration": false,
+  "ritual": true,
+  "damage_dice": 0,
+  "saves": [],
+  "conditions": [],
+  "area": false,
+  "repeat_save": false,
+  "buff_phrases": [],
+  "noncombat_phrases": [
+   "you learn",
+   "commune"
+  ],
+  "summons": false,
+  "needs_move": false,
+  "quick_cast": false,
+  "text_len": 916,
+  "score": -6.7,
+  "tier": "D"
+ }
+]

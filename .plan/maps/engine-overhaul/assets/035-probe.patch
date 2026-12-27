@@ -1,0 +1,111 @@
+diff --git a/bench-core/src/effect.rs b/bench-core/src/effect.rs
+index 4bf047d0..0d8fcab4 100644
+--- a/bench-core/src/effect.rs
++++ b/bench-core/src/effect.rs
+@@ -120,6 +120,7 @@ pub enum Usage {
+ 
+ /// Count and die size of an `NdM` dice expression, the only form the engine rolls.
+ pub fn parse_dice(expr: &str) -> Option<(u32, u32)> {
++    crate::probe::count(8);
+     let (count, sides) = expr.split_once('d')?;
+     match (count.parse::<u32>(), sides.parse::<u32>()) {
+         (Ok(count), Ok(sides)) if count > 0 && sides > 0 => Some((count, sides)),
+@@ -749,6 +750,7 @@ impl ModifierChange {
+ 
+ /// The mean of an `NdM` expression; 0 when it doesn't parse.
+ pub fn dice_mean(expr: &str) -> f64 {
++    crate::probe::count(7);
+     parse_dice(expr).map_or(0.0, |(count, sides)| f64::from(count) * (f64::from(sides) + 1.0) / 2.0)
+ }
+ 
+diff --git a/bench-core/src/lib.rs b/bench-core/src/lib.rs
+index 0e80a939..b52c5414 100644
+--- a/bench-core/src/lib.rs
++++ b/bench-core/src/lib.rs
+@@ -5,6 +5,7 @@
+ 
+ #![allow(dead_code)]
+ 
++pub mod probe;
+ pub mod baseline;
+ pub mod batch;
+ pub mod cast_card;
+diff --git a/bench-core/src/tactics.rs b/bench-core/src/tactics.rs
+index 5179706d..121b84f3 100644
+--- a/bench-core/src/tactics.rs
++++ b/bench-core/src/tactics.rs
+@@ -606,6 +606,7 @@ impl<'a> Ctx<'a> {
+ 
+     /// [`Self::ranked_opponents`], with a tie in every ranking key going to the ids in `keep` before the id decides.
+     fn ranked_opponents_keeping(&self, actor: &Combatant, immediate: Option<&dyn Fn(&Combatant) -> f64>, keep: &[String]) -> Vec<&'a Combatant> {
++        let _probe = crate::probe::guard(0);
+         let mut rows: Vec<(f64, f64, f64, &Combatant)> = self
+             .opponents(actor)
+             .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && !c.end_state.is_gone()))
+diff --git a/bench-core/src/tactics/threat.rs b/bench-core/src/tactics/threat.rs
+index 5300a0d3..bbcfe1b5 100644
+--- a/bench-core/src/tactics/threat.rs
++++ b/bench-core/src/tactics/threat.rs
+@@ -4,12 +4,14 @@ impl<'a> Ctx<'a> {
+     /// Expected damage plus healing the combatant can put out on its next
+     /// action, against its living opponents on average.
+     pub(super) fn threat(&self, c: &Combatant) -> f64 {
++        let _probe = crate::probe::guard(5);
+         self.threat_parts(c).total
+     }
+ 
+     /// `threat` without healing, each foe's share capped at its hit points: what the combatant
+     /// takes off its opponents on its next action.
+     pub(super) fn damage_threat(&self, c: &Combatant) -> f64 {
++        let _probe = crate::probe::guard(6);
+         self.threat_parts(c).damage
+     }
+ 
+diff --git a/bench-core/src/tactics/value.rs b/bench-core/src/tactics/value.rs
+index c313e42b..18fbb837 100644
+--- a/bench-core/src/tactics/value.rs
++++ b/bench-core/src/tactics/value.rs
+@@ -14,6 +14,7 @@ impl<'a> Ctx<'a> {
+     }
+ 
+     pub(super) fn action_value(&self, actor: &Combatant, block: &StatBlock, action_id: &str, target: &Combatant, depth: u8, footing: Footing) -> Value {
++        crate::probe::count(4);
+         if depth > 4 {
+             return Value::default();
+         }
+@@ -445,6 +446,7 @@ impl<'a> Ctx<'a> {
+     /// Rounds the fight has left: the actor's active opponents' hit points over the damage its
+     /// side's able combatants deal per round, or [`BUFF_HORIZON`] when the side deals none.
+     pub(super) fn rounds_left(&self, actor: &Combatant) -> f64 {
++        let _probe = crate::probe::guard(3);
+         let hp: f64 = self.opponents(actor).filter(|o| o.end_state == EndState::Active).map(hit_points).sum();
+         let damage: f64 = self.allies(actor).filter(|a| can_act(a)).map(|a| self.damage_threat(a)).sum();
+         if damage > 0.0 {
+@@ -467,6 +469,7 @@ impl<'a> Ctx<'a> {
+     /// concentration breaks in the horizon. A modifier scores 0 on a bearer that already has one
+     /// from the same `source_ability`.
+     pub(super) fn bearer_value<'m>(&self, outlook: &BuffOutlook, bearer: &Combatant, modifiers: impl Iterator<Item = &'m TimedModifier>) -> BearerValue {
++        let _probe = crate::probe::guard(1);
+         let actor = outlook.actor;
+         let opposed = bearer.side_id != actor.side_id;
+         let mut out = BearerValue::default();
+@@ -584,6 +587,7 @@ impl<'a> Ctx<'a> {
+     /// target, valued there through `bearer_value` (ADR 0012). The caller scales them by the hit
+     /// or failure chance. Nothing past the depth or threat-nesting limit conditions use.
+     pub(super) fn rider_value(&self, actor: &Combatant, riders: &[Effect], target: &Combatant, depth: u8) -> Value {
++        crate::probe::count(2);
+         let modifiers: Vec<&TimedModifier> = riders
+             .iter()
+             .filter_map(|e| match e {
+diff --git a/bench/src/main.rs b/bench/src/main.rs
+index baeb92e5..1917ecb3 100644
+--- a/bench/src/main.rs
++++ b/bench/src/main.rs
+@@ -41,6 +41,7 @@ fn main() {
+         Some(command) => run(command),
+         None => Err(CodedError::new(ErrorCode::InvalidArgument, "no command given; use --help or help --json")),
+     };
++    bench_core::probe::report();
+     match result {
+         Ok(output) => {
+             println!("{output}");

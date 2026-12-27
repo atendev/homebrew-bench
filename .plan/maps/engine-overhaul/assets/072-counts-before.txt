@@ -1,0 +1,12 @@
+fn fixture(id: 3
+BatchSpec literal: 13
+LiftSpec literal: 7
+panel embedded in tests: 16
+fn homebrew: 4
+fn duel: 3
+fn arena: 4
+fn hp: 6
+fn held: 4
+single[0]/group[0]: 14
+bench-spell-book: 1
+install_from_disk: 12

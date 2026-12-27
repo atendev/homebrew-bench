@@ -1,0 +1,88 @@
+# 027 raw timing logs (one line per timed command; wall, user and sys CPU; load = 1-min load at start)
+## builds.log
+release_clean rc=0 wall=50.5s load_at_start=3.34
+release_noop rc=0 wall=0.2s load_at_start=3.82
+release_edit rc=0 wall=41.2s load_at_start=3.82
+test_clean rc=0 wall=102.4s load_at_start=4.42
+test_noop rc=0 wall=0.1s load_at_start=7.44
+test_edit1 rc=0 wall=9.2s load_at_start=7.44
+test_restore rc=0 wall=8.7s load_at_start=7.94
+test_edit2 rc=0 wall=8.6s load_at_start=7.39
+test_full rc=0 wall=35.3s load_at_start=6.40
+ALLDONE
+## loop.log
+test_pure rc=0 wall=21.1s load_at_start=4.98
+test_pure2 rc=0 wall=20.1s load_at_start=4.71
+edit_to_green rc=0 wall=32.3s load_at_start=4.73
+restore_green rc=0 wall=38.9s load_at_start=4.19
+ALLDONE
+## passes.log
+curve rc=0 wall=24.1s user=18.9s sys=0.3s load_at_start=2.30
+panel rc=0 wall=97.6s user=37.6s sys=2.8s load_at_start=3.10
+spells rc=0 wall=95.5s user=65.2s sys=1.3s load_at_start=1.64
+ALLDONE
+## passes-shm.log
+curve rc=0 wall=20.0s user=19.2s sys=0.2s load_at_start=1.17
+panel rc=0 wall=24.2s user=22.9s sys=1.3s load_at_start=1.26
+spells rc=0 wall=69.3s user=63.4s sys=1.1s load_at_start=1.62
+ALLDONE
+## inc.log
+A_build rc=0 wall=41.1s user=150.8s sys=2.6s load_at_start=2.23
+B_build rc=0 wall=11.3s user=41.0s sys=1.2s load_at_start=3.15
+B_regen_1spell_t4 rc=0 wall=4.3s user=10.0s sys=0.1s load_at_start=1.29
+C_build_bane rc=0 wall=11.2s user=40.9s sys=1.1s load_at_start=1.41
+C_regen_bane_t4 rc=0 wall=17.4s user=59.6s sys=0.1s load_at_start=1.58
+D_build_bane rc=0 wall=11.2s user=41.0s sys=1.2s load_at_start=1.78
+D_regen_bane_t4 rc=0 wall=87.2s user=304.7s sys=0.1s load_at_start=2.11
+E_build_fixture rc=0 wall=11.2s user=40.8s sys=1.1s load_at_start=3.12
+E_regen_generate rc=0 wall=1.1s user=1.0s sys=0.1s load_at_start=3.16
+E_regen_panel rc=0 wall=0.6s user=1.0s sys=0.1s load_at_start=3.16
+## ctl.log
+ctl_release_clean rc=0 wall=41.9s user=175.3s sys=8.3s load_at_start=1.98
+ctl_curve rc=0 wall=21.8s user=18.3s sys=0.1s load_at_start=3.13
+ctl_panel rc=0 wall=91.2s user=41.8s sys=1.5s load_at_start=2.46
+ctl_spells rc=0 wall=67.2s user=65.6s sys=0.1s load_at_start=1.68
+ALLDONE
+bane_n5_m0 rc=0 wall=17.8s user=17.8s sys=0.0s load_at_start=1.33
+bane_n5_m rc=0 wall=19.2s user=18.9s sys=0.0s load_at_start=1.24
+bane_n5_m0 rc=0 wall=17.7s user=17.7s sys=0.0s load_at_start=1.31
+bane_n5_m rc=0 wall=19.3s user=19.1s sys=0.0s load_at_start=1.24
+fast_clean rc=0 wall=50.5s user=218.2s sys=10.5s load_at_start=1.10
+fast_edit rc=0 wall=3.9s user=2.9s sys=1.7s load_at_start=3.46
+fast_edit2 rc=0 wall=3.9s user=2.9s sys=1.6s load_at_start=3.46
+## inc-status.log
+A: curve stale {'stale': 0, 'total': 6820} panel True [] spells {'stale': 0, 'total': 532} []
+A dry-run generate:     ]   } } 
+A dry-run panel:     ]   } } 
+A dry-run generate --spells:     ]   } } 
+B: curve stale {'stale': 0, 'total': 6820} panel True [] spells {'stale': 1, 'total': 532} ['1 of 532 spell rows committed are stale (an input of the row changed since it was stamped): lift holy-aura at level 8 for party level 15']
+B dry-run spells:       "control young-bronze-dragon group level 17 without spell level 9"     ]   } } 
+ALLDONE
+
+## captured output (status, dry-run, verify, git status, as printed during the run)
+A version bump 0.1.88->0.1.89: status: curve stale 0/6820, panel current, spells stale 0/532; dry-run generate, panel, generate --spells: 0 rows, 0 fights.
+B holy-aura clause edit: status: curve 0/6820 stale, panel current, spells 1/532 stale ("lift holy-aura at level 8 for party level 15"); dry-run generate: reused 341, 0 units; panel: reused 9, 0 units; generate --spells: units 6, fights 600, reused 116 (the dry-run line in inc-status.log is only the truncated tail of the JSON `reused` list, so its control name is not one of this row's fights; the 6 units and 600 fights come from the dry-run's own counts).
+C banishment clause edit: status: 6/532 stale ("lift banishment at level 4 for party level 7, ... level 5 for 9, ... level 6 for 11, and others"); dry-run: 3600 fights, 36 units, reused 116.
+D bane name edit: status: 9/532 stale ("lift bane at level 1 for party level 1, level 2 for 3, level 3 for 5, and others"); dry-run: 5400 fights, 54 units, reused 116; regen `generate --spells --threads 4`.
+E spider hit points 1->2: status: curve 20/6820 stale ("the fixture changed"), panel not current (9 single cells), spells 0 stale; dry-run generate: 2000 fights, 1 unit, reused 340; panel: 900 fights, 9 units. After `generate --threads 4` and `panel --threads 4`: curve 0 stale, panel current, spells 0 stale, `generate --spells --dry-run`: 0 fights, reused 117.
+verify --sample 40 --threads 4 (rc 0): {"seed":1797943848,"total_fights":53930,"verified":120}; the 120 progress lines end "[120/120] lift spiritual-weapon at level 7 for party level 13"; no row named as moved.
+git status --short data/baseline in the repo checkout after all runs: empty (0 lines).
+
+## added after council round 1
+bane_n5_m0 rc=0 wall=17.8s user=17.8s sys=0.0s load_at_start=1.33
+bane_n5_m rc=0 wall=19.2s user=18.9s sys=0.0s load_at_start=1.24
+bane_n5_m0 rc=0 wall=17.7s user=17.7s sys=0.0s load_at_start=1.31
+bane_n5_m rc=0 wall=19.3s user=19.1s sys=0.0s load_at_start=1.24
+ctl_shm_curve rc=0 wall=18.3s user=18.3s sys=0.0s load_at_start=1.12
+ctl_shm_panel rc=0 wall=26.1s user=26.0s sys=0.0s load_at_start=1.16
+test_clean_rerun rc=0 wall=101.0s user=465.2s sys=22.2s load_at_start=1.18
+
+## added after council round 2 (rerun in a fresh `git archive` of 2b229946, own target dir, under the lock)
+test_full_rerun1 wall=19.6s; test_full_rerun2 wall=19.8s (`cargo test --no-fail-fast`, binaries built, load not recorded)
+per-binary `finished in` (rerun 1): bench main 0.00s (1 test), cli 6.26s (37 passed, 2 ignored), install 0.43s (10, 1 ignored), skill 0.01s (5), verify 1.07s (4), bench-core lib 8.96s (1147, 2 ignored), calibration 0.45s (7, 1 ignored), fixtures 0.06s (10), movable_zone_repick 0.07s (2), spell_row_fingerprints 1.11s (5), doc-tests 0.00s. Passed total 1+37+10+5+4+1147+7+10+2+5 = 1228; ignored 2+1+2+1 = 6. Binaries run sequentially.
+verify_sample40 rc=0 wall=160.5s user=609.6s load_at_start=3.95 (release binary, `--sample 40 --threads 4`, seed 1797945363, 54,010 fights, 120 verified). The 132.1 s / 496 s figure in timings.md is from the first run and was never written to this log.
+Audit figure: 178.4 s / 394.3 s user for `cargo test --no-fail-fast` is audit-code-quality.md lines 67 and 743 (one measurement). The audit's per-binary `--report-time` run (quality line 68: lib 95.0 s, cli 48.2 s, calibration 36.5 s, 179.7 s with the small ones) was a separate run, so it does not equal 178.4 s exactly. The 36.5 s calibration test (`a_fixture_regenerates_to_its_committed_row`) moved to the canary (ticket 025), which is part of why HEAD's calibration binary takes 0.45 s.
+
+ctl_test_build (0.1.86, 8f2df56, clean git archive, own target) wall=28.6s; ctl_test_full wall=63.1s; per binary: lib 1027 tests 25.03s, calibration 33.01s (9 passed, 1 failed), cli 3.19s (40 passed, 1 failed, 1 ignored), install 0.43s, others under 0.2s. Labels: `bane_n5_m0` = 0.1.86 control binary, `bane_n5_m` = HEAD binary (both `bench batch --test-spell bane --fights 5 --threads 1`; the four lines under round 1 repeat the two runs of the ctl.log block).
+
+Note: the controls here (ctl_test_build 28.6 s vs audit 28.6 s, ctl_release_clean 41.9 vs 42.7, ctl_curve 18.3 vs 18.17, ctl_spells 67.2 vs 67.71, bane batch 17.8 vs 17.81) match the audit within 1 to 10%; the full-run control 63.1 s matches ticket 006's 'about 65 s' because 8f2df56 already contains ticket 006. ctl_test_build and ctl_test_full have wall only (no user/sys/load recorded).

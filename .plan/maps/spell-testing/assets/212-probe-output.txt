@@ -1,0 +1,24 @@
+hydra L5 none today {"deaths": 188, "rounds": {"mean": 6.77, "median": 7.0, "p10": 5.0, "p90": 9.0}, "win_rate": 0.86, "wins": 855}
+hydra L5 none rule  {"deaths": 188, "rounds": {"mean": 6.77, "median": 7.0, "p10": 5.0, "p90": 9.0}, "win_rate": 0.86, "wins": 855}
+hydra L5 turn today {"deaths": 352, "rounds": {"mean": 7.65, "median": 8.0, "p10": 5.0, "p90": 10.0}, "win_rate": 0.7, "wins": 702}
+hydra L5 turn rule  {"deaths": 370, "rounds": {"mean": 7.77, "median": 8.0, "p10": 5.0, "p90": 10.0}, "win_rate": 0.68, "wins": 681}
+hydra L5 save today {"deaths": 403, "rounds": {"mean": 7.91, "median": 8.0, "p10": 5.0, "p90": 11.0}, "win_rate": 0.65, "wins": 645}
+hydra L5 save rule  {"deaths": 426, "rounds": {"mean": 8.07, "median": 8.0, "p10": 6.0, "p90": 11.0}, "win_rate": 0.61, "wins": 612}
+tyrannosaurus-rex L5 none today {"deaths": 115, "rounds": {"mean": 4.18, "median": 4.0, "p10": 3.0, "p90": 6.0}, "win_rate": 0.97, "wins": 972}
+tyrannosaurus-rex L5 none rule  {"deaths": 115, "rounds": {"mean": 4.18, "median": 4.0, "p10": 3.0, "p90": 6.0}, "win_rate": 0.97, "wins": 972}
+tyrannosaurus-rex L5 turn today {"deaths": 145, "rounds": {"mean": 4.65, "median": 4.0, "p10": 3.0, "p90": 7.0}, "win_rate": 0.94, "wins": 942}
+tyrannosaurus-rex L5 turn rule  {"deaths": 164, "rounds": {"mean": 4.8, "median": 4.0, "p10": 3.0, "p90": 7.0}, "win_rate": 0.92, "wins": 922}
+tyrannosaurus-rex L5 save today {"deaths": 144, "rounds": {"mean": 4.62, "median": 4.0, "p10": 3.0, "p90": 7.0}, "win_rate": 0.94, "wins": 939}
+tyrannosaurus-rex L5 save rule  {"deaths": 171, "rounds": {"mean": 4.85, "median": 4.0, "p10": 3.0, "p90": 7.0}, "win_rate": 0.92, "wins": 916}
+stone-giant L4 none today {"deaths": 738, "rounds": {"mean": 6.92, "median": 7.0, "p10": 5.0, "p90": 9.0}, "win_rate": 0.38, "wins": 376}
+stone-giant L4 none rule  {"deaths": 738, "rounds": {"mean": 6.92, "median": 7.0, "p10": 5.0, "p90": 9.0}, "win_rate": 0.38, "wins": 376}
+stone-giant L4 turn today {"deaths": 854, "rounds": {"mean": 7.58, "median": 7.0, "p10": 5.0, "p90": 10.0}, "win_rate": 0.22, "wins": 223}
+stone-giant L4 turn rule  {"deaths": 855, "rounds": {"mean": 7.62, "median": 8.0, "p10": 6.0, "p90": 10.0}, "win_rate": 0.22, "wins": 220}
+stone-giant L4 save today {"deaths": 871, "rounds": {"mean": 7.75, "median": 8.0, "p10": 6.0, "p90": 10.0}, "win_rate": 0.18, "wins": 183}
+stone-giant L4 save rule  {"deaths": 870, "rounds": {"mean": 7.74, "median": 8.0, "p10": 6.0, "p90": 10.0}, "win_rate": 0.18, "wins": 183}
+fear-today today {"casts": 246, "casualty_change": {"fights": 6000, "high": 0.0031, "low": -0.0001, "mean": 0.0015}, "win_lift": {"fights": 6000, "high": 0.0009, "low": -0.0029, "mean": -0.001}}
+fear-today rule  {"casts": 246, "casualty_change": {"fights": 6000, "high": 0.0028, "low": -0.0005, "mean": 0.0012}, "win_lift": {"fights": 6000, "high": 0.0018, "low": -0.0021, "mean": -0.0002}}
+fear-211 today {"casts": 4919, "casualty_change": {"fights": 6000, "high": -0.0267, "low": -0.0463, "mean": -0.0365}, "win_lift": {"fights": 6000, "high": 0.0537, "low": 0.0346, "mean": 0.0442}}
+fear-211 rule  {"casts": 4932, "casualty_change": {"fights": 6000, "high": -0.0258, "low": -0.0455, "mean": -0.0357}, "win_lift": {"fights": 6000, "high": 0.0513, "low": 0.0321, "mean": 0.0417}}
+conjure-fey today {"casts": 681, "casualty_change": {"fights": 6000, "high": 0.0012, "low": -0.0049, "mean": -0.0018}, "win_lift": {"fights": 6000, "high": 0.0029, "low": -0.0022, "mean": 0.0003}}
+conjure-fey rule  {"casts": 681, "casualty_change": {"fights": 6000, "high": 0.0012, "low": -0.0049, "mean": -0.0018}, "win_lift": {"fights": 6000, "high": 0.0029, "low": -0.0022, "mean": 0.0003}}

@@ -1,0 +1,10 @@
+# 083 Stale reasons stay in the file, per row: decision report
+
+1. **Where the per-row facts live.** Options: keep file-level `inputs` and add per-level maps; store the fingerprint's pieces on each cell. Chose a `CellInputs` on each curve cell (`rules_epoch`, `policy`, party hash at its level, `base_seed`, `max_rounds`); the cell's own `fights` and the row's `fixture` hash complete the set. Made by: implementer. Audit: claude 8, gemini 8.
+2. **File-level `inputs` stays.** It now records only the newest stamp (and `adopted_from`, `engine_version`). `run_input_reasons` and the verify skill's inputs diff read it. It decides no row's stale reason. Made by: implementer.
+3. **Stamping.** The hidden `baseline stamp-curve` writes each cell's `inputs` from current inputs, the same adoption ticket 013 used (old effects from 7b0bfff, exposure check unchanged, none exposed). Evidence: `jq -S 'del(.fixtures[].cells[].inputs)'` before and after is an empty diff; 6820 cells stamped; no regen.
+4. **Tests.** New `each_row_names_the_input_that_moved_for_it`: one row at an older epoch, one cell with an edited party, one current row; each stale row names a different reason, the summary lists both, the current row is clean. Existing tests keep covering the version bump (stales nothing) and the epoch bump (stales all). The committed-curve test now also asserts every cell's `inputs` equal the current ones.
+5. **Declined minors.** Claude: no `serde(default)` on `inputs` (a journal entry without it just fails to parse and its fixture reruns); the contrived test shape (fixed after gemini's note). Gemini: fixture hash stays per row (future partial regeneration, ticket 016, must restamp the row's hash with its cells).
+6. **Fixed from audit.** `cell_inputs` no longer falls back to an empty hash for a missing level. The mixed-stamp test now takes fingerprint and inputs from one `CurveNow`.
+
+Tests: 17 baseline unit tests pass. Workspace green except the two known spell-table failures (ticket 008 area, spell side, ticket 014).
