@@ -377,8 +377,28 @@ impl SpellEffect {
             if rule.delayed_index.is_some() && matches!(rule.per_slot, Scaling::ExtraEffects { .. }) {
                 return Err(format!("spell {} scaling[{i}] can't add extra_effects to a delayed effect", self.id));
             }
+            self.check_rule_grows(i, rule, target)?;
         }
         Ok(())
+    }
+
+    /// Refuses a dice or modifier rule that changes nothing in the effect it names.
+    fn check_rule_grows(&self, i: usize, rule: &ScalingRule, target: &Effect) -> Result<(), String> {
+        let mut probe = target.clone();
+        let adds = match &rule.per_slot {
+            Scaling::ExtraDice { dice, damage_type } if scaling::add_dice(&mut probe, dice, *damage_type, 1, RulesVintage::CURRENT).is_none() => {
+                let kind = damage_type.and_then(|t| Some(format!(" {}", serde_json::to_value(t).ok()?.as_str()?)));
+                format!("{dice}{}", kind.unwrap_or_default())
+            }
+            Scaling::ExtraModifier { amount } if !scaling::add_modifier(&mut probe, *amount, RulesVintage::CURRENT) => {
+                format!("a modifier of {amount}")
+            }
+            _ => return Ok(()),
+        };
+        Err(format!(
+            "spell {} scaling[{i}] adds {adds} but grows nothing there; fix the rule's die size or damage_type, or write the text in upcast_clause and drop the rule",
+            self.id
+        ))
     }
 
     fn check_source(&self) -> Result<(), String> {
@@ -422,8 +442,12 @@ impl SpellEffect {
             return Err(format!("spell {} has an area effect, whose own target_count governs, so it takes no spell-level target_count", self.id));
         }
         let top = if self.level == 0 { 0 } else { self.level.max(9) };
+        // A save's stored spell may hold a dice rule that only its older vintage can apply, and no
+        // dice or modifier rule moves a target count.
+        let mut counted = self.clone();
+        counted.scaling.retain(|r| matches!(r.per_slot, Scaling::ExtraTargets { .. } | Scaling::ExtraEffects { .. }));
         for level in self.level..=top {
-            let cast = scaling::scaled_effects(self, level, RulesVintage::CURRENT)?;
+            let cast = scaling::scaled_effects(&counted, level, RulesVintage::CURRENT)?;
             let cap = scaling::target_cap(self, level).unwrap_or(cap);
             for effect in &cast {
                 if let Effect::Attack(a) = effect {
@@ -532,23 +556,34 @@ pub(crate) fn parse_catalog(text: &str) -> Result<HashMap<String, SpellEffect>, 
 pub struct SpellBook<'a> {
     srd: &'static HashMap<String, SpellEffect>,
     homebrew: &'a [SpellEffect],
+    vintage: RulesVintage,
 }
 
 impl<'a> SpellBook<'a> {
     /// A book over the SRD entries and `homebrew`. Fails when the embedded effects file is unusable.
     pub fn new(homebrew: &'a [SpellEffect]) -> Result<Self, &'static str> {
-        Ok(Self { srd: catalog()?, homebrew })
+        Ok(Self { srd: catalog()?, homebrew, vintage: RulesVintage::CURRENT })
     }
 
     /// A book of `homebrew` alone, for the unreachable case where the embedded SRD file is unusable.
     pub fn homebrew_only(homebrew: &'a [SpellEffect]) -> Self {
         static NONE: OnceLock<HashMap<String, SpellEffect>> = OnceLock::new();
-        Self { srd: NONE.get_or_init(HashMap::new), homebrew }
+        Self { srd: NONE.get_or_init(HashMap::new), homebrew, vintage: RulesVintage::CURRENT }
     }
 
     /// A book with no homebrew entries.
     pub fn srd() -> Result<SpellBook<'static>, &'static str> {
         SpellBook::new(&[])
+    }
+
+    /// The book of an encounter of `vintage`: the casts bound from it scale and bind as that
+    /// encounter runs them.
+    pub fn as_of(self, vintage: RulesVintage) -> Self {
+        Self { vintage, ..self }
+    }
+
+    pub fn vintage(&self) -> RulesVintage {
+        self.vintage
     }
 
     pub fn get(&self, id: &str) -> Option<&'a SpellEffect> {

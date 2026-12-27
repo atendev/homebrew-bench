@@ -6,6 +6,7 @@ use crate::spell::{DelayTrigger, DelayedEffect, RepeatCost};
 use crate::effect::{Duration, Effect, SavingThrow, TargetRequirement};
 use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine::{self, block_of, sections, TargetCount};
+use crate::rules_vintage::RulesVintage;
 use crate::rules::{all_saves_skip, SaveSource};
 use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
@@ -15,13 +16,15 @@ use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 pub struct CardCaster<'a> {
     pub combatant: &'a Combatant,
     pub block: &'a StatBlock,
+    /// The vintage of the caster's encounter, so the card scales as that encounter casts.
+    pub vintage: RulesVintage,
 }
 
 impl<'a> CardCaster<'a> {
     /// The combatant `id` in `state` with its stat block.
     pub fn find(state: &'a EncounterState, id: &str) -> Option<Self> {
         let combatant = state.combatants.iter().find(|c| c.id == id)?;
-        Some(Self { combatant, block: block_of(state, combatant)? })
+        Some(Self { combatant, block: block_of(state, combatant)?, vintage: state.settings.rules_vintage })
     }
 }
 
@@ -117,8 +120,9 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
             return Err(refusals[0].clone());
         }
     }
-    let resolved = engine::cast_effects(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
-    let delayed = engine::cast_delayed(spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
+    let vintage = caster.map_or(RulesVintage::CURRENT, |c| c.vintage);
+    let resolved = engine::cast_effects(vintage, spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
+    let delayed = engine::cast_delayed(vintage, spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
     let targets = TargetCount::for_cast(&resolved, &delayed);
     let effects = resolved.effects;
     let rolls = rolls(&effects);
@@ -518,11 +522,11 @@ mod tests {
         };
         block.actions.push(entry(false));
         let c = combatant("standard-caster-05", &block);
-        let err = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block }), Some(3)).unwrap_err();
+        let err = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), Some(3)).unwrap_err();
         assert!(err.contains("has upcast false"), "{err}");
         block.actions.pop();
         block.actions.push(entry(true));
-        let up = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block }), Some(3)).unwrap();
+        let up = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), Some(3)).unwrap();
         assert_eq!(save_dice(&up), "4d6");
         assert!(up.notes.is_empty(), "{:?}", up.notes);
     }
@@ -558,7 +562,7 @@ mod tests {
         .unwrap();
         let block = caster_block("party/standard/standard-caster-05.json");
         let mage = combatant("mage", &block);
-        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
+        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
         assert!(card.text.contains("Reaches only creatures that are Frightened or Grappled because of the caster."), "{}", card.text);
         let mut held = combatant("held", &block);
         held.conditions.push(crate::encounter::ConditionInstance {
@@ -578,7 +582,7 @@ mod tests {
         let block = caster_block("party/standard/standard-caster-05.json");
         let mage = combatant("mage", &block);
         let free = combatant("free", &block);
-        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
+        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
         let creature_type = block.creature_type.clone();
         let barred = crate::rules::all_saves_skip(&unwrapped(&card.effects), Some(crate::rules::SaveSource { actor: "mage", ability: None, immunities: &[] }), &free, &creature_type);
         let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), free]);
@@ -632,7 +636,7 @@ mod tests {
         let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
         let block = caster_block("party/standard/standard-caster-05.json");
         let c = combatant("standard-caster-05", &block);
-        let card = card(fire_bolt, Some(CardCaster { combatant: &c, block: &block }), None).unwrap();
+        let card = card(fire_bolt, Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
         let Effect::Attack(a) = &card.effects[0] else { panic!("fire bolt is an attack") };
         assert_eq!(a.damage[0].dice, "2d10");
         assert_eq!(a.modifier, 7);
@@ -648,7 +652,7 @@ mod tests {
         let mut c = combatant("standard-caster-05", &block);
         c.resources.insert("standard-caster-05:slot:1".into(), 1);
         let magic_missile = crate::spell::SpellBook::srd().unwrap().get("magic-missile").unwrap();
-        let card = card(magic_missile, Some(CardCaster { combatant: &c, block: &block }), None).unwrap();
+        let card = card(magic_missile, Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
         let numbers = card.caster.as_ref().unwrap();
         assert_eq!((numbers.save_dc, numbers.attack_bonus), (Some(15), Some(7)));
         assert_eq!(numbers.slots.iter().map(|s| (s.level, s.left, s.of)).collect::<Vec<_>>(), vec![(1, 3, 4), (2, 3, 3), (3, 2, 2)]);
@@ -661,7 +665,7 @@ mod tests {
     fn a_monster_caster_takes_no_slot() {
         let block = caster_block("fixtures/goblin-warrior.json");
         let c = combatant("goblin-warrior", &block);
-        let err = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block }), Some(3)).unwrap_err();
+        let err = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), Some(3)).unwrap_err();
         assert!(err.contains("--slot is for PCs only"), "{err}");
     }
 
