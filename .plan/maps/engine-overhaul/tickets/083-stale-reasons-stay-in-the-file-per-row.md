@@ -3,9 +3,7 @@ id: 083
 title: Stale reasons stay in the file, per row
 type: task
 mode: AFK
-status: closed
 blocked_by: [013]
-claimed: false
 ---
 
 ## Question
@@ -31,7 +29,7 @@ Keep the reasons per row, so each stale row names the input that moved for that 
 - This blocks ticket 016. Add it to 016's `blocked_by`.
 - Baseline: format change only. No number moves. No regen.
 
-## Resolution
+## Answer
 
 Each curve cell now carries `inputs` (`CellInputs`: rules epoch, policy, party hash at its level, seed, max rounds); with the cell's `fights` and the row's `fixture` hash they name which input moved for that row alone. `Baseline::moved_inputs` reads the cell, never the file-level `inputs`, which now records only the newest stamp and provenance. A test stamps rows at different epochs and party hashes in one file and gets a different reason for each, and the summary lists every distinct reason. The committed curve was moved by `bench baseline stamp-curve` (6820 cells, none exposed); a `jq` diff ignoring the new `inputs` field is empty, no number moved, no regen. Audit: council APPROVE in round 1 (claude 8, gemini 8, gpt skipped). Decision report: [083 report](../assets/083-stale-reasons-stay-in-the-file-per-row-report.md).
 

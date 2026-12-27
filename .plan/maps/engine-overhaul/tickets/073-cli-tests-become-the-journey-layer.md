@@ -3,7 +3,6 @@ id: 073
 title: CLI tests become the journey layer
 type: task
 mode: AFK
-status: closed
 blocked_by: [054]
 ---
 
@@ -29,7 +28,7 @@ The 40 CLI tests run the debug binary about 230 times, and many re-test rules th
 - Earlier tickets already changed `cli.rs:646, 712, 726, 740`.
 - Baseline: none.
 
-## Resolution
+## Answer
 
 `cli.rs` is now the journey layer. Binary runs across the cli suite fell from 237 (50 tests) to 176 (39 tests, 37 run, 2 ignored). Seven live tests became one live-encounter journey; the monster report, homebrew monster, homebrew spell batch and baseline tests were merged. Nine duplicate pairs keep the rule in core and leave the CLI with envelope and exit code. The lich cooldown rule and the homebrew spell clause rules moved into core tests, and the public log's hidden override value gained a core assertion. `store.rs` `pre_one_versions_need_matching_minor` now tests its name. Council approved in round 4 (Claude 8, Gemini 9). `scripts/slow-tests.sh` lists no new slow test. Full report: `assets/073-cli-tests-become-the-journey-layer-report.md`.
 

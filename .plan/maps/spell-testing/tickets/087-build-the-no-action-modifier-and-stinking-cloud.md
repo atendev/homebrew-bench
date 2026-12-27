@@ -3,9 +3,7 @@ id: 087
 title: Build the no-action modifier and Stinking Cloud
 type: task
 mode: AFK
-status: closed
 blocked_by: [086]
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Build the timed-modifier target `actions` with change `none` (no action, bonus a
 - Source: [080 Persistent zone and aura spells](080-persistent-zone-and-aura-spells.md) (decision and build list in its Resolution).
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 Built as ticket 080 chose (ADR 0034, engine 0.1.87): the `actions: none` timed modifier, the condition's `while` key, the 0.75 planner value and the `stinking-cloud` entry. The council approved at round 3 (claude 8, gemini 8). Decision report: [../assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md](../assets/087-build-the-no-action-modifier-and-stinking-cloud-report.md).
 

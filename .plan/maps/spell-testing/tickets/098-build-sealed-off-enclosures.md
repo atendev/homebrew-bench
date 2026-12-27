@@ -3,9 +3,7 @@ id: 098
 title: Build sealed-off enclosures
 type: task
 mode: AFK
-status: open
 blocked_by: [084, 091]
-claimed: false
 ---
 
 ## Question

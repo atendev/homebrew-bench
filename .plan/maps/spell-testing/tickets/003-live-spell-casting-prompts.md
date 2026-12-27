@@ -3,9 +3,7 @@ id: 003
 title: Live spell casting prompts
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [002]
-claimed: false
 ---
 
 ## Question
@@ -25,7 +23,7 @@ Decide:
 - Blocked by 002 because a cast needs an entry to read.
 - Settled earlier: both sides can cast the spell.
 
-## Resolution
+## Answer
 
 Recorded in [ADR 0022](../../../../docs/adr/0022-live-spell-casts-reuse-bench-action.md). The glossary gains **Cast card**.
 

@@ -3,9 +3,7 @@ id: 112
 title: Build Conjure Animals and Conjure Celestial
 type: task
 mode: AFK
-status: open
 blocked_by: [110, 111, 086]
-claimed: false
 ---
 
 ## Question

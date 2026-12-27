@@ -3,9 +3,7 @@ id: 216
 title: Build Magic Resistance
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -28,7 +26,7 @@ No fixture changes.
 - Source: the Resolution of [188](188-legendary-resistance-and-magic-resistance.md) (report: ../assets/188-legendary-resistance-and-magic-resistance-report.md).
 - No vintage step and no epoch bump. Run `bench baseline verify --sample 40 --threads 4`.
 
-## Resolution
+## Answer
 
 Magic Resistance is built as ticket 188 decided (engine 0.1.114): the `magic_resistance` trait effect, `magical_effect`, a three-valued origin (none, spell, other) carried through the engine and planner, loader checks, ADR 0005, glossary terms and the intake rule. A repeated spell, a spell's `on_end` effects and a multiattack's cast step all read as a spell. `zone_repick` keeps Spell, since only spell zones can reach it. Report: [216 report](../assets/216-build-magic-resistance-report.md).
 

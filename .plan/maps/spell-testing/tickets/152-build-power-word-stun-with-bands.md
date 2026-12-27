@@ -3,9 +3,7 @@ id: 152
 title: Build Power Word Stun with bands
 type: task
 mode: AFK
-status: open
 blocked_by: [151]
-claimed: false
 ---
 
 ## Question

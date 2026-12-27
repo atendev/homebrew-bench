@@ -3,7 +3,6 @@ id: 077
 title: Policy tests go through choose
 type: task
 mode: AFK
-status: closed
 blocked_by: [049, 072]
 ---
 
@@ -28,7 +27,7 @@ About half of the policy's tests build its private `Ctx` and call private method
 - If all topic files do not fit one session, finish whole files, commit, and surface a follow-up ticket.
 - Baseline: none.
 
-## Resolution
+## Answer
 
 Partial: forced_moves.rs and teleports.rs go through `choose` (plus shared helpers in tests.rs). Test count 195, unchanged; no test replaced or deleted. No new slow test.
 

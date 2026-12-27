@@ -3,9 +3,7 @@ id: 199
 title: Build the first-round drop for save-landed marks
 type: task
 mode: AFK
-status: closed
 blocked_by: [196]
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Drop the first term of `weighted_rounds` for a `from: source` `extra_damage` rid
 - Amend ADR 0012's Ticket 168 entry and list the feature in ADR 0036.
 - Regen ticket: regenerate the stale rows, then run `bench baseline verify --sample 40 --threads 4`. Compare the regenerated Bestow Curse row with the prototype's (no change) and report any difference. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 **Built.** An Action-section cast that lands a source-only `extra_damage` mark on a failed save now drops the first round, under `save_marks` epoch 1, so the planner values it like the plain mark 192 compared it with. The Bestow Curse row regenerated with no number changed, matching the prototype; `verify --sample 40` passed. Report: [../assets/199-build-the-first-round-drop-for-save-landed-marks-report.md](../assets/199-build-the-first-round-drop-for-save-landed-marks-report.md).
 

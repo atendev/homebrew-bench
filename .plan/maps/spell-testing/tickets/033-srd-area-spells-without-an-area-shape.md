@@ -3,9 +3,7 @@ id: 033
 title: SRD area spells without an area shape
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ What should batch do with SRD spells that hit an area but carry no Area effect? 
 - The question is whether to give them an Area shape (which the effect vocabulary already has), another batch treatment, or to record them as a known limit. Any change would move the curve, the panel and the spell baseline.
 - Decision report of the source ticket: [../assets/021-target-caps-on-non-attack-spells-report.md](../assets/021-target-caps-on-non-attack-spells-report.md).
 
-## Resolution
+## Answer
 
 Give the four entries Area effects with the shapes their SRD text names, so batch's existing area plan reaches several creatures. Their current shape is a data error. The effect vocabulary (ADR 0005) and the tactics area plan already handle 14 SRD area entries, so a second batch-only path or a recorded limit would leave the level 1 to 3 rows wrong for the most-used blast spells.
 

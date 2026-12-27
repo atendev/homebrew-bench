@@ -3,9 +3,7 @@ id: 144
 title: Build granted zone moves
 type: task
 mode: AFK
-status: open
 blocked_by: [088]
-claimed: false
 ---
 
 ## Question

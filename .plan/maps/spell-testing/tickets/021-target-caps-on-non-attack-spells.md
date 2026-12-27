@@ -3,9 +3,7 @@ id: 021
 title: Target caps on non-attack spells
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ Decide:
 - [ADR 0005](../../../../docs/adr/0005-closed-effect-vocabulary-with-agent-clauses.md) and [ADR 0022](../../../../docs/adr/0022-live-spell-casts-reuse-bench-action.md).
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 The engine enforces a spell's target count. The count is written once per entry, and `extra_targets` makes it scale.
 

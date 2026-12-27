@@ -3,7 +3,6 @@ id: 039
 title: "engine.rs: concentration, summon, repeat-save and duration modules"
 type: task
 mode: AFK
-status: closed
 blocked_by: [038]
 ---
 
@@ -36,7 +35,7 @@ Move four more clusters out of `engine.rs`. A pure move.
 
 
 
-## Resolution
+## Answer
 
 Done as a pure move. `engine.rs` loses 741 lines to `engine/concentration.rs`, `engine/summoned.rs` (named so to stay clear of `crate::summon`), `engine/repeat_save.rs` and `engine/duration.rs`. Moved blocks are byte-identical apart from `pub(super)` on formerly private functions. Lib 1,059 pass, calibration 7, cli 50; `baseline check --spells` 0 stale; `verify --sample 12` ok. No regen. Council: APPROVE, round 1, 9/10. Report: [039 report](../assets/039-engine-concentration-summon-repeat-save-and-duration-modules-report.md).
 

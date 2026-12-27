@@ -3,7 +3,6 @@ id: 094
 title: Shrink ticket 020's two stored-control lib tests
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -24,7 +23,7 @@ After ticket 089 cut the shared-control test to 3.4 s, `cargo test -p bench-core
 - If ticket 095 (opt-level 2 for bench-core) lands first, these two tests fall to about a sixth of these times, so measure again before cutting.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Both tests now run on a one-level, one-member panel (the cut ticket 089 used, as two shared helpers): 0.76 s and 1.13 s, down from about 137 s and 270 s. They keep every assertion. `cargo test -p bench-core --lib` is 1060 passed in 6.57 s (fast profile), down from about 300 s. Report: `assets/094-shrink-ticket-020s-two-stored-control-lib-tests-report.md`. Baseline moves no numbers.
 

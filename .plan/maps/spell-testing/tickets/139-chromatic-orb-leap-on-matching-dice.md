@@ -3,9 +3,7 @@ id: 139
 title: Chromatic Orb leap on matching dice
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is Chromatic Orb's leap to a second target when two damage dice match worth addi
 - Skills: `grilling`, `domain-modeling`.
 - Source: [105 Sorcerous Burst exploding dice](105-sorcerous-burst-exploding-dice.md) (report: ../assets/105-sorcerous-burst-exploding-dice-report.md) (Surfaced; left out of 105).
 
-## Resolution
+## Answer
 
 Yes. Add an optional `leap: {"max": "cast_level" | N≥1}` field to an `attack` effect, and model Chromatic Orb with it.
 

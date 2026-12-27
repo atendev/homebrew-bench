@@ -3,9 +3,7 @@ id: 180
 title: Stat block auras that act at the start of a turn
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Should a stat block carry an aura that acts at the start of a creature's turn (V
 - Source: [155 Effects that need a condition on the target](155-effects-that-need-a-condition-on-the-target.md) (report: ../assets/155-effects-that-need-a-condition-on-the-target-report.md); see its Resolution.
 - ADR 0025 refuses a zone on a stat block today.
 
-## Resolution
+## Answer
 
 **Yes. A trait may carry the existing `zone` effect as an always-on aura.** ADR 0025's refusal narrows: a zone stays refused everywhere on a stat block except as a top-level effect of an entry in `traits`. Four SRD traits need the start of a turn (Ghast and Hezrou Stench, Pit Fiend's Fear Aura, Sea Hag's Vile Appearance), and five Fire or Heat Auras fit the same shape through the end of the bearer's turn. A separate `aura` variant would copy the roster reading, log lines and live command the zone already has.
 

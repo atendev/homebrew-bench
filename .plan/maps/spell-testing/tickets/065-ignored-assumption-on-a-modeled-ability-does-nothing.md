@@ -3,9 +3,7 @@ id: 065
 title: Ignored assumption on a modeled ability does nothing
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ When a batch assumption marks a modeled ability as `ignored`, what should happen
 - Found while measuring [Mage still reads easier than before counters](051-mage-still-reads-easier-than-before-counters.md): an `--assume ...=ignored` on the Counterspell reaction left the counters in place, so the A/B had to use fixture copies instead. See the decision report: [../assets/051-mage-still-reads-easier-than-before-counters-report.md](../assets/051-mage-still-reads-easier-than-before-counters-report.md).
 - Open points: should `ignored` be refused for a modeled ability, or should it work, and what does the report show either way?
 
-## Resolution
+## Answer
 
 An ability assumption that resolves nothing is refused before any fight. `ignored` keeps its one meaning, "leave out what the engine can't play", and never switches a modeled ability off.
 

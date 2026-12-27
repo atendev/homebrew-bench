@@ -3,9 +3,7 @@ id: 165
 title: Phantasmal Force
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ How should the vocabulary express damage each turn from an illusion that an Inte
 - Skills: `grilling`, `domain-modeling`.
 - Source: [119 Maze Study-action Intelligence escape](119-maze-study-action-intelligence-escape.md) (scope under "Tickets to add").
 
-## Resolution
+## Answer
 
 Model it in full. The damage rides on a new timed-modifier target, `source_turn_start`, that acts on the bearer at the start of each of its source's turns. The modifier may carry the same `escape: {check, dc}` a condition does, with 119's `intelligence_investigation` check. A successful check ends the ability's whole hold on that creature, and the spell with it.
 

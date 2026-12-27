@@ -3,9 +3,7 @@ id: 024
 title: Dev and test build profiles
 type: task
 mode: AFK
-status: closed
 blocked_by: [002]
-claimed: false
 ---
 
 ## Question
@@ -36,7 +34,7 @@ Every engine edit costs 20.6 s before a test runs and 32.7 s before the release 
 - `release` stays non-incremental. It is the regeneration profile.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Decided in auto mode: council round 1 approved (claude 8, gemini 8, gpt sat out on quota, 3 minor problems declined). Full record: [decision report](../assets/024-dev-and-test-build-profiles-report.md). Numbers: [timings.md](../assets/timings.md), section 024.
 

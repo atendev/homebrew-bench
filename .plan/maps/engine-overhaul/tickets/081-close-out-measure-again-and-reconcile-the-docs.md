@@ -3,9 +3,7 @@ id: 081
 title: "Close out: measure again and reconcile the docs"
 type: task
 mode: AFK
-status: closed
 blocked_by: [027, 031, 033, 034, 036, 058, 061, 071, 073, 074, 075, 076, 077, 078, 079, 080, 124, 125]
-claimed: false
 ---
 
 ## Question
@@ -31,7 +29,7 @@ Check that the map reached its destination: every audit fix landed, outcomes did
 - Tickets closed as out of scope (058, 034, 070, 071 and others gated by a grilling answer) count as closed for the blocking list.
 - Baseline: reads only.
 
-## Resolution
+## Answer
 
 Closed. Times are in `assets/timings.md` "081 Close out". `baseline verify --sample 100` passed (300 rows, seed 1798035963), nothing under `data/baseline/` is stale, every Q and A id points at closed tickets, and the docs were reconciled by static reading. `cargo test` (26.9 to 29.4 s, target 30) and one-spell regen (2.0 to 8.8 s, target 2 min) meet 027's targets. The edit-to-green loop **misses** its 40 s target: 41.1, 37.2, 40.8 and 39.4 s with the probe edit, and about 43 s for a function-body edit (a sum of two measured steps). The cause is two slow `row_fingerprint` tests from ticket 058; surfaced as a ticket. `effect.rs` (1,733 lines) and `baseline.rs` (1,481) are fine. Report: [081 report](../assets/081-close-out-measure-again-and-reconcile-the-docs-report.md). Council APPROVE in round 4.
 

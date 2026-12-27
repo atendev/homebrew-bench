@@ -3,9 +3,7 @@ id: 003
 title: "Test tiers: what leaves cargo test"
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -31,7 +29,7 @@ Recommended: 1 yes. 2 keep one curve cell. 3 yes. 4 `#[ignore]` and a named comm
 - Skills: `grilling`.
 - Sources: Q4, the Tests sections of both audits, A5. Quality audit section 6 question 4. Conflict C9 in [merge notes](../assets/merge-notes.md).
 
-## Resolution
+## Answer
 
 Resolved in auto mode: the main thread asked the questions and a grilling subagent decided them over two rounds. Line numbers below are from 50fe082. Full reasoning is in [the decision report](../assets/003-test-tiers-report.md).
 

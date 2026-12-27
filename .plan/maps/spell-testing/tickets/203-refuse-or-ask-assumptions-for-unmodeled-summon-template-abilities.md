@@ -3,9 +3,7 @@ id: 203
 title: Refuse or ask assumptions for unmodeled abilities in a summon template
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Make `bench` refuse an `unmodeled` or agent-clause ability in a summon template,
 - Skills: `tdd`, `codebase-design`, `code-review`.
 - Source: [095 Skill: summon spells](095-skill-summon-spells.md) (report: ../assets/095-skill-summon-spells-report.md). See "Abilities in a summon template".
 
-## Resolution
+## Answer
 
 Refuse. The loader rejects a summon template ability that is `unmodeled` or has `agent_clauses` (engine 0.1.109, ADR 0026), because the spell's own `agent_clauses` already get batch's assumption prompt. No SRD entry is affected; no epoch or vintage bump. A saved encounter carrying such a homebrew entry no longer loads.
 

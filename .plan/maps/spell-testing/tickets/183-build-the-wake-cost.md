@@ -3,9 +3,7 @@ id: 183
 title: Build the wake cost
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

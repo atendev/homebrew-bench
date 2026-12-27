@@ -3,9 +3,7 @@ id: 146
 title: Build Chromatic Orb leap
 type: task
 mode: AFK
-status: open
 blocked_by: [138]
-claimed: false
 ---
 
 ## Question

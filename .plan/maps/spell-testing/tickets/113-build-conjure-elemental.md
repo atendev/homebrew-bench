@@ -3,9 +3,7 @@ id: 113
 title: Build Conjure Elemental
 type: task
 mode: AFK
-status: open
 blocked_by: [111, 086]
-claimed: false
 ---
 
 ## Question

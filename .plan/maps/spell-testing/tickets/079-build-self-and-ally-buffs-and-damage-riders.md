@@ -3,9 +3,7 @@ id: 079
 title: Build self and ally buffs and damage riders
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Model the highest-ranked SRD buffs and damage riders: Blur, Shield of Faith, Sto
 - Hex, Hunter's Mark and Divine Smite add damage on a hit. If the vocabulary has no on-hit rider, stop at those three and surface the gap, and model the rest.
 - Holy Aura and Enlarge/Reduce are the most likely to need new effect kinds.
 
-## Resolution
+## Answer
 
 Three of the nine spells are modeled in `data/spells/effects.json` with one new modifier target. Shield of Faith (+2 AC, bonus action, capped at 1), Blur (self, disadvantage on attacks against the caster; the Blindsight and Truesight exception is an agent clause) and Holy Aura (advantage on all saves and disadvantage on attacks against each affected creature, no spell-level cap; the Fiend and Undead blinding save is an agent clause) are concentration modifiers. Blur and Holy Aura needed `ModifierTarget::AttacksAgainst` (advantage or disadvantage only, read in the attack disposition, valued by the planner as survival like +5 AC; ADR 0027). Hex, Hunter's Mark and Divine Smite (no on-hit rider), Stoneskin (no temporary resistance), Enlarge/Reduce (`damage_rolls` never read, no size) and Vampiric Touch (no repeat attacks or lifesteal) stay out, each pinned absent by a test and surfaced as a ticket. Engine 0.1.80; the curve moved only in `engine_version`, the panel in `engine_version` and its effects fingerprint, and the spell lift gains the 3 spells. 988 workspace tests pass.
 

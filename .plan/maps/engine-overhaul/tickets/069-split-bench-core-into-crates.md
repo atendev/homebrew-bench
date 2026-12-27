@@ -3,9 +3,7 @@ id: 069
 title: Split bench-core into crates?
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [027]
-claimed: false
 ---
 
 ## Question
@@ -32,7 +30,7 @@ Recommended: decide on the measured numbers. If [Incremental compile cache](002-
 - Skills: `grilling`, `codebase-design`.
 - Sources: A8 ("worth exploring; pay-off depends on the compile numbers"), the quality audit's build timings.
 
-## Resolution
+## Answer
 
 **No.** `bench-core` stays one crate. Numbers: `assets/timings.md`, section "069 Edit builds by kind of edit, and thin-local LTO".
 

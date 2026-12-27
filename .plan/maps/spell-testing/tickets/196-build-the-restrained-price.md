@@ -3,9 +3,7 @@ id: 196
 title: Build the Restrained price
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Price Restrained as 189 decided, with an ADR 0012 paragraph.
 - Regen ticket: regenerate the stale rows, then run `bench baseline verify --sample 40 --threads 4`. If the canary fails, bumping `POLICY_VERSION` means a full regen, which needs the user's say-so.
 - Report every moved spell row and curve cell, Web's casualty change included, and check monsters that restrain. Stop and ask if a spell's new win-lift interval falls wholly below its old one. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 A landed Restrained is now worth 0.5 of threat, plus 0.5 x our side's expected attack damage when the target is the actor's top-ranked opponent (ADR 0012). It runs under a `restrained` feature at epoch 1 with no policy version bump (ADR 0036). Engine 0.1.107.
 

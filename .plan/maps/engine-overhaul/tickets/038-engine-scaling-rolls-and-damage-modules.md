@@ -3,7 +3,6 @@ id: 038
 title: "engine.rs: scaling, rolls and damage modules"
 type: task
 mode: AFK
-status: closed
 blocked_by: [037]
 ---
 
@@ -33,7 +32,7 @@ Start splitting the production half of `engine.rs` with its three most self-cont
 - No logic edits here. Duplicates and long functions are tickets 043 and 044.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Moved the three clusters into `engine/scaling.rs`, `engine/rolls.rs` and `engine/damage.rs` (each starts with `use super::*;`); `engine.rs` went from 4,215 to 3,316 lines. Root re-imports by glob: `pub use scaling::*;`, `pub(crate) use rolls::*;`, `pub(crate) use damage::*;`, so outside paths work unchanged. Moved private items became `pub(super)`, plus `Within::reaches` and the six `CastContext` fields. `check_action_caps` and `check_step_caps` stay (not in the ranges).
 

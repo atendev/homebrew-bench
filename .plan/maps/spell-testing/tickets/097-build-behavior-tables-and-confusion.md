@@ -3,9 +3,7 @@ id: 097
 title: Build behavior tables and Confusion
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build the behavior table from 083: `ModifierTarget::BehaviorTable { die, rows: [
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 - Spell baseline only; the monster curve does not move.
 
-## Resolution
+## Answer
 
 Built as 083 decided (engine 0.1.108, policy v19, no epoch or vintage bump). `behavior_table` and `bonus_actions` modifier targets, the turn-start roll, refusals, `digest.turn_behavior`, batch tactics at factor 0.70 and the `confusion` entry are in. The spell baseline was regenerated: Confusion's level 4 headline win lift is +0.018; its upcast rows are not measured (radius clause). Group-shape lift is exactly 0, not investigated. Decision report: [../assets/097-build-behavior-tables-and-confusion-report.md](../assets/097-build-behavior-tables-and-confusion-report.md). Council: APPROVE in round 3 (claude 9, single mode).
 

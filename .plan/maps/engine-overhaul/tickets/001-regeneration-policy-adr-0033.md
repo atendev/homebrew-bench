@@ -3,9 +3,7 @@ id: 001
 title: Regeneration policy for reference data (ADR 0033)
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -36,7 +34,7 @@ Staleness is one stamp per file today, and the stamp includes the crate version.
 - The brief for this map says "a spell change never re-runs monster curve rows". Point 4 is where the user confirms how far that goes.
 - No code in this ticket. The agent never answers for the user.
 
-## Resolution
+## Answer
 
 Resolved in auto mode. The main thread wrote three rounds of questions with recommendations, and a grilling subagent decided them. Recorded in [ADR 0033](../../../../docs/adr/0033-row-fingerprints-and-the-rules-epoch.md).
 

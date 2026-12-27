@@ -3,7 +3,6 @@ id: 097
 title: "tactics.rs: move buff valuation into value.rs"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -24,6 +23,6 @@ Ticket 046 moved valuation into `tactics/value.rs` but left the buff valuation m
 - Check [tactics.rs: area, heal and buff modules](047-tactics-area-heal-and-buff-modules.md) first: if its buff module is where these belong, fold this ticket into 047 and close this one as covered.
 - Skills: `deslop`, `verify-homebrew-bench`. Moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Folded into [tactics.rs: area, heal and buff modules](047-tactics-area-heal-and-buff-modules.md). The six valuation methods (`bearer_value`, `rider_value`, `modifier_term`, `buff_score`, `extra_action_value`, `mark_per_round`) moved into `tactics/value.rs` there. Report: `assets/047-tactics-area-heal-and-buff-modules-report.md`.

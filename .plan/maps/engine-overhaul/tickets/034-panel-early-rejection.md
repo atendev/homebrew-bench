@@ -3,7 +3,6 @@ id: 034
 title: Panel early rejection
 type: task
 mode: AFK
-status: closed
 blocked_by: [019, 028]
 ---
 
@@ -31,7 +30,7 @@ blocked_by: [019, 028]
 - "Each panel member fights 100 times in every row" (ADR 0020) stays true: members are cells that ran all 100.
 - Baseline: one panel pass. The cell store changes (fewer fights in rejected cells). Members and lift rows must not move.
 
-## Resolution
+## Answer
 
 Built and audited in auto mode (single-mode council, Claude seat, 2 rounds, APPROVE 8). Full record in [the report](../assets/034-panel-early-rejection-report.md).
 

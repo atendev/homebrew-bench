@@ -3,9 +3,7 @@ id: 012
 title: Row keys, spell closure and row fingerprints
 type: task
 mode: AFK
-status: closed
 blocked_by: [001]
-claimed: false
 ---
 
 ## Question
@@ -41,7 +39,7 @@ Build the recipe that says what one row of reference data depends on, as a pure 
 
 The closure follows summons and granted spells, and covers every fixture. Lift and control fingerprints cover their level's panel members. Constants are hashed from the whole struct. Add the knob-enumeration test: every generation knob is in the fingerprint or on an explicit "not an input" list.
 
-## Resolution
+## Answer
 
 Built `bench-core/src/row_fingerprint.rs`: `RowKey` (curve, panel, control, lift), `Recipe`, `Rows` (keys, parts, fingerprint), `RULES_EPOCH` (1) and the `KNOBS` list. A row fingerprint hashes the fixture, the party blocks at the level (control party for panel, control and lift rows), the spell closure followed through summons, delayed effects and grants, the policy id, version and whole constants struct, the rules epoch, the knobs, and for lift and control rows the level's panel members. The crate version is not an input and no field carries it. Whole-file `Fingerprints` still works; nothing writes or reads a file, and no number moved.
 

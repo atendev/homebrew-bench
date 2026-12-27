@@ -3,9 +3,7 @@ id: 202
 title: Pre-cast summons
 type: grilling
 mode: HITL
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

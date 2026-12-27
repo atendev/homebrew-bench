@@ -3,9 +3,7 @@ id: 104
 title: Eldritch Blast multi-beam targeting
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is per-beam targeting (one attack roll per beam, beams spread over targets) wort
 - Skills: `grilling`, `domain-modeling`.
 - Source: [077 Build plain save-damage spells](077-build-plain-save-damage-spells.md) (report: ../assets/077-build-plain-save-damage-spells-report.md, Surfaced). Eldritch Blast was left out of the eight modelled spells because the vocabulary cannot express it; a test pins its absence.
 
-## Resolution
+## Answer
 
 Auto mode, two grilling rounds (main thread asked, a `sonnet` grilling subagent answered; Q20 and Q21 settled by the main thread). Report: [104 report](../assets/104-eldritch-blast-multi-beam-targeting-report.md). SRD 5.2.1 text read from `data/srd/2024/5e-SRD-Spells.json`.
 

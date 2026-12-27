@@ -3,9 +3,7 @@ id: 167
 title: Build save escapes and switch Irresistible Dance
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

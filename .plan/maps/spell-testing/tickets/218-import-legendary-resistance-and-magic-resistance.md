@@ -3,9 +3,7 @@ id: 218
 title: Import Legendary Resistance and Magic Resistance
 type: task
 mode: AFK
-status: open
 blocked_by: [216, 217]
-claimed: false
 ---
 
 ## Question

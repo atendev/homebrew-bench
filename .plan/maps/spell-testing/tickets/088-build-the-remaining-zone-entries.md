@@ -3,9 +3,7 @@ id: 088
 title: Build the remaining zone entries
 type: task
 mode: AFK
-status: closed
 blocked_by: [086]
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Add the zone entries 080 placed: Black Tentacles (placed zone, `escape: strength
 - 096 decided Conjure Woodland Beings stays in this ticket.
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 The seven entries are in `data/spells/effects.json`, built from the zone, escape, area and modifier vocabulary that already existed. Black Tentacles, Cloudkill, Incendiary Cloud, Insect Plague and Moonbeam are placed zones on `appear`, `enter` and `end_turn`; Entangle is an at-cast Area; Conjure Woodland Beings is an aura plus a Disengage extra action. Unmodeled text is in `agent_clauses`. Engine 0.1.95, 27 new spell baseline rows, no epoch or vintage step. Council approved at round 2 (claude 8, single seat). Report: [088 report](../assets/088-build-the-remaining-zone-entries-report.md).
 

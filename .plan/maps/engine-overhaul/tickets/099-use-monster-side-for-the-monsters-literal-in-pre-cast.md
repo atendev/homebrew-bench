@@ -3,7 +3,6 @@ id: 099
 title: "Use MONSTER_SIDE for the monsters literal in pre_cast.rs"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -21,7 +20,7 @@ The string `"monsters"` at `bench-core/src/pre_cast.rs:427` (find with `grep -n 
 - Source: surfaced by [main.rs: one file per command group](054-main-one-file-per-command-group.md).
 - Skills: `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 Timing: wall 2m, active 2m, user 0s, wait 0s, blocked 0s | setup 2m | tools 4 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 59k | cost $0.19 sonnet-5-5
 

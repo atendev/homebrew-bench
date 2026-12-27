@@ -3,9 +3,7 @@ id: 171
 title: Dodge as an action any creature can take
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [158, 169]
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Should an uncommanded summon's Dodge gain the benefit, and may any creature choo
 - Source: [120 Bestow Curse choice](120-bestow-curse-choice-of-curses.md), Resolution.
 - The source ticket expected moved summon rows and a `RULES_EPOCH` bump. Neither holds: see Resolution, Versioning.
 
-## Resolution
+## Answer
 
 **Yes to both, in live. In batch only an uncommanded summon Dodges.** Resolved in auto mode: a grilling subagent answered three rounds. Decision report: [../assets/171-dodge-as-an-action-any-creature-can-take-report.md](../assets/171-dodge-as-an-action-any-creature-can-take-report.md).
 

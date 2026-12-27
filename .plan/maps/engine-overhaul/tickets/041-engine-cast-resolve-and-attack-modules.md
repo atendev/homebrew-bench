@@ -3,7 +3,6 @@ id: 041
 title: "engine.rs: cast, resolve and attack modules"
 type: task
 mode: AFK
-status: closed
 blocked_by: [040]
 ---
 
@@ -32,7 +31,7 @@ Move the casting, effect resolution and attack clusters out of `engine.rs`. A pu
 - A real cycle crosses these files and is fine between sibling modules: `resolve_effect` to `cast_spell` to `commit_cast` to `resolve_effect`.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Pure move done, `engine.rs` 2,013 to 1,264 lines. `attack.rs` holds `HitRider` and `hit_riders`; `resolve.rs` holds `resolve_effect` whole with its save, multiattack and nested-action helpers; `cast.rs` holds the cast cluster. Zebra diff shows only moved blocks, headers, `mod`/`use` lines and `pub(super)`. Lib tests 1,059 passed as before. Curve, panel and spells equality pass byte-identical; `verify --sample 8` passes. Report: `assets/041-engine-cast-resolve-and-attack-modules-report.md`.
 

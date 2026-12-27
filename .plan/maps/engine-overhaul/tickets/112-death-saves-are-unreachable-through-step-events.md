@@ -3,9 +3,7 @@ id: 112
 title: "Engine: death saves are unreachable through step_events"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -24,7 +22,7 @@ claimed: false
 - Source: surfaced by [Engine tests: retarget the remaining private calls](110-engine-tests-retarget-the-remaining-private-calls.md). Report: `assets/110-engine-tests-retarget-the-remaining-private-calls-report.md`.
 - Skills: `tdd`, `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 Death saves made reachable (ADR 0010): new `RulesVintage::DeathSaveTurns`, `RULES_EPOCH` 2; a dying creature rolls its save at its own turn and forfeits unless it wakes on a natural 20. Four direct tests and a new nat-20 test go through `step_events`. Baselines not regenerated (master asks the user); 5 tests red until then. Report: `assets/112-death-saves-are-unreachable-through-step-events-report.md`.
 

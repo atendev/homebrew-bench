@@ -3,9 +3,7 @@ id: 091
 title: Build summoned combatants
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Build creature summons from 081: a `summon` effect with an inline stat block tem
 - Source: [081 Summon and conjure spells](081-summon-and-conjure-spells.md) (decision and build list in its Resolution).
 - Baselines move only in version fields. No baseline regen.
 
-## Resolution
+## Answer
 
 Built. A `summon` effect holds an inline stat block template whose numbers may name cast level, spell attack bonus, spell save DC, spellcasting modifier and proficiency bonus (`bench-core/src/summon.rs`); the loader refuses any other reference, a non-integer result, a count that can pass 10 at the largest inputs, a template under 1 HP, and a summon inside a `delayed` effect. A summon joins the summoner's side right after it in initiative with no roll and no RNG draw, `command: free | bonus_action` as 081 decided, and takes the terminal `Vanished` state (never Dead) at 0 HP, on concentration loss, or when its summoner dies, falls to death saves or is removed. An uncommanded `bonus_action` summon may only Dodge (not Disengage or Escape); any summon may still take a reaction. A side with only summons left loses, summons are never casualties, their damage credits the cast that made them, and live gives party summons to the user and monster summons to the agent. ADR 0026, CONTEXT terms and CHANGELOG written. The engine stays 0.1.78: no shipped entry uses `summon`, so no baseline moves. A no-summon fight draws RNG exactly as before (pinned test). Council: APPROVE at round 3 (claude 8, gemini 9, gpt skipped). Known limits: batch never plays `command` (ticket 092), and a non-concentration spell's own duration is not tracked (ADR 0026). Decision report: [../assets/091-build-summoned-combatants-report.md](../assets/091-build-summoned-combatants-report.md).
 

@@ -3,9 +3,7 @@ id: 063
 title: Build SRD repeat-save entries
 type: task
 mode: AFK
-status: closed
 blocked_by: [058]
-claimed: true
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the decision from [SRD spell entries with repeat saves](056-srd-spell-entr
 - Bump `ENGINE_VERSION` first, then regenerate the curve, the spell panel and the spell baseline in that order, with `nice -n 19` and `--threads 4` or lower. Diff every cell. Add a CHANGELOG entry naming the four conversions, the dropped 1-minute cap and the Polymorph clause fix. Record the moved curve cells and the new lift for the four spells in the resolution (Hold Monster is `never_cast` today, so record its status). No policy version, no settings flag, no ADR.
 - This is a regen ticket: do not batch it with the other regen tickets (048, 050, 062).
 
-## Resolution
+## Answer
 
 `hold-person`, `hold-monster` and `slow` (all four modifiers) now end on `until_save {wis, concentration: true}`, and `sunburst` on `until_save {con}`; their repeat-save agent clauses and the 1-minute cap are gone, and Polymorph's repeat-save clauses are removed (engine 0.1.66, CHANGELOG entry written).
 

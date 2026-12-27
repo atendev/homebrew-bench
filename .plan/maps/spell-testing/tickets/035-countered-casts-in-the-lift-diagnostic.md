@@ -3,9 +3,7 @@ id: 035
 title: Countered casts in the lift diagnostic
 type: task
 mode: AFK
-status: closed
 blocked_by: [034]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Add a `countered` count to the per-cast diagnostic and `spell-lift.json`, as dec
 - Build after [Build counter pricing](034-build-counter-pricing.md) is merged, then regenerate the spell baseline with `--threads 4` or lower.
 - Decision report of the source ticket: [../assets/022-counter-pricing-report.md](../assets/022-counter-pricing-report.md).
 
-## Resolution
+## Answer
 
 Each spell lift row now carries `countered`, the casts of the tested spell that a counter cancelled, in `lift.json`, `report.txt` and `data/baseline/spell-lift.json`. Shipped as engine 0.1.53 with policy v6 unchanged.
 

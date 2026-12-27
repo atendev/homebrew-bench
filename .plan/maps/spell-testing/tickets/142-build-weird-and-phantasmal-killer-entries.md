@@ -3,9 +3,7 @@ id: 142
 title: Build Weird and Phantasmal Killer entries
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

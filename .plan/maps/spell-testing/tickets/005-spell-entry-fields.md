@@ -3,9 +3,7 @@ id: 005
 title: Spell entry fields
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -22,7 +20,7 @@ Build the entry fields from [Homebrew spell intake rules](002-homebrew-spell-int
 - Tests: every SRD entry has a `casting_time`; a homebrew entry without one fails to parse; agent clauses survive a round trip; the schema export names every field.
 - Bump the engine version and add a changelog entry.
 
-## Resolution
+## Answer
 
 Spell entries require `casting_time` (`action`, `bonus_action`, `reaction`, `long`) and declare `agent_clauses`. They accept `source: "homebrew"` with `pasted_source`, required with that source and refused otherwise by `SpellEffect::parse`. `SpellEffect` denies unknown keys. All 86 SRD entries carry `casting_time`, and `check-spell-effects.py` checks it against the SRD, raising on text it can't map. `scaffold-spells.py` emits it. `bench schema spell` prints the entry schema.
 

@@ -3,9 +3,7 @@ id: 072
 title: Build engagement on a reaction melee attack
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Build the decision from [Engagement on a reaction melee attack](071-engagement-o
 - Acceptance: baselines regenerated with no win change in any cell. This is a regen ticket: do not batch it with the other regen tickets (048, 050, 060).
 - Regenerate baselines with `nice -n 19` and `--threads 4` or lower, and diff every cell.
 
-## Resolution
+## Answer
 
 Built as 071 decided. `spell_cast_windows` now drops a spell-cast reaction option whose melee attack can't reach an unengaged caster, through `reaction_melee_cannot_reach` (`bench-core/src/engine.rs`) beside the `within_feet` filter. Engine 0.1.72; policy v10 and the fingerprints stay. Decision report: [../assets/072-build-engagement-on-a-reaction-melee-attack-report.md](../assets/072-build-engagement-on-a-reaction-melee-attack-report.md).
 

@@ -3,7 +3,6 @@ id: 084
 title: Baseline check hashes only the rows asked for
 type: task
 mode: AFK
-status: closed
 blocked_by: [013]
 ---
 
@@ -26,7 +25,7 @@ After [Curve cells carry fingerprints and status names stale rows](013-curve-cel
 - Overlap: do not share a batch with a ticket that edits `baseline.rs` or `main.rs`. Tickets 010, 016, 017, 082 and 083 do.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Closed as moot. `bench baseline check` is a clap alias of `status` (`bench/src/main.rs`), so it reads all 6,820 rows by design and its output is byte-identical to `status`. The one subset reader, `compare`, already calls `row_status(now, Some(&levels))`, which filters on the asked levels before it computes parts or a hash. A test, `a_subset_check_reads_only_the_levels_it_asks_for`, passes on the current code and fails with the filter removed. Done-when items 1 and 3 are met by that filter and the test. Items 2 and 4 are met trivially: no output changed, and the before and after are the same 146 ms (best of five, `fast`, see `assets/timings.md`). No code outside the test changed, no regen. Decision report: [084 report](../assets/084-baseline-check-hashes-only-the-rows-asked-for-report.md).
 

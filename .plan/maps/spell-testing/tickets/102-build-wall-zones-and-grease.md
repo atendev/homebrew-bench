@@ -3,9 +3,7 @@ id: 102
 title: Build wall zones and Grease
 type: task
 mode: AFK
-status: closed
 blocked_by: [086]
-claimed: true
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build the `wall: true` key on placed zones from 082 (batch members step out at t
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 - This ticket moves the existing wall-of-fire and wall-of-ice rows: include a diff of them.
 
-## Resolution
+## Answer
 
 `wall: true` is a key on placed zones (engine 0.1.113, batch policy v21, ADR 0025 and 0028). In batch a member that can move steps out at the start of its turn, so the planner counts turn-end damage only on members that cannot. Blade Barrier, Wall of Thorns and Grease are new entries, and Wall of Fire and Wall of Ice became wall zones, whose headline rows go from never cast to measured. Cover, Difficult Terrain and blocked passage stay agent clauses, as 082 decided. The row diff is in [the report](../assets/102-build-wall-zones-and-grease-report.md).
 

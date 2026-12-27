@@ -3,7 +3,6 @@ id: 088
 title: Why cargo test lib and cli run far slower than ticket 006 measured
 type: research
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -24,7 +23,7 @@ blocked_by: []
 - Method: `cargo test -p bench-core --lib -- --report-time` needs nightly; on stable use `--test-threads 1` with a per-test timing wrapper, or run the binary with `-- --list` and time the heaviest names one by one. Run under `nice -n 19` and the heavy-job lock.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Two tests added after ticket 006 hold the time; the profile change in ticket 024 (merged 08:40, test run still 14.6 s after it) and no helper change did.
 

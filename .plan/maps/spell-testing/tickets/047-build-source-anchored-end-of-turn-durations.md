@@ -3,9 +3,7 @@ id: 047
 title: Build source-anchored end-of-turn durations
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -25,7 +23,7 @@ Build the two source-anchored durations decided in [Caster-anchored end-of-turn 
 - **End-of-turn order.** [Repeat save timing](054-repeat-save-timing.md) decision 5 sets one order at the bearer's turn end: everything that expires goes first, then the repeat saves, then delayed effects land. A source-anchored instance that expires at the bearer's own turn end (a self effect, or one whose source is the bearer) expires with the other expiries, before the bearer's repeat saves, so its `on_end` effects join the same batch ahead of modifiers ended by a save.
 - Decision report: [../assets/029-caster-anchored-end-of-turn-durations-report.md](../assets/029-caster-anchored-end-of-turn-durations-report.md).
 
-## Resolution
+## Answer
 
 Built `until_end_of_source_next_turn` and `until_end_of_source_turn` in engine 0.1.64, ungated, with `schema_version` still 1. The council approved in round 1 (claude 8, gemini 8, gpt 9). 716 core tests pass.
 

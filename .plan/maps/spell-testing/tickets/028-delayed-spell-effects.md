@@ -3,9 +3,7 @@ id: 028
 title: Delayed spell effects
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -24,7 +22,7 @@ Decide:
 - Source: [Rounds per round for spell durations](015-rounds-per-round-for-spell-durations.md) and [Build rounds per round](020-build-rounds-per-round.md) (`settings.round_durations`).
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 Yes. With a recorded `settings.delayed_effects`, the engine resolves an entry's `delayed` effects. Each one runs on its own clock and lands only on the targets that met its trigger. "At the end of its next turn" is anchored on the target, not on the source.
 

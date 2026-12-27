@@ -3,9 +3,7 @@ id: 015
 title: Rounds per round for spell durations
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ claimed: false
 - Decide before the spell baseline is committed. A change afterward moves Shield and Haste lift and forces a regenerate.
 - If the answer is a change, create its build ticket and make it block [Spell baseline](016-spell-baseline.md).
 
-## Resolution
+## Answer
 
 Yes. A `rounds: N` duration ends when the creature that applied it starts its Nth turn after it landed, behind a recorded `settings.round_durations`.
 

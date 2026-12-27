@@ -3,9 +3,7 @@ id: 014
 title: Model more SRD cantrips
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Model enough SRD cantrips in `data/spells/effects.json` that the cantrip rows of
 - A cantrip whose effect falls outside the vocabulary gets agent clauses or stays out, as other SRD spells do.
 - `check-spell-effects.py` and the spell tests must pass. Changing the effects file changes the curve's fingerprint, so check the monster curve and regenerate only if cells move.
 
-## Resolution
+## Answer
 
 Eight SRD combat cantrips join the effects file (engine 0.1.42): Acid Splash, Chill Touch, Poison Spray, Ray of Frost, Sacred Flame, Shocking Grasp, Starry Wisp and Vicious Mockery. With Fire Bolt, nine cantrips have damage the engine runs, so no cantrip row is thin. Damage dice grow through the engine's cantrip scaling at caster levels 5, 11 and 17.
 

@@ -3,9 +3,7 @@ id: 078
 title: Build save-or-suck condition spells
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Model the highest-ranked SRD spells that apply a condition on a failed saving th
 - Regen ticket, as above. Repeat-save and concentration-tied durations already exist (053, 057, 058).
 - Leave out and surface any spell the vocabulary cannot express: the Maze escape check, the Flesh to Stone three-save count, Divine Word hit-point thresholds, Eyebite per-turn retargeting, and Phantasmal Killer disadvantage are the likely ones.
 
-## Resolution
+## Answer
 
 Six of the twelve spells are modelled in `data/spells/effects.json` with the existing vocabulary: Banishment (Incapacitated for concentration, cap 1; the demiplane removal is an agent clause), Hideous Laughter (Prone and Incapacitated, concentration-tied Wisdom repeat save, cap 1; the damage-triggered advantage save is an agent clause), Irresistible Dance (Charmed, Speed 0 and Disadvantage on attack rolls and Dexterity saves until a Wisdom repeat save, rolled free at turn end where the SRD spends an action), Blindness/Deafness (Blinded until its repeat save, cap 1; Deafened and the 1-minute cap are agent clauses), Color Spray (15-foot cone from self, blinds until the end of the caster's next turn) and Sunbeam (5-by-60-foot line from self, 6d8 radiant half on a save, blinds until the start of the caster's next turn; later Lines are an agent clause). Phantasmal Killer, Flesh to Stone, Eyebite, Divine Word, Maze and Bestow Curse stay out, each pinned by a test and surfaced as a later ticket. Engine 0.1.79; baseline regenerated once (curve moved only in `engine_version`, panel in `engine_version` and effects fingerprint, spell lift 108 spells with 6 new and no old row moved). Tests pass.
 

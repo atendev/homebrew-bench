@@ -3,9 +3,7 @@ id: 029
 title: Caster-anchored end-of-turn durations
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -25,7 +23,7 @@ Decide:
 - [ADR 0005](../../../../docs/adr/0005-closed-effect-vocabulary-with-agent-clauses.md): the vocabulary is closed, so a new unit is a deliberate change.
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 Yes. The vocabulary gains two source-anchored durations, `until_end_of_source_next_turn` and its stored form `until_end_of_source_turn`, ungated. No SRD entry switches. The intake guidance for spells and for monster import does.
 

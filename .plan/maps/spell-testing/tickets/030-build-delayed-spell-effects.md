@@ -3,9 +3,7 @@ id: 030
 title: Build delayed spell effects
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -42,7 +40,7 @@ Build the delayed effects decided in [Delayed spell effects](028-delayed-spell-e
 - [x] Policy v6 values the delayed effects in both the own-cast and the Counterspell valuation. The curve, panel and spell baseline are regenerated, and the changelog states what moved.
 - [x] Glossary, ADR 0005, `spell-intake.md`, `live-mode.md` and the cast card are updated, and `bench schema spell` is regenerated.
 
-## Resolution
+## Answer
 
 Built in engine 0.1.60 with batch policy v7. With `settings.delayed_effects` on, `bench-core/src/engine/delayed.rs` queues each `delayed` effect for the targets that met its trigger and fires it at once, at the end of the bearer's next turn, or on the source's Nth turn. A `rounds: N` effect whose source has left initiative fires at the cast round plus N. The curve, spell panel and spell lift table are regenerated, and the changelog states what moved.
 

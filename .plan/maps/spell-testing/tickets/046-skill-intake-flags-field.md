@@ -3,9 +3,7 @@ id: 046
 title: "Skill: intake flags field"
 type: task
 mode: AFK
-status: closed
 blocked_by: [044, 045]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Update the skill docs for the `intake_flags` field, as decided in [Intake flags 
 - Docs only. The skill must not write the key before [Intake flags field on spell entries](044-intake-flags-field-on-spell-entries.md) ships. The report side is [Intake flags in batch reports and log headers](045-intake-flags-in-batch-reports-and-log-headers.md).
 - Decision report of the source ticket: [../assets/027-intake-flags-on-spell-entries-report.md](../assets/027-intake-flags-on-spell-entries-report.md).
 
-## Resolution
+## Answer
 
 The skill docs now write spell intake flags to `intake_flags` instead of `notes`, leaving the key out when there are none. A rewrite at intake or review moves flags out of an old file's `notes`, so a flag lives in one place, and `spell-batch.md` reads them from the report. It also sends an entry with flags still in `notes` back through intake steps 3 and 4, since its report would otherwise list none.
 

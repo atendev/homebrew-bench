@@ -3,9 +3,7 @@ id: 086
 title: Build zone planning and Spirit Guardians
 type: task
 mode: AFK
-status: closed
 blocked_by: [084]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build the batch planner valuation for zones from 080 (the `appear` value plus ne
 - 085 is closed; the escape key exists (see [085](085-build-escape-by-action.md)).
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 Built in `bench-core/src/tactics.rs` (`zone_plan`, `top_zone`, `aura_reading`) and `engine/zone.rs`; policy v15, engine 0.1.81, ADR 0028, CONTEXT term "Zone valuation", CHANGELOG, batch-mode reference, `spirit-guardians` in `data/spells/effects.json`.
 

@@ -3,9 +3,7 @@ id: 210
 title: Switch the SRD save immunity entries
 type: task
 mode: AFK
-status: open
 blocked_by: [209]
-claimed: false
 ---
 
 ## Question

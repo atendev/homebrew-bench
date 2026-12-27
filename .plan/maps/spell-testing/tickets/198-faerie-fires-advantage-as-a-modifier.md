@@ -3,9 +3,7 @@ id: 198
 title: Faerie Fire's Advantage as a modifier
 type: task
 mode: AFK
-status: open
 blocked_by: [196]
-claimed: false
 ---
 
 ## Question

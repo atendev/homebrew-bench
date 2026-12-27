@@ -3,7 +3,6 @@ id: 116
 title: "Slim the three slowest regen-selector cli tests"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ Three regen-selector tests in the `bench` cli test binary set its four-thread wa
 - Skills: `verify-homebrew-bench`, `deslop`.
 - Test-only change. Baseline: no regen.
 
-## Resolution
+## Answer
 
 Done. Trimming tables does not help: every `status`, `check` and `generate --dry-run` call recomputes all row fingerprints (0.5 s curve, 1.0 s with `--spells`) whatever the file holds. So the three tests now run independent calls as a pair on two threads (`Bench::run_pair`), and the dry run reads one copy while the real run writes another. Same commands and assertions, same CPU. Cli binary wall 5.6 s to 4.2 s; the tests 4.9 to 3.1 s, 3.0 to 2.0 s, 1.5 to 1.1 s. `scripts/slow-tests.sh`: none over 10 s. Timings in `assets/timings.md`; report in `assets/116-slim-the-three-slowest-regen-selector-cli-tests-report.md`. Council round 1: claude 8, gemini 8, approve.
 

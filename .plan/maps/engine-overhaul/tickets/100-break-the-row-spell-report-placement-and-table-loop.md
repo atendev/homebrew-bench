@@ -3,7 +3,6 @@ id: 100
 title: "Break the row, spell_report::Placement and table loop"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ blocked_by: []
 - Source: surfaced by [Fold spell_baseline into the lift generator and collapse the digest wrappers](063-fold-spell-baseline-and-collapse-the-digest-wrappers.md).
 - Skills: `codebase-design`, `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 Timing: wall 12m, active 12m, user 0s, wait 0s, blocked 0s | setup 12m | tools 24 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 77k | cost $0.70 sonnet-5-5
 

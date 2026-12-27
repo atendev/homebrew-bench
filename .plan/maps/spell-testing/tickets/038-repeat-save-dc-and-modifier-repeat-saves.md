@@ -3,9 +3,7 @@ id: 038
 title: Repeat save DC and modifier repeat saves
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Should a repeat save use the spell's DC instead of the hard-coded DC 10, and sho
 - No file under `data/` uses `until_save` today.
 - Decision report of the source ticket: [../assets/023-flat-save-bonuses-report.md](../assets/023-flat-save-bonuses-report.md).
 
-## Resolution
+## Answer
 
 Resolved in auto mode: the main thread wrote the questions and a grilling subagent decided them. Both answers are yes, behind a new `settings.repeat_saves`. A repeat save rolls against the DC of the save that landed the effect, and a timed modifier with `until_save` gets a repeat save too. Decision report: [../assets/038-repeat-save-dc-and-modifier-repeat-saves-report.md](../assets/038-repeat-save-dc-and-modifier-repeat-saves-report.md).
 

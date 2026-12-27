@@ -3,9 +3,7 @@ id: 110
 title: Build movable zones
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Build the `move: with_caster` key from 096: allowed only on a placed zone (`targ
 - Ticket 090 should reuse `move` for Moonbeam's action-gated move rather than build a second mechanism.
 - Write your own ADR 0025 subsection and CONTEXT.md entries so this merges cleanly beside 111.
 
-## Resolution
+## Answer
 
 Built. A zone's new `move: with_caster` key (JSON `move`) is allowed only on a placed zone (`target_point`); the loader refuses it on an aura. In batch, `move_zones` (batch.rs) runs at the start of the caster's turn before its action: for each movable zone it holds, from the caster's second turn of the spell on and only while the caster can move (`walk_speed` above 0 and `can_act`), `tactics::zone_repick` re-runs the cast's area pick (opponents by threat and the zone effect's expected damage up to the area's size-class count, then allies in melee with them unless the zone spares the caster's side), ties keeping current members. The engine's `zone::repick` applies it: a dropped member leaves under 080's leave rule and keeps any until-the-spell-ends condition, a newcomer joins and fires `enter` under the once-per-turn record, a kept member fires nothing, and a roster change logs one `zone_move` event. Live mode adds no command (`zone enter|leave` moves a zone). ADR 0025 "Movable zones", CONTEXT.md "Movable zone", and one bullet in `spell-intake.md` (the skill had no zone section). Not a regen ticket. 901 lib tests pass; council round 1 APPROVE (claude 8, gemini 8, gpt skipped); six minor problems declined (report: ../assets/110-build-movable-zones-report.md). PR 48.
 

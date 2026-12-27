@@ -3,9 +3,7 @@ id: 214
 title: Build source-turn-start modifiers and modifier escapes
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

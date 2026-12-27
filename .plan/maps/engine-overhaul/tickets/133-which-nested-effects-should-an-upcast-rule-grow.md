@@ -3,9 +3,7 @@ id: 133
 title: "Which nested effects should an upcast rule grow?"
 type: grilling
 mode: HITL
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

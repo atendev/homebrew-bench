@@ -3,7 +3,6 @@ id: 104
 title: "Refuse a summon inside a zone at load (ADR 0026 amendment)"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -23,7 +22,7 @@ A summon inside a zone fires once per member's own firing, so the count follows 
 - Source: surfaced by [Summon inside a zone: should the zone fire it at every tick?](101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick.md). Report: `assets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick-report.md`.
 - Skills: `tdd`, `domain-modeling`, `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 The loader refuses a summon inside a zone: `Effect::check_summons` has a `Zone` arm, so the error reads `spell <id>: a summon may not sit inside a zone: ...`, at any nesting depth. ADR 0026 "Where a summon may sit" has one added sentence. `engine/tests/zone_summon.rs` is now three refusal tests. No committed entry holds a zone summon (scan of `data/` found none); `bench baseline status` (all tables, `--spells`) shows 0 stale rows, so `RULES_EPOCH` is unchanged and nothing is regenerated. Workspace tests pass (lib 1140). Council round 1, two seats: claude 8, gemini 8. Report: `assets/104-refuse-a-summon-inside-a-zone-at-load-report.md`.
 
 Decision line: the loader refuses a summon inside a zone (ADR 0026 amended); no row moves, no epoch bump.

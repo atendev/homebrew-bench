@@ -3,9 +3,7 @@ id: 128
 title: "Stop cargo test -p bench-core recompiling after a workspace test build"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ After a workspace test build, `cargo test -p bench-core` recompiles (about 80 s 
 
 Source: ticket 126.
 
-## Resolution
+## Answer
 
 Fixed. `cargo test -p bench-core` after `cargo test --workspace` now compiles nothing.
 

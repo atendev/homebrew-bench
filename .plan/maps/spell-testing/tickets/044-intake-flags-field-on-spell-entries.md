@@ -3,9 +3,7 @@ id: 044
 title: Intake flags field on spell entries
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -23,7 +21,7 @@ Build the first slice decided in [Intake flags on spell entries](027-intake-flag
 - **Order.** The skill must not write `intake_flags` until this ships, because an engine without it refuses the key. That is why [Skill: intake flags field](046-skill-intake-flags-field.md) is blocked by this ticket. The next slice is [Intake flags in batch reports and log headers](045-intake-flags-in-batch-reports-and-log-headers.md).
 - Decision report: [../assets/027-intake-flags-on-spell-entries-report.md](../assets/027-intake-flags-on-spell-entries-report.md).
 
-## Resolution
+## Answer
 
 Built as decided, engine 0.1.52. Spell entries take `intake_flags`; `check_source` refuses them on a non-homebrew entry and refuses a blank `path` or `note`; `bench spell` prints a `Flag:` line per flag after its notes and carries them in the card JSON. Entries without flags keep their fingerprints, and the baselines moved only their version stamp. `cargo test` passes 681 with 1 ignored. Council round 1 APPROVE (claude 8, gemini 10, gpt 9). See [the decision report](../assets/044-intake-flags-field-on-spell-entries-report.md).
 

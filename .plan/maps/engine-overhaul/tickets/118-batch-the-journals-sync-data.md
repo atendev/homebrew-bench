@@ -3,7 +3,6 @@ id: 118
 title: "Batch the journal's sync_data"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -24,7 +23,7 @@ blocked_by: []
 - Skills: `verify-homebrew-bench`, `deslop`.
 - Baseline: should move no numbers. No regen. Ticket 009: [Checkpoint journal and atomic writes](009-checkpoint-journal-and-atomic-writes.md).
 
-## Resolution
+## Answer
 
 Timing: wall 20m, active 20m, user 0s, wait 0s, blocked 0s | implement 12m, audit 7m (2 rounds) | tools 50 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 121k | cost $1.43 sonnet-5-5 + $0.01 haiku-5-5
 

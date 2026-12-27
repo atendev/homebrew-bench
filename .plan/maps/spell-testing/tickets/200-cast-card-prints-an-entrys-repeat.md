@@ -3,9 +3,7 @@ id: 200
 title: Cast card prints an entry's `repeat`
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Make the cast card print an entry's `repeat`, its action cost included, so live 
 - Source: [095 Skill: summon spells](095-skill-summon-spells.md) (report: ../assets/095-skill-summon-spells-report.md). See "How live names a repeat's action cost".
 - Then replace the named list in `.agents/skills/homebrew-bench/` with a pointer to the card.
 
-## Resolution
+## Answer
 
 The cast card prints a `Repeat:` line with the Action or Bonus Action cost, the `bench action <caster> repeat <target-id>...` command and the cast level, and its JSON carries `repeat` (engine 0.1.108). The live-mode and intake skill text points to the card instead of naming the six SRD spells. Card output only: no outcome moves and no row goes stale. [Report](../assets/200-cast-card-prints-an-entrys-repeat-report.md).
 

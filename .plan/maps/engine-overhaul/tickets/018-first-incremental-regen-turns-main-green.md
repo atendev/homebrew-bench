@@ -3,7 +3,6 @@ id: 018
 title: First incremental regen turns main green
 type: task
 mode: AFK
-status: closed
 blocked_by: [011, 015, 017]
 ---
 
@@ -40,7 +39,7 @@ blocked_by: [011, 015, 017]
 
 Its differential run is the one adoption procedure for all three tables. Exposure lists come from a mechanical walk, and rows of undetermined exposure are regenerated.
 
-## Resolution
+## Answer
 
 `data/baseline/spell-lift.json` is current: `bench baseline status --spells` shows 0 stale of 6,820 curve rows, 0 of 453 spell rows and a current panel. `cargo test --no-fail-fast`: 1,142 pass, 0 fail, the two formerly red tests unchanged. No `--full` run, no code change; only `spell-lift.json` changed under `data/`.
 

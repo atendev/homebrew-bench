@@ -3,7 +3,6 @@ id: 021
 title: Monster batch honors --threads
 type: task
 mode: AFK
-status: closed
 blocked_by: [004, 017]
 ---
 
@@ -28,7 +27,7 @@ Only if [User-facing batch speed defaults](004-user-facing-batch-speed-defaults.
 - Seeds are per fight (`derive_fight_seed`, `batch.rs:763`), so thread count cannot change a result. Sample replay commands must still reproduce their logs.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 `bench batch <monster>` honors `--threads` (default `min(cores, 4)`, thread count in no output). `batch::run_with_threads` spreads the fights over the ticket 017 pool (`baseline::run_parallel`); `batch::run` keeps one thread for its other callers. Threads 4 and 1 give byte-identical reports and logs. Ogre, 100 fights per level: 0.82 s at 4 threads, 2.6 s at 1 (audit measured 4.0 s on an older build). The "ignores `--threads`" lines are corrected. No number moved. Report: `assets/021-monster-batch-honors-threads-report.md`.
 

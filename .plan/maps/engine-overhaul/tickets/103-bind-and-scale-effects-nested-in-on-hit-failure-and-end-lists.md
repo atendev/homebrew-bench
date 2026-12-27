@@ -3,9 +3,7 @@ id: 103
 title: "Bind and scale effects nested in on_hit, on_failure and on_end lists"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -24,7 +22,7 @@ claimed: false
 - No catalog spell nests an effect that needs binding today, so this may wait until a spell does. Not on the critical path.
 - Skills: `tdd`, `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 `bind_in_place`, `add_dice` and `add_modifier` walk `children_mut()`, gated by the new `NestedBinding` rules vintage (ADR 0035). Nine pins flipped. `RULES_EPOCH` was already 2 (ticket 112) and stays there: no catalog cast changes (117 spells, 651 casts compared), so no batch row moves and no regen is needed. Report: `assets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists-report.md`.
 

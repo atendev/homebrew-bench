@@ -3,7 +3,6 @@ id: 044
 title: "Engine: split the long functions"
 type: task
 mode: AFK
-status: closed
 blocked_by: [043]
 ---
 
@@ -32,7 +31,7 @@ Four engine functions are too long to read or test in parts. Split each by extra
 - Feature logic that sits inside these functions (summon, zone, repeat, concentration) stays where it is. [Feature hooks for turn start and turn end](067-feature-hooks-for-turn-start-and-turn-end.md) and the ticket after it move it out.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Split done. `resolve_effect` 292 to 35 lines (one function per block arm in `resolve.rs`, the attack arm is `resolve_attack` in `attack.rs`), `move_combatant` 144 to 40, `resolve_action` 129 to 45, `apply_damage` 110 to 44. Bodies moved, not rewritten. Curve, panel and spells equality pass (`--full --fights 1 --threads 4`, release, before and after) byte-identical under `cmp`, which also shows RNG order unchanged; `bench baseline status` 0 stale. `cargo test --workspace` 1,220 passed. Council round 1 APPROVE (claude 8, gemini 10). Report: `assets/044-engine-split-the-long-functions-report.md`.
 

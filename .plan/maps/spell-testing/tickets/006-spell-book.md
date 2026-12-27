@@ -3,9 +3,7 @@ id: 006
 title: Spell book
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the loading rules from [Homebrew spell intake rules](002-homebrew-spell-in
 - This ticket adds `--spell` to `bench schema validate` only. It warns on a stat block cast naming an id that neither the SRD nor a loaded file supplies, and names the id. `bench start` gets the flag in [Live start with homebrew spells](007-live-start-with-homebrew-spells.md), and `bench batch` in [Batch homebrew clause resolution](011-batch-homebrew-clause-resolution.md).
 - Tests: state-first lookup (a homebrew entry in state resolves; a missing id falls back to the SRD); id clash refused; duplicate refused; old saves replay byte-identical.
 
-## Resolution
+## Answer
 
 Every spell lookup goes through a `SpellBook` (`bench-core/src/spell.rs`): the encounter's homebrew entries first, then the SRD effects file. `EncounterState.homebrew_spells` holds the entries, skipped when empty, so old saves load with none and replay unchanged. A save is held to the loader rules on load: an SRD id, a repeated id or a non-homebrew entry fails to parse. `load_homebrew` reads `--spell` files and refuses a non-homebrew file, an SRD id clash and a duplicate id, each naming the file and the id. `bench schema validate` takes a repeatable `--spell`, checks cast slot levels against loaded homebrew, and warns by id on a cast no source supplies.
 

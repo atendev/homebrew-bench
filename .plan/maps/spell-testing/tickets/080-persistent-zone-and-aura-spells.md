@@ -3,9 +3,7 @@ id: 080
 title: Persistent zone and aura spells
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ How should the engine model a spell that leaves a damaging or controlling zone, 
 - Settle the smallest vocabulary that covers Spirit Guardians and Black Tentacles first. Then say which of the others fit and which stay out.
 - Close with the build tickets it implies, written for the grilling to create.
 
-## Resolution
+## Answer
 
 A **zone** is a new effect variant. It is a spell's area that stays for the spell's duration and affects the creatures in it at listed moments. Its origin sets its kind. An **aura** (`self_`) moves with its bearer, and its members are read from engagement each time. A **placed zone** (`target_point`) keeps a stored roster from the cast. Spirit Guardians, Black Tentacles and seven of the other eleven spells fit. Call Lightning and Conjure Minor Elementals wait on other work. Guardian of Faith and Sleet Storm stay out. Resolved in auto mode: a grilling subagent answered two rounds, and the council approved at round 3 (claude 8, gemini 9). Decision report: [../assets/080-persistent-zone-and-aura-spells-report.md](../assets/080-persistent-zone-and-aura-spells-report.md).
 

@@ -3,7 +3,6 @@ id: 010
 title: Generators read their inputs from disk
 type: task
 mode: AFK
-status: closed
 blocked_by: [009]
 ---
 
@@ -28,7 +27,7 @@ blocked_by: [009]
 - Blocked by 009 because both rewrite the baseline arms in `main.rs`.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 4m, active 4m, user 0s, wait 17s, blocked 0s | implement 1m, audit 2m (2 rounds) | tools 35 (5 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 102k | cost $0.93 sonnet-5-5 + $0.01 haiku-5-5
 

@@ -3,9 +3,7 @@ id: 122
 title: Hideous Laughter damage-triggered repeat save
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is a repeat save with advantage that fires when the target takes damage, as Hide
 - Skills: `grilling`, `domain-modeling`.
 - Source: [078 Build save-or-suck condition spells](078-build-save-or-suck-condition-spells.md) (report: ../assets/078-build-save-or-suck-condition-spells-report.md, Surfaced). Hideous Laughter is modelled without this piece; the gap is disclosed in its CHANGELOG entry and an agent clause.
 
-## Resolution
+## Answer
 
 Yes. The trigger is two optional keys on `until_save`: `on_damage: "normal" | "advantage"` and `turn_end: false`. No new effect and no new ADR.
 

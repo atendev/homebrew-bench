@@ -3,9 +3,7 @@ id: 175
 title: Build the hold chance and condition overlap
 type: task
 mode: AFK
-status: closed
 blocked_by: [172]
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the hold chance `exp(-N(1-q))` on `ends_on_damage` and `until_save.on_dama
 - Policy v19 stales every baseline row, so **the full regen needs the user's say-so**. Run one shared regen with [173](173-switch-the-dominate-spells-to-damage-triggered-saves.md) and [177](177-build-one-damage-event-per-source.md).
 - [159](159-build-eyebite-entry.md) is not blocked by this; whichever lands second keeps the general carried rule.
 
-## Resolution
+## Answer
 
 Built as policy v19. The rules are in `bench-core/src/tactics/hold.rs`: the hold chance `exp(-N(1-q))`, one condition per roll (option lists and Hit Point bands included), and the carried-factor subtraction. `save_count_value` values the whole list in each state, `wakes_at_once` and `choice_variant` are gone, and ADR 0012 and **Hold chance** in `CONTEXT.md` record it. No `RULES_EPOCH` bump and no vintage step.
 

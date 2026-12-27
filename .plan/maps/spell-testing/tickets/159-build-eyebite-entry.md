@@ -3,9 +3,7 @@ id: 159
 title: Build Eyebite entry
 type: task
 mode: AFK
-status: open
 blocked_by: [158, 143]
-claimed: false
 ---
 
 ## Question

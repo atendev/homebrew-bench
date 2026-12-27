@@ -3,9 +3,7 @@ id: 018
 title: "Skill: batch spell testing"
 type: task
 mode: AFK
-status: closed
 blocked_by: [010, 017]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Write the agent steps for testing a homebrew spell in batch ([ADR 0020](../../..
 - Honest output rules from `SKILL.md` apply. Never turn placement into a pass or fail.
 - Point `SKILL.md` at the new steps for a pasted spell, beside the monster flow.
 
-## Resolution
+## Answer
 
 The `homebrew-bench` skill now tests a pasted homebrew spell in batch. A new `references/spell-batch.md` starts from an entry the user confirmed through spell intake and works three steps: settle every clause through the assumptions file, run `bench batch --test-spell <id> --spell <file>`, and report. The report step covers warnings and what the numbers leave out, scope, each row's lift and casualty change with intervals, placement, neighbours, "level with", "reads like level N", thin data, "never cast", "not measured", stale baseline and panel, and samples. Placement ranks and never passes or fails. `SKILL.md` routes a pasted spell to intake then spell batch, and `spell-intake.md` points on to it. Docs only, no engine change or version bump.
 

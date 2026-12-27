@@ -3,7 +3,6 @@ id: 086
 title: Spell journal saves the spell in flight
 type: task
 mode: AFK
-status: closed
 blocked_by: [082]
 ---
 
@@ -24,7 +23,7 @@ The spell journal saves finished spells only. A `generate --spells` pass stopped
 - Overlap: 082 edits the same journal files. It blocks this ticket.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Done. A `generate --spells` pass journals each panel-member job as it finishes (`spell/<id>/job/<n>`), so a stopped pass resumes at the jobs it had not finished. The per-spell journal line is gone. A resumed job re-registers its control run with `ControlCache::adopt`, so the stored controls come out the same. The test truncates a one-spell journal to half its jobs, resumes, and checks that only the missing jobs ran and the table matches an uninterrupted run byte for byte. The verification skill and `features/baselines.md` now say jobs are saved as they finish. `N rows reused from the journal` counts jobs on a spell pass. Moves no numbers. Council single-mode claude, round 1, APPROVE 8. Report: `assets/086-spell-journal-saves-the-spell-in-flight-report.md`.
 

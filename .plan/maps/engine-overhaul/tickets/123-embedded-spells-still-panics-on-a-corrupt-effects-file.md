@@ -3,7 +3,6 @@ id: 123
 title: "embedded_spells still panics on a corrupt effects file"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -15,7 +14,7 @@ blocked_by: []
 
 Source: ticket 121 report.
 
-## Resolution
+## Answer
 
 `embedded_spells` and `spell_panel::effects_hash` (same file, same `expect`) return `BatchError::Invalid` on a corrupt effects file. No number moved. Report: `assets/123-report.md`.
 

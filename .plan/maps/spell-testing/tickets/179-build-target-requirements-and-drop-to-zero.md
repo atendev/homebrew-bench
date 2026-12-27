@@ -3,9 +3,7 @@ id: 179
 title: Build target requirements and drop to zero
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Add `saving_throw.target_has {any_of, from_actor}` and the `drop_to_zero` effect
 - Scope: `target_has`, `drop_to_zero`, the shared predicate in `bench-core/src/rules.rs`, the live refusal (`bench action` and legendary actions), the planner filter, the cast card lines, the ADR 0005 bullet and the intake text.
 - Tests: the Death Glare entry in the Resolution against a Frightened and an unafraid target at 20 and 21 Hit Points, a Multiattack whose first step lands the condition, `from_actor` with two sources, an implied condition, a party member already at 0, a summon, and a refused legendary action.
 
-## Resolution
+## Answer
 
 Built in engine 0.1.95. A save takes `target_has: {any_of, from_actor}` and `drop_to_zero` is a new effect, allowed where `dies` is. The engine, planner and cast card read one predicate in `bench-core/src/rules.rs`. `bench action` (also with no named target) and a direct legendary action refuse a condition-only ability when no named target qualifies. No regen or epoch, policy or vintage bump: `bench baseline verify --sample 40 --threads 4` passed (120 rows verified), as did the workspace tests.
 

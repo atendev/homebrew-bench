@@ -3,9 +3,7 @@ id: 124
 title: "Turn off thin-local LTO for dev and test builds"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -22,7 +20,7 @@ Set `lto = "off"` in `[profile.dev]`, which `test` inherits. Leave `fast` and `r
 
 Source: ticket 069 report.
 
-## Resolution
+## Answer
 
 `lto = "off"` is kept in `[profile.dev]`, which `test` inherits. `fast` and `release` are unchanged. Wall medians: full `cargo test` 17.5 to 19.4 s (+1.9 s), policy body edit build 32.0 to 14.8 s, engine body edit build 37.2 to 14.2 s, clean test build 109.3 to 81.2 s. All 1,276 tests pass. Ticket 069's reopen trigger (policy body edit over 20 s) does not fire. Numbers: `../assets/timings.md` section 124. Report: `../assets/124-turn-off-thin-local-lto-for-dev-and-test-builds-report.md`. Council APPROVE in round 2.
 

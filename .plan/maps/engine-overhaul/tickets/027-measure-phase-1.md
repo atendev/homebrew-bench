@@ -3,7 +3,6 @@ id: 027
 title: Measure phase 1
 type: task
 mode: AFK
-status: closed
 blocked_by: [023, 024, 025, 026]
 ---
 
@@ -28,7 +27,7 @@ Phase 1 promised a far faster build, test run and regen. Measure it with the sam
 - This ticket's numbers feed [Split bench-core into crates?](069-split-bench-core-into-crates.md).
 - Baseline: none.
 
-## Resolution
+## Answer
 
 All three targets met: `cargo test` 19.6 to 21.1 s (target 30 s), one-spell regen 4.3 s, 17.4 s and 87.2 s for holy-aura, banishment and bane (target 2 minutes), edit-to-green loop 32.3 s (target 40 s). Version bump stales 0 rows; the fixture and spell cases and `verify --sample 40` are in `assets/timings.md`; `data/baseline` stayed clean. Per-fight CPU did not move against a same-day 0.1.86 control (within 12%); the gains are in how much work a regen does. The test run went 178 s (audit) to about 20 s on this machine: ticket 006 to about 65 s, then ticket 025 (a 33 s calibration test moved to the canary) and ticket 095 (bench-core at opt-level 2) to about 20 s. The cli test binary got slower, unexplained. AGENTS.md's clean test build figure fixed (101 s).
 

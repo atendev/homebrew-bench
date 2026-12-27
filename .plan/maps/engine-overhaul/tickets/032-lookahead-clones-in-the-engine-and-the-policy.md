@@ -3,7 +3,6 @@ id: 032
 title: Lookahead clones in the engine and the policy
 type: task
 mode: AFK
-status: closed
 blocked_by: [018]
 ---
 
@@ -31,7 +30,7 @@ Several hot paths clone the whole encounter state to answer a small question, an
 - Lands before the giant files are split, so tickets 037 and 045 are blocked by it.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Done. Opportunity-attack check uses pure `can_spend`; `choose_escape` reuses one scratch state; `summon_round_damage` and `commanded_damage_of` cache per `Ctx`. The two legendary clones stay (rollback copy, and spends accumulate against the budget), taken only with non-empty legendary uses. Equality pass byte-identical on all three tables; timings within noise. Report: assets/032-lookahead-clones-in-the-engine-and-the-policy-report.md.
 

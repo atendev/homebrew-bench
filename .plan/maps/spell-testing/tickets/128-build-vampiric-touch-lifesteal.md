@@ -3,9 +3,7 @@ id: 128
 title: Build Vampiric Touch lifesteal
 type: task
 mode: AFK
-status: open
 blocked_by: [094, 143]
-claimed: false
 ---
 
 ## Question

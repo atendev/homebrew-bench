@@ -3,9 +3,7 @@ id: 016
 title: Spell baseline
 type: task
 mode: AFK
-status: closed
 blocked_by: [015, 019, 020]
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the committed spell baseline from [Spell value metric](001-spell-value-met
 - A homebrew run fights only its own spell and the control, and reads SRD rows from this table.
 - Generate and commit the table. Changelog entry.
 
-## Resolution
+## Answer
 
 Built. `bench baseline generate --spells` runs every modeled SRD spell through the lift runner against the committed spell panel and writes `data/baseline/spell-lift.json`, embedded in the binary as the curve is. `bench baseline status --spells` (also `check`) compares the table's fingerprints against the inputs now and names each one that moved. Plain `status` and `check` still report the curve and panel only.
 

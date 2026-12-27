@@ -3,7 +3,6 @@ id: 090
 title: Cut the heavy cli panel tests
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ Three tests in `bench/tests/cli.rs` hold most of the cli binary's 88 s: `a_panel
 - Files: `bench/tests/cli.rs` (the tests are near `:722`, `:1117` and `:1137`). Find them with `grep -n`.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 24m, active 24m, user 0s, wait 0s, blocked 0s | implement 13m, audit 11m (1 round) | tools 26 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 85k | cost $0.84 sonnet-5-5
 

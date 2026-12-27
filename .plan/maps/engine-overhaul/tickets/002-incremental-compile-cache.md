@@ -3,9 +3,7 @@ id: 002
 title: Incremental compile cache
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -34,7 +32,7 @@ Options:
 - Sources: Q5. Quality audit section 6 question 1 and assumption 1.
 - A two-minute decision. It unblocks the biggest per-session saving for every later ticket.
 
-## Resolution
+## Answer
 
 Decided in auto mode: the main thread wrote the questions and recommendations, a grilling subagent (sonnet) chose, the council audited. Full record: [decision report](../assets/002-incremental-compile-cache-report.md).
 

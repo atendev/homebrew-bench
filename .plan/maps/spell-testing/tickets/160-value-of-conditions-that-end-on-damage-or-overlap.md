@@ -3,9 +3,7 @@ id: 160
 title: Value of conditions that end on damage or overlap
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [158]
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Should an `ends_on_damage` condition be discounted everywhere (Sleep, Hideous La
 - Skills: `grilling`, `domain-modeling`.
 - Source: [117 Eyebite retarget each turn](117-eyebite-retarget-each-turn.md) (scope under "Tickets to add").
 
-## Resolution
+## Answer
 
 Yes to all three. One rule, the **hold chance**, discounts both `ends_on_damage` and `until_save.on_damage` in every plan, and conditions landed by one roll are worth the highest one, not their sum. Policy v19; nothing is built yet.
 

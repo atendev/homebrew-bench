@@ -3,7 +3,6 @@ id: 105
 title: "Multi-target heal and revive plans escape pick_best's heal rules"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -24,7 +23,7 @@ The old `pick_best` matched `reason.starts_with("heals")` and `reason.starts_wit
 - Source: surfaced by [Structured engine events and plan kinds](059-structured-engine-events-and-plan-kinds.md). Report: `assets/059-structured-engine-events-and-plan-kinds-report.md`.
 - Skills: `tdd`, `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 Yes, multi-target heal and revive plans follow the heal and revive rules. `PlanKind::Fill` is removed: `heal_plan` marks them `Heal` or `Revive` at any target cap.
 

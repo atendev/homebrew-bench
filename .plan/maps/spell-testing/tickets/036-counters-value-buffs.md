@@ -3,9 +3,7 @@ id: 036
 title: Counters value buffs
 type: task
 mode: AFK
-status: closed
 blocked_by: [035]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Make a counter value a buff cast as the caster's own planner values it, as decid
 - Build after [Countered casts in the lift diagnostic](035-countered-casts-in-the-lift-diagnostic.md) is merged, so `spell-lift.json` is regenerated one ticket at a time. Counter pricing itself is [Build counter pricing](034-build-counter-pricing.md).
 - Decision report of the source ticket: [../assets/022-counter-pricing-report.md](../assets/022-counter-pricing-report.md).
 
-## Resolution
+## Answer
 
 A counter now values a buff cast as the caster's own planner does. `cast_value` adds the held cast's timed modifiers (ADR 0012 horizon, rounds left, concentration keep chance, nothing for a modifier its bearer already has). Shipped as engine 0.1.61 with policy v8.
 

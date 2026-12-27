@@ -3,9 +3,7 @@ id: 061
 title: Build roll modifier refusal in spell entries
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -22,7 +20,7 @@ Build the decision from [Roll modifiers in spell entries do nothing when cast](0
 - Records: one sentence in ADR 0005's roll-modifier bullet, one line in the glossary's Roll modifier entry ("A spell never carries one; a spell's Advantage or Disadvantage is a Modifier."), and one line in the homebrew-bench skill's spell intake reference. No new ADR.
 - Bump the engine version per repo convention. No baseline cell should move; if one does, stop and say so. If the baselines are regenerated, this is a regen ticket: do not batch it with other regen tickets (048, 050).
 
-## Resolution
+## Answer
 
 A spell entry that holds a `roll_modifier` anywhere fails to load, with the spell id, the path (`effects[1].on_hit[0]`, `delayed[0]`) and advice to use a `timed_modifier` with `advantage` or `disadvantage` (engine 0.1.63).
 

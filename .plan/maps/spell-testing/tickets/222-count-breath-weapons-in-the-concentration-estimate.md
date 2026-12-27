@@ -3,9 +3,7 @@ id: 222
 title: Count breath weapons in the concentration estimate
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

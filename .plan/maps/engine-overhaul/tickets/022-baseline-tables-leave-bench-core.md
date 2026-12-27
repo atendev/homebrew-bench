@@ -3,7 +3,6 @@ id: 022
 title: Baseline tables leave bench-core
 type: task
 mode: AFK
-status: closed
 blocked_by: [018]
 ---
 
@@ -28,7 +27,7 @@ blocked_by: [018]
 - The verification skill's doctor checks that the binary is newer than `data/`. Keep that check true.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Baseline tables now embed in `bench/build.rs` and reach bench-core as `embedded::ReferenceData` through `install()`; tests read them from disk with `embedded::install_from_disk()`. Touching `curve.json` rebuilds only `bench` (release 10.9 s, test 1.1 s). No numbers moved. Ticket 023 widens `ReferenceData`. The verify doctor scans `bench/build.rs` too. Report: [022 report](../assets/022-baseline-tables-leave-bench-core-report.md).
 

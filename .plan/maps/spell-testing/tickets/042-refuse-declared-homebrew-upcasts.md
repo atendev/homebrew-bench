@@ -3,9 +3,7 @@ id: 042
 title: Refuse declared homebrew upcasts
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -23,7 +21,7 @@ Build the refusal decided in [Declared homebrew upcasts](025-declared-homebrew-u
 - **No regeneration.** A scan of committed data found no cast above its level with `upcast: false` and no homebrew entry, so no baseline needs regenerating. They go stale only by engine version.
 - Decision report: [../assets/025-declared-homebrew-upcasts-report.md](../assets/025-declared-homebrew-upcasts-report.md).
 
-## Resolution
+## Answer
 
 Built as decided; merged as engine 0.1.51. A stat block cast with `upcast: false` and a `slot_level` above a homebrew entry's `level` is refused in `stat_block::check_cast_levels`, so `bench start`, `bench add`, `bench batch` and `bench schema validate --spell` all refuse it before any fight. The condition is `SpellEffect::is_undeclared_upcast`, shared with the `--slot` check. SRD casts keep their old rule.
 

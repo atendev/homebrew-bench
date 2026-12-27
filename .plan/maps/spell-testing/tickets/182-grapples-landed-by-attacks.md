@@ -3,9 +3,7 @@ id: 182
 title: Grapples landed by attacks
 type: grilling
 mode: HITL
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

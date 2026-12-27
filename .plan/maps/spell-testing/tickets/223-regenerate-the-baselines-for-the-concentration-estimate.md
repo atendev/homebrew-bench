@@ -3,9 +3,7 @@ id: 223
 title: Regenerate the baselines for the concentration estimate
 type: task
 mode: HITL
-status: open
 blocked_by: [222]
-claimed: false
 ---
 
 ## Question

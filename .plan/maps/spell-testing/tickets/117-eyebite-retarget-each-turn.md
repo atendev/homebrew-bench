@@ -3,9 +3,7 @@ id: 117
 title: Eyebite retarget each turn
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is a retarget each turn with a choice of effects, as Eyebite works, worth adding
 - Skills: `grilling`, `domain-modeling`.
 - Source: [078 Build save-or-suck condition spells](078-build-save-or-suck-condition-spells.md) (report: ../assets/078-build-save-or-suck-condition-spells-report.md, Surfaced). The piece is missing from the vocabulary; Eyebite was left out of the six modelled spells and a test pins its absence.
 
-## Resolution
+## Answer
 
 **Yes.** Eyebite is modelled in full. The retarget each turn is ticket 090's action repeat (`repeat: "action"`, built by [143](143-build-action-and-area-repeats.md)). Two pieces are new: `choose_one`, an **effect choice**, and the **saver bar**, which gives the dormant `immunity_after_success` key a meaning. Resolved in auto mode: a grilling subagent answered two rounds. Decision report: [../assets/117-eyebite-retarget-each-turn-report.md](../assets/117-eyebite-retarget-each-turn-report.md).
 

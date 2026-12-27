@@ -3,7 +3,6 @@ id: 085
 title: Panel level currency ignores non-member fixtures
 type: task
 mode: AFK
-status: closed
 blocked_by: [016]
 ---
 
@@ -27,7 +26,7 @@ An incremental panel run decides whether a panel level is current from the level
 - Ticket 018 does not wait for this ticket. Its first panel run uses `--full`, or runs after this ticket merges.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Each panel level now stores `pool`: a hash of every rated fixture's panel-cell row fingerprint at that level, both shapes. A level is current only when `fingerprint` (members' cells) and `pool` both match; an empty `pool` reads stale. `stamp_level` sets both stamps and is used by generation, the dev stamp command and test helpers. Lift and control rows hash members only, so none move. The committed `spell-panel.json` is stamped without fighting (`jq` diff ignoring `pool` is empty; `baseline panel` reuses all 9 levels and a copy stays byte-identical). Tests: a fixture outside the members that the level then selects reruns the level; a member edit reruns it; an unchanged repo runs zero fights. Council: claude seat APPROVE 9, round 2. Report: `assets/085-panel-level-currency-ignores-non-member-fixtures-report.md`.
 

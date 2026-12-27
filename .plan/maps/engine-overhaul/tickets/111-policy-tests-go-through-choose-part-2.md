@@ -3,7 +3,6 @@ id: 111
 title: "Policy tests go through choose, part 2"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ Ticket 077 retargeted 2 of 13 policy test files. Retarget the helpers in `tests.
 
 Skills: tdd, deslop, verify-homebrew-bench. Source: [077 report](../assets/077-policy-tests-go-through-choose-report.md). Tests only, baseline none.
 
-## Resolution
+## Answer
 
 Done: all listed helpers and files go through `choose` or `decide_reaction`; three exceptions stay private (nesting-limit test, pure `pick_best`, `horizon`). Counterspell coverage restored by `a_counter_values_a_casts_delayed_effects_only_with_the_setting_on`. Test count 195 -> 196 (the new test); rewrites are 1:1, shallow Ctx tests replaced are deleted. Weakened coverage is listed in the report. No new slow test.
 

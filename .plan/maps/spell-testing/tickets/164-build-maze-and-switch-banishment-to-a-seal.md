@@ -3,9 +3,7 @@ id: 164
 title: Build Maze and switch Banishment to a seal
 type: task
 mode: AFK
-status: open
 blocked_by: [163]
-claimed: false
 ---
 
 ## Question

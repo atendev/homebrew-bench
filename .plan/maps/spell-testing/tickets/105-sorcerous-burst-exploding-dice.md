@@ -3,9 +3,7 @@ id: 105
 title: Sorcerous Burst exploding dice
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Are exploding dice (re-roll on the maximum die, capped by the spellcasting modif
 - Skills: `grilling`, `domain-modeling`.
 - Source: [077 Build plain save-damage spells](077-build-plain-save-damage-spells.md) (report: ../assets/077-build-plain-save-damage-spells-report.md, Surfaced). Sorcerous Burst was left out of the eight modelled spells because the vocabulary cannot express it; a test pins its absence.
 
-## Resolution
+## Answer
 
 **Decision: add both to the closed vocabulary as two backward-compatible changes to `Damage` (a new optional `explode` field and a widened `type`), and model Sorcerous Burst with them.** Grilled in auto mode (main thread asks, sonnet grilling subagent decides); report: [../assets/105-sorcerous-burst-exploding-dice-report.md](../assets/105-sorcerous-burst-exploding-dice-report.md).
 

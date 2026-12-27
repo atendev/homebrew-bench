@@ -3,9 +3,7 @@ id: 176
 title: Cost of waking a held opponent
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -16,7 +14,7 @@ Should a plan that would damage a creature an ally holds asleep, such as an area
 
 - Source: [160 Value of conditions that end on damage or overlap](160-value-of-conditions-that-end-on-damage-or-overlap.md) (report: ../assets/160-value-of-conditions-that-end-on-damage-or-overlap-report.md). Its Resolution lists this as not valued.
 
-## Resolution
+## Answer
 
 Yes. A plan that damages an opponent pays a **wake cost**: the part of its next turn the plan gives back. It is a price, not a ban. Next `POLICY_VERSION`; nothing is built yet.
 

@@ -3,9 +3,7 @@ id: 194
 title: Speed 0 while Paralyzed, Petrified or Unconscious
 type: task
 mode: AFK
-status: open
 blocked_by: [193]
-claimed: false
 ---
 
 ## Question

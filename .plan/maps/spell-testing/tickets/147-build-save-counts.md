@@ -3,9 +3,7 @@ id: 147
 title: Build save counts
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Build 116's `saving_throw.save_count { successes, failures, conditions }`: loade
 - Source: [116 Flesh to Stone three-save count](116-flesh-to-stone-save-count.md) (report: ../assets/116-flesh-to-stone-save-count-report.md) (Build 1).
 - Blocked by 141 because both edit `grouped_repeat_saves` and the one-group loader rule.
 
-## Resolution
+## Answer
 
 Built as 116's Resolution describes: `saving_throw.save_count` with loader rules, the engine tally (`EncounterState.save_tallies`), the `save_count` event and tally strings, the planner walk over (successes, failures), an ADR 0005 subsection and the CONTEXT term **Save count**. No entries, no regen; planner policy stays v18. Council approved in round 3 (claude 9, gemini 9, gpt skipped). Report: [../assets/147-build-save-counts-report.md](../assets/147-build-save-counts-report.md).
 

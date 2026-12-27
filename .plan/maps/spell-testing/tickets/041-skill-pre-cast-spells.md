@@ -3,9 +3,7 @@ id: 041
 title: "Skill: pre-cast spells"
 type: task
 mode: AFK
-status: closed
 blocked_by: [039, 040]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Update the skill docs for pre-cast spells, as decided in [Casts before an encoun
 - Docs only. Do not describe a mechanic before its engine ticket has shipped.
 - Decision report of the source ticket: [../assets/024-casts-before-an-encounter-report.md](../assets/024-casts-before-an-encounter-report.md).
 
-## Resolution
+## Answer
 
 The skill docs now cover pre-cast. `references/spell-batch.md` explains that batch casts a `long` spell before initiative in every fight with it, what carries into round 1 (temp HP, heals, timed modifiers on the caster's side that last, `invisible`), the `Pre-cast:` label as a best case, the clause-only reading, and when a row is "not measured". `references/live-mode.md` documents `bench start --pre-cast <caster>:<spell>[@<slot>][:<target>,<target>]` with its target, slot, carry and warning rules. Docs only, no engine change or version bump.
 

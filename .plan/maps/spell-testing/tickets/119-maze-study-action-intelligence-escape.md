@@ -3,9 +3,7 @@ id: 119
 title: Maze Study-action Intelligence escape
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is an Intelligence check spent on the Study action to escape, as Maze allows (th
 - Skills: `grilling`, `domain-modeling`.
 - Source: [078 Build save-or-suck condition spells](078-build-save-or-suck-condition-spells.md) (report: ../assets/078-build-save-or-suck-condition-spells-report.md, Surfaced). The piece is missing from the vocabulary; Maze was left out of the six modelled spells and a test pins its absence.
 
-## Resolution
+## Answer
 
 Yes. The check is worth adding, and it hangs on 082's `seal` effect, not on a condition. Maze gives its target no condition: the target still acts, and spends its action on the check. Incapacitated or `actions: none` would block that very action (`can_act` and `refuse_no_actions` in `bench-core/src/engine.rs:558`) and would leave the target open to attack. So Maze waits for the seal builds, tickets 098 and 099.
 

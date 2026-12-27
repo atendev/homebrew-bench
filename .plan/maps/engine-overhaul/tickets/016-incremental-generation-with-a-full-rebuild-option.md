@@ -3,7 +3,6 @@ id: 016
 title: Incremental generation with a full rebuild option
 type: task
 mode: AFK
-status: closed
 blocked_by: [010, 014, 083]
 ---
 
@@ -35,7 +34,7 @@ Give the reference data one generation interface in bench-core: plan the rows, c
 
 `--full` is the response to an epoch or policy bump. A partial regen never repairs a canary failure caused by changed code.
 
-## Resolution
+## Answer
 
 Done. One generation interface in `bench-core/src/regen.rs` (`Regen`, `Mode`, `Selector`, `Fate`, `Generated`). The curve, spell panel and spell lift generators reuse current rows from the table at `--out`, run only missing or stale units (fixture, panel level, spell), rebuild aggregates from rows, and print `<table>: N rows reused from the committed table, M ran`. `--full` on `generate` and `panel` reruns everything. Tests cover one edited fixture (only its rows run, pooled cells equal `build_cells`), a row alone equals the full-run row, and thread counts 1, 2 and 3 agree. `--full --fights 1` rows are byte-identical to the 2027cdb binary on all three tables. Council APPROVE in round 4 (claude 8, gemini 9). Report: [decision report](../assets/016-incremental-generation-with-a-full-rebuild-option-report.md).
 

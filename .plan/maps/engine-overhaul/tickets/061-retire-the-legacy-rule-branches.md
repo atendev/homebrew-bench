@@ -3,7 +3,6 @@ id: 061
 title: Retire the legacy rule branches
 type: task
 mode: AFK
-status: closed
 blocked_by: [042, 056, 060]
 ---
 
@@ -28,7 +27,7 @@ Apply the decision from [Old live saves and the legacy rule flags](056-old-live-
 - Run the verification skill's live journey, including a replay.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 **Done. The nine booleans are one ordered `RulesVintage`; no fight outcome moved.** Wire form unchanged (bool keys, byte-identical), non-prefix key sets refused as `state_tampered`. `store::loadable(recorded, running)` replaces `compatible`: a version bump refuses nothing, a newer-engine save gets `engine_version_mismatch` naming both versions. All eight committed saves load, re-serialize identically and replay; a test shows every one stays loadable on a pretend 0.2.0. ADR 0035 (ticket 056 said 0034, which is taken) plus edits to ADRs 0002, 0005, 0007, 0012, 0018, 0019, 0025, 0032, `CONTEXT.md` and `AGENTS.md`. Four committed saves replay-diverge at a pinned command because of rule changes that never got a vintage step (Haste, Sleep expiry, SRD clauses). Audit: claude 9, gemini 8 at round 2 (gpt skipped, low credits). Details in [the report](../assets/061-retire-the-legacy-rule-branches-report.md).
 

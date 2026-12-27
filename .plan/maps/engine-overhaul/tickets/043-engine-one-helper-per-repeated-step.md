@@ -3,7 +3,6 @@ id: 043
 title: "Engine: one helper per repeated step"
 type: task
 mode: AFK
-status: closed
 blocked_by: [042]
 ---
 
@@ -34,7 +33,7 @@ The engine repeats several steps by copy and paste. Give each one implementation
 - Each helper must draw from the RNG in the same order as the code it replaces.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Decisions: Each repeated step has one helper: `adjusted_damage_roll` and `deal_damage_list` (damage), `roll_save` (save rolls), `take_reaction` and `push_agent_clauses` (reactions), `counts_down` (twin durations), `on_stream_ok` beside `on_stream` (16 stream sites, all keep commit-only-on-Ok; zone.rs keeps commit-on-error). `Effect::Damage` keeps its own loop (one roll, many targets). All three tables are byte-identical to fad13e5, debug and release. Report: `assets/043-engine-one-helper-per-repeated-step-report.md`.
 

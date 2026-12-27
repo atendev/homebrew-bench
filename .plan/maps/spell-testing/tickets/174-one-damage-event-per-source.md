@@ -3,9 +3,7 @@ id: 174
 title: One damage event per source
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Should damage of several types from one effect count as one event for concentrat
 - Existing fault: a save that deals two damage types (Flame Strike, Ice Storm, Meteor Swarm) calls `apply_damage` once per type, so it causes two concentration saves and two death save failures (`bench-core/src/engine/damage.rs`).
 - Changing it would move existing rows.
 
-## Resolution
+## Answer
 
 Yes. The damage entries of one attack, save or repeat save on one target are one damage event: summed, then applied once.
 

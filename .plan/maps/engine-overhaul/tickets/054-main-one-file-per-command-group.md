@@ -3,7 +3,6 @@ id: 054
 title: "main.rs: one file per command group"
 type: task
 mode: AFK
-status: closed
 blocked_by: [021, 022, 025]
 ---
 
@@ -34,7 +33,7 @@ blocked_by: [021, 022, 025]
 - Run the verification skill's monster-batch and live journeys afterwards. The CLI is the surface every user touches.
 - Baseline: none.
 
-## Resolution
+## Answer
 
 `main.rs` went from 1,592 to 68 lines. Moves: `cli.rs`, `encounter_cmd.rs` (with the `run` dispatcher), `batch_cmd.rs`, `reference_cmd.rs`, `schema_cmd.rs`. Duplicates removed: the `write` closure, the log-write loops (`write_logs`), the `Invocation` literals (`invocation`), and `"monsters"` -> `batch::MONSTER_SIDE`. `bench help --json` byte-identical; `cargo test -p bench` 70 pass; monster-batch, spell-lift and live journeys PASS. Council (Claude seat): APPROVE round 1, 9/10. Report: assets/054-main-one-file-per-command-group-report.md. Left: `"monsters"` in bench-core `pre_cast.rs:427`.
 

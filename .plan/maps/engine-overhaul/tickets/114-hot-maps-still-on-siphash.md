@@ -3,9 +3,7 @@ id: 114
 title: "Hot maps still on SipHash: Combatant.ranges, Resources and stat-block maps"
 type: task
 mode: AFK
-status: open
 blocked_by: [109]
-claimed: false
 ---
 
 ## Question

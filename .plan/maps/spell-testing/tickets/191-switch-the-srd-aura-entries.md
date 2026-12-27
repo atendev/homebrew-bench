@@ -3,9 +3,7 @@ id: 191
 title: Switch the SRD aura entries
 type: task
 mode: AFK
-status: open
 blocked_by: [190]
-claimed: false
 ---
 
 ## Question

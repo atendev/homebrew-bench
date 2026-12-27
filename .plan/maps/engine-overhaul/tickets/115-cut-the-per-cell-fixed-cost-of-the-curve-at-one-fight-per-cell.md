@@ -3,9 +3,7 @@ id: 115
 title: "Cut the per-cell fixed cost of the curve at one fight per cell"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ A curve pass carries about 7 to 8 s of fixed cost at one fight per cell: about 4
 - Skills: `verify-homebrew-bench`, `deslop`.
 - Time at 5 or more fights per cell as well as 1 (see [117](117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights.md)). Baseline: should move no numbers. No regen.
 
-## Resolution
+## Answer
 
 `run_parallel` now runs a one-thread call made from a worker on that worker, so a curve pass no longer starts a thread per `run_fights` call. At 1 fight and 4 threads the curve pass went from 3.3 to 2.3 s wall and the spells pass from 9.4 to 7.2 s; rows are byte-identical. 031's template adds only the state clone (about 2%). Ticket 108's unexplained 8.9 s does not reproduce. Report: [115-report](../assets/115-report.md). Numbers: `assets/timings.md`, section 115.
 

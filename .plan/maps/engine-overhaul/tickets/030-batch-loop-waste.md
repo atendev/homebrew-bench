@@ -3,7 +3,6 @@ id: 030
 title: "Batch-loop waste: lazy log lines, clones and parses"
 type: task
 mode: AFK
-status: closed
 blocked_by: [007, 018]
 ---
 
@@ -28,7 +27,7 @@ The batch fight loop does work it then throws away. It formats every log line ev
 - Blocked by 007 because both edit `fight`.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Closed. Per-decision and per-event log lines in `fight` and the legendary loop are built lazily (`Log::line_with`), and `LiftSpec::fixture` parses each embedded fixture once per process. Equality pass on curve, panel and spell-lift: byte-identical. Sample logs and a replay: byte-identical. Curve pass at 1 fight on 1 thread: 21.1 s base, 21.2 s new, no measurable change (`assets/timings.md`). The two per-fight monster and party clones stay: the second is in `encounter::add_snapshot`. See [report](../assets/030-batch-loop-waste-report.md).
 

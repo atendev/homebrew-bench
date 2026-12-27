@@ -3,9 +3,7 @@ id: 172
 title: Build damage-triggered repeat saves
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -22,7 +20,7 @@ Build `until_save` with `on_damage: "normal" | "advantage"` and `turn_end: false
 - Records: an ADR 0005 bullet and a wider **Repeat save** in `CONTEXT.md`; no new ADR. No epoch bump, no planner discount (ticket 160).
 - Regen: expected to stale only Hideous Laughter's own lift rows. If `bench baseline status` names others, stop and ask.
 
-## Resolution
+## Answer
 
 Built as 122 decided (engine 0.1.92): `until_save` takes `on_damage` and `turn_end`, rolled by a new damage hook from the `DamageRepeatSaves` vintage, and Hideous Laughter uses it with Advantage. Only its 9 spell-lift rows went stale and were regenerated; its level 1 win lift fell from 0.095 to 0.013. Report: [172 report](../assets/172-build-damage-triggered-repeat-saves-report.md).
 

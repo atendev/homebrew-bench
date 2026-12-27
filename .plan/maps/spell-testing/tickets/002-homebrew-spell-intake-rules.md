@@ -3,9 +3,7 @@ id: 002
 title: Homebrew spell intake rules
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ Decide:
 - Read [ADR 0014](../../../../docs/adr/0014-spell-effects-file-authorship.md). It rejected LLM-authored entries for SRD spells because of churn. Decide how homebrew entries differ.
 - Settled earlier: intake is included, with human review before any run.
 
-## Resolution
+## Answer
 
 Recorded in [ADR 0021](../../../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md). The glossary gains **Spell entry** and **Intake flag**, and **Homebrew** now covers spells.
 

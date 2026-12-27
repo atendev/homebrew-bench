@@ -3,7 +3,6 @@ id: 093
 title: Research a test opt-level for bench-core alone
 type: research
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -23,7 +22,7 @@ In `--profile fast` the lib tests take 12.7 s against 106 s in debug (8x faster)
 - Run every build and test under `nice -n 19` and the heavy-job lock, and note the load average with each timing.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 1h17m, active 1h17m, user 0s, wait 0s, blocked 0s | setup 1h13m, audit 3m (1 round) | tools 36 (4 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 91k | cost $0.82 sonnet-5-5 + $0.01 haiku-5-5
 
