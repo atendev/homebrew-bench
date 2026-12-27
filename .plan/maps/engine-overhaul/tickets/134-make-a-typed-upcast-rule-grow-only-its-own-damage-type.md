@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: bff6799d-a941-45e9-98a2-46125841235a
+claimed_at: 2026-12-27T18:55:17Z
 ---
 
 # Make a typed upcast rule grow only its own damage type
