@@ -3,7 +3,6 @@ id: 108
 title: Find where per-fight CPU went
 type: research
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -23,7 +22,7 @@ Tickets 007 and 008 claimed per-fight CPU savings of 32% and 40%, but ticket 027
 - Sources: [027 report](../assets/027-measure-phase-1-report.md) and `assets/timings.md` section "027 Measure phase 1".
 - Research ticket, no code change. One heavy job at a time under the lock. No full regen.
 
-## Resolution
+## Answer
 
 The claimed savings are real and 027 did not see them because of how it measured. Findings: [108-findings.md](../assets/108-findings.md). Decision report: [108-find-where-per-fight-cpu-went-report.md](../assets/108-find-where-per-fight-cpu-went-report.md).
 

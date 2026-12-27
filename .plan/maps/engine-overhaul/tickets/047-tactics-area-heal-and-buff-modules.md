@@ -3,7 +3,6 @@ id: 047
 title: "tactics.rs: area, heal and buff modules"
 type: task
 mode: AFK
-status: closed
 blocked_by: [046]
 ---
 
@@ -32,7 +31,7 @@ Move three more planner clusters out of `tactics.rs`. A pure move.
 - Also covers [tactics.rs: move buff valuation into value.rs](097-tactics-move-buff-valuation-into-value-rs.md): move `bearer_value`, `rider_value`, `modifier_term`, `buff_score`, `extra_action_value` and `mark_per_round` into `tactics/value.rs`. Ticket 097 is claimed with this one; close it too (status closed, delete its claimed line, Resolution says folded into 047).
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 5m, active 5m, user 0s, wait 0s, blocked 0s | implement 2m, audit 2m (1 round) | tools 18 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 83k | cost $0.58 sonnet-5-5 + $0.01 haiku-5-5
 

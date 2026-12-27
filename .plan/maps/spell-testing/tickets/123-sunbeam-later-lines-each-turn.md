@@ -3,9 +3,7 @@ id: 123
 title: Sunbeam later Lines each turn
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Are later Lines each turn, as Sunbeam lets its caster make, worth adding to the 
 - Skills: `grilling`, `domain-modeling`.
 - Source: [078 Build save-or-suck condition spells](078-build-save-or-suck-condition-spells.md) (report: ../assets/078-build-save-or-suck-condition-spells-report.md, Surfaced). Sunbeam is modelled without this piece; the gap is disclosed in its CHANGELOG entry and an agent clause.
 
-## Resolution
+## Answer
 
 Yes, later Lines are worth modelling, and they need no new vocabulary. [090 Actions a spell grants while it lasts](090-actions-a-spell-grants-while-it-lasts.md) already decided them: Sunbeam is an **action repeat**, written as an entry-level key, `"repeat": "action"` beside `"concentration": true` (where ADR 0030 puts `repeat`). The entry's one `area` effect stays as it is. [143 Build action and area repeats](143-build-action-and-area-repeats.md) builds it. Resolved in auto mode: a grilling subagent accepted all four recommendations in one round. Decision report: [../assets/123-sunbeam-later-lines-each-turn-report.md](../assets/123-sunbeam-later-lines-each-turn-report.md).
 

@@ -3,9 +3,7 @@ id: 050
 title: Build batch target fill
 type: task
 mode: AFK
-status: closed
 blocked_by: [034]
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Build the batch target fill decided in [Batch targets up to a spell's cap](032-b
 - Regenerate the curve, spell panel and spell baseline with `--threads 4` or lower.
 - Decision report: [../assets/032-batch-targets-up-to-a-spells-cap-report.md](../assets/032-batch-targets-up-to-a-spells-cap-report.md).
 
-## Resolution
+## Answer
 
 Built as ticket 032 decided: `plan_for`, `modifier_plan` and `heal_plan` fill a capped spell's targets up to its cap at the cast level, reading the cap through `fill_cap` over the engine's `TargetCount`. A target worth 0 is never padded in, and an ability that mixes an Attack with a Cast keeps one id. The plan reason names every target and the count against the cap, and the spell lift reports mean ids per cast.
 

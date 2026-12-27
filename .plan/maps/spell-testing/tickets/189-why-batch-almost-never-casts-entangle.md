@@ -3,9 +3,7 @@ id: 189
 title: Why batch almost never casts Entangle
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [88]
-claimed: true
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Entangle has 2 casts in 600 fights and lift 0 in its headline row (party level 1
 - Skills: `grilling`, `domain-modeling`.
 - Source: [088 Build the remaining zone entries](088-build-the-remaining-zone-entries.md) (report: ../assets/088-build-the-remaining-zone-entries-report.md), under "Declined minor problems".
 
-## Resolution
+## Answer
 
 The planner underprices Restrained, so Entangle loses to a free cantrip. Yes, it should change: price Restrained from constants the planner already has. Nothing is built here; a new regen ticket builds it.
 

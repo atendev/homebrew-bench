@@ -3,9 +3,7 @@ id: 129
 title: Foresight reuses attacks_against
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

@@ -3,9 +3,7 @@ id: 074
 title: Hold Monster has no Undead exclusion
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Give `hold-monster` in `data/spells/effects.json` the creature-type limit the SR
 - Skills: `tdd`, `codebase-design`.
 - Regen ticket: do not batch it with another regen ticket. Regenerate baselines only if a cell moves, diff every moved cell and report real win up and down counts. Use `nice -n 19` and `--threads 4` or lower.
 
-## Resolution
+## Answer
 
 `hold-monster` carries `creature_type_exclude: ["undead"]`, so the engine skips its save on an Undead target (a `no_effect` event) and the batch planner leaves that target out and pads in another, as for Hold Person. An exclude list was needed: stat block types are raw strings (`swarm of tiny beasts`, `swarm of tiny undead`), so an allow list of the SRD types would have cut swarms of beasts. The new `SavingThrow.creature_type_exclude` is a deny list that matches any whole word of the type, case ignored; `SavingThrow::reaches` is now allow and not excluded. The allow list is unchanged, so Hold Person is too. Engine 0.1.77, policy v13.
 

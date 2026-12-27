@@ -3,9 +3,7 @@ id: 116
 title: Flesh to Stone three-save count
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is a count of three failed saves that ends in Petrified worth adding to the clos
 - Skills: `grilling`, `domain-modeling`.
 - Source: [078 Build save-or-suck condition spells](078-build-save-or-suck-condition-spells.md) (report: ../assets/078-build-save-or-suck-condition-spells-report.md, Surfaced). The piece is missing from the vocabulary; Flesh to Stone was left out of the six modelled spells and a test pins its absence.
 
-## Resolution
+## Answer
 
 Yes, add it. The effect vocabulary gains a **save count**: a `save_count` key on a saving throw that tallies the repeat saves of the group it lands and turns the group into other conditions when the failures reach a count. Resolved in auto mode, with two grilling rounds. Report: [../assets/116-flesh-to-stone-save-count-report.md](../assets/116-flesh-to-stone-save-count-report.md).
 

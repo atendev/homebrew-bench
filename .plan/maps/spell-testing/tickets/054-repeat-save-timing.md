@@ -3,9 +3,7 @@ id: 054
 title: Repeat save timing
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Should a repeat save roll at the end of the bearer's turn, as nearly every SRD s
 - A change needs its own settings flag, not `repeat_saves`, because moving the roll changes recorded histories on its own.
 - Decision report of the source ticket: [../assets/038-repeat-save-dc-and-modifier-repeat-saves-report.md](../assets/038-repeat-save-dc-and-modifier-repeat-saves-report.md).
 
-## Resolution
+## Answer
 
 Resolved in auto mode: the main thread wrote the questions and a grilling subagent decided them in two rounds. The answer is yes. Behind a new `settings.end_of_turn_repeat_saves`, every `until_save` instance rolls its repeat save at the end of the bearer's own turn. With the flag off, the roll stays at the start of the turn. Decision report: [../assets/054-repeat-save-timing-report.md](../assets/054-repeat-save-timing-report.md).
 

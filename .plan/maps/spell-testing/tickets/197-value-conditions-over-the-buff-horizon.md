@@ -3,9 +3,7 @@ id: 197
 title: Value conditions over the buff horizon
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [196]
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Should a condition be valued over the buff horizon? A condition counts one turn 
 - Source: [189 Why batch almost never casts Entangle](189-why-batch-almost-never-casts-entangle.md), "Tickets to add" and Resolution (report: ../assets/189-why-batch-almost-never-casts-entangle-report.md).
 - Include Blinded's Advantage term and why Color Spray gets worse when cast.
 
-## Resolution
+## Answer
 
 **Yes. A condition counts up to two rounds, like a modifier.** Two other prices change in the same build, because two rounds would double their error: attack Disadvantage no longer takes a share of saving-throw damage, and Blinded is priced like Restrained. Nothing is built here. Resolved in auto mode, 12 questions, by a sonnet grilling subagent. [Report](../assets/197-value-conditions-over-the-buff-horizon-report.md), [probe rows](../assets/197-condition-horizon-probe.md).
 

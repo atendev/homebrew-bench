@@ -3,9 +3,7 @@ id: 043
 title: Build SRD agent clauses on cast
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the SRD clause events decided in [SRD agent clauses on cast](026-srd-agent
 - **Docs.** Rewrite `live-mode.md` line 34 to one rule in the same commit: after any cast the agent reads clauses from the log, before a PC's cast from the cast card, and no longer opens `effects.json`. Update ADR 0022's Log bullet. Add a CHANGELOG line and bump the engine version.
 - Decision report: [../assets/026-srd-agent-clauses-on-cast-report.md](../assets/026-srd-agent-clauses-on-cast-report.md).
 
-## Resolution
+## Answer
 
 SRD casts now log their agent clauses as homebrew casts do. The `is_homebrew()` gate in `commit_cast` (`bench-core/src/engine.rs`) is gone, so each SRD cast logs one `agent_clause` event per clause in `data/spells/effects.json`, after concentration and before `upcast_clause` and the effects. A countered cast logs none. Engine 0.1.62 (after master's 0.1.61 and policy v8). Decisions are in [the decision report](../assets/043-build-srd-agent-clauses-on-cast-report.md). Council: APPROVE in round 3 (claude 9, gemini 10, gpt 9), one minor problem declined.
 

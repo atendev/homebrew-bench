@@ -3,9 +3,7 @@ id: 121
 title: Irresistible Dance repeat save costs an action
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is a repeat save that costs the target its action, as Irresistible Dance require
 - Skills: `grilling`, `domain-modeling`.
 - Source: [078 Build save-or-suck condition spells](078-build-save-or-suck-condition-spells.md) (report: ../assets/078-build-save-or-suck-condition-spells-report.md, Surfaced). Irresistible Dance is modelled without this piece; the gap is disclosed in its CHANGELOG entry and an agent clause.
 
-## Resolution
+## Answer
 
 Yes. The effect is an `escape` whose check is a saving throw: `escape: {check: {save: wis}, dc: spell}` on the condition. There is no new flag on `until_save` and no new effect.
 

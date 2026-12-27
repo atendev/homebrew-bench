@@ -3,9 +3,7 @@ id: 208
 title: Build Death Ward
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Build the `death_ward` modifier and the Death Ward entry as decided in [157 Deat
 - Source: the Resolution of 157 (report: ../assets/157-death-ward-report.md).
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 **Death Ward is a `death_ward` timed modifier, built as ticket 157 decided.** The engine spends it on the next drop to 0 or instant kill, the planner prices it and prices kills against a warded creature, and the `death-ward` entry has no clauses left. The standard healer blocks (levels 7 to 20) and the baseline tables were regenerated. No epoch or version bump; `baseline verify --sample 40` passed. The row measures no clear lift (-0.012, interval -0.040 to 0.017).
 

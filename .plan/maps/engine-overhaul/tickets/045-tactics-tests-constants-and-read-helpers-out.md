@@ -3,7 +3,6 @@ id: 045
 title: "tactics.rs: tests, constants and read helpers out"
 type: task
 mode: AFK
-status: closed
 blocked_by: [025, 032]
 ---
 
@@ -33,7 +32,7 @@ blocked_by: [025, 032]
 - Needs a quiet window against the `spell-testing` map.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 7m, active 7m, user 0s, wait 0s, blocked 0s | implement 4m, audit 2m (1 round) | tools 34 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 106k | cost $1.10 sonnet-5-5 + $0.01 haiku-5-5
 

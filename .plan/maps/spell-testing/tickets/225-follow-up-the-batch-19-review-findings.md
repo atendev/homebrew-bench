@@ -3,9 +3,7 @@ id: 225
 title: Follow up the batch 19 review findings
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

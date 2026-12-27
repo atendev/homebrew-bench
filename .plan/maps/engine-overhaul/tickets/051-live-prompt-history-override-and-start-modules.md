@@ -3,7 +3,6 @@ id: 051
 title: "live.rs: prompt, history, override and start modules"
 type: task
 mode: AFK
-status: closed
 blocked_by: [050]
 ---
 
@@ -34,7 +33,7 @@ Finish splitting `live.rs`, then remove two small wastes the audit found there.
 - The `step_events` change must not alter any recorded hash. The replay tests prove it.
 - Baseline: none. Live mode only.
 
-## Resolution
+## Answer
 
 `live.rs` now holds the root only (324 lines). The `start`, `history`, `overrides` and `prompt` modules moved out in four commits. `Applied::push_events` replaces the four event-to-log-line loops. `run_engine` calls `step_events`; a same-tree journey shows identical log text, state hashes and replay. All bench-core and bench tests pass. Council single-mode: APPROVE 8 in round 2. Report: `assets/051-live-prompt-history-override-and-start-modules-report.md`.
 

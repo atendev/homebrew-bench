@@ -3,9 +3,7 @@ id: 106
 title: Weird fear plus repeating damage
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is damage on a failed repeat save, tied to the fear effect, worth adding to the 
 - Skills: `grilling`, `domain-modeling`.
 - Source: [077 Build plain save-damage spells](077-build-plain-save-damage-spells.md) (report: ../assets/077-build-plain-save-damage-spells-report.md, Surfaced). Weird was left out of the eight modelled spells because the vocabulary cannot express it; a test pins its absence.
 
-## Resolution
+## Answer
 
 Yes, add it. The effect vocabulary gains **repeat-save damage**: a `repeat_damage: [Damage]` key on a saving throw. A creature that carries the until-save effects that save landed takes this damage each time its repeat save fails. Resolved in auto mode, with two grilling rounds. Report: [../assets/106-weird-fear-plus-repeating-damage-report.md](../assets/106-weird-fear-plus-repeating-damage-report.md).
 

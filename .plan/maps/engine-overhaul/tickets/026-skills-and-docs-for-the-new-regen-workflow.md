@@ -3,7 +3,6 @@ id: 026
 title: Skills and docs for the new regen workflow
 type: task
 mode: AFK
-status: closed
 blocked_by: [018]
 ---
 
@@ -27,7 +26,7 @@ The verification skill, the `homebrew-bench` skill and `AGENTS.md` still describ
 - After this ticket, update the CPU note in the map: the lock is shared.
 - Baseline: none.
 
-## Resolution
+## Answer
 
 Done. The verify skill (sections 6 and 7, features/baselines.md, doctor) and `AGENTS.md` now describe per-row staleness, incremental regen, `RULES_EPOCH`, the canary and `scripts/regen.sh`. The doctor prints stale rows per table. The heavy-job lock is `<git-common-dir>/heavy-job.lock` in `vb` and `clean-target.sh`. The baselines journey ran green in a scratch run: status, `--dry-run`, a one-spell run (only bane moved), a stop and resume, and `verify --sample`. A selector needs a copy of the committed table in `--out`, or every other row runs. The spell journal saves finished spells only. Council single-mode claude, round 1, APPROVE 8. Report: `assets/026-skills-and-docs-for-the-new-regen-workflow-report.md`.
 

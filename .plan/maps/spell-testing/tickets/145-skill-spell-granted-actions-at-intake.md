@@ -3,9 +3,7 @@ id: 145
 title: Skill: spell-granted actions at intake
 type: task
 mode: AFK
-status: open
 blocked_by: [143, 144]
-claimed: false
 ---
 
 ## Question

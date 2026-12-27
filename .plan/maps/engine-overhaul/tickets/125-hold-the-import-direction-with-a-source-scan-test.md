@@ -3,9 +3,7 @@ id: 125
 title: "Hold the import direction with a source-scan test"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -22,7 +20,7 @@ Remove the five upward imports (`encounter.rs` to `live` and `pre_cast`, `party.
 
 Source: ticket 069 report.
 
-## Resolution
+## Answer
 
 The five upward imports are gone and `bench-core/tests/import_direction.rs` holds the direction.
 

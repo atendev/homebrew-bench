@@ -3,7 +3,6 @@ id: 106
 title: "Last repeat and summon touches outside hooks"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ Ticket 068 moved the repeat and summon feature logic behind hooks but left three
 
 Skills: tdd, deslop, verify-homebrew-bench. Source: [068 report](../assets/068-feature-hooks-for-casts-and-damage-report.md). Baseline moves no numbers, no regen.
 
-## Resolution
+## Answer
 
 All three touches now sit behind hooks: the summon vanish behind `ON_DIES_OUTRIGHT`, the pre-cast arming behind `ON_PRE_CAST`, and the turn-end arming moved into `repeat::on_turn_end` (it was already in a turn hook, in `repeat_save.rs`). Hook order is unchanged. Equality on panel, curve and lift is byte-identical, the canary sample and 1148 tests pass, and the live journey replays clean. Report: [106 report](../assets/106-last-repeat-and-summon-touches-outside-hooks-report.md).
 

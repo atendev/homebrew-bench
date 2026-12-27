@@ -3,7 +3,6 @@ id: 064
 title: Reaction decider behind a rules-owned interface
 type: task
 mode: AFK
-status: closed
 blocked_by: [042, 048]
 ---
 
@@ -27,7 +26,7 @@ The rules side calls the policy: the engine asks a reaction decider, and the dec
 - The decider must be asked at the same points with the same inputs, so RNG use does not shift.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Done. `reaction.rs` is gone. Its eight public types (`WindowTrigger`, `ReactionOption`, `ReactionWindow`, `ReactionAnswer`, `Decision`, `ReactionDecider`, `Reactions`, `ReactionFault`) live in `engine/decider.rs`, re-exported from `engine`. `ReactionDecider` is now a trait the engine owns, with three adapters: `PassAll` (engine default), `PolicyConstants` (`tactics/reaction.rs`, batch) and `PromptAnswers` (`live/prompt.rs`, live queue; an Opportunity Attack window still waits). The engine, `encounter.rs` and the types import nothing from `tactics`; engine test modules may still name `PolicyConstants`. `Reactions` was never serialized, so the save format is unchanged. Curve, panel and spells at `--fights 1 --threads 4` are byte-identical to the base binary. 1,210 workspace tests pass. Live journey with take, decline and replay passes. No regen. Report: `assets/064-reaction-decider-behind-a-rules-owned-interface-report.md`.
 

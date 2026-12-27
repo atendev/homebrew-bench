@@ -3,7 +3,6 @@ id: 065
 title: Split pre_cast and move the target rules to the rules side
 type: task
 mode: AFK
-status: closed
 blocked_by: [042, 048]
 ---
 
@@ -32,7 +31,7 @@ Three more import cycles tie the rules side to modules above it. Cut each by mov
 - ADR 0022 and ADR 0024 describe pre-cast behavior. Nothing in them changes.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Split `pre_cast` into `engine/pre_cast.rs` (declaration, start, carried state) and the policy `pre_cast.rs`. `TargetCount`, `rules_out`, `check_action_targets` moved to `engine/targets.rs`. Spell scaling moved to `spell/scaling.rs`, so `spell.rs` no longer calls the engine. The three cycles are cut and the tables are byte-identical. Report: `assets/065-split-pre-cast-and-move-the-target-rules-report.md`.
 

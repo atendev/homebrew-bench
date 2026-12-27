@@ -3,9 +3,7 @@ id: 064
 title: Build shared-pool counter pricing
 type: task
 mode: AFK
-status: closed
 blocked_by: [066]
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the decision from [Mage still reads easier than before counters](051-mage-
 - This is a regen ticket: do not batch it with the other regen tickets (048, 050, 062, 063). [Build spell-cast reaction effect pricing](067-build-spell-cast-reaction-effect-pricing.md) waits for it because both edit `decide_counter` and the policy version.
 - Regenerate baselines with `nice -n 19` and `--threads 4` or lower, and diff every cell.
 
-## Resolution
+## Answer
 
 Built. A counter from a per-day pool shared with a reserve-priced reaction now also pays a `use` cost equal to the reaction reserve (policy v9, engine 0.1.67), together with ticket 066's one-round revive value on the spell-cast window (`origin`, redo gate, `revive 1 round` reason tag). The 051 same-engine A/B yardstick passes with the gated rule, so the ungated fallback was not needed: counters-on minus counters-off party wins at seed 20261102, 1000 fights, are Mage levels 2 to 4: -3, +3, -7; Archmage levels 5 to 9, 11, 12: +3, +17, -6, +21, +7, +18, +14, all inside the 30-win bound. The first gated build missed on the Archmage (levels 6 to 8 by 74, 67, 37 wins) because its counters were Cure Wounds revives valued at 2×; the 066 revive rule closed that gap, not a constant.
 

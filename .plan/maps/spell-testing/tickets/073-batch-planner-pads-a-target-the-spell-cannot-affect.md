@@ -3,9 +3,7 @@ id: 073
 title: Batch planner pads a target the spell cannot affect
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Make the batch target fill skip a target a spell's creature-type limit rules out
 - Regenerate baselines only if a cell moves. The engine version moves; check whether the policy version must too (a change in which targets a plan lists can move numbers). Diff every moved cell and report win changes with real up and down counts.
 - Regen ticket: do not batch it with another regen ticket. Use `nice -n 19` and `--threads 4` or lower.
 
-## Resolution
+## Answer
 
 The planner now reads a saving throw's `creature_type_gate`, the field the data already carried and nothing read. `SavingThrow::reaches(creature_type)` (case ignored) is the one predicate. The engine skips the save on a creature of another type and logs a `no_effect` event, and `plan_for` drops a target when every effect of the ability (a cast's own counted) is a save that leaves the target's type out, so a plan never starts with or pads in a target the cast would skip. `hold-person` carries `["humanoid"]` in place of its prose clause. Policy v12, engine 0.1.76; baselines regenerated.
 

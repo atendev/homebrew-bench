@@ -3,9 +3,7 @@ id: 027
 title: Intake flags on spell entries
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -25,7 +23,7 @@ Decide:
 - [ADR 0021](../../../../docs/adr/0021-homebrew-spell-entries-written-by-the-agent.md) defines the intake flag.
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 Decided in auto mode: the main thread wrote the questions and a sonnet grilling subagent answered them. The full record is in [the decision report](../assets/027-intake-flags-on-spell-entries-report.md).
 

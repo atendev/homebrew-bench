@@ -3,9 +3,7 @@ id: 206
 title: Caster-directed control spells
 type: grilling
 mode: HITL
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

@@ -3,9 +3,7 @@ id: 181
 title: Switch the Sea Hag's Death Glare
 type: task
 mode: AFK
-status: open
 blocked_by: [179, 190]
-claimed: false
 ---
 
 ## Question

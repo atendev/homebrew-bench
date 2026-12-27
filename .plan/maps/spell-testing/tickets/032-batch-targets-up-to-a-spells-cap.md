@@ -3,9 +3,7 @@ id: 032
 title: Batch targets up to a spell's cap
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [031]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Should batch fill a spell's targets up to its cap, and how? Surfaced by [Target 
 - Filling targets up to the cap is a policy decision: who gets the extra targets, whether the best-valued ally comes first, and whether it moves the curve, the panel and the spell baseline. It needs its own gate and regeneration.
 - Decision report of the source ticket: [../assets/021-target-caps-on-non-attack-spells-report.md](../assets/021-target-caps-on-non-attack-spells-report.md).
 
-## Resolution
+## Answer
 
 Batch fills a capped spell's targets up to its cap at the cast level, on every batch plan, through the one tactics policy.
 

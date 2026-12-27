@@ -3,7 +3,6 @@ id: 048
 title: "tactics.rs: summon, zone and plan modules"
 type: task
 mode: AFK
-status: closed
 blocked_by: [047]
 ---
 
@@ -32,7 +31,7 @@ Move the last planner clusters out of `tactics.rs`, leaving the entry points, `C
 - The `zone_pass_chance` stub (310-312) stays in the root, untouched. Spell-testing ticket 108 owns it.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 13m, active 13m, user 0s, wait 0s, blocked 0s | implement 12m, audit 1m (1 round) | tools 38 (9 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 89k | cost $0.80 sonnet-5-5 + $0.02 haiku-5-5
 Closed. `tactics.rs` is 630 lines; summon, repeat and command moved to `tactics/summon.rs` (216), `zone_plan` to `tactics/zone.rs` (106), `plan_for` and `plan_for_inner` to `tactics/plan.rs` (174). The strike loop is `strike_plan`, its own commit. `zone_repick` was already in `area.rs` (ticket 047). Lib tests 1059 pass as before, `movable_zone_repick` passes, `verify --sample 15` ok on all three tables, no regen. Report: `assets/048-tactics-summon-zone-and-plan-modules-report.md`.

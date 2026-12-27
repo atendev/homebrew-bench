@@ -3,7 +3,6 @@ id: 122
 title: "slow-tests.sh reports a failure when a test name contains error:"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -15,7 +14,7 @@ blocked_by: []
 
 Source: ticket 080 report.
 
-## Resolution
+## Answer
 
 Anchor the cargo-error alternative to the start of the line: `^error(\[E[0-9]+\])?:`. Cargo prints compiler errors at column 0, while a passing test line starts with `test `, so names like `error::tests::x` no longer match. `... FAILED` test lines and real `error[E0xxx]:` / `error: could not compile` lines still do. Checked on synthetic output; the fix is script-only, so no test run was needed. Report: `assets/122-slow-tests-reports-a-failure-for-test-names-containing-error-report.md`.
 

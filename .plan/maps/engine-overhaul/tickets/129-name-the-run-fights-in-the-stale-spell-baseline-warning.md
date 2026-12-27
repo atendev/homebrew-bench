@@ -3,9 +3,7 @@ id: 129
 title: "Name the run fights in the stale spell baseline warning"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ The stale spell-baseline warning says a row's input changed when the run's `--fi
 
 Source: ticket 127.
 
-## Resolution
+## Answer
 
 A run whose `--fights` differs from the table's now warns `this run's --fights is N and the spell baseline used 100`. Peer rows are judged at the table's own fights and round cap, so they read as stale only when an input moved. No outcome or baseline data changed. Report: `../assets/129-name-the-run-fights-in-the-stale-spell-baseline-warning-report.md`. Council APPROVE in round 1.
 

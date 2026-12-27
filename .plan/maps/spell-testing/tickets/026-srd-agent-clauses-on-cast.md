@@ -3,9 +3,7 @@ id: 026
 title: SRD agent clauses on cast
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ Decide:
 - The map names this and counter pricing as the likeliest next tickets.
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 SRD casts emit their agent clauses as homebrew casts do. Nothing gates it, because the change touches no replay hash. Resolved in auto mode: the main thread asked the questions and a grilling subagent answered them. Decisions are in [the decision report](../assets/026-srd-agent-clauses-on-cast-report.md). Council: APPROVE in round 3 (claude 9, gemini 9, gpt 9), no minor problems declined.
 

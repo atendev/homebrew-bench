@@ -3,9 +3,7 @@ id: 127
 title: Build Enlarge/Reduce: read damage_rolls and model size
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

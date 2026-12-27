@@ -3,9 +3,7 @@ id: 212
 title: Frightened creatures can't approach the source
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ How should the engine stop a Frightened creature from moving closer to the sourc
 - Skills: `grilling`, `domain-modeling`.
 - Source: [162](162-forced-dash-of-a-frightened-creature.md).
 
-## Resolution
+## Answer
 
 **The engine refuses the move, and the batch planner doesn't plan it.** One shared check answers both: `mover` has a Frightened condition whose `source` is that creature, and the move ends in a nearer range band to it than the pair holds now. Resolved in auto mode: a sonnet grilling subagent decided 13 questions in one round. Report: [212 report](../assets/212-frightened-creatures-cant-approach-the-source-report.md). Evidence: [prototype patch](../assets/212-prototype.patch), [probe](../assets/212-probe.py), output at [1000](../assets/212-probe-output.txt) and [4000 fights](../assets/212-probe-output-4000.txt).
 

@@ -3,9 +3,7 @@ id: 130
 title: "Stop cargo test -p bench recompiling bench-core after a workspace test build"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ After a workspace test build, `cargo test -p bench` still recompiles `bench-core
 
 Source: ticket 128.
 
-## Resolution
+## Answer
 
 Fixed. `bench-core` turns its `testing` feature on through a self dev-dependency, so `--workspace` and `-p bench-core` test builds used it and `-p bench` did not: two units. `bench/Cargo.toml` now asks for `testing` in `[dev-dependencies]`. After a workspace test build, `cargo test -p bench` compiles nothing. `fast` builds give the same binary and `Cargo.lock` is unchanged.
 

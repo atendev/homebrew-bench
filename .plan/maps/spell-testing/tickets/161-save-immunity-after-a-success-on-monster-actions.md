@@ -3,9 +3,7 @@ id: 161
 title: Save immunity after a success on monster actions
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ How do stat block actions express "a target that succeeds is immune for 24 hours
 - Skills: `grilling`, `domain-modeling`.
 - Source: [117 Eyebite retarget each turn](117-eyebite-retarget-each-turn.md) (scope under "Tickets to add").
 
-## Resolution
+## Answer
 
 **With the key auras already use: `immunity_after_success: true` on the ability's saving throw.** A creature that succeeds is recorded against that monster and that ability for the rest of the encounter, and later uses skip it with no roll. No clock is needed, since no fight lasts 24 hours. Resolved in auto mode: a grilling subagent answered two rounds.
 

@@ -3,9 +3,7 @@ id: 020
 title: Build rounds per round
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ Build the source-anchored `rounds` duration decided in [Rounds per round for spe
 - **Tests.** Shield as a reaction lasts through the turns of later enemies until the caster's turn starts. A self-applied `rounds: 1` on the caster's own turn survives that turn's end. A downed source's slot still ticks. A source that is None or not in the order uses the round clock. An old save with the setting false refolds as recorded.
 - **Version.** Engine 0.1.45 with a changelog entry.
 
-## Resolution
+## Answer
 
 Built. With `settings.round_durations` on, a `rounds: N` modifier or condition loses one each time its source's initiative slot comes up, including a downed source's skipped slot, and ends at 0. One with no source in the initiative order ends on the round clock, N rounds after it landed. `bench start` and batch set the setting. Saves from before it keep the per-turn decrement.
 

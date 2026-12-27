@@ -3,9 +3,7 @@ id: 083
 title: Confusion random behavior
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ How should the engine run Confusion? It scores second among the area spells for 
 - Skills: `grilling`, `domain-modeling`.
 - Decide whether a random-action table fits the closed effect vocabulary (ADR 0005), whether live mode lets the agent roll it, and what the batch planner assumes. Other control spells that override a creature's turn would reuse the answer.
 
-## Resolution
+## Answer
 
 Resolved in auto mode: the main thread wrote the questions and a grilling subagent decided them in two rounds. The engine runs Confusion through a new closed-data timed-modifier target, the **behavior table**. The engine rolls the table die at the bearer's turn start in both modes and enforces the rolled behavior. The agent never rolls it, and batch tactics obey the same rule. Decision report: [../assets/083-confusion-random-behavior-report.md](../assets/083-confusion-random-behavior-report.md). Council: APPROVE in round 4 of 5 (claude 8, gemini 10, gpt skipped).
 

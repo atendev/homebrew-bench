@@ -3,9 +3,7 @@ id: 051
 title: Mage still reads easier than before counters
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [034]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Should counter pricing change, given that the Mage still reads easier at party l
 - The likeliest cause is the unpriced later-counter opportunity: a counter spent now on a weak cast can deny a later strong one.
 - [Build counter pricing](034-build-counter-pricing.md) tuned no constant. Decision report: [../assets/034-build-counter-pricing-report.md](../assets/034-build-counter-pricing-report.md).
 
-## Resolution
+## Answer
 
 Yes, counter pricing changes. A counter that spends a scarce use from a pool shared with a reserve-priced reaction now also pays a use cost equal to the reaction reserve. Evidence is in [../assets/051-counter-ab-evidence.md](../assets/051-counter-ab-evidence.md).
 

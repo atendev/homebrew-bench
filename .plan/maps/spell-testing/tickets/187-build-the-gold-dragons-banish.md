@@ -3,9 +3,7 @@ id: 187
 title: Build the gold dragons' Banish
 type: task
 mode: AFK
-status: open
 blocked_by: [163]
-claimed: false
 ---
 
 ## Question

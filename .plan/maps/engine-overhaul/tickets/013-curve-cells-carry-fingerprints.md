@@ -3,9 +3,7 @@ id: 013
 title: Curve cells carry fingerprints and status names stale rows
 type: task
 mode: AFK
-status: closed
 blocked_by: [009, 012]
-claimed: false
 ---
 
 ## Question
@@ -36,7 +34,7 @@ Put the row fingerprint on every committed curve cell, replace the whole-file st
 
 "Stamp the committed curve without re-running it" becomes adoption on differential evidence against the curve's last generation commit (7b0bfff, from git history). Rows exposed to a rule or data change since then are regenerated. Rows record provenance. Add a version-bump test that stales nothing. The monster batch report counts stale rows among those it reads.
 
-## Resolution
+## Answer
 
 Every committed curve cell now carries its row fingerprint, a `provenance` (`fought` or `adopted`) and its fixture hash; the file's `inputs` (epoch, policy, per-level party hashes, knobs, `adopted_from`, `engine_version`) only name which input moved. A row is stale when its fingerprint differs from the one its inputs give now; the engine version is provenance and stales nothing. Pooled CR cells are rebuilt from rows by `Baseline::assemble` and equal `build_cells`. `bench baseline status` is a typed report (`CurveStatus`, `PanelStatus`, `SpellStatus`, `RowCounts`) with `rows {total, stale}` and `stale_rows`; the `current` fields still answer. `calibration.rs` and `cli.rs:712` run on the per-row check.
 

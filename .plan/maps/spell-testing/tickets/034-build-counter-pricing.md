@@ -3,9 +3,7 @@ id: 034
 title: Build counter pricing
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -24,7 +22,7 @@ Build the counter pricing decided in [Counter pricing](022-counter-pricing.md): 
 - **Records.** Add a "Counter pricing, as built" bullet to ADR 0019 and extend CONTEXT.md's Reaction reserve entry to cover the landing chance. Known limits for the ADR bullet: neither reaction prices the other's later uses; a counter spent on a weak cast can deny a later strong one; Shield pays nothing for later counters it denies; a short shared pool can run dry later when this round's Shield would not have fired; buffs still score zero until [Counters value buffs](036-counters-value-buffs.md) lands.
 - Decision report: [../assets/022-counter-pricing-report.md](../assets/022-counter-pricing-report.md).
 
-## Resolution
+## Answer
 
 Built as decided (policy v6, engine 0.1.50): batch counters a held cast when `p × V > reserve + weight cost`, where p is the chance the caster fails the Constitution save at the DC the engine rolls. The reason line shows every term. A spell-cast reaction with no `counter_spell` effect has p = 0 and is no longer taken. Delayed spell effects was not merged, so this build took version 6.
 

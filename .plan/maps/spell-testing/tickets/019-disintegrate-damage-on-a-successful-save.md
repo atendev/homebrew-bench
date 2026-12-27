@@ -3,9 +3,7 @@ id: 019
 title: Disintegrate damage on a successful save
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Set Disintegrate's save in `data/spells/effects.json` to deal no damage on a suc
 - The standard caster knows Disintegrate from party level 11 (`data/party/standard-spells.json`), so the fix can move curve cells at levels 11 to 20. Run the calibration check and regenerate with `--threads 4` or lower only if cells move.
 - It blocks [Spell baseline](016-spell-baseline.md): level-6 lift would otherwise count full damage on a success.
 
-## Resolution
+## Answer
 
 Disintegrate's save sets `no_damage_on_success: true` (engine 0.1.45), so a successful Dexterity save takes no damage, as the SRD gives damage only on a failure. The engine's default for a save with neither flag stays, since Disintegrate was the only entry written that way.
 

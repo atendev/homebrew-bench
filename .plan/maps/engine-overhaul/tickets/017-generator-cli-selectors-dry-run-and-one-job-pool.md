@@ -3,7 +3,6 @@ id: 017
 title: "Generator CLI: selectors, dry run and one job pool"
 type: task
 mode: AFK
-status: closed
 blocked_by: [016]
 ---
 
@@ -33,7 +32,7 @@ The CLI cannot regenerate one monster, one spell or one level, and it cannot say
 
 Unchanged. The ADR 0033 provenance and evidence rules apply to rows it writes.
 
-## Resolution
+## Answer
 
 Done. `bench baseline generate` and `baseline panel` take `--fixture <id>...` (curve), `--spell <id>...` (with `--spells`) and `--level <n>...` (panel). A selected unit is rerun and merged into the table at `--out`; every other row is kept. An unknown id is `not_found`; a selector for another table is `invalid_argument`. `--dry-run` prints `would_run`, `reused`, `fights` and a `note`, writes nothing and skips the debug-build refusal. The three arms live in `bench/src/generate.rs` (one function each, one `progress_line`, one `refuse_debug_build`, both `pub(crate)`). `spell_lift::run_shared` is split into `LiftRun::{prepare, pair, finish, jobs}` and `spell_baseline::generate_journaled` puts every spell's panel-member jobs in one `run_parallel`, journaling a spell when its last job lands.
 

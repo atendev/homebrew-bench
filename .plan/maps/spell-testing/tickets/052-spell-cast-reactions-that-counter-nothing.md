@@ -3,9 +3,7 @@ id: 052
 title: Spell-cast reactions that counter nothing
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [034]
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ How should batch price a reaction triggered by a spell cast that has no `counter
 - Since [Build counter pricing](034-build-counter-pricing.md), such a reaction has a landing chance of 0 and batch never takes it, so any other effect it carries goes unmeasured.
 - Decision report: [../assets/034-build-counter-pricing-report.md](../assets/034-build-counter-pricing-report.md).
 
-## Resolution
+## Answer
 
 Batch values a spell-cast reaction's other effects as well as its counter, and picks the offered reaction worth the most, not the cheapest one.
 

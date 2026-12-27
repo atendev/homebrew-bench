@@ -3,7 +3,6 @@ id: 076
 title: Engine tests go through step
 type: task
 mode: AFK
-status: closed
 blocked_by: [044, 072]
 ---
 
@@ -27,6 +26,6 @@ Hundreds of engine tests call private functions. A test that calls `resolve_effe
 - A retargeted test must still fail when its behavior breaks. Spot-check a few by breaking the behavior once.
 - Baseline: none.
 
-## Resolution
+## Answer
 
 Timing: wall 38m, active 35m, user 0s, wait 2m, blocked 0s | implement 23m, audit 14m (2 rounds) | tools 93 (5 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 155k | cost $3.09 sonnet-5-5 + $0.01 haiku-5-5

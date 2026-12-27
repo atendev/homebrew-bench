@@ -3,7 +3,6 @@ id: 107
 title: "Give the replay-divergent committed saves their own vintage step, or accept and document them"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ Ticket 061 found four committed saves that diverge on replay because rule change
 
 Skills: tdd, deslop, domain-modeling, verify-homebrew-bench. Source: [061 report](../assets/061-retire-the-legacy-rule-branches-report.md). Baseline moves no numbers, no regen. If a vintage step would change what current-version saves compute, stop and make the report say it needs a decision.
 
-## Resolution
+## Answer
 
 Accepted all four divergences, no vintage step. A step would become `CURRENT`, and saves written at the current vintage already hold the new Haste, Sleep expiry and SRD clause rules, so it would make them replay under old behaviour and need new legacy branches (these rules never had a flag). That changes what current saves compute, which the Notes forbid. Documented in ADR 0035 ("Accepted divergences"), `CONTEXT.md` and the `saved_states.rs` comment; the tests already pin each command. Equality pass (status current, `check --spells` ok) and `verify --sample 15` (45 rows) clean. Report: [107 report](../assets/107-replay-divergent-committed-saves-report.md).
 

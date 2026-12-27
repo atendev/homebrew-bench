@@ -3,9 +3,7 @@ id: 162
 title: Forced Dash of a frightened creature
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Can Fear and Eyebite's Panicked share a bounded form of the forced Dash, such as
 - Skills: `grilling`, `domain-modeling`.
 - Source: [117 Eyebite retarget each turn](117-eyebite-retarget-each-turn.md) (scope under "Tickets to add").
 
-## Resolution
+## Answer
 
 **They share the lost action, not the duration.** Both entries put `while: [{"target": "actions", "change": "none"}]` on their Frightened condition. Fear lasts until a Wisdom save at the end of the creature's turn succeeds. Panicked lasts one lost turn. Neither needs engine work. Resolved in auto mode: a sonnet grilling subagent decided 10 questions in one round. Report: [162 report](../assets/162-forced-dash-of-a-frightened-creature-report.md), probe: [script](../assets/162-probe.py).
 

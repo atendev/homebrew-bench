@@ -3,7 +3,6 @@ id: 050
 title: "live.rs: tests, log lines, roster and command types out"
 type: task
 mode: AFK
-status: closed
 blocked_by: [007, 025]
 ---
 
@@ -33,7 +32,7 @@ blocked_by: [007, 025]
 - `pub use` keeps every outside path (`live::Command` and the rest) working. The CLI must compile unchanged.
 - Baseline: none. Live mode only.
 
-## Resolution
+## Answer
 
 Done. `live.rs` is 864 lines, down from 3,667. Command and error types are in `live/command.rs`, log lines in `live/lines.rs`, the roster in `live/roster.rs`, and the 101 tests in `live/tests.rs` plus 14 topic files in `live/tests/`. Test names and pass count are unchanged, the move diff shows only moves, `mod`/`use` lines and `pub(super)` words, and the live journey passed. Applied and Held stay in the root. Report: `assets/050-live-tests-log-lines-roster-and-command-types-out-report.md`.
 

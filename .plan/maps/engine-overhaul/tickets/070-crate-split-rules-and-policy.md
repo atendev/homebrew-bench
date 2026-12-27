@@ -3,9 +3,7 @@ id: 070
 title: "Crate split: rules and policy"
 type: task
 mode: AFK
-status: closed
 blocked_by: [023, 053, 063, 064, 065, 066, 068, 069]
-claimed: false
 ---
 
 ## Question
@@ -31,6 +29,6 @@ Cut the first two crates out of `bench-core`: `bench-rules` and `bench-policy`.
 - Needs a quiet window against the `spell-testing` map.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Closed as out of scope: [Split bench-core into crates?](069-split-bench-core-into-crates.md) decided no.

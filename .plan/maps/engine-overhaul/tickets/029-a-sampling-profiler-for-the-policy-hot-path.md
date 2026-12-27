@@ -3,7 +3,6 @@ id: 029
 title: A sampling profiler for the policy hot path
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [018]
 ---
 
@@ -27,7 +26,7 @@ Options:
 - Sources: A9, architecture audit section 6 question 5, measurement M13.
 - Unblocks [Profile the policy and pre-parse dice](035-profile-the-policy-and-pre-parse-dice.md), which runs either way.
 
-## Resolution
+## Answer
 
 Option 1, chosen by the user at the batch 13 gate on Dec 17: `samply`, installed with `cargo install samply --locked` under `nice -n 19` and the heavy-job lock, into `~/.cargo/bin/samply`.
 

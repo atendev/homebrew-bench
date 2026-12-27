@@ -3,9 +3,7 @@ id: 220
 title: Decide whether zone plans look past the buff horizon
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Should the batch planner's zone score count caster turns past `BUFF_HORIZON = 2`
 - Not proven: why casting it loses fights. A likely reason is that the planner overrates the turn-3 bolts against what the caster gives up (Haste, concentration often lost), but no fight was traced.
 - No ticket for Earthquake: at horizon 10 it is cast 9 times with a lift whose interval spans 0.
 
-## Resolution
+## Answer
 
 No. `BUFF_HORIZON = 2` stays for zones. Storm of Vengeance stays `never_cast` in batch. In its one row (party level 17, five panel members) no arm where it is cast shows a gain.
 

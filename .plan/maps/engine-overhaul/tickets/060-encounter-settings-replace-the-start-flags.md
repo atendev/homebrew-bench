@@ -3,7 +3,6 @@ id: 060
 title: Encounter settings replace the start flags
 type: task
 mode: AFK
-status: closed
 blocked_by: [051, 053, 054]
 ---
 
@@ -26,7 +25,7 @@ blocked_by: [051, 053, 054]
 - No behavior change. The branches themselves are ticket 061.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 `StartSpec` now carries `settings: EncounterSettings`. `EncounterSettings::current()` is the one list of the current rules (every flag on); `default()` stays the legacy set that old saves refold under. Batch (`batch/fight.rs`), the CLI (`encounter_cmd.rs`) and the tests override only what differs, with `..EncounterSettings::current()`. The three hand-written lists are gone (16 files, +68 -161). Equality pass: curve, spell-panel and spell-lift byte-identical before and after at `--fights 1 --threads 4`. Full `cargo test` green, replay tests included. No engine file touched, no regen. Report: `assets/060-encounter-settings-replace-the-start-flags-report.md`.
 

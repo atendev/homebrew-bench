@@ -3,7 +3,6 @@ id: 056
 title: Old live saves and the legacy rule flags
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [018]
 ---
 
@@ -34,7 +33,7 @@ Recommended: option 1 now, because it is safe and cuts the cost of every later r
 - Branch sites: engine.rs 27, encounter.rs 6, engine/zone.rs 5, tactics.rs 2, live.rs 1, engine/delayed.rs 1.
 - `CONTEXT.md` describes several terms as "with `settings.x` on". Its wording follows this decision.
 
-## Resolution
+## Answer
 
 **Choice: option 1. All saves stay replayable, and the nine booleans collapse into one ordered value, the rules vintage. No cut-off is planned.** A later cut-off would be its own decision. It would be named by a vintage ("refuse saves below `RoundDurations`"), never by a crate version. Option 3 is rejected because `game_hash` serializes the settings, so every recorded hash would break. Option 2 is rejected because it saves about 29 small branches and refuses saves that users may still be finishing.
 

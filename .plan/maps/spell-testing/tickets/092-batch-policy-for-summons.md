@@ -3,9 +3,7 @@ id: 092
 title: Batch policy for summons
 type: task
 mode: AFK
-status: closed
 blocked_by: [091]
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Build the batch policy for summons from 081: a commanded summon scores its plans
 - Source: [081 Summon and conjure spells](081-summon-and-conjure-spells.md) (decision and build list in its Resolution).
 - Baselines move only in version fields. No baseline regen.
 
-## Resolution
+## Answer
 
 Built in `bench-core/src/tactics.rs` and `batch.rs`; policy v14, ADR 0012 "Summons" paragraph, CHANGELOG, batch-mode reference.
 

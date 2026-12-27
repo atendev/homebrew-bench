@@ -3,9 +3,7 @@ id: 094
 title: Build repeat spell attacks
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build the repeat grant from 081: on its later turns (never the cast turn) while 
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 - Include a diff of the moved baseline rows in the resolution. Independent of 091 to 093.
 
-## Resolution
+## Answer
 
 Built the repeat grant: engine 0.1.83, policy v16, ADR 0030, CONTEXT term "Repeat grant", CHANGELOG, batch-mode reference.
 

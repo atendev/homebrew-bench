@@ -3,9 +3,7 @@ id: 201
 title: Upcast rows for summon entries that scale only through `cast_level` formulas
 type: grilling
 mode: HITL
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

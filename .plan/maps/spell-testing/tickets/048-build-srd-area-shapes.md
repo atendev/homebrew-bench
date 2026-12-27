@@ -3,9 +3,7 @@ id: 048
 title: Build SRD area shapes
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Build the shapes decided in [SRD area spells without an area shape](033-srd-area
 - The shapes, guard tests, regeneration steps and doc line are in that ticket's Resolution. Follow it.
 - Decision report: [../assets/033-srd-area-spells-without-an-area-shape-report.md](../assets/033-srd-area-spells-without-an-area-shape-report.md).
 
-## Resolution
+## Answer
 
 Built as decided in 033, engine 0.1.74.
 

@@ -3,9 +3,7 @@ id: 011
 title: Batch homebrew clause resolution
 type: task
 mode: AFK
-status: closed
 blocked_by: [006]
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the batch side of [Homebrew spell intake rules](002-homebrew-spell-intake-
 - The report records a fingerprint of each homebrew entry it ran, and the replay command includes the `--spell` paths.
 - Tests: unresolved clause refused with its path; resolved run passes; fingerprint changes when the file changes; replay with the file reproduces the fight.
 
-## Resolution
+## Answer
 
 `bench batch --spell <file>` (repeatable) loads entries through the spell book and copies them into every fight, so the start-time checks apply. A homebrew entry has no default: batch refuses until every `agent_clauses` item and the `upcast_clause` has a standing assumption at `spells.<id>.agent_clauses.<n>` (from 0, in file order) or `spells.<id>.upcast_clause`. The refusal names each path, in the message and in `details.spell_clauses`. A `spells.` path with a blank value, the wrong shape or no matching loaded clause is `invalid_argument`. The path is recorded in ADR 0021.
 

@@ -3,7 +3,6 @@ id: 062
 title: One rules module for math shared by the engine and the policy
 type: task
 mode: AFK
-status: closed
 blocked_by: [042, 049, 053]
 ---
 
@@ -38,7 +37,7 @@ The policy re-implements rules the engine already has, so the planner can drift 
 - Do one concept per commit, so a moved row points at its cause.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Each concept now has one implementation: `bench-core/src/rules.rs` (`damage_applies`, `adjust_damage` i32, `adjust_damage_mean` f64 over one private `scale`), `RangeBand::cost_to` and `::word`, the policy on `effect::dice_mean`, the policy's `cast_slot` on `engine::cast_level_of`, `StatBlock::abilities()`, `SummonLink::is_uncommanded()` and `EncounterState::initiative_rank()`. Eight concept commits, one each; each passed the three-table equality pass byte-identical. `cargo test --workspace` 1221 pass, `baseline verify --sample 8` 24 verified, stale 0. Council round 2: claude 8, gemini 9 APPROVE. `roll_recharge` stays on its own chain so recharge RNG order is unchanged. The policy's `cast_slot` now reads an engine-rejected cast as no slot. Report: `assets/062-one-rules-module-for-shared-math-report.md`.
 

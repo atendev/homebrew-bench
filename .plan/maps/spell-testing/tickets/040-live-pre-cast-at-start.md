@@ -3,9 +3,7 @@ id: 040
 title: Live pre-cast at start
 type: task
 mode: AFK
-status: closed
 blocked_by: [039]
-claimed: true
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Build the live pre-cast decided in [Casts before an encounter](024-casts-before-
 - The live build amends ADR 0022.
 - Decision report of the source ticket: [../assets/024-casts-before-an-encounter-report.md](../assets/024-casts-before-an-encounter-report.md).
 
-## Resolution
+## Answer
 
 `bench start --pre-cast <caster>:<spell>[@<slot>][:<target>,<target>]`, repeatable, casts a `long` spell once initiative is rolled, so its lasting effects are up at round 1, as in batch (engine 0.1.59, ADR 0022 and 0024).
 

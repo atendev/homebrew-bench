@@ -3,7 +3,6 @@ id: 079
 title: Delete or strengthen the shallow and duplicate tests
 type: task
 mode: AFK
-status: closed
 blocked_by: [072]
 ---
 
@@ -29,6 +28,6 @@ Some tests assert almost nothing, and some facts are asserted in six places. Mak
 - The CLI-side duplicates are ticket 073. The end-to-end lift duplicates went in tickets 006 and 025.
 - Baseline: none.
 
-## Resolution
+## Answer
 
 Timing: wall 14m, active 12m, user 0s, wait 1m, blocked 0s | implement 5m, audit 8m (2 rounds) | tools 45 (2 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 116k | cost $1.28 sonnet-5-5 + $0.01 haiku-5-5

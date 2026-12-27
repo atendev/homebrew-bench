@@ -3,9 +3,7 @@ id: 125
 title: On-hit damage riders: Hex, Hunter's Mark and Divine Smite
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ The engine has no on-hit damage rider, so Hex, Hunter's Mark and Divine Smite st
 - Skills: `grilling`, `domain-modeling`.
 - Source: [079 Build self and ally buffs and damage riders](079-build-self-and-ally-buffs-and-damage-riders.md) (report: ../assets/079-build-self-and-ally-buffs-and-damage-riders-report.md, Surfaced). Hex, Hunter's Mark and Divine Smite were left out of the nine spells because the vocabulary cannot express extra damage on a hit; a test pins each absence. Decide the vocabulary and the cost; a build ticket follows.
 
-## Resolution
+## Answer
 
 Auto mode, two grilling rounds (main thread asked, a `sonnet` grilling subagent answered). Engine notes: [hit path](../assets/125-research-engine-hit-path.md), [batch policy](../assets/125-research-batch-policy.md). SRD 5.2 text read from `data/srd/2024/5e-SRD-Spells.json`.
 

@@ -3,9 +3,7 @@ id: 058
 title: Per-feature rules epochs
 type: task
 mode: AFK
-status: closed
 blocked_by: [001, 018, 057]
-claimed: true
 ---
 
 ## Question
@@ -37,7 +35,7 @@ Stays optional. It is taken up only on phase 1's measurements, and it also cover
 
 The user asked for this ticket, which meets the ADR 0033 condition. The re-stamp of the committed tables is done by code, with no simulation and no hand edits.
 
-## Resolution
+## Answer
 
 Done. Each feature (`zones`, `summons`, `repeat_saves`, `reactions`, `counterspell`) has its own epoch in `RULES` (`bench-core/src/row_fingerprint/features.rs`), and `core` is `RULES_EPOCH`. A row reads only the epochs of the features found by walking its inputs. See [ADR 0036](../../../../docs/adr/0036-per-feature-rules-epochs.md).
 

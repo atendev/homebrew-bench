@@ -3,9 +3,7 @@ id: 143
 title: Build action and area repeats
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build 090's action and area repeats: the `repeat: "bonus_action" | "action"` val
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 - Re-blocks [128 Build Vampiric Touch lifesteal](128-build-vampiric-touch-lifesteal.md), which uses `repeat: "action"`.
 
-## Resolution
+## Answer
 
 Built as 090 decided (engine 0.1.91). `repeat` is `"bonus_action"` or `"action"`, may repeat an `area`, and an action repeat is an action plan whose gain is netted against the best slot-free action. `call-lightning` is new and Sunbeam repeats as an action. Policy version, `RULES_EPOCH` and rules vintage are unchanged; curve, panel and spell tables were regenerated for stale rows. Audit: single mode, claude APPROVE 8 in round 2. Report: [../assets/143-build-action-and-area-repeats-report.md](../assets/143-build-action-and-area-repeats-report.md).
 

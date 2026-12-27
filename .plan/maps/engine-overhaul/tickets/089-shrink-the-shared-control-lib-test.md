@@ -3,7 +3,6 @@ id: 089
 title: Shrink the shared-control lib test
 type: task
 mode: AFK
-status: closed
 blocked_by: [020]
 ---
 
@@ -23,7 +22,7 @@ The lib test `spell_lift::tests::a_row_computed_with_a_shared_control_equals_the
 - Blocked by 020 (now done), which changed the same file and the same control code.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 48m, active 48m, user 0s, wait 0s, blocked 0s | implement 33m, audit 15m (1 round) | tools 18 (3 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 80k | cost $0.55 sonnet-5-5 + $0.01 haiku-5-5
 

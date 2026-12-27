@@ -3,9 +3,7 @@ id: 045
 title: Intake flags in batch reports and log headers
 type: task
 mode: AFK
-status: closed
 blocked_by: [044]
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the second slice decided in [Intake flags on spell entries](027-intake-fla
 - Builds on [Intake flags field on spell entries](044-intake-flags-field-on-spell-entries.md).
 - Decision report of the source ticket: [../assets/027-intake-flags-on-spell-entries-report.md](../assets/027-intake-flags-on-spell-entries-report.md).
 
-## Resolution
+## Answer
 
 Built as decided, engine 0.1.55. `homebrew_spells` rows in batch JSON and `lift.json` carry `intake_flags`, left out when empty. `report.html` and the spell lift `report.txt` list each flag under its entry without grading the spell. The batch log's `Homebrew spell:` line and the live `SPELL` line end with a flag count (`1 intake flag` for one), from `SpellEffect::log_stamp`; without flags the text is unchanged. The baselines moved only their version stamp. `cargo test` passes 686 with 1 ignored. Council round 1 APPROVE (claude 8, gemini 10, gpt 9). See [the decision report](../assets/045-intake-flags-in-batch-reports-and-log-headers-report.md).
 

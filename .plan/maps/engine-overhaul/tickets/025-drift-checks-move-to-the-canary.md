@@ -3,7 +3,6 @@ id: 025
 title: Drift checks move from cargo test to the canary
 type: task
 mode: AFK
-status: closed
 blocked_by: [003, 015, 018]
 ---
 
@@ -35,7 +34,7 @@ Apply the decision from [Test tiers: what leaves cargo test](003-test-tiers.md).
   - Add one pointer line to ADR 0033 and write the merge order into the verification skill: doctor, check, `cargo test`, slow tier, `verify --sample N`, with the full verify before a release.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 50m, active 50m, user 20s, wait 0s, blocked 0s | implement 11m, audit 39m (1 round) | tools 65 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 149k | cost $2.18 sonnet-5-5 + $0.01 haiku-5-5
 Done, with one target missed. Full reasoning: [report](../assets/025-drift-checks-move-to-the-canary-report.md); times: [timings](../assets/timings.md).

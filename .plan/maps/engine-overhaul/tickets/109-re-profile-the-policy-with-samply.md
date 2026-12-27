@@ -3,9 +3,9 @@ id: 109
 title: Re-profile the policy with samply
 type: task
 mode: AFK
-status: open
 blocked_by: [036]
-claimed: false
+claimed_by: bff6799d-a941-45e9-98a2-46125841235a
+claimed_at: 2026-12-27T18:46:04Z
 ---
 
 ## Question

@@ -3,7 +3,6 @@ id: 049
 title: "Policy: one score formula, one cast look-through, one area pick"
 type: task
 mode: AFK
-status: closed
 blocked_by: [048]
 ---
 
@@ -34,7 +33,7 @@ The policy repeats its core logic by copy and paste. Give each piece one impleme
 - Leave `ability.id == "repeat"` (1218) for ticket 059.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 29m, active 29m, user 0s, wait 0s, blocked 0s | implement 27m, audit 1m (1 round) | tools 56 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 142k | cost $2.07 sonnet-5-5 + $0.01 haiku-5-5
 

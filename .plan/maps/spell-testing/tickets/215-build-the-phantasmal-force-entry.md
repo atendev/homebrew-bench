@@ -3,9 +3,7 @@ id: 215
 title: Build the Phantasmal Force entry
 type: task
 mode: AFK
-status: open
 blocked_by: [214]
-claimed: false
 ---
 
 ## Question

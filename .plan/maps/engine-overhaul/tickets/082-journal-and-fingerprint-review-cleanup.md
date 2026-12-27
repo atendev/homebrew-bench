@@ -3,7 +3,6 @@ id: 082
 title: Journal and fingerprint review cleanup
 type: task
 mode: AFK
-status: closed
 blocked_by: [013]
 ---
 
@@ -28,7 +27,7 @@ The thermo-nuclear review of batch 2 (tickets 009, 012, 024) found four things w
 - Overlap: do not share a batch with a ticket that edits `baseline.rs`, `spell_panel.rs`, `spell_baseline.rs` or `main.rs`. Tickets 014, 016 and 017 do.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Done. `BatchError::Io` maps to `Internal`; journal disk errors, `finish_journal` and `write_reference` use it. The panel journal digest lacked `RULES_EPOCH` and now has it, with a test; the curve and spell baseline digests already carried it. `generate` in each table module is the old `generate_journaled` (spec, regen, progress, `Option<&Journal>`); the three wrappers are gone and `run_journaled` has no `None` early return. The three arms in `bench/src/generate.rs` share `journaled`, which writes the table before it deletes the journal. `bench-core/src/batch.rs` got only the `Io` variant and its `Display` arm (own commit).
 

@@ -3,9 +3,7 @@ id: 014
 title: Lift rows and control runs carry fingerprints
 type: task
 mode: AFK
-status: closed
 blocked_by: [008, 013]
-claimed: false
 ---
 
 ## Question
@@ -36,7 +34,7 @@ Do for the spell side what ticket 013 did for the curve. Lift rows and control r
 
 The same adoption rule for the panel. Generation refuses one level, when a panel cell deciding its membership is stale, not the whole table on the panel stamp. The `--test-spell` report counts stale rows among those it reads.
 
-## Resolution
+## Answer
 
 Resolved. Lift rows carry a row fingerprint (`Row.fingerprint`, `provenance`); the spell table is version 2 with no table-level `fingerprints`. Staleness is per row: `row_status`, `read_status` (the peer rows a placement reads) and `table_status`. Control runs are keyed `RowKey::Control` rows in `ControlCache`. The panel is stamped per level (`PanelLevel.fingerprint`); `generate` leaves a stale level out (`left_out`) instead of refusing the table, and `bench baseline status` and `--test-spell` name stale levels and rows. `calibration.rs` and `cli.rs` checks now use the per-row status. Hidden `bench baseline stamp-spells [--panel] [--lift <spell>] --because <why>` stamps without fighting and prints each stamp. Committed lift rows stay unstamped (453 of 453), so the two spell freshness tests stay red until [First incremental regen turns main green](018-first-incremental-regen-turns-main-green.md). `jq` diffs of both data files, ignoring fingerprint, provenance and version, are empty. Council: APPROVE, round 3, claude 8, gemini 9, gpt skipped. Report: `assets/014-lift-rows-and-control-runs-carry-fingerprints-report.md`.
 

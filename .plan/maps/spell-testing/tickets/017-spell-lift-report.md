@@ -3,9 +3,7 @@ id: 017
 title: Spell lift report
 type: task
 mode: AFK
-status: closed
 blocked_by: [011, 016]
-claimed: false
 ---
 
 ## Question
@@ -23,7 +21,7 @@ Build the batch report for a tested spell from [Spell value metric](001-spell-va
 - Stale spell baseline flagged. Homebrew entry fingerprints and clause resolutions shown, as from [Batch homebrew clause resolution](../../../tickets/011-batch-homebrew-clause-resolution.md).
 - Both the JSON envelope and the text report.
 
-## Resolution
+## Answer
 
 `bench batch --test-spell` now writes the batch report as JSON and `report.txt` (engine 0.1.48).
 

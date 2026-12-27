@@ -3,9 +3,7 @@ id: 075
 title: Cast card warns when a target is gated out
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Make the cast card say so when a target is skipped because a saving throw's crea
 - Skills: `tdd`, `codebase-design`.
 - Not a regen ticket unless the card's text feeds a baseline; check first.
 
-## Resolution
+## Answer
 
 The cast card is printed before targets are chosen, so it warns in two ways with no new flag. When every effect of the cast is a save with a `creature_type_gate`, it prints a `Reaches only <types> creatures` line (JSON `type_limit`). With `--caster` it also prints a `Warning:` line naming each active combatant of the encounter, the caster aside, whose type the gate rules out (JSON `gated_out`). One predicate, `cast_card::rules_out`, now serves the card and the batch planner's `type_barred`, which stays behavior-identical. `SavingThrow::reaches` and `data/spells/effects.json` are untouched. Card output only: no baseline, policy or replay hash moves, so no regen and the engine stays 0.1.76.
 

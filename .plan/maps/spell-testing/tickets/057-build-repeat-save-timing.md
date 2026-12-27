@@ -3,9 +3,7 @@ id: 057
 title: Build repeat save timing
 type: task
 mode: AFK
-status: closed
 blocked_by: [053]
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build the end-of-turn repeat saves decided in [Repeat save timing](054-repeat-sa
 - Regenerate only what the engine version and settings change require, with `--threads 4` or lower, and diff every cell. The forecast is that no baseline cell moves. If one moves, name it.
 - Decision report of the source ticket: [../assets/054-repeat-save-timing-report.md](../assets/054-repeat-save-timing-report.md).
 
-## Resolution
+## Answer
 
 Built as decided. With `settings.end_of_turn_repeat_saves`, an Active bearer rolls its `until_save` repeat saves in `finish_turn`, after that turn's expiries and before the one `on_end` batch. With the flag off, the roll stays at the start of the turn. `bench start`, the live start spec and batch encounters set the flag. Engine 0.1.58; the regenerated baselines changed only `engine_version`, so no cell moved. `cargo test --workspace`: 723 pass.
 

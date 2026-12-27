@@ -3,7 +3,6 @@ id: 059
 title: Structured engine events and plan kinds
 type: task
 mode: AFK
-status: closed
 blocked_by: [042, 048, 053]
 ---
 
@@ -32,7 +31,7 @@ Batch credits damage and healing to spells by parsing the engine's log text, and
 - ADR 0006 (log format) holds: the text stays, the fields are added.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 `EngineEvent` now carries `amount`, `source_spell` and `cast_id`, and `Plan` carries `kind: PlanKind`. `tally_casts` folds over the fields; `heal_amount` and `ZONE_EFFECT_KINDS` are gone, and the engine marks a zone firing's events (`credit_firing`). `pick_best` matches on kind. `PlanKind::Fill` keeps multi-target heals and revives outside the heal rules, as the old reason-prefix match did, so no number moves: curve, panel, spells and the three `--test-spell` lifts are byte-identical. Report: `assets/059-structured-engine-events-and-plan-kinds-report.md`. Council round 3 approved (claude 8, gemini 9). The `"repeat"` literal at `action.rs:65` stays for ticket 062.
 

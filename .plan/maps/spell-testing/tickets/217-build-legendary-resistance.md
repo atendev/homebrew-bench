@@ -3,9 +3,7 @@ id: 217
 title: Build Legendary Resistance
 type: task
 mode: AFK
-status: closed
 blocked_by: [216]
-claimed: true
 ---
 
 ## Question
@@ -32,7 +30,7 @@ Measure the rule against always spending on three holders with different use cou
 - Blocked by 216 because both change the save path.
 - No vintage step and no epoch bump. Run `bench baseline verify --sample 40 --threads 4`.
 
-## Resolution
+## Answer
 
 Built `legendary_resistance` as [188](188-legendary-resistance-and-magic-resistance.md) decided: the effect, the resistance window, the batch spend rule, the planner credit, ADR 0037, the intake rule and the tests. Engine 0.1.115, no epoch bump or vintage step, `baseline verify --sample 40` ok with 0 stale.
 

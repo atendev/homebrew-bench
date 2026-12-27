@@ -3,9 +3,7 @@ id: 204
 title: Keep the Restrained Advantage damage out of the kill bonus
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [196]
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Should the Advantage term of the Restrained price be kept out of the kill bonus?
 - Skills: `grilling`, `domain-modeling`.
 - Source: [196 Build the Restrained price](196-build-the-restrained-price.md) (report: ../assets/196-build-the-restrained-price-report.md), "Known faults in the rule as built".
 
-## Resolution
+## Answer
 
 **Yes, along with every other part of a strike's damage that lands later.** The kill bonus is one round of the target's threat, given because the target will not act. Only damage the action deals now can earn it. Nothing is built here. Resolved in auto mode, 14 questions, by a sonnet grilling subagent. [Report](../assets/204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus-report.md).
 

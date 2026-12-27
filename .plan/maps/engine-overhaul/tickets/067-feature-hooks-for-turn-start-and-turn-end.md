@@ -3,7 +3,6 @@ id: 067
 title: Feature hooks for turn start and turn end
 type: task
 mode: AFK
-status: closed
 blocked_by: [044, 057]
 ---
 
@@ -27,7 +26,7 @@ Feature logic for summons, zones, delayed effects and repeats is written inline 
 - Needs a quiet window against the `spell-testing` map: its tickets add feature logic to these same functions.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 `finish_turn` and `start_next_turn` now call `run_hooks` at eleven named `TurnPoint`s; the summon, zone, repeat-save and delayed modules each hold `on_turn_end` (summon only end) and `on_turn_start` hooks, listed in `ON_TURN_END` and `ON_TURN_START` in `engine/turn.rs`. Order is read off the old inline code point by point. Equality pass (`--fights 1 --threads 4`, fast binary before and after): panel, curve and spells byte-identical; `verify --sample 20` 60 rows ok; 1142 bench-core tests and the bench tests pass. Council round 1: claude 9, gemini 8 APPROVE, three minor declined. Report: `assets/067-feature-hooks-for-turn-start-and-turn-end-report.md`.
 

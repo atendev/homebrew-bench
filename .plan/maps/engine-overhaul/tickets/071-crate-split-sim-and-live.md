@@ -3,9 +3,7 @@ id: 071
 title: "Crate split: sim and live"
 type: task
 mode: AFK
-status: closed
 blocked_by: [070]
-claimed: false
 ---
 
 ## Question
@@ -30,6 +28,6 @@ Cut the remaining two crates: `bench-sim` and `bench-live`. Then `bench-core` is
 - The install tests (`bench/tests/install.rs`) and the release packaging must still pass.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Closed as out of scope: [Split bench-core into crates?](069-split-bench-core-into-crates.md) decided no.

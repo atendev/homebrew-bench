@@ -3,9 +3,7 @@ id: 118
 title: Divine Word hit point bands
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Are Hit Point bands, as Divine Word applies them (`hp_gate` is never read by the
 - Skills: `grilling`, `domain-modeling`.
 - Source: [078 Build save-or-suck condition spells](078-build-save-or-suck-condition-spells.md) (report: ../assets/078-build-save-or-suck-condition-spells-report.md, Surfaced). The piece is missing from the vocabulary; Divine Word was left out of the six modelled spells and a test pins its absence.
 
-## Resolution
+## Answer
 
 **Yes.** Hit Point bands join the closed vocabulary as a new effect, `hit_point_bands`. Six SRD spells and monster actions read a Hit Point threshold (Divine Word, Power Word Kill, Power Word Stun, Slaying Bow, Nightmare, Death Glare), and two of them, Power Word Stun (standard caster at levels 15 to 20) and Power Word Kill (17 to 20), do nothing in batch today. `hp_gate` cannot carry them: it holds one number and no "otherwise".
 

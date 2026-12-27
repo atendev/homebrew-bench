@@ -3,9 +3,7 @@ id: 140
 title: Build Delayed Blast Fireball as a folded 13d6 sphere
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

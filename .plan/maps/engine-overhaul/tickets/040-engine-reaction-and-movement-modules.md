@@ -3,7 +3,6 @@ id: 040
 title: "engine.rs: reaction and movement modules"
 type: task
 mode: AFK
-status: closed
 blocked_by: [039]
 ---
 
@@ -31,7 +30,7 @@ Move the reaction and movement clusters out of `engine.rs`. A pure move.
 - `move_combatant` (2209-2349) moves whole. Ticket 044 splits it.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Moved the reaction cluster (15 functions plus `Ineligible`) into `engine/reaction.rs` and the movement cluster (`move_combatant`, `band_change_cost`, `set_band`, `apply_forced_move`) into `engine/movement.rs`. `engine.rs` went from 2589 to 2015 lines. Ranges were resolved to function names and cut by script. The move commit holds only `mod`/`use` lines and `pub(super)` words (46 non-moved diff lines); `engine.rs` re-imports reaction with `pub(crate) use` so `tactics/reaction.rs` still reaches `opportunity_eligible` and `opportunity_attack_candidates`. The top-level `reaction.rs` is untouched.
 

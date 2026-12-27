@@ -3,9 +3,7 @@ id: 120
 title: Bestow Curse choice among four curses
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Is a choice among four curses, as Bestow Curse offers, worth adding to the close
 
 From 117: the shape is `choose_one`; ask only whether each curse can be expressed. Any build ticket this creates is blocked by [158](158-build-choose-one-effects.md).
 
-## Resolution
+## Answer
 
 **Yes.** Bestow Curse is modelled in full with 117's `choose_one`. Curse 1 needs nothing new. The other three need four small pieces: `attack_rolls_against_source`, `spell_damage` on a mark, a **turn-start modifier**, and the **forced Dodge**. Resolved in auto mode: a grilling subagent answered two rounds. Decision report: [../assets/120-bestow-curse-choice-of-curses-report.md](../assets/120-bestow-curse-choice-of-curses-report.md).
 

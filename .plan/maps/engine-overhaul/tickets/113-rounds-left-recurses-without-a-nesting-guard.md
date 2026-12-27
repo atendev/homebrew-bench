@@ -3,9 +3,7 @@ id: 113
 title: "Policy: rounds_left recurses without a nesting guard"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -25,7 +23,7 @@ claimed: false
 - Source: surfaced by [Policy tests go through choose, part 2](111-policy-tests-go-through-choose-part-2.md). Report: `assets/111-policy-tests-go-through-choose-part-2-report.md`.
 - Skills: `tdd`, `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 `rounds_left` now returns `BUFF_HORIZON` once `threat_nesting` reaches `MAX_THREAT_NESTING`, the limit `nested` and the `target_threat` sites already use. The loop was `rounds_left` -> `damage_threat` -> `threat_parts_fresh` (u8 increment, no cap) -> save value -> `rounds_left`. New test `a_repeat_save_in_the_actions_does_not_recurse_past_the_nesting_limit` (debuffs.rs) failed with an overflow and passes. 435 sampled baseline rows did not move, so no `RULES_EPOCH` bump and no regen; `bench baseline status` shows 0 stale. Not done: moving the test helpers back from `bonus_actions` (second checklist item); see the report. Report: `assets/113-rounds-left-recurses-without-a-nesting-guard-report.md`.
 

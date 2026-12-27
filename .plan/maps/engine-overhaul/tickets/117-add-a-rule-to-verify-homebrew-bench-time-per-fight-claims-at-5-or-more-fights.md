@@ -3,9 +3,7 @@ id: 117
 title: "Add a rule to verify-homebrew-bench: time per-fight claims at 5 or more fights per cell"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -23,7 +21,7 @@ Ticket 027 timed per-fight savings at `--fights 1`, where a fixed cost of about 
 - Skills: `writing-for-agents`.
 - Skill and doc edit only. No code, no regen.
 
-## Resolution
+## Answer
 
 Added a `Timing a per-fight claim` bullet to `## Rules` in `.agents/skills/verify-homebrew-bench/SKILL.md` (the skill has no timing section). Time at `--fights 5` or more per cell; a `--fights 1` timing is fixed cost only. Council round 1: claude 8, gemini 10. Report: `assets/117-add-a-rule-to-verify-homebrew-bench-time-per-fight-claims-at-5-or-more-fights-report.md`.
 

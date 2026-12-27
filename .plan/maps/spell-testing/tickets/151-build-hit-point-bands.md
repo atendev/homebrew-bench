@@ -3,9 +3,7 @@ id: 151
 title: Build Hit Point bands
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Build the `hit_point_bands` effect, the `dies` effect, the refusal of a written 
 - Source: [118 Divine Word hit point bands](118-divine-word-hit-point-bands.md) (decision in its Resolution).
 - Regen ticket: regenerate the stale spell-baseline rows once at the end. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 Built as 118 decided: `hit_point_bands` and `dies` effects, a written `hp_gate` refused, a planner arm, the ADR 0005 bullet, intake text, and the Power Word Kill, Slaying Bow and Nightmare entries. Engine 0.1.88. `dies` and bands are also refused under an area in a damaging save. Details and evidence: [report](../assets/151-build-hit-point-bands-report.md).
 

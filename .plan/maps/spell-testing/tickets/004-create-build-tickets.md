@@ -3,9 +3,7 @@ id: 004
 title: Create build tickets and append them to the map
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [001, 002, 003]
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ Then create the build tickets in `tickets/` with the next free number, and appen
 - Build tickets are the output of this ticket. Each one names the skills a build session calls: `tdd`, `codebase-design`, `domain-modeling`, `code-review`, and `writing-for-agents` when it edits a skill.
 - Blocked by 001, 002 and 003. Do not start until all three have closed.
 
-## Resolution
+## Answer
 
 Thirteen build tickets and one grilling ticket, numbered 005 to 018 and appended to the map. Decided in auto mode by the grilling subagent, which took every recommendation and added three refinements: Spell entry fields also declares the `agent_clauses` field that `effects.json` carries and `SpellEffect` drops; Model more SRD cantrips is blocked by Spell entry fields, because each new cantrip needs a `casting_time`; and the Spell lift runner must pick an interval the report can state in one sentence.
 

@@ -3,9 +3,7 @@ id: 099
 title: Build seal planning and the enclosure entries
 type: task
 mode: AFK
-status: open
 blocked_by: [098]
-claimed: false
 ---
 
 ## Question

@@ -3,9 +3,7 @@ id: 166
 title: Strike plans prefer a band kill over a higher threat
 type: grilling
 mode: HITL
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

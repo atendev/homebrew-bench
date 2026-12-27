@@ -3,9 +3,7 @@ id: 193
 title: Build the Dodge action
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build the Dodge action as 171 decided: every Dodge gives the forced Dodge's bene
 - Add a `Dodge` vintage step and raise the `summons` epoch to 1. No `RULES_EPOCH` bump and no regen.
 - Lands before [SRD summon entries](093-srd-summon-entries.md), so those rows are generated once.
 
-## Resolution
+## Answer
 
 **Built as 171 decided** (engine 0.1.103). Every Dodge gives the Dodge's benefit, any creature may take `action <actor> dodge [--extra]` in live, and batch takes it only for an uncommanded summon. A new last vintage step `Dodge` keeps older saves on the old behaviour, and the `summons` epoch is 1. No `RULES_EPOCH` bump and no regen: `bench baseline status` shows 0 stale rows and `verify --sample 40` passed. Report: [../assets/193-build-the-dodge-action-report.md](../assets/193-build-the-dodge-action-report.md).
 

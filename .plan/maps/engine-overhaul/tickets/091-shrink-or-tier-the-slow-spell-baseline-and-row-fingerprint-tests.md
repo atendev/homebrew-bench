@@ -3,7 +3,6 @@ id: 091
 title: Shrink or tier the slow spell_baseline and row_fingerprint tests
 type: task
 mode: AFK
-status: closed
 blocked_by: [089, 020]
 ---
 
@@ -23,7 +22,7 @@ Ten lib tests of 4 to 13 s each come from `spell_baseline` (`only_the_spells_who
 - Blocked by 089 (so the lib time is measured once, after the big test is gone) and by 020 (same files).
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Shared one built fixture (party, cut panel, a `sleep` table and a `sleep`+`magic-missile` run, via `OnceLock`) across the six `spell_baseline` tests, and `#[ignore]`d the two heaviest `row_fingerprint` tests with a reason each (a spell edit changes its lift rows, 10.5 s; a real-spell edit matches the text oracle, 12.1 s). Slow tier: `cargo test -p bench-core --lib -- --ignored row_fingerprint` (14 s, passes; listed in the verify skill). Lib time measured: 50.2 s before, 43.0 s after, the after run under load 6 to 7 (about 0.5 before). The 20 s estimate is not reachable here: the rest is `spell_lift`, `tactics::fills` and `baseline` tests. Moves no numbers; no regen. Report: `assets/091-shrink-or-tier-the-slow-spell-baseline-and-row-fingerprint-tests-report.md`.
 

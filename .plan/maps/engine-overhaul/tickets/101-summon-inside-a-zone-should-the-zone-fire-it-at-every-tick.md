@@ -3,7 +3,6 @@ id: 101
 title: "Summon inside a zone: should the zone fire it at every tick?"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ Ticket 057 made every effect walker visit a zone's inner effect, so a summon ins
 - Source: surfaced by [One effect-tree walker](057-one-effect-tree-walker.md). No committed entry holds a summon inside a zone.
 - Skills: `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 A zone resolves its inner effect once per member, per moment, per turn, so a summon inside a zone fires once for each member's own firing and the count follows the roster, not the cast. That is an accident of ticket 057, not a rule: ADR 0026 does not list a zone as a place a summon may sit. Pinned in `engine/tests/zone_summon.rs`. Found and fixed a defect: `cast.rs` sent a zone to `zone::register` before `tag_summon`, so the zone's summon never carried its spell id and survived concentration loss; `register` now tags it (no committed row holds a zone summon, so no row moves, `RULES_EPOCH` unchanged). Recommended rules change, not made: the loader refuses a summon inside a zone (ADR 0026 amendment); no fight outcome of any committed row changes, so no epoch bump and a zero regen budget, to be confirmed by `bench baseline status`. Surfaced as a ticket. Report: `assets/101-summon-inside-a-zone-should-the-zone-fire-it-at-every-tick-report.md`.
 

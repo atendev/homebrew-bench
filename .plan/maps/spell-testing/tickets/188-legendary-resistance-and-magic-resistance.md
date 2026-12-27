@@ -3,9 +3,7 @@ id: 188
 title: Legendary Resistance and Magic Resistance
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ How does a creature spend its Legendary Resistance successes, and how is Advanta
 - Source: [156 Creatures that leave the fight](156-creatures-that-leave-the-fight.md) (report: ../assets/156-creatures-that-leave-the-fight-report.md); see its Resolution.
 - Both are `unmodeled` and skipped today, so any one-save removal is overrated against the bosses that have them (Solar and Pit Fiend are in the spell panel).
 
-## Resolution
+## Answer
 
 Two new trait effects. `legendary_resistance` turns a failed save into a success: live asks each time, batch spends by a rule. `magic_resistance` gives Advantage on saves whose source is magical, or automatic success for the Rakshasa.
 

@@ -3,9 +3,7 @@ id: 224
 title: Open resistance windows for saves set off by `bench add` and `bench override`
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

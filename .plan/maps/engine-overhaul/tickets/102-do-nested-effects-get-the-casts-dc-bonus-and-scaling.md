@@ -3,7 +3,6 @@ id: 102
 title: "Do nested effects get the cast's DC, bonus and scaling?"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -22,7 +21,7 @@ blocked_by: []
 - Source: surfaced by [One effect-tree walker](057-one-effect-tree-walker.md).
 - Skills: `deslop`, `verify-homebrew-bench`.
 
-## Resolution
+## Answer
 
 Nested effects do not get the cast's DC, bonus or scaling: a latent gap, and no row moves. `bind_effect`, `add_dice` and `add_modifier` never enter `on_hit`, `on_failure` or `on_end`, and nothing downstream fills in the DC. No catalog spell nests an effect that needs binding. Pinned by `engine/tests/nested_binding.rs`. The fix is a rules change, surfaced as a new ticket (RULES_EPOCH bump, full regen about 46 min, needs the user's say-so). Report: [102 report](../assets/102-do-nested-effects-get-the-casts-dc-bonus-and-scaling-report.md).
 

@@ -3,9 +3,7 @@ id: 062
 title: Build target caps on spells with no effects
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -23,7 +21,7 @@ Build the decision from [Target caps on counted spells with no effects](049-targ
 - Tests: each parse refusal, and fly on the live, batch and stat block paths: 1 id at level 3, 2 at level 4, 0 refused, over the cap refused.
 - Bump the engine version, not the policy version. This is a regen ticket (spell baseline: fly's upcast rows lose their `not_measured` reason at spell_lift.rs:127-130 and are expected to read `never_cast`; the regeneration asserts fly's rows are the only rows whose status or numbers change). Do not batch it with the other regen tickets (048, 050).
 
-## Resolution
+## Answer
 
 Built as decided in [Target caps on counted spells with no effects](049-target-caps-on-counted-spells-with-no-effects.md). fly now takes 1 target id at level 3, 2 at level 4, up to 7 at level 9; teleport and etherealness stay uncapped.
 

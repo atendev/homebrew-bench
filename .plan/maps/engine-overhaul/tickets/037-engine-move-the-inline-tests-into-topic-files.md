@@ -3,7 +3,6 @@ id: 037
 title: "engine.rs: move the inline tests into topic files"
 type: task
 mode: AFK
-status: closed
 blocked_by: [025, 032]
 ---
 
@@ -28,7 +27,7 @@ blocked_by: [025, 032]
 - Needs a quiet window against the `spell-testing` map: its tickets add tests to this module.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Done. `engine.rs` went from 10,004 to 4,215 lines. `#[cfg(test)] mod tests;` stays in it. `engine/tests.rs` (1,209 lines) holds the `mod` lines, the shared `use` lines and every non-test helper, fn and const, in original order. The 302 inline tests moved, unedited and in original order, into 13 new topic files under `engine/tests/` (largest `combat_basics.rs`, 644 lines): combat_basics, damage_and_casts, dying_and_movement, opportunity_and_legendary, lighting, shield_parry_and_windows, modifiers_and_haste, attack_dispositions, save_rolls_and_teleport, cast_windows, attack_and_save_dice, repeat_saves_and_holds, durations_and_turn_end_saves.
 

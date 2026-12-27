@@ -3,7 +3,6 @@ id: 028
 title: Early stopping for panel cells and the curve
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [018]
 ---
 
@@ -28,7 +27,7 @@ Recommended: yes to 1, with the equality check. No to 2; the architecture audit 
 - Sources: A10, architecture audit section 6 question 4, data analysis M5.
 - [Panel early rejection](034-panel-early-rejection.md) builds point 1.
 
-## Resolution
+## Answer
 
 Resolved in auto mode: the main thread wrote the questions and the evidence, a grilling subagent decided over two rounds, and the council audited. Full record in [the report](../assets/028-early-stopping-for-panel-cells-and-the-curve-report.md). The numbers come from an exact computation in [028-early-stopping-dp.py](../assets/028-early-stopping-dp.py), not from fights.
 

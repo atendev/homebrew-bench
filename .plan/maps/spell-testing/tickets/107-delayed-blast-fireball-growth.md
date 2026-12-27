@@ -3,9 +3,7 @@ id: 107
 title: Delayed Blast Fireball growth
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Is damage that grows each turn the spell has not ended worth adding to the close
 - Skills: `grilling`, `domain-modeling`.
 - Source: [077 Build plain save-damage spells](077-build-plain-save-damage-spells.md) (report: ../assets/077-build-plain-save-damage-spells-report.md, Surfaced). Delayed Blast Fireball was left out of the eight modelled spells because the vocabulary cannot express it; a test pins its absence.
 
-## Resolution
+## Answer
 
 No. Growth does not join the closed vocabulary now. Delayed Blast Fireball is modelled with the existing vocabulary by folding one growth step into its base dice, and that fold becomes a written rule in ADR 0005.
 

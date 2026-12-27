@@ -3,9 +3,7 @@ id: 207
 title: Check summon effects written in a monster stat block
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ A `summon` effect written directly in a monster's stat block gets none of the `S
 - Skills: `tdd`, `code-review`.
 - Source: [203 Refuse or ask assumptions for unmodeled abilities in a summon template](203-refuse-or-ask-assumptions-for-unmodeled-summon-template-abilities.md) (report: ../assets/203-refuse-or-ask-assumptions-for-unmodeled-summon-template-abilities-report.md), "Surfaced".
 
-## Resolution
+## Answer
 
 The stat block loader applies the summon rules to a `summon` written in any ability, at any depth, and refuses a `{calc}` formula there, since no cast gives it numbers. Applying beats refusing because the engine and batch already play a direct monster summon. Engine 0.1.110, no epoch or vintage bump, no stale rows. Report: [207 report](../assets/207-check-summon-effects-written-in-a-monster-stat-block-report.md).
 

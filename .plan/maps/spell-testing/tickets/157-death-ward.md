@@ -3,9 +3,7 @@ id: 157
 title: Death Ward
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ How should Death Ward work: dropping to 1 Hit Point instead of 0, and negating a
 - Skills: `grilling`, `domain-modeling`.
 - Source: [118 Divine Word hit point bands](118-divine-word-hit-point-bands.md) (decision in its Resolution).
 
-## Resolution
+## Answer
 
 **A ward is a timed modifier the engine spends the next time its bearer would drop to 0 Hit Points.** Death Ward gets a real entry, so batch can cast it and live play no longer needs the agent to step in.
 

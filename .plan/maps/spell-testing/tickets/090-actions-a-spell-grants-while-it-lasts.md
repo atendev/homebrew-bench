@@ -3,9 +3,7 @@ id: 090
 title: Actions a spell grants while it lasts
 type: grilling
 mode: HITL
-status: closed
 blocked_by: [084]
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Which spells grant their caster an action for as long as they last, and how does
 - Source: [080 Persistent zone and aura spells](080-persistent-zone-and-aura-spells.md) (decision and build list in its Resolution) (build list item 5).
 - Moonbeam's entry (088) holds the move as an agent clause until this lands.
 
-## Resolution
+## Answer
 
 A **spell-granted action** is an action or Bonus Action that a concentration spell gives its caster for as long as the spell lasts. There are two families. An **action repeat** widens 094's repeat grant (ADR 0030): `repeat` names the action it costs, and it may repeat an `area`. A **granted move** widens 096's `move` key (ADR 0025): the caster spends an action or a Bonus Action to re-pick a placed zone. Call Lightning, Sunbeam and Vampiric Touch are in as action repeats. Moonbeam and Flaming Sphere are in as granted moves. Resolved in auto mode: a grilling subagent answered two rounds and accepted every recommendation with amendments. Decision report: [../assets/090-actions-a-spell-grants-while-it-lasts-report.md](../assets/090-actions-a-spell-grants-while-it-lasts-report.md).
 

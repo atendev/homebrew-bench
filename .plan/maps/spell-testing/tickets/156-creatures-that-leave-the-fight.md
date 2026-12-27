@@ -3,9 +3,7 @@ id: 156
 title: Creatures that leave the fight
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ How should the engine model creatures that leave the fight (Banishment, Divine W
 - Skills: `grilling`, `domain-modeling`.
 - Source: [118 Divine Word hit point bands](118-divine-word-hit-point-bands.md) (decision in its Resolution).
 
-## Resolution
+## Answer
 
 Two ways, split by one question: can the creature come back during the fight? A creature that can is **sealed off** (the `seal` effect of 082 and 119, not built yet). A creature that can't **vanishes**, through a new terminal effect, `vanishes`. Banishment stays as 119 decided it. Divine Word's trip to the home plane becomes an effect, not the agent clause 118 planned.
 

@@ -3,9 +3,7 @@ id: 082
 title: Barrier, cage and terrain spells
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Should the engine model walls, cages and terrain? Forcecage, Wall of Force, Resi
 - Skills: `grilling`, `domain-modeling`.
 - The engine has no positions beyond the existing target-point and area shapes. Decide whether a barrier or terrain effect is worth the positional model it needs, or whether these stay out of the effects file and go to agent clauses.
 
-## Resolution
+## Answer
 
 No grid and no wall geometry. A positional model is not worth its cost. The engine reads position only as bands and engagement (ADR 0003), so a grid or wall geometry would touch every movement, targeting and reaction path in every fight, monster fights included, and not just these seven spells. What these spells do in a fight comes down to things the engine can already read, or nearly read: a creature taken out of the fight, damage and saves for creatures in an area or on a turn, Prone, and lost concentration. What remains (cover, movement cost, blocked passage) changes where creatures stand, which bands don't track, so it goes to agent clauses, as ADR 0017 already does for position-worded rules. Each spell is split into what bands, engagement and 080's zones can already read, plus four small pieces: a `seal` effect, a `wall` key on placed zones, caster-turn zone moments, and a `break_concentration` effect. Pure terrain (Difficult Terrain, cover, obscurement, movement cost, damage per distance moved, passage blocking) stays as agent clauses. Resolved in auto mode: the main thread asked 20 questions over two rounds, and a sonnet grilling subagent decided them. Decision report: [../assets/082-barrier-cage-and-terrain-spells-report.md](../assets/082-barrier-cage-and-terrain-spells-report.md).
 

@@ -3,7 +3,6 @@ id: 096
 title: Cut the two slow cli tests the guard found
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -23,7 +22,7 @@ Ticket 092's guard (`scripts/slow-tests.sh`) found two cli tests at about 12 s e
 - Skills: `verify-homebrew-bench`. Run every test under `nice -n 19` and the heavy-job lock.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 7m, active 7m, user 0s, wait 0s, blocked 0s | implement 7m | tools 7 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 59k | cost $0.24 sonnet-5-5
 

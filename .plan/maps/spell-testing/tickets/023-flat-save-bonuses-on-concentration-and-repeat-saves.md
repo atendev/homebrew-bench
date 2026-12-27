@@ -3,9 +3,7 @@ id: 023
 title: Flat save bonuses on concentration and repeat saves
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -25,7 +23,7 @@ Decide:
 - [ADR 0005](../../../../docs/adr/0005-closed-effect-vocabulary-with-agent-clauses.md) governs the effect vocabulary; [Rounds per round for spell durations](015-rounds-per-round-for-spell-durations.md) shows how a behaviour change was gated behind a setting.
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 Decided in auto mode. The full record is in the [decision report](../assets/023-flat-save-bonuses-report.md).
 

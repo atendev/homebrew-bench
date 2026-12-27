@@ -3,9 +3,7 @@ id: 109
 title: Reject zero-valued zone durations at load
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Make the loader reject a zone with a zero-valued duration. `check_zones` accepts
 - Source: [084 Build zones](084-build-zones.md); its report, [../assets/084-build-zones-report.md](../assets/084-build-zones-report.md), lists the gap under Surfaced.
 - No baseline regen.
 
-## Resolution
+## Answer
 
 `check_zones` refuses a zone `duration` of `rounds`, `minutes`, `hours` or `days` with value 0 ("a zone's duration must be 1 or more"), pinned by one test over the four units. Load-time only: no engine bump, no baseline regen. Report: [109 report](../assets/109-reject-zero-valued-zone-durations-at-load-report.md).
 

@@ -3,9 +3,7 @@ id: 067
 title: Build spell-cast reaction effect pricing
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -21,7 +19,7 @@ Build the decision from [Spell-cast reactions that counter nothing](052-spell-ca
 - Acceptance: baselines regenerated with no win change in any cell. This is a regen ticket: do not batch it with the other regen tickets (048, 050, 062, 063, 064).
 - Regenerate baselines with `nice -n 19` and `--threads 4` or lower, and diff every cell.
 
-## Resolution
+## Answer
 
 Built as decided in 052: batch scores each spell-cast reaction `S = p × max(V,0) + E` and takes the option with the best net `S − (reserve + use + cost)` (policy v10, engine 0.1.70).
 

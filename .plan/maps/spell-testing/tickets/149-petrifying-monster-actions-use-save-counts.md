@@ -3,9 +3,7 @@ id: 149
 title: Petrifying monster actions use save counts
 type: task
 mode: AFK
-status: open
 blocked_by: [147]
-claimed: false
 ---
 
 ## Question

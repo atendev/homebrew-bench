@@ -3,7 +3,6 @@ id: 121
 title: "A corrupt fixture file panics instead of returning an error"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -15,7 +14,7 @@ blocked_by: []
 
 Source: ticket 080 report.
 
-## Resolution
+## Answer
 
 Both `expect` calls on the embedded fixtures in `baseline.rs` now return a `BatchError`. `embedded_fixture_set_hash` and `current_curve` cache a `Result` and clone the error out. The error runs up through `fingerprints_for`, `spell_panel::journal_digest`, `batch::run` and `reference_cmd`. `compare` reads the curve from a new `RunReading.now` field. A test (`a_corrupt_fixture_file_is_an_error`) shows a broken fixture file is an error. `embedded_spells` still has its own `expect`; a new ticket covers it. Report: [report](../assets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error-report.md).
 

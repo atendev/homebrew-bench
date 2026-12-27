@@ -3,7 +3,6 @@ id: 015
 title: "Canary: bench baseline verify"
 type: task
 mode: AFK
-status: closed
 blocked_by: [010, 014]
 ---
 
@@ -33,7 +32,7 @@ Reusing rows is only safe if a behavior change that skipped its epoch bump gets 
 
 The failure message names the three causes (changed code, fingerprint gap, nondeterminism) and forbids hand edits. A failing nondeterminism run is kept as evidence. It runs on a larger sample after adoption.
 
-## Resolution
+## Answer
 
 `bench baseline verify` re-simulates committed curve, panel and lift rows at their stored fights and demands bit equality. It exits rc 3 naming every moved row. Flags: `--sample N [--seed S] [--table ...]`, `--rows`, `--dry-run`, `--threads`, `--tables`, `--allow-debug`. Logic is in `bench-core/src/verify.rs`, the CLI in `bench/src/verify.rs`. Tests: 4 integration, 2 unit. Timings in `assets/timings.md`. Report: `assets/015-canary-bench-baseline-verify-report.md`. Audit: round 2 APPROVE, claude 8, gemini 9.
 

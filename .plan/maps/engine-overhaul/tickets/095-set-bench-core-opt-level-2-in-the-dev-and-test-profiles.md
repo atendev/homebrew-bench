@@ -3,7 +3,6 @@ id: 095
 title: Set bench-core opt-level 2 in the dev and test profiles
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -37,7 +36,7 @@ Add it. The `test` profile inherits `dev`, so it reaches bench-core's tests. The
 
 - Ticket 091 measured the lib at 43.0 s under load 6 to 7 after its cuts; the rest is debug-slow `spell_lift`, `tactics::fills` and `baseline` tests, which this ticket should reach. Remeasure before cutting more.
 
-## Resolution
+## Answer
 
 Timing: wall 16m, active 16m, user 0s, wait 0s, blocked 0s | implement 12m, audit 3m (1 round) | tools 19 (0 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 74k | cost $0.50 sonnet-5-5 + $0.00 haiku-5-5
 

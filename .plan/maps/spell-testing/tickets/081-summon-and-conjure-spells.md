@@ -3,9 +3,7 @@ id: 081
 title: Summon and conjure spells
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Should the engine model summoned creatures, and how? The ranking puts Conjure An
 - Decide: summoned combatants in the initiative order or a damage rider, who controls them, how the batch policy picks their actions, how they count in casualties and win rate, and whether any of these are out of scope for the engine.
 - Shapechange is a full stat block replacement and may be a separate yes or no.
 
-## Resolution
+## Answer
 
 Settled in two auto-mode grilling rounds (main thread asked, sonnet grilling subagent decided). Council APPROVE at round 2 (claude 8, gemini 8, gpt skipped). Decision report: [../assets/081-summon-and-conjure-spells-report.md](../assets/081-summon-and-conjure-spells-report.md).
 

@@ -3,9 +3,7 @@ id: 039
 title: Batch pre-cast for long spells
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: true
 ---
 
 ## Question
@@ -27,7 +25,7 @@ Build the batch pre-cast decided in [Casts before an encounter](024-casts-before
 - Live mode is [Live pre-cast at start](040-live-pre-cast-at-start.md) and the skill is [Skill: pre-cast spells](041-skill-pre-cast-spells.md).
 - Decision report: [../assets/024-casts-before-an-encounter-report.md](../assets/024-casts-before-an-encounter-report.md).
 
-## Resolution
+## Answer
 
 Built as decided, in engine 0.1.57 and ADR 0024. `bench batch --test-spell` and the SRD spell baseline run now cast a `casting_time: long` spell from the tested caster before initiative, spending a slot and no turn, and a measured row carries a `pre_cast` label. The logic is in `bench-core/src/pre_cast.rs`, and [Live pre-cast at start](040-live-pre-cast-at-start.md) can call `pre_cast::cast`. In the regenerated `spell-lift.json` only the reasons of the seven SRD `long` spells moved.
 

@@ -3,9 +3,7 @@ id: 221
 title: Tidy how magic is carried
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

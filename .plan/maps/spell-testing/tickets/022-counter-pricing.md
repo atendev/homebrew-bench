@@ -3,9 +3,7 @@ id: 022
 title: Counter pricing
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ Decide:
 - The map names this and SRD agent clauses on cast as the likeliest next tickets.
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 A limited counter is priced by the chance it lands. The value it denies is weighted by that chance, and the cost stays today's reaction reserve plus `weights.resource_cost`. Nobody authors a price, and no new cost term is added. Resolved in auto mode: the main thread asked, and a grilling subagent decided. Decision report: [022-counter-pricing-report](../assets/022-counter-pricing-report.md).
 

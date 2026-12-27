@@ -3,9 +3,7 @@ id: 205
 title: Build the condition horizon
 type: task
 mode: AFK
-status: open
 blocked_by: [204]
-claimed: false
 ---
 
 ## Question

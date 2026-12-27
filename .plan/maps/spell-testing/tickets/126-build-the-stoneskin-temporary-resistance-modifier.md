@@ -3,9 +3,7 @@ id: 126
 title: Build the Stoneskin temporary resistance modifier
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

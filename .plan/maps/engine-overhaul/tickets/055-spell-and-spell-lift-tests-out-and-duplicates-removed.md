@@ -3,7 +3,6 @@ id: 055
 title: "spell.rs and spell_lift.rs: tests out and duplicates removed"
 type: task
 mode: AFK
-status: closed
 blocked_by: [020, 025]
 ---
 
@@ -27,7 +26,7 @@ Two smaller files need lighter work. `spell.rs` is two thirds tests. `spell_lift
 - `batch::prepare` lives in `batch/assumptions.rs` if ticket 053 has landed. Find it by name.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 The tests (58) now live in `spell/tests.rs`, moved in their own commit; `spell.rs` keeps its production half. `check_assumptions`, `replay_command` and `unmeasured_row` were not literal copies. Each duplicated piece of logic now has one implementation: `batch::check_spell_clause_paths`, `batch::push_run_flags` and `batch::push_lighting_and_invocation` (shared with batch's own `prepare` and `replay_command`), and `empty_row` for `measured_row` and `unmeasured_row`. The outer functions stay because their behaviour differs; merging would change error order and batch's replay string. `bench batch --test-spell sleep --fights 2` output and replayed sample are identical before and after, and the spells table at `--fights 1 --threads 4` is byte-identical. No regen. Report: `assets/055-spell-and-spell-lift-tests-out-and-duplicates-removed-report.md`.
 

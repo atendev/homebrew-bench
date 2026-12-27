@@ -3,9 +3,7 @@ id: 055
 title: Durations that end on concentration loss or a repeat save
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ How should one effect end both when concentration is lost and when a repeat save
 - Surfaced by [Repeat save DC and modifier repeat saves](038-repeat-save-dc-and-modifier-repeat-saves.md). Hold Person needs both before it can drop its agent clause.
 - Decision report of the source ticket: [../assets/038-repeat-save-dc-and-modifier-repeat-saves-report.md](../assets/038-repeat-save-dc-and-modifier-repeat-saves-report.md).
 
-## Resolution
+## Answer
 
 Resolved in auto mode: the main thread wrote the questions and a grilling subagent decided them in one round. `until_save` gains a `concentration` flag. An instance with it ends on a successful repeat save or when its source's concentration ends, whichever comes first. No new settings flag. Decision report: [../assets/055-durations-end-on-concentration-or-repeat-save-report.md](../assets/055-durations-end-on-concentration-or-repeat-save-report.md).
 

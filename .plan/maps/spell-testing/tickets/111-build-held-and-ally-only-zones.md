@@ -3,9 +3,7 @@ id: 111
 title: Build held and ally-only zones
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -19,7 +17,7 @@ Build the `hold: N` key and the `spares: opponents` value from 096. A held zone'
 - No shipped entry uses it, so this is not a regen ticket.
 - Write your own ADR 0025 subsection and CONTEXT.md entries so this merges cleanly beside 110.
 
-## Resolution
+## Answer
 
 Built. `hold: N` and `spares: opponents` are in the zone schema. Held zones tag each condition they apply with the zone id (`ConditionInstance.zone`); a held zone's moments do nothing and log `zone_hold` while at least N living creatures carry a tagged condition, wherever they are. A tag stops counting on condition end, death, or zone end (`end_zone` clears the tags). A repeat save for a tagged condition writes the once-per-turn record, pass or fail, but only for a held zone, so a breaker-free creature is not saved again by `start_turn` and the hold reopens for the others. A held creature that fails its save logs `zone_hold`, not `zone_skip`. `spares: opponents` filters placed zones to the caster's side at cast, repick and the `zone` command; an ally-only aura reads the bearer's engaged allies (never the bearer), capped by the area, no fill. The loader refuses `hold` below 1, on an aura, and on an effect that applies no condition, and `spares: opponents` on an effect that holds nothing for an ally (`holds_for_ally`: heal, temp HP, beneficial modifier; `none` counts only on extra_action and see_invisible, `set` only on armor_class). The ally planner is a later ticket: `zone_repick` keeps the roster for an ally-only zone. ADR 0025 "Held zones and ally-only zones", CONTEXT.md "Held zone" and "Ally-only zone", and one intake bullet written. No shipped entry uses it: not a regen ticket. 917 bench-core tests pass. Audit: council round 2, claude APPROVE 8 (gemini seat hung and was cancelled). Report: ../assets/111-build-held-and-ally-only-zones-report.md.
 

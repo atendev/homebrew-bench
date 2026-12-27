@@ -3,7 +3,6 @@ id: 068
 title: Feature hooks for casts and damage, and policy feature gates
 type: task
 mode: AFK
-status: closed
 blocked_by: [049, 067]
 ---
 
@@ -37,6 +36,6 @@ Finish what ticket 067 started. Move the feature logic that still sits in the en
 - If the whole table does not fit one session, finish whole rows, commit, and surface a follow-up ticket that names the rows left.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing: wall 23m, active 22m, user 0s, wait 1m, blocked 0s | implement 20m, audit 2m (1 round) | tools 54 (1 subagent) | limits 0, compactions 0, handoffs 0 | ctx peak 157k | cost $2.10 sonnet-5-5 + $0.01 haiku-5-5

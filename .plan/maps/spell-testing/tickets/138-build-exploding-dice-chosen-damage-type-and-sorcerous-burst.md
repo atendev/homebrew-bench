@@ -3,9 +3,7 @@ id: 138
 title: Build exploding dice, chosen damage type and Sorcerous Burst
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

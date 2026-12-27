@@ -3,9 +3,7 @@ id: 009
 title: Checkpoint journal and atomic writes
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -35,7 +33,7 @@ Generation keeps every row in memory and writes once, at the end, with a plain `
 - Keep assembly in id order (`baseline.rs:499-500`).
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Built and audited (two-seat council, approved at round 2: claude 8, gemini 9). Each finished row is appended to `<out>.journal.jsonl` and reused on restart when its id and inputs digest match. The final table goes through `write_atomic` (temp, fsync, rename) and the journal is deleted after the rename. `--discard-journal` starts clean. `--threads` defaults to min(cores, 4). No baseline numbers moved.
 

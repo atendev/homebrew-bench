@@ -3,9 +3,7 @@ id: 031
 title: Build spell target caps
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -26,7 +24,7 @@ Build the spell-level target caps decided in [Target caps on non-attack spells](
 - **Docs.** New ADR 0023 records spell-level target caps and amends ADR 0022's Targets bullet. The cast card, `spell-intake.md` and the live-mode guide stop saying the agent enforces "up to three". Add a CHANGELOG entry.
 - Decision report: [../assets/021-target-caps-on-non-attack-spells-report.md](../assets/021-target-caps-on-non-attack-spells-report.md).
 
-## Resolution
+## Answer
 
 Built as the Notes describe, in `7da3e06` (engine 0.1.49). A spell entry's optional `target_count` is enforced by the engine on every cast path, SRD entries that name a count carry it, and [ADR 0023](../../../../docs/adr/0023-spell-level-target-caps.md) records the design. Two things go beyond the Notes: a multiattack's over-cap cast is refused before its earlier swings resolve, and the curve and standard party blocks were regenerated with the spell baseline. The baselines moved only their fingerprints.
 

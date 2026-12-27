@@ -3,9 +3,7 @@ id: 071
 title: Engagement on a reaction melee attack
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ A spell-cast reaction that makes a melee attack resolves even when the reactor i
 - Read the Resolution of 067 ("Melee reaction on an unengaged caster") and the ADR 0019 as-built bullet, then ADR 0017.
 - A refusal would change batch results, so a build ticket that follows is a regen ticket: do not batch it with other regen tickets.
 
-## Resolution
+## Answer
 
 Yes. A spell-cast reaction whose melee attack can't reach the caster isn't listed in the window. The check sits beside the `within_feet` filter in `spell_cast_windows`, so the policy never sees the option and doesn't change. Resolved in auto mode, with a grilling subagent answering in two rounds. Decision report: [../assets/071-engagement-on-a-reaction-melee-attack-report.md](../assets/071-engagement-on-a-reaction-melee-attack-report.md).
 

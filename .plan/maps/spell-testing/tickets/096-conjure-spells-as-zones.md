@@ -3,9 +3,7 @@ id: 096
 title: Conjure spells as zones
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ How do the Conjure spells fit 080's zone vocabulary? Cover each shape: Conjure A
 - Source: [081 Summon and conjure spells](081-summon-and-conjure-spells.md) (decision and build list in its Resolution) (build list item 6), built on the zone decision in [080 Persistent zone and aura spells](080-persistent-zone-and-aura-spells.md) (decision and build list in its Resolution).
 - 080 already places Conjure Woodland Beings as an aura entry in 088. Reconcile the two.
 
-## Resolution
+## Answer
 
 Each 2024 Conjure spell is a zone (ADR 0025), with three small additions: a `move: with_caster` key for zones the caster drags along, a `hold: N` key for a zone that grips one creature at a time, and a `spares: opponents` value for a zone that only touches the caster's side. Conjure Minor Elementals is not a zone. It is a 079 damage rider gated by the caster's aura reading. Conjure Woodland Beings stays where 080 put it, in 088. Resolved in auto mode: the main thread asked 21 questions over two rounds, and a sonnet grilling subagent accepted every recommendation, adding flags that are folded in below. Council APPROVE at round 1 on the Claude seat alone (claude 8; the Gemini seat stalled on a command approval and was cancelled; gpt skipped, Copilot credits 18 <= 20). Decision report: [../assets/096-conjure-spells-as-zones-report.md](../assets/096-conjure-spells-as-zones-report.md).
 

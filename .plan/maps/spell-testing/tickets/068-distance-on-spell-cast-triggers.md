@@ -3,9 +3,7 @@ id: 068
 title: Distance on spell-cast triggers
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -18,7 +16,7 @@ Should a spell-cast trigger carry a distance filter, given that ADR 0019 reads "
 - Surfaced by [Spell-cast reactions that counter nothing](052-spell-cast-reactions-that-counter-nothing.md), which names it as a known limit: batch overstates such reactions until this is decided. See its decision report: [../assets/052-spell-cast-reactions-that-counter-nothing-report.md](../assets/052-spell-cast-reactions-that-counter-nothing-report.md).
 - This is about the trigger, not the reaction's effect. Whether the effect is legal against a far caster is the engine's legality predicate that [Build spell-cast reaction effect pricing](067-build-spell-cast-reaction-effect-pricing.md) adds.
 
-## Resolution
+## Answer
 
 Yes. The `spell_cast` trigger gains an optional `within_feet`, read through ADR 0017, and the engine filters each spell-cast reaction option by it when it lists windows. Live and batch both honor it. Resolved in auto mode, with a grilling subagent answering in two rounds. Decision report: [../assets/068-distance-on-spell-cast-triggers-report.md](../assets/068-distance-on-spell-cast-triggers-report.md).
 

@@ -3,7 +3,6 @@ id: 035
 title: Profile the policy and pre-parse dice
 type: task
 mode: AFK
-status: closed
 blocked_by: [029, 049]
 ---
 
@@ -27,7 +26,7 @@ Measure where the policy's time really goes, then make the safe fixes: stop pars
 - Keep float arithmetic and its order exactly as they are.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Timing probes stand in for the profile: `samply` refuses (`perf_event_paranoid` is 2, it needs 1 or lower and changing it needs sudo). Profile: `assets/035-policy-profile.md`. `threat`'s subtree (about 15M `rider_value` and 3.9M `action_value` calls in the bane run, about 125 `rider_value` per `bearer_value`) holds the time. Dice parsing is not hot: 31.0M `dice_mean` calls at 12.5 ns is 3.3% of a bane run (11.78 s), 2.5% of the curve's user CPU. Per the master's rule no code change was made, so the equality pass shows only reproducibility (the tables regenerate byte-identical from the same binary; `bench baseline verify --sample 20` passes, 60 rows), and the after timing, after equality pass and live journey are waived with it. Before timing, bane `--fights 5` `--threads 1`: 18.99 s twice. The string-id half stays open: it needs a sampler. Report: `assets/035-profile-the-policy-and-pre-parse-dice-report.md`. Lever for the next ticket: ticket 036's valuation cache.
 

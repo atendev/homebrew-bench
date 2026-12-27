@@ -3,7 +3,6 @@ id: 031
 title: Prepared encounter template per matchup
 type: task
 mode: AFK
-status: closed
 blocked_by: [030]
 ---
 
@@ -27,7 +26,7 @@ After ticket 007 a batch fight still builds its encounter from scratch, 100 time
 - Most curve cells are 1 or 2 round wins, so setup is most of their cost. That is where this pays.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 Closed. `encounter::prepare` builds the pre-initiative encounter once per party level and `Template::start` clones it, sets the fight id and `RngState::new(seed)`, then rolls initiative as before. The template draws no RNG; a unit test proves it. Equality on curve, panel and spell-lift: byte-identical. Sample ogre logs, a replay and a `--test-spell` run: byte-identical. 1-fight passes unchanged (curve 5.8 s, panel 48 to 50 s, spells 17.2 s); 1000 fights per level: 2.04 s to 1.70 s. Both clone sites in [087](087-remove-the-per-fight-block-clones.md) leave the per-fight path. See [report](../assets/031-prepared-encounter-template-per-matchup-report.md).
 

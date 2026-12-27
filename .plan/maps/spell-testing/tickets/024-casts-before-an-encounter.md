@@ -3,9 +3,7 @@ id: 024
 title: Casts before an encounter
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -25,7 +23,7 @@ Decide:
 - [ADR 0020](../../../../docs/adr/0020-spell-lift-as-the-spell-value-metric.md): the spell lift metric and its rows.
 - This ticket decides only. If the answer needs engine or skill changes, surface build tickets for them; write no engine code here.
 
-## Resolution
+## Answer
 
 Yes, in batch. A `casting_time: long` spell under `bench batch --test-spell` is pre-cast by the tested caster just before initiative, and its lasting effects on the caster's side start at round 1. Live mode gets a matching pre-cast at `bench start` in its own build ticket. Until that ships, the `bench start` refusal stays.
 

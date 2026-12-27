@@ -3,7 +3,6 @@ id: 033
 title: Measure an LTO regen profile
 type: task
 mode: AFK
-status: closed
 blocked_by: [011, 018]
 ---
 
@@ -25,7 +24,7 @@ Regeneration runs the plain `release` profile. Would link-time optimization and 
 - The regen profile may build slowly. It is built once per regen, not per edit.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 No `[profile.regen]` added; `release` stays the regen profile. Measured plain release, `lto = "thin"` and `lto = "fat"` with `codegen-units = 1` on the three 1-fight passes (`--fights 1 --threads 4`, three repeats): sum of medians 73.4 s, 69.4 s (-5.4%) and 67.6 s (-8.0%); fat builds in 176 s against 47 s. Best of three differs by under 3%, and the panel pass alone swings 45 to 54 s on one binary. No profile reaches the 10% bar. Within each pass, all nine outputs (three profiles, three repeats) are identical. Details in `assets/timings.md`, section `### 033 LTO regen profile`. Report: `assets/033-measure-an-lto-regen-profile-report.md`.
 

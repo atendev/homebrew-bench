@@ -3,9 +3,7 @@ id: 148
 title: Build Flesh to Stone entry
 type: task
 mode: AFK
-status: open
 blocked_by: [147]
-claimed: false
 ---
 
 ## Question

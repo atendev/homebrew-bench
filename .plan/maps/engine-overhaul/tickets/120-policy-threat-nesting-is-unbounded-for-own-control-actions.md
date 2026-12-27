@@ -3,7 +3,6 @@ id: 120
 title: "Policy: threat nesting is unbounded when a combatant's own Action holds a control effect"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
 ---
 
@@ -15,7 +14,7 @@ blocked_by: []
 
 Same class as [113](113-rounds-left-recurses-without-a-nesting-guard.md), on a path its `rounds_left` guard misses. Source: ticket 119 report.
 
-## Resolution
+## Answer
 
 `threat_parts` writes zero into its cache slot before computing a value. A `threat` read that loops back to the same combatant at the shared top slot now reads zero instead of recursing. The loop was `threat` -> save value -> `concentration_keep` -> `ranked_opponents` -> `threat`, so only concentration-tied effects still hit it after ticket 113. Only computations that crashed before can read the zero, so outcomes do not move: no `RULES_EPOCH` bump, no regen, canary clean. Report: `assets/120-report.md`.
 

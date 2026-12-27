@@ -3,9 +3,7 @@ id: 155
 title: Effects that need a condition on the target
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ How should the closed vocabulary express an effect that needs a condition on its
 - Skills: `grilling`, `domain-modeling`.
 - Source: [118 Divine Word hit point bands](118-divine-word-hit-point-bands.md) (decision in its Resolution).
 
-## Resolution
+## Answer
 
 **A condition the target must already have is a key on the save that needs it, `target_has`. Dropping to 0 Hit Points is a new effect, `drop_to_zero`.** Twelve SRD monsters besides the hag and the vampires gate a save this way: five Swallows, three Tramples, Chuul's Paralyzing Tentacles, Aboleth's Consume Memories, Glabrezu's Pummel and Otyugh's Tentacle Slam. Only Ettercap's Reel gates something that is not a save, and it keeps its clause.
 

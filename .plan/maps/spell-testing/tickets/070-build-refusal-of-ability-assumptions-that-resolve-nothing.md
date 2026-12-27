@@ -3,9 +3,7 @@ id: 070
 title: Build refusal of ability assumptions that resolve nothing
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Build the decision from [Ignored assumption on a modeled ability does nothing](0
 - Engine version bump; no policy bump and no baseline regeneration, since a refusal changes no fight.
 - Docs: `batch-mode.md`, `spell-batch.md` and `CONTEXT.md` ("Standing assumption") as 065's Records say. No new ADR.
 
-## Resolution
+## Answer
 
 Built as decided in 065, engine 0.1.67. `batch::prepare` now calls `check_ability_assumptions`: an `abilities.<id>` with nothing to resolve (modeled, inert, or partly_modeled without clauses) or naming no ability of the monster is refused before any fight, for batch and its replay. `spell_lift::check_assumptions` (called by `run` and `replay_fight`) refuses every `abilities.` path and holds the old spell-clause checks. The `ignored` label is "Left out by assumption", and an `ignored` ability whose effects run and which has clauses gets the note "Modeled effects run; agent judgment left out: <clauses>". Council added two fixes: `member_fights` made private, and `abilities.spells.*` ids refused so they cannot masquerade as spell clause paths. No committed assumption was refused by the new check; a test runs `ignoring_unresolved` on all 341 fixtures.
 

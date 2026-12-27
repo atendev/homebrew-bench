@@ -3,9 +3,7 @@ id: 004
 title: User-facing batch speed defaults
 type: grilling
 mode: HITL
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -29,7 +27,7 @@ Recommended: yes to both, with the fallback and a warning when it is used.
 - Sources: A6 and architecture audit section 6 question 6. Q3 and quality audit section 6 question 5. A3.
 - Sharing controls inside one generator run needs no decision and lands in [Run each control once per generator run](008-run-each-control-once-per-generator-run.md).
 
-## Resolution
+## Answer
 
 Resolved in auto mode. A grilling subagent stood in for the user over three rounds and took every recommendation, with two amendments to the ADR wording. Round 3 dropped prefix reuse after the `fight_index` finding. Full report: [004 report](../assets/004-user-facing-batch-speed-defaults-report.md).
 

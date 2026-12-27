@@ -3,7 +3,6 @@ id: 023
 title: Fixtures, party and effects behind a reference-data interface
 type: task
 mode: AFK
-status: closed
 blocked_by: [022]
 ---
 
@@ -27,7 +26,7 @@ Fixtures, the party tables and the spell effects file are still compiled into be
 - Two adapters are what justify the seam: embedded in production, disk in tests.
 - Baseline: moves no numbers. No regen.
 
-## Resolution
+## Answer
 
 `bench/build.rs` now embeds fixtures, spell effects and party with the baseline tables; `bench-core/build.rs` is gone. `embedded::ReferenceData` gained `fixtures`, `spells` and `party`. The disk adapter is `embedded::load_disk`: tests use it through `install_from_disk()`, and any `baseline` command run inside a checkout installs it, so an edited entry shows with no rebuild (fireball edit: 5456 stale rows at once). `batch` and live mode keep the embedded copy. One accessor family (`data_json`, `fixture_json`, `party_member_json`, `spell_effects_json`) replaced the test file readers. After `touch data/spells/effects.json` a release build compiles only `bench` (10.75 s, was 39.7 s) and `test --no-run` 1.28 s. Curve, panel and spells are byte-identical at `--fights 1`; status and `--spells` report 0 stale; workspace tests pass. Report: `assets/023-reference-data-interface-for-fixtures-party-and-effects-report.md`.
 

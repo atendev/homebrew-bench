@@ -3,9 +3,7 @@ id: 150
 title: Value a mark across every target the Action plan hits
 type: task
 mode: AFK
-status: open
 blocked_by: []
-claimed: false
 ---
 
 ## Question

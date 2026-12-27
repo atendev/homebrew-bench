@@ -3,9 +3,7 @@ id: 131
 title: "Silence the unused syn build-dependency warning"
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -20,7 +18,7 @@ Ticket 128 added a `syn` build-dependency to `bench-core` with no build script, 
 
 Source: ticket 130.
 
-## Resolution
+## Answer
 
 `bench-core/Cargo.toml` now sets `[lints.cargo] unused_dependencies = "allow"`. The `syn` build-dependency stays, so the builds still share artifacts: `cargo test -p bench-core` after `cargo test --workspace` compiles nothing. The allow covers the whole package, because cargo has no per-dependency ignore.
 

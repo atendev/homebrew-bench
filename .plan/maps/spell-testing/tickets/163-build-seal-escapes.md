@@ -3,9 +3,7 @@ id: 163
 title: Build seal escapes
 type: task
 mode: AFK
-status: open
 blocked_by: [098, 099]
-claimed: false
 ---
 
 ## Question

@@ -3,7 +3,6 @@ id: 020
 title: Stored control outcomes for spell tests
 type: task
 mode: AFK
-status: closed
 blocked_by: [004, 018]
 ---
 
@@ -34,6 +33,6 @@ Store each control's per-fight outcomes in the committed data, so the generator 
 
 If it goes ahead, the stored outcomes are rows under ADR 0033.
 
-## Resolution
+## Answer
 
 Timing: wall 48m, active 48m, user 0s, wait 0s, blocked 0s | implement 46m, audit 1m (1 round) | tools 95 (4 subagent) | limits 0, compactions 0, handoffs 1 | ctx peak 153k | cost $3.06 sonnet-5-5 + $0.01 haiku-5-5

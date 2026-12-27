@@ -3,9 +3,7 @@ id: 211
 title: Build Fear's lost turns
 type: task
 mode: AFK
-status: closed
 blocked_by: []
-claimed: false
 ---
 
 ## Question
@@ -17,7 +15,7 @@ Build Fear's lost action as decided in [162](162-forced-dash-of-a-frightened-cre
 - Skills: `tdd`, `code-review`.
 - Regen ticket: regenerate the spell baseline once at the end (one stale row expected). Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
 **Built as 162 decided.** `fear`'s Frightened condition has `while: [actions none]` and lasts `until_save` WIS tied to concentration, so a feared creature takes no action until a turn-end save succeeds. The agent clauses and the entry note carry what the engine leaves out. Spell intake has the forced-Dash rule, ADR 0034 has a bullet, and live mode has the two restore overrides and the cornered one, all driven with the real binary. No epoch, policy or vintage step.
 
