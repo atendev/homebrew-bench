@@ -16,15 +16,13 @@ use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 pub struct CardCaster<'a> {
     pub combatant: &'a Combatant,
     pub block: &'a StatBlock,
-    /// The vintage of the caster's encounter, so the card scales as that encounter casts.
-    pub vintage: RulesVintage,
 }
 
 impl<'a> CardCaster<'a> {
     /// The combatant `id` in `state` with its stat block.
     pub fn find(state: &'a EncounterState, id: &str) -> Option<Self> {
         let combatant = state.combatants.iter().find(|c| c.id == id)?;
-        Some(Self { combatant, block: block_of(state, combatant)?, vintage: state.settings.rules_vintage })
+        Some(Self { combatant, block: block_of(state, combatant)? })
     }
 }
 
@@ -99,7 +97,8 @@ pub struct CastCard {
 }
 
 /// The card for `spell` cast at `slot`, or at the level the caster's stat block casts it, else its own level.
-pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -> Result<CastCard, String> {
+/// `vintage` is that of the encounter the card is read in, so it scales as a cast there does.
+pub fn card(vintage: RulesVintage, spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -> Result<CastCard, String> {
     if let (Some(c), Some(_)) = (caster, slot) {
         if c.block.class.is_none() {
             return Err(format!("{} is a monster and casts at the slot level its stat block names, so --slot is for PCs only", c.combatant.id));
@@ -120,7 +119,6 @@ pub fn card(spell: &SpellEffect, caster: Option<CardCaster>, slot: Option<u8>) -
             return Err(refusals[0].clone());
         }
     }
-    let vintage = caster.map_or(RulesVintage::CURRENT, |c| c.vintage);
     let resolved = engine::cast_effects(vintage, spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
     let delayed = engine::cast_delayed(vintage, spell, cast_level, caster.map(|c| c.block)).map_err(|e| e.to_string())?;
     let targets = TargetCount::for_cast(&resolved, &delayed);
@@ -450,7 +448,7 @@ mod tests {
 
     #[test]
     fn a_homebrew_save_spell_at_its_level_prints_every_clause() {
-        let card = card(&cinder_wave(), None, None).unwrap();
+        let card = card(RulesVintage::CURRENT, &cinder_wave(), None, None).unwrap();
         assert_eq!((card.level, card.cast_level, card.rolls), (2, 2, "save"));
         assert_eq!(save_dice(&card), "3d6");
         assert!(!card.upcast);
@@ -462,11 +460,11 @@ mod tests {
     #[test]
     fn a_repeating_spell_prints_what_its_later_turns_cost() {
         let mut spell = cinder_wave();
-        assert!(!card(&spell, None, None).unwrap().text.contains("Repeat:"));
+        assert!(!card(RulesVintage::CURRENT, &spell, None, None).unwrap().text.contains("Repeat:"));
         spell.concentration = true;
         for (cost, cost_name) in [(RepeatCost::Action, "Action"), (RepeatCost::BonusAction, "Bonus Action")] {
             spell.repeat = Some(cost);
-            let card = card(&spell, None, Some(3)).unwrap();
+            let card = card(RulesVintage::CURRENT, &spell, None, Some(3)).unwrap();
             assert_eq!(card.repeat, Some(cost));
             let line = format!("Repeat: {cost_name}. On later turns, while concentration lasts, `bench action <caster> repeat <target-id>...` repeats these effects at level 3 and spends no slot.");
             assert!(card.text.lines().any(|l| l == line), "{}", card.text);
@@ -476,11 +474,11 @@ mod tests {
     #[test]
     fn each_intake_flag_prints_after_the_engine_notes() {
         let mut spell = cinder_wave();
-        assert!(!card(&spell, None, None).unwrap().text.contains("Flag:"));
+        assert!(!card(RulesVintage::CURRENT, &spell, None, None).unwrap().text.contains("Flag:"));
         spell.intake_flags = [("level", "inferred from the dice"), ("effects.0.saving_throw.ability", "inferred Dexterity")]
             .map(|(path, note)| crate::stat_block::IntakeFlag { path: path.into(), note: note.into() })
             .into();
-        let card = card(&spell, None, None).unwrap();
+        let card = card(RulesVintage::CURRENT, &spell, None, None).unwrap();
         assert!(!card.notes.is_empty());
         let lines: Vec<&str> = card.text.lines().collect();
         assert_eq!(
@@ -496,14 +494,14 @@ mod tests {
     #[test]
     fn fly_card_shows_its_cap_rising_with_the_slot() {
         let fly = crate::spell::SpellBook::srd().unwrap().get("fly").unwrap().clone();
-        let at = |slot: u8| card(&fly, None, Some(slot)).unwrap().targets;
+        let at = |slot: u8| card(RulesVintage::CURRENT, &fly, None, Some(slot)).unwrap().targets;
         assert_eq!((at(3), at(4)), (TargetCount { min: 1, max: Some(1) }, TargetCount { min: 1, max: Some(2) }));
-        assert!(card(&fly, None, Some(4)).unwrap().text.contains("takes 1 to 2 target ids"));
+        assert!(card(RulesVintage::CURRENT, &fly, None, Some(4)).unwrap().text.contains("takes 1 to 2 target ids"));
     }
 
     #[test]
     fn an_upcast_scales_the_dice_as_the_engine_does() {
-        let card = card(&cinder_wave(), None, Some(4)).unwrap();
+        let card = card(RulesVintage::CURRENT, &cinder_wave(), None, Some(4)).unwrap();
         assert_eq!((card.cast_level, card.upcast), (4, true));
         assert_eq!(save_dice(&card), "5d6");
         assert!(card.text.contains("applies at this level"), "{}", card.text);
@@ -511,7 +509,7 @@ mod tests {
 
     #[test]
     fn a_homebrew_upcast_follows_the_casts_upcast_flag_as_bench_action_does() {
-        assert!(card(&cinder_wave(), None, Some(3)).unwrap().notes.iter().any(|n| n.contains("upcast: true")));
+        assert!(card(RulesVintage::CURRENT, &cinder_wave(), None, Some(3)).unwrap().notes.iter().any(|n| n.contains("upcast: true")));
         let mut block = caster_block("party/standard/standard-caster-05.json");
         let entry = |upcast: bool| -> AbilityEntry {
             serde_json::from_value(serde_json::json!({
@@ -522,11 +520,11 @@ mod tests {
         };
         block.actions.push(entry(false));
         let c = combatant("standard-caster-05", &block);
-        let err = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), Some(3)).unwrap_err();
+        let err = card(RulesVintage::CURRENT, &cinder_wave(), Some(CardCaster { combatant: &c, block: &block }), Some(3)).unwrap_err();
         assert!(err.contains("has upcast false"), "{err}");
         block.actions.pop();
         block.actions.push(entry(true));
-        let up = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), Some(3)).unwrap();
+        let up = card(RulesVintage::CURRENT, &cinder_wave(), Some(CardCaster { combatant: &c, block: &block }), Some(3)).unwrap();
         assert_eq!(save_dice(&up), "4d6");
         assert!(up.notes.is_empty(), "{:?}", up.notes);
     }
@@ -534,24 +532,24 @@ mod tests {
     #[test]
     fn a_type_gated_spell_says_which_creature_types_it_reaches() {
         let hold = crate::spell::SpellBook::srd().unwrap().get("hold-person").unwrap().clone();
-        let card = card(&hold, None, None).unwrap();
+        let card = card(RulesVintage::CURRENT, &hold, None, None).unwrap();
         assert_eq!(card.type_limit.as_deref(), Some(&["humanoid".to_string()][..]));
         assert!(card.text.contains("Reaches only humanoid creatures") && card.text.contains("`no_effect`"), "{}", card.text);
         let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
-        let plain = self::card(fire_bolt, None, None).unwrap();
+        let plain = self::card(RulesVintage::CURRENT, fire_bolt, None, None).unwrap();
         assert!(plain.type_limit.is_none() && !plain.text.contains("Reaches only"), "{}", plain.text);
     }
 
     #[test]
     fn all_saves_skip_needs_every_effect_to_be_a_save_that_leaves_the_target_out() {
         let hold = crate::spell::SpellBook::srd().unwrap().get("hold-person").unwrap().clone();
-        let effects = card(&hold, None, None).unwrap().effects;
+        let effects = card(RulesVintage::CURRENT, &hold, None, None).unwrap().effects;
         let target = combatant("free", &caster_block("party/standard/standard-caster-05.json"));
         let skips = |effects: &[Effect], creature_type| crate::rules::all_saves_skip(effects, None, &target, creature_type);
         assert!(skips(&effects, "undead") && !skips(&effects, "Humanoid"));
         assert!(!skips(&[], "undead"));
         let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
-        assert!(!skips(&card(fire_bolt, None, None).unwrap().effects, "undead"));
+        assert!(!skips(&card(RulesVintage::CURRENT, fire_bolt, None, None).unwrap().effects, "undead"));
     }
 
     #[test]
@@ -562,7 +560,7 @@ mod tests {
         .unwrap();
         let block = caster_block("party/standard/standard-caster-05.json");
         let mage = combatant("mage", &block);
-        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
+        let mut card = card(RulesVintage::CURRENT, &spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
         assert!(card.text.contains("Reaches only creatures that are Frightened or Grappled because of the caster."), "{}", card.text);
         let mut held = combatant("held", &block);
         held.conditions.push(crate::encounter::ConditionInstance {
@@ -582,7 +580,7 @@ mod tests {
         let block = caster_block("party/standard/standard-caster-05.json");
         let mage = combatant("mage", &block);
         let free = combatant("free", &block);
-        let mut card = card(&spell, Some(CardCaster { combatant: &mage, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
+        let mut card = card(RulesVintage::CURRENT, &spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
         let creature_type = block.creature_type.clone();
         let barred = crate::rules::all_saves_skip(&unwrapped(&card.effects), Some(crate::rules::SaveSource { actor: "mage", ability: None, immunities: &[] }), &free, &creature_type);
         let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), free]);
@@ -628,7 +626,7 @@ mod tests {
 
     #[test]
     fn a_slot_below_the_spell_level_is_refused() {
-        assert!(card(&cinder_wave(), None, Some(1)).unwrap_err().contains("level 2 spell"));
+        assert!(card(RulesVintage::CURRENT, &cinder_wave(), None, Some(1)).unwrap_err().contains("level 2 spell"));
     }
 
     #[test]
@@ -636,11 +634,11 @@ mod tests {
         let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap();
         let block = caster_block("party/standard/standard-caster-05.json");
         let c = combatant("standard-caster-05", &block);
-        let card = card(fire_bolt, Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
+        let card = card(RulesVintage::CURRENT, fire_bolt, Some(CardCaster { combatant: &c, block: &block }), None).unwrap();
         let Effect::Attack(a) = &card.effects[0] else { panic!("fire bolt is an attack") };
         assert_eq!(a.damage[0].dice, "2d10");
         assert_eq!(a.modifier, 7);
-        let bare = super::card(fire_bolt, None, None).unwrap();
+        let bare = super::card(RulesVintage::CURRENT, fire_bolt, None, None).unwrap();
         let Effect::Attack(a) = &bare.effects[0] else { panic!("fire bolt is an attack") };
         assert_eq!(a.damage[0].dice, "1d10");
         assert!(bare.notes.iter().any(|n| n.contains("caster levels 5, 11 and 17")));
@@ -652,7 +650,7 @@ mod tests {
         let mut c = combatant("standard-caster-05", &block);
         c.resources.insert("standard-caster-05:slot:1".into(), 1);
         let magic_missile = crate::spell::SpellBook::srd().unwrap().get("magic-missile").unwrap();
-        let card = card(magic_missile, Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), None).unwrap();
+        let card = card(RulesVintage::CURRENT, magic_missile, Some(CardCaster { combatant: &c, block: &block }), None).unwrap();
         let numbers = card.caster.as_ref().unwrap();
         assert_eq!((numbers.save_dc, numbers.attack_bonus), (Some(15), Some(7)));
         assert_eq!(numbers.slots.iter().map(|s| (s.level, s.left, s.of)).collect::<Vec<_>>(), vec![(1, 3, 4), (2, 3, 3), (3, 2, 2)]);
@@ -665,7 +663,7 @@ mod tests {
     fn a_monster_caster_takes_no_slot() {
         let block = caster_block("fixtures/goblin-warrior.json");
         let c = combatant("goblin-warrior", &block);
-        let err = card(&cinder_wave(), Some(CardCaster { combatant: &c, block: &block, vintage: RulesVintage::CURRENT }), Some(3)).unwrap_err();
+        let err = card(RulesVintage::CURRENT, &cinder_wave(), Some(CardCaster { combatant: &c, block: &block }), Some(3)).unwrap_err();
         assert!(err.contains("--slot is for PCs only"), "{err}");
     }
 
@@ -676,7 +674,7 @@ mod tests {
     #[test]
     fn a_capped_spell_takes_one_to_its_cap_at_the_cast_level() {
         let srd = crate::spell::SpellBook::srd().unwrap();
-        let read = |id: &str, slot: Option<u8>| targets_line(&card(srd.get(id).unwrap(), None, slot).unwrap()).to_string();
+        let read = |id: &str, slot: Option<u8>| targets_line(&card(RulesVintage::CURRENT, srd.get(id).unwrap(), None, slot).unwrap()).to_string();
         assert_eq!(read("bless", None), "Targets: `bench action` takes 1 to 3 target ids.");
         assert_eq!(read("bless", Some(2)), "Targets: `bench action` takes 1 to 4 target ids.");
         assert_eq!(read("cure-wounds", None), "Targets: `bench action` takes 1 target id.");
@@ -691,7 +689,7 @@ mod tests {
             "effects": [{"attack": {"modifier": 0, "target_count": 1, "damage": []}}, {"saving_throw": {"ability": "str", "dc": 0, "half_on_success": false, "no_damage_on_success": true, "damage": []}}],
         }))
         .unwrap();
-        let card = card(&spell, None, None).unwrap();
+        let card = card(RulesVintage::CURRENT, &spell, None, None).unwrap();
         assert!(card.text.contains("takes 1 to 3 target ids; the attack hits the first 1."), "{}", card.text);
     }
 
@@ -733,7 +731,7 @@ mod tests {
     #[test]
     fn the_card_prints_each_delayed_effect_with_its_trigger_and_clock() {
         let book = crate::spell::SpellBook::srd().unwrap();
-        let text = card(book.get("acid-arrow").unwrap(), None, None).unwrap().text;
+        let text = card(RulesVintage::CURRENT, book.get("acid-arrow").unwrap(), None, None).unwrap().text;
         assert!(text.contains("- then 2d4 acid at the end of the target's next turn, on a hit"), "{text}");
     }
 

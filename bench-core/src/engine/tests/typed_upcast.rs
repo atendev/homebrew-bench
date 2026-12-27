@@ -156,6 +156,8 @@ fn an_older_saved_spell_with_a_rule_naming_an_absent_type_loads_and_scales_the_o
     let cast = cast_effects(NEW.before(), &spell, 2, None).unwrap();
     assert!(matches!(&cast.effects[0], Effect::Attack(a) if a.damage[0].dice == "2d6"), "{:?}", cast.effects);
     check_target_cap(NEW.before(), "mage", &spell, 2, 1).unwrap();
+    crate::cast_card::card(NEW.before(), &spell, None, Some(2)).unwrap();
+    assert!(crate::cast_card::card(NEW, &spell, None, Some(2)).is_err());
 }
 
 /// Point 10 of ticket 133: while this holds, the step moves no batch row and `RULES_EPOCH` stays.

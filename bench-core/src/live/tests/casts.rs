@@ -6,7 +6,7 @@ fn the_cast_card_names_a_combatant_the_type_limit_skips() {
     let hold = crate::spell::SpellBook::srd().unwrap().get("hold-person").unwrap().clone();
     let card_for = |state: &EncounterState| {
         let caster = crate::cast_card::CardCaster::find(state, CASTER).unwrap();
-        let mut card = crate::cast_card::card(&hold, Some(caster), None).unwrap();
+        let mut card = crate::cast_card::card(state.settings.rules_vintage, &hold, Some(caster), None).unwrap();
         crate::cast_card::flag_gated_out(&mut card, state);
         card
     };
@@ -32,7 +32,7 @@ fn a_wrong_target_count_is_refused_with_the_cast_cards_sentence() {
     turn_of(&mut state, CASTER);
     let fire_bolt = crate::spell::SpellBook::srd().unwrap().get("fire-bolt").unwrap().clone();
     let caster = crate::cast_card::CardCaster::find(&state, CASTER).unwrap();
-    let card = crate::cast_card::card(&fire_bolt, Some(caster), None).unwrap();
+    let card = crate::cast_card::card(state.settings.rules_vintage, &fire_bolt, Some(caster), None).unwrap();
     let mut two = cast_at(CASTER, "fire-bolt", None);
     if let Command::Action { targets, .. } = &mut two {
         targets.push(CASTER.into());
