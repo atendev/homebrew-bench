@@ -29,3 +29,12 @@ Ticket 035 could not run `samply` because `perf_event_paranoid` is 2, so it used
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Waiting on the user (hands-on step). The T3 server runs in a Docker container (hostname `t3-nas`): `/proc/sys` is read-only, there is no `sudo`, and Docker's system-call filter blocks `perf_event_open` even where the kernel setting would allow it. So lowering the setting is not enough on its own.
+
+- Done: [wizard.sh](../assets/109-profile/wizard.sh) (run on the TrueNAS host; it sets `perf_event_paranoid` to 1, starts a temporary unfiltered container, restores the value) and [record.sh](../assets/109-profile/record.sh) (checked with a stand-in for samply, never with samply itself).
+- "Before" binary: `target/p109/before/bench`, built at beae6fe2 with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` (untracked; rebuild if gone).
+- Before timing: bane `--fights 5 --threads 1` 3.12 s and 3.04 s wall (load about 3.8). Ticket 035 measured 18.99 s, before the 036 cache.
+- Left: user runs the wizard; read `assets/109-profile/before/*.json.gz` and write the top functions; check string-id compares; build to `target/p109/after/bench`; user runs the same wizard again; after timing, equality pass, canary, tests.
