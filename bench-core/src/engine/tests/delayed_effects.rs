@@ -165,7 +165,7 @@ fn upcasts_scale_the_delayed_damage() {
     let dice = |id: &str, level: u8| {
         let spell = crate::spell::SpellBook::srd().unwrap().get(id).cloned();
         let spell = spell.unwrap_or_else(|| panic!("{id}"));
-        let delayed = cast_delayed(&spell, level, None).unwrap();
+        let delayed = cast_delayed(RulesVintage::CURRENT, &spell, level, None).unwrap();
         serde_json::to_string(&(delayed, scaled_effects(&spell, level).unwrap())).unwrap()
     };
     let acid = dice("acid-arrow", 4);

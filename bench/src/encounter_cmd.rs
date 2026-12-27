@@ -326,7 +326,7 @@ pub(crate) fn run_spell(spell_id: &str, caster: Option<String>, slot: Option<u8>
                 format!("spell `{spell_id}` is in neither data/spells/effects.json nor a --spell file ({files}); pass the homebrew spell's file with --spell"),
             )
         })?;
-        return ok(bench_core::cast_card::card(entry, None, slot).map_err(invalid)?);
+        return ok(bench_core::cast_card::card(bench_core::rules_vintage::RulesVintage::CURRENT, entry, None, slot).map_err(invalid)?);
     }
     let (_, state) = open(&At { encounter, spell }, VersionCheck::Require)?;
     let book = state.spell_book().map_err(|e| CodedError::new(ErrorCode::Internal, e.to_string()))?;
@@ -346,7 +346,7 @@ pub(crate) fn run_spell(spell_id: &str, caster: Option<String>, slot: Option<u8>
         ),
         None => None,
     };
-    let mut card = bench_core::cast_card::card(entry, caster, slot).map_err(invalid)?;
+    let mut card = bench_core::cast_card::card(state.settings.rules_vintage, entry, caster, slot).map_err(invalid)?;
     bench_core::cast_card::flag_gated_out(&mut card, &state);
     ok(card)
 }
