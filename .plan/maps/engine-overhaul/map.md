@@ -169,6 +169,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Cut the two slow per-feature epoch tests](tickets/132-cut-the-two-slow-per-feature-epoch-tests.md): each row's feature list is read from one pass with every feature at epoch 1, keeping one real bump; the lib binary runs in 11 to 12 s (was 19 s), edit-to-green 31 to 34 s. Test and docs only.
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md): nested effects are now bound and scaled behind a new `NestedBinding` rules vintage; `RULES_EPOCH` was already 2; no rows move.
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md): multi-target heals and revives now follow the heal and revive rules (`PlanKind::Fill` removed, `RULES_EPOCH` 3, no vintage step). 1-fight check moved 96/6840 curve cells (levels 5-18) and 0/117 spell lift rows.
+- [Which nested effects should an upcast rule grow?](tickets/133-which-nested-effects-should-an-upcast-rule-grow.md): an upcast rule still reaches every nested effect, but an `extra_dice` rule that names a damage type grows only dice of that type, never healing or Temporary Hit Points. Untyped rules grow every match, except a nested heal with no dice. The loader refuses a dice or modifier rule that grows nothing. One new rules vintage step protects old saves. No catalog spell is affected. Decided in auto mode; built by 134.
 
 ## Not yet specified
 
@@ -196,7 +197,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
-- [Which nested effects should an upcast rule grow?](tickets/133-which-nested-effects-should-an-upcast-rule-grow.md)
+- [Make a typed upcast rule grow only its own damage type](tickets/134-make-a-typed-upcast-rule-grow-only-its-own-damage-type.md)
 
 ## Build tickets
 
@@ -314,6 +315,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Split pre_cast and move the target rules to the rules side](tickets/065-split-pre-cast-and-move-the-target-rules.md) (blocked by 042, 048)
 - [An engine query interface for the policy](tickets/066-an-engine-query-interface-for-the-policy.md) (blocked by 062, 064)
 - [A corrupt fixture file panics instead of returning an error](tickets/121-a-corrupt-fixture-file-panics-instead-of-returning-an-error.md)
+- [Make a typed upcast rule grow only its own damage type](tickets/134-make-a-typed-upcast-rule-grow-only-its-own-damage-type.md)
 
 ### Phase 5: hooks and crates
 
@@ -351,4 +353,4 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 ### Grilling tickets
 
 - Closed: [Split bench-core into crates?](tickets/069-split-bench-core-into-crates.md), [A sampling profiler for the policy hot path](tickets/029-a-sampling-profiler-for-the-policy-hot-path.md), [Old live saves and the legacy rule flags](tickets/056-old-live-saves-and-the-legacy-rule-flags.md), [Early stopping for panel cells and the curve](tickets/028-early-stopping-for-panel-cells-and-the-curve.md), [Regeneration policy for reference data (ADR 0033)](tickets/001-regeneration-policy-adr-0033.md), [Incremental compile cache](tickets/002-incremental-compile-cache.md), [Test tiers: what leaves cargo test](tickets/003-test-tiers.md), [User-facing batch speed defaults](tickets/004-user-facing-batch-speed-defaults.md)
-- Open: [Which nested effects should an upcast rule grow?](tickets/133-which-nested-effects-should-an-upcast-rule-grow.md)
+- Closed: [Which nested effects should an upcast rule grow?](tickets/133-which-nested-effects-should-an-upcast-rule-grow.md)
