@@ -170,6 +170,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Bind and scale effects nested in on_hit, on_failure and on_end lists](tickets/103-bind-and-scale-effects-nested-in-on-hit-failure-and-end-lists.md): nested effects are now bound and scaled behind a new `NestedBinding` rules vintage; `RULES_EPOCH` was already 2; no rows move.
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md): multi-target heals and revives now follow the heal and revive rules (`PlanKind::Fill` removed, `RULES_EPOCH` 3, no vintage step). 1-fight check moved 96/6840 curve cells (levels 5-18) and 0/117 spell lift rows.
 - [Which nested effects should an upcast rule grow?](tickets/133-which-nested-effects-should-an-upcast-rule-grow.md): an upcast rule still reaches every nested effect, but an `extra_dice` rule that names a damage type grows only dice of that type, never healing or Temporary Hit Points. Untyped rules grow every match, except a nested heal with no dice. The loader refuses a dice or modifier rule that grows nothing. One new rules vintage step protects old saves. No catalog spell is affected. Decided in auto mode; built by 134.
+- [Make a typed upcast rule grow only its own damage type](tickets/134-make-a-typed-upcast-rule-grow-only-its-own-damage-type.md): the `TypedUpcast` vintage step limits typed dice to their type, a rule that grows nothing is refused, and `RULES_EPOCH` stays.
 
 ## Not yet specified
 
@@ -197,7 +198,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
-- [Make a typed upcast rule grow only its own damage type](tickets/134-make-a-typed-upcast-rule-grow-only-its-own-damage-type.md)
 
 ## Build tickets
 

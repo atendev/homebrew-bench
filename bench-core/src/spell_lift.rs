@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
+use crate::rules_vintage::RulesVintage;
 use crate::baseline;
 use crate::batch::fight::{fight_index, run_fights};
 use crate::batch::{self, BatchError, BatchSpec, CastTally, FightResult, Outcome, Party};
@@ -112,7 +113,7 @@ pub fn swap_party(control: &Party, spell: &SpellEffect, cast_level: Option<u8>) 
 
 /// Why a row can't be measured, when it can't.
 pub fn unmeasured_reason(spell: &SpellEffect, plan: &RowPlan, panel: &PanelLevel) -> Option<String> {
-    if spell.casting_time == CastingTime::Long && !pre_cast::lasts(spell, plan.cast_level.unwrap_or(spell.level)) {
+    if spell.casting_time == CastingTime::Long && !pre_cast::lasts(RulesVintage::CURRENT, spell, plan.cast_level.unwrap_or(spell.level)) {
         return Some("nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative".into());
     }
     if plan.kind == RowKind::Upcast && !spell.is_homebrew() {
@@ -919,7 +920,7 @@ mod tests {
         assert!(unmeasured_reason(&ward, &headline, &level(None)).is_none(), "a long spell that lasts is pre-cast");
         for id in ["raise-dead", "resurrection", "true-resurrection", "prayer-of-healing", "foresight", "heroes-feast", "regenerate"] {
             let spell = srd(id);
-            assert!(spell.casting_time == CastingTime::Long && !pre_cast::lasts(&spell, spell.level), "{id}");
+            assert!(spell.casting_time == CastingTime::Long && !pre_cast::lasts(RulesVintage::CURRENT, &spell, spell.level), "{id}");
         }
         let upcast = RowPlan { kind: RowKind::Upcast, party_level: 5, cast_level: Some(3), control_spell_level: 3 };
         let with_clause = srd("aid");

@@ -37,6 +37,7 @@ mod summon;
 mod dodge;
 mod target_requirement;
 mod turn_start;
+mod typed_upcast;
 mod vanishes;
 mod zone_summon;
 mod zones;

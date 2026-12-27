@@ -761,7 +761,7 @@ impl EncounterState {
 
     /// The spell book for this encounter: its homebrew entries, then the SRD.
     pub fn spell_book(&self) -> Result<crate::spell::SpellBook<'_>, &'static str> {
-        crate::spell::SpellBook::new(&self.homebrew_spells)
+        Ok(crate::spell::SpellBook::new(&self.homebrew_spells)?.as_of(self.settings.rules_vintage))
     }
 
     /// Compute the tamper hash for this encounter state. The hash excludes the
@@ -927,7 +927,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
     for d in &spec.pre_casts {
         let Some(spell) = book.get(&d.spell_id) else { continue };
         let level = d.slot_level.unwrap_or(spell.level);
-        if !engine::lasts(spell, level) {
+        if !engine::lasts(spec.settings.rules_vintage, spell, level) {
             warnings.push(format!(
                 "--pre-cast {}:{}: nothing it does lasts into the fight by itself, so it only spends the slot; resolve anything else by hand",
                 d.caster, d.spell_id

@@ -38,7 +38,7 @@ pub(super) fn fill_cap(block: &StatBlock, book: &SpellBook, ability: &AbilityEnt
         .filter_map(|e| match e {
             Effect::Cast(cast) => {
                 let spell = book.get(&cast.spell_id)?;
-                let resolved = query::cast_effects(spell, query::cast_level(spell, cast).ok()?, Some(block)).ok()?;
+                let resolved = query::cast_effects(book.vintage(), spell, query::cast_level(spell, cast).ok()?, Some(block)).ok()?;
                 resolved.target_cap?;
                 query::TargetCount::of(&resolved).max
             }

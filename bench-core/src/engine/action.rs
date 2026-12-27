@@ -569,7 +569,7 @@ pub(super) fn check_action_caps(
             Effect::Cast(cast) => {
                 let book = book_of(state)?;
                 let Some(spell) = book.get(&cast.spell_id) else { continue };
-                check_target_cap(&state.combatants[actor_index].id, spell, cast_level(spell, cast)?, given)?;
+                check_target_cap(state.settings.rules_vintage, &state.combatants[actor_index].id, spell, cast_level(spell, cast)?, given)?;
             }
             Effect::Multiattack(multi) => check_step_caps(state, actor_index, &multi.steps, picks, given)?,
             _ => {}

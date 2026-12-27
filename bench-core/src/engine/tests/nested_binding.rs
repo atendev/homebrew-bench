@@ -84,7 +84,7 @@ fn a_cast_binds_the_save_nested_in_its_top_effect() {
     let nested = json!({"attack": {"modifier": 0, "damage": [{"dice": "1d6", "type": "fire"}], "target_count": 1,
         "on_hit": [nested_save()]}});
     let scaling = json!([{"effect_index": 0, "per_slot": {"extra_modifier": {"amount": 1}}}]);
-    let resolved = cast_effects(&spell(json!([nested]), scaling), 3, Some(&caster())).unwrap();
+    let resolved = cast_effects(RulesVintage::CURRENT, &spell(json!([nested]), scaling), 3, Some(&caster())).unwrap();
     let Effect::Attack(ref a) = resolved.effects[0] else { panic!("not an attack") };
     assert_eq!((a.modifier, a.damage[0].modifier), (7, 2), "the top attack takes the bonus and the upcast");
     let Effect::SavingThrow(ref s) = a.on_hit[0] else { panic!("not a save") };
@@ -96,7 +96,7 @@ fn a_cast_scales_dice_nested_in_an_on_failure_list() {
     let outer = json!({"saving_throw": {"ability": "dex", "dc": 0, "half_on_success": false, "no_damage_on_success": true,
         "damage": [{"dice": "1d6", "type": "fire"}], "on_failure": [{"damage": {"dice": "1d6", "type": "fire"}}]}});
     let scaling = json!([{"effect_index": 0, "per_slot": {"extra_dice": {"dice": "1d6"}}}]);
-    let resolved = cast_effects(&spell(json!([outer]), scaling), 3, Some(&caster())).unwrap();
+    let resolved = cast_effects(RulesVintage::CURRENT, &spell(json!([outer]), scaling), 3, Some(&caster())).unwrap();
     let Effect::SavingThrow(ref s) = resolved.effects[0] else { panic!("not a save") };
     assert_eq!((s.dc, s.damage[0].dice.as_str()), (15, "3d6"));
     assert!(matches!(&s.on_failure[0], Effect::Damage(d) if d.first.dice == "3d6"), "{:?}", s.on_failure);
