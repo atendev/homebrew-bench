@@ -4,6 +4,8 @@ title: Follow up the batch 19 review findings
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-master-1798449536
+claimed_at: 2026-12-28T09:42:29Z
 ---
 
 ## Question
