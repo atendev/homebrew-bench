@@ -31,6 +31,11 @@ Then tidy, with no change in behaviour:
 - Skills: `tdd`, `codebase-design`, `code-review`.
 - Items 3 to 8 overlap [221](221-tidy-how-magic-is-carried.md) on the save path. Do not run beside it.
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Items 1 and 2 were real bugs, each shown by a failing test, and are fixed. Items 3 to 8 are tidied.
+
+- Spell damage and turn-start values now read a Legendary Resistance holder's failed-save chance.
+- A move-then-attack reached through a multiattack or `use_action` is refused before anything rolls. The planner checks the same rule, with the feet it already plans to spend.
+- The resistance stakes travel beside the window (`ReactionDecider::decide_resistance`). `casting` holds the whole held cast. A counter used outside a window is now `Counter(None)`, so its prompt no longer says it keeps concentration.
+- No epoch or vintage step: no file under `data/` uses `legendary_resistance` or `move_then_attack`.
