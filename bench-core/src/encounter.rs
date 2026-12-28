@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::effect::{Duration, Resources};
 use crate::engine::{self, EngineError, InitiativeOptions, StepRequest};
-use crate::ENGINE_VERSION;
+use crate::{FastMap, ENGINE_VERSION};
 use crate::rng::RngState;
 use crate::rules_vintage::RulesVintage;
 use crate::stat_block::{Condition, StatBlock};
@@ -251,7 +251,7 @@ pub struct Combatant {
     pub resources: Resources,
     pub action_economy: ActionEconomy,
     pub engagement: Engagement,
-    pub ranges: HashMap<String, RangeBand>,
+    pub ranges: FastMap<String, RangeBand>,
     pub end_state: EndState,
     #[serde(default)]
     pub death_saves: crate::stat_block::DeathSaves,
@@ -862,10 +862,10 @@ pub(crate) fn new_combatant(id: String, name: String, block: &StatBlock, side_id
         max_hp: block.hit_points.average,
         conditions: vec![],
         concentration: None,
-        resources: HashMap::new(),
+        resources: Default::default(),
         action_economy: ActionEconomy::default(),
         engagement: vec![],
-        ranges: HashMap::new(),
+        ranges: Default::default(),
         end_state: if block.hit_points.average > 0 { EndState::Active } else { EndState::Dead },
         death_saves: block.death_saves.clone(),
         summon: None,

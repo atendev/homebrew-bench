@@ -1,6 +1,5 @@
 //! Engine-owned spell effects file model.
 
-use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
@@ -8,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::rules_vintage::RulesVintage;
 use crate::effect::{Duration, Effect};
 use crate::stat_block::{DamageType, IntakeFlag};
+use crate::FastMap;
 
 /// Upcast or slot-level scaling rule. It names exactly one of `effect_index`, an entry of
 /// `effects`, or `delayed_index`, an entry of `delayed`. The one exception: an `extra_targets`
@@ -534,14 +534,14 @@ fn checked_repeat<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<O
 }
 
 /// The embedded spell effects file, parsed once and keyed by spell id.
-fn catalog() -> Result<&'static HashMap<String, SpellEffect>, &'static str> {
-    static CACHE: OnceLock<Result<HashMap<String, SpellEffect>, String>> = OnceLock::new();
+fn catalog() -> Result<&'static FastMap<String, SpellEffect>, &'static str> {
+    static CACHE: OnceLock<Result<FastMap<String, SpellEffect>, String>> = OnceLock::new();
     CACHE.get_or_init(|| parse_catalog(crate::embedded::spell_effects_json())).as_ref().map_err(String::as_str)
 }
 
-pub(crate) fn parse_catalog(text: &str) -> Result<HashMap<String, SpellEffect>, String> {
+pub(crate) fn parse_catalog(text: &str) -> Result<FastMap<String, SpellEffect>, String> {
     let value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("invalid spell effects json: {e}"))?;
-    let mut map = HashMap::new();
+    let mut map = FastMap::default();
     if let Some(obj) = value.as_object() {
         for (key, entry_value) in obj {
             let spell = SpellEffect::parse(entry_value.clone()).map_err(|e| format!("spell {key} invalid: {e}"))?;
@@ -554,7 +554,7 @@ pub(crate) fn parse_catalog(text: &str) -> Result<HashMap<String, SpellEffect>, 
 /// Every spell lookup goes through a book: an encounter's homebrew entries first, then the SRD effects file.
 #[derive(Clone, Copy)]
 pub struct SpellBook<'a> {
-    srd: &'static HashMap<String, SpellEffect>,
+    srd: &'static FastMap<String, SpellEffect>,
     homebrew: &'a [SpellEffect],
     vintage: RulesVintage,
 }
@@ -567,8 +567,8 @@ impl<'a> SpellBook<'a> {
 
     /// A book of `homebrew` alone, for the unreachable case where the embedded SRD file is unusable.
     pub fn homebrew_only(homebrew: &'a [SpellEffect]) -> Self {
-        static NONE: OnceLock<HashMap<String, SpellEffect>> = OnceLock::new();
-        Self { srd: NONE.get_or_init(HashMap::new), homebrew, vintage: RulesVintage::CURRENT }
+        static NONE: OnceLock<FastMap<String, SpellEffect>> = OnceLock::new();
+        Self { srd: NONE.get_or_init(Default::default), homebrew, vintage: RulesVintage::CURRENT }
     }
 
     /// A book with no homebrew entries.
