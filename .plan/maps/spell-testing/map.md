@@ -209,6 +209,8 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Decide whether zone plans look past the buff horizon](tickets/220-decide-whether-zone-plans-look-past-the-buff-horizon.md): no, `BUFF_HORIZON` stays 2 for zones (ADR 0028). Storm of Vengeance loses fights when cast because the concentration estimate counts imported breath weapons as zero; that fix is 222 and its full regen 223.
 - [Build the can't-approach rule](tickets/219-build-the-cant-approach-rule.md): a Frightened creature can't willingly move closer to its source; engine and batch share the check from the `FearApproach` vintage, and the Fear and Conjure Fey rows were regenerated.
 - [Build Legendary Resistance](tickets/217-build-legendary-resistance.md): built per 188 (engine 0.1.115, ADR 0037, no epoch or vintage step); the party wins slightly more against the spend rule than against always spending on 3 and 4 uses, about the same on 6.
+- [Follow up the batch 19 review findings](tickets/225-follow-up-the-batch-19-review-findings.md): both suspected bugs were real and are fixed (Legendary Resistance in planner odds; move-then-attack nested in a multiattack), tidy items done, no epoch bump
+- [Strike plans prefer a band kill over a higher threat](tickets/166-strike-plans-prefer-a-band-kill-over-a-higher-threat.md): sometimes; a use with a kill band (`dies` or `drop_to_zero`) switches to a lower threat it can kill when that removes more danger (threat x share of Hit Points removed, plus control, capped at threat) than hitting the top threat; every other strike is unchanged; new `kill_bands` feature epoch, no policy bump. Report: [166 report](assets/166-strike-plans-prefer-a-band-kill-over-a-higher-threat-report.md)
 
 ## Not yet specified
 
@@ -242,7 +244,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build Flesh to Stone entry](tickets/148-build-flesh-to-stone-entry.md)
 - [Petrifying monster actions use save counts](tickets/149-petrifying-monster-actions-use-save-counts.md)
 - [Build Power Word Stun with bands](tickets/152-build-power-word-stun-with-bands.md)
-- [Strike plans prefer a band kill over a higher threat](tickets/166-strike-plans-prefer-a-band-kill-over-a-higher-threat.md)
 - [Build save escapes and switch Irresistible Dance](tickets/167-build-save-escapes-and-switch-irresistible-dance.md)
 - [Build Vampiric Touch lifesteal](tickets/128-build-vampiric-touch-lifesteal.md)
 - [Build Eyebite entry](tickets/159-build-eyebite-entry.md)
@@ -263,7 +264,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md)
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md)
 - [Open resistance windows for saves set off by `bench add` and `bench override`](tickets/224-open-resistance-windows-for-add-and-override-saves.md)
-- [Follow up the batch 19 review findings](tickets/225-follow-up-the-batch-19-review-findings.md)
+- [Build the kill band target choice](tickets/226-build-the-kill-band-target-choice.md)
 
 ## Build tickets
 
@@ -430,7 +431,6 @@ Blocking in brackets.
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md)
 - [Regenerate the baselines for the concentration estimate](tickets/223-regenerate-the-baselines-for-the-concentration-estimate.md) (blocked by 222)
 - [Open resistance windows for saves set off by `bench add` and `bench override`](tickets/224-open-resistance-windows-for-add-and-override-saves.md)
-- [Follow up the batch 19 review findings](tickets/225-follow-up-the-batch-19-review-findings.md)
 
 ### Grilling tickets
 
