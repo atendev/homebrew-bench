@@ -1,5 +1,17 @@
 use super::*;
 
+/// A strike on one target: what it is worth there and how the actor gets to use it.
+struct Approach<'t> {
+    target: &'t Combatant,
+    value: Value,
+    picks: Vec<Vec<usize>>,
+    movement: Vec<Movement>,
+    penalty: f64,
+    disengaged: Option<(DisengageBy, f64, f64)>,
+    spent: u32,
+    stepped_out: bool,
+}
+
 impl<'a> Ctx<'a> {
     /// The plan for `ability`, less what a concentration cast would dismiss: the summons the
     /// actor holds through its current concentration are lost value (ADR 0012, ticket 092).
@@ -90,132 +102,177 @@ impl<'a> Ctx<'a> {
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         let barred = self.target_barred(actor, block, ability);
         ranked.retain(|t| !barred(t) && !(melee && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
-        for &target in &ranked {
-            let band = self.band(actor, target);
-            let mut movement = Vec::new();
-            let mut penalty = 0.0;
-            let mut disengaged: Option<(DisengageBy, f64, f64)> = None;
-            let (mut spent, mut stepped_out) = (0, false);
-            if melee && band != RangeBand::Engaged {
-                let cost = band.cost_to(RangeBand::Engaged);
-                if self.movement_left(actor) < cost || section == Section::Legendary {
-                    continue;
-                }
-                movement.push(Movement { target_id: target.id.clone(), band: RangeBand::Engaged, feet: self.movement_left(actor) });
-                spent = cost;
-            }
-            let engaged_foes: Vec<&Combatant> = self
-                .opponents(actor)
-                .filter(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Engaged)
-                .collect();
-            let footing = Footing { moves: if movement.is_empty() { Moves::Stays } else { Moves::In }, ..cast };
-            let (mut value, mut picks) = self.ability_value(actor, block, ability, target, 0, footing);
-            if ranged && !melee && !engaged_foes.is_empty() && section != Section::Legendary {
-                let cost = 5 * engaged_foes.len() as u32;
-                if self.movement_left(actor) >= cost {
-                    let (stepped, stepped_picks) = self.ability_value(actor, block, ability, target, 0, Footing { moves: Moves::Out, ..cast });
-                    let oa = self.step_out_penalty(actor, &engaged_foes);
-                    let w = &self.constants.weights;
-                    let disengage = if oa > 0.0 { self.disengage_option(actor).filter(|(_, cost)| *cost < w.survival * oa) } else { None };
-                    let paid = disengage.as_ref().map_or(oa, |(_, cost)| cost / w.survival);
-                    let trapped = crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &stepped_picks, &target.id, cost, true);
-                    if !trapped && stepped.worth() - paid > value.worth() {
-                        (spent, stepped_out) = (cost, true);
-                        value = stepped;
-                        picks = stepped_picks;
-                        match disengage {
-                            Some((by, cost)) => disengaged = Some((by, oa, cost)),
-                            None => penalty = oa,
-                        }
-                        let left = self.movement_left(actor);
-                        movement = engaged_foes
-                            .iter()
-                            .map(|o| Movement { target_id: o.id.clone(), band: RangeBand::Near, feet: left })
-                            .collect();
-                    }
-                }
-            }
-            let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id, spent, stepped_out);
-            if refused(target) {
+        let approach = |target| self.approach(actor, block, ability, section, target, melee, ranged);
+        let plan_on = |approach, over| self.strike_on(actor, block, ability, section, resource.clone(), own, &ranked, approach, over);
+        let mut usable = ranked.iter().enumerate().filter_map(|(i, &target)| Some((i, approach(target)?)));
+        let (at, top) = usable.next()?;
+        let band_kills = |a: &Approach| a.value.band_kill && !self.ward_holds(block, ability, a.target);
+        if band_kills(&top) {
+            return Some(plan_on(top, None));
+        }
+        let mut kill: Option<(f64, Approach)> = None;
+        let floor = self.danger_removed(&top);
+        for &target in &ranked[at + 1..] {
+            // Most uses hold no kill band, so this spares them planning every other target.
+            if !self.ability_value(actor, block, ability, target, 0, cast).0.band_kill {
                 continue;
             }
-            value.damage = value.damage.min(hit_points(target));
-            let kill = if value.damage >= hit_points(target) && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
-            let survival = kill - penalty + value.survival + own.survival;
-            let w = &self.constants.weights;
-            let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
-            let disengage_cost = disengaged.as_ref().map_or(0.0, |d| d.2);
-            let score = w.score(value.damage + own.damage, value.control, survival, cost) - disengage_cost;
-            let mut reason = format!(
-                "top-priority target {} (threat {:.1}), expected damage {:.1}",
-                target.id,
-                self.threat(target),
-                value.damage
-            );
-            if value.control > 0.0 {
-                reason.push_str(&format!(", control {:.1}", value.control));
+            let Some(candidate) = approach(target).filter(|a| band_kills(a)) else { continue };
+            let removed = self.danger_removed(&candidate);
+            if removed > kill.as_ref().map_or(floor, |k| k.0) {
+                kill = Some((removed, candidate));
             }
-            if kill > 0.0 {
-                reason.push_str(", likely drops it");
-            }
-            if penalty > 0.0 {
-                reason.push_str(&format!(", steps out of melee despite {penalty:.1} opportunity damage"));
-            }
-            if let Some((by, avoided, _)) = &disengaged {
-                let name = match by {
-                    DisengageBy::Bonus(id) => id.clone(),
-                    DisengageBy::Extra => self.extra_action_source(actor).map_or_else(|| "its extra action".into(), |source| format!("{source}'s extra action")),
-                };
-                reason.push_str(&format!(", steps out of melee, {name} avoids {avoided:.1} opportunity damage"));
-            }
-            if value.survival > 0.0 {
-                reason.push_str(&format!(", teleports clear of {:.1} opportunity damage", value.survival));
-            }
-            let mut targets = vec![target.id.clone()];
-            let cap = fill_cap(block, &self.book, ability);
-            let (mut damage, mut control, mut survival, mut score) = (value.damage, value.control, survival, score);
-            for extra in ranked.iter().filter(|o| o.id != target.id) {
-                if targets.len() >= cap {
-                    break;
-                }
-                if refused(extra) {
-                    continue;
-                }
-                let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
-                let hit = v.damage.min(hit_points(extra));
-                let kill = if hit >= hit_points(extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
-                if hit + v.control + v.survival <= 0.0 {
-                    continue;
-                }
-                targets.push(extra.id.clone());
-                damage += hit;
-                control += v.control;
-                survival += kill + v.survival;
-                score += w.expected_damage * hit + w.control * v.control + w.survival * (kill + v.survival);
-            }
-            if cap > 1 {
-                reason = format!("{}: {reason}", fill_note(&ability.id, &targets, cap));
-            }
-            return Some(Plan {
-                kind: PlanKind::Strike,
-                actor_id: actor.id.clone(),
-                section,
-                action_id: ability.id.clone(),
-                targets,
-                movement,
-                picks,
-                expected_damage: damage,
-                control,
-                survival,
-                score,
-                reason,
-                resource,
-                area: None,
-                choice: None,
-                disengage: disengaged.map(|d| d.0),
-            });
         }
-        None
+        let Some((_, kill)) = kill else { return Some(plan_on(top, None)) };
+        let top_target = top.target;
+        let passed_over = plan_on(top, None).score;
+        let mut plan = plan_on(kill, Some(top_target));
+        // Scores count damage, so a kill on few Hit Points could lose the use to a weaker action.
+        plan.score = plan.score.max(passed_over);
+        Some(plan)
+    }
+
+    /// The danger one use removes from the target it was planned on.
+    fn danger_removed(&self, approach: &Approach) -> f64 {
+        let threat = self.threat(approach.target);
+        (threat * approach.value.damage / hit_points(approach.target) + approach.value.control).min(threat)
+    }
+
+    /// How `actor` would use `ability` on `target`, or `None` when it can't.
+    #[allow(clippy::too_many_arguments)]
+    fn approach<'t>(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, target: &'t Combatant, melee: bool, ranged: bool) -> Option<Approach<'t>> {
+        let cast = Footing::for_plan(ability, section);
+        let band = self.band(actor, target);
+        let mut movement = Vec::new();
+        let mut penalty = 0.0;
+        let mut disengaged: Option<(DisengageBy, f64, f64)> = None;
+        let (mut spent, mut stepped_out) = (0, false);
+        if melee && band != RangeBand::Engaged {
+            let cost = band.cost_to(RangeBand::Engaged);
+            if self.movement_left(actor) < cost || section == Section::Legendary {
+                return None;
+            }
+            movement.push(Movement { target_id: target.id.clone(), band: RangeBand::Engaged, feet: self.movement_left(actor) });
+            spent = cost;
+        }
+        let engaged_foes: Vec<&Combatant> = self
+            .opponents(actor)
+            .filter(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Engaged)
+            .collect();
+        let footing = Footing { moves: if movement.is_empty() { Moves::Stays } else { Moves::In }, ..cast };
+        let (mut value, mut picks) = self.ability_value(actor, block, ability, target, 0, footing);
+        if ranged && !melee && !engaged_foes.is_empty() && section != Section::Legendary {
+            let cost = 5 * engaged_foes.len() as u32;
+            if self.movement_left(actor) >= cost {
+                let (stepped, stepped_picks) = self.ability_value(actor, block, ability, target, 0, Footing { moves: Moves::Out, ..cast });
+                let oa = self.step_out_penalty(actor, &engaged_foes);
+                let w = &self.constants.weights;
+                let disengage = if oa > 0.0 { self.disengage_option(actor).filter(|(_, cost)| *cost < w.survival * oa) } else { None };
+                let paid = disengage.as_ref().map_or(oa, |(_, cost)| cost / w.survival);
+                let trapped = crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &stepped_picks, &target.id, cost, true);
+                if !trapped && stepped.worth() - paid > value.worth() {
+                    (spent, stepped_out) = (cost, true);
+                    value = stepped;
+                    picks = stepped_picks;
+                    match disengage {
+                        Some((by, cost)) => disengaged = Some((by, oa, cost)),
+                        None => penalty = oa,
+                    }
+                    let left = self.movement_left(actor);
+                    movement = engaged_foes
+                        .iter()
+                        .map(|o| Movement { target_id: o.id.clone(), band: RangeBand::Near, feet: left })
+                        .collect();
+                }
+            }
+        }
+        let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id, spent, stepped_out);
+        if refused(target) {
+            return None;
+        }
+        value.damage = value.damage.min(hit_points(target));
+        Some(Approach { target, value, picks, movement, penalty, disengaged, spent, stepped_out })
+    }
+
+    /// The plan for `ability` on the approached target, its other targets filled from `ranked`.
+    #[allow(clippy::too_many_arguments)]
+    fn strike_on(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, own: &BearerValue, ranked: &[&Combatant], approach: Approach, over: Option<&Combatant>) -> Plan {
+        let Approach { target, value, picks, movement, penalty, disengaged, spent, stepped_out } = approach;
+        let cast = Footing::for_plan(ability, section);
+        let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id, spent, stepped_out);
+        let kill = if value.damage >= hit_points(target) && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
+        let survival = kill - penalty + value.survival + own.survival;
+        let w = &self.constants.weights;
+        let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
+        let disengage_cost = disengaged.as_ref().map_or(0.0, |d| d.2);
+        let score = w.score(value.damage + own.damage, value.control, survival, cost) - disengage_cost;
+        let lead = match over {
+            None => format!("top-priority target {} (threat {:.1})", target.id, self.threat(target)),
+            Some(top) => format!("kills {} (threat {:.1}) over higher threat {} (threat {:.1})", target.id, self.threat(target), top.id, self.threat(top)),
+        };
+        let mut reason = format!("{lead}, expected damage {:.1}", value.damage);
+        if value.control > 0.0 {
+            reason.push_str(&format!(", control {:.1}", value.control));
+        }
+        if kill > 0.0 {
+            reason.push_str(", likely drops it");
+        }
+        if penalty > 0.0 {
+            reason.push_str(&format!(", steps out of melee despite {penalty:.1} opportunity damage"));
+        }
+        if let Some((by, avoided, _)) = &disengaged {
+            let name = match by {
+                DisengageBy::Bonus(id) => id.clone(),
+                DisengageBy::Extra => self.extra_action_source(actor).map_or_else(|| "its extra action".into(), |source| format!("{source}'s extra action")),
+            };
+            reason.push_str(&format!(", steps out of melee, {name} avoids {avoided:.1} opportunity damage"));
+        }
+        if value.survival > 0.0 {
+            reason.push_str(&format!(", teleports clear of {:.1} opportunity damage", value.survival));
+        }
+        let mut targets = vec![target.id.clone()];
+        let cap = fill_cap(block, &self.book, ability);
+        let (mut damage, mut control, mut survival, mut score) = (value.damage, value.control, survival, score);
+        for extra in ranked.iter().filter(|o| o.id != target.id) {
+            if targets.len() >= cap {
+                break;
+            }
+            if refused(extra) {
+                continue;
+            }
+            let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
+            let hit = v.damage.min(hit_points(extra));
+            let kill = if hit >= hit_points(extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
+            if hit + v.control + v.survival <= 0.0 {
+                continue;
+            }
+            targets.push(extra.id.clone());
+            damage += hit;
+            control += v.control;
+            survival += kill + v.survival;
+            score += w.expected_damage * hit + w.control * v.control + w.survival * (kill + v.survival);
+        }
+        if cap > 1 {
+            reason = format!("{}: {reason}", fill_note(&ability.id, &targets, cap));
+        }
+        Plan {
+            kind: PlanKind::Strike,
+            actor_id: actor.id.clone(),
+            section,
+            action_id: ability.id.clone(),
+            targets,
+            movement,
+            picks,
+            expected_damage: damage,
+            control,
+            survival,
+            score,
+            reason,
+            resource,
+            area: None,
+            choice: None,
+            disengage: disengaged.map(|d| d.0),
+        }
     }
 
     /// Whether a ward on `target` keeps one use of `ability` from dropping it: a ward is spent by

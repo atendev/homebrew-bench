@@ -1547,10 +1547,29 @@ pub struct HitPointBand {
     pub effects: Vec<Effect>,
 }
 
+impl HitPointBand {
+    /// Whether this is a kill band: one that holds `dies` or `drop_to_zero`.
+    pub fn is_kill(&self) -> bool {
+        fn kills(effect: &Effect) -> bool {
+            matches!(effect, Effect::Dies | Effect::DropToZero) || effect.children().any(kills)
+        }
+        self.effects.iter().any(kills)
+    }
+}
+
 impl HitPointBands {
     /// The effects that apply to a target with `hp` Hit Points.
     pub fn applying(&self, hp: i32) -> &[Effect] {
-        self.bands.iter().find(|b| i64::from(hp) <= i64::from(b.max)).map_or(&self.otherwise, |b| &b.effects)
+        self.band(hp).map_or(&self.otherwise, |b| &b.effects)
+    }
+
+    fn band(&self, hp: i32) -> Option<&HitPointBand> {
+        self.bands.iter().find(|b| i64::from(hp) <= i64::from(b.max))
+    }
+
+    /// Whether `hp` Hit Points fit a kill band.
+    pub fn kills(&self, hp: i32) -> bool {
+        self.band(hp).is_some_and(HitPointBand::is_kill)
     }
 
     fn check(&self) -> Result<(), String> {

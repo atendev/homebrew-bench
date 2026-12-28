@@ -636,7 +636,7 @@ impl<'a> Ctx<'a> {
         }
         let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(actor, magic) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
-        Value { damage: value.damage, control: value.control, survival: value.survival, heal: 0.0 }
+        Value { damage: value.damage, control: value.control, survival: value.survival, ..Default::default() }
     }
 
     /// The bearer's best expected damage from one action its extra action allows, against its

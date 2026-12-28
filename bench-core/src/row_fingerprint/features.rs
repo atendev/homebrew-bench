@@ -1,5 +1,5 @@
 use super::*;
-use crate::effect::{Duration, Effect, ModifierBearer, ModifierTarget, ReactionTrigger, RiderFrom};
+use crate::effect::{Duration, Effect, HitPointBand, ModifierBearer, ModifierTarget, ReactionTrigger, RiderFrom};
 use crate::spell::CastingTime;
 use crate::stat_block::Condition;
 use crate::summon::Inputs;
@@ -30,6 +30,8 @@ pub enum Feature {
     SaveMarks,
     /// A `condition` effect that lands Frightened.
     Frightened,
+    /// A Hit Point band that holds `dies` or `drop_to_zero`.
+    KillBands,
 }
 
 impl Feature {
@@ -45,6 +47,7 @@ impl Feature {
             Feature::BehaviorTables => "behavior tables",
             Feature::SaveMarks => "save marks",
             Feature::Frightened => "frightened",
+            Feature::KillBands => "kill bands",
         }
     }
 }
@@ -69,6 +72,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::SaveMarks, 1),
     // 1: a Frightened creature can't willingly move closer to its source (ticket 219).
     (Feature::Frightened, 1),
+    // 1: a strike switches to a lower threat it can band-kill when that removes more danger (ticket 226).
+    (Feature::KillBands, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -147,6 +152,11 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         Effect::CounterSpell(_) => {
             out.insert(Feature::Counterspell);
         }
+        Effect::HitPointBands(h) => {
+            if h.bands.iter().any(HitPointBand::is_kill) {
+                out.insert(Feature::KillBands);
+            }
+        }
         Effect::Attack(_)
         | Effect::Damage(_)
         | Effect::RollModifier(_)
@@ -165,7 +175,6 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         | Effect::NoProvoke
         | Effect::SeeInvisible
         | Effect::Disengage
-        | Effect::HitPointBands(_)
         | Effect::Dies
         | Effect::Vanishes(_)
         | Effect::DropToZero

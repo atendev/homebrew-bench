@@ -36,11 +36,13 @@ impl<'a> Ctx<'a> {
     /// The summed value of one roll's effects but for its conditions, and the highest condition.
     #[allow(clippy::too_many_arguments)]
     fn roll_parts(&self, actor: &Combatant, block: &StatBlock, effects: &[Effect], save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8, footing: Footing) -> (Value, f64) {
+        // Read here, before `removes` can return without reaching the band itself.
+        let band_kill = effects.iter().any(|e| matches!(e, Effect::HitPointBands(b) if b.kills(target.hp)));
         if self.removes(effects, target) {
-            return (removal_value(target), 0.0);
+            return (Value { band_kill, ..removal_value(target) }, 0.0);
         }
         let stops = stops || effects.iter().any(|e| matches!(e, Effect::Condition(c) if stops_acting(c)));
-        let mut total = Value::default();
+        let mut total = Value { band_kill, ..Value::default() };
         let mut control = 0.0f64;
         let mut advantage = 0.0f64;
         for effect in effects {

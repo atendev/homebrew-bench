@@ -412,6 +412,8 @@ struct Value {
     heal: f64,
     /// Opportunity Attacks a teleport avoids.
     survival: f64,
+    /// A kill band the target's Hit Points fit is among the effects counted here.
+    band_kill: bool,
 }
 
 impl Value {
@@ -420,10 +422,11 @@ impl Value {
         self.control += other.control;
         self.heal += other.heal;
         self.survival += other.survival;
+        self.band_kill |= other.band_kill;
     }
 
     fn scaled(self, factor: f64) -> Value {
-        Value { damage: self.damage * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor }
+        Value { damage: self.damage * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor, band_kill: self.band_kill && factor > 0.0 }
     }
 
     /// What a Multiattack choice ranks its options by, and what a step-out must beat.
