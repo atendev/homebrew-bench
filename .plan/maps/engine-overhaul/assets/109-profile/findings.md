@@ -41,7 +41,7 @@ Fixing the three cut compares to 27.2M (-33%).
 
 | | before | after |
 |---|---|---|
-| bane `--fights 5 --threads 1`, three alternating runs | 2.86 to 2.90 s | 2.52 to 2.57 s (-12%) |
+| bane `--fights 5 --threads 1`, three alternating runs | 2.86 to 2.90 s | 2.52 to 2.68 s (-7 to -13%) |
 | curve `--fights 1 --threads 1` | 8.33 to 8.38 s | 7.89 to 8.06 s (-4%) |
 
 Equality pass at `--fights 1 --threads 4`: curve, panel and spells byte-identical. `baseline verify --sample 20`: 60 rows, 26,020 fights, pass. `cargo test`: 1,562 passed, 0 failed, 6 ignored. 18.99 s at ticket 035 was before the ticket 036 cache.

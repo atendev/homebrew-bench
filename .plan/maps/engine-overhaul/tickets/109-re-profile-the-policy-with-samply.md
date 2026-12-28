@@ -36,4 +36,4 @@ Waiting on the user: one more wizard run (see the wizard in `assets/109-profile/
 
 - Done: the three safe fixes, equality pass, canary, tests, timing. See [findings](../assets/109-profile/findings.md).
 - The first run failed because of `--cpus 2` (samply watched only two CPUs) and `record.sh` also profiled the cargo `release/` folder. Both fixed; `record.sh` now rejects an unusable profile. Not tested with real samply.
-- Left: after the run, add each profile's top functions to the findings (needs `*.json.gz` and `*.syms.json`), finish the audit if open, resolve the ticket.
+- Left: after the run, add each profile's top functions to the findings (needs `*.json.gz` and `*.syms.json`), resolve the ticket. The council audit is done (approved, round 1).

@@ -751,7 +751,7 @@ impl EncounterState {
         let on = move || self.active_modifiers.iter().enumerate().filter(move |(_, m)| m.bearer() == Some(bearer) && m.is_held(self));
         on().filter(move |(i, m)| {
             let Some(ability) = m.source_ability.as_deref() else { return true };
-            let walk = walk();
+            let walk = if m.target == crate::effect::ModifierTarget::Speed { walk() } else { 0 };
             let winner = on()
                 .filter(|(_, o)| o.source_ability.as_deref() == Some(ability) && o.target == m.target)
                 .filter(|(_, o)| !(self.settings.rules_vintage >= RulesVintage::FlatSaveBonuses && m.stacks_beside(o)))

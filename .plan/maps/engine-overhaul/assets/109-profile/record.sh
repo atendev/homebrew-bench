@@ -12,11 +12,12 @@ profile() { # out-file, bench args...
   flock "$lock" nice -n 19 "$samply" record --save-only --rate 4000 --unstable-presymbolicate -o "$out" -- "$bin" "$@" >/dev/null
 }
 
-# A recording without the loaded-module list or without samples cannot be read.
+# A recording without modules, samples or symbols cannot be read.
 usable() {
   [[ -f $1 ]] && python3 -I -c 'import gzip, json, sys
 p = json.load(gzip.open(sys.argv[1]))
-sys.exit(not (p["libs"] and sum(len(t["samples"]["stack"]) for t in p["threads"]) > 100))' "$1"
+s = json.load(open(sys.argv[1][:-3] + ".syms.json"))
+sys.exit(not (p["libs"] and s["data"] and sum(len(t["samples"]["stack"]) for t in p["threads"]) > 100))' "$1"
 }
 
 for label in before after; do
