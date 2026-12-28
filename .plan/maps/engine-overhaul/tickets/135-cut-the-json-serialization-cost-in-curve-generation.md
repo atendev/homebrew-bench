@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: wfm-engine-overhaul-1798397002
+claimed_at: 2026-12-28T07:00:05Z
 ---
 
 # Cut the JSON serialization cost in curve generation
@@ -21,3 +23,11 @@ In the curve pass, 25% of samples have `serde_json` on the stack: `engine::step`
 
 - Source: [ticket 109 findings](../assets/109-profile/findings.md).
 - Skills: `verify-homebrew-bench`, `deslop`.
+
+## Answer
+
+Batch fights built the response digest (the whole state as JSON) when rolling initiative and threw it away. `Template::start` now calls `engine::step_events` (decided in auto mode). The curve pass at 100 fights per cell went from 144.6 to 115.9 s (-20%); curve, panel and spells rows are byte-identical.
+
+Excluded: the stat block snapshot hash (`from_stat_block`, with `tamper_hash` inside it). It is part of the saved state and is paid once per 100 fights at the committed count.
+
+[Report](../assets/135-cut-the-json-serialization-cost-in-curve-generation-report.md)
