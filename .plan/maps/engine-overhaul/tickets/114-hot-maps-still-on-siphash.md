@@ -4,6 +4,8 @@ title: "Hot maps still on SipHash: Combatant.ranges, Resources and stat-block ma
 type: task
 mode: AFK
 blocked_by: [109]
+claimed_by: wfm-engine-overhaul-1798397002
+claimed_at: 2026-12-28T07:31:06Z
 ---
 
 ## Question
