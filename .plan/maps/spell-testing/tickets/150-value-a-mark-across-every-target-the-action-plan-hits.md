@@ -14,8 +14,12 @@ Change the batch valuation of a Hex or Hunter's Mark so the mark's rider is valu
 
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
 - Source: [133 Build on-hit damage riders](133-build-on-hit-damage-riders.md) (report: ../assets/133-build-on-hit-damage-riders-report.md) (Surfaced).
-- Regen ticket if it changes baselines: regenerate the spell baseline once at the end. Never run beside another regen ticket.
+- Prefer a marks feature epoch over a `POLICY_VERSION` bump. This ticket does not regenerate: the one shared full regen is [223](223-regenerate-the-baselines-for-the-concentration-estimate.md).
 - 133 also surfaced "move a mark after its target drops"; that is [135 Move a Hex or Hunter's Mark mark](135-move-a-hex-or-hunters-mark-mark.md), already open.
+
+## After the engine overhaul
+
+The regen moved to [223](223-regenerate-the-baselines-for-the-concentration-estimate.md). A marks feature epoch is enough if the change stays inside marks (ADR 0036).
 
 ## Resolution
 

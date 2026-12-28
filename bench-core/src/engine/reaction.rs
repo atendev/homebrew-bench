@@ -23,10 +23,8 @@ pub(super) fn spell_cast_countered(
             Some(ReactionAnswer::Pass) => continue,
             None => return Ok(true),
         };
-        state.reactions.held_cast = Some(HeldCast { spell_id: spell_id.into(), level, target_ids: target_ids.to_vec(), origin: state.reactions.origin.clone() });
-        let name = take_reaction(state, stream, &window, &id, &caster_id, "cast", Some(spell_id), events);
-        state.reactions.held_cast = None;
-        let name = name?;
+        let cast = HeldCast { spell_id: spell_id.into(), level, target_ids: target_ids.to_vec(), origin: state.reactions.origin.clone() };
+        let name = take_reaction(state, stream, &window, &id, &caster_id, "cast", Some(cast), events)?;
         if !state.player_dice.missing.is_empty() {
             // The counter's save waits on a player's die: hold the cast like a waiting window.
             return Ok(true);
@@ -79,9 +77,9 @@ pub(super) fn resolve_counter_spell(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     for target_id in target_ids {
-        let held = |state: &EncounterState| state.reactions.held_cast.clone().map_or(SaveStakes::Concentration, SaveStakes::Counter);
-        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, held, events)? {
-            let spell = state.reactions.casting.clone().unwrap_or_else(|| "the spell".into());
+        let stakes = |state: &EncounterState| SaveStakes::Counter(state.reactions.casting.clone());
+        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, &[], stakes, events)? {
+            let spell = state.reactions.casting.as_ref().map_or_else(|| "the spell".into(), |cast| cast.spell_id.clone());
             events.push(event("spell_countered", format!("{target_id}'s {spell} is countered by {actor_id} (slot not expended)"), actor_id, target_id));
             state.reactions.countered = true;
         }
@@ -100,19 +98,20 @@ pub(super) fn take_reaction(
     id: &str,
     source_id: &str,
     what: &str,
-    casting: Option<&str>,
+    casting: Option<HeldCast>,
     events: &mut Vec<EngineEvent>,
 ) -> Result<String, EngineError> {
     let reactor_id = &window.reactor_id;
     let name = window.option(id).ok_or_else(|| EngineError::Invalid(format!("{reactor_id} has no reaction {id} for this {what}")))?.name.clone();
     events.push(event("reaction", format!("REACTION {reactor_id}: {name} ({what} by {source_id})"), reactor_id, source_id));
     state.rng = stream.state();
-    if let Some(spell_id) = casting {
-        state.reactions.casting = Some(spell_id.to_string());
+    let casts = casting.is_some();
+    if casts {
+        state.reactions.casting = casting;
         state.reactions.countered = false;
     }
     let resolved = resolve_action(state, reactor_id, id, &[source_id.to_string()], None, false, None);
-    if casting.is_some() {
+    if casts {
         state.reactions.casting = None;
     }
     events.extend(blame_reaction(state, reactor_id, id, resolved)?);
@@ -302,6 +301,20 @@ pub(super) fn hit_window(state: &EncounterState, target: usize, attack: &crate::
 /// every later window passes unasked. A decider's reason becomes a
 /// `reaction_reason` event.
 pub(super) fn ask(state: &mut EncounterState, window: ReactionWindow, events: &mut Vec<EngineEvent>) -> Option<ReactionAnswer> {
+    ask_with(state, window, events, |decider, state, window| decider.decide(state, window))
+}
+
+/// [`ask`] for a resistance window, whose decider also reads what the failure would cost.
+pub(super) fn ask_resistance(state: &mut EncounterState, window: ReactionWindow, stakes: &SaveStakes, events: &mut Vec<EngineEvent>) -> Option<ReactionAnswer> {
+    ask_with(state, window, events, |decider, state, window| decider.decide_resistance(state, window, stakes))
+}
+
+fn ask_with(
+    state: &mut EncounterState,
+    window: ReactionWindow,
+    events: &mut Vec<EngineEvent>,
+    decide: impl FnOnce(&mut dyn crate::engine::ReactionDecider, &EncounterState, &ReactionWindow) -> crate::engine::Decision,
+) -> Option<ReactionAnswer> {
     if state.reactions.waiting.is_some() {
         return None;
     }
@@ -309,7 +322,7 @@ pub(super) fn ask(state: &mut EncounterState, window: ReactionWindow, events: &m
         return Some(ReactionAnswer::Pass);
     }
     let mut decider = std::mem::take(&mut state.reactions.decider);
-    let decision = decider.decide(state, &window);
+    let decision = decide(decider.as_mut(), state, &window);
     state.reactions.decider = decider;
     match decision {
         crate::engine::Decision::Answer { answer, reason } => {

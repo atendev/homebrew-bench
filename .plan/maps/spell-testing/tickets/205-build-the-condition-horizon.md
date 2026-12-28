@@ -13,10 +13,13 @@ Build the rule 197 decided. A condition whose `horizon(duration)` is 2 counts `m
 ## Notes
 
 - Skills: `tdd`, `verify-homebrew-bench`.
-- Regen ticket: bump `POLICY_VERSION`, which every fingerprint reads, so every row goes stale. The full regen (about 17 min) needs the user's say-so. Regenerate the curve, then the panel, then the spells. No rules vintage step. Amend ADR 0012, its Restrained paragraph included.
-- Report the CR curve's moved cells, changed panel members and the spells 197 did not measure: Sleep first (largest probe lift, +0.141), Sunburst, Hold Monster, Banishment, Irresistible Dance, Divine Word, Stinking Cloud, Contagion, Flesh to Stone and Hideous Laughter. Stop and ask if a spell's win rate with it falls wholly below its old interval.
+- Bump `POLICY_VERSION`, which every fingerprint reads, so every row goes stale. This ticket does not regenerate: the one shared full regen is [223](223-regenerate-the-baselines-for-the-concentration-estimate.md). Name any test that reads committed rows and fails until then. No rules vintage step. Amend ADR 0012, its Restrained paragraph included.
 - Source: [197 Value conditions over the buff horizon](197-value-conditions-over-the-buff-horizon.md) (report: ../assets/197-value-conditions-over-the-buff-horizon-report.md).
 - Source: [204 Keep the Restrained Advantage damage out of the kill bonus](204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus.md) (report: ../assets/204-keep-the-restrained-advantage-damage-out-of-the-kill-bonus-report.md); see its Resolution.
+
+## After the engine overhaul
+
+The curve, panel and spell report moved to [223](223-regenerate-the-baselines-for-the-concentration-estimate.md), which runs the one shared full regen. The probes in the four commits stay here.
 
 ## Resolution
 

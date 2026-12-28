@@ -328,6 +328,9 @@ _Avoid_: Withdraw
 One row of an effect that depends on the target's current Hit Points: a highest Hit Point total and what happens to a creature at or below it. A creature gets the first band it fits and no other, or the "otherwise" result above every band. Temporary Hit Points do not count.
 _Avoid_: HP gate, threshold, execute range
 
+**Kill band**:
+A Hit Point band that takes a creature out of the fight outright, by killing it or dropping it to 0 Hit Points, instead of dealing it damage.
+
 **Death ward**:
 A timed modifier that catches the next time its bearer would drop to 0 Hit Points and leaves it at 1 instead, or negates the next effect that would kill it outright. Either one spends the ward.
 _Avoid_: Hit Point floor, death save, extra life

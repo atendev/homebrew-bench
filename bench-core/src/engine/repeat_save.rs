@@ -107,7 +107,8 @@ pub(super) fn roll_repeat_save(
     }
     if let Some(message) = automatic_save_failure(&state.combatants[i], ability) {
         events.push(event("repeat_save", format!("{message}{after}"), combatant_id, combatant_id));
-        return resisted(state, combatant_id, combatant_id, ability, dc.unwrap_or(10), None, stakes, events);
+        let failed = FailedSave { source_id: combatant_id, target_id: combatant_id, ability, dc: dc.unwrap_or(10), total: None, later_targets: &[] };
+        return resisted(state, failed, stakes, events);
     }
     let modifier = lasting_save_modifier(state, &state.combatants[i], ability)?;
     let extra = (trigger == Some(OnDamage::Advantage)).then(|| (RollDisposition::Advantage, "damage".to_string()));
@@ -119,7 +120,8 @@ pub(super) fn roll_repeat_save(
     let success = save.total >= dc;
     let message = format!("{combatant_id} {} repeat save {against}{after}{}", if success { "passes" } else { "fails" }, save.notes);
     events.push(EngineEvent { roll: Some(save.roll), total: Some(save.total), player_dice: save.marked, ..event("repeat_save", message, combatant_id, combatant_id) });
-    Ok(success || resisted(state, combatant_id, combatant_id, ability, dc, Some(save.total), stakes, events)?)
+    let failed = FailedSave { source_id: combatant_id, target_id: combatant_id, ability, dc, total: Some(save.total), later_targets: &[] };
+    Ok(success || resisted(state, failed, stakes, events)?)
 }
 
 /// The creature's repeat saves. Returns the modifiers they ended, whose `on_end` the caller fires.

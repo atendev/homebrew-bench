@@ -89,19 +89,20 @@ impl<'a> Ctx<'a> {
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, cast).0.damage;
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         let barred = self.target_barred(actor, block, ability);
-        let approaches = melee || ability.effects.iter().any(|e| matches!(e, Effect::MoveThenAttack(_)));
-        ranked.retain(|t| !barred(t) && !(approaches && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
+        ranked.retain(|t| !barred(t) && !(melee && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
         for &target in &ranked {
             let band = self.band(actor, target);
             let mut movement = Vec::new();
             let mut penalty = 0.0;
             let mut disengaged: Option<(DisengageBy, f64, f64)> = None;
+            let (mut spent, mut stepped_out) = (0, false);
             if melee && band != RangeBand::Engaged {
                 let cost = band.cost_to(RangeBand::Engaged);
                 if self.movement_left(actor) < cost || section == Section::Legendary {
                     continue;
                 }
                 movement.push(Movement { target_id: target.id.clone(), band: RangeBand::Engaged, feet: self.movement_left(actor) });
+                spent = cost;
             }
             let engaged_foes: Vec<&Combatant> = self
                 .opponents(actor)
@@ -117,7 +118,9 @@ impl<'a> Ctx<'a> {
                     let w = &self.constants.weights;
                     let disengage = if oa > 0.0 { self.disengage_option(actor).filter(|(_, cost)| *cost < w.survival * oa) } else { None };
                     let paid = disengage.as_ref().map_or(oa, |(_, cost)| cost / w.survival);
-                    if stepped.worth() - paid > value.worth() {
+                    let trapped = crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &stepped_picks, &target.id, cost, true);
+                    if !trapped && stepped.worth() - paid > value.worth() {
+                        (spent, stepped_out) = (cost, true);
                         value = stepped;
                         picks = stepped_picks;
                         match disengage {
@@ -131,6 +134,10 @@ impl<'a> Ctx<'a> {
                             .collect();
                     }
                 }
+            }
+            let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id, spent, stepped_out);
+            if refused(target) {
+                continue;
             }
             value.damage = value.damage.min(hit_points(target));
             let kill = if value.damage >= hit_points(target) && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
@@ -170,6 +177,9 @@ impl<'a> Ctx<'a> {
             for extra in ranked.iter().filter(|o| o.id != target.id) {
                 if targets.len() >= cap {
                     break;
+                }
+                if refused(extra) {
+                    continue;
                 }
                 let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
                 let hit = v.damage.min(hit_points(extra));
