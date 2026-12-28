@@ -18,7 +18,7 @@ fn block(id: &str, hp: i32, ac: i32) -> StatBlock {
 }
 
 fn melee(id: &str, modifier: i32, dice: &str) -> AbilityEntry {
-    AbilityEntry { magical_effect: false,
+    AbilityEntry { magical_effect: false, repeats_spell: false,
         id: id.into(),
         name: id.into(),
         desc: None,
@@ -417,7 +417,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
         .into_iter()
         .map(|e| {
             let Effect::TimedModifier(m) = e else { panic!() };
-            crate::encounter::ActiveModifier { magical: None,
+            crate::encounter::ActiveModifier { magic: Default::default(),
                 target: m.target,
                 change: m.change,
                 remaining: m.duration,
@@ -516,7 +516,7 @@ fn marking_fight(brute_hp: i32) -> EncounterState {
 
 fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
     let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-    c.conditions.push(crate::encounter::ConditionInstance { magical: None, condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    c.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
 }
 
 fn bind(state: &mut EncounterState, id: &str, dc: i32) {

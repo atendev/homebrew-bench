@@ -1,4 +1,5 @@
 use super::*;
+use crate::encounter::ZoneInstance;
 
 pub(crate) fn apply_damage(
     state: &mut EncounterState,
@@ -217,9 +218,8 @@ pub(super) fn adjusted_damage_roll(
 
 /// Runs `resolve` as `user`'s use of `ability_id`, so its saves read and write that ability's
 /// immunity records, and puts the outer ability back however it ends.
-pub(super) fn in_ability<T>(state: &mut EncounterState, user: &str, ability_id: &str, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
+pub(super) fn in_ability<T>(state: &mut EncounterState, user: &str, ability_id: &str, magic: Magic, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
     let outer = state.resolving.replace((user.to_string(), ability_id.to_string()));
-    let magic = ability_magic(state, user, ability_id);
     let resolved = in_magic(state, magic, resolve);
     state.resolving = outer;
     resolved
@@ -232,13 +232,9 @@ pub(super) fn ability_magic(state: &EncounterState, user: &str, ability_id: &str
     block.abilities().find(|a| a.id == ability_id).map_or(Magic::None, Magic::of)
 }
 
-/// The magic a stored instance's later effects carry.
-pub(super) fn stored_magic(magical: Option<bool>, source_spell: Option<&str>) -> Magic {
-    match (magical, source_spell) {
-        (Some(true), Some(_)) => Magic::Spell,
-        (Some(true), None) => Magic::Other,
-        _ => Magic::None,
-    }
+/// The magic of `zone`'s effect: a spell's, or its source's ability for a trait aura.
+pub(crate) fn zone_magic(state: &EncounterState, zone: &ZoneInstance) -> Magic {
+    if zone.trait_aura { ability_magic(state, &zone.source, &zone.spell_id) } else { Magic::Spell }
 }
 
 /// Runs `resolve` with `magic` as the current resolution's.
@@ -250,11 +246,11 @@ pub(super) fn in_magic<T>(state: &mut EncounterState, magic: Magic, resolve: imp
 }
 
 /// Runs `resolve` as one resolution: a spell's when `by_spell`, with no creature yet marked.
-pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, magic: Magic, spell_id: Option<&str>, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
+pub(super) fn in_resolution<T>(state: &mut EncounterState, by_spell: bool, spell_id: Option<&str>, resolve: impl FnOnce(&mut EncounterState) -> T) -> T {
     let was_spell = std::mem::replace(&mut state.by_spell, by_spell);
     let was_id = std::mem::replace(&mut state.source_spell, spell_id.map(Into::into));
     let was_marked = std::mem::take(&mut state.spell_marked);
-    let resolved = in_magic(state, magic, resolve);
+    let resolved = resolve(state);
     state.by_spell = was_spell;
     state.source_spell = was_id;
     state.spell_marked = was_marked;

@@ -7,6 +7,7 @@
 use crate::stat_block::AbilityEntry;
 use super::*;
 
+pub(crate) use super::damage::zone_magic;
 pub(crate) use super::zone::{acts_on, aura_reading};
 pub(crate) use super::{
     ability_ready, automatic_save_failure, bound_cast_delayed, bound_cast_effects, can_act, cast_effects, cast_level, cast_level_of, disposition_with, escape_dc,

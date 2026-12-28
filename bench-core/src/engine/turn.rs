@@ -509,8 +509,9 @@ pub fn use_legendary_action(
         holder_id,
         holder_id,
     )];
+    let magic = Magic::of(&action);
     on_stream_ok(state, |state, stream| {
-        in_ability(state, holder_id, action_id, |state| {
+        in_ability(state, holder_id, action_id, magic, |state| {
             for effect in action.effects {
                 resolve_effect(state, stream, holder_id, effect, target_ids, &mut events)?;
             }

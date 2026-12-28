@@ -343,7 +343,7 @@ fn fire_picked(state: &mut EncounterState, stream: &mut Stream, zone_id: &str, c
             })
         }
         effect => {
-            let magic = if zone.trait_aura { ability_magic(state, &zone.source, &zone.spell_id) } else { Magic::Spell };
+            let magic = zone_magic(state, &zone);
             resolve_spell_effect(state, stream, &zone.source, (!zone.trait_aura).then_some(zone.spell_id.as_str()), magic, effect.clone(), &[creature.to_string()], events)
         }
     };

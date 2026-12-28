@@ -14,7 +14,7 @@ pub(super) fn resolve_aura_save(
     events: &mut Vec<EngineEvent>,
 ) -> Result<Option<bool>, EngineError> {
     let magic = ability_magic(state, actor_id, trait_id);
-    in_resolution(state, true, magic, None, |state| resolve_save(state, stream, actor_id, target_id, save, &[], events))
+    in_magic(state, magic, |state| in_resolution(state, true, None, |state| resolve_save(state, stream, actor_id, target_id, save, &[], events)))
 }
 
 /// Resolves one effect a spell makes outside its cast turn (a zone moment, a delayed effect), so
@@ -29,7 +29,7 @@ pub(super) fn resolve_spell_effect(
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
-    in_resolution(state, true, magic, spell_id, |state| resolve_effect(state, stream, actor_id, effect, target_ids, events))
+    in_magic(state, magic, |state| in_resolution(state, true, spell_id, |state| resolve_effect(state, stream, actor_id, effect, target_ids, events)))
 }
 
 pub(super) fn resolve_effect(
@@ -142,7 +142,7 @@ fn resolve_condition(
                 source_ability: condition.source_ability.clone().filter(|_| state.settings.rules_vintage >= RulesVintage::RepeatSaves),
                 zone: None,
                 escape: condition.escape,
-                magical: (state.magic.is_magical() && matches!(condition.duration, Duration::UntilSave { .. })).then_some(true),
+                magic: if matches!(condition.duration, Duration::UntilSave { .. }) { state.magic } else { Magic::None },
             });
             events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
             for held in &condition.while_ {
@@ -160,7 +160,7 @@ fn resolve_condition(
                     source_spell: None,
                     started_round: state.round,
                     while_condition: Some(condition.condition),
-                    magical: None,
+                    magic: Magic::None,
                 });
             }
             if incapacitates(condition.condition) {
@@ -202,9 +202,11 @@ fn resolve_timed_modifier(
             source_spell: state.source_spell.clone().filter(|_| !modifier.on_turn_start.is_empty() || !modifier.on_end.is_empty()),
             started_round: state.round,
             while_condition: None,
-            magical: (state.magic.is_magical()
-                && (matches!(modifier.duration, Duration::UntilSave { .. }) || !modifier.on_end.is_empty() || !modifier.on_turn_start.is_empty()))
-            .then_some(true),
+            magic: if matches!(modifier.duration, Duration::UntilSave { .. }) || !modifier.on_end.is_empty() || !modifier.on_turn_start.is_empty() {
+                state.magic
+            } else {
+                Magic::None
+            },
         });
     }
     Ok(())
@@ -676,11 +678,12 @@ pub(super) fn resolve_nested_action(
         .find(|a| a.id == action_id)
         .cloned()
         .ok_or_else(|| EngineError::NotFound(format!("action {action_id} not found")))?;
+    let magic = Magic::of(&action);
     let effects = match &state.choice {
         Some(id) => crate::effect::splice(&action.effects, id),
         None => action.effects,
     };
-    in_ability(state, actor_id, action_id, |state| {
+    in_ability(state, actor_id, action_id, magic, |state| {
         effects.into_iter().try_for_each(|effect| resolve_effect(state, stream, actor_id, effect, target_ids, events))
     })
 }

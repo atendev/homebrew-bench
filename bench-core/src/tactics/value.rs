@@ -39,8 +39,8 @@ impl<'a> Ctx<'a> {
         let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
         let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
         v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
-        v.add(self.rider_value(actor, &save.on_failure, target, depth + 1, footing.action_cast, footing.magic).scaled(p_fail));
-        v.damage += self.repeat_damage_value(actor, target, target_block, save, footing.magic) * p_fail;
+        v.add(self.rider_value(footing.by(actor), &save.on_failure, target, depth + 1, footing.action_cast).scaled(p_fail));
+        v.damage += self.repeat_damage_value(footing.by(actor), target, target_block, save) * p_fail;
         v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
         v
     }
@@ -60,7 +60,7 @@ impl<'a> Ctx<'a> {
                 // A later attack roll of the same cast can carry an on-hit mark (ADR 0012).
                 let on_hit = Footing { action_cast: false, ..footing };
                 v.add(self.landed_value(actor, block, &attack.on_hit, None, target, depth + 1, on_hit).scaled(p_hit));
-                v.add(self.rider_value(actor, &attack.on_hit, target, depth + 1, false, footing.magic).scaled(p_hit));
+                v.add(self.rider_value(footing.by(actor), &attack.on_hit, target, depth + 1, false).scaled(p_hit));
                 v
             }
             Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.id, footing.ability), target, &target_block.creature_type) => Value::default(),
@@ -76,7 +76,7 @@ impl<'a> Ctx<'a> {
                     .sum();
                 Value { damage: amount, ..Default::default() }
             }
-            Effect::Condition(c) => self.condition_value(actor, c, None, stops_acting(c), target, depth, footing.magic),
+            Effect::Condition(c) => self.condition_value(footing.by(actor), c, None, stops_acting(c), target, depth),
             Effect::Heal(h) => Value { heal: h.dice.as_deref().map_or(0.0, dice_mean) + f64::from(h.modifier), ..Default::default() },
             Effect::MoveThenAttack(m) => self.action_value(actor, block, &m.attack_id, target, depth, footing),
             Effect::UseAction(u) => self.action_value(actor, block, &u.action_id, target, depth, footing),
@@ -122,14 +122,14 @@ impl<'a> Ctx<'a> {
     /// What a failed save's `repeat_damage` adds if the target fails: its average damage times
     /// `Σ_{k=1..H} p^k` over the buff horizon `H`, `p` being the chance a repeat save fails and, for a
     /// concentration-tied repeat save, the actor keeps concentration (ADR 0032). 0 without `repeat_saves`.
-    pub(super) fn repeat_damage_value(&self, actor: &Combatant, target: &Combatant, target_block: &StatBlock, save: &crate::effect::SavingThrow, magic: Magic) -> f64 {
+    pub(super) fn repeat_damage_value(&self, by: Scored, target: &Combatant, target_block: &StatBlock, save: &crate::effect::SavingThrow) -> f64 {
         if self.state.settings.rules_vintage < RulesVintage::RepeatSaves || save.repeat_damage.is_empty() {
             return 0.0;
         }
         let each: f64 = save
             .repeat_damage
             .iter()
-            .filter(|d| damage_applies(target, &actor.id, d))
+            .filter(|d| damage_applies(target, &by.actor.id, d))
             .map(|d| adjust_damage_mean(target_block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier)))
             .sum();
         let ability = save.repeat_group().map_or(save.ability, |(ability, _)| ability);
@@ -141,9 +141,9 @@ impl<'a> Ctx<'a> {
             };
             matches!(duration, Duration::UntilSave { concentration: true, .. })
         });
-        let keep = if tied { self.concentration_keep(actor) } else { 1.0 };
-        let p = (1.0 - self.save_success(target, ability, save.dc, magic)) * keep;
-        let h = f64::from(BUFF_HORIZON).min(self.rounds_left(actor));
+        let keep = if tied { self.concentration_keep(by.actor) } else { 1.0 };
+        let p = (1.0 - self.save_success(target, ability, save.dc, by.magic)) * keep;
+        let h = f64::from(BUFF_HORIZON).min(self.rounds_left(by.actor));
         each * weighted_rounds(h, p, false)
     }
 
@@ -224,7 +224,7 @@ impl<'a> Ctx<'a> {
         let mut landed = value_of(&converted_list);
         landed.add(without);
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
-        let riders = self.rider_value(actor, &modifiers, target, depth + 1, footing.action_cast, footing.magic);
+        let riders = self.rider_value(footing.by(actor), &modifiers, target, depth + 1, footing.action_cast);
         let mut delta = landed.scaled(mean_converted / n);
         delta.add(held.scaled(mean_held / n - 1.0));
         // A tied modifier's own value already carries the concentration discount.
@@ -457,7 +457,7 @@ impl<'a> Ctx<'a> {
     /// concentration breaks in the horizon. A modifier scores 0 on a bearer that already has one
     /// from the same `source_ability`.
     pub(super) fn bearer_value<'m>(&self, outlook: &BuffOutlook, bearer: &Combatant, modifiers: impl Iterator<Item = &'m TimedModifier>) -> BearerValue {
-        let actor = outlook.actor;
+        let actor = outlook.by.actor;
         let opposed = bearer.side_id != actor.side_id;
         let mut out = BearerValue::default();
         for m in modifiers {
@@ -473,7 +473,7 @@ impl<'a> Ctx<'a> {
                 && concentration
                 && can_act(bearer)
                 && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if query::STOPS_ACTING.contains(&c.condition)));
-            let term = self.modifier_term(actor, bearer, m, opposed, outlook.magic);
+            let term = self.modifier_term(outlook.by, bearer, m, opposed);
             if term.is_none() && !lethargic {
                 continue;
             }
@@ -511,7 +511,8 @@ impl<'a> Ctx<'a> {
     /// What one modifier is worth per round on `bearer` (ADR 0012), or `None` when it scores
     /// nothing there. A helpful change counts only on the actor's side and a harmful one only on
     /// an `opposed` bearer.
-    pub(super) fn modifier_term(&self, actor: &Combatant, bearer: &Combatant, m: &TimedModifier, opposed: bool, magic: Magic) -> Option<Term> {
+    pub(super) fn modifier_term(&self, by: Scored, bearer: &Combatant, m: &TimedModifier, opposed: bool) -> Option<Term> {
+        let actor = by.actor;
         let attacks = || self.incoming_rolls(bearer, Rolls::Attacks(AttackFilter::Any)).0;
         let saves = |ability: Option<crate::stat_block::Ability>| self.incoming_rolls(bearer, Rolls::Saves(ability)).0;
         let saves_note = |word: String, ability: &Option<crate::stat_block::Ability>, saves: f64| match ability {
@@ -572,7 +573,7 @@ impl<'a> Ctx<'a> {
                 term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
             }
             (ModifierTarget::TurnStart, _, _) => {
-                let worth = self.turn_start_value(actor, bearer, &m.on_turn_start, opposed, magic);
+                let worth = self.turn_start_value(by, bearer, &m.on_turn_start, opposed);
                 let total = |v: &Value| v.damage + v.control + v.survival;
                 if total(&worth.per_round) + total(&worth.once) <= 0.0 {
                     return None;
@@ -623,7 +624,7 @@ impl<'a> Ctx<'a> {
     /// target, valued there through `bearer_value` (ADR 0012). The caller scales them by the hit
     /// or failure chance. Nothing past the depth or threat-nesting limit conditions use. With
     /// `skips_first_round`, a mark among them counts from the actor's next turn.
-    pub(super) fn rider_value(&self, actor: &Combatant, riders: &[Effect], target: &Combatant, depth: u8, skips_first_round: bool, magic: Magic) -> Value {
+    pub(super) fn rider_value(&self, by: Scored, riders: &[Effect], target: &Combatant, depth: u8, skips_first_round: bool) -> Value {
         let modifiers: Vec<&TimedModifier> = riders
             .iter()
             .filter_map(|e| match e {
@@ -634,7 +635,7 @@ impl<'a> Ctx<'a> {
         if modifiers.is_empty() || depth > 3 || self.removes(riders, target) {
             return Value::default();
         }
-        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(actor, magic) };
+        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(by.actor, by.magic) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
         Value { damage: value.damage, control: value.control, survival: value.survival, heal: 0.0 }
     }
