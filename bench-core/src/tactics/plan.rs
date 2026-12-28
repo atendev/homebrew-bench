@@ -95,12 +95,14 @@ impl<'a> Ctx<'a> {
             let mut movement = Vec::new();
             let mut penalty = 0.0;
             let mut disengaged: Option<(DisengageBy, f64, f64)> = None;
+            let (mut spent, mut stepped_out) = (0, false);
             if melee && band != RangeBand::Engaged {
                 let cost = band.cost_to(RangeBand::Engaged);
                 if self.movement_left(actor) < cost || section == Section::Legendary {
                     continue;
                 }
                 movement.push(Movement { target_id: target.id.clone(), band: RangeBand::Engaged, feet: self.movement_left(actor) });
+                spent = cost;
             }
             let engaged_foes: Vec<&Combatant> = self
                 .opponents(actor)
@@ -116,7 +118,9 @@ impl<'a> Ctx<'a> {
                     let w = &self.constants.weights;
                     let disengage = if oa > 0.0 { self.disengage_option(actor).filter(|(_, cost)| *cost < w.survival * oa) } else { None };
                     let paid = disengage.as_ref().map_or(oa, |(_, cost)| cost / w.survival);
-                    if stepped.worth() - paid > value.worth() {
+                    let trapped = crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &stepped_picks, &target.id, cost, true);
+                    if !trapped && stepped.worth() - paid > value.worth() {
+                        (spent, stepped_out) = (cost, true);
                         value = stepped;
                         picks = stepped_picks;
                         match disengage {
@@ -131,7 +135,7 @@ impl<'a> Ctx<'a> {
                     }
                 }
             }
-            let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id);
+            let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id, spent, stepped_out);
             if refused(target) {
                 continue;
             }

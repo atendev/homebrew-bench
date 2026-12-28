@@ -64,9 +64,13 @@ fn closes(state: &EncounterState, mover: &Combatant, other: &str, band: RangeBan
 /// From the `FearApproach` rules vintage, whether `mover` is Frightened of `other` and a willing
 /// move to `band` from it would bring it closer. The engine and the batch policy both ask this.
 pub(crate) fn fear_bars(state: &EncounterState, mover: &Combatant, other: &str, band: RangeBand) -> bool {
+    fears(state, mover, other) && closes(state, mover, other, band)
+}
+
+/// Whether the fear rule applies to `mover` against `other`, wherever the two stand.
+pub(super) fn fears(state: &EncounterState, mover: &Combatant, other: &str) -> bool {
     state.settings.rules_vintage >= RulesVintage::FearApproach
         && mover.conditions.iter().any(|c| c.condition == Condition::Frightened && c.source.as_deref() == Some(other))
-        && closes(state, mover, other, band)
 }
 
 /// Refuses a move that closes on a source of the mover's fear. Otherwise returns the note for a

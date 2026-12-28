@@ -555,8 +555,6 @@ pub(super) fn spend_usage(state: &mut EncounterState, actor_index: usize, action
     Ok(())
 }
 
-/// Holds every cast the action will run to its cap before anything resolves, following
-/// multiattack steps and picks in the order `resolve_multiattack_steps` takes them.
 /// The move-then-attacks one action runs, through its multiattack slots and nested actions.
 #[derive(Default)]
 pub(super) struct Moves {
@@ -564,17 +562,20 @@ pub(super) struct Moves {
     feet: u32,
 }
 
+/// Holds every cast the action will run to its cap before anything resolves, following
+/// multiattack steps and picks in the order `resolve_multiattack_steps` takes them.
 pub(super) fn check_action_caps(
     state: &EncounterState,
     actor_index: usize,
     effects: &[Effect],
     picks: &mut std::collections::VecDeque<Vec<usize>>,
-    given: usize,
+    given: Option<usize>,
     moves: &mut Moves,
 ) -> Result<(), EngineError> {
     for effect in effects {
         match effect {
             Effect::Cast(cast) => {
+                let Some(given) = given else { continue };
                 let book = book_of(state)?;
                 let Some(spell) = book.get(&cast.spell_id) else { continue };
                 check_target_cap(state.settings.rules_vintage, &state.combatants[actor_index].id, spell, cast_level(spell, cast)?, given)?;
@@ -600,7 +601,7 @@ pub(super) fn check_step_caps(
     actor_index: usize,
     steps: &[crate::effect::MultiattackStep],
     picks: &mut std::collections::VecDeque<Vec<usize>>,
-    given: usize,
+    given: Option<usize>,
     moves: &mut Moves,
 ) -> Result<(), EngineError> {
     use crate::effect::MultiattackStep;
@@ -679,7 +680,7 @@ pub(super) fn action_refusal(state: &EncounterState, actor_index: usize, effects
         return Err(EngineError::Illegal(format!("{} cannot act", actor.id)));
     }
     let mut moves = Moves::default();
-    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), target_ids.len(), &mut moves)?;
+    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), Some(target_ids.len()), &mut moves)?;
     refuse_moves(state, actor_index, &moves, target_ids)
 }
 
@@ -694,11 +695,26 @@ fn refuse_moves(state: &EncounterState, actor_index: usize, moves: &Moves, targe
     Ok(())
 }
 
-/// Whether the moves in `effects`, run with `picks`, rule `target_id` out. The batch planner asks
-/// this so it never plans an action `action_refusal` would refuse.
-pub(crate) fn moves_refused(state: &EncounterState, actor_id: &str, effects: &[Effect], picks: &[Vec<usize>], target_id: &str) -> bool {
+/// Whether the moves in `effects`, run with `picks`, rule `target_id` out after a planned
+/// approach of `spent_feet`. `stepped_out` says the plan first leaves melee, so any move back
+/// closes on a feared target. The batch planner asks this so it never plans a move-then-attack
+/// `action_refusal` would refuse.
+pub(crate) fn moves_refused(
+    state: &EncounterState,
+    actor_id: &str,
+    effects: &[Effect],
+    picks: &[Vec<usize>],
+    target_id: &str,
+    spent_feet: u32,
+    stepped_out: bool,
+) -> bool {
     let Ok(actor_index) = index_of(state, actor_id) else { return false };
     let mut moves = Moves::default();
-    let walked = check_action_caps(state, actor_index, effects, &mut picks.iter().cloned().collect(), 1, &mut moves);
-    walked.and_then(|()| refuse_moves(state, actor_index, &moves, &[target_id.to_string()])).is_err()
+    let walked = check_action_caps(state, actor_index, effects, &mut picks.iter().cloned().collect(), None, &mut moves);
+    if walked.is_err() || moves.count == 0 {
+        return false;
+    }
+    moves.feet += spent_feet;
+    (stepped_out && fears(state, &state.combatants[actor_index], target_id))
+        || refuse_moves(state, actor_index, &moves, &[target_id.to_string()]).is_err()
 }

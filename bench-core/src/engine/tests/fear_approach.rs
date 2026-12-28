@@ -213,3 +213,13 @@ fn a_move_then_attack_inside_a_multiattack_is_refused_before_anything_rolls() {
     let plan = choose(&state, "a", Section::Action, &PolicyConstants::default()).expect("a plan against c");
     assert_eq!(plan.targets, ["c"]);
 }
+
+#[test]
+fn the_planner_does_not_step_out_and_charge_back_at_a_source_of_fear() {
+    let steps = serde_json::json!([{"action": {"action_id": "bow", "count": 1}}, {"action": {"action_id": "charge", "count": 1}}]);
+    let mut state = charge_in_multiattack(steps, (80, 320));
+    state.combatants.truncate(2);
+    band(&mut state, 0, 1, Engaged);
+    let plan = choose(&state, "a", Section::Action, &PolicyConstants::default()).expect("a plan against b");
+    assert!(plan.movement.is_empty(), "{:?}", plan.movement);
+}
