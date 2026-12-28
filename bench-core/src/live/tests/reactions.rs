@@ -218,7 +218,7 @@ fn a_dice_prompt_holds_only_the_request_and_faces_and_old_ones_still_load() {
     let keys: Vec<&String> = metadata.as_object().unwrap().keys().collect();
     assert_eq!(keys, ["faces", "request"]);
     let old: Held = serde_json::from_value(serde_json::json!({"request": "end_turn", "faces": [3]})).unwrap();
-    assert!(matches!(old.request, StepRequest::EndTurn { .. }) && old.faces == [3] && !old.engine_fills_rest);
+    assert!(matches!(old.request, super::super::prompt::Request::Step(StepRequest::EndTurn { .. })) && old.faces == [3] && !old.engine_fills_rest);
     let bare = serde_json::json!({"command": "respond", "values": [4]});
     let cmd: Command = serde_json::from_value(bare.clone()).unwrap();
     assert!(matches!(&cmd, Command::Respond { take: None, .. }));
