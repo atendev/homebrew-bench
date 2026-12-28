@@ -1,3 +1,4 @@
+use crate::engine::SaveStakes;
 use super::*;
 
 impl<'a> Ctx<'a> {
@@ -465,6 +466,12 @@ impl<'a> Ctx<'a> {
 impl query::ReactionDecider for PolicyConstants {
     fn decide(&mut self, state: &EncounterState, window: &ReactionWindow) -> query::Decision {
         let (answer, reason) = decide_reaction(state, window, self);
+        query::Decision::Answer { answer, reason: Some(reason) }
+    }
+
+    fn decide_resistance(&mut self, state: &EncounterState, window: &ReactionWindow, stakes: &SaveStakes) -> query::Decision {
+        let WindowTrigger::FailedSave { source_id, .. } = &window.trigger else { unreachable!("only a failed save has stakes") };
+        let (answer, reason) = Ctx::new(state, self, None).decide_resistance(window, source_id, stakes);
         query::Decision::Answer { answer, reason: Some(reason) }
     }
 

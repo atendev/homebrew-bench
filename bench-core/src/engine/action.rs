@@ -690,7 +690,8 @@ fn refuse_moves(state: &EncounterState, actor_index: usize, moves: &Moves, targe
     if !movement_affordable(state, actor_index, moves.feet) {
         return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
     }
-    refuse_fear_approach(state, actor_index, target_ids.iter().map(String::as_str), RangeBand::Engaged)
+    fear_approach(state, actor_index, target_ids.iter().map(String::as_str), RangeBand::Engaged)?;
+    Ok(())
 }
 
 /// Whether the moves in `effects`, run with `picks`, rule `target_id` out. The batch planner asks
