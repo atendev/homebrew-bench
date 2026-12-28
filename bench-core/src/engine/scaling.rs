@@ -37,14 +37,9 @@ pub(super) fn scaled_effects(spell: &crate::spell::SpellEffect, cast_level: u8) 
     spell_scaling::scaled_effects(spell, cast_level, RulesVintage::CURRENT).map_err(EngineError::Invalid)
 }
 
-/// The delayed effects of a cast at `level`, scaled by `delayed_index` rules and bound to the
-/// caster as [`cast_effects`] binds the immediate ones.
-pub fn cast_delayed(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<crate::spell::DelayedEffect>, EngineError> {
-    cast_delayed_under(RulesVintage::CURRENT, spell, level, block)
-}
-
-/// [`cast_delayed`] as an encounter of `vintage` runs it.
-pub(super) fn cast_delayed_under(vintage: RulesVintage, spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<crate::spell::DelayedEffect>, EngineError> {
+/// The delayed effects of a cast at `level` as an encounter of `vintage` runs it, scaled by
+/// `delayed_index` rules and bound to the caster as [`cast_effects`] binds the immediate ones.
+pub fn cast_delayed(vintage: RulesVintage, spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<Vec<crate::spell::DelayedEffect>, EngineError> {
     let cantrip = spell.level == 0;
     let steps = u32::from(level.saturating_sub(spell.level));
     let mut delayed = spell.delayed.clone();
@@ -99,14 +94,14 @@ pub fn unapplied_upcasts(block: &StatBlock, book: &SpellBook) -> Vec<(String, u8
 /// The [`cast_delayed`] effects of a stat block's cast, empty when the spell has none or is unknown.
 pub fn bound_cast_delayed(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Vec<crate::spell::DelayedEffect> {
     book.get(&cast.spell_id)
-        .and_then(|spell| cast_delayed(spell, cast_level(spell, cast).ok()?, Some(block)).ok())
+        .and_then(|spell| cast_delayed(book.vintage(), spell, cast_level(spell, cast).ok()?, Some(block)).ok())
         .unwrap_or_default()
 }
 
 /// Effects of a cast with the caster's numbers bound in, and whether the spell needs concentration.
 pub fn bound_cast_effects(block: &StatBlock, book: &SpellBook, cast: &crate::effect::Cast) -> Option<(Vec<Effect>, bool)> {
     let spell = book.get(&cast.spell_id)?;
-    let effects = cast_effects(spell, cast_level(spell, cast).ok()?, Some(block)).ok()?.effects;
+    let effects = cast_effects(book.vintage(), spell, cast_level(spell, cast).ok()?, Some(block)).ok()?.effects;
     Some((effects, spell.concentration))
 }
 
@@ -117,15 +112,10 @@ pub struct ResolvedCast {
     pub target_cap: Option<u32>,
 }
 
-/// The effects a spell resolves at `level`, as a cast runs them: scaled per level above its own,
-/// then bound to the caster's save DC, attack bonus and cantrip dice when `block` has a
-/// `spellcasting` block.
-pub fn cast_effects(spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
-    cast_effects_under(RulesVintage::CURRENT, spell, level, block)
-}
-
-/// [`cast_effects`] as an encounter of `vintage` runs it.
-pub(super) fn cast_effects_under(vintage: RulesVintage, spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
+/// The effects a spell resolves at `level`, as a cast in an encounter of `vintage` runs them: scaled
+/// per level above its own, then bound to the caster's save DC, attack bonus and cantrip dice when
+/// `block` has a `spellcasting` block.
+pub fn cast_effects(vintage: RulesVintage, spell: &crate::spell::SpellEffect, level: u8, block: Option<&StatBlock>) -> Result<ResolvedCast, EngineError> {
     let cantrip = spell.level == 0;
     let effects = spell_scaling::scaled_effects(spell, level, vintage).map_err(EngineError::Invalid)?;
     let effects = match block.and_then(|b| cast_context(b, cantrip, level)) {
@@ -136,11 +126,11 @@ pub(super) fn cast_effects_under(vintage: RulesVintage, spell: &crate::spell::Sp
 }
 
 /// A cast of a capped spell takes 1 to its cap of target ids (ADR 0023).
-pub(super) fn check_target_cap(actor_id: &str, spell: &crate::spell::SpellEffect, level: u8, given: usize) -> Result<(), EngineError> {
+pub(super) fn check_target_cap(vintage: RulesVintage, actor_id: &str, spell: &crate::spell::SpellEffect, level: u8, given: usize) -> Result<(), EngineError> {
     if spell.target_count.is_none() {
         return Ok(());
     }
-    let cast = cast_effects(spell, level, None)?;
+    let cast = cast_effects(vintage, spell, level, None)?;
     let count = TargetCount::of(&cast);
     if !count.accepts(given) {
         return Err(EngineError::Invalid(format!("{actor_id} casts {} at level {level}, which {count}; {given} given", spell.id)));

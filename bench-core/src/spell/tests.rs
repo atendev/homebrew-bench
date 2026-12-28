@@ -401,7 +401,7 @@ fn the_four_srd_blast_spells_pin_their_srd_shapes_and_origins() {
 
 fn cast_json(id: &str, level: u8) -> serde_json::Value {
     let spell = SpellEffect::parse(effects_file()[id].clone()).unwrap_or_else(|e| panic!("{id}: {e}"));
-    let cast = crate::engine::cast_effects(&spell, level, None).unwrap_or_else(|e| panic!("{id}: {e}"));
+    let cast = crate::engine::cast_effects(crate::rules_vintage::RulesVintage::CURRENT, &spell, level, None).unwrap_or_else(|e| panic!("{id}: {e}"));
     serde_json::to_value(&cast.effects).expect("effects serialize")
 }
 
@@ -509,8 +509,8 @@ fn the_single_target_condition_spells_gain_a_target_per_slot_and_the_areas_keep_
     let effects = effects_file();
     for (id, level) in [("banishment", 4u8), ("hideous-laughter", 1), ("blindness-deafness", 2)] {
         let spell = SpellEffect::parse(effects[id].clone()).unwrap();
-        let base = crate::engine::cast_effects(&spell, level, None).unwrap();
-        let up = crate::engine::cast_effects(&spell, level + 1, None).unwrap();
+        let base = crate::engine::cast_effects(crate::rules_vintage::RulesVintage::CURRENT, &spell, level, None).unwrap();
+        let up = crate::engine::cast_effects(crate::rules_vintage::RulesVintage::CURRENT, &spell, level + 1, None).unwrap();
         assert_eq!(base.target_cap, Some(1), "{id} base cap");
         assert_eq!(up.target_cap, Some(2), "{id} one slot higher");
     }
@@ -836,7 +836,7 @@ fn extra_targets_on_an_open_effect_needs_a_cap_and_only_once() {
 
 #[test]
 fn extra_targets_raises_the_cap_per_slot_only_on_an_open_effect() {
-    let cap = |entry: serde_json::Value, level: u8| crate::engine::cast_effects(&SpellEffect::parse(entry).unwrap(), level, None).unwrap().target_cap;
+    let cap = |entry: serde_json::Value, level: u8| crate::engine::cast_effects(crate::rules_vintage::RulesVintage::CURRENT, &SpellEffect::parse(entry).unwrap(), level, None).unwrap().target_cap;
     let open = capped_entry(1, Some(3), serde_json::json!([open_save()]), serde_json::json!([more_targets(0)]));
     assert_eq!((cap(open.clone(), 1), cap(open.clone(), 2), cap(open, 9)), (Some(3), Some(4), Some(11)));
     let own = capped_entry(1, Some(9), serde_json::json!([attack(1)]), serde_json::json!([more_targets(0)]));
@@ -851,7 +851,7 @@ fn index_free_targets() -> serde_json::Value {
 fn an_effectless_entry_raises_its_cap_with_an_index_free_extra_targets_rule() {
     let cap = |level: u8| {
         let entry = capped_entry(3, Some(1), serde_json::json!([]), serde_json::json!([index_free_targets()]));
-        crate::engine::cast_effects(&SpellEffect::parse(entry).unwrap(), level, None).unwrap().target_cap
+        crate::engine::cast_effects(crate::rules_vintage::RulesVintage::CURRENT, &SpellEffect::parse(entry).unwrap(), level, None).unwrap().target_cap
     };
     assert_eq!((cap(3), cap(4), cap(9)), (Some(1), Some(2), Some(7)));
 }
@@ -878,7 +878,7 @@ fn an_index_free_rule_is_refused_anywhere_but_an_effectless_entry_with_extra_tar
 #[test]
 fn fly_is_capped_at_one_and_gains_a_target_per_slot_and_teleport_stays_open() {
     let book = catalog().unwrap();
-    let cap = |id: &str, level: u8| crate::engine::cast_effects(&book[id], level, None).unwrap().target_cap;
+    let cap = |id: &str, level: u8| crate::engine::cast_effects(crate::rules_vintage::RulesVintage::CURRENT, &book[id], level, None).unwrap().target_cap;
     assert_eq!((cap("fly", 3), cap("fly", 4), cap("fly", 9)), (Some(1), Some(2), Some(7)));
     assert!(book["fly"].upcast_clause.is_none());
     assert_eq!((cap("teleport", 7), cap("etherealness", 7)), (None, None));
@@ -1310,7 +1310,7 @@ fn srd_summoned(id: &str, level: u8) -> (crate::summon::SummonCommand, usize, cr
     caster.ability_scores.intelligence = 18;
     caster.ability_scores.wisdom = 18;
     caster.ability_scores.charisma = 18;
-    let cast = crate::engine::cast_effects(&spell, level, Some(&caster)).unwrap();
+    let cast = crate::engine::cast_effects(crate::rules_vintage::RulesVintage::CURRENT, &spell, level, Some(&caster)).unwrap();
     let [crate::effect::Effect::Summon(summon)] = cast.effects.as_slice() else { panic!("{id} is one summon") };
     let inputs = crate::summon::Inputs::LOW;
     (summon.command, summon.count_at(&inputs).unwrap(), summon.stat_block_at(&inputs).unwrap())

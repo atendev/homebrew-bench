@@ -205,7 +205,7 @@ impl<'a> Ctx<'a> {
             let Some(spell) = self.book.get(&cast.spell_id) else { continue };
             let Some(cost) = spell.repeat else { continue };
             let level = query::cast_level(spell, cast).ok()?;
-            let bound = query::cast_effects(spell, level, Some(block)).ok()?.effects;
+            let bound = query::cast_effects(self.book.vintage(), spell, level, Some(block)).ok()?.effects;
             let repeat = AbilityEntry {
                 id: query::REPEAT_ABILITY_ID.into(),
                 name: spell.name.clone(),

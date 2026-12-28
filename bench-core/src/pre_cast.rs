@@ -57,6 +57,7 @@ mod tests {
     use crate::encounter::{EncounterSettings, PcDice, RangeBand, PARTY_SIDE};
     use crate::spell::SpellEffect;
     use crate::live::{self, Entrant, StartSpec};
+    use crate::rules_vintage::RulesVintage;
     use serde_json::{json, Value};
 
     fn entry(extra: Value) -> SpellEffect {
@@ -75,7 +76,7 @@ mod tests {
     }
 
     fn lasting(effects: Value) -> bool {
-        lasts(&entry(json!({ "effects": effects })), 2)
+        lasts(RulesVintage::CURRENT, &entry(json!({ "effects": effects })), 2)
     }
 
     #[test]
@@ -93,10 +94,10 @@ mod tests {
         assert!(!lasting(json!([{"condition": {"condition": "frightened", "duration": {"hours": 1}}}])));
         assert!(!lasting(json!([ac(2, json!("instant"), "target"), ac(2, json!({"rounds": 0}), "target")])));
         assert!(!lasting(json!([])));
-        assert!(lasts(&entry(json!({"agent_clauses": ["The party cannot be surprised."]})), 2));
+        assert!(lasts(RulesVintage::CURRENT, &entry(json!({"agent_clauses": ["The party cannot be surprised."]})), 2));
         let upcast = entry(json!({"upcast_clause": "One more day."}));
-        assert!(!lasts(&upcast, 2));
-        assert!(lasts(&upcast, 3));
+        assert!(!lasts(RulesVintage::CURRENT, &upcast, 2));
+        assert!(lasts(RulesVintage::CURRENT, &upcast, 3));
     }
 
     fn declare(spell: &SpellEffect, pc_dice: PcDice, pre_casts: &[&str]) -> Result<(EncounterState, live::Outcome), live::LiveError> {

@@ -48,13 +48,16 @@ pub enum RulesVintage {
     SaveImmunity,
     /// A Frightened creature can't willingly move closer to the source of its fear (ADR 0017).
     FearApproach,
+    /// A typed `extra_dice` rule grows only dice of its type, and a nested heal with no dice gains none
+    /// (ADR 0014).
+    TypedUpcast,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::FearApproach;
+    pub const CURRENT: Self = Self::TypedUpcast;
 
-    const CHAIN: [Self; 18] = [
+    const CHAIN: [Self; 19] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -73,6 +76,7 @@ impl RulesVintage {
         Self::Dodge,
         Self::SaveImmunity,
         Self::FearApproach,
+        Self::TypedUpcast,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -129,10 +133,12 @@ pub(crate) struct SettingsWire {
     save_immunity: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     fear_approach: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    typed_upcast: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 17] {
+    fn keys(&self) -> [bool; 18] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -151,6 +157,7 @@ impl SettingsWire {
             self.dodge,
             self.save_immunity,
             self.fear_approach,
+            self.typed_upcast,
         ]
     }
 }
@@ -178,6 +185,7 @@ impl From<EncounterSettings> for SettingsWire {
             dodge: on(RulesVintage::Dodge),
             save_immunity: on(RulesVintage::SaveImmunity),
             fear_approach: on(RulesVintage::FearApproach),
+            typed_upcast: on(RulesVintage::TypedUpcast),
         }
     }
 }

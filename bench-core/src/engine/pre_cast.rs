@@ -1,14 +1,15 @@
 //! The rules of a pre-cast (ADR 0024): the declaration, its start and the effects a pre-cast carries. Choosing the cast and its targets for a batch is the policy's, in `pre_cast.rs`.
 
 use super::*;
+use crate::rules_vintage::RulesVintage;
 use crate::effect::{Cast, TimedModifier, ZoneOrigin};
 use crate::spell::{CastingTime, SpellEffect};
 
 /// Whether a pre-cast of `spell` at `level` leaves anything on the caster's side at round 1.
 /// A heal does not count. An entry whose effects cannot be scaled to `level` reads as lasting,
 /// so the cast raises the real error.
-pub fn lasts(spell: &SpellEffect, level: u8) -> bool {
-    let Ok(cast) = cast_effects(spell, level, None) else { return true };
+pub fn lasts(vintage: RulesVintage, spell: &SpellEffect, level: u8) -> bool {
+    let Ok(cast) = cast_effects(vintage, spell, level, None) else { return true };
     let clause = spell.is_homebrew() && (!spell.agent_clauses.is_empty() || (spell.upcast_clause.is_some() && level > spell.level));
     clause || carried(cast.effects).iter().any(|e| !matches!(inner(e), Effect::Heal(_)))
 }
@@ -133,7 +134,7 @@ pub(crate) fn ready(state: &EncounterState, caster_id: &str, spell_id: &str, slo
         .find(|c| c.id == caster_id)
         .and_then(|c| state.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
         .ok_or_else(|| EngineError::NotFound(format!("combatant {caster_id} not found")))?;
-    let mut resolved = cast_effects_under(state.settings.rules_vintage, &spell, level, Some(&block.stat_block))?;
+    let mut resolved = cast_effects(state.settings.rules_vintage, &spell, level, Some(&block.stat_block))?;
     resolved.effects = carried(std::mem::take(&mut resolved.effects));
     Ok((spell, level, resolved))
 }

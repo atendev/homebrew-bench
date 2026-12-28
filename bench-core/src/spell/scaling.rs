@@ -45,7 +45,9 @@ pub(crate) fn scale(
     match per_slot {
         Scaling::ExtraDice { dice, damage_type } => add_dice(effect, dice, *damage_type, steps, vintage)
             .ok_or_else(|| format!("{} cannot add {dice} to an effect", spell.id))?,
-        Scaling::ExtraModifier { amount } => add_modifier(effect, amount * steps as i32, vintage),
+        Scaling::ExtraModifier { amount } => {
+            add_modifier(effect, amount * steps as i32, vintage);
+        }
         Scaling::ExtraTargets { count } => add_targets(effect, count * steps),
         Scaling::ExtraEffects { .. } => {}
     }
@@ -67,24 +69,43 @@ pub(crate) fn add_dice(
     times: u32,
     vintage: RulesVintage,
 ) -> Option<()> {
-    let own = add_own_dice(effect, dice, damage_type, times);
+    add_dice_at(effect, true, dice, damage_type, times, vintage)
+}
+
+/// `named` holds for the effect the rule names and for what its area or zone wraps.
+fn add_dice_at(
+    effect: &mut Effect,
+    named: bool,
+    dice: &str,
+    damage_type: Option<DamageType>,
+    times: u32,
+    vintage: RulesVintage,
+) -> Option<()> {
+    let own = add_own_dice(effect, named, dice, damage_type, times, vintage);
+    let named = named && matches!(effect, Effect::Area(_) | Effect::Zone(_));
     effect
         .cast_children_mut(vintage)
         .into_iter()
-        .fold(own, |grown, child| add_dice(child, dice, damage_type, times, vintage).or(grown))
+        .fold(own, |grown, child| add_dice_at(child, named, dice, damage_type, times, vintage).or(grown))
 }
 
 fn add_own_dice(
     effect: &mut Effect,
+    named: bool,
     dice: &str,
     damage_type: Option<DamageType>,
     times: u32,
+    vintage: RulesVintage,
 ) -> Option<()> {
+    let typed_upcast = vintage >= RulesVintage::TypedUpcast;
+    let only_its_type = typed_upcast && damage_type.is_some();
+    let of_type = |d: &crate::effect::Damage| Some(d.damage_type) == damage_type;
     let pick = |damage: &mut Vec<crate::effect::Damage>| -> Option<()> {
-        let index = damage
-            .iter()
-            .position(|d| Some(d.damage_type) == damage_type)
-            .unwrap_or(0);
+        let index = match damage.iter().position(of_type) {
+            Some(index) => index,
+            None if only_its_type => return None,
+            None => 0,
+        };
         let entry = damage.get_mut(index)?;
         entry.dice = grow_dice(&entry.dice, dice, times)?;
         Some(())
@@ -97,16 +118,19 @@ fn add_own_dice(
             landing.or(repeat)
         }
         Effect::Damage(d) => {
-            let entry = match d.plus.iter().position(|entry| Some(entry.damage_type) == damage_type) {
-                Some(index) if Some(d.first.damage_type) != damage_type => &mut d.plus[index],
+            let entry = match d.plus.iter().position(of_type) {
+                Some(index) if !of_type(&d.first) => &mut d.plus[index],
+                None if only_its_type && !of_type(&d.first) => return None,
                 _ => &mut d.first,
             };
             entry.dice = grow_dice(&entry.dice, dice, times)?;
             Some(())
         }
+        Effect::Heal(_) | Effect::TempHp(_) if only_its_type => None,
         Effect::Heal(h) => {
             h.dice = Some(match &h.dice {
                 Some(base) => grow_dice(base, dice, times)?,
+                None if typed_upcast && !named => return None,
                 None => grow_dice(dice, dice, times - 1)?,
             });
             Some(())
@@ -126,22 +150,32 @@ fn add_own_dice(
     }
 }
 
-pub(crate) fn add_modifier(effect: &mut Effect, amount: i32, vintage: RulesVintage) {
-    match effect {
-        Effect::Heal(h) => h.modifier += amount,
-        Effect::TempHp(t) => t.modifier += amount,
-        Effect::Damage(d) => d.first.modifier += amount,
+/// Adds `amount` to `effect` and to every effect below it that a cast scales; false when nothing
+/// there takes a modifier.
+pub(crate) fn add_modifier(effect: &mut Effect, amount: i32, vintage: RulesVintage) -> bool {
+    let own = match effect {
+        Effect::Heal(h) => {
+            h.modifier += amount;
+            true
+        }
+        Effect::TempHp(t) => {
+            t.modifier += amount;
+            true
+        }
+        Effect::Damage(d) => {
+            d.first.modifier += amount;
+            true
+        }
         Effect::Attack(crate::effect::Attack { damage, .. })
         | Effect::SavingThrow(crate::effect::SavingThrow { damage, .. }) => {
-            if let Some(first) = damage.first_mut() {
-                first.modifier += amount;
-            }
+            damage.first_mut().map(|first| first.modifier += amount).is_some()
         }
-        _ => {}
-    }
-    for child in effect.cast_children_mut(vintage) {
-        add_modifier(child, amount, vintage);
-    }
+        _ => false,
+    };
+    effect
+        .cast_children_mut(vintage)
+        .into_iter()
+        .fold(own, |reached, child| add_modifier(child, amount, vintage) | reached)
 }
 
 pub(crate) fn add_targets(effect: &mut Effect, count: u32) {

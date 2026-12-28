@@ -109,9 +109,9 @@ pub fn check_action_targets(state: &EncounterState, actor_id: &str, action_id: &
             cast.slot_level = slot;
         }
         let Ok(level) = cast_level(spell, &cast) else { continue };
-        let Ok(resolved) = cast_effects(spell, level, Some(block)) else { continue };
+        let Ok(resolved) = cast_effects(state.settings.rules_vintage, spell, level, Some(block)) else { continue };
         let delayed = match state.settings.rules_vintage >= RulesVintage::DelayedEffects {
-            true => cast_delayed(spell, level, Some(block)).unwrap_or_default(),
+            true => cast_delayed(state.settings.rules_vintage, spell, level, Some(block)).unwrap_or_default(),
             false => Vec::new(),
         };
         let count = TargetCount::for_cast(&resolved, &delayed);

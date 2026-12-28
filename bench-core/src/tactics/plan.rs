@@ -43,7 +43,7 @@ impl<'a> Ctx<'a> {
         block.actions.iter_mut().chain(&mut block.bonus_actions).for_each(splice);
         let mut ability = ability.clone();
         splice(&mut ability);
-        let book = SpellBook::new(&homebrew).unwrap_or_else(|_| SpellBook::homebrew_only(&homebrew));
+        let book = SpellBook::new(&homebrew).unwrap_or_else(|_| SpellBook::homebrew_only(&homebrew)).as_of(self.book.vintage());
         let variant = Ctx { book, ..Ctx::new(self.state, self.constants, self.section) };
         variant.threat_nesting.set(self.threat_nesting.get());
         variant.plan_written(actor, &block, &ability, section)
