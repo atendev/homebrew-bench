@@ -10,6 +10,7 @@
 use serde::Serialize;
 
 use crate::spell::DelayTrigger;
+use crate::FastMap;
 use crate::effect::{dice_mean, Magic, Area, AreaEffect, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
@@ -364,8 +365,6 @@ fn pick_best(block: &StatBlock, book: &SpellBook, abilities: &[AbilityEntry], ca
     }
     best
 }
-
-type FastMap<K, V> = std::collections::HashMap<K, V, rustc_hash::FxBuildHasher>;
 
 struct Ctx<'a> {
     state: &'a EncounterState,

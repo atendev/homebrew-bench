@@ -41,6 +41,9 @@ pub mod testing;
 pub mod tactics;
 pub mod verify;
 
+/// The map type for hot lookups on short keys. The serialized form is that of a std `HashMap`.
+pub type FastMap<K, V> = std::collections::HashMap<K, V, rustc_hash::FxBuildHasher>;
+
 /// Engine version written into encounter state files.
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Schema version emitted in JSON stdout envelopes.

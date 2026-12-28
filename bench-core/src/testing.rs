@@ -182,7 +182,7 @@ pub fn test_stat_block(id: &str, name: &str, hp: i32, ac: i32) -> StatBlock {
         armor_class: vec![ArmorClass { value: ac, source: None }],
         hit_points: HitPoints { average: hp, dice: format!("{hp}d8") },
         speeds: {
-            let mut m = HashMap::new();
+            let mut m = crate::FastMap::default();
             m.insert("walk".into(), SpeedValue { feet: 30, hover: false });
             m
         },
@@ -194,7 +194,7 @@ pub fn test_stat_block(id: &str, name: &str, hp: i32, ac: i32) -> StatBlock {
             wisdom: 10,
             charisma: 10,
         },
-        saving_throws: HashMap::new(),
+        saving_throws: Default::default(),
         skills: HashMap::new(),
         initiative: 0,
         proficiency_bonus: 2,
@@ -294,10 +294,10 @@ pub fn test_combatant(id: &str, stat_block_id: &str, hp: i32, side: &str) -> Com
         max_hp: hp,
         conditions: vec![],
         concentration: None,
-        resources: HashMap::new(),
+        resources: Default::default(),
         action_economy: ActionEconomy::default(),
         engagement: vec![],
-        ranges: HashMap::new(),
+        ranges: Default::default(),
         end_state: EndState::Active,
         death_saves: DeathSaves::default(),
         summon: None,

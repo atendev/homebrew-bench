@@ -4,6 +4,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::HashMap;
 
 use crate::effect::{Effect, Lighting, ReactionTrigger, Usage};
+use crate::FastMap;
 
 /// Ability score names.
 #[derive(
@@ -254,10 +255,10 @@ pub struct StatBlock {
     pub alignment: String,
     pub armor_class: Vec<ArmorClass>,
     pub hit_points: HitPoints,
-    pub speeds: HashMap<String, SpeedValue>,
+    pub speeds: FastMap<String, SpeedValue>,
     pub ability_scores: AbilityScores,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    pub saving_throws: HashMap<Ability, i32>,
+    pub saving_throws: FastMap<Ability, i32>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub skills: HashMap<String, i32>,
     pub initiative: i32,
@@ -817,7 +818,7 @@ mod tests {
                 dice: "2d6".into(),
             },
             speeds: {
-                let mut m = HashMap::new();
+                let mut m = FastMap::default();
                 m.insert("walk".into(), SpeedValue { feet: 30, hover: false });
                 m
             },
@@ -829,7 +830,7 @@ mod tests {
                 wisdom: 8,
                 charisma: 8,
             },
-            saving_throws: HashMap::new(),
+            saving_throws: Default::default(),
             skills: HashMap::new(),
             initiative: 2,
             proficiency_bonus: 2,
