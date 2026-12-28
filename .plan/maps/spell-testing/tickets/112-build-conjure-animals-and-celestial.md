@@ -17,6 +17,11 @@ Build the planner values and both entries from 096. Planner: movable zones are v
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 - 110 left one known limit: with `move` and `pick` together a newcomer can let another opponent in mid-pass (`zone::repick` takes `pick` per entering creature). Fold the once-per-pass fix into this build if Celestial combines them.
 
+## After the engine overhaul
+
+- Already works: `move`, `spares`, `no_damage_on_success`, shared rosters and `extra_dice` on a zone heal. The 110 `pick` plus `move` limit in the Notes does not apply here.
+- The planner needs more than the Question says. `zone_plan` (`tactics/zone.rs`) sums damage and control but no healing, and counts allies in a placed zone's roster as harm even under `spares: chosen`. `top_zones` (`tactics/read.rs`) skips `spares: opponents`, and Celestial's shared roster must include allies for Healing Light.
+
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>

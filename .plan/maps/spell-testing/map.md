@@ -16,6 +16,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
   - Live mode lets both sides cast the spell: the monster side from a stat block, and the user's party through pending prompts.
 - Regen tickets run one at a time, because each one regenerates the spell baseline. Never start a regen ticket while another is in progress.
 - Spell-related fog from the archived map (`.plan/archive/homebrew-bench-map.md`) carries forward into Not yet specified.
+- 223 is the one shared full regen (user OK'd 2026-12-28); batch order: see assets/triage-after-overhaul.md
 
 ## Decisions so far
 
