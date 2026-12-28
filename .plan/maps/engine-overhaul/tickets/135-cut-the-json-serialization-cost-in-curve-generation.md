@@ -1,6 +1,8 @@
 ---
 type: task
 blocked_by: []
+claimed_by: wfm-engine-overhaul-1798397002
+claimed_at: 2026-12-28T07:00:05Z
 ---
 
 # Cut the JSON serialization cost in curve generation
