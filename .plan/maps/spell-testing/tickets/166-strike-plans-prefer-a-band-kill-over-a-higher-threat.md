@@ -4,6 +4,8 @@ title: Strike plans prefer a band kill over a higher threat
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wfm-spell-testing-master-1798449536
+claimed_at: 2026-12-28T09:42:29Z
 ---
 
 ## Question
