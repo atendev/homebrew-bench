@@ -89,8 +89,7 @@ impl<'a> Ctx<'a> {
         let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, cast).0.damage;
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         let barred = self.target_barred(actor, block, ability);
-        let approaches = melee || ability.effects.iter().any(|e| matches!(e, Effect::MoveThenAttack(_)));
-        ranked.retain(|t| !barred(t) && !(approaches && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
+        ranked.retain(|t| !barred(t) && !(melee && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
         for &target in &ranked {
             let band = self.band(actor, target);
             let mut movement = Vec::new();
@@ -132,6 +131,10 @@ impl<'a> Ctx<'a> {
                     }
                 }
             }
+            let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id);
+            if refused(target) {
+                continue;
+            }
             value.damage = value.damage.min(hit_points(target));
             let kill = if value.damage >= hit_points(target) && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
             let survival = kill - penalty + value.survival + own.survival;
@@ -170,6 +173,9 @@ impl<'a> Ctx<'a> {
             for extra in ranked.iter().filter(|o| o.id != target.id) {
                 if targets.len() >= cap {
                     break;
+                }
+                if refused(extra) {
+                    continue;
                 }
                 let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
                 let hit = v.damage.min(hit_points(extra));

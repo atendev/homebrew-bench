@@ -60,6 +60,7 @@ pub use scaling::*;
 pub use targets::*;
 pub use pre_cast::{lasts, Declaration};
 #[cfg(test)]
+pub(crate) use action::moves_refused;
 pub(crate) use query::{opportunity_eligible, reaction_refusal};
 
 use crate::encounter::Rolled;

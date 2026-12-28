@@ -191,3 +191,25 @@ fn batch_still_shoots_the_source() {
     let plan = choose(&state, "a", Section::Action, &PolicyConstants::default()).expect("a ranged plan");
     assert!(plan.movement.is_empty());
 }
+
+fn charge_in_multiattack(steps: serde_json::Value, ranged: (u32, u32)) -> EncounterState {
+    let charge = ability("charge", vec![fx(serde_json::json!({"move_then_attack": {"attack_id": "claw", "move_feet": 15}}))], None);
+    let multi = ability("multi", vec![fx(serde_json::json!({"multiattack": {"steps": steps}}))], None);
+    let mut state = scared(&[Some("b")]);
+    state.stat_blocks[0].stat_block.actions = vec![weapon("claw", 100, 3, None, None), weapon("bow", 100, 3, Some(ranged), None), charge, multi];
+    state.active_turn = Some("a".into());
+    state
+}
+
+#[test]
+fn a_move_then_attack_inside_a_multiattack_is_refused_before_anything_rolls() {
+    let steps = serde_json::json!([{"action": {"action_id": "bow", "count": 1}}, {"action": {"action_id": "charge", "count": 1}}]);
+    let mut state = charge_in_multiattack(steps, (80, 320));
+    let before = serde_json::to_value(&state).unwrap();
+    let error = act(&mut state, "a", "multi", &["b"]).unwrap_err().to_string();
+    assert!(error.contains("Frightened of b"), "{error}");
+    assert_eq!(serde_json::to_value(&state).unwrap(), before);
+
+    let plan = choose(&state, "a", Section::Action, &PolicyConstants::default()).expect("a plan against c");
+    assert_eq!(plan.targets, ["c"]);
+}

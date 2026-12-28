@@ -32,7 +32,8 @@ impl<'a> Ctx<'a> {
                     let own = Effect::SavingThrow(crate::effect::SavingThrow { on_failure: vec![], ..save.clone() });
                     out.per_round.add(value(&own).scaled(chance));
                 }
-                let fail = chance * (1.0 - self.save_success(bearer.0, save.ability, save.dc, magic));
+                let footing = Footing { magic, ..Footing::default() };
+                let fail = chance * self.failed_save_chance(actor.0, actor.1, save, bearer.0, 1, footing);
                 for e in &save.on_failure {
                     self.add_turn_start(out, actor, bearer, e, opposed, fail, magic);
                 }

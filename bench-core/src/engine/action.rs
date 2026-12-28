@@ -557,12 +557,20 @@ pub(super) fn spend_usage(state: &mut EncounterState, actor_index: usize, action
 
 /// Holds every cast the action will run to its cap before anything resolves, following
 /// multiattack steps and picks in the order `resolve_multiattack_steps` takes them.
+/// The move-then-attacks one action runs, through its multiattack slots and nested actions.
+#[derive(Default)]
+pub(super) struct Moves {
+    count: u32,
+    feet: u32,
+}
+
 pub(super) fn check_action_caps(
     state: &EncounterState,
     actor_index: usize,
     effects: &[Effect],
     picks: &mut std::collections::VecDeque<Vec<usize>>,
     given: usize,
+    moves: &mut Moves,
 ) -> Result<(), EngineError> {
     for effect in effects {
         match effect {
@@ -571,7 +579,16 @@ pub(super) fn check_action_caps(
                 let Some(spell) = book.get(&cast.spell_id) else { continue };
                 check_target_cap(state.settings.rules_vintage, &state.combatants[actor_index].id, spell, cast_level(spell, cast)?, given)?;
             }
-            Effect::Multiattack(multi) => check_step_caps(state, actor_index, &multi.steps, picks, given)?,
+            Effect::Multiattack(multi) => check_step_caps(state, actor_index, &multi.steps, picks, given, moves)?,
+            Effect::MoveThenAttack(m) => {
+                moves.count += 1;
+                moves.feet += m.move_feet;
+            }
+            Effect::UseAction(u) => {
+                let block = stat_block(state, &state.combatants[actor_index])?;
+                let Some(action) = block.actions.iter().find(|a| a.id == u.action_id) else { continue };
+                check_action_caps(state, actor_index, &action.effects, picks, given, moves)?;
+            }
             _ => {}
         }
     }
@@ -584,21 +601,22 @@ pub(super) fn check_step_caps(
     steps: &[crate::effect::MultiattackStep],
     picks: &mut std::collections::VecDeque<Vec<usize>>,
     given: usize,
+    moves: &mut Moves,
 ) -> Result<(), EngineError> {
     use crate::effect::MultiattackStep;
-    let slot = |action_id: &str, cast: Option<&crate::effect::Cast>, picks: &mut std::collections::VecDeque<Vec<usize>>| -> Result<(), EngineError> {
+    let slot = |action_id: &str, cast: Option<&crate::effect::Cast>, picks: &mut std::collections::VecDeque<Vec<usize>>, moves: &mut Moves| -> Result<(), EngineError> {
         if let Some(cast) = cast {
-            return check_action_caps(state, actor_index, &[Effect::Cast(cast.clone())], picks, given);
+            return check_action_caps(state, actor_index, &[Effect::Cast(cast.clone())], picks, given, moves);
         }
         let block = stat_block(state, &state.combatants[actor_index])?;
         let Some(action) = block.actions.iter().find(|a| a.id == action_id) else { return Ok(()) };
-        check_action_caps(state, actor_index, &action.effects, picks, given)
+        check_action_caps(state, actor_index, &action.effects, picks, given, moves)
     };
     for step in steps {
         match step {
             MultiattackStep::Action { action_id, count, cast } => {
                 for _ in 0..*count {
-                    slot(action_id, cast.as_ref(), picks)?;
+                    slot(action_id, cast.as_ref(), picks, moves)?;
                 }
             }
             MultiattackStep::Choice { options, pick } => {
@@ -609,14 +627,14 @@ pub(super) fn check_step_caps(
                 };
                 for opt in chosen.into_iter().map(|i| &options[i]) {
                     for _ in 0..opt.count {
-                        slot(&opt.action_id, opt.cast.as_ref(), picks)?;
+                        slot(&opt.action_id, opt.cast.as_ref(), picks, moves)?;
                     }
                 }
             }
             MultiattackStep::Alternatives { sets } => {
                 let index = picks.pop_front().and_then(|v| v.first().copied()).unwrap_or(0);
                 if let Some(set) = sets.get(index) {
-                    check_step_caps(state, actor_index, set, picks, given)?;
+                    check_step_caps(state, actor_index, set, picks, given, moves)?;
                 }
             }
         }
@@ -660,16 +678,26 @@ pub(super) fn action_refusal(state: &EncounterState, actor_index: usize, effects
     if !can_act(actor) {
         return Err(EngineError::Illegal(format!("{} cannot act", actor.id)));
     }
-    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), target_ids.len())?;
-    let (moves, feet) = effects.iter().fold((0, 0), |(n, sum), e| match e {
-        Effect::MoveThenAttack(m) => (n + 1, sum + m.move_feet),
-        _ => (n, sum),
-    });
-    if moves > 0 && !movement_affordable(state, actor_index, feet) {
+    let mut moves = Moves::default();
+    check_action_caps(state, actor_index, effects, &mut state.player_dice.picks.clone(), target_ids.len(), &mut moves)?;
+    refuse_moves(state, actor_index, &moves, target_ids)
+}
+
+fn refuse_moves(state: &EncounterState, actor_index: usize, moves: &Moves, target_ids: &[String]) -> Result<(), EngineError> {
+    if moves.count == 0 {
+        return Ok(());
+    }
+    if !movement_affordable(state, actor_index, moves.feet) {
         return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
     }
-    if moves > 0 {
-        refuse_fear_approach(state, actor_index, target_ids.iter().map(String::as_str), RangeBand::Engaged)?;
-    }
-    Ok(())
+    refuse_fear_approach(state, actor_index, target_ids.iter().map(String::as_str), RangeBand::Engaged)
+}
+
+/// Whether the moves in `effects`, run with `picks`, rule `target_id` out. The batch planner asks
+/// this so it never plans an action `action_refusal` would refuse.
+pub(crate) fn moves_refused(state: &EncounterState, actor_id: &str, effects: &[Effect], picks: &[Vec<usize>], target_id: &str) -> bool {
+    let Ok(actor_index) = index_of(state, actor_id) else { return false };
+    let mut moves = Moves::default();
+    let walked = check_action_caps(state, actor_index, effects, &mut picks.iter().cloned().collect(), 1, &mut moves);
+    walked.and_then(|()| refuse_moves(state, actor_index, &moves, &[target_id.to_string()])).is_err()
 }
