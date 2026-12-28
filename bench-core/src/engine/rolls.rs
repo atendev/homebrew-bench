@@ -116,6 +116,10 @@ pub(super) fn sees(state: &EncounterState, observer: &Combatant, observed: &Comb
 
 pub(super) fn unseen_reason(state: &EncounterState, observer: &Combatant, observed: &Combatant) -> Option<String> {
     let has = |c: &Combatant, condition: Condition| c.conditions.iter().any(|x| x.condition == condition);
+    // Nothing below can refuse sight without one of these, so the senses aren't looked up.
+    if !has(observed, Condition::Invisible) && !has(observer, Condition::Blinded) && state.settings.lighting != Lighting::Darkness {
+        return None;
+    }
     let block = stat_block(state, observer).ok();
     let senses = block.map(|b| &b.senses);
     let blindsight = senses.is_some_and(|s| s.blindsight.is_some());
@@ -234,10 +238,10 @@ pub(super) enum Roll {
 
 pub(super) fn lighting_modifiers<'a>(state: &'a EncounterState, combatant: &Combatant, roll: Roll) -> Vec<(RollDisposition, &'a str)> {
     let lighting = state.settings.lighting;
-    let Ok(block) = stat_block(state, combatant) else { return vec![] };
     if lighting == Lighting::Unspecified {
         return vec![];
     }
+    let Ok(block) = stat_block(state, combatant) else { return vec![] };
     block
         .traits
         .iter()
