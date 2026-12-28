@@ -2,7 +2,6 @@
 
 use crate::rules_vintage::RulesVintage;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 use crate::stat_block::{Ability, Condition, DamageType};
 
@@ -2063,7 +2062,7 @@ fn casts_in_json(value: &serde_json::Value, out: &mut Vec<Cast>) {
 }
 
 /// Resource map for usage tracking on a combatant.
-pub type Resources = HashMap<String, i32>;
+pub type Resources = crate::FastMap<String, i32>;
 
 #[cfg(test)]
 mod tests {

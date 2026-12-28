@@ -173,6 +173,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Make a typed upcast rule grow only its own damage type](tickets/134-make-a-typed-upcast-rule-grow-only-its-own-damage-type.md): the `TypedUpcast` vintage step limits typed dice to their type, a rule that grows nothing is refused, and `RULES_EPOCH` stays.
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md): unused id lookups are skipped (a third fewer string compares); integer indices are not worth a cache on the saved state; SipHash maps still show, for 114.
 - [Cut the JSON serialization cost in curve generation](tickets/135-cut-the-json-serialization-cost-in-curve-generation.md): batch fights no longer build the state digest they threw away (`Template::start` calls `engine::step_events`), so the curve pass at 100 fights per cell is 20% faster (144.6 to 115.9 s) with identical rows. Snapshot hashing stays: it is part of the saved state.
+- [Hot maps still on SipHash](tickets/114-hot-maps-still-on-siphash.md): the hot combat maps and the embedded spell catalog use `rustc-hash` through `bench_core::FastMap`, with the same serialized form. `StatBlock.skills` had no sample and stays on SipHash. Tables are byte-identical and runs are about 3 to 4% faster.
 
 ## Not yet specified
 
@@ -199,7 +200,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Hot maps still on SipHash](tickets/114-hot-maps-still-on-siphash.md)
+None.
 
 ## Build tickets
 

@@ -175,7 +175,7 @@ fn a_forced_dodge_is_lost_at_speed_0_and_a_flyer_keeps_it_until_held() {
     stilled.active_modifiers.push(borne("goblin", "fighter", None, ModifierTarget::Speed, ModifierChange::Set(0)));
     assert_eq!(attack_on_goblin(&stilled), RollDisposition::Normal);
 
-    let flyer = |b: &mut Vec<StatBlock>, _: &mut Vec<Combatant>| b[1].speeds = [("fly".to_string(), crate::stat_block::SpeedValue { feet: 30, hover: false })].into();
+    let flyer = |b: &mut Vec<StatBlock>, _: &mut Vec<Combatant>| b[1].speeds = [("fly".to_string(), crate::stat_block::SpeedValue { feet: 30, hover: false })].into_iter().collect();
     let (mut flying, _) = dodge_cursed(flyer);
     assert_eq!(attack_on_goblin(&flying), RollDisposition::Disadvantage);
     flying.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Restrained, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None });
