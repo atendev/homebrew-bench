@@ -34,3 +34,30 @@ fn a_save_the_target_would_spend_on_is_worth_its_success_plus_a_share_of_the_los
     // Three uses left: the credit is a quarter of what the failure odds are worth.
     assert!((credited - success - (plain - success) / 4.0).abs() < 1e-9, "{success} {credited} {plain}");
 }
+
+#[test]
+fn a_save_the_holder_would_spend_on_lands_neither_spell_damage_nor_turn_start_effects() {
+    let constants = PolicyConstants::default();
+    let mut state = claw_duel(["1d8", "2d12"], [40, 40]);
+    let save: crate::effect::Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "wis", "dc": 15, "half_on_success": false,
+        "no_damage_on_success": true, "damage": [{"dice": "40d8", "type": "force"}]}}))
+    .unwrap();
+    let on_failure: crate::effect::Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "wis", "dc": 15, "half_on_success": false,
+        "no_damage_on_success": false, "damage": [], "on_failure": [{"damage": {"dice": "40d8", "type": "force"}}]}}))
+    .unwrap();
+    let worth = |state: &EncounterState| {
+        let ctx = ctx(state, &constants);
+        let actor = ctx.combatant(&state.stat_blocks[0].id).unwrap();
+        let target = ctx.combatant(&state.stat_blocks[1].id).unwrap();
+        let spell = ctx.spell_damage_chance(actor, std::slice::from_ref(&save), target);
+        let turn_start = ctx.turn_start_value(actor, target, std::slice::from_ref(&on_failure), true, Magic::Spell).per_round.damage;
+        (spell, turn_start)
+    };
+    let (spell, turn_start) = worth(&state);
+    assert!(spell > 0.0 && turn_start > 0.0, "{spell} {turn_start}");
+
+    state.stat_blocks[1].stat_block.traits.push(serde_json::from_value(serde_json::json!({"id": "legendary-resistance", "name": "Legendary Resistance",
+        "effects": [{"legendary_resistance": {}}], "usage": {"per_day": {"uses": 3}}}))
+    .unwrap());
+    assert_eq!(worth(&state), (0.0, 0.0));
+}

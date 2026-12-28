@@ -2,25 +2,28 @@
 
 use super::*;
 
-/// Lets `target_id` turn the failed save just logged into a success, if it has a use left and
+/// The failed save a resistance window is about.
+pub(super) struct FailedSave<'a> {
+    pub source_id: &'a str,
+    pub target_id: &'a str,
+    pub ability: Ability,
+    pub dc: i32,
+    /// `None` for an automatic failure.
+    pub total: Option<i32>,
+    /// The targets the same effect has still to roll after this one.
+    pub later_targets: &'a [String],
+}
+
+/// Lets the saver turn the failed save just logged into a success, if it has a use left and
 /// its window is taken. Draws nothing. `stakes` is read only for a holder.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn resisted(
-    state: &mut EncounterState,
-    source_id: &str,
-    target_id: &str,
-    ability: Ability,
-    dc: i32,
-    total: Option<i32>,
-    stakes: impl FnOnce(&EncounterState) -> SaveStakes,
-    events: &mut Vec<EngineEvent>,
-) -> Result<bool, EngineError> {
+pub(super) fn resisted(state: &mut EncounterState, failed: FailedSave, stakes: impl FnOnce(&EncounterState) -> SaveStakes, events: &mut Vec<EngineEvent>) -> Result<bool, EngineError> {
+    let FailedSave { source_id, target_id, ability, dc, total, later_targets } = failed;
     let Some((entry, usage, left)) = query::resistance(state, target_id).filter(|(.., left)| *left > 0) else { return Ok(false) };
     let (entry, usage) = (entry.clone(), usage.clone());
     let i = index_of(state, target_id)?;
     let target = &state.combatants[i];
     let stakes = stakes(state);
-    let later: Vec<&str> = state.reactions.later_targets.iter().map(String::as_str).filter(|id| query::resistance_uses_left(state, id) > 0).collect();
+    let later: Vec<&str> = later_targets.iter().map(String::as_str).filter(|id| query::resistance_uses_left(state, id) > 0).collect();
     let mut detail = format!(
         "failed a {ability:?} save against DC {dc} from {source_id} ({}); HP {}, temporary HP {}, {left} use{} left; {}",
         total.map_or("automatic failure".to_string(), |t| format!("total {t}")),
@@ -34,10 +37,10 @@ pub(super) fn resisted(
     }
     let window = ReactionWindow {
         reactor_id: target_id.into(),
-        trigger: WindowTrigger::FailedSave { source_id: source_id.into(), detail, stakes },
+        trigger: WindowTrigger::FailedSave { source_id: source_id.into(), detail },
         options: vec![ReactionOption { id: entry.id.clone(), name: entry.name.clone() }],
     };
-    let Some(ReactionAnswer::Take(_)) = ask(state, window, events) else { return Ok(false) };
+    let Some(ReactionAnswer::Take(_)) = ask_resistance(state, window, &stakes, events) else { return Ok(false) };
     spend_usage(state, i, &entry.id, &usage)?;
     events.push(event("legendary_resistance", format!("{target_id} uses Legendary Resistance ({} left) and succeeds", left - 1), target_id, target_id));
     Ok(true)

@@ -106,7 +106,8 @@ impl<'a> Ctx<'a> {
                     || held.iter().any(|c| query::STOPS_ACTING.contains(c))
                     || converts.iter().any(|c| self.stops(c, saver))
             }
-            SaveStakes::Counter(cast) => {
+            SaveStakes::Counter(None) => false,
+            SaveStakes::Counter(Some(cast)) => {
                 self.cast_value(saver, &cast.spell_id, cast.level, &cast.target_ids, cast.origin.as_deref()).0 >= resistance_threshold(saver, left)
             }
             SaveStakes::Concentration => false,

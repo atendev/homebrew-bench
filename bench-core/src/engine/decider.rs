@@ -21,24 +21,17 @@ pub struct HeldCast {
 }
 
 /// What a failed save would cost its saver, read by the batch spend rule (ADR 0037).
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub enum SaveStakes {
     /// A save an effect asks for, with the magic it was made under.
     Effect { save: Box<SavingThrow>, magic: Magic },
     /// A repeat save: the landed conditions it would keep, and what completing a save count lands.
     Repeat { held: Vec<Condition>, no_actions: bool, converts: Vec<ConditionEffect> },
-    /// A counter's save against the saver's own cast.
-    Counter(HeldCast),
+    /// A counter's save against the saver's own cast. `None` for a counter used outside a
+    /// spell-cast window, which holds no cast to lose.
+    Counter(Option<HeldCast>),
     /// A concentration save, which batch never spends on.
-    #[default]
     Concentration,
-}
-
-/// The stakes are never stored, so they do not tell two windows apart.
-impl PartialEq for SaveStakes {
-    fn eq(&self, _: &Self) -> bool {
-        true
-    }
 }
 
 impl SaveStakes {
@@ -59,7 +52,8 @@ impl SaveStakes {
                 let converts: Vec<Condition> = converts.iter().map(|c| c.condition).collect();
                 format!("a failure keeps {held:?} and converts to {converts:?}; a success ends it or counts one success")
             }
-            Self::Counter(cast) => format!("a failure counters {}; a success lets it resolve", cast.spell_id),
+            Self::Counter(Some(cast)) => format!("a failure counters {}; a success lets it resolve", cast.spell_id),
+            Self::Counter(None) => "a failure counters nothing held; a success changes nothing".into(),
             Self::Concentration => "a failure ends concentration; a success keeps it".into(),
         }
     }
@@ -74,13 +68,8 @@ pub enum WindowTrigger {
     /// The reactor was hit by an attack roll. `ac` is its AC before any reaction.
     Hit { attacker_id: String, total: i32, ac: i32, critical: bool },
     /// The reactor failed a save and may use Legendary Resistance. `detail` is the prompt's
-    /// text; `stakes` is read by the batch policy and never stored.
-    FailedSave {
-        source_id: String,
-        detail: String,
-        #[serde(skip)]
-        stakes: SaveStakes,
-    },
+    /// text.
+    FailedSave { source_id: String, detail: String },
     /// An enemy of the reactor is casting a leveled spell, held before its slot is spent.
     /// `target_ids` is empty on a prompt saved before the policy read it.
     SpellCast {
@@ -145,6 +134,11 @@ pub enum Decision {
 pub trait ReactionDecider: std::fmt::Debug + Send + Sync {
     /// Decide one window, given the state as the engine presents it there.
     fn decide(&mut self, state: &EncounterState, window: &ReactionWindow) -> Decision;
+    /// Decide a failed-save window. The stakes live only as long as the request, so they come
+    /// beside the window, which is stored.
+    fn decide_resistance(&mut self, state: &EncounterState, window: &ReactionWindow, _stakes: &SaveStakes) -> Decision {
+        self.decide(state, window)
+    }
     fn boxed_clone(&self) -> Box<dyn ReactionDecider>;
 }
 
@@ -186,12 +180,8 @@ pub struct Reactions {
     pub fault: Option<ReactionFault>,
     /// A reaction is resolving, so a cast it makes opens no spell-cast window (ADR 0019).
     pub reacting: bool,
-    /// The spell a spell-cast window is holding, named in the `spell_countered` event.
-    pub casting: Option<String>,
-    /// The cast a taken counter is rolling against.
-    pub held_cast: Option<HeldCast>,
-    /// The targets a multi-target save has still to resolve after the current one.
-    pub later_targets: Vec<String>,
+    /// The cast a spell-cast window is holding while a taken counter rolls against it.
+    pub casting: Option<HeldCast>,
     /// The ability whose effects are resolving, carried to the spell-cast window it opens.
     pub origin: Option<String>,
     /// A `counter_spell` effect cancelled the held cast.

@@ -409,6 +409,18 @@ pub struct PendingPrompt {
     pub metadata: serde_json::Value,
 }
 
+impl PendingPrompt {
+    /// The kind of a prompt for a reaction window.
+    pub const REACTION: &'static str = "reaction";
+    /// The kind of a prompt for a Legendary Resistance window.
+    pub const RESISTANCE: &'static str = "resistance";
+
+    /// Whether `bench respond` answers this prompt with a choice rather than dice.
+    pub fn is_window(&self) -> bool {
+        self.kind == Self::REACTION || self.kind == Self::RESISTANCE
+    }
+}
+
 /// One active effect in the encounter, such as a zone or lingering modifier.
 /// Zones and spawns stay unmodeled in phase 1; this struct is the placeholder
 /// for any engine-tracked area effect.

@@ -14,7 +14,7 @@ pub(super) fn resolve_aura_save(
     events: &mut Vec<EngineEvent>,
 ) -> Result<Option<bool>, EngineError> {
     let magic = ability_magic(state, actor_id, trait_id);
-    in_resolution(state, true, magic, None, |state| resolve_save(state, stream, actor_id, target_id, save, events))
+    in_resolution(state, true, magic, None, |state| resolve_save(state, stream, actor_id, target_id, save, &[], events))
 }
 
 /// Resolves one effect a spell makes outside its cast turn (a zone moment, a delayed effect), so
@@ -116,10 +116,7 @@ fn resolve_saving_throw(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     for (i, target_id) in target_ids.iter().enumerate() {
-        let outer = std::mem::replace(&mut state.reactions.later_targets, target_ids[i + 1..].to_vec());
-        let resolved = resolve_save(state, stream, actor_id, target_id, &save, events);
-        state.reactions.later_targets = outer;
-        resolved?;
+        resolve_save(state, stream, actor_id, target_id, &save, &target_ids[i + 1..], events)?;
     }
     Ok(())
 }
@@ -324,8 +321,7 @@ fn resolve_move_then_attack(
         return Err(EngineError::Illegal(MOVEMENT_UNAFFORDABLE.into()));
     }
     let targets = || target_ids.iter().map(String::as_str);
-    refuse_fear_approach(state, i, targets(), RangeBand::Engaged)?;
-    events.extend(unsourced_fear(state, i, targets(), RangeBand::Engaged));
+    events.extend(fear_approach(state, i, targets(), RangeBand::Engaged)?);
     state.combatants[i].action_economy.movement_used_feet += movement.move_feet;
     resolve_nested_action(state, stream, actor_id, &movement.attack_id, target_ids, events)?;
     Ok(())
@@ -456,6 +452,7 @@ pub(super) fn save_succeeds(
     target_id: &str,
     ability: Ability,
     dc: i32,
+    later_targets: &[String],
     stakes: impl FnOnce(&EncounterState) -> SaveStakes,
     events: &mut Vec<EngineEvent>,
 ) -> Result<bool, EngineError> {
@@ -471,7 +468,8 @@ pub(super) fn save_succeeds(
     }
     if let Some(message) = automatic_save_failure(&target, ability) {
         events.push(event("save", message, actor_id, target_id));
-        return resisted(state, actor_id, target_id, ability, dc, None, stakes, events);
+        let failed = FailedSave { source_id: actor_id, target_id, ability, dc, total: None, later_targets };
+        return resisted(state, failed, stakes, events);
     }
     let save = roll_save(state, stream, target_id, ability, modifier, magical)?;
     let success = save.total >= dc;
@@ -486,7 +484,8 @@ pub(super) fn save_succeeds(
         player_dice: save.marked,
         ..Default::default()
     });
-    Ok(success || resisted(state, actor_id, target_id, ability, dc, Some(save.total), stakes, events)?)
+    let failed = FailedSave { source_id: actor_id, target_id, ability, dc, total: Some(save.total), later_targets };
+    Ok(success || resisted(state, failed, stakes, events)?)
 }
 
 pub(super) fn resolve_save(
@@ -495,6 +494,7 @@ pub(super) fn resolve_save(
     actor_id: &str,
     target_id: &str,
     save: &crate::effect::SavingThrow,
+    later_targets: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<Option<bool>, EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
@@ -515,9 +515,7 @@ pub(super) fn resolve_save(
         return Ok(None);
     }
     let stakes = |state: &EncounterState| SaveStakes::Effect { save: Box::new(save.clone()), magic: state.magic };
-    let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, stakes, events)?;
-    // The saves this one's damage sets off are not part of the area.
-    state.reactions.later_targets.clear();
+    let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, later_targets, stakes, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if success && save.immunity_after_success {
         record_save_immunity(state, actor_id, target_id);

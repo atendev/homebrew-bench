@@ -59,6 +59,7 @@ pub(crate) use rolls::*;
 pub use scaling::*;
 pub use targets::*;
 pub use pre_cast::{lasts, Declaration};
+pub(crate) use action::moves_refused;
 #[cfg(test)]
 pub(crate) use query::{opportunity_eligible, reaction_refusal};
 
