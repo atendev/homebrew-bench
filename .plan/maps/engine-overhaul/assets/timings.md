@@ -653,3 +653,12 @@ HEAD ded3ffcb before, the same plus the one-line change after, 2026-12-28, `rele
 | 1, 1 | 8.07, 8.05, 8.28 | 7.60, 7.21, 6.90 | -11% (fixed cost included) |
 | 5, 1 | 31.77, 30.79, 29.86 | 25.21, 25.19, 24.18 | -18% |
 | 100, 4 (one run each) | 144.6 (574 s user) | 115.9 (460 s user) | -20% |
+
+## Ticket 114: hot maps off SipHash (2026-12-28)
+
+Release binaries before and after, five alternating runs each, `nice -n 19`, heavy-job lock held, final tree. Load 1.8 to 4.8.
+
+| Command | before | after |
+|---|---|---|
+| `bench batch --test-spell bane --fights 5 --threads 1` | 2.44 to 2.49 s | 2.32 to 2.39 s |
+| `bench baseline generate --fights 5 --threads 4` | 6.49 to 6.74 s | 6.19 to 6.72 s |

@@ -14,10 +14,10 @@ Ticket 036 moved the `Ctx` maps to `rustc-hash` and left `Combatant.ranges`, `Re
 
 ## Done when
 
-- [ ] The ticket 109 profile is read, and the report says which of these maps show and which do not.
-- [ ] Each map that shows moves to `rustc-hash`, with its serialized form unchanged. A map that does not show stays, with the reason.
-- [ ] Equality pass on the curve, panel and spells tables (`cmp` identical, as in ticket 036). One moved row means stop.
-- [ ] Tests pass, and `bench baseline status` shows 0 stale after.
+- [x] The ticket 109 profile is read, and the report says which of these maps show and which do not.
+- [x] Each map that shows moves to `rustc-hash`, with its serialized form unchanged. A map that does not show stays, with the reason.
+- [x] Equality pass on the curve, panel and spells tables (`cmp` identical, as in ticket 036). One moved row means stop.
+- [x] Tests pass, and `bench baseline status` shows 0 stale after.
 
 ## Notes
 
@@ -26,4 +26,10 @@ Ticket 036 moved the `Ctx` maps to `rustc-hash` and left `Combatant.ranges`, `Re
 - Blocked by 109 so the choice rests on a sampling profile, not guesses.
 - Baseline: should move no numbers. No regen.
 
-## Resolution
+## Answer
+
+`Combatant.ranges`, `Resources`, `StatBlock.saving_throws`, `StatBlock.speeds` and the embedded spell catalog now use `rustc-hash` through `bench_core::FastMap`. Each showed in ticket 109's profile. `StatBlock.skills` had no sample and stays on SipHash. The catalog is not in the title, but it was the largest SipHash user (decided in auto mode).
+
+The serialized form is the same, the three tables are byte-identical and no row is stale. Bane and curve runs are about 3 to 4% faster (medians of five runs).
+
+See the [decision report](../assets/114-hot-maps-still-on-siphash-report.md).
