@@ -457,7 +457,18 @@ enum Moves {
     Out,
 }
 
+/// Who is acting and the magic of the effects being scored.
+#[derive(Debug, Clone, Copy)]
+struct Scored<'c> {
+    actor: &'c Combatant,
+    magic: Magic,
+}
+
 impl<'f> Footing<'f> {
+    fn by<'c>(&self, actor: &'c Combatant) -> Scored<'c> {
+        Scored { actor, magic: self.magic }
+    }
+
     fn of(ability: &'f AbilityEntry) -> Self {
         Footing { ability: Some(&ability.id), magic: Magic::of(ability), ..Footing::default() }
     }
@@ -513,9 +524,7 @@ struct Term {
 /// What a buff's value reads from its caster alone, computed at most once per plan however many
 /// bearers it is weighed on: the rounds the fight has left and the caster's keep chance.
 struct BuffOutlook<'c> {
-    /// The magic of the effects being scored.
-    magic: Magic,
-    actor: &'c Combatant,
+    by: Scored<'c>,
     rounds_left: std::cell::OnceCell<f64>,
     keep: std::cell::OnceCell<f64>,
     /// The modifiers come from a cast that takes the actor's Action.
@@ -523,8 +532,8 @@ struct BuffOutlook<'c> {
 }
 
 impl<'c> BuffOutlook<'c> {
-    fn new(actor: &'c Combatant, magic: Magic) -> Self {
-        BuffOutlook { magic, actor, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
+    fn new(by: Scored<'c>) -> Self {
+        BuffOutlook { by, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
     }
 }
 

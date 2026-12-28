@@ -106,7 +106,7 @@ fn an_automatic_failure_applies_the_failed_save_effects() {
 #[test]
 fn a_stunned_creature_fails_its_strength_repeat_save_without_a_die() {
     let mut state = saver_with(&[Condition::Stunned]);
-    state.combatants[0].conditions.push(ConditionInstance { magical: None,
+    state.combatants[0].conditions.push(ConditionInstance { magic: Default::default(),
         condition: Condition::Restrained,
         duration: Duration::UntilSave { ability: Ability::Str, dc: None, concentration: false, on_damage: None, turn_end: true },
         source: None,

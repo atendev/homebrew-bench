@@ -131,7 +131,7 @@ fn a_forced_dodge_spends_the_action_and_gives_the_dodges_benefit_until_the_next_
 
 #[test]
 fn a_forced_dodge_gives_no_benefit_unseen_held_or_incapacitated() {
-    let condition = |condition| ConditionInstance { magical: None, condition, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None };
+    let condition = |condition| ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None };
     let (state, _) = dodge_cursed(|_, _| {});
 
     let mut unseen = state.clone();
@@ -178,7 +178,7 @@ fn a_forced_dodge_is_lost_at_speed_0_and_a_flyer_keeps_it_until_held() {
     let flyer = |b: &mut Vec<StatBlock>, _: &mut Vec<Combatant>| b[1].speeds = [("fly".to_string(), crate::stat_block::SpeedValue { feet: 30, hover: false })].into_iter().collect();
     let (mut flying, _) = dodge_cursed(flyer);
     assert_eq!(attack_on_goblin(&flying), RollDisposition::Disadvantage);
-    flying.combatants[1].conditions.push(ConditionInstance { magical: None, condition: Condition::Restrained, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None });
+    flying.combatants[1].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Restrained, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None });
     assert_eq!(save_disposition(&flying, goblin(&flying), Ability::Dex, false), RollDisposition::Disadvantage, "restrained with no forced Dodge to cancel it");
 }
 

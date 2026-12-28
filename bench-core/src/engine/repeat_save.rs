@@ -137,7 +137,7 @@ pub(super) fn process_repeat_saves(state: &mut EncounterState, combatant_id: &st
     on_stream_ok(state, |state, stream| {
         for idx in conditions_to_check.into_iter().rev() {
             if let Duration::UntilSave { ability, .. } = state.combatants[i].conditions[idx].duration {
-                let magical = state.combatants[i].conditions[idx].magical == Some(true);
+                let magical = state.combatants[i].conditions[idx].magic.is_magical();
                 let stakes = |state: &EncounterState| repeat_stakes(state, i, &[idx], &[], Vec::new());
                 let saved = roll_repeat_save(state, stream, combatant_id, ability, Some(10), None, magical, stakes, events)?;
                 if let Some(zone_id) = state.combatants[i].conditions[idx].zone.clone() {
@@ -163,8 +163,8 @@ pub(super) struct RepeatGroup {
     shared: Option<(Option<String>, String)>,
     conditions: Vec<usize>,
     modifiers: Vec<usize>,
-    /// Any member is magical.
-    magical: bool,
+    /// The first magical member's magic.
+    magic: Magic,
 }
 
 impl RepeatGroup {
@@ -183,22 +183,22 @@ impl RepeatGroup {
 /// The repeat-save groups on the creature, in order of each group's first member.
 fn repeat_groups(state: &EncounterState, i: usize, combatant_id: &str) -> Vec<RepeatGroup> {
     let conditions = state.combatants[i].conditions.iter().enumerate()
-        .map(|(idx, c)| (false, idx, &c.duration, &c.source, &c.source_ability, c.magical));
+        .map(|(idx, c)| (false, idx, &c.duration, &c.source, &c.source_ability, c.magic));
     let modifiers = state.active_modifiers.iter().enumerate()
         .filter(|(_, m)| m.bearer() == Some(combatant_id))
-        .map(|(idx, m)| (true, idx, &m.remaining, &m.source, &m.source_ability, m.magical));
+        .map(|(idx, m)| (true, idx, &m.remaining, &m.source, &m.source_ability, m.magic));
     let mut groups: Vec<RepeatGroup> = Vec::new();
-    for (is_modifier, idx, duration, source, source_ability, magical) in conditions.chain(modifiers) {
+    for (is_modifier, idx, duration, source, source_ability, magic) in conditions.chain(modifiers) {
         let &Duration::UntilSave { ability, dc, on_damage: trigger, turn_end, .. } = duration else { continue };
         let shared = source_ability.clone().map(|name| (source.clone(), name));
         let at = groups.iter().position(|g| shared.is_some() && g.shared == shared && g.ability == ability && g.dc == dc);
         let at = at.unwrap_or_else(|| {
-            groups.push(RepeatGroup { ability, dc, on_damage: trigger, turn_end, shared, conditions: Vec::new(), modifiers: Vec::new(), magical: false });
+            groups.push(RepeatGroup { ability, dc, on_damage: trigger, turn_end, shared, conditions: Vec::new(), modifiers: Vec::new(), magic: Magic::None });
             groups.len() - 1
         });
         let members = if is_modifier { &mut groups[at].modifiers } else { &mut groups[at].conditions };
         members.push(idx);
-        groups[at].magical |= magical == Some(true);
+        groups[at].magic = groups[at].magic.or(magic);
     }
     groups
 }
@@ -230,7 +230,7 @@ pub(super) fn roll_on_damage(state: &mut EncounterState, stream: &mut Stream, ct
         let Some(trigger) = group.on_damage else { continue };
         // This save adds to no save count, so it converts nothing.
         let stakes = |state: &EncounterState| repeat_stakes(state, ctx.i, &group.conditions, &group.modifiers, Vec::new());
-        if roll_repeat_save(state, stream, ctx.target_id, group.ability, group.dc, Some(trigger), group.magical, stakes, events)? {
+        if roll_repeat_save(state, stream, ctx.target_id, group.ability, group.dc, Some(trigger), group.magic.is_magical(), stakes, events)? {
             conditions_over.extend(group.conditions);
             modifiers_over.extend(group.modifiers);
         }
@@ -252,7 +252,7 @@ pub(super) fn grouped_repeat_saves(state: &mut EncounterState, combatant_id: &st
         let mut counted: Vec<(Option<String>, String, Ability, Option<i32>)> = Vec::new();
         for group in groups.into_iter().filter(|g| g.turn_end) {
             let stakes = |state: &EncounterState| group.stakes(state, i, combatant_id);
-            let saved = roll_repeat_save(state, stream, combatant_id, group.ability, group.dc, None, group.magical, stakes, events)?;
+            let saved = roll_repeat_save(state, stream, combatant_id, group.ability, group.dc, None, group.magic.is_magical(), stakes, events)?;
             let zone_ids: Vec<String> = group.conditions.iter().filter_map(|&n| state.combatants[i].conditions[n].zone.clone()).collect();
             zone::note_repeat_save(state, combatant_id, &zone_ids);
             let tally = group.shared.as_ref().and_then(|(source, name)| {
@@ -326,8 +326,9 @@ fn convert_counted_groups(
     for tally in converted {
         let i = index_of(state, bearer)?;
         let group = (tally.ability, tally.dc, tally.source.as_str(), tally.source_ability.as_str());
-        let magical = state.combatants[i].conditions.iter().any(|c| c.magical == Some(true) && in_group(&c.duration, &c.source, &c.source_ability, group))
-            || state.active_modifiers.iter().any(|m| m.magical == Some(true) && m.bearer() == Some(bearer) && in_group(&m.remaining, &m.source, &m.source_ability, group));
+        let magic = state.combatants[i].conditions.iter().filter(|c| in_group(&c.duration, &c.source, &c.source_ability, group)).map(|c| c.magic)
+            .chain(state.active_modifiers.iter().filter(|m| m.bearer() == Some(bearer) && in_group(&m.remaining, &m.source, &m.source_ability, group)).map(|m| m.magic))
+            .fold(Magic::None, Magic::or);
         state.combatants[i].conditions.retain(|c| !in_group(&c.duration, &c.source, &c.source_ability, group));
         for modifier in std::mem::take(&mut state.active_modifiers) {
             if modifier.bearer() == Some(bearer) && in_group(&modifier.remaining, &modifier.source, &modifier.source_ability, group) {
@@ -345,7 +346,7 @@ fn convert_counted_groups(
         ));
         for mut condition in tally.count.conditions {
             condition.source_ability.get_or_insert_with(|| tally.source_ability.clone());
-            in_magic(state, stored_magic(magical.then_some(true), None), |state| resolve_effect(state, stream, &tally.source, Effect::Condition(condition), &[bearer.to_string()], events))?;
+            in_magic(state, magic, |state| resolve_effect(state, stream, &tally.source, Effect::Condition(condition), &[bearer.to_string()], events))?;
         }
     }
     Ok(())
@@ -371,7 +372,7 @@ pub(super) fn deal_repeat_damage(
         }
         let target = state.combatants[i].clone();
         events.push(event("repeat_damage", format!("{bearer} takes repeat-save damage from {name}"), &record.source, bearer));
-        in_resolution(state, record.by_spell, Magic::None, None, |state| deal_damage_list(state, stream, &record.source, bearer, &target, &record.damage, false, events))?;
+        in_magic(state, Magic::None, |state| in_resolution(state, record.by_spell, None, |state| deal_damage_list(state, stream, &record.source, bearer, &target, &record.damage, false, events)))?;
     }
     Ok(())
 }
