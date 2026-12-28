@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Profile every binary in target/p109/<label>/ that has no saved profile yet.
+# Profile target/p109/{before,after}/bench, skipping any that already has a good profile.
 # Runs inside the throwaway container that wizard.sh starts.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,11 +12,18 @@ profile() { # out-file, bench args...
   flock "$lock" nice -n 19 "$samply" record --save-only --rate 4000 --unstable-presymbolicate -o "$out" -- "$bin" "$@" >/dev/null
 }
 
-done_any=0
-for bin in "$repo"/target/p109/*/bench; do
-  label=$(basename "$(dirname "$bin")")
+# A recording without the loaded-module list or without samples cannot be read.
+usable() {
+  [[ -f $1 ]] && python3 -I -c 'import gzip, json, sys
+p = json.load(gzip.open(sys.argv[1]))
+sys.exit(not (p["libs"] and sum(len(t["samples"]["stack"]) for t in p["threads"]) > 100))' "$1"
+}
+
+for label in before after; do
+  bin=$repo/target/p109/$label/bench
+  [[ -x $bin ]] || { echo "Missing $bin"; exit 1; }
   out=$here/$label
-  [[ -f $out/curve.json.gz ]] && continue
+  usable "$out/bane.json.gz" && usable "$out/curve.json.gz" && continue
   echo "Profiling the '$label' build (about a minute)..."
   mkdir -p "$out"
   work=$(mktemp -d)
@@ -24,6 +31,8 @@ for bin in "$repo"/target/p109/*/bench; do
   cd "$repo"
   profile "$out/bane.json.gz" batch --test-spell bane --threads 1 --fights 3 --out "$work/bane"
   profile "$out/curve.json.gz" baseline generate --fights 1 --threads 1 --out "$work/curve.json"
-  done_any=1
+  for f in bane curve; do
+    usable "$out/$f.json.gz" || { echo "The '$label' $f profile is unusable. Tell the agent."; exit 1; }
+  done
 done
-(( done_any )) && echo "Profiles saved under $here" || echo "Nothing new to profile."
+echo "All four profiles are good. Saved under $here"

@@ -32,9 +32,8 @@ Ticket 035 could not run `samply` because `perf_event_paranoid` is 2, so it used
 
 ## Handoff
 
-Waiting on the user (hands-on step). The T3 server runs in a Docker container (hostname `t3-nas`): `/proc/sys` is read-only, there is no `sudo`, and Docker's system-call filter blocks `perf_event_open` even where the kernel setting would allow it. So lowering the setting is not enough on its own.
+Waiting on the user: one more wizard run (see the wizard in `assets/109-profile/`). It records the before (cd6dff82) and after profiles from `target/p109/{before,after}/bench` (untracked; rebuild with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` if gone).
 
-- Done: [wizard.sh](../assets/109-profile/wizard.sh) (run on the TrueNAS host; it sets `perf_event_paranoid` to 1, starts a temporary unfiltered container, restores the value) and [record.sh](../assets/109-profile/record.sh) (checked with a stand-in for samply, never with samply itself).
-- "Before" binary: `target/p109/before/bench`, built at beae6fe2 with `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only` (untracked; rebuild if gone).
-- Before timing: bane `--fights 5 --threads 1` 3.12 s and 3.04 s wall (load about 3.8). Ticket 035 measured 18.99 s, before the 036 cache.
-- Left: user runs the wizard; read `assets/109-profile/before/*.json.gz` and write the top functions; check string-id compares; build to `target/p109/after/bench`; user runs the same wizard again; after timing, equality pass, canary, tests.
+- Done: the three safe fixes, equality pass, canary, tests, timing. See [findings](../assets/109-profile/findings.md).
+- The first run failed because of `--cpus 2` (samply watched only two CPUs) and `record.sh` also profiled the cargo `release/` folder. Both fixed; `record.sh` now rejects an unusable profile. Not tested with real samply.
+- Left: after the run, add each profile's top functions to the findings (needs `*.json.gz` and `*.syms.json`), finish the audit if open, resolve the ticket.

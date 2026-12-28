@@ -739,16 +739,19 @@ impl EncounterState {
     /// From the `FlatSaveBonuses` rules vintage on, a flat `add` and a die on attack rolls or saving
     /// throws don't compete, so a "+1d4+1" written as two modifiers keeps both.
     pub fn modifiers_on<'a>(&'a self, bearer: &'a str) -> impl Iterator<Item = &'a ActiveModifier> + 'a {
-        let walk = self
-            .combatants
-            .iter()
-            .find(|c| c.id == bearer)
-            .and_then(|c| self.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
-            .and_then(|s| s.stat_block.speeds.get("walk"))
-            .map_or(0, |s| s.feet);
+        // Only competing modifiers need the speed, and most calls have none: looked up on demand.
+        let walk = move || {
+            self.combatants
+                .iter()
+                .find(|c| c.id == bearer)
+                .and_then(|c| self.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
+                .and_then(|s| s.stat_block.speeds.get("walk"))
+                .map_or(0, |s| s.feet)
+        };
         let on = move || self.active_modifiers.iter().enumerate().filter(move |(_, m)| m.bearer() == Some(bearer) && m.is_held(self));
         on().filter(move |(i, m)| {
             let Some(ability) = m.source_ability.as_deref() else { return true };
+            let walk = walk();
             let winner = on()
                 .filter(|(_, o)| o.source_ability.as_deref() == Some(ability) && o.target == m.target)
                 .filter(|(_, o)| !(self.settings.rules_vintage >= RulesVintage::FlatSaveBonuses && m.stacks_beside(o)))

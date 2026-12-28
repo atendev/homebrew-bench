@@ -212,7 +212,8 @@ trap 'sysctl -q -w $KEY=$OLD && echo "$KEY is back to $OLD."' EXIT
 sysctl -q -w $KEY=1
 
 stage "Record the profiles"
-docker run --rm --network none --security-opt seccomp=unconfined --cpus 2 \
+# No --cpus here: samply watches only that many CPUs and misses the rest.
+docker run --rm --network none --security-opt seccomp=unconfined \
   --user 1000:1000 -e HOME=/home/aten --volumes-from "$T3" \
   --entrypoint bash "$IMAGE" "$DIR/record.sh"
 pause "Done. Press Enter, then tell the agent it has run."
