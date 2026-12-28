@@ -643,3 +643,13 @@ HEAD ff1c5a0a plus the ticket's change, 2026-12-23, `test` profile, jobs 6, test
 | Edit-to-green probe (dead private fn in `engine.rs`, then `cargo test`) | 37.2 to 41.1 s (081) | edit 31.2, 33.5 s; restore 31.6, 33.1 s | 5.4 to 6.8 |
 
 `scripts/slow-tests.sh`: no test over 10 s.
+
+## 135: discarded state digest in `Template::start`
+
+HEAD ded3ffcb before, the same plus the one-line change after, 2026-12-28, `release` profile, `nice -n 19`, heavy-job lock, load 2 to 5. `bench baseline generate --fights N --threads T --out <scratch>` (full curve), before and after alternating.
+
+| Fights per cell, threads | Before (s, wall) | After (s, wall) | Change (median) |
+|---|---|---|---|
+| 1, 1 | 8.07, 8.05, 8.28 | 7.60, 7.21, 6.90 | -11% (fixed cost included) |
+| 5, 1 | 31.77, 30.79, 29.86 | 25.21, 25.19, 24.18 | -18% |
+| 100, 4 (one run each) | 144.6 (574 s user) | 115.9 (460 s user) | -20% |
