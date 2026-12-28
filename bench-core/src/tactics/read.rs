@@ -1,4 +1,5 @@
 use super::*;
+use crate::effect::HitPointBand;
 
 /// Rounds of benefit over a horizon of `h` rounds when each round holds with chance `keep`:
 /// `Σ_{i=1..ceil(h)} keep^(i - f) × clamp(h - (i - 1), 0, 1)`, with `f` 1 when the first
@@ -191,7 +192,26 @@ pub(super) fn has_ranged_attack(block: &StatBlock, book: &SpellBook, effects: &[
     ranged
 }
 
+/// Whether any part of `effects` holds a kill band, whichever parts a plan then picks.
+pub(super) fn holds_kill_band(block: &StatBlock, book: &SpellBook, effects: &[Effect]) -> bool {
+    fn holds(effect: &Effect) -> bool {
+        matches!(effect, Effect::HitPointBands(h) if h.bands.iter().any(HitPointBand::is_kill)) || effect.children().any(holds)
+    }
+    let mut found = false;
+    walk_effects(block, book, effects, 0, &mut |e| found |= holds(e));
+    found
+}
+
 pub(super) fn walk_attacks(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8, f: &mut dyn FnMut(&crate::effect::Attack)) {
+    walk_effects(block, book, effects, depth, &mut |e| {
+        if let Effect::Attack(a) = e {
+            f(a)
+        }
+    });
+}
+
+/// Every effect of one use, following its casts and the actions it names.
+fn walk_effects(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8, f: &mut dyn FnMut(&Effect)) {
     if depth > 4 {
         return;
     }
@@ -200,31 +220,30 @@ pub(super) fn walk_attacks(block: &StatBlock, book: &SpellBook, effects: &[Effec
         let Look::Effect(e) = reached.look else { continue };
         let depth = depth + reached.depth as u8;
         match &*e {
-            Effect::Attack(a) => f(a),
-            Effect::UseAction(u) => walk_attacks(block, book, &nested(&u.action_id), depth + 1, f),
-            Effect::MoveThenAttack(m) => walk_attacks(block, book, &nested(&m.attack_id), depth + 1, f),
+            Effect::UseAction(u) => walk_effects(block, book, &nested(&u.action_id), depth + 1, f),
+            Effect::MoveThenAttack(m) => walk_effects(block, book, &nested(&m.attack_id), depth + 1, f),
             Effect::Multiattack(m) => {
                 for step in &m.steps {
                     match step {
-                        MultiattackStep::Action { action_id, cast: None, .. } => walk_attacks(block, book, &nested(action_id), depth + 1, f),
-                        MultiattackStep::Action { cast: Some(c), .. } => walk_attacks(block, book, &[Effect::Cast(c.clone())], depth + 1, f),
+                        MultiattackStep::Action { action_id, cast: None, .. } => walk_effects(block, book, &nested(action_id), depth + 1, f),
+                        MultiattackStep::Action { cast: Some(c), .. } => walk_effects(block, book, &[Effect::Cast(c.clone())], depth + 1, f),
                         MultiattackStep::Choice { options, .. } => {
                             for o in options {
                                 match &o.cast {
-                                    Some(c) => walk_attacks(block, book, &[Effect::Cast(c.clone())], depth + 1, f),
-                                    None => walk_attacks(block, book, &nested(&o.action_id), depth + 1, f),
+                                    Some(c) => walk_effects(block, book, &[Effect::Cast(c.clone())], depth + 1, f),
+                                    None => walk_effects(block, book, &nested(&o.action_id), depth + 1, f),
                                 }
                             }
                         }
                         MultiattackStep::Alternatives { sets } => {
                             for set in sets {
-                                walk_attacks(block, book, &[Effect::Multiattack(crate::effect::Multiattack { steps: set.clone() })], depth + 1, f);
+                                walk_effects(block, book, &[Effect::Multiattack(crate::effect::Multiattack { steps: set.clone() })], depth + 1, f);
                             }
                         }
                     }
                 }
             }
-            _ => {}
+            other => f(other),
         }
     }
 }

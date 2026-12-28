@@ -1550,10 +1550,7 @@ pub struct HitPointBand {
 impl HitPointBand {
     /// Whether this is a kill band: one that holds `dies` or `drop_to_zero`.
     pub fn is_kill(&self) -> bool {
-        fn kills(effect: &Effect) -> bool {
-            matches!(effect, Effect::Dies | Effect::DropToZero) || effect.children().any(kills)
-        }
-        self.effects.iter().any(kills)
+        self.effects.iter().any(|e| matches!(e, Effect::Dies | Effect::DropToZero))
     }
 }
 

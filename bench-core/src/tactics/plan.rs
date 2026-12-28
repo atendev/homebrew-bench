@@ -106,17 +106,15 @@ impl<'a> Ctx<'a> {
         let plan_on = |approach, over| self.strike_on(actor, block, ability, section, resource.clone(), own, &ranked, approach, over);
         let mut usable = ranked.iter().enumerate().filter_map(|(i, &target)| Some((i, approach(target)?)));
         let (at, top) = usable.next()?;
-        let band_kills = |a: &Approach| a.value.band_kill && !self.ward_holds(block, ability, a.target);
-        if band_kills(&top) {
+        // A ward takes the band's `dies` or `drop_to_zero`, however many other damage events the use lands.
+        let band_kills = |a: &Approach| a.value.band_kill && self.state.ward_on(&a.target.id).is_none();
+        // Most uses hold no kill band, so this spares them planning every other target.
+        if band_kills(&top) || !holds_kill_band(block, &self.book, &ability.effects) {
             return Some(plan_on(top, None));
         }
         let mut kill: Option<(f64, Approach)> = None;
         let floor = self.danger_removed(&top);
         for &target in &ranked[at + 1..] {
-            // Most uses hold no kill band, so this spares them planning every other target.
-            if !self.ability_value(actor, block, ability, target, 0, cast).0.band_kill {
-                continue;
-            }
             let Some(candidate) = approach(target).filter(|a| band_kills(a)) else { continue };
             let removed = self.danger_removed(&candidate);
             if removed > kill.as_ref().map_or(floor, |k| k.0) {

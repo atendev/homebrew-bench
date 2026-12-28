@@ -129,3 +129,26 @@ fn an_ordinary_attack_beside_a_weak_enemy_still_goes_at_the_top_threat() {
     let state = duel("4d12", [250, 5], vec![melee("claw", 5, "2d8")]);
     assert_eq!(choose_action(&state, "ogre").targets, ["a"]);
 }
+
+#[test]
+fn a_target_that_saves_often_keeps_the_use_on_the_top_threat() {
+    let mut state = duel("4d12", [250, 90], vec![slaying_bow(15, "dies", vec![], vec![])]);
+    assert_eq!(choose_action(&state, "ogre").targets, ["b"]);
+    snapshot(&mut state, "b").ability_scores.dexterity = 30;
+    assert_eq!(choose_action(&state, "ogre").targets, ["a"]);
+}
+
+/// Engaged, the claws beat the disadvantaged bolt. Only after the step out does the bolt win the pick.
+#[test]
+fn a_kill_that_the_step_out_opens_still_switches() {
+    let bolt = entry(json!({"id": "bolt", "name": "bolt", "kind": "modeled", "effects": [{"attack": {"modifier": 5, "range": [60, 120], "target_count": 1,
+        "damage": [], "on_hit": [{"hit_point_bands": {"bands": [{"max": 100, "effects": ["dies"]}]}}]}}]}));
+    let multiattack = entry(json!({"id": "multiattack", "name": "Multiattack", "kind": "modeled", "effects": [{"multiattack": {"steps": [
+        {"choice": {"pick": 1, "options": [{"action_id": "claw", "count": 8}, {"action_id": "bolt", "count": 1}]}}]}}]}));
+    let mut state = duel("4d12", [250, 90], vec![multiattack]);
+    let ogre = snapshot(&mut state, "ogre");
+    ogre.actions.extend([melee("claw", 5, "2d8"), bolt]);
+    ogre.bonus_actions = vec![entry(json!({"id": "slip", "name": "slip", "kind": "modeled", "effects": ["disengage"]}))];
+    engage(&mut state, "ogre", "a");
+    assert_eq!(choose_action(&state, "ogre").targets, ["b"]);
+}
