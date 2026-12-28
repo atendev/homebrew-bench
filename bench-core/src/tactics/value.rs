@@ -635,7 +635,7 @@ impl<'a> Ctx<'a> {
         if modifiers.is_empty() || depth > 3 || self.removes(riders, target) {
             return Value::default();
         }
-        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(by.actor, by.magic) };
+        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(by) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
         Value { damage: value.damage, control: value.control, survival: value.survival, heal: 0.0 }
     }

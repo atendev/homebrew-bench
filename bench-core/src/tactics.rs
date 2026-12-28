@@ -532,8 +532,8 @@ struct BuffOutlook<'c> {
 }
 
 impl<'c> BuffOutlook<'c> {
-    fn new(actor: &'c Combatant, magic: Magic) -> Self {
-        BuffOutlook { by: Scored { actor, magic }, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
+    fn new(by: Scored<'c>) -> Self {
+        BuffOutlook { by, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
     }
 }
 
