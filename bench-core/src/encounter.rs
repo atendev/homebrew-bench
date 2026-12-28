@@ -1072,7 +1072,7 @@ impl Template {
         let mut state = self.state.clone();
         state.id = id;
         state.rng = RngState::new(seed);
-        engine::step(&mut state, StepRequest::RollInitiative(self.initiative.clone()))?;
+        engine::step_events(&mut state, StepRequest::RollInitiative(self.initiative.clone()))?;
         state.player_dice = PlayerDice::default();
         state.reactions = Default::default();
         if let Some(batch) = &self.batch {
