@@ -131,3 +131,153 @@ fn a_resistance_window_is_answered_by_respond_and_the_public_view_shows_only_a_t
     assert_eq!(state.pending.as_ref().map(|p| p.kind.as_str()), Some("resistance"), "undo returns to the open window");
     assert!(replay(&state).matches);
 }
+
+fn holder() -> crate::stat_block::AbilityEntry {
+    serde_json::from_value(serde_json::json!({
+        "id": "legendary-resistance", "name": "Legendary Resistance", "kind": "modeled",
+        "effects": [{"legendary_resistance": {}}], "usage": {"per_day": {"uses": 3}}
+    }))
+    .unwrap()
+}
+
+fn doom_save() -> serde_json::Value {
+    serde_json::json!({"saving_throw": {"ability": "wis", "dc": 40, "half_on_success": false, "no_damage_on_success": true,
+        "damage": [{"dice": "2d6", "type": "necrotic"}], "on_failure": []}})
+}
+
+/// A goblin with an aura whose enter moment forces a save, and a holder ready to be added into it.
+fn aura_and_newcomer(vintage: RulesVintage) -> (EncounterState, Command) {
+    let mut spec = spec(PcDice::Engine);
+    spec.settings.rules_vintage = vintage;
+    let aura = serde_json::json!({"id": "dread", "name": "Dread", "kind": "modeled", "effects": [{"zone": {
+        "area": {"emanation": {"radius": 5}}, "origin": "self_", "on": ["enter"], "effect": doom_save()}}]});
+    spec.entrants[1].stat_block.traits.push(serde_json::from_value(aura).unwrap());
+    let mut newcomer = block("fixtures/knight.json");
+    newcomer.traits.push(holder());
+    let (state, _) = start(spec).unwrap();
+    let add = Command::Add { stat_block: Box::new(newcomer), side: PARTY_SIDE.into(), band: None, engaged_with: Some("goblin-warrior".into()) };
+    (state, add)
+}
+
+#[test]
+fn a_save_set_off_by_add_opens_a_resistance_window() {
+    let (mut state, add) = aura_and_newcomer(RulesVintage::CURRENT);
+    execute(&mut state, add).unwrap();
+    let prompt = state.pending.clone().expect("resistance window");
+    assert_eq!((prompt.kind.as_str(), prompt.actor_id.as_str()), ("resistance", "knight"));
+    assert!(!state.combatants.iter().any(|c| c.id == "knight"), "held until answered");
+
+    let taken = execute(&mut state, take("")).unwrap();
+    assert!(state.pending.is_none());
+    let got = lines(&taken).join("\n");
+    assert!(got.contains("ADD knight") && got.contains("knight uses Legendary Resistance (2 left) and succeeds"), "{got}");
+    let knight = state.combatants.iter().find(|c| c.id == "knight").unwrap();
+    assert_eq!(knight.hp, knight.max_hp);
+    assert!(replay(&state).matches);
+    execute(&mut state, Command::Undo).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| p.kind.as_str()), Some("resistance"), "undo returns to the open window");
+}
+
+#[test]
+fn a_save_an_add_sets_off_stays_unasked_before_its_rules_vintage() {
+    let (mut state, add) = aura_and_newcomer(RulesVintage::AddOverrideWindows.before());
+    execute(&mut state, add).unwrap();
+    assert!(state.pending.is_none());
+    let knight = state.combatants.iter().find(|c| c.id == "knight").unwrap();
+    assert!(knight.hp < knight.max_hp);
+}
+
+/// The goblin concentrates on a modifier whose end makes the knight save.
+fn ending_concentration_saves() -> EncounterState {
+    let mut spec = reaction_spec(&[("fixtures/goblin-warrior.json", PARTY_SIDE), ("fixtures/knight.json", "monsters")], 1, PcDice::Engine);
+    spec.entrants[1].stat_block.traits.push(holder());
+    let (mut state, _) = start(spec).unwrap();
+    state.combatants[0].concentration = Some("doom".into());
+    state.active_modifiers.push(serde_json::from_value(serde_json::json!({
+        "target": "armor_class", "change": {"add": -1}, "remaining": "concentration",
+        "source": "goblin-warrior", "bearer": "knight", "on_end": [doom_save()], "started_round": 1
+    }))
+    .unwrap());
+    state
+}
+
+fn stun_the_goblin() -> Command {
+    Command::Override {
+        path: "goblin-warrior.conditions".into(),
+        value: Some(serde_json::json!(["stunned"])),
+        reason: "stunned".into(),
+        rule: None,
+        standing: false,
+    }
+}
+
+#[test]
+fn a_save_set_off_by_override_opens_a_resistance_window() {
+    let mut state = ending_concentration_saves();
+    execute(&mut state, stun_the_goblin()).unwrap();
+    let prompt = state.pending.clone().expect("resistance window");
+    assert_eq!((prompt.kind.as_str(), prompt.actor_id.as_str()), ("resistance", "knight"));
+    let taken = execute(&mut state, take("")).unwrap();
+    assert!(lines(&taken).join("\n").contains("knight uses Legendary Resistance (2 left) and succeeds"), "{:?}", lines(&taken));
+    assert_eq!(state.combatants[0].concentration, None);
+}
+
+#[test]
+fn an_override_that_would_open_a_second_prompt_is_refused() {
+    let mut state = ending_concentration_saves();
+    let (mut other, add) = aura_and_newcomer(RulesVintage::CURRENT);
+    execute(&mut other, add).unwrap();
+    state.pending = other.pending.clone();
+    let before = serde_json::to_value(&state).unwrap();
+    let refused = execute(&mut state, stun_the_goblin()).unwrap_err();
+    assert!(matches!(refused, LiveError::Pending(_)), "{refused:?}");
+    assert_eq!(serde_json::to_value(&state).unwrap(), before);
+}
+
+#[test]
+fn an_override_that_sets_off_nothing_keeps_the_open_prompt() {
+    let (mut state, add) = aura_and_newcomer(RulesVintage::CURRENT);
+    execute(&mut state, add).unwrap();
+    let open = state.pending.as_ref().map(|p| p.id.clone());
+    let hp = Command::Override { path: "goblin-warrior.hp".into(), value: Some(serde_json::json!(3)), reason: "r".into(), rule: None, standing: false };
+    execute(&mut state, hp).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| p.id.clone()), open);
+}
+
+#[test]
+fn a_held_add_keeps_the_entered_initiative_through_its_save_and_window() {
+    let (mut state, add) = aura_and_newcomer(RulesVintage::CURRENT);
+    state.settings.pc_dice = PcDice::Ask;
+    let Command::Add { mut stat_block, side, band, engaged_with } = add else { unreachable!() };
+    stat_block.class = block("party/standard/standard-striker-03.json").class;
+    execute(&mut state, Command::Add { stat_block, side, band, engaged_with }).unwrap();
+    let answer = |values: Vec<u32>| Command::Respond { values, decline: false, take: None };
+    execute(&mut state, answer(vec![17])).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| (p.kind.as_str(), p.sides)), Some(("dice", Some(20))), "the save die");
+    execute(&mut state, answer(vec![2])).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| p.kind.as_str()), Some("resistance"));
+    execute(&mut state, take("")).unwrap();
+    assert!(state.pending.is_none());
+    assert_eq!(state.initiative_rolls["knight"], 17);
+}
+
+#[test]
+fn a_held_party_newcomers_window_is_public_like_any_party_window() {
+    let (mut state, add) = aura_and_newcomer(RulesVintage::CURRENT);
+    execute(&mut state, add).unwrap();
+    let public = |state: &EncounterState| state.log.iter().flat_map(|e| &e.lines).filter_map(|l| l.public_text()).collect::<Vec<_>>().join("\n");
+    assert!(public(&state).contains("PROMPT knight: failed"), "{}", public(&state));
+    assert_eq!(crate::digest::digest(&state, true)["pending"]["actor_id"], "knight");
+    assert!(crate::digest::digest(&state, true)["pending"]["message"].is_string());
+    execute(&mut state, decline()).unwrap();
+    assert!(public(&state).contains("declined"), "{}", public(&state));
+}
+
+#[test]
+fn a_save_an_override_sets_off_stays_unasked_before_its_rules_vintage() {
+    let mut state = ending_concentration_saves();
+    state.settings.rules_vintage = RulesVintage::AddOverrideWindows.before();
+    execute(&mut state, stun_the_goblin()).unwrap();
+    assert!(state.pending.is_none());
+    assert!(state.combatants[1].hp < state.combatants[1].max_hp);
+}

@@ -51,13 +51,16 @@ pub enum RulesVintage {
     /// A typed `extra_dice` rule grows only dice of its type, and a nested heal with no dice gains none
     /// (ADR 0014).
     TypedUpcast,
+    /// A save that `bench add` or `bench override` sets off is held like any command's, so it opens
+    /// its windows (ADR 0037).
+    AddOverrideWindows,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::TypedUpcast;
+    pub const CURRENT: Self = Self::AddOverrideWindows;
 
-    const CHAIN: [Self; 19] = [
+    const CHAIN: [Self; 20] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -77,6 +80,7 @@ impl RulesVintage {
         Self::SaveImmunity,
         Self::FearApproach,
         Self::TypedUpcast,
+        Self::AddOverrideWindows,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -135,10 +139,12 @@ pub(crate) struct SettingsWire {
     fear_approach: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     typed_upcast: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    add_override_windows: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 18] {
+    fn keys(&self) -> [bool; 19] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -158,6 +164,7 @@ impl SettingsWire {
             self.save_immunity,
             self.fear_approach,
             self.typed_upcast,
+            self.add_override_windows,
         ]
     }
 }
@@ -186,6 +193,7 @@ impl From<EncounterSettings> for SettingsWire {
             save_immunity: on(RulesVintage::SaveImmunity),
             fear_approach: on(RulesVintage::FearApproach),
             typed_upcast: on(RulesVintage::TypedUpcast),
+            add_override_windows: on(RulesVintage::AddOverrideWindows),
         }
     }
 }

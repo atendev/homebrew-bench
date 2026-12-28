@@ -837,6 +837,16 @@ impl EncounterState {
             .find(|c| c.id == combatant_id)
             .is_some_and(|c| c.side_id == PARTY_SIDE)
     }
+
+    /// Whether `prompt` asks the party. A creature whose `bench add` the prompt holds is not a
+    /// combatant yet, so its side is read off the held command.
+    pub fn asks_party(&self, prompt: &PendingPrompt) -> bool {
+        if self.combatants.iter().any(|c| c.id == prompt.actor_id) {
+            return self.is_party(&prompt.actor_id);
+        }
+        let side = prompt.metadata.pointer("/request/command/side").or_else(|| prompt.metadata.pointer("/add/side"));
+        side.and_then(|s| s.as_str()) == Some(PARTY_SIDE)
+    }
 }
 
 /// Side id of the player party. Every other side is hidden in the public view.

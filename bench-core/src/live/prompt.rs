@@ -4,11 +4,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::lines::prompt_line;
+use super::overrides::apply_override;
 use super::roster::add_combatant;
 use super::{Applied, Command, LiveError};
 use crate::encounter::{EncounterState, PendingPrompt, PlayerDice};
 use crate::engine::{self, OpportunityAttack, StepRequest};
 use crate::log::LogLine;
+use crate::rules_vintage::RulesVintage;
 use crate::engine::{Decision, ReactionAnswer, ReactionDecider, ReactionWindow, Reactions, WindowTrigger};
 
 /// A request a pending prompt holds, with everything its rerun needs. Stored as
@@ -17,7 +19,7 @@ use crate::engine::{Decision, ReactionAnswer, ReactionDecider, ReactionWindow, R
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct Held {
     #[serde(deserialize_with = "held_request")]
-    pub(super) request: StepRequest,
+    pub(super) request: Request,
     #[serde(default)]
     pub(super) faces: Vec<u32>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -35,6 +37,10 @@ pub(super) struct Held {
 
 impl Held {
     pub(super) fn new(request: StepRequest) -> Self {
+        Self::holding(Request::Step(request))
+    }
+
+    fn holding(request: Request) -> Self {
         Self { request, faces: vec![], engine_fills_rest: false, answers: vec![], answered: 0, window: None }
     }
 }
@@ -43,8 +49,51 @@ fn is_zero(n: &u32) -> bool {
     *n == 0
 }
 
-fn held_request<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<StepRequest, D::Error> {
-    stored_request(&Value::deserialize(deserializer)?).map_err(serde::de::Error::custom)
+fn held_request<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Request, D::Error> {
+    let value = Value::deserialize(deserializer)?;
+    let request = if value.get("command").is_some() {
+        serde_json::from_value(value).map(Request::Table)
+    } else {
+        stored_request(&value).map(Request::Step)
+    };
+    request.map_err(serde::de::Error::custom)
+}
+
+/// What a prompt holds and reruns.
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub(super) enum Request {
+    Step(StepRequest),
+    Table(TableRequest),
+}
+
+/// `bench add` or `bench override`: commands the engine has no step request for.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(super) struct TableRequest {
+    command: Box<Command>,
+    /// The entered initiative d20 of an add.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    face: Option<u32>,
+}
+
+fn resolve_table(state: &mut EncounterState, table: &TableRequest) -> Result<Applied, LiveError> {
+    match &*table.command {
+        Command::Add { stat_block, side, band, engaged_with } => {
+            add_combatant(state, stat_block, side, *band, engaged_with.as_deref(), table.face)
+        }
+        Command::Override { path, value, reason, rule, standing } => apply_override(state, path, value, reason, rule, *standing),
+        _ => unreachable!("only add and override are table requests"),
+    }
+}
+
+/// Run `bench add` or `bench override`, holding it on a prompt when a save it sets off needs an
+/// answer. `engine_fills_rest` is set once the user has declined to enter a die.
+pub(super) fn run_table(state: &mut EncounterState, command: &Command, face: Option<u32>, engine_fills_rest: bool) -> Result<Applied, LiveError> {
+    let table = TableRequest { command: Box::new(command.clone()), face };
+    if state.settings.rules_vintage < RulesVintage::AddOverrideWindows {
+        return resolve_table(state, &table);
+    }
+    run_engine(state, Held { engine_fills_rest, ..Held::holding(Request::Table(table)) })
 }
 
 /// Live: hit-window answers queued from earlier prompts, in window order. Opportunity
@@ -72,12 +121,23 @@ impl ReactionDecider for PromptAnswers {
 /// in the order the engine met them.
 pub(super) fn run_engine(state: &mut EncounterState, held: Held) -> Result<Applied, LiveError> {
     let mut trial = state.clone();
-    if !matches!(held.request, StepRequest::Respond { .. }) {
+    // An override is allowed while a prompt is open, and must leave that prompt alone.
+    if matches!(&held.request, Request::Step(request) if !matches!(request, StepRequest::Respond { .. })) {
         trial.pending = None;
     }
     trial.player_dice = PlayerDice { faces: held.faces.clone().into(), engine_fills_rest: held.engine_fills_rest, ..Default::default() };
     trial.reactions = Reactions { decider: Box::new(PromptAnswers(held.answers.clone().into())), ..Default::default() };
-    let events = engine::step_events(&mut trial, held.request.clone())?;
+    let (events, mut applied) = match &held.request {
+        Request::Step(request) => (engine::step_events(&mut trial, request.clone())?, Applied::none()),
+        Request::Table(table) => (vec![], resolve_table(&mut trial, table)?),
+    };
+    let prompting = trial.reactions.waiting.is_some() || trial.player_dice.next_prompt().is_some();
+    if let (true, Request::Table(_), Some(open)) = (prompting, &held.request, &state.pending) {
+        return Err(LiveError::Pending(format!(
+            "answer the pending prompt `{}` with `bench respond` before an override that needs a prompt of its own: {}",
+            open.id, open.message
+        )));
+    }
     if let Some(window) = trial.reactions.waiting.take() {
         return Ok(reaction_prompt(state, held, window));
     }
@@ -97,7 +157,6 @@ pub(super) fn run_engine(state: &mut EncounterState, held: Held) -> Result<Appli
     trial.player_dice = PlayerDice::default();
     trial.reactions = Reactions::default();
     *state = trial;
-    let mut applied = Applied::none();
     applied.push_events(state, events);
     Ok(applied)
 }
@@ -125,9 +184,7 @@ fn reaction_prompt(state: &mut EncounterState, held: Held, window: ReactionWindo
     };
     let kind = if matches!(window.trigger, WindowTrigger::FailedSave { .. }) { PendingPrompt::RESISTANCE } else { PendingPrompt::REACTION };
     let reactor = window.reactor_id.clone();
-    let line = format!("PROMPT {message}");
-    let line = if state.is_party(&reactor) { LogLine::same(line) } else { LogLine::hidden(line) };
-    state.pending = Some(PendingPrompt {
+    let prompt = PendingPrompt {
         id: format!("reaction-{}-{}", state.rng.cursor, held.answered),
         kind: kind.into(),
         actor_id: reactor.clone(),
@@ -135,7 +192,10 @@ fn reaction_prompt(state: &mut EncounterState, held: Held, window: ReactionWindo
         sides: None,
         remaining: 1,
         metadata: serde_json::to_value(Held { window: Some(window), ..held }).unwrap_or_default(),
-    });
+    };
+    let line = format!("PROMPT {}", prompt.message);
+    let line = if state.asks_party(&prompt) { LogLine::same(line) } else { LogLine::hidden(line) };
+    state.pending = Some(prompt);
     Applied::line("prompt", Some(&reactor), line)
 }
 
@@ -172,8 +232,9 @@ pub(super) fn respond(state: &mut EncounterState, values: &[u32], decline: bool,
             return Err(LiveError::Invalid("the pending prompt does not hold an add".into()));
         };
         let face = if decline { None } else { values.first().copied() };
+        let command = Command::Add { stat_block, side, band, engaged_with };
         state.pending = None;
-        let mut applied = add_combatant(state, &stat_block, &side, band, engaged_with.as_deref(), face)?;
+        let mut applied = run_table(state, &command, face, decline)?;
         applied.items.insert(0, prompt_line(&prompt, &answer, false));
         return Ok(applied);
     }
@@ -190,8 +251,8 @@ pub(super) fn respond(state: &mut EncounterState, values: &[u32], decline: bool,
 }
 
 /// A request held by a save made before the action held a choice takes the first option.
-fn fill_choice(state: &EncounterState, request: &mut StepRequest) {
-    if let StepRequest::Action { actor_id, action_id, choice: choice @ None, .. } = request {
+fn fill_choice(state: &EncounterState, request: &mut Request) {
+    if let Request::Step(StepRequest::Action { actor_id, action_id, choice: choice @ None, .. }) = request {
         *choice = crate::choice::first_option(state, actor_id, action_id);
     }
 }
@@ -226,7 +287,7 @@ fn respond_reaction(
         (false, Some(id)) => return Err(LiveError::Invalid(format!("{id} is not on offer; the options are {}", listed()))),
     };
     match (&window.trigger, &mut held.request) {
-        (WindowTrigger::Opportunity { .. }, StepRequest::Move { opportunity, declined, .. }) => match &answer {
+        (WindowTrigger::Opportunity { .. }, Request::Step(StepRequest::Move { opportunity, declined, .. })) => match &answer {
             ReactionAnswer::Take(id) => opportunity.push(OpportunityAttack { reactor_id: window.reactor_id.clone(), attack_id: Some(id.clone()) }),
             ReactionAnswer::Pass => declined.push(window.reactor_id.clone()),
         },
@@ -234,16 +295,17 @@ fn respond_reaction(
         (WindowTrigger::Hit { .. } | WindowTrigger::SpellCast { .. } | WindowTrigger::FailedSave { .. }, _) => held.answers.push(answer.clone()),
     }
     held.answered += 1;
+    let party = state.asks_party(prompt);
     state.pending = None;
     let (text, hidden) = match &answer {
         ReactionAnswer::Take(id) => (format!("answered: takes {}", window.option(id).map_or(id.as_str(), |o| o.name.as_str())), false),
-        ReactionAnswer::Pass => ("declined".to_string(), !state.is_party(&window.reactor_id)),
+        ReactionAnswer::Pass => ("declined".to_string(), !party),
     };
     fill_choice(state, &mut held.request);
     let mut applied = run_engine(state, held)?;
     let (event, mut line) = prompt_line(prompt, &text, hidden);
     // A resistance prompt names a monster's Hit Points, so only the answer is public.
-    if !hidden && matches!(window.trigger, WindowTrigger::FailedSave { .. }) && !state.is_party(&window.reactor_id) {
+    if !hidden && matches!(window.trigger, WindowTrigger::FailedSave { .. }) && !party {
         line = LogLine::replaced(line.text, format!("PROMPT {} {text}", window.reactor_id));
     }
     applied.items.insert(0, (event, line));
