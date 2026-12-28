@@ -172,6 +172,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Which nested effects should an upcast rule grow?](tickets/133-which-nested-effects-should-an-upcast-rule-grow.md): an upcast rule still reaches every nested effect, but an `extra_dice` rule that names a damage type grows only dice of that type, never healing or Temporary Hit Points. Untyped rules grow every match, except a nested heal with no dice. The loader refuses a dice or modifier rule that grows nothing. One new rules vintage step protects old saves. No catalog spell is affected. Decided in auto mode; built by 134.
 - [Make a typed upcast rule grow only its own damage type](tickets/134-make-a-typed-upcast-rule-grow-only-its-own-damage-type.md): the `TypedUpcast` vintage step limits typed dice to their type, a rule that grows nothing is refused, and `RULES_EPOCH` stays.
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md): unused id lookups are skipped (a third fewer string compares); integer indices are not worth a cache on the saved state; SipHash maps still show, for 114.
+- [Cut the JSON serialization cost in curve generation](tickets/135-cut-the-json-serialization-cost-in-curve-generation.md): batch fights no longer build the state digest they threw away (`Template::start` calls `engine::step_events`), so the curve pass at 100 fights per cell is 20% faster (144.6 to 115.9 s) with identical rows. Snapshot hashing stays: it is part of the saved state.
 
 ## Not yet specified
 
@@ -199,7 +200,6 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 Open, unblocked, unclaimed tickets, in pick order.
 
 - [Hot maps still on SipHash](tickets/114-hot-maps-still-on-siphash.md)
-- [Cut the JSON serialization cost in curve generation](tickets/135-cut-the-json-serialization-cost-in-curve-generation.md)
 
 ## Build tickets
 
