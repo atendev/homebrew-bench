@@ -171,6 +171,7 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 - [Multi-target heal and revive plans escape pick_best's heal rules](tickets/105-multi-target-heal-and-revive-plans-escape-pick-best.md): multi-target heals and revives now follow the heal and revive rules (`PlanKind::Fill` removed, `RULES_EPOCH` 3, no vintage step). 1-fight check moved 96/6840 curve cells (levels 5-18) and 0/117 spell lift rows.
 - [Which nested effects should an upcast rule grow?](tickets/133-which-nested-effects-should-an-upcast-rule-grow.md): an upcast rule still reaches every nested effect, but an `extra_dice` rule that names a damage type grows only dice of that type, never healing or Temporary Hit Points. Untyped rules grow every match, except a nested heal with no dice. The loader refuses a dice or modifier rule that grows nothing. One new rules vintage step protects old saves. No catalog spell is affected. Decided in auto mode; built by 134.
 - [Make a typed upcast rule grow only its own damage type](tickets/134-make-a-typed-upcast-rule-grow-only-its-own-damage-type.md): the `TypedUpcast` vintage step limits typed dice to their type, a rule that grows nothing is refused, and `RULES_EPOCH` stays.
+- [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md): unused id lookups are skipped (a third fewer string compares); integer indices are not worth a cache on the saved state; SipHash maps still show, for 114.
 
 ## Not yet specified
 
@@ -197,7 +198,8 @@ Every fix from the two engine audits has landed on `main`, fight outcomes are un
 
 Open, unblocked, unclaimed tickets, in pick order.
 
-- [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md)
+- [Hot maps still on SipHash](tickets/114-hot-maps-still-on-siphash.md)
+- [Cut the JSON serialization cost in curve generation](tickets/135-cut-the-json-serialization-cost-in-curve-generation.md)
 
 ## Build tickets
 
@@ -267,6 +269,7 @@ Blocking in brackets. Grilling tickets are marked and listed again at the end.
 - [Re-profile the policy with samply](tickets/109-re-profile-the-policy-with-samply.md) (blocked by 036, needs a user step: lower `perf_event_paranoid`)
 - [Hot maps still on SipHash: Combatant.ranges, Resources and stat-block maps](tickets/114-hot-maps-still-on-siphash.md) (blocked by 109)
 - [Cut the per-cell fixed cost of the curve at one fight per cell](tickets/115-cut-the-per-cell-fixed-cost-of-the-curve-at-one-fight-per-cell.md)
+- [Cut the JSON serialization cost in curve generation](tickets/135-cut-the-json-serialization-cost-in-curve-generation.md)
 
 ### Phase 3: decompose the giant files
 
