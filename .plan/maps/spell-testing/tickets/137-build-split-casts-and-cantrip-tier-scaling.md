@@ -14,7 +14,12 @@ Build 104's decision: `per_tier` on `ScalingRule` for level-0 entries, `split: t
 
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
 - Source: [104 Eldritch Blast multi-beam targeting](104-eldritch-blast-multi-beam-targeting.md) (report: ../assets/104-eldritch-blast-multi-beam-targeting-report.md) (Build).
-- Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
+- Regen ticket: the regen is wide (curve, panel and lift rows, see below), so get the user's OK first. Run curve, then panel, then spells. Never run beside another regen ticket.
+
+## After the engine overhaul
+
+- The standard caster casts Magic Missile and Scorching Ray (`data/party/standard-spells.json`), so changing them stales curve, panel and lift rows widely.
+- 104's "damage effects never carry riders" is no longer true for `spell_damage` marks.
 
 ## Resolution
 
