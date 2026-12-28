@@ -3,12 +3,12 @@ id: 223
 title: Regenerate the baselines for the concentration estimate
 type: task
 mode: HITL
-blocked_by: [222, 205, 183, 194, 150]
+blocked_by: [222, 205, 183, 194, 150, 226]
 ---
 
 ## Question
 
-Run the one shared full regen after 222, 205, 183, 194 and 150: curve, then panel, then spells.
+Run the one shared full regen after 222, 205, 183, 194, 150 and 226: curve, then panel, then spells.
 
 ## Notes
 
