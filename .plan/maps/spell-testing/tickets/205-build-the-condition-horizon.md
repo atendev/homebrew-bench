@@ -4,6 +4,8 @@ title: Build the condition horizon
 type: task
 mode: AFK
 blocked_by: [204]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-29T14:38:44Z
 ---
 
 ## Question
