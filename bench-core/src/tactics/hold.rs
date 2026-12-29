@@ -50,7 +50,7 @@ impl<'a> Ctx<'a> {
                 Effect::Condition(c) => {
                     let value = self.condition_value(footing.by(actor), c, save_dc, stops, target, depth);
                     control = control.max(value.control);
-                    advantage = advantage.max(value.damage);
+                    advantage = advantage.max(value.later);
                 }
                 Effect::TimedModifier(TimedModifier { target: ModifierTarget::BehaviorTable { die, rows }, .. }) => {
                     control = control.max(self.table_control(behavior::table_factor(*die, rows), target, depth));
@@ -76,7 +76,7 @@ impl<'a> Ctx<'a> {
                 _ => total.add(self.effect_value(actor, block, effect, target, depth, footing).0),
             }
         }
-        total.damage += advantage;
+        total.later += advantage;
         (total, control)
     }
 
@@ -96,7 +96,7 @@ impl<'a> Ctx<'a> {
         let advantage = self.advantage_damage(by, c, save_dc, stops, target);
         let threat = self.threat(target);
         let control = if threat == 0.0 { 0.0 } else { (factor * self.hold_chance(by, c, save_dc, stops, target) - carried).max(0.0) * threat };
-        Value { control, damage: advantage, ..Default::default() }
+        Value { control, later: advantage, ..Default::default() }
     }
 
     /// The share of `target`'s threat a behavior table takes, less what the target already lost.

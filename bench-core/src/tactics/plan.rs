@@ -4,6 +4,8 @@ use super::*;
 struct Approach<'t> {
     target: &'t Combatant,
     value: Value,
+    /// The kill test, read before `value` was capped.
+    drops_now: bool,
     picks: Vec<Vec<usize>>,
     movement: Vec<Movement>,
     penalty: f64,
@@ -98,7 +100,7 @@ impl<'a> Ctx<'a> {
         let melee = !repeating && needs_engaged(block, &self.book, &ability.effects, 0);
         let ranged = !repeating && has_ranged_attack(block, &self.book, &ability.effects, 0);
         let cast = Footing::for_plan(ability, section);
-        let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, cast).0.damage;
+        let immediate = |t: &Combatant| self.ability_value(actor, block, ability, t, 0, cast).0.total_damage();
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         let barred = self.target_barred(actor, block, ability);
         ranked.retain(|t| !barred(t) && !(melee && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
@@ -188,17 +190,18 @@ impl<'a> Ctx<'a> {
         if refused(target) {
             return None;
         }
-        value.damage = value.damage.min(hit_points(target));
-        Some(Approach { target, value, picks, movement, penalty, disengaged, spent, stepped_out })
+        let drops_now = drops(value, target);
+        let value = value.capped(hit_points(target));
+        Some(Approach { target, value, drops_now, picks, movement, penalty, disengaged, spent, stepped_out })
     }
 
     /// The plan for `ability` on the approached target, its other targets filled from `ranked`.
     #[allow(clippy::too_many_arguments)]
     fn strike_on(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, own: &BearerValue, ranked: &[&Combatant], approach: Approach, over: Option<&Combatant>) -> Plan {
-        let Approach { target, value, picks, movement, penalty, disengaged, spent, stepped_out } = approach;
+        let Approach { target, value, drops_now, picks, movement, penalty, disengaged, spent, stepped_out } = approach;
         let cast = Footing::for_plan(ability, section);
         let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id, spent, stepped_out);
-        let kill = if value.damage >= hit_points(target) && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
+        let kill = if drops_now && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
         let survival = kill - penalty + value.survival + own.survival;
         let w = &self.constants.weights;
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
@@ -239,8 +242,8 @@ impl<'a> Ctx<'a> {
                 continue;
             }
             let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
-            let hit = v.damage.min(hit_points(extra));
-            let kill = if hit >= hit_points(extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
+            let hit = v.total_damage().min(hit_points(extra));
+            let kill = if drops(v, extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
             if hit + v.control + v.survival <= 0.0 {
                 continue;
             }

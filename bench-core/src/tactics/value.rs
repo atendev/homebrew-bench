@@ -40,7 +40,7 @@ impl<'a> Ctx<'a> {
         let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
         v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
         v.add(self.rider_value(footing.by(actor), &save.on_failure, target, depth + 1, footing.action_cast).scaled(p_fail));
-        v.damage += self.repeat_damage_value(footing.by(actor), target, target_block, save) * p_fail;
+        v.later += self.repeat_damage_value(footing.by(actor), target, target_block, save) * p_fail;
         v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
         v
     }
@@ -293,6 +293,10 @@ impl<'a> Ctx<'a> {
                 }
                 other => self.effect_value(actor, block, other, target, depth + 1, footing).0,
             };
+            let value = match entry.delay {
+                crate::effect::Duration::Instant => value,
+                _ => Value { damage: 0.0, later: value.total_damage(), ..value },
+            };
             total.add(value.scaled(chance));
         }
         total
@@ -497,11 +501,11 @@ impl<'a> Ctx<'a> {
                 out.lethargy += cost;
             }
             let Some(term) = term else { continue };
-            out.damage += (term.value.damage * rounds + term.once.damage).min(term.damage_cap);
+            out.damage += (term.value.total_damage() * rounds + term.once.total_damage()).min(term.damage_cap);
             out.control += term.value.control * rounds + term.once.control;
             out.survival += term.value.survival * rounds + term.once.survival;
             if term.extra_action {
-                out.extra_action += term.value.damage;
+                out.extra_action += term.value.total_damage();
             }
             out.notes.extend(term.note);
         }
@@ -574,7 +578,7 @@ impl<'a> Ctx<'a> {
             }
             (ModifierTarget::TurnStart, _, _) => {
                 let worth = self.turn_start_value(by, bearer, &m.on_turn_start, opposed);
-                let total = |v: &Value| v.damage + v.control + v.survival;
+                let total = |v: &Value| v.worth();
                 if total(&worth.per_round) + total(&worth.once) <= 0.0 {
                     return None;
                 }
@@ -637,7 +641,7 @@ impl<'a> Ctx<'a> {
         }
         let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(by) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
-        Value { damage: value.damage, control: value.control, survival: value.survival, ..Default::default() }
+        Value { later: value.damage, control: value.control, survival: value.survival, ..Default::default() }
     }
 
     /// The bearer's best expected damage from one action its extra action allows, against its
@@ -653,7 +657,7 @@ impl<'a> Ctx<'a> {
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::extra_action_allows(only, a) && query::ability_ready(self.state, &bearer.id, a))
-            .map(|a| self.ability_value(bearer, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)))
+            .map(|a| self.ability_value(bearer, block, a, target, 0, Footing::default()).0.total_damage().min(hit_points(target)))
             .fold(0.0, f64::max)
     }
 
@@ -672,7 +676,7 @@ impl<'a> Ctx<'a> {
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &actor.id, a))
-            .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)), a))
+            .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.total_damage().min(hit_points(target)), a))
             .fold(None, |best: Option<(f64, &AbilityEntry)>, c| if best.map_or(true, |b| c.0 > b.0 + 1e-9) { Some(c) } else { best })?
             .1;
         let average = adjust_damage_mean(target_block, damage_type, dice_mean(dice));

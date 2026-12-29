@@ -399,3 +399,8 @@ pub(super) fn top_modifiers(block: &StatBlock, book: &SpellBook, effects: &[Effe
     }
     (found, only)
 }
+
+/// Whether the damage an action deals now reaches `target`'s Hit Points, read before any cap.
+pub(super) fn drops(value: Value, target: &Combatant) -> bool {
+    value.damage >= hit_points(target)
+}

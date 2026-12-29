@@ -26,3 +26,24 @@ The curve, panel and spell report moved to [223](223-regenerate-the-baselines-fo
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/build-condition-horizon`, the `wip:` commit holding this note.
+
+**Done.** Commit 1's code (204's rule): `Value.later`, `total_damage()`, `capped()`, `read.rs::drops`, `Approach.drops_now`, every damage reader switched, delayed non-`instant` moved to `later`. Two debuff tests now read `.later`. `cargo test -p bench-core --lib tactics` passes (274); nothing else was run.
+
+**Left, in order.**
+1. Commit 1 tests (ticket's list; new `tactics/tests/later.rs`; helpers in `tests/hold.rs`), the reason text check, its probe, commit.
+2. Attack share, Blinded, horizon: tests, probe, commit each.
+3. `POLICY_VERSION` 22 to 23, amend `docs/adr/0012-*`, name tests that fail on committed rows, full tests, clippy, `scripts/slow-tests.sh`, deslop, council, report, resolve.
+
+Probe: `bench batch --test-spell <id> --fights 500 --threads 4` (`vb build` first).
+
+**Design decisions (worked out, not yet built).**
+- Share: target's likely action (`threat_parts(target).likely`), `roll_value` `Attacks(Any)` over that plus `Saves(None)`, summed over its foes, inside `nested`; both 0 gives 1. `carried_factor(target, share)`. Return early only if the base factor is 0 (and no `takes_actions`), or carried covers it both shared and unshared, so a 0 share keeps the Advantage damage. `table_control` uses the shared carried. `choose_escape` keeps the unshared `condition_factor`.
+- Rounds: `Ctx.condition_rounds` is 1 under a new `one_turn` Cell, `reading_rolls`, `threat_nesting > 0` or `horizon < 2`; else `min(2, rounds_left).max(1)`. Set `one_turn` around zone `per_target` (also `zone_repick`), `repeat_value` inside `repeat_per_round` (not `slot_free_action`, which is cached) and `turn_start_value`.
+- Weights: round 2 is `hold² × keep × repeat-save fail × (rounds-1)`; subtract carried per round, floor 0. Take keep through `self.nested(..)` or `concentration_keep` recurses. Advantage second round: `(min(rounds, rounds_to_drop-1) - 1).clamp(0,1)`.
+- `save_count_value`: round r reads the walk after r-1 saves, weighted `[1, frac]`; list values read under `one_turn`; subtract the full (two-round) `held` once; riders scale by the weighted mean alive. A 3-failure count (Flesh to Stone) then never converts inside two rounds: say so in the report.
+
+**Files first.** `tactics/hold.rs`, `tactics/value.rs` (`save_count_value`, `rounds_left`), `tactics/read.rs` (`condition_factor`, `horizon`).

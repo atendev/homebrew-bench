@@ -407,7 +407,10 @@ struct ThreatParts {
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Value {
+    /// What the action deals now, the only part that can earn the kill bonus.
     damage: f64,
+    /// What lands after it: the Advantage it opens, rider modifiers, delayed and repeat damage.
+    later: f64,
     control: f64,
     heal: f64,
     /// Opportunity Attacks a teleport avoids.
@@ -419,6 +422,7 @@ struct Value {
 impl Value {
     fn add(&mut self, other: Value) {
         self.damage += other.damage;
+        self.later += other.later;
         self.control += other.control;
         self.heal += other.heal;
         self.survival += other.survival;
@@ -426,12 +430,21 @@ impl Value {
     }
 
     fn scaled(self, factor: f64) -> Value {
-        Value { damage: self.damage * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor, band_kill: self.band_kill && factor > 0.0 }
+        Value { damage: self.damage * factor, later: self.later * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor, band_kill: self.band_kill && factor > 0.0 }
     }
 
     /// What a Multiattack choice ranks its options by, and what a step-out must beat.
     fn worth(&self) -> f64 {
-        self.damage + self.control + self.survival
+        self.total_damage() + self.control + self.survival
+    }
+
+    fn total_damage(&self) -> f64 {
+        self.damage + self.later
+    }
+
+    /// The whole damage cut to the Hit Points it can still take, once the kill test has read `damage`.
+    fn capped(self, hit_points: f64) -> Value {
+        Value { damage: self.total_damage().min(hit_points), later: 0.0, ..self }
     }
 }
 

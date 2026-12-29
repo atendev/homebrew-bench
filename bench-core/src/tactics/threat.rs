@@ -50,8 +50,8 @@ impl<'a> Ctx<'a> {
             let mut parts = ThreatParts::default();
             for f in &foes {
                 let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
-                parts.damage += v.damage.min(hit_points(f)) / n;
-                parts.total += (v.damage + v.heal) / n;
+                parts.damage += v.total_damage().min(hit_points(f)) / n;
+                parts.total += (v.total_damage() + v.heal) / n;
             }
             if parts.damage > best.damage {
                 best.damage = parts.damage;
