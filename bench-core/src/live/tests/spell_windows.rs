@@ -281,3 +281,121 @@ fn a_save_an_override_sets_off_stays_unasked_before_its_rules_vintage() {
     assert!(state.pending.is_none());
     assert!(state.combatants[1].hp < state.combatants[1].max_hp);
 }
+
+fn remove(id: &str) -> Command {
+    Command::Remove { id: id.into(), reason: "fled".into() }
+}
+
+#[test]
+fn a_save_set_off_by_remove_opens_a_resistance_window() {
+    let mut state = ending_concentration_saves();
+    execute(&mut state, remove("goblin-warrior")).unwrap();
+    let prompt = state.pending.clone().expect("resistance window");
+    assert_eq!((prompt.kind.as_str(), prompt.actor_id.as_str()), ("resistance", "knight"));
+    assert!(state.combatants.iter().any(|c| c.id == "goblin-warrior"), "held until answered");
+
+    let taken = execute(&mut state, take("")).unwrap();
+    assert!(state.pending.is_none());
+    let got = lines(&taken).join("\n");
+    assert!(got.contains("REMOVE goblin-warrior") && got.contains("knight uses Legendary Resistance (2 left) and succeeds"), "{got}");
+    assert_eq!(state.combatants.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["knight"]);
+    assert_eq!(state.combatants[0].hp, state.combatants[0].max_hp);
+}
+
+/// The ogre holds the turn, and `knight` next in order starts its own in the goblin's aura.
+fn aura_after_the_ogre(knight: crate::stat_block::StatBlock) -> EncounterState {
+    let mut spec = reaction_spec(&[("fixtures/goblin-warrior.json", "monsters"), ("fixtures/ogre.json", PARTY_SIDE)], 1, PcDice::Engine);
+    let aura = serde_json::json!({"id": "dread", "name": "Dread", "kind": "modeled", "effects": [{"zone": {
+        "area": {"emanation": {"radius": 5}}, "origin": "self_", "on": ["start_turn"], "effect": doom_save()}}]});
+    spec.entrants[0].stat_block.traits.push(serde_json::from_value(aura).unwrap());
+    let (mut state, _) = start(spec).unwrap();
+    execute(&mut state, Command::Add { stat_block: Box::new(knight), side: PARTY_SIDE.into(), band: None, engaged_with: Some("goblin-warrior".into()) }).unwrap();
+    turn_of(&mut state, "ogre");
+    state.initiative_order = ["ogre", "knight", "goblin-warrior"].map(String::from).to_vec();
+    state
+}
+
+fn resisting_knight() -> crate::stat_block::StatBlock {
+    let mut knight = block("fixtures/knight.json");
+    knight.traits.push(holder());
+    knight
+}
+
+#[test]
+fn a_save_in_the_turn_a_remove_ends_holds_the_whole_remove() {
+    let mut state = aura_after_the_ogre(resisting_knight());
+
+    execute(&mut state, remove("ogre")).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| (p.kind.as_str(), p.actor_id.as_str())), Some(("resistance", "knight")));
+    assert_eq!(state.active_turn.as_deref(), Some("ogre"));
+    assert!(state.combatants.iter().any(|c| c.id == "ogre"));
+
+    let taken = execute(&mut state, take("")).unwrap();
+    assert!(state.pending.is_none());
+    assert!(!state.combatants.iter().any(|c| c.id == "ogre"));
+    assert_eq!(state.active_turn.as_deref(), Some("knight"));
+    assert!(lines(&taken).join("\n").contains("REMOVE ogre"), "{:?}", lines(&taken));
+}
+
+#[test]
+fn a_held_remove_asks_for_the_save_die_in_the_turn_it_ends() {
+    let mut knight = resisting_knight();
+    knight.class = block("party/standard/standard-striker-03.json").class;
+    let mut state = aura_after_the_ogre(knight);
+    state.settings.pc_dice = PcDice::Ask;
+    execute(&mut state, remove("ogre")).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| (p.kind.as_str(), p.sides)), Some(("dice", Some(20))));
+    execute(&mut state, Command::Respond { values: vec![2], decline: false, take: None }).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| p.kind.as_str()), Some("resistance"));
+    assert!(state.combatants.iter().any(|c| c.id == "ogre"));
+}
+
+#[test]
+fn a_save_in_the_turn_a_remove_ends_stays_unasked_before_its_rules_vintage() {
+    let mut state = aura_after_the_ogre(block("fixtures/knight.json"));
+    state.settings.rules_vintage = RulesVintage::RemoveWindows.before();
+    state.settings.pc_dice = PcDice::Ask;
+    execute(&mut state, remove("ogre")).unwrap();
+    assert!(state.pending.is_none());
+    assert!(!state.combatants.iter().any(|c| c.id == "ogre"));
+    let knight = state.combatants.iter().find(|c| c.id == "knight").unwrap();
+    assert!(knight.hp < knight.max_hp);
+}
+
+#[test]
+fn a_held_remove_replays_and_undoes() {
+    let mut spec = spec(PcDice::Engine);
+    let aura = serde_json::json!({"id": "dread", "name": "Dread", "kind": "modeled", "effects": [{"zone": {
+        "area": {"emanation": {"radius": 5}}, "origin": "self_", "on": ["start_turn"], "effect": doom_save()}}]});
+    spec.entrants[1].stat_block.traits.push(serde_json::from_value(aura).unwrap());
+    let (mut state, _) = start(spec).unwrap();
+    let mut knight = block("fixtures/knight.json");
+    knight.traits.push(holder());
+    execute(&mut state, Command::Add { stat_block: Box::new(knight), side: PARTY_SIDE.into(), band: None, engaged_with: Some("goblin-warrior".into()) }).unwrap();
+    for _ in 0..state.initiative_order.len() {
+        let order = &state.initiative_order;
+        let active = state.active_turn.clone().unwrap();
+        let next = order[(order.iter().position(|id| *id == active).unwrap() + 1) % order.len()].clone();
+        if next == "knight" {
+            break;
+        }
+        execute(&mut state, Command::EndTurn { legendary: vec![] }).unwrap();
+    }
+    let active = state.active_turn.clone().unwrap();
+    execute(&mut state, remove(&active)).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| p.kind.as_str()), Some("resistance"));
+    execute(&mut state, take("")).unwrap();
+    assert!(replay(&state).matches);
+    execute(&mut state, Command::Undo).unwrap();
+    assert_eq!(state.pending.as_ref().map(|p| p.kind.as_str()), Some("resistance"), "undo returns to the open window");
+}
+
+#[test]
+fn a_save_a_remove_sets_off_stays_unasked_before_its_rules_vintage() {
+    let mut state = ending_concentration_saves();
+    state.settings.rules_vintage = RulesVintage::RemoveWindows.before();
+    execute(&mut state, remove("goblin-warrior")).unwrap();
+    assert!(state.pending.is_none());
+    assert_eq!(state.combatants.len(), 1);
+    assert!(state.combatants[0].hp < state.combatants[0].max_hp);
+}

@@ -11,6 +11,6 @@ A monster with Legendary Resistance may turn a failed saving throw into a succes
 
 ## Known limits
 
-- Saves set off by `bench add` (an aura or zone taking in a creature) or `bench override` (an ended concentration) are held like any command's and open the window, from the `AddOverrideWindows` rules vintage on (ticket 224). `bench remove` still resolves its saves outside a held request. An override that needs a prompt of its own while another is open is refused.
+- Saves set off by `bench add` (an aura or zone taking in a creature) or `bench override` (an ended concentration) are held like any command's and open the window, from the `AddOverrideWindows` rules vintage on (ticket 224). `bench remove` is held whole, the turn it ends included, from the `RemoveWindows` vintage on (ticket 227). An override that needs a prompt of its own while another is open is refused.
 - A zone moment that takes several creatures at once does not tell the first prompt about the later ones.
 - Hold-length estimates and zone plans read a holder's save chance as it stands.

@@ -54,13 +54,16 @@ pub enum RulesVintage {
     /// A save that `bench add` or `bench override` sets off is held like any command's, so it opens
     /// its windows (ADR 0037).
     AddOverrideWindows,
+    /// `bench remove` is held whole, so a save from the turn it ends or the concentration it ends
+    /// opens its windows (ADR 0037).
+    RemoveWindows,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::AddOverrideWindows;
+    pub const CURRENT: Self = Self::RemoveWindows;
 
-    const CHAIN: [Self; 20] = [
+    const CHAIN: [Self; 21] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -81,6 +84,7 @@ impl RulesVintage {
         Self::FearApproach,
         Self::TypedUpcast,
         Self::AddOverrideWindows,
+        Self::RemoveWindows,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -141,10 +145,12 @@ pub(crate) struct SettingsWire {
     typed_upcast: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     add_override_windows: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    remove_windows: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 19] {
+    fn keys(&self) -> [bool; 20] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -165,6 +171,7 @@ impl SettingsWire {
             self.fear_approach,
             self.typed_upcast,
             self.add_override_windows,
+            self.remove_windows,
         ]
     }
 }
@@ -194,6 +201,7 @@ impl From<EncounterSettings> for SettingsWire {
             fear_approach: on(RulesVintage::FearApproach),
             typed_upcast: on(RulesVintage::TypedUpcast),
             add_override_windows: on(RulesVintage::AddOverrideWindows),
+            remove_windows: on(RulesVintage::RemoveWindows),
         }
     }
 }
