@@ -18,7 +18,7 @@ fn block(id: &str, hp: i32, ac: i32) -> StatBlock {
 }
 
 fn melee(id: &str, modifier: i32, dice: &str) -> AbilityEntry {
-    AbilityEntry { magical_effect: false,
+    AbilityEntry { magical_effect: false, repeats_spell: false,
         id: id.into(),
         name: id.into(),
         desc: None,
@@ -417,7 +417,7 @@ fn hasted_by(source: &str, bearer: &str) -> Vec<crate::encounter::ActiveModifier
         .into_iter()
         .map(|e| {
             let Effect::TimedModifier(m) = e else { panic!() };
-            crate::encounter::ActiveModifier { magical: None,
+            crate::encounter::ActiveModifier { magic: Default::default(),
                 target: m.target,
                 change: m.change,
                 remaining: m.duration,
@@ -516,7 +516,7 @@ fn marking_fight(brute_hp: i32) -> EncounterState {
 
 fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
     let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-    c.conditions.push(crate::encounter::ConditionInstance { magical: None, condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    c.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
 }
 
 fn bind(state: &mut EncounterState, id: &str, dc: i32) {
@@ -781,6 +781,7 @@ mod zones;
 mod death_ward;
 mod valuation_cache;
 mod hold;
+mod kill_bands;
 mod legendary_resistance;
 mod magic_resistance;
 
@@ -802,18 +803,6 @@ fn a_band_is_valued_as_the_one_the_target_is_in_now() {
     let (killed, hurt) = (lone(100), lone(101));
     assert!(killed > 90.0 && killed <= 100.0, "{killed}");
     assert!(hurt > 45.0 && hurt <= 54.0, "{hurt}");
-}
-
-/// `strike_plan` takes the first usable target by threat, so a band kill further down is passed over.
-#[test]
-fn a_strike_takes_a_band_kill_only_when_no_bigger_threat_is_above_the_band() {
-    let pick = |pc_dice: [&str; 2]| {
-        let mut state = claw_duel(pc_dice, [250, 90]);
-        snapshot(&mut state, "ogre").actions = vec![entry(serde_json::json!({"id": "bow", "name": "bow", "kind": "modeled", "effects": [slaying()]}))];
-        choose_action(&state, "ogre").targets
-    };
-    assert_eq!(pick(["1d8", "1d8"]), ["b"]);
-    assert_eq!(pick(["6d12", "1d4"]), ["a"]);
 }
 
 #[test]

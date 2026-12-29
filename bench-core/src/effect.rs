@@ -1091,7 +1091,8 @@ pub enum MagicResistanceSaves {
 
 /// Where a resolution's magic comes from: a spell, a stat block ability marked
 /// `magical_effect`, or nothing magical.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "MagicWire", into = "MagicWire")]
 pub enum Magic {
     #[default]
     None,
@@ -1101,7 +1102,7 @@ pub enum Magic {
 
 impl Magic {
     pub fn of(ability: &crate::stat_block::AbilityEntry) -> Self {
-        if ability.id == crate::engine::query::REPEAT_ABILITY_ID || ability.effects.iter().any(|e| matches!(e, Effect::Cast(_))) {
+        if ability.repeats_spell || ability.effects.iter().any(|e| matches!(e, Effect::Cast(_))) {
             Magic::Spell
         } else if ability.magical_effect {
             Magic::Other
@@ -1112,6 +1113,60 @@ impl Magic {
 
     pub fn is_magical(self) -> bool {
         self != Magic::None
+    }
+
+    pub fn is_none(&self) -> bool {
+        *self == Magic::None
+    }
+
+    /// `self`, or `other` when `self` is nothing magical.
+    pub fn or(self, other: Magic) -> Magic {
+        if self.is_none() { other } else { self }
+    }
+}
+
+/// How a save writes [`Magic`]. A spell's is `true`, so a save that predates the two kinds still
+/// reads and keeps its tamper hash.
+#[derive(Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(untagged)]
+enum MagicWire {
+    Flag(bool),
+    Named(NamedMagic),
+}
+
+#[derive(Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+enum NamedMagic {
+    Other,
+}
+
+impl From<MagicWire> for Magic {
+    fn from(wire: MagicWire) -> Self {
+        match wire {
+            MagicWire::Flag(true) => Magic::Spell,
+            MagicWire::Flag(false) => Magic::None,
+            MagicWire::Named(NamedMagic::Other) => Magic::Other,
+        }
+    }
+}
+
+impl From<Magic> for MagicWire {
+    fn from(magic: Magic) -> Self {
+        match magic {
+            Magic::None => MagicWire::Flag(false),
+            Magic::Spell => MagicWire::Flag(true),
+            Magic::Other => MagicWire::Named(NamedMagic::Other),
+        }
+    }
+}
+
+impl schemars::JsonSchema for Magic {
+    fn schema_name() -> String {
+        "Magic".into()
+    }
+
+    fn json_schema(gen: &mut schemars::gen::SchemaGenerator) -> schemars::schema::Schema {
+        MagicWire::json_schema(gen)
     }
 }
 
@@ -1547,10 +1602,26 @@ pub struct HitPointBand {
     pub effects: Vec<Effect>,
 }
 
+impl HitPointBand {
+    /// Whether this is a kill band: one that holds `dies` or `drop_to_zero`.
+    pub fn is_kill(&self) -> bool {
+        self.effects.iter().any(|e| matches!(e, Effect::Dies | Effect::DropToZero))
+    }
+}
+
 impl HitPointBands {
     /// The effects that apply to a target with `hp` Hit Points.
     pub fn applying(&self, hp: i32) -> &[Effect] {
-        self.bands.iter().find(|b| i64::from(hp) <= i64::from(b.max)).map_or(&self.otherwise, |b| &b.effects)
+        self.band(hp).map_or(&self.otherwise, |b| &b.effects)
+    }
+
+    fn band(&self, hp: i32) -> Option<&HitPointBand> {
+        self.bands.iter().find(|b| i64::from(hp) <= i64::from(b.max))
+    }
+
+    /// Whether `hp` Hit Points fit a kill band.
+    pub fn kills(&self, hp: i32) -> bool {
+        self.band(hp).is_some_and(HitPointBand::is_kill)
     }
 
     fn check(&self) -> Result<(), String> {

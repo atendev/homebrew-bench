@@ -4,6 +4,8 @@ title: Tidy how magic is carried
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-master-1798449536
+claimed_at: 2026-12-28T10:47:52Z
 ---
 
 ## Question
@@ -22,6 +24,10 @@ Clean up how Magic Resistance (216) carries "this effect is magical", with no ch
 - Skills: `codebase-design`, `code-review`.
 - No vintage step or epoch bump is expected. Run `bench baseline verify --sample 40 --threads 4`.
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+All six clean-ups are done, with no change to fight outcomes: `bench baseline verify --sample 40 --threads 4` passed (120 rows) and no row is stale. No vintage step or epoch bump.
+
+- A condition or modifier holds `Magic`, still saved under the key `magical`: `true` for a spell, `"other"` for another magical ability, left out otherwise. `true` for a spell keeps older spell saves identical, hash and replay.
+- The planner passes `Scored` (the caster and the magic). `zone_magic` serves the engine and the planner. The repeat ability sets `repeats_spell`. `in_resolution` no longer sets magic.
+- Excluded: keeping the old saved form for non-spell magic, which needs the `source_spell` guess this ticket removes. A live save from engines 0.1.115 to 0.1.120 that used a `magical_effect` ability still loads but replays with a divergence (ADR 0035, accepted divergences). No committed data marks an ability that way.

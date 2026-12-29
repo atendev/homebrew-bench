@@ -93,10 +93,10 @@ pub struct ConditionInstance {
     /// already bound to a `fixed` one here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub escape: Option<crate::effect::Escape>,
-    /// A magical effect applied this instance, so its repeat save is one against magic. Set only
-    /// on an instance that a save ends; absent means not magical.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub magical: Option<bool>,
+    /// The magic that applied this instance, so its repeat save is one against magic. Set only
+    /// on an instance that a save ends.
+    #[serde(default, rename = "magical", skip_serializing_if = "crate::effect::Magic::is_none")]
+    pub magic: crate::effect::Magic,
     /// The id of the held zone that applied this condition. A held zone counts the living creatures that carry one of its
     /// conditions (ADR 0025, held zones). Cleared when the zone ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -144,10 +144,10 @@ pub struct ActiveModifier {
     /// the condition is gone, by whatever road.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub while_condition: Option<Condition>,
-    /// A magical effect made this modifier, so its repeat save, turn-start effects and `on_end`
-    /// effects are magical. Set only on a modifier that has one of those; absent means not.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub magical: Option<bool>,
+    /// The magic that made this modifier, which its repeat save, turn-start effects and `on_end`
+    /// effects carry. Set only on a modifier that has one of those.
+    #[serde(default, rename = "magical", skip_serializing_if = "crate::effect::Magic::is_none")]
+    pub magic: crate::effect::Magic,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -836,6 +836,16 @@ impl EncounterState {
             .iter()
             .find(|c| c.id == combatant_id)
             .is_some_and(|c| c.side_id == PARTY_SIDE)
+    }
+
+    /// Whether `prompt` asks the party. A creature whose `bench add` the prompt holds is not a
+    /// combatant yet, so its side is read off the held command.
+    pub fn asks_party(&self, prompt: &PendingPrompt) -> bool {
+        if self.combatants.iter().any(|c| c.id == prompt.actor_id) {
+            return self.is_party(&prompt.actor_id);
+        }
+        let side = prompt.metadata.pointer("/request/command/side").or_else(|| prompt.metadata.pointer("/add/side"));
+        side.and_then(|s| s.as_str()) == Some(PARTY_SIDE)
     }
 }
 

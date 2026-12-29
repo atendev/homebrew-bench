@@ -216,6 +216,7 @@ impl<'a> Ctx<'a> {
                 default_resolution: None,
                 usage: None,
                 magical_effect: false,
+                repeats_spell: true,
                 trigger: None,
             };
             gain += self.repeat_per_round(actor, block, &repeat, cost)? * self.repeat_rounds(actor);

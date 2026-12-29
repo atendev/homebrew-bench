@@ -25,6 +25,7 @@ pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::s
         default_resolution: None,
         usage: None,
         magical_effect: false,
+        repeats_spell: true,
         trigger: None,
     })
 }

@@ -445,7 +445,7 @@ impl<'a> Ctx<'a> {
             return 0.0;
         }
         let (modifiers, only_modifiers) = top_modifiers(block, &self.book, effects);
-        let outlook = BuffOutlook::new(caster, Magic::Spell);
+        let outlook = BuffOutlook::new(Scored { actor: caster, magic: Magic::Spell });
         let borne_by = |bearer: ModifierBearer| modifiers.iter().filter(move |m| m.bearer == bearer);
         let mut value = self.bearer_value(&outlook, caster, borne_by(ModifierBearer::Actor));
         if only_modifiers {

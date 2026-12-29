@@ -63,7 +63,7 @@ fn a_spells_save_and_its_repeat_save_have_advantage() {
     let mut state = facing(snare(), Some(advantage()));
     let cast = act(&mut state, "mage", "snare", &["ogre"]).unwrap();
     assert!(resisted(&says(&cast, "save")), "{cast:?}");
-    assert_eq!(state.combatants[1].conditions[0].magical, Some(true));
+    assert_eq!(state.combatants[1].conditions[0].magic, Magic::Spell);
     let turn = end_turn(&mut state);
     assert!(resisted(&says(&turn, "repeat_save")), "{turn:?}");
 }
@@ -184,7 +184,7 @@ fn greater_resistance_beats_an_automatic_failure_on_a_save_and_a_repeat_save() {
     let mut state = facing(snare(), Some(greater()));
     let mut stuck = condition_from(Condition::Restrained, "mage");
     stuck.duration = serde_json::from_value(serde_json::json!({"until_save": {"ability": "dex", "dc": FAIL}})).unwrap();
-    stuck.magical = Some(true);
+    stuck.magic = Magic::Spell;
     state.combatants[1].conditions.extend([stuck, condition_from(Condition::Paralyzed, "mage")]);
     let turn = end_turn(&mut state);
     assert_eq!(says(&turn, "repeat_save"), ["ogre succeeds on the repeat save without rolling (magic resistance)"]);
@@ -229,7 +229,7 @@ fn an_older_save_with_a_zone_and_a_repeat_save_in_progress_rolls_as_before() {
         act(&mut state, "mage", "mire", &["ogre"]).unwrap();
         let saved = serde_json::to_string(&state).unwrap();
         let mut state: EncounterState = serde_json::from_str(&saved.replace("\"magical\":true,", "").replace(",\"magical\":true", "")).unwrap();
-        assert_eq!(state.combatants[1].conditions[0].magical, None);
+        assert_eq!(state.combatants[1].conditions[0].magic, Magic::None);
         let mut events = end_turn(&mut state);
         events.extend(end_turn(&mut state));
         assert!(["repeat_save", "zone"].iter().all(|kind| events.iter().any(|e| e.kind == *kind)), "{events:?}");
@@ -238,4 +238,18 @@ fn an_older_save_with_a_zone_and_a_repeat_save_in_progress_rolls_as_before() {
     let replayed = run(true);
     assert_eq!(replayed, run(false));
     assert!(replayed.iter().all(|m| !m.to_lowercase().contains("magic resistance")));
+}
+
+#[test]
+fn a_spells_magic_is_saved_as_older_engines_wrote_it() {
+    let mut state = facing(snare(), None);
+    act(&mut state, "mage", "snare", &["ogre"]).unwrap();
+    let saved = serde_json::to_string(&state).unwrap();
+    assert!(saved.contains("\"magical\":true"), "{saved}");
+    let loaded: EncounterState = serde_json::from_str(&saved).unwrap();
+    assert_eq!(loaded.combatants[1].conditions[0].magic, Magic::Spell);
+    assert_eq!(loaded.game_hash(), state.game_hash());
+
+    assert_eq!(serde_json::to_string(&Magic::Other).unwrap(), "\"other\"");
+    assert_eq!(serde_json::from_str::<Magic>("\"other\"").unwrap(), Magic::Other);
 }

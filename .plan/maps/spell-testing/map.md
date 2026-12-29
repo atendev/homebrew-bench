@@ -211,6 +211,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build Legendary Resistance](tickets/217-build-legendary-resistance.md): built per 188 (engine 0.1.115, ADR 0037, no epoch or vintage step); the party wins slightly more against the spend rule than against always spending on 3 and 4 uses, about the same on 6.
 - [Follow up the batch 19 review findings](tickets/225-follow-up-the-batch-19-review-findings.md): both suspected bugs were real and are fixed (Legendary Resistance in planner odds; move-then-attack nested in a multiattack), tidy items done, no epoch bump
 - [Strike plans prefer a band kill over a higher threat](tickets/166-strike-plans-prefer-a-band-kill-over-a-higher-threat.md): sometimes; a use with a kill band (`dies` or `drop_to_zero`) switches to a lower threat it can kill when that removes more danger (threat x share of Hit Points removed, plus control, capped at threat) than hitting the top threat; every other strike is unchanged; new `kill_bands` feature epoch, no policy bump. Report: [166 report](assets/166-strike-plans-prefer-a-band-kill-over-a-higher-threat-report.md)
+- [Tidy how magic is carried](tickets/221-tidy-how-magic-is-carried.md): a condition or modifier stores its `Magic` (spell still saved as `true`); saves from engines 0.1.115 to 0.1.120 that used a non-spell magical ability load but replay with a divergence (ADR 0035)
+- [Open resistance windows for add and override saves](tickets/224-open-resistance-windows-for-add-and-override-saves.md): `bench add` and `bench override` are held like other commands, so their saves open resistance windows; older saved fights behave as before, and an override needing a second prompt is refused
+- [Build the kill band target choice](tickets/226-build-the-kill-band-target-choice.md): a strike with a kill band takes a lower threat it can kill when that removes more danger (`kill_bands` epoch 1; 223 regenerates)
 
 ## Not yet specified
 
@@ -260,11 +263,9 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build the condition horizon](tickets/205-build-the-condition-horizon.md)
 - [Build source-turn-start modifiers and modifier escapes](tickets/214-build-source-turn-start-modifiers-and-modifier-escapes.md)
 - [Switch the SRD save immunity entries](tickets/210-switch-the-srd-save-immunity-entries.md)
-- [Tidy how magic is carried](tickets/221-tidy-how-magic-is-carried.md)
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md)
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md)
-- [Open resistance windows for saves set off by `bench add` and `bench override`](tickets/224-open-resistance-windows-for-add-and-override-saves.md)
-- [Build the kill band target choice](tickets/226-build-the-kill-band-target-choice.md)
+- [Open resistance windows for saves set off by `bench remove`](tickets/227-open-resistance-windows-for-remove-saves.md)
 
 ## Build tickets
 

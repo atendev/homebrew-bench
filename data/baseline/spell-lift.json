@@ -303,7 +303,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.01,
@@ -335,7 +335,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "2142127129c7ba7f89a390f7a6cac00d62e11d98467c1223178180f74e95fe00",
+          "fingerprint": "6b968f37bd74552d700bee6dcab20da42e8efe6df8690ef0b470dbabf20d0dd5",
           "provenance": "generated"
         }
       ]
@@ -448,7 +448,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -480,7 +480,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b3393d78340a029c52dab9931feb1b4232ba6c677a2535e2a42078f81db0ef8d",
+          "fingerprint": "7040b1b14bc5aba39df7ca7927ba355f24b6feb62a1d6a8f9fc13dd5bd96bb02",
           "provenance": "generated"
         }
       ]
@@ -586,7 +586,7 @@
           "reason": "the engine does not apply its upcast clause: Each target's Hit Points increase by 5 for each spell slot level above 2",
           "members": [],
           "notes": [],
-          "fingerprint": "8f4f56efaede1f7d5ec784a178b9eb3d1b37215b86237a20a58c7d32c0af15f0",
+          "fingerprint": "895d23cc043d4979fd1c3ad0efaeb56d317221edbab8b054a5dbd044fec8ac95",
           "provenance": "generated"
         }
       ]
@@ -682,7 +682,7 @@
           "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "8051fb6855920c4ea115d84d3b8cd6a60e943b645d4fbdec7bea33ff154ea9ed",
+          "fingerprint": "fd85607d9995e45e85ad364f6571e98df77a63f6f98cdbecccfc4d0203acf259",
           "provenance": "generated"
         }
       ]
@@ -778,7 +778,7 @@
           "reason": "the engine does not apply its upcast clause: The damage of the Grasping Hand increases by 2d6 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "93e3025de88504c234d3c3553c83fd8b4bdca35797fa052d405df5840aefe18d",
+          "fingerprint": "cc0c473ccb31be37f71825c1cbee05ca0c0af02a8d516664474dceb787c226a2",
           "provenance": "generated"
         }
       ]
@@ -1146,7 +1146,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.004,
@@ -1179,7 +1179,7 @@
           "ids_per_cast": 3.8,
           "members": [],
           "notes": [],
-          "fingerprint": "ac675300d26e72fdc61cb5f4d56faa0604ee6cfc9fc26568becdb4179dbfebd7",
+          "fingerprint": "0cdb54997b8c5c447b2b086fc5a2af7867a4a74ff2b220eb85ed3c3e910fc248",
           "provenance": "generated"
         }
       ]
@@ -1405,7 +1405,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.052,
@@ -1438,7 +1438,7 @@
           "ids_per_cast": 3.42,
           "members": [],
           "notes": [],
-          "fingerprint": "9c2aba5f557560d77626be5cc8bab720e31dc8213c4757a11362fe5ad323b539",
+          "fingerprint": "9809b78b9957fe4d6e786cf1897b7108c7df50c6806e709f65e87347cb6ebec5",
           "provenance": "generated"
         }
       ]
@@ -1630,7 +1630,7 @@
           "reason": "the engine does not apply its upcast clause: A level 4 slot lets your Concentration last up to 10 minutes. A level 5+ slot needs no Concentration and lasts 8 hours (level 5-6) or 24 hours (level 7-8); a level 9 slot lasts until dispelled",
           "members": [],
           "notes": [],
-          "fingerprint": "4c4292dfa3aed685cf702fe4e1c2acfc0d6c8cf65bacbc29ff1abfb6c8fd69df",
+          "fingerprint": "960ae7ed38ec33390050e77240b1d87dc56912135deb8f6be7e93494f0ef19fe",
           "provenance": "generated"
         }
       ]
@@ -2078,7 +2078,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.014,
@@ -2099,9 +2099,9 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": 0.016,
-            "low": -0.0266,
-            "high": 0.0586,
+            "mean": 0.018,
+            "low": -0.0244,
+            "high": 0.0604,
             "fights": 500
           },
           "casts": 292,
@@ -2111,7 +2111,7 @@
           "ids_per_cast": 4.0,
           "members": [],
           "notes": [],
-          "fingerprint": "124c3bb92f71bcfa3fa33de1f33453daa79db18a898b13200c8065a501a04de3",
+          "fingerprint": "33b9eb76a40b43a5914e9610a7268fda793f3dd04fea6010d686cfec1bb052fa",
           "provenance": "generated"
         }
       ]
@@ -2337,7 +2337,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.01,
@@ -2370,7 +2370,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "9efe05a79636e2cc844546fc2d65da718113f48a30c75e86a20e93107fbcb0fb",
+          "fingerprint": "2ca0175af1d0a24d1dda22d3903194decbe3548212e69cefc91ac33a6d168527",
           "provenance": "generated"
         }
       ]
@@ -2572,13 +2572,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "8557ffc5926a7f3ebe02aa602d15aaf786f058cb23acf8af841848c812099280",
+          "fingerprint": "ee4186ed31c80ceb1115c11461d09baca4747b72f7408240c920194723114c80",
           "provenance": "generated"
         }
       ]
@@ -2970,7 +2970,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.008,
@@ -3002,7 +3002,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "0686d10b3f48bd236d375a0705081a800e4ee3c83ff7341fb169bab5c30bf49b",
+          "fingerprint": "8f46886b266feda3e6a64ef397d0cabeb3ce5cd28a0d811447ef01dfb381e500",
           "provenance": "generated"
         }
       ]
@@ -3264,7 +3264,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.022,
@@ -3296,7 +3296,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "22e7ff8dc8e167374ac9522a7a29a23852de6b9c2ba5a6be08f15b39c3b78710",
+          "fingerprint": "77e94eaab77baab2300c03ad2e51e4200825df73d48b9ff91da2efbac4c2bb3c",
           "provenance": "generated"
         }
       ]
@@ -3438,7 +3438,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.002,
@@ -3471,7 +3471,7 @@
           "ids_per_cast": 3.92,
           "members": [],
           "notes": [],
-          "fingerprint": "f99b0458fa38aa1803a6324eaedc35c4d4fdd01104dcf53aa9b5d05e1477d3b1",
+          "fingerprint": "fe31696eb3b5d59979c13d9e194b67220f3aa33f271479be0adc94b37145f94a",
           "provenance": "generated"
         }
       ]
@@ -3670,13 +3670,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "9887e072b770f093b1f339174f0c45eafdc8458ef612e9fd1ba76046e561d9ee",
+          "fingerprint": "0f68f762fb63e7141d3f858c80626f18bf5bfd6c9d81a5eeb2d10bddb59de92f",
           "provenance": "generated"
         }
       ]
@@ -4028,13 +4028,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "984ad87b0251297fd02cdafe1c8b4d0e42610138768714ce9ecf0e180fea519a",
+          "fingerprint": "b2e6e595c1eb260d95723c6bea7c4fd6a839b5ad449d80c3469f9c4c3f2b6930",
           "provenance": "generated"
         }
       ]
@@ -4173,7 +4173,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -4205,7 +4205,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "9e930a87e28861a310972cb66a3bcf9a9e86e680a8e2cd6c8540dde4e3624b95",
+          "fingerprint": "6b7f597eccd0eaeb0de55f459a8bf4bd5c0407900941be6a702ea11df80b692a",
           "provenance": "generated"
         }
       ]
@@ -4344,7 +4344,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.102,
@@ -4376,7 +4376,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "438478c8ef5a9241680ca247a5dc0c158f9a3a56b626ba4067720fb834538cea",
+          "fingerprint": "02f10655b3269c03eb5f534b9e4efd5edb8143faf8d1ca1a64daca70435bb5b5",
           "provenance": "generated"
         }
       ]
@@ -4556,7 +4556,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.044,
@@ -4588,7 +4588,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "4b483e5e7dc7f01a60925292229a478541943ce034d6fbd339a5c6059d436ae1",
+          "fingerprint": "bb3cbc90f68269f674f4bf10fec1dfb0ca9bbf22ab84fbf963b4a49c534d40a0",
           "provenance": "generated"
         }
       ]
@@ -4880,13 +4880,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "ab9d52b1362f1bd0d6f0a5507a2de38ca9bbedf35d39b6db805e9ebc5c9def9d",
+          "fingerprint": "6529be06cfb8fb03ec28d68c82836cbabb9785dad3d86497223e38d3c3b5ea82",
           "provenance": "generated"
         }
       ]
@@ -5066,7 +5066,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.054,
@@ -5098,7 +5098,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "1e68b278744478292c0872f51b057e4faa937f6ed9320b6a37c2896898bd2dbe",
+          "fingerprint": "6954582a4d672578f67292f4747b1778781af1769b436f2fdb669e9ae04e820e",
           "provenance": "generated"
         }
       ]
@@ -5206,7 +5206,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "ab894ccaefda367e889203784f0b47584c38bd12df9340882d121efb1d4654af",
+          "fingerprint": "19a1e0453cd17f1fa77b58c67176a210abae2f43aac385a835cbb4e148932879",
           "provenance": "generated"
         }
       ]
@@ -5345,7 +5345,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.01,
@@ -5377,7 +5377,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a3fed352467b424edda337ffc331166a203172da0ff1b3eff0dae17de23e9bbc",
+          "fingerprint": "7a9ad8fa9e98fc2e42313d6a1b60fda394ecea81b82baae293e84f0d5de87608",
           "provenance": "generated"
         }
       ]
@@ -5598,7 +5598,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -5630,7 +5630,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "5207a497e985d9855006834f910733ca976fdf09578204aaf353faa89e52d5e0",
+          "fingerprint": "585e0267a65b160cb715bda5499004a829c4e8459251ef48b73d5024ca85487f",
           "provenance": "generated"
         }
       ]
@@ -6006,18 +6006,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.13,
-            "low": 0.0758,
-            "high": 0.1842,
+            "mean": 0.134,
+            "low": 0.0802,
+            "high": 0.1878,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.075,
-            "low": -0.0171,
-            "high": 0.1671,
+            "mean": 0.085,
+            "low": -0.0059,
+            "high": 0.1759,
             "fights": 200
           },
           "group_lift": {
@@ -6027,19 +6027,19 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.186,
-            "low": -0.2398,
-            "high": -0.1322,
+            "mean": -0.188,
+            "low": -0.2413,
+            "high": -0.1347,
             "fights": 500
           },
-          "casts": 794,
+          "casts": 791,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 44.19,
+          "healing_per_cast": 44.3,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "06143df36c45208f1991c060417821e8b51f8efc0a6a6b60e1307eddc889af4c",
+          "fingerprint": "be9d387932d86fd1daa1fe2d6beacd9b927be7c98a6ce38389828fe5573b1ac3",
           "provenance": "generated"
         }
       ]
@@ -6252,18 +6252,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.07,
-            "low": 0.0225,
-            "high": 0.1175,
+            "mean": 0.068,
+            "low": 0.0187,
+            "high": 0.1173,
             "fights": 500
           },
           "single_lift": {
-            "mean": -0.065,
-            "low": -0.1241,
-            "high": -0.0059,
+            "mean": -0.07,
+            "low": -0.1374,
+            "high": -0.0026,
             "fights": 200
           },
           "group_lift": {
@@ -6273,19 +6273,19 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.124,
-            "low": -0.1708,
-            "high": -0.0772,
+            "mean": -0.11,
+            "low": -0.1582,
+            "high": -0.0618,
             "fights": 500
           },
-          "casts": 337,
+          "casts": 322,
           "countered": 0,
-          "damage_per_cast": 70.88,
+          "damage_per_cast": 71.16,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b636d6dfad26427ebc65288c2f1623e09bd1c58fe5846388d2a99035d789019f",
+          "fingerprint": "023b9e0e211431d245fa636e30c5c8fc39454785e2d5aa5b364095d5bea637b4",
           "provenance": "generated"
         }
       ]
@@ -6333,7 +6333,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a9e1baf7ea2e004721d9a5798db7528bd6f90fbf6e216b8e93272b730e0bbd77",
+          "fingerprint": "d041f026c1d8c368ddb42783e20e0b02785b8dd33ca7a7b327715e15d6cb3d54",
           "provenance": "generated"
         }
       ]
@@ -6367,7 +6367,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a level 9 spell slot (up to 8 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "bc6ba2fda989bb55bb15056081d537cf30128ff6c03191372afb8b648cd5a513",
+          "fingerprint": "4b3a78dcd40bae407bee6ccd07211be46cad952f1d4f68df235c727a787342d9",
           "provenance": "generated"
         }
       ]
@@ -6437,7 +6437,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "d04786f22edf48de7238c194e4f78303087fcb426a5f79f6177c11d4c308d84d",
+          "fingerprint": "b56ea606a20a43ceb4a569fb5f618eb90c3d320448351490235814bfff89b8c3",
           "provenance": "generated"
         }
       ]
@@ -6553,7 +6553,7 @@
           "reason": "the engine does not apply its upcast clause: You can target up to three willing creatures (including yourself) for each spell slot level above 7. The creatures must be within 10 feet of you when you cast the spell",
           "members": [],
           "notes": [],
-          "fingerprint": "4908cee53c1570efa2e69b9b84b0b54f2d24ec7c777834c03deecd15d9d432d9",
+          "fingerprint": "105b58e8cd656471870677b1e0ca34c5d42a41aa4fa5b98511231f00ad84d2f3",
           "provenance": "generated"
         }
       ]
@@ -6811,7 +6811,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -6843,7 +6843,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "03e4748691fd3633a9dde237acfb3e8e27474af545b0c1aefc4d3c201c7c3f11",
+          "fingerprint": "aca2ce5f9b9ce3303716c4a00e4f7b6e2d4f3c8c948f44420a5100607f5ef51e",
           "provenance": "generated"
         }
       ]
@@ -7153,7 +7153,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -7185,7 +7185,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f2a47f5665546067fa79d2661e971124f0f93a4e27635b2cad8e8bbd15d96fbb",
+          "fingerprint": "cb91eb0570da1fb57ad58592fdeb210556077611f5c7a8f6035cffd89ce063bb",
           "provenance": "generated"
         }
       ]
@@ -7365,7 +7365,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.006,
@@ -7397,7 +7397,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "fb3dd862d76c7ab7bdf52a875171249d5b257aa029dcf453f6d030e457e847d6",
+          "fingerprint": "064092fef0664a80c51664446670e776ff9e518135c82ec83a4c293c062b5876",
           "provenance": "generated"
         }
       ]
@@ -7503,13 +7503,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "f4a579a8196b655447196d38746b018987e2448b6d7ca501fcc43ad0078ff7b7",
+          "fingerprint": "b58cbbe0a940028eb182e1a939b559a9ce77ac2ddb7a0716c89666df58341ba0",
           "provenance": "generated"
         }
       ]
@@ -7528,7 +7528,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "c91bc4a3e05e61c2aa43622bf34624bec2ca754cc7810d9a4b0eed1222548e32",
+          "fingerprint": "c20adb413a2736256ae11e9dc665cd17fac375f8af358b3491049c427beebc01",
           "provenance": "generated"
         }
       ]
@@ -7667,7 +7667,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.006,
@@ -7699,7 +7699,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "54517e840feb3e738cc9c88424e6396de5e16b27138e00171850df238b50556d",
+          "fingerprint": "740d7604c8499d8f71592781d35403f4b86fec1cb539ca1ce1f3e2a0e2bc7cf0",
           "provenance": "generated"
         }
       ]
@@ -7805,7 +7805,7 @@
           "reason": "the engine does not apply its upcast clause: The barrier blocks spells of 1 level higher for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "432ee1e8fb5ecca7be8a46a444dcda2513933db2139e104ea8e5b16e9eeb5e88",
+          "fingerprint": "12be1f9ceb338e9d58c8458fc3484fe1589f88b817e93cfae2338eb90cce1bdd",
           "provenance": "generated"
         }
       ]
@@ -8263,7 +8263,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -8295,7 +8295,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "608c70eb368005f0fab4cc2c4664964b6ba52660854ceb037c669867df39397a",
+          "fingerprint": "461162eef30cfe8fa77b79e4a758ea191de6cb362c7c47daee9a13ddcf5b718e",
           "provenance": "generated"
         }
       ]
@@ -8535,18 +8535,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.142,
-            "low": 0.0895,
-            "high": 0.1945,
+            "mean": 0.14,
+            "low": 0.0876,
+            "high": 0.1924,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.09,
-            "low": 0.003,
-            "high": 0.177,
+            "mean": 0.085,
+            "low": -0.0015,
+            "high": 0.1715,
             "fights": 200
           },
           "group_lift": {
@@ -8556,9 +8556,9 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.192,
-            "low": -0.2457,
-            "high": -0.1383,
+            "mean": -0.194,
+            "low": -0.2473,
+            "high": -0.1407,
             "fights": 500
           },
           "casts": 618,
@@ -8568,7 +8568,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "7e17b0c8e5c58730ac04365040464d8f4273e12e456ee7cd71bbb23048bbb43a",
+          "fingerprint": "b0ee068c6dd4db0952e111ea5b8a10a84f6066c5b8b5b7828683bb1430f0fd2a",
           "provenance": "generated"
         }
       ]
@@ -8920,18 +8920,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.122,
-            "low": 0.078,
-            "high": 0.166,
+            "mean": 0.118,
+            "low": 0.0736,
+            "high": 0.1624,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.005,
-            "low": -0.0579,
-            "high": 0.0679,
+            "mean": -0.005,
+            "low": -0.0694,
+            "high": 0.0594,
             "fights": 200
           },
           "group_lift": {
@@ -8946,14 +8946,14 @@
             "high": -0.0593,
             "fights": 500
           },
-          "casts": 569,
+          "casts": 554,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 39.43,
+          "healing_per_cast": 40.24,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "938d3b62ebf9d2b64c1056961d48505473ec1178dbcfdc77fdc17610ae7c82ce",
+          "fingerprint": "471d6d1579af65179adecf1d3cacf1c71e917e4cc4aaf798a99dd328f6a7170e",
           "provenance": "generated"
         }
       ]
@@ -9117,7 +9117,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3-4 (up to 8 hours), or 5+ (24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "043043f72842ee4eb1b0ce877b7ef864f140904e3afe78eec3dd65f213dc3c8e",
+          "fingerprint": "fd917a3823ac54bbe50dae257c8c1985a9cc8f773fdc0bd74a458dc7acd4fc78",
           "provenance": "generated"
         }
       ]
@@ -9469,7 +9469,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.004,
@@ -9502,7 +9502,7 @@
           "ids_per_cast": 3.37,
           "members": [],
           "notes": [],
-          "fingerprint": "c0d7b3e1593632464336eb475da873fd1cd44228d74ee9634bc2f827ab271699",
+          "fingerprint": "f5f3beee08c751e6203105b2dc1264c9040fdba259813627ab3be0a9213b620c",
           "provenance": "generated"
         }
       ]
@@ -9686,18 +9686,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": -0.006,
-            "low": -0.0148,
-            "high": 0.0028,
+            "mean": -0.004,
+            "low": -0.0136,
+            "high": 0.0056,
             "fights": 500
           },
           "single_lift": {
-            "mean": -0.005,
-            "low": -0.022,
-            "high": 0.012,
+            "mean": 0.0,
+            "low": -0.0196,
+            "high": 0.0196,
             "fights": 200
           },
           "group_lift": {
@@ -9719,7 +9719,7 @@
           "ids_per_cast": 1.65,
           "members": [],
           "notes": [],
-          "fingerprint": "b98e9faa6f8b030efaf7933d2b8dc2cbd0b927b99ed758ed730cb2230ebd0e8c",
+          "fingerprint": "e3a97d880dbfacd806dee3d668b3fcf9e3b37735d3d9c69ca1944b70ef8134f1",
           "provenance": "generated"
         }
       ]
@@ -9921,13 +9921,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "7ad9de0beae65f008a15c9445e87a081a72b80cf579e3a2f3d1754ef99e2af9f",
+          "fingerprint": "db54b016fcac41804ff9582d835d5145a070be79106d02de25d62b7bd4243e3a",
           "provenance": "generated"
         }
       ]
@@ -10120,7 +10120,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 3-4 (up to 8 hours) or 5+ (up to 24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "56860142396728b15d70106b048d9cbd6603d105b944f0cfe4470976d6072925",
+          "fingerprint": "c1793e077c568688f15b7a76785e0ef52600ad3d636d99b85386a853797dd82d",
           "provenance": "generated"
         }
       ]
@@ -10434,7 +10434,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.002,
@@ -10466,7 +10466,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "57f2a4925563ebc6ecf58b3a1f2360febf02ca25f5c694115dbf3efa91c8438b",
+          "fingerprint": "c328b0b861041755f0f56bfdec534e13d0eb1c104693ed5f9e4e50a0c455d093",
           "provenance": "generated"
         }
       ]
@@ -10687,7 +10687,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -10719,7 +10719,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b60fdefdb82b2c7cf3a69d841200769e10a76e23f6d289c772c29fdf05d1b244",
+          "fingerprint": "f141eef6943cd25e4958159656513aef5db37f517aa99043c3030cd27a42e606",
           "provenance": "generated"
         }
       ]
@@ -11119,7 +11119,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.012,
@@ -11152,7 +11152,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "964d48f77ec947fb6ec0c9f01f135725c4b7057830278573062086fd8b66c6d9",
+          "fingerprint": "3afbdca0905a00568786bab7e00a8987ceddf502285021985554d6ece001d803",
           "provenance": "generated"
         }
       ]
@@ -11332,7 +11332,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.082,
@@ -11364,7 +11364,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "43e9526ba6b41add4028360438331b4d0a64418f1d9eac02bd2203e8d5b929a8",
+          "fingerprint": "47e2431a65921f834b5c7309162a087b173abc54c5a730d369ffd0fa16383a75",
           "provenance": "generated"
         }
       ]
@@ -11485,13 +11485,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "9036126571bf5f8fd6e79a110c50922fdc4b14493b66e8d19b2253043eae2dac",
+          "fingerprint": "53d89fd6802bb31fd777a7e373d64318897dbd6c31b8d278c0e18ec84b537537",
           "provenance": "generated"
         }
       ]
@@ -11824,7 +11824,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.008,
@@ -11856,7 +11856,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "9c9a01dc502fa3e818ac78673762631bf6f6dc13e8b4af1cb7b07736d6684988",
+          "fingerprint": "c9734a94653713634ebbf6d1c3582fc103efb2f83006fd822e2f694e377e1a52",
           "provenance": "generated"
         }
       ]
@@ -12208,7 +12208,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.012,
@@ -12241,7 +12241,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c2a714e6520270ed72f19cdc0cf46768d7716355a0ff50a2d6f8ed56cd38af03",
+          "fingerprint": "f2fd31707cd803c5857b7b47e09ac39b988e59250a060f30ad2dbf163496944f",
           "provenance": "generated"
         }
       ]
@@ -12425,18 +12425,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.056,
-            "low": 0.0199,
-            "high": 0.0921,
+            "mean": 0.054,
+            "low": 0.0177,
+            "high": 0.0903,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.02,
-            "low": -0.0389,
-            "high": 0.0789,
+            "mean": 0.015,
+            "low": -0.0447,
+            "high": 0.0747,
             "fights": 200
           },
           "group_lift": {
@@ -12446,19 +12446,19 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.056,
-            "low": -0.0957,
-            "high": -0.0163,
+            "mean": -0.054,
+            "low": -0.0939,
+            "high": -0.0141,
             "fights": 500
           },
-          "casts": 1061,
+          "casts": 1044,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 103.69,
+          "healing_per_cast": 104.07,
           "ids_per_cast": 3.11,
           "members": [],
           "notes": [],
-          "fingerprint": "508c3da03b69c2be1f335703c5471103344adc825824a55f4ae8f93b0ddcec78",
+          "fingerprint": "0b72564471330e5b24eb196d52b9e717ac94d7eea3cf22556e347e9549b44b5d",
           "provenance": "generated"
         }
       ]
@@ -12474,13 +12474,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "97d983cad286c5bdbca697608d06b9e6ff507d6417c82d37cedda2f340bdefca",
+          "fingerprint": "29568983661fa51e50fb9736e0e177231a245680f6902f7aa5822066654560a6",
           "provenance": "generated"
         }
       ]
@@ -12748,18 +12748,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.126,
-            "low": 0.085,
-            "high": 0.167,
+            "mean": 0.122,
+            "low": 0.0813,
+            "high": 0.1627,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.05,
-            "low": -0.0069,
-            "high": 0.1069,
+            "mean": 0.04,
+            "low": -0.0153,
+            "high": 0.0953,
             "fights": 200
           },
           "group_lift": {
@@ -12769,19 +12769,19 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.142,
-            "low": -0.1866,
-            "high": -0.0974,
+            "mean": -0.144,
+            "low": -0.1887,
+            "high": -0.0993,
             "fights": 500
           },
-          "casts": 1186,
+          "casts": 1166,
           "countered": 0,
           "damage_per_cast": 0.0,
-          "healing_per_cast": 43.15,
-          "ids_per_cast": 2.81,
+          "healing_per_cast": 43.47,
+          "ids_per_cast": 2.82,
           "members": [],
           "notes": [],
-          "fingerprint": "385de56359e6593d6abf24bb4feb3c93a6fce3b205c5b7cec0bb15d0f7c90962",
+          "fingerprint": "48b20c84a07723fa7cca007c91cb8267d158e5207a2b1cba724d01adb8b15bc3",
           "provenance": "generated"
         }
       ]
@@ -12839,7 +12839,7 @@
           "reason": "the engine does not apply its upcast clause: The duration is longer with a spell slot of level 7 (10 days), 8 (30 days), or 9 (366 days)",
           "members": [],
           "notes": [],
-          "fingerprint": "bf68390cd3966fc268c51fbba14f6b14055d04e663ddab1f592aa7ced65e464e",
+          "fingerprint": "2e2507ec0228b55a99844a45750e3ac1efe3114c0e0354a093c7575095d26f29",
           "provenance": "generated"
         }
       ]
@@ -12855,18 +12855,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.31,
-            "low": 0.2624,
-            "high": 0.3576,
+            "mean": 0.304,
+            "low": 0.256,
+            "high": 0.352,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.215,
-            "low": 0.1353,
-            "high": 0.2947,
+            "mean": 0.2,
+            "low": 0.119,
+            "high": 0.281,
             "fights": 200
           },
           "group_lift": {
@@ -12876,9 +12876,9 @@
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.33,
-            "low": -0.38,
-            "high": -0.28,
+            "mean": -0.334,
+            "low": -0.3835,
+            "high": -0.2845,
             "fights": 500
           },
           "casts": 473,
@@ -12887,7 +12887,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "8d7ccb4a6442141eeddd96301f0a9024765b3bfae1fb6ac3693210f742bed35e",
+          "fingerprint": "8bd11d24206dd607d7760698a0d158784847cfb8453db337c59abf8c600dbd92",
           "provenance": "generated"
         }
       ]
@@ -13219,7 +13219,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.004,
@@ -13252,7 +13252,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "012bdaf96c9f235bb67bcbe1c77d4f628114c93252e8de0fd0c5e30e8223791e",
+          "fingerprint": "8f883579810791b175f264acd768fa21e9ad57b2666d72c2079e2b42792a7d1a",
           "provenance": "generated"
         }
       ]
@@ -13625,7 +13625,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.034,
@@ -13657,7 +13657,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "699d2a613f7d7b7c695df0b3ee6750ab76eeb78f4976ebe270e8da6fa5a880cf",
+          "fingerprint": "93304b0d3ab90dd6b55117aa134f7004493b1d027bab47243e9d1b5cb100d29b",
           "provenance": "generated"
         }
       ]
@@ -13796,7 +13796,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -13828,7 +13828,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e15c85e896c84de0ba2dd2c82b1d792bc3ba4bdc648c45fafeb5723a9d73b994",
+          "fingerprint": "3dd6017b6b175503ddba06cb3eed07a4991c4aff183ea3c36d774be58951ab59",
           "provenance": "generated"
         }
       ]
@@ -13866,13 +13866,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "c69957182b0b2508730b0e4d7d682f2eb6ed6d99fef91a237716f22ba1b777fd",
+          "fingerprint": "a4d4e6bc02455d00a85166a98717538dc82c45ddcaed22451aff0648925836d5",
           "provenance": "generated"
         }
       ]
@@ -13888,40 +13888,40 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.146,
-            "low": 0.0973,
-            "high": 0.1947,
+            "mean": 0.138,
+            "low": 0.0891,
+            "high": 0.1869,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.105,
-            "low": 0.0235,
-            "high": 0.1865,
+            "mean": 0.08,
+            "low": -0.0014,
+            "high": 0.1614,
             "fights": 200
           },
           "group_lift": {
-            "mean": 0.1733,
-            "low": 0.113,
-            "high": 0.2337,
+            "mean": 0.1767,
+            "low": 0.1161,
+            "high": 0.2372,
             "fights": 300
           },
           "casualty_change": {
-            "mean": -0.13,
-            "low": -0.1781,
-            "high": -0.0819,
+            "mean": -0.138,
+            "low": -0.1863,
+            "high": -0.0897,
             "fights": 500
           },
-          "casts": 365,
+          "casts": 373,
           "countered": 0,
-          "damage_per_cast": 40.05,
+          "damage_per_cast": 38.04,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ffe3248d401c8216c2979a5c167cb0d8e5d4887950ee42ef1e28b62fc29e8a8a",
+          "fingerprint": "59ea0798f567a62f31bbda0994c8678103254161c7ca51eec427c83047b9e682",
           "provenance": "generated"
         }
       ]
@@ -14046,7 +14046,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "ca5095a7cc6e6dc17b9c3a456d606a12533b2932b70c2a03b35b080c01cbba2b",
+          "fingerprint": "3f5d7efbbc9008f57e69816ac35e67f413b4a194e7a807fc0f9f0e61e2a9b9e2",
           "provenance": "generated"
         }
       ]
@@ -14274,7 +14274,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -14306,7 +14306,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "80ddea04fa02649ff510a44243b14d2a8e1767f25fa7b8af4d0a727967d253de",
+          "fingerprint": "49e9ddfb1102e4b9c34ec8d10c5e84640348f5206b1c78f1b2807e572aa13a1d",
           "provenance": "generated"
         }
       ]
@@ -14408,13 +14408,13 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "never_cast",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "6488dcd1797e03d2eb106e701d7db97f7689ecddfdd5ec020b3afed119eb6a10",
+          "fingerprint": "22ed303ff5453d05dfa6f09bf338448bac5efc01e7e9679b7f95ecf0a72c1028",
           "provenance": "generated"
         }
       ]
@@ -14597,7 +14597,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -14630,7 +14630,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f4307d03b61921d66ad5088e565bf06279eb4d5d87e62136a5ae04e85c06b5d9",
+          "fingerprint": "45688b5ca0f776f220c4e9ad110cf602ed8de89242f3e810e9f9def8ccd59b3c",
           "provenance": "generated"
         }
       ]
@@ -14955,7 +14955,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.0,
@@ -14987,7 +14987,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e3fd83123599bf16d331fec679181438d6386fbd97b0b70e7902b60848e59929",
+          "fingerprint": "118c67bf723630e751e741e315fec3aabfa919425d87365eeded9b88e81447b6",
           "provenance": "generated"
         }
       ]
@@ -15312,7 +15312,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.002,
@@ -15344,7 +15344,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "70f8ee9f30cb19bd273ae4163af4bd184dae25df5fa61c333e68894b7fbe83a3",
+          "fingerprint": "a9b5b9c3482ca22eaf4431a0bcb9e3e03cc8201cbe32d7b723351dadb52a3401",
           "provenance": "generated"
         }
       ]
@@ -15582,7 +15582,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -15614,7 +15614,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "60289becdabcfb5e79687ac5759bce1ff86160ab61299655fa0c60084f99263e",
+          "fingerprint": "74b256aeaa621fde133e52cc540f46015955d65be12df6d9136e94f8a4a41483",
           "provenance": "generated"
         }
       ]
@@ -15771,13 +15771,13 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "never_cast",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "7e07f75400080a9d9b73b126600c137788ca84f3b2bd66043547303328a4ebe4",
+          "fingerprint": "a9494574f4401771d855749e3c280644fe095d3b6ae3618eae46b3704c83e153",
           "provenance": "generated"
         }
       ]
@@ -16039,7 +16039,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.036,
@@ -16071,7 +16071,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "be7bdf041b7eb4e358bec9fb96653f82fbd9e1598f7d1986ad0020125030169d",
+          "fingerprint": "e8d99b22f99af47385f53c7897f919608853b6e9c5ecffaf4946e4a66ed20b7f",
           "provenance": "generated"
         }
       ]
@@ -16374,18 +16374,18 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.11,
-            "low": 0.069,
-            "high": 0.151,
+            "mean": 0.112,
+            "low": 0.0709,
+            "high": 0.1531,
             "fights": 500
           },
           "single_lift": {
-            "mean": 0.005,
-            "low": -0.0421,
-            "high": 0.0521,
+            "mean": 0.01,
+            "low": -0.0381,
+            "high": 0.0581,
             "fights": 200
           },
           "group_lift": {
@@ -16406,7 +16406,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a23540f7339a1a2b128d47c10be5c0c18c760f7441ad5f75b7078679a3c8bf4d",
+          "fingerprint": "060d2b1fc99c528d505577d74aff0fcb2185e678b1bbd82632fa4d061a6c8cf0",
           "provenance": "generated"
         }
       ]
@@ -16545,7 +16545,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -16577,7 +16577,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c5fe3024a44c76721be11047c7283fb30b384c0d62334420c0c34e2689faf7a8",
+          "fingerprint": "d2babfb5e2134696dd06bdb7c83a90f3238fda695aab8d7d55d7497e3055c521",
           "provenance": "generated"
         }
       ]
@@ -16641,13 +16641,13 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "never_cast",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "casts": 0,
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "fe5737a7f0b6ee15849f046d81bfc4ebe5d8c8295270fc7affaa6ebe34e5f78c",
+          "fingerprint": "8aa5930246236c3d0ca99b8aeb467accf1908d7dce809ba8681fdd72a3795e32",
           "provenance": "generated"
         }
       ]
@@ -17179,7 +17179,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.008,
@@ -17211,7 +17211,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "36f1c18be499c854ede7feba05ef177ee102952fa7879cd2bb5029d865cea43d",
+          "fingerprint": "19dd89ff49a39231e948ba6c4b711b667df4f765bc14328f77a8aa56a36daf98",
           "provenance": "generated"
         }
       ]
@@ -17230,7 +17230,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "5289276b53c0a945603ed39c2eaa0e55ee2dd8f0ac58e65e5cbc24af2471c865",
+          "fingerprint": "a454cd4bdf7f41bea1fe0539a115938ae5d6913ff90631d283c1308819bc6e16",
           "provenance": "generated"
         }
       ]
@@ -17372,7 +17372,7 @@
           "cast_level": null,
           "control_spell_level": 0,
           "status": "measured",
-          "control_win_rate": 0.912,
+          "control_win_rate": 0.904,
           "control_in_band": false,
           "win_lift": {
             "mean": 0.0,
@@ -17405,7 +17405,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3a1eaf21226388c5acc59357e19e7d7c1aa49cf288a0384ff87e855ccbeb2dc8",
+          "fingerprint": "9c37ec7d0c13975e361ce40d731c72c2646145ba09a10fdf8b8b4534dfcaaa27",
           "provenance": "generated"
         }
       ]
@@ -17626,7 +17626,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": 0.026,
@@ -17658,7 +17658,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f953ed8f218153e4d62a03db49fecb3c40a58a9e8459d897e2f3918db58fb922",
+          "fingerprint": "fd7490b2c342d108611b27d49f0b618f6374c3dd439bc9f69c31b8a9e8cd0d48",
           "provenance": "generated"
         }
       ]
@@ -17879,7 +17879,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.008,
@@ -17911,7 +17911,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "70cf3b4d7de8b208529949311ad46fa8b3b611ea378f345af3d42d40f25d0287",
+          "fingerprint": "5136b62ae0e923874e91e944032ce36c9fb7205cd603dff5960fef82c9e75133",
           "provenance": "generated"
         }
       ]
@@ -17995,7 +17995,7 @@
           "reason": "the engine does not apply its upcast clause: The damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "8fbd3150cab9c8df735bfe4fada238c5695f95763c65545d0904841410779e18",
+          "fingerprint": "11e159e15d3b433c395b10c0c3951c7c9f746ce31ab983603684007073adf14c",
           "provenance": "generated"
         }
       ]
@@ -18134,7 +18134,7 @@
           "cast_level": 9,
           "control_spell_level": 9,
           "status": "measured",
-          "control_win_rate": 0.602,
+          "control_win_rate": 0.6,
           "control_in_band": true,
           "win_lift": {
             "mean": -0.008,
@@ -18166,7 +18166,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b57ca03cafa137d17b34d85e12a9a9f6d738a2dd2a5fba4e2c784da8ee55469c",
+          "fingerprint": "57cfc06a8064a08ab22ddc210b0b38da25647bb8f8091cc882ef2bd78b4547bc",
           "provenance": "generated"
         }
       ]
@@ -18754,7 +18754,7 @@
       "control_spell_level": 0,
       "member": "ancient-white-dragon",
       "shape": "single",
-      "fingerprint": "7c633e561acee3da2e84ff1233ae4672b2893e8b74a59fb972fc1e74d0acc4e7",
+      "fingerprint": "8b17b294985c8fe00ea35c0ed20e926a1341f6effd3f790bad9203ff10825771",
       "outcomes": "2111111111111111111111111111111111111111111211121121111111111111111111111113111111111121311211111111"
     },
     {
@@ -18762,15 +18762,15 @@
       "control_spell_level": 0,
       "member": "solar",
       "shape": "single",
-      "fingerprint": "c6246031563a8e5f205c9ca4d7c3622b179cd0f98d5e97941d8bfe1c9aad7af6",
-      "outcomes": "1333133223321231233132333112333213111331321221331333322113223223221333211313131133213131332323212131"
+      "fingerprint": "8b9398779bec0ee7ba2ba67a8234912c3da533bc221d6acc2fe59825e5ef5dbc",
+      "outcomes": "1333133222321231233132333112333212111331321221331333322113223222221333211313131133213131332322212131"
     },
     {
       "party_level": 17,
       "control_spell_level": 0,
       "member": "stone-golem",
       "shape": "group",
-      "fingerprint": "1c25433418ef7cc969a942288199405154883fec55f854a529b87545a05935ef",
+      "fingerprint": "50157f4e0e379a192372cc74b8c5300a5fe76a1c4c9f2315ad8916bb63e6d376",
       "outcomes": "3113121111111111111211111121121111111111111111111111113111111211111131111111111111111111111211111111"
     },
     {
@@ -18778,7 +18778,7 @@
       "control_spell_level": 0,
       "member": "young-blue-dragon",
       "shape": "group",
-      "fingerprint": "293ac934417a18811e585fcd726f7c04df6c45a9c4826a3140a619628bb27b9f",
+      "fingerprint": "72a676d6464783663d20434143c617fd19e86370c22fe3bc6da494e1072ec03b",
       "outcomes": "1111111111111111111111111131111111111112111211111111111211111111112111111111111111111111111111111111"
     },
     {
@@ -18786,7 +18786,7 @@
       "control_spell_level": 0,
       "member": "young-green-dragon",
       "shape": "group",
-      "fingerprint": "4c80e0259a3c11ad6d234717ef194acc1040848225c164624c5a7f49525902f9",
+      "fingerprint": "eb25fda567287b61c0ad1c0295dbc8530c9ee90b72a777a980951ebea00aa015",
       "outcomes": "1111111111111111111111111111111111111111111111111111111112131111121111111111111111113111111111111121"
     },
     {
@@ -18802,8 +18802,8 @@
       "control_spell_level": 9,
       "member": "solar",
       "shape": "single",
-      "fingerprint": "f4d58df29b88c4b2acd2fbca5bff12c5ad81eef313291153d31c9d6d41b19374",
-      "outcomes": "1113232333121121223123112131122211223212123232222122222333323332222312212221323322211322222222322222"
+      "fingerprint": "4cd9024a012a6380960deef154185bdcacf67462c0590df126c20ad8482a15ec",
+      "outcomes": "1113232333121121223123112131122211223212123232222222222333323332222312212223323322211322222222322222"
     },
     {
       "party_level": 17,

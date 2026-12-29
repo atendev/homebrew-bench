@@ -28,8 +28,7 @@ pub(super) fn fire_on_end(state: &mut EncounterState, stream: &mut Stream, ended
         let source = m.source.clone().unwrap_or_else(|| bearer.clone());
         let what = m.source_ability.as_deref().unwrap_or("a timed modifier");
         events.push(event("modifier_end", format!("{what} ends on {bearer}"), &source, &bearer));
-        let magic = stored_magic(m.magical, m.source_spell.as_deref());
-        in_magic(state, magic, |state| {
+        in_magic(state, m.magic, |state| {
             m.on_end.into_iter().try_for_each(|effect| resolve_effect(state, stream, &source, effect, std::slice::from_ref(&bearer), events))
         })?;
     }

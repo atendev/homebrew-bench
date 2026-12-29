@@ -100,9 +100,9 @@ pub fn digest(state: &EncounterState, public: bool) -> Value {
             v
         })
         .collect();
-    let hidden_window = |p: &&crate::encounter::PendingPrompt| public && p.is_window() && !state.is_party(&p.actor_id);
+    let hidden_window = |p: &&crate::encounter::PendingPrompt| public && p.is_window() && !state.asks_party(p);
     let pending = state.pending.as_ref().filter(|p| !hidden_window(p)).map(|p| {
-        if public && !state.is_party(&p.actor_id) {
+        if public && !state.asks_party(p) {
             serde_json::json!({"id": p.id, "kind": p.kind, "actor_id": p.actor_id})
         } else {
             serde_json::to_value(p).unwrap_or_default()

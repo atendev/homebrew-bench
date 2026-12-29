@@ -230,7 +230,7 @@ fn run_opportunity_attacks(
                 blame_reaction(state, &reactor_id, &attack.id, spent)?;
             }
             events.push(event("reaction", format!("OPPORTUNITY ATTACK {reactor_id} on {actor_id} (reaction)"), &reactor_id, actor_id));
-            let resolved = in_ability(state, &reactor_id, &attack.id, |state| {
+            let resolved = in_ability(state, &reactor_id, &attack.id, Magic::of(&attack), |state| {
                 attack.effects.into_iter().try_for_each(|effect| resolve_effect(state, stream, &reactor_id, effect, &[actor_id.to_string()], events))
             });
             blame_reaction(state, &reactor_id, &attack.id, resolved)?;

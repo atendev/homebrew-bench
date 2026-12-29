@@ -119,6 +119,9 @@ fn carry_bookkeeping(mut next: EncounterState, old: &EncounterState) -> Encounte
     next.command_history = old.command_history.clone();
     next.initial_snapshot = old.initial_snapshot.clone();
     next.tamper_hash = old.tamper_hash.clone();
+    // Never stored, so the round trip drops them, and a save the override sets off needs both.
+    next.player_dice = old.player_dice.clone();
+    next.reactions = old.reactions.clone();
     next
 }
 

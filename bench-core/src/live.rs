@@ -32,7 +32,7 @@ pub use start::start;
 use history::write_entry;
 #[cfg(test)]
 pub(crate) use prompt::PromptAnswers;
-use prompt::{add_prompt, respond, run_engine, Held};
+use prompt::{add_prompt, respond, run_engine, run_table, Held};
 use roster::{add_combatant, atomically, remove_combatant};
 
 /// One event in a response, with its ready-made log line.
@@ -168,7 +168,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
                 LogLine::same(format!("END encounter ended by agent judgment: {reason}")),
             ))
         }
-        Command::Override { path, value, reason, rule, standing } => overrides::apply_override(state, path, value, reason, rule, *standing),
+        Command::Override { .. } => run_table(state, cmd, None, false),
         Command::Roll { expression, reason, rule } => {
             let mut stream = Stream::from_state(state.rng.clone());
             let (total, faces) = roll_expression(&mut stream, expression)?;
@@ -194,7 +194,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
                 let owner = dry_run.combatants.last().map(|c| c.id.clone()).unwrap_or_default();
                 return Ok(add_prompt(state, cmd, &owner));
             }
-            add_combatant(state, stat_block, side_id, *band, engaged_with.as_deref(), None)
+            run_table(state, cmd, None, false)
         }
         Command::Remove { id, reason } => atomically(state, |state| remove_combatant(state, id, reason)),
         Command::Undo => Err(LiveError::Invalid("undo is not replayable as a single step".into())),

@@ -50,7 +50,7 @@ fn a_save_the_holder_would_spend_on_lands_neither_spell_damage_nor_turn_start_ef
         let actor = ctx.combatant(&state.stat_blocks[0].id).unwrap();
         let target = ctx.combatant(&state.stat_blocks[1].id).unwrap();
         let spell = ctx.spell_damage_chance(actor, std::slice::from_ref(&save), target);
-        let turn_start = ctx.turn_start_value(actor, target, std::slice::from_ref(&on_failure), true, Magic::Spell).per_round.damage;
+        let turn_start = ctx.turn_start_value(Scored { actor, magic: Magic::Spell }, target, std::slice::from_ref(&on_failure), true).per_round.damage;
         (spell, turn_start)
     };
     let (spell, turn_start) = worth(&state);

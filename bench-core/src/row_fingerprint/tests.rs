@@ -562,16 +562,24 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::BehaviorTables => &["\"behavior_table\":"],
         Feature::SaveMarks => &["\"from\":\"source\""],
         Feature::Frightened => &["\"condition\":\"frightened\""],
+        Feature::KillBands => &["\"dies\"", "\"drop_to_zero\""],
     }
 }
 
-/// Whether serialized inputs use `feature`. A save mark counts only inside a failure list.
+/// Whether serialized inputs use `feature`. A save mark counts only inside a failure list, a kill
+/// only inside a Hit Point band.
 fn uses_feature(feature: Feature, inputs: &str) -> bool {
     let within: Vec<&str> = match feature {
-        Feature::SaveMarks => inputs.match_indices("\"on_failure\":[").map(|(at, key)| list_at(&inputs[at + key.len() - 1..])).collect(),
+        Feature::SaveMarks => lists_under(inputs, "\"on_failure\":["),
+        Feature::KillBands => lists_under(inputs, "\"bands\":["),
         _ => vec![inputs],
     };
     within.iter().any(|text| markers(feature).iter().any(|m| text.contains(m)))
+}
+
+/// Every JSON list that follows `key`, which ends at the list's opening bracket.
+fn lists_under<'a>(text: &'a str, key: &str) -> Vec<&'a str> {
+    text.match_indices(key).map(|(at, key)| list_at(&text[at + key.len() - 1..])).collect()
 }
 
 /// The JSON list `text` starts with, by bracket depth; no serialized string here holds a bracket.
@@ -667,6 +675,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::Restrained => json!({"condition": {"condition": "restrained", "duration": "until_end_of_turn"}}),
         Feature::BehaviorTables => json!({"timed_modifier": {"target": {"behavior_table": {"die": 10, "rows": [{"from": 1, "to": 10, "behavior": "normal"}]}}, "change": "none", "duration": {"rounds": 1}}}),
         Feature::Frightened => json!({"condition": {"condition": "frightened", "duration": "until_end_of_turn"}}),
+        Feature::KillBands => json!({"hit_point_bands": {"bands": [{"max": 10, "effects": ["dies"]}]}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };
