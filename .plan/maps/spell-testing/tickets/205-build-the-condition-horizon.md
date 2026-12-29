@@ -4,8 +4,6 @@ title: Build the condition horizon
 type: task
 mode: AFK
 blocked_by: [204]
-claimed_by: wfm-spell-testing-1798449536
-claimed_at: 2026-12-29T14:38:44Z
 ---
 
 ## Question
@@ -27,24 +25,4 @@ The curve, panel and spell report moved to [223](223-regenerate-the-baselines-fo
 
 <Filled in at close: the decision and the reason for it.>
 
-## Handoff
-
-Branch `t3/build-condition-horizon-3`, at the commit holding this note.
-
-**Done.** All four commits (`91bf6eb3` is the horizon), `POLICY_VERSION` 23 and ADR 0012. Tactics tests pass (295); the full run passes but for the five below.
-
-**Left, in order.** `scripts/slow-tests.sh`, clippy (warnings in `tactics/` seen, not compared with base `76107256`), deslop (base `76107256`), council, decision report, resolve (delete this section), push, return `DONE`.
-
-**Failing until 223** (committed rows). Also failing on base: `baseline_check_fails_only_on_a_stale_row_...`, `spells_selector_merges_one_spell_...` (both `bench/tests/cli.rs`), `the_committed_curve_is_stamped_from_current_inputs`, `a_panel_regen_that_picks_the_same_members_stales_no_lift_row`. New with this ticket: `a_doctored_panel_member_fails_verify_and_is_named` (fails at version 22 too, so outcomes moved).
-
-**Test changes to name in the report.** Old `tests/hold.rs` cases now read one turn (`first_turn`); a mark `save_count` case went from 2 successes to 1; the countered-cast batch test runs 60 fights, not 20; the hopeless panel cell wins 2, not 1.
-
-**Probes** (500 fights, win lift, party level: before to after).
-- 1: Acid Arrow 3: +0.020 to +0.020. Snare 1: -0.013 to -0.015. Ice Knife, Bane, Blindness/Deafness unchanged.
-- 2: Web 3: +0.078 to +0.102. Black Tentacles 7: +0.033 to +0.036. Entangle 1: +0.070 to +0.069.
-- 3: Blindness/Deafness 3: +0.016 to +0.032. Color Spray 1: -0.001 to -0.024 (197 predicted -0.005 ±0.018).
-- 4: Blindness/Deafness 3: +0.032 to +0.040. Web 3: +0.102 to +0.124. Hypnotic Pattern 5: +0.065 to +0.047. Fear 5: +0.055 to +0.046. Sleep 1: +0.141 to +0.150. Hold Person 3: +0.013 to +0.016. Snare, Entangle, Black Tentacles within 0.001. Color Spray unchanged. Some control win rates moved too (levels 3 and 5).
-
-**Decisions.** As built: ADR 0012's "Condition horizon" paragraph. A `save_count` of 3 failures (Flesh to Stone) never converts inside two rounds: say so in the report. The zone's roster pick (`zone_plan`'s `area_plan` call) also reads one turn.
-
-**Council.** Not run; round 0.
+Last child thread: thread:delegated-task:command%3Amcp%3Acc3abce8-7f9b-4f48-89f7-d2350ed3d4e7%3Adelegate-task%3A6826043d-594d-42bf-8fc2-f3ca154534d1 | branch t3/build-condition-horizon-4
