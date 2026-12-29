@@ -376,6 +376,9 @@ struct Ctx<'a> {
     /// Set while `foe_rolls` reads a foe's actions, so a condition they land adds no damage of
     /// its own there: that read would otherwise re-enter itself.
     reading_rolls: std::cell::Cell<bool>,
+    /// Set while valuing a landing its caller already multiplies by rounds, so a condition it
+    /// lands counts one turn.
+    one_turn: std::cell::Cell<bool>,
     /// The part of the turn being planned. Only an action plan may Disengage first.
     section: Option<Section>,
     disengages: std::cell::RefCell<FastMap<String, Option<(DisengageBy, f64)>>>,
@@ -593,7 +596,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default() }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), one_turn: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default() }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost

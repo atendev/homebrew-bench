@@ -151,9 +151,9 @@ impl<'a> Ctx<'a> {
     /// adds only what it beats the caster's best slot-free action by, floored at 0.
     fn repeat_per_round(&self, actor: &Combatant, block: &StatBlock, repeat: &AbilityEntry, cost: RepeatCost) -> Option<f64> {
         match cost {
-            RepeatCost::BonusAction => self.repeat_value(actor, block, repeat, Section::Bonus),
+            RepeatCost::BonusAction => self.one_turn(|| self.repeat_value(actor, block, repeat, Section::Bonus)),
             RepeatCost::Action => {
-                let value = self.repeat_value(actor, block, repeat, Section::Action)?;
+                let value = self.one_turn(|| self.repeat_value(actor, block, repeat, Section::Action))?;
                 Some((value - self.slot_free_action(actor, block)).max(0.0))
             }
         }

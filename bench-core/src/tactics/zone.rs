@@ -71,7 +71,7 @@ impl<'a> Ctx<'a> {
         let k = if concentration { self.concentration_keep(actor) } else { 1.0 };
         let placed = zones.iter().filter(|z| z.origin == ZoneOrigin::TargetPoint);
         let roster = match placed.clone().find(|z| z.on.contains(&ZoneMoment::Appear)).or_else(|| placed.clone().next()) {
-            Some(z) => Some(self.area_plan(actor, block, ability, section, None, &z.area, &z.effect, false, false, Footing::default())?),
+            Some(z) => Some(self.one_turn(|| self.area_plan(actor, block, ability, section, None, &z.area, &z.effect, false, false, Footing::default()))?),
             None => None,
         };
         let mut taken = Vec::new();
@@ -80,7 +80,7 @@ impl<'a> Ctx<'a> {
         let mut aura_note = None;
         for zone in zones {
             let per_target = |t: &Combatant| {
-                let mut v = self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0;
+                let mut v = self.one_turn(|| self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0);
                 v = v.capped(hit_points(t));
                 v
             };

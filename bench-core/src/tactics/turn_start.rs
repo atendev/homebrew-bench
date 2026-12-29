@@ -15,9 +15,11 @@ impl<'a> Ctx<'a> {
     pub(super) fn turn_start_value(&self, by: Scored, bearer: &Combatant, effects: &[Effect], opposed: bool) -> TurnStartValue {
         let mut out = TurnStartValue::default();
         if let (Some(block), Some(bearer_block)) = (self.block(by.actor), self.block(bearer)) {
-            for effect in effects {
-                self.add_turn_start(&mut out, (by, block), (bearer, bearer_block), effect, opposed, 1.0);
-            }
+            self.one_turn(|| {
+                for effect in effects {
+                    self.add_turn_start(&mut out, (by, block), (bearer, bearer_block), effect, opposed, 1.0);
+                }
+            });
         }
         out
     }

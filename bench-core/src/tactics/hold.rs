@@ -88,8 +88,9 @@ impl<'a> Ctx<'a> {
         (total, control)
     }
 
-    /// Control: the share of `target`'s threat the condition takes, times its hold chance, less the
-    /// share a condition the target already carries takes. Damage: what a landed Restrained or Blinded adds to
+    /// Control: per round counted ([`Self::condition_rounds`]), the share of `target`'s threat the
+    /// condition takes times the chance it stands, less the share a condition the target already
+    /// carries takes. Damage: what a landed Restrained or Blinded adds to
     /// the actor's side's attacks (ADR 0012). `stops` says the same roll stops it acting.
     pub(super) fn condition_value(&self, by: Scored, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8) -> Value {
         let immune = self.block(target).map_or(true, |b| b.condition_immunities.contains(&c.condition));
@@ -107,10 +108,26 @@ impl<'a> Ctx<'a> {
         if factor <= carried && whole <= self.carried_factor(target, 1.0) {
             return Value::default();
         }
-        let advantage = self.advantage_damage(by, c, save_dc, stops, target);
+        let extra = self.condition_rounds(by.actor, &c.duration) - 1.0;
+        let hold = self.hold_chance(by, c, save_dc, stops, target);
+        let second = if extra > 0.0 { hold * hold * self.second_round_chance(by, &c.duration, save_dc, target) } else { 0.0 };
+        let advantage = self.advantage_damage(by, c, target, hold, second, extra);
         let threat = self.threat(target);
-        let control = if threat == 0.0 { 0.0 } else { (factor * self.hold_chance(by, c, save_dc, stops, target) - carried).max(0.0) * threat };
+        let taken = |chance: f64| (factor * chance - carried).max(0.0);
+        let control = if threat == 0.0 { 0.0 } else { (taken(hold) + extra * taken(second)) * threat };
         Value { control, later: advantage, ..Default::default() }
+    }
+
+    /// The chance a condition `by` lands is still held for a second turn, apart from damage:
+    /// the caster keeps concentration, and `target` fails the repeat save ending its first turn.
+    fn second_round_chance(&self, by: Scored, duration: &Duration, save_dc: Option<i32>, target: &Combatant) -> f64 {
+        // Nested, or the foes' conditions this reads would ask for it again.
+        let keep = if duration.held_by_concentration() { self.nested(|| self.concentration_keep(by.actor)) } else { 1.0 };
+        let fails = match *duration {
+            Duration::UntilSave { ability, dc, turn_end: true, .. } => 1.0 - self.save_success(target, ability, dc.or(save_dc).unwrap_or(10), by.magic),
+            _ => 1.0,
+        };
+        keep * fails
     }
 
     /// The share of `target`'s threat a behavior table takes, less what the target already lost.
@@ -141,8 +158,9 @@ impl<'a> Ctx<'a> {
 
     /// The expected attack damage Advantage against a Restrained or Blinded `target` adds for the actor's side.
     /// Counted only on the actor's top-ranked opponent, which its allies focus too, and never
-    /// inside a `threat` read or a read of a foe's damage.
-    fn advantage_damage(&self, by: Scored, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant) -> f64 {
+    /// inside a `threat` read or a read of a foe's damage. Its second round also stops at the hit
+    /// that drops `target`.
+    fn advantage_damage(&self, by: Scored, c: &ConditionEffect, target: &Combatant, hold: f64, second: f64, extra: f64) -> f64 {
         if !matches!(c.condition, Condition::Restrained | Condition::Blinded) || self.threat_nesting.get() > 0 || self.reading_rolls.get() {
             return 0.0;
         }
@@ -150,7 +168,8 @@ impl<'a> Ctx<'a> {
             return 0.0;
         }
         let attacks = self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0;
-        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.hold_chance(by, c, save_dc, stops, target) * attacks
+        let extra = if extra > 0.0 { extra.min(self.rounds_to_drop(by.actor, target) - 2.0).max(0.0) } else { 0.0 };
+        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * (hold + extra * second) * attacks
     }
 
     /// The highest factor among the conditions and behavior tables `target` carries, from any source.

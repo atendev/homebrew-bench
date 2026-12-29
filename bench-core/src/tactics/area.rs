@@ -144,7 +144,7 @@ pub fn zone_repick(state: &EncounterState, zone_id: &str, constants: &PolicyCons
     let class = area_class(&zone.zone.area);
     let count = constants.area_counts.of(class);
     let per_target = |t: &Combatant| {
-        let mut v = ctx.effect_value(actor, block, effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0;
+        let mut v = ctx.one_turn(|| ctx.effect_value(actor, block, effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0);
         v = v.capped(hit_points(t));
         v
     };

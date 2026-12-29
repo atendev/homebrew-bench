@@ -579,7 +579,7 @@ fn a_save_count_subtracts_the_same_dropped_mark_that_was_added() {
         let mut counted = plain.clone();
         let spell = counted.homebrew_spells.iter_mut().find(|s| s.id == "test-spell").unwrap();
         let Effect::SavingThrow(save) = &mut spell.effects[0] else { panic!("a save") };
-        save.save_count = Some(serde_json::from_value(serde_json::json!({"failures": 3, "successes": 2,
+        save.save_count = Some(serde_json::from_value(serde_json::json!({"failures": 3, "successes": 1,
             "conditions": [{"condition": "petrified", "duration": "permanent"}]})).unwrap());
         snapshot(&mut counted, "brute").condition_immunities.push(Condition::Petrified);
         section_of(action_and_bonus(&counted)) / section_of(action_and_bonus(&plain))
