@@ -4,6 +4,8 @@ title: Count breath weapons in the concentration estimate
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-29T06:43:35Z
 ---
 
 ## Question

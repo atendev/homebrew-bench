@@ -4,6 +4,8 @@ title: Open resistance windows for saves set off by `bench remove`
 type: task
 mode: AFK
 blocked_by: [224]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-29T06:43:35Z
 ---
 
 ## Question

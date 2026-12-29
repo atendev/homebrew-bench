@@ -4,6 +4,8 @@ title: Grapples landed by attacks
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-29T06:43:35Z
 ---
 
 ## Question
