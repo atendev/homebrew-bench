@@ -21,19 +21,10 @@ claimed_at: 2026-12-29T06:43:35Z
 - Skills: `tdd`, `code-review`.
 - Source: the Follow-up work of [220](220-decide-whether-zone-plans-look-past-the-buff-horizon.md).
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Breath weapons now count in the concentration estimate and in the hold chance's damage events (policy v22), through `area_save_rolls`. `events_from` did change behavior. The helper also reads Line and Cylinder texts, which `prose_area` misses; `prose_area` itself is unchanged so attack planning does not move.
 
-## Handoff
+Control win rates rise at levels 9, 11, 13 and 17 and fall 2.40 points at level 15, almost all against the ancient blue dragon. The likely reason, from one traced fight, is that the caster now skips Haste there. The user chose to keep counting Line breaths. At a temporary horizon 3, 62 of 66 Storm of Vengeance casts still lose concentration to an attack on the caster. Four tests reading committed rows fail until ticket 223.
 
-Branch `t3/count-breath-weapons-concentration`; SHA is the `wip:` commit that adds this section.
-
-Done: fix, tests, ADR 0012, measurements, decision report (`../assets/222-count-breath-weapons-in-the-concentration-estimate-report.md`). Council round 1: claude opus DISAPPROVE 6 (blocking: Line breaths counted 0, fixed with a test, not re-checked; minor: state the 62 of 66, fixed), gemini APPROVE 10, gpt skipped. No problems declined.
-
-Left, in order:
-1. Waiting on the user: level 15 control win rate fell 2.40 points (report). Keep Line breaths counted (recommended), or count only what `prose_area` reads.
-2. Council round 2, both seats. Deslop is done.
-3. Remove this section, add `## Resolution`, commit `feat:` (or `fix:`), push. Check whether `Cargo.toml` versions need a patch bump. Report DONE to the master.
-
-Surfaced: the attack planner plans Line breaths as single-target (task, blocks nothing named).
+Details: [report](../assets/222-count-breath-weapons-in-the-concentration-estimate-report.md).

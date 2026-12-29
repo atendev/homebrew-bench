@@ -51,4 +51,10 @@ All four pass with the version put back to 21, so only the version bump makes th
 
 ## Council
 
-Round 1: claude (claude-opus-5-6) DISAPPROVE 6, gemini (gemini-4-neon) APPROVE 10, gpt skipped (Copilot credits 17 <= 20). Both claude problems fixed. Round 2 not run yet: waiting on the level 15 answer.
+Round 1: claude (claude-opus-5-6) DISAPPROVE 6, gemini (gemini-4-neon) APPROVE 10, gpt skipped (Copilot credits 17 <= 20). Both claude problems fixed. Round 2: claude APPROVE 9, gemini APPROVE 10, no problems. No problems declined. The ticket's `code-review` skill was not run; the council was the one review.
+
+## Level 15 decision
+
+- Question: level 15 drops 2.40 points once Line breaths count. Keep counting them, or count only what `prose_area` reads?
+- Options: count Line breaths (recommended); count only cone-style breaths.
+- Choice: count Line breaths. Made by the user.
