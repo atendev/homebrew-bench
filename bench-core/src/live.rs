@@ -33,7 +33,7 @@ use history::write_entry;
 #[cfg(test)]
 pub(crate) use prompt::PromptAnswers;
 use prompt::{add_prompt, respond, run_engine, run_table, Held};
-use roster::{add_combatant, atomically, remove_combatant};
+use roster::add_combatant;
 
 /// One event in a response, with its ready-made log line.
 #[derive(Debug, Clone, Serialize)]
@@ -196,7 +196,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
             }
             run_table(state, cmd, None, false)
         }
-        Command::Remove { id, reason } => atomically(state, |state| remove_combatant(state, id, reason)),
+        Command::Remove { .. } => run_table(state, cmd, None, false),
         Command::Undo => Err(LiveError::Invalid("undo is not replayable as a single step".into())),
     }
 }
