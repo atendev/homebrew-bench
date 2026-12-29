@@ -4,8 +4,6 @@ title: Build the condition horizon
 type: task
 mode: AFK
 blocked_by: [204]
-claimed_by: wfm-spell-testing-1798449536
-claimed_at: 2026-12-29T14:38:44Z
 ---
 
 ## Question
@@ -26,3 +24,5 @@ The curve, panel and spell report moved to [223](223-regenerate-the-baselines-fo
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+Last child thread: thread:delegated-task:command%3Amcp%3Acc3abce8-7f9b-4f48-89f7-d2350ed3d4e7%3Adelegate-task%3A6826043d-594d-42bf-8fc2-f3ca154534d1 | branch t3/build-condition-horizon-4
