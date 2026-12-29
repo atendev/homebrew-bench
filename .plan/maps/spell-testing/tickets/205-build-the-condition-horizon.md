@@ -29,17 +29,25 @@ The curve, panel and spell report moved to [223](223-regenerate-the-baselines-fo
 
 ## Handoff
 
-Branch `t3/build-condition-horizon-3`, at the commit holding this note.
+Branch `t3/build-condition-horizon-4`, at the commit holding this note.
 
-**Done.** All four commits (`91bf6eb3` is the horizon), `POLICY_VERSION` 23 and ADR 0012. Tactics tests pass (295); the full run passes but for the five below.
+**Done.** All four commits, `POLICY_VERSION` 23, ADR 0012, deslop (`8b67a1f2`). Clippy adds no warning on new lines. `scripts/slow-tests.sh`: nothing over 10 s. Full `cargo test --no-fail-fast` fails only the five listed below.
 
-**Left, in order.** `scripts/slow-tests.sh`, clippy (warnings in `tactics/` seen, not compared with base `76107256`), deslop (base `76107256`), council, decision report, resolve (delete this section), push, return `DONE`.
+**Left, in order.** Fix the four round 1 findings test first, re-probe Blindness/Deafness and Web (the first fix moves them; `assets/205-probe/probe.sh` has dead scratch paths, rewrite them), full tests, council round 2, decision report, resolve (delete this section), push, return `DONE`.
+
+**Council round 1.** Claude opus DISAPPROVE 6, Gemini gemini-4-neon DISAPPROVE 7, GPT skipped (17 Copilot credits). All four blocking, all confirmed by reading the code, none fixed. Raised by:
+1. Gemini. `hold.rs` `advantage_damage` cuts the second round to `rounds_to_drop - 2`; ticket says `- 1`. Fix that, the doc comment, and `horizon.rs`'s last test (drop in (1,2) gives `one * drop`, above 2 gives `2 * one`).
+2. Claude. `value.rs` `save_count_value` reads `held`/`landed` for one turn and scales them for round 2, so round 2 loses the Advantage cut and the second hold factor. Fix idea: replace `Ctx::one_turn: Cell<bool>` with `All | First | Second`; `Second` returns only round 2's part (hold squared, keep and repeat fail left to the tally walk; still one-turn under nesting and `reading_rolls`); `delta` sums both reads per tally state.
+3. Claude. `extra_action_value` is multiplied by rounds but not read for one turn: wrap the `modifier_term` call in `bearer_value` in `one_turn`.
+4. Claude. `summon.rs` `repeat_per_round` action arm reads `slot_free_action` outside `one_turn`: wrap the whole arm (that cache has no other user).
+
+**Found in triage, same class as 3.** `summon.rs` `commanded_damage` builds a fresh `Ctx`, so a summon's on-hit Restrained counts two rounds and is then multiplied by rounds. Set one turn there.
 
 **Failing until 223** (committed rows). Also failing on base: `baseline_check_fails_only_on_a_stale_row_...`, `spells_selector_merges_one_spell_...` (both `bench/tests/cli.rs`), `the_committed_curve_is_stamped_from_current_inputs`, `a_panel_regen_that_picks_the_same_members_stales_no_lift_row`. New with this ticket: `a_doctored_panel_member_fails_verify_and_is_named` (fails at version 22 too, so outcomes moved).
 
 **Test changes to name in the report.** Old `tests/hold.rs` cases now read one turn (`first_turn`); a mark `save_count` case went from 2 successes to 1; the countered-cast batch test runs 60 fights, not 20; the hopeless panel cell wins 2, not 1.
 
-**Probes** (500 fights, win lift, party level: before to after).
+**Probes** (500 fights, win lift, before to after).
 - 1: Acid Arrow 3: +0.020 to +0.020. Snare 1: -0.013 to -0.015. Ice Knife, Bane, Blindness/Deafness unchanged.
 - 2: Web 3: +0.078 to +0.102. Black Tentacles 7: +0.033 to +0.036. Entangle 1: +0.070 to +0.069.
 - 3: Blindness/Deafness 3: +0.016 to +0.032. Color Spray 1: -0.001 to -0.024 (197 predicted -0.005 ±0.018).
@@ -47,4 +55,4 @@ Branch `t3/build-condition-horizon-3`, at the commit holding this note.
 
 **Decisions.** As built: ADR 0012's "Condition horizon" paragraph. A `save_count` of 3 failures (Flesh to Stone) never converts inside two rounds: say so in the report. The zone's roster pick (`zone_plan`'s `area_plan` call) also reads one turn.
 
-**Council.** Not run; round 0.
+**Read first.** `bench-core/src/tactics/{hold.rs,value.rs,summon.rs,tests/horizon.rs}`.
