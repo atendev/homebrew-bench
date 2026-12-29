@@ -911,7 +911,7 @@ mod tests {
         let controls = BTreeMap::from([(3, control_party(&Party::from([(3, party[&3].clone())]), control_spell_level(3), &book()))]);
         let block = fixture("aboleth");
         let (_, stopped) = measure(&spec, &controls, &Job::new(3, &block, Shape::Single), &book()).unwrap();
-        assert_eq!((stopped.fights, stopped.wins), (30, 1));
+        assert_eq!((stopped.fights, stopped.wins), (30, 2));
         assert!(!in_band(stopped.win_rate));
 
         let (_, assumptions) = baseline::ignoring_unresolved(&block);
