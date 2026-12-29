@@ -1,0 +1,2 @@
+{"casting_time":"action","concentration":true,"target_count":1,"id":"snare","level":1,"name":"Snare","source":"homebrew","pasted_source":"Snare. 1st level. One creature makes a Strength save or is Restrained until it succeeds (concentration).",
+"effects":[{"saving_throw":{"ability":"str","damage":[],"dc":0,"half_on_success":false,"no_damage_on_success":false,"on_failure":[{"condition":{"condition":"restrained","duration":{"until_save":{"ability":"str","concentration":true}},"source_ability":"snare"}}]}}]}
