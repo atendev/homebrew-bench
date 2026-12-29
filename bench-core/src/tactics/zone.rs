@@ -80,9 +80,7 @@ impl<'a> Ctx<'a> {
         let mut aura_note = None;
         for zone in zones {
             let per_target = |t: &Combatant| {
-                let mut v = self.one_turn(|| self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0);
-                v = v.capped(hit_points(t));
-                v
+                self.one_turn(|| self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0).capped(hit_points(t))
             };
             let (mut foes, mut allies, closing, aura): (Vec<&Combatant>, Vec<&Combatant>, bool, Option<&str>) = match zone.origin {
                 ZoneOrigin::TargetPoint => {

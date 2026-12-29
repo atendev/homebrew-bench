@@ -73,8 +73,7 @@ impl<'a> Ctx<'a> {
                     v.add(self.delayed_value(actor, block, c, t, 0, footing));
                 }
             }
-            v = v.capped(hit_points(t));
-            v
+            v.capped(hit_points(t))
         };
         let immediate = |t: &Combatant| per_target(t).total_damage();
         let barred = self.target_barred(actor, block, ability);
@@ -144,9 +143,7 @@ pub fn zone_repick(state: &EncounterState, zone_id: &str, constants: &PolicyCons
     let class = area_class(&zone.zone.area);
     let count = constants.area_counts.of(class);
     let per_target = |t: &Combatant| {
-        let mut v = ctx.one_turn(|| ctx.effect_value(actor, block, effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0);
-        v = v.capped(hit_points(t));
-        v
+        ctx.one_turn(|| ctx.effect_value(actor, block, effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0).capped(hit_points(t))
     };
     let immediate = |t: &Combatant| per_target(t).total_damage();
     let current = &zone.members;
