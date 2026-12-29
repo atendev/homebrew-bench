@@ -167,6 +167,19 @@ pub(super) fn prose_area(ability: &AbilityEntry) -> Option<(Area, Effect)> {
     None
 }
 
+/// The rolls that pick out `ability`'s saves inside areas. A save that names its area only in
+/// prose has no `area` effect, so any save of its counts.
+pub(super) fn area_save_rolls(ability: &AbilityEntry) -> Rolls {
+    // A Line or Cylinder gives a second size before the shape, which `prose_area` does not read.
+    let two_sizes = matches!(ability.effects.as_slice(), [Effect::SavingThrow(_)])
+        && ability.desc.as_deref().is_some_and(|d| d.contains("wide Line") || d.contains("high Cylinder"));
+    if two_sizes || prose_area(ability).is_some() {
+        Rolls::Saves(None)
+    } else {
+        Rolls::AreaSaves
+    }
+}
+
 /// Whether the ability's attacks are all melee, so the actor must be engaged.
 pub(super) fn needs_engaged(block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8) -> bool {
     let mut melee = false;

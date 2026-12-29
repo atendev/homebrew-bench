@@ -107,7 +107,7 @@ impl<'a> Ctx<'a> {
             let mut best: Option<((f64, f64), f64)> = None;
             for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a)) {
                 let attacks = if focused { self.roll_value(foe, block, &a.effects, caster, Rolls::Attacks(AttackFilter::Any), 0, Footing::of(a)) } else { (0.0, 0.0) };
-                let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { Rolls::AreaSaves }, 0, Footing::of(a)).0;
+                let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { area_save_rolls(a) }, 0, Footing::of(a)).0;
                 if best.map_or(true, |(b, s)| attacks.0 + saves > b.0 + s + 1e-9) {
                     best = Some((attacks, saves));
                 }

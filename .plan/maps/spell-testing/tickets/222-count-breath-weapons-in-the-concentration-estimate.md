@@ -24,3 +24,16 @@ claimed_at: 2026-12-29T06:43:35Z
 ## Resolution
 
 <Filled in at close: the decision and the reason for it.>
+
+## Handoff
+
+Branch `t3/count-breath-weapons-concentration`; SHA is the `wip:` commit that adds this section.
+
+Done: fix, tests, ADR 0012, measurements, decision report (`../assets/222-count-breath-weapons-in-the-concentration-estimate-report.md`). Council round 1: claude opus DISAPPROVE 6 (blocking: Line breaths counted 0, fixed with a test, not re-checked; minor: state the 62 of 66, fixed), gemini APPROVE 10, gpt skipped. No problems declined.
+
+Left, in order:
+1. Waiting on the user: level 15 control win rate fell 2.40 points (report). Keep Line breaths counted (recommended), or count only what `prose_area` reads.
+2. Council round 2, both seats. Deslop is done.
+3. Remove this section, add `## Resolution`, commit `feat:` (or `fix:`), push. Check whether `Cargo.toml` versions need a patch bump. Report DONE to the master.
+
+Surfaced: the attack planner plans Line breaths as single-target (task, blocks nothing named).
