@@ -235,3 +235,42 @@ fn save_and_hit_chances_read_a_die_as_its_mean() {
     let (save_bane, _) = chances(Some(serde_json::json!({"subtract_dice": "1d4"})));
     assert!((save_bane - (save_none - 0.125)).abs() < 1e-9, "{save_bane} {save_none}");
 }
+
+/// An adult dragon against a caster with Con +10 and a decoy it ranks first.
+fn dragon_fight(id: &str) -> EncounterState {
+    let dragon: StatBlock = serde_json::from_str(crate::embedded::fixture_json(id).unwrap()).unwrap();
+    let mut caster = block("caster", 300, 12);
+    caster.ability_scores.constitution = 30;
+    let mut decoy = block("decoy", 300, 12);
+    decoy.actions.push(flat("smite", 200));
+    let combatants = vec![fighter(&dragon.id, "monsters", dragon.hit_points.average), fighter("caster", "party", 300), fighter("decoy", "party", 300)];
+    encounter(vec![dragon, caster, decoy], combatants)
+}
+
+fn dragon_keep(state: &EncounterState) -> f64 {
+    let constants = PolicyConstants::default();
+    let ctx = ctx(state, &constants);
+    let dragon = &state.combatants[0];
+    assert_eq!(ctx.ranked_opponents(dragon, None)[0].id, "decoy");
+    ctx.concentration_keep(ctx.combatant("caster").unwrap())
+}
+
+#[test]
+fn a_ready_breath_lowers_the_keep_of_a_caster_the_dragon_does_not_rank_first() {
+    let keep = dragon_keep(&dragon_fight("adult-red-dragon"));
+    assert!(keep > 0.0 && keep < 1.0, "{keep}");
+}
+
+#[test]
+fn a_spent_breath_counts_nothing_against_the_keep() {
+    let mut state = dragon_fight("adult-red-dragon");
+    let dragon = state.combatants.iter_mut().find(|c| c.id == "adult-red-dragon").unwrap();
+    dragon.resources.insert("adult-red-dragon:fire-breath".into(), 0);
+    assert_eq!(dragon_keep(&state), 1.0);
+}
+
+#[test]
+fn a_line_breath_lowers_the_keep_too() {
+    let keep = dragon_keep(&dragon_fight("adult-blue-dragon"));
+    assert!(keep > 0.0 && keep < 1.0, "{keep}");
+}

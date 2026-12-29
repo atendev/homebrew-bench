@@ -197,7 +197,7 @@ impl<'a> Ctx<'a> {
             let hits = if per_hit > 0.0 { damage / per_hit } else { 0.0 };
             hits + save(Rolls::Saves(None))
         } else {
-            save(Rolls::AreaSaves)
+            save(area_save_rolls(likely))
         };
         self.threat_nesting.set(open);
         events

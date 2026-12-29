@@ -82,6 +82,15 @@ fn with_another_able_opponent_only_an_allys_area_discounts_a_sleeper() {
     assert!(close(discounted, (-1.0f64).exp()), "{discounted}");
 }
 
+#[test]
+fn an_allys_breath_that_names_its_area_only_in_prose_discounts_a_sleeper_too() {
+    let mut state = field(&["ogre", "imp"], false);
+    snapshot(&mut state, "ally").actions = vec![entry(json!({"id": "breath", "name": "Breath", "kind": "modeled",
+        "desc": "Dexterity Saving Throw: DC 15, each creature in a 20-foot Cone.", "effects": [save_damage()]}))];
+    let discounted = turns(&state, "ogre", sleep());
+    assert!(close(discounted, (-1.0f64).exp()), "{discounted}");
+}
+
 fn save_damage() -> Json {
     json!({"saving_throw": {"ability": "dex", "dc": 15, "damage": [{"dice": "6d6", "type": "fire"}], "half_on_success": true, "no_damage_on_success": false}})
 }
