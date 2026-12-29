@@ -403,3 +403,12 @@ fn an_allys_restraining_attack_reads_as_its_own_damage_in_expected_attack_damage
     let advantage = condition_on_brute(&state, &restrained(), 0).later;
     assert!((advantage - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD).abs() < 1e-9, "{advantage}");
 }
+
+#[test]
+fn restraining_a_target_that_rolls_no_attacks_still_opens_it_to_ours() {
+    let mut state = haste_fight(25, 300);
+    snapshot(&mut state, "brute").actions = vec![blast("gout", 12, false)];
+    let value = condition_on_brute(&state, &restrained(), 0);
+    assert_eq!(value.control, 0.0);
+    assert!((value.later - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD).abs() < 1e-9, "{}", value.later);
+}

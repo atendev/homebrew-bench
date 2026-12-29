@@ -7,6 +7,14 @@ pub(super) fn removal_value(target: &Combatant) -> Value {
     Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() }
 }
 
+/// The share of a creature's next-turn threat `condition` removes, when `attack_share` of that
+/// threat is attack rolls and `takes_actions` says it also loses its actions.
+fn threat_factor(condition: Condition, takes_actions: bool, attack_share: f64) -> f64 {
+    let only_attacks = matches!(condition, Condition::Restrained | Condition::Blinded | Condition::Frightened | Condition::Poisoned);
+    let factor = condition_factor(condition) * if only_attacks { attack_share } else { 1.0 };
+    factor.max(if takes_actions { NO_ACTION_FACTOR } else { 0.0 })
+}
+
 pub(super) fn stops_acting(c: &ConditionEffect) -> bool {
     query::STOPS_ACTING.contains(&c.condition) || takes_actions(c)
 }
@@ -88,9 +96,15 @@ impl<'a> Ctx<'a> {
         if immune || depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
             return Value::default();
         }
-        let factor = condition_factor(c.condition).max(if takes_actions(c) { NO_ACTION_FACTOR } else { 0.0 });
-        let carried = self.carried_factor(target);
-        if factor <= carried {
+        let whole = threat_factor(c.condition, takes_actions(c), 1.0);
+        if whole == 0.0 {
+            return Value::default();
+        }
+        let share = self.attack_share(target);
+        let factor = threat_factor(c.condition, takes_actions(c), share);
+        let carried = self.carried_factor(target, share);
+        // A target that rolls no attacks still grants them Advantage, so both reads must be covered.
+        if factor <= carried && whole <= self.carried_factor(target, 1.0) {
             return Value::default();
         }
         let advantage = self.advantage_damage(by, c, save_dc, stops, target);
@@ -104,7 +118,25 @@ impl<'a> Ctx<'a> {
         if depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
             return 0.0;
         }
-        (factor - self.carried_factor(target)).max(0.0) * self.threat(target)
+        (factor - self.carried_factor(target, self.attack_share(target))).max(0.0) * self.threat(target)
+    }
+
+    /// The part of `target`'s likely action's attack and save damage that needs an attack roll.
+    /// The whole when it deals neither.
+    fn attack_share(&self, target: &Combatant) -> f64 {
+        let (Some(block), Some(likely)) = (self.block(target), self.threat_parts(target).likely) else { return 1.0 };
+        let likely = &block.actions[likely];
+        let (attacks, saves) = self.nested(|| {
+            self.opponents(target).filter(|o| o.end_state == EndState::Active).fold((0.0, 0.0), |(attacks, saves), foe| {
+                let rolls = |kind| self.roll_value(target, block, &likely.effects, foe, kind, 0, Footing::of(likely)).0;
+                (attacks + rolls(Rolls::Attacks(AttackFilter::Any)), saves + rolls(Rolls::Saves(None)))
+            })
+        });
+        if attacks + saves > 0.0 {
+            attacks / (attacks + saves)
+        } else {
+            1.0
+        }
     }
 
     /// The expected attack damage Advantage against a Restrained `target` adds for the actor's side.
@@ -122,7 +154,7 @@ impl<'a> Ctx<'a> {
     }
 
     /// The highest factor among the conditions and behavior tables `target` carries, from any source.
-    fn carried_factor(&self, target: &Combatant) -> f64 {
+    fn carried_factor(&self, target: &Combatant, attack_share: f64) -> f64 {
         let no_actions = |condition| {
             self.state.active_modifiers.iter().any(|m| {
                 m.while_condition == Some(condition) && m.target == ModifierTarget::Actions && m.bearer() == Some(target.id.as_str())
@@ -131,7 +163,7 @@ impl<'a> Ctx<'a> {
         target
             .conditions
             .iter()
-            .map(|c| condition_factor(c.condition).max(if no_actions(c.condition) { NO_ACTION_FACTOR } else { 0.0 }))
+            .map(|c| threat_factor(c.condition, no_actions(c.condition), attack_share))
             .chain(self.state.modifiers_on(&target.id).filter_map(|m| match &m.target {
                 ModifierTarget::BehaviorTable { die, rows } => Some(behavior::table_factor(*die, rows)),
                 _ => None,

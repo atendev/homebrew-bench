@@ -198,3 +198,50 @@ fn a_damage_effect_with_plus_is_worth_every_entry() {
     let value = ctx.effect_value(caster, ctx.block(caster).unwrap(), &effect, target, 0, Footing::default()).0;
     assert!(close(value.damage, 11.5), "{}", value.damage);
 }
+
+/// Gives `id` one action that claws for `claws` d8 and forces a save against `burns` d8.
+fn mixed_action(state: &mut EncounterState, id: &str, claws: u32, burns: u32) {
+    let mut effects = vec![];
+    if claws > 0 {
+        effects.push(serde_json::to_value(&melee("claw", 5, &format!("{claws}d8")).effects[0]).unwrap());
+    }
+    if burns > 0 {
+        effects.push(json!({"saving_throw": {"ability": "dex", "dc": 15, "damage": [{"dice": format!("{burns}d8"), "type": "fire"}], "half_on_success": false, "no_damage_on_success": true}}));
+    }
+    snapshot(state, id).actions = vec![entry(json!({"id": "maw", "name": "maw", "kind": "modeled", "effects": effects}))];
+}
+
+#[test]
+fn a_condition_on_attack_rolls_takes_only_the_attack_share_of_a_targets_threat() {
+    let share = |claws, burns| {
+        let mut state = field(&["ogre"], true);
+        mixed_action(&mut state, "ogre", claws, burns);
+        turns(&state, "ogre", save(vec![lasting("poisoned")])) / 0.25
+    };
+    assert!(close(share(4, 0), 1.0));
+    assert!(close(share(0, 4), 0.0));
+    let mixed = share(4, 4);
+    assert!(mixed > 0.3 && mixed < 0.7, "{mixed}");
+}
+
+#[test]
+fn a_target_whose_likely_action_deals_no_damage_keeps_the_whole_threat() {
+    let mut state = field(&["ogre"], true);
+    snapshot(&mut state, "ogre").actions = vec![entry(json!({"id": "mend", "name": "mend", "kind": "modeled", "effects": [{"heal": {"dice": "4d8", "modifier": 0}}]}))];
+    let constants = PolicyConstants::default();
+    let ctx = ctx(&state, &constants);
+    let (caster, ogre) = (ctx.combatant("caster").unwrap(), ctx.combatant("ogre").unwrap());
+    let effect: Effect = serde_json::from_value(lasting("poisoned")).unwrap();
+    let value = ctx.effect_value(caster, ctx.block(caster).unwrap(), &effect, ogre, 0, Footing::default()).0;
+    assert!(close(value.control, 0.25 * ctx.threat(ogre)), "{}", value.control);
+}
+
+#[test]
+fn a_carried_condition_takes_the_same_share_off() {
+    let mut state = field(&["ogre"], true);
+    mixed_action(&mut state, "ogre", 4, 4);
+    afflict(&mut state, "ogre", Condition::Poisoned);
+    assert_eq!(turns(&state, "ogre", save(vec![lasting("frightened")])), 0.0);
+    let stunned = turns(&state, "ogre", save(vec![lasting("stunned")]));
+    assert!(stunned > 0.75 && stunned < 1.0, "{stunned}");
+}
