@@ -89,7 +89,7 @@ impl<'a> Ctx<'a> {
     }
 
     /// Control: the share of `target`'s threat the condition takes, times its hold chance, less the
-    /// share a condition the target already carries takes. Damage: what a landed Restrained adds to
+    /// share a condition the target already carries takes. Damage: what a landed Restrained or Blinded adds to
     /// the actor's side's attacks (ADR 0012). `stops` says the same roll stops it acting.
     pub(super) fn condition_value(&self, by: Scored, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant, depth: u8) -> Value {
         let immune = self.block(target).map_or(true, |b| b.condition_immunities.contains(&c.condition));
@@ -139,11 +139,11 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// The expected attack damage Advantage against a Restrained `target` adds for the actor's side.
+    /// The expected attack damage Advantage against a Restrained or Blinded `target` adds for the actor's side.
     /// Counted only on the actor's top-ranked opponent, which its allies focus too, and never
     /// inside a `threat` read or a read of a foe's damage.
     fn advantage_damage(&self, by: Scored, c: &ConditionEffect, save_dc: Option<i32>, stops: bool, target: &Combatant) -> f64 {
-        if c.condition != Condition::Restrained || self.threat_nesting.get() > 0 || self.reading_rolls.get() {
+        if !matches!(c.condition, Condition::Restrained | Condition::Blinded) || self.threat_nesting.get() > 0 || self.reading_rolls.get() {
             return 0.0;
         }
         if self.ranked_opponents(by.actor, None).first().map(|t| t.id.as_str()) != Some(target.id.as_str()) {

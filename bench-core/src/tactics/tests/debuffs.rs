@@ -412,3 +412,12 @@ fn restraining_a_target_that_rolls_no_attacks_still_opens_it_to_ours() {
     assert_eq!(value.control, 0.0);
     assert!((value.later - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD).abs() < 1e-9, "{}", value.later);
 }
+
+#[test]
+fn blinded_is_priced_like_restrained() {
+    let state = haste_fight(25, 300);
+    let blinded = condition_on_brute(&state, &crate::effect::ConditionEffect { condition: Condition::Blinded, ..restrained() }, 0);
+    let held = condition_on_brute(&state, &restrained(), 0);
+    assert!(blinded.later > 0.0 && (blinded.later - held.later).abs() < 1e-9, "{} {}", blinded.later, held.later);
+    assert!((blinded.control - held.control).abs() < 1e-9, "{} {}", blinded.control, held.control);
+}
