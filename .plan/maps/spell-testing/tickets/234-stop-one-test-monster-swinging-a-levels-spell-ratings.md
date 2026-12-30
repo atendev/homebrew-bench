@@ -4,6 +4,8 @@ title: Stop one test monster swinging a level's spell ratings
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T10:31:45Z
 ---
 
 ## Question
