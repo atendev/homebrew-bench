@@ -40,7 +40,10 @@ pub(super) fn move_combatant(
         set_band(state, i, actor_id, other, band)?;
     }
     let touched: Vec<&str> = std::iter::once(actor_id).chain(others.iter().map(|(id, _)| id.as_str())).collect();
-    zone::after_change_own(state, &[actor_id], &touched, &mut events)?;
+    let came = grapple::carry(state, actor_id)?;
+    let movers: Vec<&str> = std::iter::once(actor_id).chain(came.iter().map(String::as_str)).collect();
+    let touched: Vec<&str> = touched.into_iter().chain(came.iter().map(String::as_str)).collect();
+    zone::after_change_own(state, &movers, &touched, &mut events)?;
     announce_open_opportunities(state, i, actor_id, &provoked, &attacking, declined, &held, &mut events)?;
     Ok(events)
 }
@@ -104,8 +107,10 @@ fn price_move(
     band: RangeBand,
     feet: u32,
 ) -> Result<(Vec<(String, bool)>, u32), EngineError> {
+    // A carried creature comes along, so only a move that closes on it changes their band.
+    let comes_along: Vec<String> = grapple::carried(state, actor_id).into_iter().map(|(held, _)| held).collect();
     // (combatant id, whether it prices the move)
-    let others: Vec<(String, bool)> = match target_id {
+    let mut others: Vec<(String, bool)> = match target_id {
         Some(id) => vec![(id.to_string(), true)],
         None if band == RangeBand::Engaged => {
             return Err(EngineError::Illegal("an untargeted move cannot engage; pass --target".into()));
@@ -120,6 +125,7 @@ fn price_move(
                 .collect()
         }
     };
+    others.retain(|(id, _)| !comes_along.contains(id) || closes(state, &state.combatants[i], id, band));
     let cost = others
         .iter()
         .filter(|(_, counts)| *counts)

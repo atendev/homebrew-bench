@@ -511,7 +511,7 @@ pub struct TwoStage {
 }
 
 /// Damage instance.
-#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Damage {
     pub dice: String,
@@ -628,6 +628,31 @@ pub struct Grapple {
     /// Checks made to escape have Disadvantage.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub escape_disadvantage: bool,
+    /// Damage the held creature takes once a turn while the grapple lasts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each_turn: Option<EachTurn>,
+    /// The held creature moves with its grappler.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub carries: bool,
+}
+
+/// One damage event on a held creature, once a turn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EachTurn {
+    pub at: TickAt,
+    pub damage: Vec<Damage>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TickAt {
+    /// The start of the grappler's turn.
+    SourceTurnStart,
+    /// The end of the grappler's turn.
+    SourceTurnEnd,
+    /// The start of the held creature's turn.
+    OwnTurnStart,
 }
 
 impl Grapple {
@@ -653,6 +678,14 @@ impl Grapple {
         }
         if self.also.iter().enumerate().any(|(i, c)| *c == Condition::Grappled || self.also[..i].contains(c)) {
             return Err("a grapple's also takes each condition once and never grappled".into());
+        }
+        if let Some(each_turn) = &self.each_turn {
+            if each_turn.damage.is_empty() {
+                return Err("a grapple's each_turn needs damage".into());
+            }
+            if let Some(d) = each_turn.damage.iter().find(|d| parse_dice(&d.dice).is_none()) {
+                return Err(format!("a grapple's each_turn has an invalid dice expression {}", d.dice));
+            }
         }
         Ok(())
     }
