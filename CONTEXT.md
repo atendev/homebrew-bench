@@ -209,7 +209,7 @@ A baseline cell with too few fixtures even after pooling the neighboring CRs, or
 _Avoid_: Missing data, interpolated data
 
 **Spell lift**:
-The change in the standard party's win rate and casualty rate, against a control run, when the caster role's spells of one level are replaced by one spell, averaged equally over the panel's single-monster and group fights. It is the verdict number for a spell. Expected damage or healing per cast is reported beside it as a diagnostic and is not spell lift.
+The change in the standard party's win rate and casualty rate, against a control run, when the caster role's spells of one level are replaced by one spell, averaged equally over the panel's single-monster and group fights. It is the verdict number for a spell. It measures the spell as played, so attacks the spell draws to its caster, or away from allies, count in it. Expected damage or healing per cast is reported beside it as a diagnostic and is not spell lift.
 _Avoid_: Spell value, spell power, DPR
 
 **Control party**:
