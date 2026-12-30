@@ -4,6 +4,8 @@ title: Why a level 6 damage spell makes the caster drop Hypnotic Pattern against
 type: research
 mode: AFK
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T12:03:54Z
 ---
 
 ## Question
