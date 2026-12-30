@@ -149,6 +149,17 @@ pub fn homebrew_spell(id: &str, level: u8, casting_time: &str, extra: serde_json
     SpellEffect::parse(entry).unwrap()
 }
 
+/// A `summon` effect of one plain creature, with `count` and its Hit Points left to the test.
+pub fn drake_summon(count: serde_json::Value, hit_points: serde_json::Value) -> serde_json::Value {
+    serde_json::json!({"summon": {"count": count, "stat_block": {
+        "id": "drake", "name": "Drake", "source": "homebrew", "schema_version": "1", "size": "medium",
+        "type": "dragon", "alignment": "neutral", "armor_class": [{"value": 12}],
+        "hit_points": {"average": hit_points, "dice": "1d8"},
+        "speeds": {"walk": {"feet": 30, "hover": false}}, "ability_scores": {"strength": 10, "dexterity": 10, "constitution": 10, "intelligence": 10, "wisdom": 10, "charisma": 10},
+        "initiative": 0, "proficiency_bonus": 2, "senses": {"passive_perception": 10}
+    }}})
+}
+
 pub fn hp(state: &EncounterState, id: &str) -> i32 {
     state.combatants.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no combatant {id}")).hp
 }

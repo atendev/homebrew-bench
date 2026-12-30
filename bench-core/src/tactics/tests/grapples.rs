@@ -37,7 +37,7 @@ fn a_multiattack_counts_a_grapple_once_against_one_target() {
 #[test]
 fn an_escape_weighs_the_whole_grapple_and_its_disadvantage() {
     let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
-    let mark = GrappleMark { source: "a".into(), ability: "pincer".into(), hold: RangeBand::Engaged };
+    let mark = GrappleMark { source: "a".into(), ability: "pincer".into(), hold: RangeBand::Engaged, carries: false, each_turn: None };
     for condition in [Condition::Grappled, Condition::Restrained] {
         afflict(&mut state, "ogre", condition);
         state.combatants[0].conditions.last_mut().unwrap().grapple = Some(mark.clone());
@@ -58,4 +58,35 @@ fn an_escape_weighs_the_whole_grapple_and_its_disadvantage() {
     state.combatants[0].conditions[0].escape.as_mut().unwrap().disadvantage = true;
     let hampered = choose_escape(&state, "ogre", None, &constants).expect("it still tries");
     assert!((hampered.value - whole * 0.25).abs() < 1e-9, "{} against {whole}", hampered.value);
+}
+
+#[test]
+fn a_grapples_damage_each_turn_counts_while_the_target_has_not_escaped() {
+    let mut state = claw_duel(["1d8", "1d8"], [200, 200]);
+    engage(&mut state, "ogre", "a");
+    let plain = pincer_plan(&state, json!({"escape_dc": 14}), 1).score;
+    let ticking = |at: &str, escape_dc: i32| {
+        let grapple = json!({"escape_dc": escape_dc, "each_turn": {"at": at, "damage": [{"dice": "2d6", "type": "acid"}]}});
+        pincer_plan(&state, grapple, 1).score
+    };
+    assert!(ticking("source_turn_end", 14) > ticking("source_turn_start", 14));
+    assert!(ticking("source_turn_start", 14) > plain);
+    assert!((ticking("source_turn_end", 14) - ticking("own_turn_start", 14)).abs() < 1e-9);
+    assert!(ticking("source_turn_end", 30) > ticking("source_turn_end", 5));
+}
+
+#[test]
+fn an_escape_counts_the_damage_it_stops() {
+    let mut state = claw_duel(["1d8", "1d8"], [20, 20]);
+    let damage = serde_json::from_value(json!({"at": "source_turn_end", "damage": [{"dice": "2d6", "type": "acid"}]})).unwrap();
+    let mut mark = GrappleMark { source: "a".into(), ability: "pincer".into(), hold: RangeBand::Engaged, carries: false, each_turn: None };
+    afflict(&mut state, "ogre", Condition::Grappled);
+    state.combatants[0].conditions[0].grapple = Some(mark.clone());
+    bind(&mut state, "ogre", 11);
+    let constants = PolicyConstants::default();
+    let value = |state: &EncounterState| choose_escape(state, "ogre", None, &constants).map_or(0.0, |plan| plan.value);
+    let plain = value(&state);
+    mark.each_turn = Some(damage);
+    state.combatants[0].conditions[0].grapple = Some(mark);
+    assert!(value(&state) > plain, "{} against {plain}", value(&state));
 }

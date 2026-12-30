@@ -4,6 +4,8 @@
 
 ### Added
 
+- The engine is 0.1.138. A grapple may deal damage each turn and carry the held creature. No shipped entry uses either, so no stored row changes.
+- The engine is 0.1.137. Summon formulas that name `cast_level` upcast, adding rows for Giant Insect and Summon Dragon.
 - The engine is 0.1.136. Phantasmal Force joins the spell effects. No existing row changes.
 - The engine is 0.1.135. A monster verdict close to a band edge says so in the JSON and HTML, with its rates to one decimal. No stored row changes.
 - The engine is 0.1.134. Faerie Fire's Advantage is now a modifier the planner prices, so batch casts it. Only its own row changes.

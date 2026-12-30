@@ -114,6 +114,10 @@ pub struct GrappleMark {
     pub ability: String,
     /// The farthest band the two may be in before the grappler lets go.
     pub hold: RangeBand,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub carries: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub each_turn: Option<crate::effect::EachTurn>,
 }
 
 /// One active modifier from a timed effect.

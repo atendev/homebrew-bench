@@ -310,14 +310,16 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         let next = choose(freed, actor_id, Section::Action, constants).map_or(0.0, |p| p.score);
         let zone = Ctx::new(freed, constants, None).zone_pass_chance(&freed.combatants[i], instance.condition);
         freed.combatants[i].conditions = held;
-        let value = factor * next * success * zone;
+        let stops = instance.grapple.as_ref().map_or(0.0, |mark| Ctx::new(state, constants, None).ticks_stopped_by_escape(actor, mark));
+        let value = factor * next * success * zone + stops * success;
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
+            let stopping = if stops > 0.0 { format!(", plus {stops:.2} of damage each turn stopped x {success:.2}") } else { String::new() };
             chosen = Some(EscapePlan {
                 actor_id: actor_id.into(),
                 target: EscapeTarget::Condition(instance.condition),
                 value,
                 reason: format!(
-                    "escape wins back {factor} x {next:.2} next-round plan x {success:.2} check (+{modifier} against DC {dc}) x {zone:.2} zone saves, over the best plan's {kept:.2}"
+                    "escape wins back {factor} x {next:.2} next-round plan x {success:.2} check (+{modifier} against DC {dc}) x {zone:.2} zone saves{stopping}, over the best plan's {kept:.2}"
                 ),
             });
         }

@@ -67,6 +67,11 @@ impl<'a> Ctx<'a> {
                             grip = grip.max(value.control);
                             grip_advantage = grip_advantage.max(value.later);
                         }
+                        if let Some(each_turn) = &g.each_turn {
+                            let ticks = self.grapple_ticks_value(actor, target, g, each_turn);
+                            total.later += ticks;
+                            total.grip_later += ticks;
+                        }
                     }
                 }
                 Effect::TimedModifier(TimedModifier { target: ModifierTarget::BehaviorTable { die, rows }, .. }) => {

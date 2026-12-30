@@ -1,7 +1,9 @@
-//! What a turn-start modifier is worth: its listed effects through the existing valuation.
+//! What recurring effects are worth: a turn-start modifier's listed effects through the existing
+//! valuation, and a grapple's damage each turn.
 
 use super::*;
-use crate::encounter::ActiveModifier;
+use crate::effect::{EachTurn, Grapple, TickAt};
+use crate::encounter::{ActiveModifier, GrappleMark};
 
 /// What the listed effects are worth: `per_round` happens again at each of the bearer's turn
 /// starts, `once` lasts longer than the round and counts one time.
@@ -55,6 +57,35 @@ impl<'a> Ctx<'a> {
             Effect::ForcedDodge if opposed => out.per_round.control += self.forced_dodge_value(bearer.0) * chance,
             _ => {}
         }
+    }
+
+    /// What a grapple's damage each turn is worth on `target`: a tick in round `i` counts the chance
+    /// the target has not yet escaped, up to its Hit Points.
+    pub(super) fn grapple_ticks_value(&self, actor: &Combatant, target: &Combatant, grapple: &Grapple, each_turn: &EachTurn) -> f64 {
+        let (Some(block), Some(escape)) = (self.block(target), grapple.conditions().next().and_then(|c| c.escape)) else { return 0.0 };
+        let held = 1.0 - escape_odds(block, &escape).2;
+        // At its turn's start the grappler waits a round, so the target gets a turn before the first tick.
+        let first_is_safe = each_turn.at != TickAt::SourceTurnStart;
+        let ticks = weighted_rounds(self.rounds_left(actor), held, first_is_safe);
+        (self.tick_mean(&actor.id, target, each_turn) * ticks).min(hit_points(target))
+    }
+
+    /// What escaping a grapple saves `held` over the next two rounds of its damage, weighed as survival.
+    pub(super) fn ticks_stopped_by_escape(&self, held: &Combatant, mark: &GrappleMark) -> f64 {
+        let (Some(each_turn), Some(source)) = (&mark.each_turn, self.combatant(&mark.source)) else { return 0.0 };
+        let stopped = self.tick_mean(&source.id, held, each_turn) * self.rounds_left(source).min(2.0);
+        self.constants.weights.value(0.0, 0.0, stopped.min(hit_points(held)))
+    }
+
+    fn tick_mean(&self, source: &str, held: &Combatant, each_turn: &EachTurn) -> f64 {
+        let Some(block) = self.block(held) else { return 0.0 };
+        each_turn
+            .damage
+            .iter()
+            .filter(|d| damage_applies(held, source, d))
+            .map(|d| adjust_damage_mean(block, d.damage_type, dice_mean(&d.dice) + f64::from(d.modifier)))
+            .sum::<f64>()
+            .max(0.0)
     }
 
     /// What ending `held` saves its `bearer`: its turn-start effects over the firings due in the

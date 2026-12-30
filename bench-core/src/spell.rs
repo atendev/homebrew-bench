@@ -178,6 +178,14 @@ impl SpellEffect {
         Ok(spell)
     }
 
+    /// Whether a slot above the spell's level changes its effect or its clause text.
+    pub fn has_upcast_rule(&self) -> bool {
+        fn grows(effect: &Effect) -> bool {
+            matches!(effect, Effect::Summon(s) if s.scales_with_cast_level()) || effect.children().any(grows)
+        }
+        !self.scaling.is_empty() || self.upcast_clause.is_some() || self.effects.iter().any(grows)
+    }
+
     /// The entry once per option of its choice, or itself.
     fn variants(&self) -> Vec<Self> {
         crate::effect::variants(&self.effects).into_iter().map(|effects| Self { effects, ..self.clone() }).collect()

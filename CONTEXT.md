@@ -88,6 +88,10 @@ _Avoid_: Spell level (that is the spell's fixed level), slot
 A cast whose cast level is above the spell's own level. Scaling rules in the spell effects file say what grows per level. From the `TypedUpcast` rules vintage on, extra dice that name a damage type grow only damage of that type. What the engine can't apply is kept as an upcast clause, a kind of agent clause. From the `NestedBinding` rules vintage on, the cast's DC, attack bonus, cantrip dice and upcast also reach the effects nested inside its effects.
 _Avoid_: Overcast, higher-level casting
 
+**Upcast rule**:
+What makes a higher slot change a spell entry: a scaling rule, an upcast clause, or a summon formula that names the cast level. An entry with one gets a lift row per upcast level.
+_Avoid_: Scaling spell
+
 **Modifier**:
 A timed change a modeled ability puts on a combatant's stats or rolls, such as halved Speed, no Reactions, or Disadvantage on Strength checks. It ends on a duration, a successful save, the end of its source's concentration, or, for some, when its bearer takes damage. When abilities of the same name put modifiers with the same target on one bearer, only the most potent applies, or the most recent if they are equal; the others apply again when it ends. From the `FlatSaveBonuses` rules vintage on, a flat bonus and a die on attack rolls or saving throws are not compared with each other, so a "+1d4+1" written as two modifiers keeps both, and concentration, repeat and death saves read flat save bonuses as spell saves do; a death save takes only a bonus to all saves. A modifier can grant an extra action, and can leave effects on its bearer when it ends, as Haste's lethargy does. A modifier can add or subtract a die on attack rolls or saving throws, as Bless and Bane do; the bearer rolls the die, and it is a bonus, not Advantage or Disadvantage, so Bless and Bane on one creature both apply. Conditions are separate: the ruleset defines them.
 _Avoid_: Buff, debuff, status
@@ -360,7 +364,7 @@ The rule that a creature which succeeds on its save against one casting of a rep
 _Avoid_: Immunity, save immunity (that one outlasts the casting)
 
 **Grapple**:
-A hold that one creature's attack or ability puts on another. The held creature is Grappled, may have more conditions that last only as long as the hold, and can end it with an Escape. It also ends when the grappler is Incapacitated or the two are too far apart. A creature can hold only as many others as its limbs allow.
+A hold that one creature's attack or ability puts on another. The held creature is Grappled, may have more conditions that last only as long as the hold, and can end it with an Escape. Some grapples also deal damage once a turn, or carry the held creature wherever the grappler moves. It also ends when the grappler is Incapacitated or the two are too far apart. A creature can hold only as many others as its limbs allow.
 _Avoid_: Grab, pin, restraint
 
 **Swallowed**:
