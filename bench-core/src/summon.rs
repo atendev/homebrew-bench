@@ -201,6 +201,19 @@ pub fn has_calc(value: &Value) -> bool {
     }
 }
 
+/// Whether any `{"calc": ...}` formula in the value names `cast_level`. No other cast number's
+/// name contains it.
+fn names_cast_level(value: &Value) -> bool {
+    match value {
+        Value::Object(map) => match map.get("calc") {
+            Some(formula) => formula.as_str().is_some_and(|f| f.contains("cast_level")),
+            None => map.values().any(names_cast_level),
+        },
+        Value::Array(list) => list.iter().any(names_cast_level),
+        _ => false,
+    }
+}
+
 fn names_summon(value: &Value) -> bool {
     match value {
         Value::Object(map) => map.contains_key("summon") || map.values().any(names_summon),
@@ -210,6 +223,11 @@ fn names_summon(value: &Value) -> bool {
 }
 
 impl Summon {
+    /// Whether a higher slot changes the creatures through `count` or `stat_block`.
+    pub(crate) fn scales_with_cast_level(&self) -> bool {
+        names_cast_level(&self.count) || names_cast_level(&self.stat_block)
+    }
+
     /// The number of combatants this cast makes: zero when the formula comes out below 1.
     pub fn count_at(&self, inputs: &Inputs) -> Result<usize, String> {
         number(&self.count, inputs).map(|n| n.clamp(0, MAX_SUMMONS) as usize)

@@ -178,6 +178,14 @@ mod tests {
     }
 
     #[test]
+    fn a_summon_that_grows_with_cast_level_is_declared_at_a_higher_slot_and_makes_no_creature() {
+        let brood = entry(json!({"effects": [crate::testing::drake_summon(json!({"calc": "cast_level"}), json!(10))]}));
+        let (caster, ..) = names(&brood);
+        let (state, _) = declare(&brood, PcDice::Engine, &[&format!("{caster}:ward@3")]).unwrap();
+        assert_eq!(state.combatants.len(), start(&brood, 7).0.combatants.len());
+    }
+
+    #[test]
     fn a_self_entry_needs_no_target_and_a_monster_declares_the_same_way() {
         let skin = entry(json!({"effects": [ac(2, json!({"hours": 8}), "self")]}));
         let (caster, ally, _) = names(&skin);
