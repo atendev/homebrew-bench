@@ -173,7 +173,7 @@ What the batch tactics policy takes off a plan for damaging a held opponent: the
 _Avoid_: Wake penalty, friendly-fire cost
 
 **Pre-cast**:
-A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
+A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). A creature it summons is one of those effects. In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
 _Avoid_: Pre-buff, prep cast
 
 **Batch tactics policy**:

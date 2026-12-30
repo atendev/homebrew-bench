@@ -160,6 +160,16 @@ pub fn drake_summon(count: serde_json::Value, hit_points: serde_json::Value) -> 
     }}})
 }
 
+/// `drake_summon` with a Bite and the given `command`, for tests where the creature must act.
+pub fn biting_drake(command: &str) -> serde_json::Value {
+    let mut summon = drake_summon(serde_json::json!(1), serde_json::json!(10));
+    summon["summon"]["command"] = serde_json::json!(command);
+    summon["summon"]["stat_block"]["actions"] = serde_json::json!([{"id": "bite", "name": "Bite", "kind": "modeled", "effects": [
+        {"attack": {"damage": [{"dice": "1d6", "modifier": 5, "type": "piercing"}], "modifier": 15, "reach": 5, "target_count": 1}}
+    ]}]);
+    summon
+}
+
 pub fn hp(state: &EncounterState, id: &str) -> i32 {
     state.combatants.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no combatant {id}")).hp
 }

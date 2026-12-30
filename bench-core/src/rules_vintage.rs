@@ -59,13 +59,16 @@ pub enum RulesVintage {
     RemoveWindows,
     /// A Paralyzed, Petrified or Unconscious creature has Speed 0, as a downed one does (ADR 0017).
     HeldSpeedZero,
+    /// A pre-cast makes the creature of a top-level `summon`, at its caster's range from each
+    /// enemy, and takes no target for it (ADR 0022).
+    PreCastSummons,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::HeldSpeedZero;
+    pub const CURRENT: Self = Self::PreCastSummons;
 
-    const CHAIN: [Self; 22] = [
+    const CHAIN: [Self; 23] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -88,6 +91,7 @@ impl RulesVintage {
         Self::AddOverrideWindows,
         Self::RemoveWindows,
         Self::HeldSpeedZero,
+        Self::PreCastSummons,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -152,10 +156,12 @@ pub(crate) struct SettingsWire {
     remove_windows: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     held_speed_zero: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pre_cast_summons: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 21] {
+    fn keys(&self) -> [bool; 22] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -178,6 +184,7 @@ impl SettingsWire {
             self.add_override_windows,
             self.remove_windows,
             self.held_speed_zero,
+            self.pre_cast_summons,
         ]
     }
 }
@@ -209,6 +216,7 @@ impl From<EncounterSettings> for SettingsWire {
             add_override_windows: on(RulesVintage::AddOverrideWindows),
             remove_windows: on(RulesVintage::RemoveWindows),
             held_speed_zero: on(RulesVintage::HeldSpeedZero),
+            pre_cast_summons: on(RulesVintage::PreCastSummons),
         }
     }
 }

@@ -9,7 +9,6 @@ Read the whole text first. When it gives no level, ask the user for one before y
 - **No effect in the vocabulary.** Nothing in the spell maps to an effect in `bench schema spell`: "<Name> has no effect the engine can run, so I wrote no spell entry."
 - **No combat effect.** The spell does nothing in a fight, such as a ritual or a social spell: "<Name> has no combat effect, so I wrote no spell entry. In live mode I can still play it as agent judgment."
 - **Form replacement.** The spell swaps a creature's statistics for another creature's, as Polymorph, True Polymorph and Shapechange do: "<Name> replaces a creature's statistics, and form replacement is not modeled, so I wrote no spell entry."
-- **Long summon.** The spell makes a creature and takes 1 minute or more to cast. A pre-cast makes no creature: "<Name> summons with a casting time of a minute or more, which the engine cannot run, so I wrote no spell entry. In live mode I can still play it as agent judgment."
 - **No level.** The text gives no level and the user doesn't confirm one when you ask: "The text gives no level for <Name> and you didn't confirm one, so I wrote no spell entry."
 - **SRD id.** The id is an SRD spell id. Pick a kebab-case id from the spell's name and check it with `bench spell <id>`: `not_found` means it is free. When the name gives an SRD id, such as a homebrew Fireball, propose a distinct one, such as `fireball-variant`. If the user keeps the SRD id: "<id> is an SRD spell id, so I wrote no spell entry under it. Pick another id."
 

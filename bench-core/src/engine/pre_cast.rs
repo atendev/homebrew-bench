@@ -10,8 +10,11 @@ use crate::spell::{CastingTime, SpellEffect};
 /// so the cast raises the real error.
 pub fn lasts(vintage: RulesVintage, spell: &SpellEffect, level: u8) -> bool {
     let Ok(cast) = cast_effects(vintage, spell, level, None) else { return true };
+    if drops_a_summon(vintage, &cast.effects) {
+        return true;
+    }
     let clause = spell.is_homebrew() && (!spell.agent_clauses.is_empty() || (spell.upcast_clause.is_some() && level > spell.level));
-    clause || carried(cast.effects).iter().any(|e| !matches!(inner(e), Effect::Heal(_)))
+    clause || carried(vintage, cast.effects).iter().any(|e| !matches!(inner(e), Effect::Heal(_)))
 }
 
 /// One `bench start --pre-cast` declaration, written `<caster>:<spell>[@<slot>][:<target>,...]`.
@@ -84,8 +87,10 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
             return Err(refuse(format!("{caster} already concentrates on {held}")));
         }
     }
+    // A summon takes no target, so only the other effects say who the cast is for.
+    let borne: Vec<&Effect> = resolved.effects.iter().filter(|e| !matches!(e, Effect::Summon(_))).collect();
     let self_only = !resolved.effects.is_empty()
-        && resolved.effects.iter().all(|e| match e {
+        && borne.iter().all(|e| match e {
             Effect::TimedModifier(m) => m.bearer == ModifierBearer::Actor,
             Effect::Zone(z) => z.origin == ZoneOrigin::Self_,
             _ => false,
@@ -97,7 +102,7 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
         vec![caster.clone()]
     } else {
         let count = TargetCount::of(&resolved);
-        let count = TargetCount { min: u32::from(!resolved.effects.is_empty()), max: count.max.filter(|&max| max > 0) };
+        let count = TargetCount { min: u32::from(!borne.is_empty()), max: count.max.filter(|&max| max > 0) };
         if !count.accepts(targets.len()) {
             return Err(refuse(format!("at level {level} it {count} on {caster}'s side; {} given", targets.len())));
         }
@@ -135,7 +140,12 @@ pub(crate) fn ready(state: &EncounterState, caster_id: &str, spell_id: &str, slo
         .and_then(|c| state.stat_blocks.iter().find(|s| s.id == c.stat_block_id))
         .ok_or_else(|| EngineError::NotFound(format!("combatant {caster_id} not found")))?;
     let mut resolved = cast_effects(state.settings.rules_vintage, &spell, level, Some(&block.stat_block))?;
-    resolved.effects = carried(std::mem::take(&mut resolved.effects));
+    if drops_a_summon(state.settings.rules_vintage, &resolved.effects) {
+        return Err(EngineError::Illegal(format!(
+            "{spell_id} holds a summon a pre-cast cannot make: only one listed directly in the spell's effects, or at the end of a modifier that carries, ever happens"
+        )));
+    }
+    resolved.effects = carried(state.settings.rules_vintage, std::mem::take(&mut resolved.effects));
     Ok((spell, level, resolved))
 }
 
@@ -147,23 +157,45 @@ pub(crate) fn inner(effect: &Effect) -> &Effect {
     }
 }
 
-/// The effects that go onto the caster's side. A harmful modifier on a target goes only with a
-/// buff in the same entry, as its drawback.
-fn carried(effects: Vec<Effect>) -> Vec<Effect> {
-    let buff = effects.iter().any(|e| match inner(e) {
+/// The effects that go onto the caster's side.
+fn carried(vintage: RulesVintage, effects: Vec<Effect>) -> Vec<Effect> {
+    let buff = has_buff(&effects);
+    effects.into_iter().filter(|e| carries(vintage, e, buff)).collect()
+}
+
+fn has_buff(effects: &[Effect]) -> bool {
+    effects.iter().any(|e| match inner(e) {
         Effect::TempHp(_) => true,
         Effect::TimedModifier(m) => stays(&m.duration) && m.bearer == ModifierBearer::Target && !harmful(m),
         _ => false,
-    });
-    effects
-        .into_iter()
-        .filter(|e| match inner(e) {
-            Effect::TempHp(_) | Effect::Heal(_) => true,
-            Effect::TimedModifier(m) => stays(&m.duration) && (m.bearer == ModifierBearer::Actor || buff || !harmful(m)),
-            Effect::Condition(c) => stays(&c.duration) && c.condition == Condition::Invisible,
-            _ => false,
-        })
-        .collect()
+    })
+}
+
+/// A harmful modifier on a target goes only with a buff in the same entry, as its drawback. A
+/// `summon` is matched on the effect itself, because `inner` looks through an area.
+fn carries(vintage: RulesVintage, effect: &Effect, buff: bool) -> bool {
+    if matches!(effect, Effect::Summon(_)) {
+        return vintage >= RulesVintage::PreCastSummons;
+    }
+    match inner(effect) {
+        Effect::TempHp(_) | Effect::Heal(_) => true,
+        Effect::TimedModifier(m) => stays(&m.duration) && (m.bearer == ModifierBearer::Actor || buff || !harmful(m)),
+        Effect::Condition(c) => stays(&c.duration) && c.condition == Condition::Invisible,
+        _ => false,
+    }
+}
+
+/// Whether a pre-cast would silently leave out a summon: one anywhere but directly in the effects,
+/// or at the end of a modifier that carries, where it fires later.
+fn drops_a_summon(vintage: RulesVintage, effects: &[Effect]) -> bool {
+    if vintage < RulesVintage::PreCastSummons {
+        return false;
+    }
+    let buff = has_buff(effects);
+    effects.iter().filter(|e| e.holds_summon() && !matches!(e, Effect::Summon(_))).any(|e| match inner(e) {
+        Effect::TimedModifier(m) => !carries(vintage, e, buff) || m.on_turn_start.iter().any(Effect::holds_summon),
+        _ => true,
+    })
 }
 
 fn stays(duration: &Duration) -> bool {

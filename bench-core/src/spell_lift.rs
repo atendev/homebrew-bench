@@ -809,7 +809,7 @@ mod tests {
         SpellBook::srd().unwrap().get(id).unwrap().clone()
     }
 
-    use crate::testing::{committed_panel, drake_summon, homebrew_spell as homebrew, member, panel_with};
+    use crate::testing::{biting_drake, committed_panel, drake_summon, homebrew_spell as homebrew, member, panel_with};
 
     fn rows(spell: &SpellEffect) -> Vec<(RowKind, u8, Option<u8>, u8)> {
         plan_rows(spell).iter().map(|p| (p.kind, p.party_level, p.cast_level, p.control_spell_level)).collect()
@@ -1049,6 +1049,30 @@ mod tests {
         spec.skip_levels = (1..=20).filter(|&l| l != level).collect();
         let report = run(&spec, &|_, _, _| {}).unwrap();
         report.rows.into_iter().find(|r| r.plan.party_level == level && r.plan.kind == RowKind::Headline).expect("the headline row")
+    }
+
+    #[test]
+    fn a_long_summon_attacks_in_round_one_and_its_damage_credits_the_spell() {
+        let party = batch::standard_party().unwrap();
+        let panel = panel_with(&["ogre"], &[]);
+        let member = member(&panel, 5, Shape::Single, "ogre");
+        let brood = homebrew("brood", 3, "long", serde_json::json!({"effects": [biting_drake("free")]}));
+        let plan = plan_rows(&brood).into_iter().find(|p| p.party_level == 5).unwrap();
+        let spec = spec("brood", vec![brood], &party, &panel, 6);
+        let fights = member_fights(&spec, &plan, member, true).unwrap();
+        assert!(fights.iter().all(|f| f.casts == 1) && fights.iter().any(|f| f.damage > 0), "{fights:?}");
+        let log = replay_fight(&spec, 5, &member.id, Shape::Single, batch::fight::fight_index(5, 0, 6)).unwrap().log.unwrap();
+        assert!(log.split("ROUND 2").next().unwrap().contains("Drake attacks Ogre"), "{log}");
+    }
+
+    #[test]
+    fn a_long_spell_with_a_summon_a_pre_cast_would_drop_is_refused_not_unmeasured() {
+        let party = batch::standard_party().unwrap();
+        let panel = panel_with(&["ogre"], &[]);
+        let area = serde_json::json!({"area": {"area": {"sphere": {"radius": 30}}, "origin": "target_point", "effect": biting_drake("free")}});
+        let brood = homebrew("brood", 3, "long", serde_json::json!({"effects": [area]}));
+        let err = run(&spec("brood", vec![brood], &party, &panel, 2), &|_, _, _| {}).unwrap_err();
+        assert!(err.to_string().contains("brood holds a summon a pre-cast cannot make"), "{err}");
     }
 
     #[test]

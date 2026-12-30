@@ -34,7 +34,7 @@ pub fn cast(
 }
 
 fn targets(state: &EncounterState, constants: &PolicyConstants, caster_id: &str, effects: &[Effect], cap: Option<u32>) -> Vec<String> {
-    if effects.iter().all(|e| matches!(e, Effect::TimedModifier(m) if m.bearer == ModifierBearer::Actor)) {
+    if effects.iter().all(|e| matches!(e, Effect::Summon(_)) || matches!(e, Effect::TimedModifier(m) if m.bearer == ModifierBearer::Actor)) {
         return vec![caster_id.to_string()];
     }
     let borne: Vec<&TimedModifier> = effects
@@ -54,7 +54,8 @@ fn targets(state: &EncounterState, constants: &PolicyConstants, caster_id: &str,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::encounter::{EncounterSettings, PcDice, RangeBand, PARTY_SIDE};
+    use crate::encounter::{Combatant, EncounterSettings, EndState, PcDice, RangeBand, PARTY_SIDE};
+    use crate::testing::{biting_drake, hp};
     use crate::spell::SpellEffect;
     use crate::live::{self, Entrant, StartSpec};
     use crate::rules_vintage::RulesVintage;
@@ -178,11 +179,157 @@ mod tests {
     }
 
     #[test]
-    fn a_summon_that_grows_with_cast_level_is_declared_at_a_higher_slot_and_makes_no_creature() {
+    fn a_summon_that_grows_with_cast_level_is_declared_at_a_higher_slot() {
         let brood = entry(json!({"effects": [crate::testing::drake_summon(json!({"calc": "cast_level"}), json!(10))]}));
         let (caster, ..) = names(&brood);
         let (state, _) = declare(&brood, PcDice::Engine, &[&format!("{caster}:ward@3")]).unwrap();
-        assert_eq!(state.combatants.len(), start(&brood, 7).0.combatants.len());
+        assert_eq!(summons(&state).len(), 3);
+    }
+
+    fn summons(state: &EncounterState) -> Vec<&Combatant> {
+        state.combatants.iter().filter(|c| c.summon.is_some() && c.end_state != EndState::Vanished).collect()
+    }
+
+    fn brood(command: &str, extra: Value) -> SpellEffect {
+        let mut brood = json!({"effects": [biting_drake(command)]});
+        brood.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        entry(brood)
+    }
+
+    /// Ends turns until `id` is active, still in round 1.
+    fn turn_of(state: &mut EncounterState, id: &str) {
+        for _ in 0..state.initiative_order.len() {
+            if state.active_turn.as_deref() == Some(id) {
+                break;
+            }
+            live::execute(state, live::Command::end_turn()).unwrap();
+        }
+        assert_eq!((state.active_turn.as_deref(), state.round), (Some(id), 1));
+    }
+
+    fn act(state: &mut EncounterState, actor: &str, action: &str, targets: &[&str]) {
+        let targets = targets.iter().map(|t| t.to_string()).collect();
+        live::execute(state, live::Command::Action { actor: actor.into(), action: action.into(), targets, slot: None, extra: false, choose: None }).unwrap();
+    }
+
+    #[test]
+    fn a_pre_cast_summon_follows_its_caster_and_attacks_in_round_one() {
+        let spell = brood("free", json!({}));
+        let (caster, _, ogre) = names(&spell);
+        let (mut state, outcome) = declare(&spell, PcDice::Engine, &[&format!("{caster}:ward")]).unwrap();
+        assert!(outcome.warnings.is_empty(), "{:?}", outcome.warnings);
+        let at = state.initiative_order.iter().position(|id| *id == caster).unwrap();
+        assert_eq!(state.initiative_order[at + 1], "drake");
+        let before = hp(&state, &ogre);
+        turn_of(&mut state, "drake");
+        act(&mut state, "drake", "bite", &[&ogre]);
+        assert!(hp(&state, &ogre) < before);
+        assert!(live::replay(&state).matches);
+    }
+
+    #[test]
+    fn a_bonus_action_summon_starts_uncommanded_and_its_caster_commands_it_in_round_one() {
+        let spell = brood("bonus_action", json!({}));
+        let (caster, _, ogre) = names(&spell);
+        let (mut state, _) = declare(&spell, PcDice::Engine, &[&format!("{caster}:ward")]).unwrap();
+        assert!(summons(&state)[0].summon.as_ref().is_some_and(|l| !l.commanded));
+        turn_of(&mut state, &caster);
+        act(&mut state, &caster, "command", &[]);
+        live::execute(&mut state, live::Command::end_turn()).unwrap();
+        act(&mut state, "drake", "bite", &[&ogre]);
+    }
+
+    #[test]
+    fn a_pre_cast_summon_starts_at_its_casters_range_from_each_enemy_on_both_sides() {
+        let spell = brood("free", json!({}));
+        let (caster, _, ogre) = names(&spell);
+        let mut spec = spec(&spell, 7);
+        spec.entrants.last_mut().unwrap().band = RangeBand::Far;
+        spec.pre_casts = [format!("{caster}:ward"), format!("{ogre}:ward")].iter().map(|d| d.parse().unwrap()).collect();
+        let (state, _) = live::start(spec).unwrap();
+        let range = |a: &str, b: &str| state.combatants.iter().find(|c| c.id == a).unwrap().ranges[b];
+        assert_eq!(range(&caster, &ogre), RangeBand::Far);
+        for (a, b) in [("drake", ogre.as_str()), ("drake-2", caster.as_str()), ("drake", "drake-2")] {
+            assert_eq!((range(a, b), range(b, a)), (RangeBand::Far, RangeBand::Far), "{a} and {b}");
+        }
+        assert!(live::replay(&state).matches);
+    }
+
+    #[test]
+    fn a_pre_cast_summon_vanishes_when_concentration_ends() {
+        let spell = brood("free", json!({"concentration": true}));
+        let (caster, ..) = names(&spell);
+        let (mut state, _) = declare(&spell, PcDice::Engine, &[&format!("{caster}:ward")]).unwrap();
+        assert_eq!(summons(&state).len(), 1);
+        let lose = live::Command::Override { path: format!("{caster}.conditions"), value: Some(json!(["stunned"])), reason: "test".into(), rule: None, standing: false };
+        live::execute(&mut state, lose).unwrap();
+        assert!(summons(&state).is_empty());
+    }
+
+    #[test]
+    fn a_summon_takes_no_target_and_a_mix_counts_only_its_buffs() {
+        for effects in [json!([biting_drake("free")]), json!([biting_drake("free"), ac(2, json!({"hours": 8}), "self")])] {
+            let spell = entry(json!({ "effects": effects }));
+            let (caster, ally, _) = names(&spell);
+            let (state, _) = declare(&spell, PcDice::Engine, &[&format!("{caster}:ward")]).unwrap();
+            assert_eq!(summons(&state).len(), 1);
+            assert!(refusal(&spell, &[&format!("{caster}:ward:{ally}")]).contains("only its caster"));
+        }
+        let mixed = entry(json!({"target_count": 1, "effects": [biting_drake("free"), ac(2, json!({"hours": 8}), "target")]}));
+        let (caster, ally, _) = names(&mixed);
+        let (state, _) = declare(&mixed, PcDice::Engine, &[&format!("{caster}:ward:{ally}")]).unwrap();
+        assert_eq!((summons(&state).len(), bearers(&state)), (1, vec![ally.clone()]));
+        assert!(refusal(&mixed, &[&format!("{caster}:ward")]).contains("takes 1 target id"));
+    }
+
+    #[test]
+    fn a_later_declaration_buffs_a_summoned_creature() {
+        let spell = brood("free", json!({}));
+        let mut ward = entry(json!({"effects": [ac(2, json!({"hours": 8}), "target")]}));
+        ward.id = "guard".into();
+        let (caster, ..) = names(&spell);
+        let mut spec = spec(&spell, 7);
+        spec.homebrew_spells.push(ward);
+        spec.pre_casts = [format!("{caster}:ward"), format!("{caster}:guard:drake")].iter().map(|d| d.parse().unwrap()).collect();
+        let (state, _) = live::start(spec).unwrap();
+        assert_eq!(bearers(&state), ["drake"]);
+    }
+
+    #[test]
+    fn a_summon_a_pre_cast_would_drop_is_refused() {
+        let area = json!({"area": {"area": {"sphere": {"radius": 30}}, "origin": "target_point", "effect": biting_drake("free")}});
+        let on_hit = json!({"attack": {"damage": [], "modifier": 0, "reach": 5, "target_count": 1, "on_hit": [biting_drake("free")]}});
+        let dropped = json!({"timed_modifier": {"target": "armor_class", "change": {"add": -2}, "duration": {"hours": 8}, "bearer": "target", "on_end": [biting_drake("free")]}});
+        for nested in [area, on_hit, dropped] {
+            let spell = entry(json!({"effects": [nested]}));
+            assert!(lasts(RulesVintage::CURRENT, &spell, 2), "so a batch reaches the refusal");
+            let (caster, ..) = names(&spell);
+            let err = refusal(&spell, &[&format!("{caster}:ward")]);
+            assert!(err.contains("ward holds a summon a pre-cast cannot make"), "{err}");
+        }
+    }
+
+    #[test]
+    fn a_summon_at_the_end_of_a_carried_modifier_is_accepted_and_fires_later() {
+        let later = json!({"timed_modifier": {"target": "armor_class", "change": {"add": 2}, "duration": {"hours": 8}, "bearer": "self", "on_end": [biting_drake("free")]}});
+        let spell = entry(json!({"effects": [later]}));
+        let (caster, ..) = names(&spell);
+        let (state, _) = declare(&spell, PcDice::Engine, &[&format!("{caster}:ward")]).unwrap();
+        assert!(summons(&state).is_empty());
+    }
+
+    #[test]
+    fn a_save_from_before_summons_were_pre_cast_keeps_its_targets_and_makes_no_creature() {
+        let spell = brood("free", json!({}));
+        let (caster, ally, _) = names(&spell);
+        let mut spec = spec(&spell, 7);
+        spec.settings.rules_vintage = RulesVintage::PreCastSummons.before();
+        spec.pre_casts = vec![format!("{caster}:ward:{ally}").parse().unwrap()];
+        let (state, outcome) = live::start(spec).unwrap();
+        assert!(summons(&state).is_empty());
+        assert!(outcome.warnings.iter().any(|w| w.contains("nothing it does lasts")), "{:?}", outcome.warnings);
+        let loaded: EncounterState = serde_json::from_value(serde_json::to_value(&state).unwrap()).unwrap();
+        assert!(live::replay(&loaded).matches);
     }
 
     #[test]
