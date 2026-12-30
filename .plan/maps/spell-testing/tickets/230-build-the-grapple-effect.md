@@ -4,6 +4,8 @@ title: Build the grapple effect
 type: task
 mode: AFK
 blocked_by: [182]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T10:31:45Z
 ---
 
 ## Question

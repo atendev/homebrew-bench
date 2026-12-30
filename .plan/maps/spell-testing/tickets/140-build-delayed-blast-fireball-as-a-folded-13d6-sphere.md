@@ -4,6 +4,8 @@ title: Build Delayed Blast Fireball as a folded 13d6 sphere
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T10:31:45Z
 ---
 
 ## Question
