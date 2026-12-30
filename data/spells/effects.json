@@ -4151,6 +4151,79 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "phantasmal-killer": {
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "damage": [
+            {
+              "dice": "4d10",
+              "magical": true,
+              "type": "psychic"
+            }
+          ],
+          "dc": 0,
+          "half_on_success": true,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "timed_modifier": {
+                "change": "disadvantage",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "phantasmal-killer",
+                "target": "attack_rolls"
+              }
+            },
+            {
+              "timed_modifier": {
+                "change": "disadvantage",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "phantasmal-killer",
+                "target": {
+                  "ability_checks": {}
+                }
+              }
+            }
+          ],
+          "repeat_damage": [
+            {
+              "dice": "4d10",
+              "magical": true,
+              "type": "psychic"
+            }
+          ]
+        }
+      }
+    ],
+    "id": "phantasmal-killer",
+    "level": 4,
+    "name": "Phantasmal Killer",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d10"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1",
+    "target_count": 1
+  },
   "poison-spray": {
     "casting_time": "action",
     "concentration": false,
@@ -5829,6 +5902,63 @@
     "id": "web",
     "level": 2,
     "name": "Web",
+    "source": "SRD 5.2.1"
+  },
+  "weird": {
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 30
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "wis",
+              "damage": [
+                {
+                  "dice": "10d10",
+                  "magical": true,
+                  "type": "psychic"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false,
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "frightened",
+                    "duration": {
+                      "until_save": {
+                        "ability": "wis",
+                        "concentration": true
+                      }
+                    },
+                    "source_ability": "weird"
+                  }
+                }
+              ],
+              "repeat_damage": [
+                {
+                  "dice": "5d10",
+                  "magical": true,
+                  "type": "psychic"
+                }
+              ]
+            }
+          },
+          "origin": "target_point",
+          "spares": "chosen"
+        }
+      }
+    ],
+    "id": "weird",
+    "level": 9,
+    "name": "Weird",
     "source": "SRD 5.2.1"
   }
 }

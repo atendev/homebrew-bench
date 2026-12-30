@@ -82,7 +82,7 @@ Done when the run returns `ok`.
 
 ### Reading a row
 
-- **Placement.** The count of same-level SRD spells measured, never cast and not measured in this row, then the percentile by mean lift, how many read above, level with and below, and the SRD range. Lift is signed and SRD spells can read below zero too, so give the sign with the placement beside it.
+- **Placement.** The count of same-level SRD spells measured, never cast and not measured in this row, then the percentile by mean lift, how many read above, level with and below, and the SRD range. Lift is signed and SRD spells can read below zero too, so give the sign with the placement beside it. Treat the percentile as rough and lean on the above, level with and below counts: new dice alone moved it by 10 points or more in over 40% of rows measured (ADR 0020).
 - **Neighbours.** The nearest SRD spells by name. Each relation describes the SRD spell against the tested one: "Healing Word: above" means Healing Word reads above the homebrew.
 - **Level with.** The two 95% intervals overlap. Report the pair as level with each other, whichever mean is higher.
 - **Outside the range.** "Reads like level N" appears only on a headline or cantrip row where every measured SRD spell of the level reads on the same side of the tested spell. It is a rough guide: quote the report's line, with the party level and panel it compares against. The report may instead say that no higher or lower level holds the spell, or that the mean is past the range while the intervals still overlap.
