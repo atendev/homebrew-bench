@@ -4,6 +4,8 @@ title: Build the wake cost
 type: task
 mode: AFK
 blocked_by: [205]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-30T07:47:10Z
 ---
 
 ## Question
