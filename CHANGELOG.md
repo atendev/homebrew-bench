@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.133. Flesh to Stone joins the spell effects: Restrained, then Petrified on the third failed save. No existing row changes.
 - The engine is 0.1.132. Weird and Phantasmal Killer join the spell effects. Weird spares allies. No existing row changes.
 - The engine is 0.1.131. Foresight joins the spell effects. Escaping a homebrew spell's modifier in an older saved encounter now ends its conditions too, and the lift report no longer contradicts itself about the panel.
 - The engine is 0.1.130. A timed modifier may target `source_turn_start` and may carry an escape, taken with `bench escape --ability`. No shipped entry uses either yet, so no stored row changes.
