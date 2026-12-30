@@ -25,7 +25,7 @@ Run the one shared full regen after 222, 205, 183, 194, 150 and 226: curve, then
 
 ## Answer
 
-Curve, panel and spell baselines regenerated with 0.1.127 (rules epoch 5, policy 25). No row is stale, `verify --sample 40` reproduced all 120 rows, and `cargo test` passes. 83 spell rows fell wholly below their old interval, so the ticket stopped and asked. A monster-by-monster run with the old and new engine showed the drops come from new spell panel members (mostly the giant ape group at party level 11), not from worse play. The user accepted the new tables and asked for a follow-up ticket on panel size.
+Curve, panel and spell baselines regenerated with 0.1.127 (rules epoch 5, policy 25). No row is stale, `verify --sample 40` reproduced all 120 rows, and `cargo test` passes. 83 spell rows fell wholly below their old interval, so the ticket stopped and asked. A monster-by-monster run of all 83 with the old and new engine showed the drops come from swapped spell panel members: on monsters in both panels the win rate with the spell changed by +0.006 on average. The one exception is Charm Person at party level 5 (-0.043 on shared monsters). The user accepted the new tables and asked for a follow-up ticket on panel size.
 
 Excluded: changing how the panel is picked (the follow-up).
 

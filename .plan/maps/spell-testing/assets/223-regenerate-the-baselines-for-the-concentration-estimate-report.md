@@ -10,20 +10,29 @@ Curve, panel and spell baselines regenerated with bench 0.1.127 (rules epoch 5, 
 
 ## Results
 
-- CR curve: 235 of 620 cells moved, 157 lower and 52 higher win rate. 22 cells changed band. The largest drops are about 25 points (CR 23 at levels 17 and 18, CR 14 at level 8). Dragons lead the drops: ancient blue, young blue, ancient black, adult black, adult blue.
-- Spell panel: members changed at party levels 3 to 17, so old and new spell rows at those levels were measured against different monsters.
-- Spell lift: 83 rows have a win rate with the spell wholly below the old interval, 29 wholly above. The control win rate also moved (0.697 to 0.585 for cantrips at level 11). In 19 of the 83 the lift itself is wholly below its old interval.
+- CR curve: 235 of 620 cells moved in win or death rate (439 differ when rounds and damage count too), 157 lower and 52 higher win rate. 22 cells changed band. The largest drops are about 25 points (CR 23 at levels 17 and 18, CR 14 at level 8). Dragons lead the drops: ancient blue, young blue, ancient black, adult black, adult blue.
+- Spell panel: members changed at party levels 3, 5, 9, 11, 13, 15 and 17 (not 1 or 7), so old and new spell rows at those levels were measured against different monsters.
+- Spell lift: 83 rows have a win rate with the spell wholly below the old interval, 29 wholly above. The control win rate also moved (0.697 to 0.585 for cantrips at level 11). 19 rows have a lift wholly below the old interval: 12 of them are among the 83, and 7 (blight, cone-of-cold, heal, ice-storm, lightning-bolt, scorching-ray, sunbeam, all at party level 11) are not.
 - Sleep, the largest probe lift, is nearly unchanged (+0.135 to +0.128).
 
-## Why the 19 rows fell
+## Why the rows fell
 
-The user asked for this before closing. The 19 rows (15 spells) were run twice: with the engine that made the old tables (0.1.121, built from `e956b19d` in a scratch folder) and with 0.1.127, and compared monster by monster.
+The user asked for this before closing. Every spell with a fallen row was run with the engine that made the old tables (0.1.121, built from `e956b19d` in a scratch folder) and with 0.1.127, and compared monster by monster. Both runs reproduce their committed rows.
 
-- Against monsters that are on both the old and the new spell panel, the lift barely moved. At party level 11 the three shared monsters average +0.019 to +0.037 (adult red dragon), +0.039 to +0.049 (marilith) and +0.018 to +0.016 (treant) over 11 spells.
-- The drop comes from the monsters that joined the panel. At level 11 the giant ape group averages -0.370 over 11 spells. For Chain Lightning the party wins 0.31 against it with the spell and 0.65 with the control spell (Mass Suggestion).
-- One smaller exception is at level 5: Charm Person against the shared members went from -0.030 to -0.080.
+All 83 rows:
 
-So the drops come from a changed panel, not from the caster playing these spells worse. What it does show: each panel has three monsters per shape, so one monster can move a level's lift by 0.1 or more.
+- On the monsters that are on both the old and new panel, the win rate with the spell changed by +0.006 on average, against -0.064 for the whole rows. The control changed by +0.005 and the lift by +0.001.
+- Only one row fell by at least half as much on the shared monsters as overall: Charm Person at party level 5, -0.043 shared against -0.057 overall.
+- So the drops come from swapped panel members, at every level: 32 rows at level 9, 21 at 15, 15 at 17, 12 at 11, 2 at 13 and 1 at 5. The per-row figures are the last section of the tables.
+
+The 19 lift-drop rows:
+
+- At party level 11 the three shared monsters average +0.019 to +0.037 (adult red dragon), +0.039 to +0.049 (marilith) and +0.018 to +0.016 (treant) over 11 spells.
+- The new giant ape group at level 11 averages -0.370 over 11 spells. For Chain Lightning the party wins 0.31 against it with the spell and 0.65 with the control spell (Mass Suggestion).
+
+Each panel has three monsters per shape, so one monster can move a level's lift by 0.1 or more.
+
+The monster averages behind the 19 lift-drop rows:
 
 ```
 acid-arrow P11: all old +0.003 new -0.067 | shared 3: +0.000 -> +0.000 | old-only +0.007 new-only -0.133
@@ -83,4 +92,4 @@ NEW members, mean lift
 | Question | Options | Choice | Who | Audit |
 |---|---|---|---|---|
 | The ticket says to stop if a win rate falls wholly below its old interval. It did. | accept, investigate | investigate first | user | |
-| Close with the new tables? The drops come from new panel members. | close with follow-up, close without, keep open | close, add a follow-up ticket on panel size | user | pending |
+| Close with the new tables? The drops come from new panel members. | close with follow-up, close without, keep open | close, add a follow-up ticket on panel size | user | round 1: claude disapproved (6), gemini approved (8); five problems fixed |

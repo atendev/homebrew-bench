@@ -401,3 +401,93 @@ Contagion and Flesh to Stone have no lift rows, so there is nothing to compare.
 | 25 | 20 | 0.415 → 0.465 | 0.665 → 0.595 | high |
 | 29 | 17 | 0.000 → 0.010 | 1.000 → 1.000 | high |
 | 30 | 17 | 0.000 → 0.010 | 1.000 → 1.000 | high |
+
+## The same rows, monsters on both panels only
+
+New minus old, averaged over the monsters that are on both the old and new panel. "All" is the whole row.
+
+| Spell | Level / slot | Shared monsters | With | Control | Lift | All: with |
+|---|---|---|---|---|---|---|
+| acid-arrow | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.037 |
+| acid-arrow | P11 c6 | 3 of 6 | +0.020 | +0.020 | +0.000 | -0.037 |
+| acid-arrow | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.034 |
+| acid-splash | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| animate-objects | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.035 |
+| arcane-hand | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.043 |
+| bless | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.048 |
+| bless | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.069 |
+| blight | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.115 |
+| burning-hands | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.040 |
+| burning-hands | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.050 |
+| call-lightning | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.037 |
+| chain-lightning | P11 c6 | 3 of 6 | +0.037 | +0.020 | +0.017 | -0.125 |
+| chain-lightning | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.069 |
+| charm-monster | P15 c8 | 1 of 5 | +0.010 | +0.000 | +0.010 | -0.048 |
+| charm-person | P5 c3 | 3 of 6 | -0.043 | +0.007 | -0.050 | -0.057 |
+| charm-person | P9 c5 | 2 of 6 | -0.015 | +0.000 | -0.015 | -0.082 |
+| charm-person | P13 c7 | 4 of 6 | +0.025 | +0.027 | -0.003 | -0.020 |
+| charm-person | P15 c8 | 1 of 5 | +0.010 | +0.000 | +0.010 | -0.060 |
+| chill-touch | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.110 |
+| chill-touch | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| circle-of-death | P17 c9 | 3 of 6 | +0.020 | +0.007 | +0.013 | -0.097 |
+| cloudkill | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.035 |
+| cloudkill | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.066 |
+| cloudkill | P17 c9 | 3 of 6 | +0.030 | +0.007 | +0.023 | -0.067 |
+| command | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.035 |
+| cone-of-cold | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.100 |
+| cone-of-cold | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.050 |
+| cone-of-cold | P17 c9 | 3 of 6 | +0.003 | +0.007 | -0.003 | -0.069 |
+| conjure-woodland-beings | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.052 |
+| conjure-woodland-beings | P15 c8 | 1 of 5 | -0.010 | +0.000 | -0.010 | -0.068 |
+| cure-wounds | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.097 |
+| cure-wounds | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.174 |
+| disintegrate | P17 c9 | 3 of 6 | +0.070 | +0.007 | +0.063 | -0.093 |
+| fire-bolt | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.110 |
+| fire-bolt | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| fireball | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.063 |
+| fireball | P11 c6 | 3 of 6 | +0.023 | +0.020 | +0.003 | -0.070 |
+| flame-strike | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.062 |
+| flame-strike | P11 c6 | 3 of 6 | +0.020 | +0.020 | +0.000 | -0.053 |
+| guiding-bolt | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.038 |
+| guiding-bolt | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.048 |
+| heal | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.191 |
+| healing-word | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.092 |
+| hideous-laughter | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.043 |
+| hold-monster | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.047 |
+| holy-aura | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.075 |
+| ice-knife | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.035 |
+| ice-knife | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.050 |
+| ice-knife | P17 c9 | 3 of 6 | +0.013 | +0.007 | +0.007 | -0.015 |
+| incendiary-cloud | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.142 |
+| insect-plague | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.048 |
+| insect-plague | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.109 |
+| insect-plague | P17 c9 | 3 of 6 | +0.020 | +0.007 | +0.013 | -0.089 |
+| lightning-bolt | P9 c5 | 2 of 6 | +0.005 | +0.000 | +0.005 | -0.090 |
+| magic-missile | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.042 |
+| mass-cure-wounds | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.098 |
+| mass-healing-word | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.097 |
+| mind-spike | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.035 |
+| mind-spike | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.038 |
+| moonbeam | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.060 |
+| poison-spray | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.112 |
+| poison-spray | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| ray-of-frost | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.112 |
+| ray-of-frost | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| sacred-flame | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.108 |
+| sacred-flame | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| scorching-ray | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.053 |
+| scorching-ray | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.048 |
+| shatter | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.037 |
+| shatter | P13 c7 | 4 of 6 | +0.022 | +0.027 | -0.005 | -0.015 |
+| shocking-grasp | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.112 |
+| shocking-grasp | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| spirit-guardians | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.043 |
+| starry-wisp | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.112 |
+| starry-wisp | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| summon-dragon | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.038 |
+| vicious-mockery | P11 c- | 3 of 6 | +0.033 | +0.033 | +0.000 | -0.112 |
+| vicious-mockery | P17 c- | 3 of 6 | -0.003 | -0.003 | +0.000 | -0.032 |
+| vitriolic-sphere | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.077 |
+| wall-of-fire | P9 c5 | 2 of 6 | +0.000 | +0.000 | +0.000 | -0.035 |
+| wall-of-fire | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.036 |
+| wall-of-thorns | P15 c8 | 1 of 5 | +0.000 | +0.000 | +0.000 | -0.035 |
