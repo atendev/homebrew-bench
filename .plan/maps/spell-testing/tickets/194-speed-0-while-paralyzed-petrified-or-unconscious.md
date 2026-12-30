@@ -4,6 +4,8 @@ title: Speed 0 while Paralyzed, Petrified or Unconscious
 type: task
 mode: AFK
 blocked_by: [193]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T08:08:05Z
 ---
 
 ## Question
