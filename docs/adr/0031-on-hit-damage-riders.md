@@ -26,6 +26,6 @@ Ticket 133 of the spell-testing map ([Build on-hit damage riders](../../.plan/ma
 - Reusing `damage_rolls`: rejected because it carries no damage type and nothing reads it.
 - Free mark moves at a kill: rejected because they skip the Bonus Action.
 
-**Ticket 150.** A mark is valued on any creature the caster's Action plan goes at, not only the top-ranked opponent. That plan is the ready Action with the most expected damage, the first listed on a tie, and the mark on one of its targets counts that Action's hits on that creature. A mark still sits on one creature, so hits on the other targets add nothing to it. A plan that reads a mark while this plan is being found reads it as worth nothing. The `marks` feature epoch is 1.
+**Ticket 150.** A mark is valued on any creature the caster's Action plan goes at, not only the top-ranked opponent. That plan is the ready Action whose strike does the most expected damage this round, the first listed on a tie (summon, zone and buff plans sum later rounds, so they are not read; when no strike reaches anyone it is the Action that would hurt the top-ranked opponent most, on that opponent), and the mark on one of its targets counts that Action's hits on that creature. A mark still sits on one creature, so hits on the other targets add nothing to it. A plan that reads a mark while this plan is being found reads it as worth nothing. The `marks` feature epoch is 1.
 
 **Ticket 169.** One firing of a turn-start modifier that a spell made is one resolution, so a `spell_damage` mark fires once on it.

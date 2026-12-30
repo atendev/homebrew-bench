@@ -719,23 +719,31 @@ impl<'a> Ctx<'a> {
         (per_round > 0.0).then_some((per_round, hits))
     }
 
-    /// The ready Action whose plan does the most expected damage, the first listed on a tie, and
-    /// who that plan goes at.
+    /// The ready Action whose strike does the most expected damage this round, the first listed
+    /// on a tie, and who it goes at. A summon, zone or buff plan sums damage over later rounds and
+    /// lands no hit now, so it is not read. When no strike reaches anyone, the caster is taken to
+    /// close on the top-ranked opponent with the Action that would hurt it most.
     fn action_targets(&self, actor: &Combatant, block: &StatBlock) -> Option<ActionTargets> {
         if let Some(known) = self.action_targets.borrow().get(&actor.id) {
             return known.clone();
         }
         // A plan that reads a mark on the way finds no targets here, which ends the recursion.
         self.action_targets.borrow_mut().insert(actor.id.clone(), None);
-        let best = self.reading(Turns::All, || {
-            block
-                .actions
-                .iter()
-                .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &actor.id, a))
+        let found = self.reading(Turns::All, || {
+            let ready = || block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &actor.id, a));
+            let struck = ready()
                 .filter_map(|a| self.plan_for_inner(actor, block, a, Section::Action))
-                .fold(None, |best: Option<Plan>, p| if best.as_ref().map_or(true, |b| p.expected_damage > b.expected_damage + 1e-9) { Some(p) } else { best })
+                .filter(|p| p.kind == PlanKind::Strike && !p.targets.is_empty())
+                .fold(None, |best: Option<Plan>, p| if best.as_ref().map_or(true, |b| p.expected_damage > b.expected_damage + 1e-9) { Some(p) } else { best });
+            if let Some(plan) = struck {
+                return Some((plan.action_id, plan.targets));
+            }
+            let top = self.ranked_opponents(actor, None).into_iter().next()?;
+            ready()
+                .map(|a| (self.ability_value(actor, block, a, top, 0, Footing::default()).0.total_damage().min(hit_points(top)), a))
+                .fold(None, |best: Option<(f64, &AbilityEntry)>, c| if best.map_or(true, |b| c.0 > b.0 + 1e-9) { Some(c) } else { best })
+                .map(|(_, a)| (a.id.clone(), vec![top.id.clone()]))
         });
-        let found = best.map(|p| (p.action_id, p.targets));
         self.action_targets.borrow_mut().insert(actor.id.clone(), found.clone());
         found
     }
