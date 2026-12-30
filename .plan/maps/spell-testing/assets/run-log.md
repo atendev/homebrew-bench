@@ -3,3 +3,12 @@
 | 221 | task | claude-sonnet-5-6 | medium | default | 2 | - | 8.41M | $2.59 |
 | 224 | task | claude-sonnet-5-6 | medium | default | 2 | - | 7.83M | $2.45 |
 | 226 | task | claude-sonnet-5-6 | medium | default | 2 | - | 7.28M | $2.72 |
+| 222 | task | claude-sonnet-5-6 | medium | default | 2 | - | 7.23M | $3.19 |
+| 227 | task | claude-sonnet-5-6 | medium | default | 1 | - | 3.08M | $1.42 |
+| 205 | task | claude-sonnet-5-6 | medium | default | 3 | 4 handoffs, then one more child | 17.9M | $7.54 |
+| 183 | task | claude-sonnet-5-6 | medium | default | 2 | 1 handoff | 6.95M | $3.14 |
+| 194 | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.08M | $1.10 |
+| 150 | task | claude-sonnet-5-6 | medium | default | 2 | - | 6.52M | $2.79 |
+| 182 | grilling | claude-opus-5-6 | medium | default | 3 | - | 4.03M | $4.48 |
+| 228 | task | claude-sonnet-5-6 | medium | default | 1 | - | 1.87M | $0.98 |
+| 223 | task | claude-sonnet-5-6 | medium | default | 2 | - | 6.50M | $2.35 |

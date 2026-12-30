@@ -3,6 +3,7 @@ use crate::encounter::{add_snapshot, new_combatant, side, EncounterState, RangeB
 use crate::engine::{self, StepRequest};
 use crate::log::LogLine;
 use crate::rng::Stream;
+use crate::rules_vintage::RulesVintage;
 use crate::stat_block::StatBlock;
 
 pub(super) fn add_combatant(
@@ -119,8 +120,14 @@ pub(super) fn remove_combatant(state: &mut EncounterState, id: &str, reason: &st
     let mut applied = Applied::line("remove", Some(id), LogLine::same(format!("REMOVE {id} (reason: {reason})")));
     state.pending_delayed.retain(|p| p.bearer != id);
     if state.active_turn.as_deref() == Some(id) && state.initiative_order.len() > 1 {
-        let turn = run_engine(state, Held { engine_fills_rest: true, ..Held::new(StepRequest::end_turn()) })?;
-        applied.items.extend(turn.items);
+        // A held remove reruns whole, so its turn end must share the remove's dice and answers.
+        if state.settings.rules_vintage < RulesVintage::RemoveWindows {
+            let turn = run_engine(state, Held { engine_fills_rest: true, ..Held::new(StepRequest::end_turn()) })?;
+            applied.items.extend(turn.items);
+        } else {
+            let events = engine::step_events(state, StepRequest::end_turn())?;
+            applied.push_events(state, events);
+        }
     }
     let ended = engine::end_concentration_on_leaving(state, &[id.to_string()])?;
     applied.push_events(state, ended);

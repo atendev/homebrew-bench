@@ -4,6 +4,8 @@ title: Build the condition horizon
 type: task
 mode: AFK
 blocked_by: [204]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-29T14:38:44Z
 ---
 
 ## Question
@@ -21,6 +23,10 @@ Build the rule 197 decided. A condition whose `horizon(duration)` is 2 counts `m
 
 The curve, panel and spell report moved to [223](223-regenerate-the-baselines-for-the-concentration-estimate.md), which runs the one shared full regen. The probes in the four commits stay here.
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided by 197 and 204, with `POLICY_VERSION` 23 and ADR 0012 amended. A condition that can reach two turns counts up to two rounds cut to the fight's length; later damage stays out of the kill bonus; attack-only conditions use the attack-roll share; Blinded is priced like Restrained. Anything the caller already multiplies by rounds counts one turn. Every row is stale until 223 regenerates, and five tests that read committed rows fail until then.
+
+Excluded: a baseline regeneration (223), a rules vintage step, and counting past two rounds, so a `save_count` of 3 failures never converts.
+
+Report: [205 report](../assets/205-build-the-condition-horizon-report.md).

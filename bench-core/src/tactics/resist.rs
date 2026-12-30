@@ -44,7 +44,7 @@ impl<'a> Ctx<'a> {
         let footing = Footing { magic: by.magic, ..Footing::default() };
         let worth = |p_success| {
             let v = self.save_value(by.actor, block, save, target, target_block, depth, footing, p_success);
-            self.constants.weights.value(v.damage, v.control, v.survival)
+            self.constants.weights.value(v.total_damage(), v.control, v.survival)
         };
         let loss = worth(0.0) - worth(1.0);
         let average = |d: &crate::effect::Damage| {

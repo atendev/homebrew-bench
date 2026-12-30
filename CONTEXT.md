@@ -160,6 +160,10 @@ _Avoid_: Buff duration (the spell's own duration is longer)
 The chance a condition that damage can end still stands when its bearer's next turn starts, as the batch tactics policy estimates it from the damage the caster's side is expected to put on the bearer before then. A condition no damage can end has a hold chance of 1.
 _Avoid_: Wake chance, break chance
 
+**Wake cost**:
+What the batch tactics policy takes off a plan for damaging a held opponent: the part of that creature's next turn the damage is expected to give back.
+_Avoid_: Wake penalty, friendly-fire cost
+
 **Pre-cast**:
 A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
 _Avoid_: Pre-buff, prep cast
@@ -346,6 +350,10 @@ _Avoid_: Mode, variant, random effect
 **Saver bar**:
 The rule that a creature which succeeds on its save against one casting of a repeating spell can't be a target of that casting again (Eyebite). The save against the cast itself counts, as do the repeats'. A creature that failed may be targeted again. A new casting starts clean.
 _Avoid_: Immunity, save immunity (that one outlasts the casting)
+
+**Grapple**:
+A hold that one creature's attack or ability puts on another. The held creature is Grappled, may have more conditions that last only as long as the hold, and can end it with an Escape. It also ends when the grappler is Incapacitated or the two are too far apart. A creature can hold only as many others as its limbs allow.
+_Avoid_: Grab, pin, restraint
 
 **Escape**:
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.

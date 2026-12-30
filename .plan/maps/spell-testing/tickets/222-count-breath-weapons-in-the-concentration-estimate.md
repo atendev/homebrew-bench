@@ -4,6 +4,8 @@ title: Count breath weapons in the concentration estimate
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-29T06:43:35Z
 ---
 
 ## Question
@@ -19,6 +21,10 @@ blocked_by: []
 - Skills: `tdd`, `code-review`.
 - Source: the Follow-up work of [220](220-decide-whether-zone-plans-look-past-the-buff-horizon.md).
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Breath weapons now count in the concentration estimate and in the hold chance's damage events (policy v22), through `area_save_rolls`. `events_from` did change behavior. The helper also reads Line and Cylinder texts, which `prose_area` misses; `prose_area` itself is unchanged so attack planning does not move.
+
+Control win rates rise at levels 9, 11, 13 and 17 and fall 2.40 points at level 15, almost all against the ancient blue dragon. The likely reason, from one traced fight, is that the caster now skips Haste there. The user chose to keep counting Line breaths. At a temporary horizon 3, 62 of 66 Storm of Vengeance casts still lose concentration to an attack on the caster. Four tests reading committed rows fail until ticket 223.
+
+Details: [report](../assets/222-count-breath-weapons-in-the-concentration-estimate-report.md).

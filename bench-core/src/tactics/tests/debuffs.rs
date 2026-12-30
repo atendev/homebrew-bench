@@ -356,7 +356,7 @@ fn condition_on_brute(state: &EncounterState, condition: &crate::effect::Conditi
     let ctx = Ctx::new(state, &constants, Some(Section::Action));
     ctx.threat_nesting.set(nesting);
     let (caster, brute) = (ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
-    ctx.condition_value(Scored { actor: caster, magic: Default::default() }, condition, None, false, brute, 0)
+    ctx.condition_value(Scored { actor: caster, magic: Default::default() }, condition, None, brute, 0)
 }
 
 #[test]
@@ -373,9 +373,9 @@ fn a_landed_restrained_is_worth_half_the_threat_plus_our_sides_advantage_against
 #[test]
 fn restrained_gives_no_advantage_inside_a_threat_read_or_off_the_top_target() {
     let mut state = haste_fight(25, 300);
-    assert!(condition_on_brute(&state, &restrained(), 0).damage > 0.0);
+    assert!(condition_on_brute(&state, &restrained(), 0).later > 0.0);
     let nested = condition_on_brute(&state, &restrained(), 1);
-    assert_eq!(nested.damage, 0.0);
+    assert_eq!(nested.later, 0.0);
     assert!(nested.control > 0.0);
 
     let mut champion = block("champion", 300, 12);
@@ -390,7 +390,7 @@ fn restrained_gives_no_advantage_inside_a_threat_read_or_off_the_top_target() {
     }
     state.combatants.push(fighter);
     let off_top = condition_on_brute(&state, &restrained(), 0);
-    assert_eq!(off_top.damage, 0.0);
+    assert_eq!(off_top.later, 0.0);
     assert!(off_top.control > 0.0);
 }
 
@@ -400,6 +400,24 @@ fn an_allys_restraining_attack_reads_as_its_own_damage_in_expected_attack_damage
     let striker = state.stat_blocks.iter_mut().find(|b| b.id == "striker").expect("striker");
     let Effect::Attack(sword) = &mut striker.stat_block.actions.last_mut().expect("sword").effects[0] else { unreachable!() };
     sword.on_hit.push(takes_actions_on("restrained", false));
-    let advantage = condition_on_brute(&state, &restrained(), 0).damage;
+    let advantage = condition_on_brute(&state, &restrained(), 0).later;
     assert!((advantage - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD).abs() < 1e-9, "{advantage}");
+}
+
+#[test]
+fn restraining_a_target_that_rolls_no_attacks_still_opens_it_to_ours() {
+    let mut state = haste_fight(25, 300);
+    snapshot(&mut state, "brute").actions = vec![blast("gout", 12, false)];
+    let value = condition_on_brute(&state, &restrained(), 0);
+    assert_eq!(value.control, 0.0);
+    assert!((value.later - AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD).abs() < 1e-9, "{}", value.later);
+}
+
+#[test]
+fn blinded_is_priced_like_restrained() {
+    let state = haste_fight(25, 300);
+    let blinded = condition_on_brute(&state, &crate::effect::ConditionEffect { condition: Condition::Blinded, ..restrained() }, 0);
+    let held = condition_on_brute(&state, &restrained(), 0);
+    assert!(blinded.later > 0.0 && (blinded.later - held.later).abs() < 1e-9, "{} {}", blinded.later, held.later);
+    assert!((blinded.control - held.control).abs() < 1e-9, "{} {}", blinded.control, held.control);
 }

@@ -146,7 +146,7 @@ fn a_new_concentration_cast_counts_the_repeat_it_would_end_as_lost() {
     assert!(again.score < clean.score, "{} vs {}", again.score, clean.score);
 }
 
-fn action_repeat_state(cantrip_dice: Option<&str>) -> EncounterState {
+pub(super) fn action_repeat_state(cantrip_dice: Option<&str>) -> EncounterState {
     let mut state = filler("blade", Some(2), &[("a", 30)], 2);
     blade_spell(&mut state, true);
     state.homebrew_spells[0].repeat = Some(crate::spell::RepeatCost::Action);

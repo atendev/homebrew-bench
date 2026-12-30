@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::lines::prompt_line;
 use super::overrides::apply_override;
-use super::roster::add_combatant;
+use super::roster::{add_combatant, atomically, remove_combatant};
 use super::{Applied, Command, LiveError};
 use crate::encounter::{EncounterState, PendingPrompt, PlayerDice};
 use crate::engine::{self, OpportunityAttack, StepRequest};
@@ -67,7 +67,7 @@ pub(super) enum Request {
     Table(TableRequest),
 }
 
-/// `bench add` or `bench override`: commands the engine has no step request for.
+/// `bench add`, `bench override` or `bench remove`: commands the engine has no step request for.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct TableRequest {
     command: Box<Command>,
@@ -82,16 +82,21 @@ fn resolve_table(state: &mut EncounterState, table: &TableRequest) -> Result<App
             add_combatant(state, stat_block, side, *band, engaged_with.as_deref(), table.face)
         }
         Command::Override { path, value, reason, rule, standing } => apply_override(state, path, value, reason, rule, *standing),
-        _ => unreachable!("only add and override are table requests"),
+        Command::Remove { id, reason } => remove_combatant(state, id, reason),
+        _ => unreachable!("only add, override and remove are table requests"),
     }
 }
 
-/// Run `bench add` or `bench override`, holding it on a prompt when a save it sets off needs an
-/// answer. `engine_fills_rest` is set once the user has declined to enter a die.
+/// Run `bench add`, `bench override` or `bench remove`, holding it on a prompt when a save it sets
+/// off needs an answer. `engine_fills_rest` is set once the user has declined to enter a die.
 pub(super) fn run_table(state: &mut EncounterState, command: &Command, face: Option<u32>, engine_fills_rest: bool) -> Result<Applied, LiveError> {
     let table = TableRequest { command: Box::new(command.clone()), face };
-    if state.settings.rules_vintage < RulesVintage::AddOverrideWindows {
-        return resolve_table(state, &table);
+    let held_since = match command {
+        Command::Remove { .. } => RulesVintage::RemoveWindows,
+        _ => RulesVintage::AddOverrideWindows,
+    };
+    if state.settings.rules_vintage < held_since {
+        return atomically(state, |state| resolve_table(state, &table));
     }
     run_engine(state, Held { engine_fills_rest, ..Held::holding(Request::Table(table)) })
 }

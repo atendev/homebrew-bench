@@ -16,7 +16,6 @@ Ticket 133 of the spell-testing map ([Build on-hit damage riders](../../.plan/ma
 
 - A `spell_damage` mark is valued on the casts of the caster's best Action only, so zone moments, delayed effects, repeats and repeat-save ticks read low (ADR 0012).
 
-- The mark's value counts hits against the top-priority opponent only (the first of `ranked_opponents`), so a caster whose Action spreads over several targets reads a mark low.
 - A Hex or Hunter's Mark never moves after its target drops. The caster recasts under the recast rule, which costs a Bonus Action and a slot, so the pair reads low. Moving a mark reuses the repeat grant (ADR 0030) and is a follow-up build (ticket 094's follow-up).
 - The policy values a `melee_weapon` rider by whether the attack has a reach, not by where the plan stands, so a thrown weapon at range that also has a reach reads as melee. No shipped entry uses `weapon` or `melee_weapon`, so no baseline reads it, but a homebrew entry that uses `melee_weapon` on a thrown weapon with a reach would be valued as melee.
 - Divine Smite is not built here. It needs the own-hit window and stays a later build.
@@ -26,5 +25,7 @@ Ticket 133 of the spell-testing map ([Build on-hit damage riders](../../.plan/ma
 - A separate mark effect variant: rejected because the engine would have two readers for one idea.
 - Reusing `damage_rolls`: rejected because it carries no damage type and nothing reads it.
 - Free mark moves at a kill: rejected because they skip the Bonus Action.
+
+**Ticket 150.** A mark is valued on any creature the caster's Action plan goes at, not only the top-ranked opponent. That plan is the ready Action whose strike does the most expected damage this round, the first listed on a tie (summon, zone and buff plans sum later rounds, so they are not read; when no strike reaches anyone it is the Action that would hurt the top-ranked opponent most, on that opponent), and the mark on one of its targets counts that Action's hits on that creature. A mark still sits on one creature, so hits on the other targets add nothing to it. A plan that reads a mark while this plan is being found reads it as worth nothing. The `marks` feature epoch is 1.
 
 **Ticket 169.** One firing of a turn-start modifier that a spell made is one resolution, so a `spell_damage` mark fires once on it.
