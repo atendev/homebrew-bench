@@ -4,6 +4,8 @@ title: Upcast rows for summon entries that scale only through `cast_level` formu
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T16:45:24Z
 ---
 
 ## Question

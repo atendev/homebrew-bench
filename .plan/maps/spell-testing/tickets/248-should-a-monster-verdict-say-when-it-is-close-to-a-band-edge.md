@@ -4,6 +4,8 @@ title: Should a monster's verdict say when it sits close to a band edge?
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T16:45:24Z
 ---
 
 ## Question
