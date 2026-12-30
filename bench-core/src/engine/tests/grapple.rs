@@ -109,8 +109,12 @@ fn a_third_target_is_not_held_by_an_ability_that_holds_two() {
 fn a_second_hit_on_a_held_target_only_deals_damage() {
     let mut state = pit(json!({"escape_dc": 14, "holds": 2}), |_| {});
     use_on(&mut state, "crab", "pincer", "pc");
+    let before = state.combatants[0].hp;
     refused_with(&use_on(&mut state, "crab", "pincer", "pc"), "already holds it");
     assert_eq!(held(&state, "pc"), [Condition::Grappled]);
+    assert!(state.combatants[0].hp < before);
+    use_on(&mut state, "crab", "pincer", "squire");
+    assert_eq!(held(&state, "squire"), [Condition::Grappled]);
 }
 
 #[test]
@@ -279,4 +283,15 @@ fn the_loader_takes_a_grapple_only_after_a_hit_or_a_failed_save() {
         assert!(attack(json!({ "grapple": bad })).check_grapples().is_err(), "{bad}");
     }
     assert!(serde_json::from_value::<Effect>(json!({"grapple": {"escape_dc": 1, "size": "large"}})).is_err());
+}
+
+#[test]
+fn a_batch_turn_change_releases_a_grapple_whose_grappler_is_gone() {
+    for turn in [crate::engine::turn::finish_turn, crate::engine::turn::start_next_turn] {
+        let mut state = crab_pit();
+        use_on(&mut state, "crab", "pincer", "pc");
+        state.combatants.iter_mut().find(|c| c.id == "crab").unwrap().end_state = EndState::Dead;
+        turn(&mut state).unwrap();
+        assert!(held(&state, "pc").is_empty());
+    }
 }

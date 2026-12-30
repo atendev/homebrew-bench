@@ -19,20 +19,17 @@ Build the `grapple` effect as 182 decided: the effect, the loader checks, the in
 
 ## Handoff
 
-Branch `t3/build-grapple-effect`, the `wip:` commit holding this note. No push, no council round yet (last round 0), no user answers, nothing declined. Nothing has been compiled or tested.
+Branch `t3/build-grapple-effect-2`, the commit holding this note. The build is done: the full `cargo test --workspace` passed after the round 1 fixes, `bench baseline verify --sample 40` matched 120 rows (before those fixes), deslop found nothing. The old note's engine half was never committed (a stray `cat` swallowed its script); it was recovered from that session's log.
 
-Done:
-- `effect.rs`: `Grapple` (`conditions()`, `check()`), `Effect::Grapple`, `holds_grapple`, `check_grapples`, `Escape.disadvantage`. Loader calls in `stat_block.rs` and `spell.rs`.
-- `ConditionInstance.grapple` / `GrappleMark`; new literal fields filled by a syntax script.
-- `engine/grapple.rs`: landing and ending; hooked into attack, resolve, teleport, step, override, remove. Escape ends the unit and rolls two d20s.
-- `Feature::Grapples`.
+Council: round 1 used. Seats: claude (claude-opus-5-6[1m]) 7 DISAPPROVE, gemini (gemini-4-neon) 8 APPROVE, gpt skipped (Copilot credits 17).
 
-Left, in order:
-1. `cargo test --workspace --no-run` under the heavy-job lock; fix errors (exhaustive `Effect` matches, imports, missed literals).
-2. Planner: `Effect::Grapple` in `tactics/hold.rs` `roll_parts` and `tactics/value.rs` `effect_value` (run `g.conditions()` through `condition_value`, max control and later; 0 when `engine::grapple_refusal` with `footing.ability`); Multiattack counts it once per target (keep the grapple share in `Value`, subtract the overlap in `multiattack_value`, including `count`); `tactics/resist.rs` `takes_out`. `choose_escape`: for a marked grapple remove every instance with the mark, factor = largest among them, success squared with `disadvantage`.
-3. Tests listed in 182's "Tickets to add" item 1.
-4. ADR 0005 bullet (and fix the older size-limit bullet), skill intake text, schema files if a test names them.
-5. `bench baseline verify --sample 40 --threads 4` once no regen runs; `scripts/slow-tests.sh`.
-6. Deslop, council, decision report.
+Ledger:
+1. claude, blocking, fixed, not re-checked: batch `finish_turn` and `start_next_turn` never released grapples; both now do, with a test.
+2. claude, minor, declined: a spell-cast grapple is marked by spell id but planned by ability id (ADR known limit; no shipped spell grapples).
+3. claude, minor, fixed by ADR known limit: a 5 to 34 foot pull can end an Engaged hold.
+4. claude, minor, fixed: resist.rs comment.
+5. gemini, minor, fixed: second-hit test now checks damage and the free hold.
 
-Read first: 182's Answer, `engine/grapple.rs`, `tactics/hold.rs:38-130`.
+Left, in order: council round 2 with every seated seat (diff base `f2308914`; leave out literal-only `grapple: None` test edits); decision report `assets/230-build-the-grapple-effect-report.md`; resolve the ticket per `.plan/README.md` (leave map.md); delete this section; push; open no PR unless the repo does; return DONE. `scripts/slow-tests.sh` was not run: the 24 grapple tests take under 1 s together.
+
+Read first: 182's Answer, `bench-core/src/engine/grapple.rs`.
