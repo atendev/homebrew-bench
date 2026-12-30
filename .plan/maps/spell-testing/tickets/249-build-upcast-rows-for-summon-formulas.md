@@ -4,6 +4,8 @@ title: Build upcast rows for summon formulas
 type: task
 mode: AFK
 blocked_by: [201]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T20:06:39Z
 ---
 
 ## Question
