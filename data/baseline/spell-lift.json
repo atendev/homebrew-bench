@@ -7748,6 +7748,55 @@
       ]
     },
     {
+      "id": "flesh-to-stone",
+      "name": "Flesh to Stone",
+      "level": 6,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 11,
+          "cast_level": 6,
+          "control_spell_level": 6,
+          "status": "measured",
+          "control_win_rate": 0.6167,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": -0.0025,
+            "low": -0.0053,
+            "high": 0.0003,
+            "fights": 1200
+          },
+          "single_lift": {
+            "mean": -0.005,
+            "low": -0.0106,
+            "high": 0.0006,
+            "fights": 600
+          },
+          "group_lift": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "fights": 600
+          },
+          "casualty_change": {
+            "mean": 0.0,
+            "low": -0.004,
+            "high": 0.004,
+            "fights": 1200
+          },
+          "casts": 146,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "ids_per_cast": 1.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "2f2780c005ec9184f57985ab1384ae55aa8b2576d35540c1bd4fd691487f193b",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
       "id": "fly",
       "name": "Fly",
       "level": 3,

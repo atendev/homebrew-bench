@@ -2475,6 +2475,58 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "flesh-to-stone": {
+    "agent_clauses": [
+      "On a successful save, the target's Speed is 0 until the start of the caster's next turn.",
+      "If concentration lasts the full minute, a Petrified target stays Petrified until Greater Restoration or similar magic ends it."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "target_count": 1,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "con",
+          "creature_type_exclude": [
+            "construct"
+          ],
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "restrained",
+                "duration": {
+                  "until_save": {
+                    "ability": "con",
+                    "concentration": true
+                  }
+                },
+                "source_ability": "flesh-to-stone"
+              }
+            }
+          ],
+          "save_count": {
+            "successes": 3,
+            "failures": 3,
+            "conditions": [
+              {
+                "condition": "petrified",
+                "duration": "concentration",
+                "source_ability": "flesh-to-stone"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "id": "flesh-to-stone",
+    "level": 6,
+    "name": "Flesh to Stone",
+    "source": "SRD 5.2.1"
+  },
   "fly": {
     "agent_clauses": [
       "Each target gains a Fly Speed of 60 feet and can hover for the duration."
