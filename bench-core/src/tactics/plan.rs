@@ -6,6 +6,7 @@ struct Approach<'t> {
     value: Value,
     /// The kill test, read before `value` was capped.
     drops_now: bool,
+    wake: f64,
     picks: Vec<Vec<usize>>,
     movement: Vec<Movement>,
     penalty: f64,
@@ -106,8 +107,10 @@ impl<'a> Ctx<'a> {
         let barred = self.target_barred(actor, block, ability);
         ranked.retain(|t| !barred(t) && !(melee && crate::engine::fear_bars(self.state, actor, &t.id, RangeBand::Engaged)));
         let approach = |target| self.approach(actor, block, ability, section, target, melee, ranged);
+        ranked.sort_by_cached_key(|&t| self.holds_damage_ended(t) && approach(t).is_some_and(|a| a.wake > 0.0));
         let plan_on = |approach, over| self.strike_on(actor, block, ability, section, resource.clone(), own, &ranked, approach, over);
-        let mut usable = ranked.iter().enumerate().filter_map(|(i, &target)| Some((i, approach(target)?)));
+        let free_first = self.only_held_left(actor);
+        let mut usable = ranked.iter().enumerate().filter_map(|(i, &target)| Some((i, self.worth_waking(approach(target)?, free_first)?)));
         let (at, top) = usable.next()?;
         // A ward takes the band's `dies` or `drop_to_zero`, however many other damage events the use lands.
         let band_kills = |a: &Approach| a.value.band_kill && self.state.ward_on(&a.target.id).is_none();
@@ -118,7 +121,7 @@ impl<'a> Ctx<'a> {
         let mut kill: Option<(f64, Approach)> = None;
         let floor = self.danger_removed(&top);
         for &target in &ranked[at + 1..] {
-            let Some(candidate) = approach(target).filter(|a| band_kills(a)) else { continue };
+            let Some(candidate) = approach(target).filter(|a| band_kills(a)).and_then(|a| self.worth_waking(a, free_first)) else { continue };
             let removed = self.danger_removed(&candidate);
             if removed > kill.as_ref().map_or(floor, |k| k.0) {
                 kill = Some((removed, candidate));
@@ -131,6 +134,16 @@ impl<'a> Ctx<'a> {
         // Scores count damage, so a kill on few Hit Points could lose the use to a weaker action.
         plan.score = plan.score.max(passed_over);
         Some(plan)
+    }
+
+    /// `approach` as the first target of a plan, `None` when waking its target costs all it is worth.
+    fn worth_waking<'t>(&self, mut approach: Approach<'t>, free: bool) -> Option<Approach<'t>> {
+        if free {
+            approach.wake = 0.0;
+        }
+        let value = &approach.value;
+        let nets = self.constants.weights.score(value.damage, value.control - approach.wake, value.survival, 0.0);
+        (approach.wake == 0.0 || nets > 0.0).then_some(approach)
     }
 
     /// The danger one use removes from the target it was planned on.
@@ -192,14 +205,16 @@ impl<'a> Ctx<'a> {
             return None;
         }
         let drops_now = drops(value, target);
+        let footing = Footing { moves: if stepped_out { Moves::Out } else { footing.moves }, ..footing };
+        let wake = self.wake_cost(actor, block, &ability.effects, target, footing, || drops_now && !self.ward_holds(block, ability, target));
         let value = value.capped(hit_points(target));
-        Some(Approach { target, value, drops_now, picks, movement, penalty, disengaged, spent, stepped_out })
+        Some(Approach { target, value, drops_now, wake, picks, movement, penalty, disengaged, spent, stepped_out })
     }
 
     /// The plan for `ability` on the approached target, its other targets filled from `ranked`.
     #[allow(clippy::too_many_arguments)]
     fn strike_on(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section, resource: Option<String>, own: &BearerValue, ranked: &[&Combatant], approach: Approach, over: Option<&Combatant>) -> Plan {
-        let Approach { target, value, drops_now, picks, movement, penalty, disengaged, spent, stepped_out } = approach;
+        let Approach { target, value, drops_now, wake, picks, movement, penalty, disengaged, spent, stepped_out } = approach;
         let cast = Footing::for_plan(ability, section);
         let refused = |t: &Combatant| crate::engine::moves_refused(self.state, &actor.id, &ability.effects, &picks, &t.id, spent, stepped_out);
         let kill = if drops_now && !self.ward_holds(block, ability, target) { self.threat(target) } else { 0.0 };
@@ -207,7 +222,7 @@ impl<'a> Ctx<'a> {
         let w = &self.constants.weights;
         let cost = if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 };
         let disengage_cost = disengaged.as_ref().map_or(0.0, |d| d.2);
-        let score = w.score(value.damage + own.damage, value.control, survival, cost) - disengage_cost;
+        let score = w.score(value.damage + own.damage, value.control - wake, survival, cost) - disengage_cost;
         let lead = match over {
             None => format!("top-priority target {} (threat {:.1})", target.id, self.threat(target)),
             Some(top) => format!("kills {} (threat {:.1}) over higher threat {} (threat {:.1})", target.id, self.threat(target), top.id, self.threat(top)),
@@ -232,9 +247,10 @@ impl<'a> Ctx<'a> {
         if value.survival > 0.0 {
             reason.push_str(&format!(", teleports clear of {:.1} opportunity damage", value.survival));
         }
+        let mut wakes = wake;
         let mut targets = vec![target.id.clone()];
         let cap = fill_cap(block, &self.book, ability);
-        let (mut damage, mut control, mut survival, mut score) = (value.damage, value.control, survival, score);
+        let (mut damage, mut control, mut survival, mut score) = (value.damage, value.control - wake, survival, score);
         for extra in ranked.iter().filter(|o| o.id != target.id) {
             if targets.len() >= cap {
                 break;
@@ -244,15 +260,21 @@ impl<'a> Ctx<'a> {
             }
             let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
             let hit = v.total_damage().min(hit_points(extra));
-            let kill = if drops(v, extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
-            if hit + v.control + v.survival <= 0.0 {
+            let dropped = drops(v, extra) && !self.ward_holds(block, ability, extra);
+            let kill = if dropped { self.threat(extra) } else { 0.0 };
+            let wake = self.wake_cost(actor, block, &ability.effects, extra, Footing { ability: Some(&ability.id), ..cast }, || dropped);
+            if hit + v.control + v.survival <= 0.0 || (wake > 0.0 && w.score(hit, v.control - wake, v.survival, 0.0) <= 0.0) {
                 continue;
             }
             targets.push(extra.id.clone());
             damage += hit;
-            control += v.control;
+            wakes += wake;
+            control += v.control - wake;
             survival += kill + v.survival;
-            score += w.expected_damage * hit + w.control * v.control + w.survival * (kill + v.survival);
+            score += w.expected_damage * hit + w.control * (v.control - wake) + w.survival * (kill + v.survival);
+        }
+        if wakes > 0.0 {
+            reason.push_str(&format!(", wake cost {wakes:.1}"));
         }
         if cap > 1 {
             reason = format!("{}: {reason}", fill_note(&ability.id, &targets, cap));
@@ -280,7 +302,7 @@ impl<'a> Ctx<'a> {
     /// Whether a ward on `target` keeps one use of `ability` from dropping it: a ward is spent by
     /// one damage event, so only a use that lands several, as a Multiattack does, or one that
     /// removes the target anyway, can get past it.
-    fn ward_holds(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
+    pub(super) fn ward_holds(&self, block: &StatBlock, ability: &AbilityEntry, target: &Combatant) -> bool {
         if self.state.ward_on(&target.id).is_none() {
             return false;
         }

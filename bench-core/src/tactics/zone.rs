@@ -55,6 +55,14 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// The wake cost of one firing of a zone's `effect` on `target`, `value` what that firing is worth there.
+    pub(super) fn zone_wake(&self, actor: &Combatant, block: &StatBlock, effect: &Effect, target: &Combatant, value: &dyn Fn(&Combatant) -> Value) -> f64 {
+        let footing = Footing { magic: Magic::Spell, ..Footing::default() };
+        // A ward takes the one damage event a firing lands.
+        let dropped = || drops(value(target), target) && self.state.ward_on(&target.id).is_none();
+        self.wake_cost(actor, block, std::slice::from_ref(effect), target, footing, dropped)
+    }
+
     /// Plan for a cast of zones (ADR 0028): per zone, the `appear` value, the creatures it acts on at the cast,
     /// plus the net value of its other moments over the buff horizon, weighted by the chance concentration
     /// holds. A member's own turn moments fire once per member per round; `appear` and the caster-turn moments
@@ -78,10 +86,15 @@ impl<'a> Ctx<'a> {
         let (mut total, mut total_harm, mut firings) = (Value::default(), 0.0, 0.0);
         let mut once = Value::default();
         let mut aura_note = None;
+        let free_first = self.only_held_left(actor);
+        let mut first = roster.as_ref().and_then(|p| p.targets.first().cloned());
+        let (mut charged, mut wakes): (Vec<&str>, f64) = (Vec::new(), 0.0);
         for zone in zones {
-            let per_target = |t: &Combatant| {
-                self.one_turn(|| self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0).capped(hit_points(t))
+            let uncapped = |t: &Combatant| {
+                self.one_turn(|| self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0)
             };
+            let per_target = |t: &Combatant| uncapped(t).capped(hit_points(t));
+            let wake = |t: &Combatant| self.zone_wake(actor, block, &zone.effect, t, &uncapped);
             let (mut foes, mut allies, closing, aura): (Vec<&Combatant>, Vec<&Combatant>, bool, Option<&str>) = match zone.origin {
                 ZoneOrigin::TargetPoint => {
                     let ids = roster.as_ref().map_or(&[][..], |p| &p.targets);
@@ -89,7 +102,7 @@ impl<'a> Ctx<'a> {
                     (f, a, false, None)
                 }
                 ZoneOrigin::Self_ => {
-                    let (foes, allies, closing, why) = self.aura_members(actor, zone, &per_target);
+                    let (foes, allies, closing, why) = self.aura_members(actor, zone, &per_target, &wake);
                     (foes, allies, closing, Some(why))
                 }
             };
@@ -111,6 +124,19 @@ impl<'a> Ctx<'a> {
                 vec![(sum(&foes), sum(&allies), zone_firings(zone, h, k, closing, &mut taken))]
             };
             once = parts[0].0;
+            // A wall's later firings reach only a member that cannot step out.
+            let reaches = |t: &Combatant| parts.iter().enumerate().any(|(i, p)| p.2 > 0.0 && !(zone.wall && i == 1 && can_move(self.state, t)));
+            for &foe in &foes {
+                let first = first.get_or_insert_with(|| foe.id.clone());
+                if charged.contains(&foe.id.as_str()) || !reaches(foe) || (free_first && *first == foe.id) {
+                    continue;
+                }
+                let cost = wake(foe);
+                if cost > 0.0 {
+                    charged.push(&foe.id);
+                    wakes += cost;
+                }
+            }
             for (full, harm, n) in parts {
                 total.damage += full.total_damage() * n;
                 total.control += full.control * n;
@@ -118,6 +144,7 @@ impl<'a> Ctx<'a> {
                 firings += n;
             }
         }
+        total.control -= wakes;
         let (targets, note) = match roster {
             Some(pick) => (pick.targets, pick.area.unwrap_or_default()),
             None => (Vec::new(), aura_note.unwrap_or_default()),
@@ -147,7 +174,10 @@ impl<'a> Ctx<'a> {
             control,
             survival,
             score: w.score(damage, control, survival, cost),
-            reason: format!("zone, {note}; {value} over {h:.2} rounds at keep {k:.2}"),
+            reason: format!(
+                "zone, {note}; {value} over {h:.2} rounds at keep {k:.2}{}",
+                if wakes > 0.0 { format!(", wake cost {wakes:.1} once") } else { String::new() }
+            ),
             resource,
             area: None,
             choice: None,
@@ -156,7 +186,7 @@ impl<'a> Ctx<'a> {
     }
 
     /// The opponents and allies an aura is read to hold, whether they still have to close, and why.
-    fn aura_members(&self, actor: &Combatant, zone: &ZoneEffect, per_target: &dyn Fn(&Combatant) -> Value) -> (Vec<&Combatant>, Vec<&Combatant>, bool, &'static str) {
+    fn aura_members(&self, actor: &Combatant, zone: &ZoneEffect, per_target: &dyn Fn(&Combatant) -> Value, wake: &dyn Fn(&Combatant) -> f64) -> (Vec<&Combatant>, Vec<&Combatant>, bool, &'static str) {
         let (engaged, fill) = query::aura_reading(self.state, &actor.id, zone);
         let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter_map(|id| self.combatant(id)).collect();
         if !read.is_empty() {
@@ -168,6 +198,7 @@ impl<'a> Ctx<'a> {
         }
         let immediate = |t: &Combatant| per_target(t).total_damage();
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
+        ranked.sort_by_cached_key(|t| wake(t) > 0.0);
         ranked.truncate(self.constants.area_counts.of(area_class(&zone.area)));
         (ranked, vec![], true, "projected: the size class closes in, one round of closing")
     }

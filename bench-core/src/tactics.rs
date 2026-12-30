@@ -34,6 +34,7 @@ mod summon;
 mod threat;
 mod turn_start;
 mod value;
+mod wake;
 mod zone;
 
 pub use behavior::choose_behavior_attack;
