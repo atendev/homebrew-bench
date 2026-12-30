@@ -566,6 +566,7 @@ mod tests {
         held.conditions.push(crate::encounter::ConditionInstance {
             condition: crate::stat_block::Condition::Grappled, duration: Duration::Permanent, source: Some("mage".into()),
             ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, magic: Default::default(),
+            grapple: None,
         });
         let free = combatant("free", &block);
         let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), held, free]);

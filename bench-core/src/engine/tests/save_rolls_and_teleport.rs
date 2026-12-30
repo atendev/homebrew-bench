@@ -113,6 +113,7 @@ fn a_stunned_creature_fails_its_strength_repeat_save_without_a_die() {
         ends_on_damage: false,
         started_round: 0,
         source_ability: None, zone: None, escape: None,
+        grapple: None,
     });
     let before = state.rng.clone();
     let events = repeat(&mut state);

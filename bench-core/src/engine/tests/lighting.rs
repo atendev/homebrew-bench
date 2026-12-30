@@ -47,7 +47,7 @@ fn darkness_blinds_a_creature_without_darkvision_to_everyone() {
 #[test]
 fn darkness_names_one_reason_after_invisible_and_blinded() {
     let mut state = dark(false);
-    let cond = |condition| ConditionInstance { magic: Default::default(), condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None };
+    let cond = |condition| ConditionInstance { magic: Default::default(), condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None };
     state.combatants[0].conditions.push(cond(Condition::Invisible));
     assert!(unseen_reason(&state, &state.combatants[1], &state.combatants[0]).unwrap().ends_with("who is invisible"));
     state.combatants[1].conditions.push(cond(Condition::Blinded));
