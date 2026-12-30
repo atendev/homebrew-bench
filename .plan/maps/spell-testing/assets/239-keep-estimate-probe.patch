@@ -1,0 +1,161 @@
+diff --git a/bench-core/src/batch/fight.rs b/bench-core/src/batch/fight.rs
+index 6aee5e44..c4df2d1b 100644
+--- a/bench-core/src/batch/fight.rs
++++ b/bench-core/src/batch/fight.rs
+@@ -147,6 +147,7 @@ pub(super) fn fight(spec: &BatchSpec, templates: &Templates, constants: &PolicyC
+         take_turn(&mut state, &actor, constants, &mut log, &mut monster_damage);
+         end_turn(&mut state, constants, &mut log, &mut monster_damage)?;
+     };
++    tactics::probe::flush();
+     let rounds = state.round.min(spec.max_rounds).max(1);
+     let pc_deaths = state
+         .combatants
+@@ -224,6 +225,7 @@ pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &Pol
+         return;
+     }
+     move_zones(state, actor, constants, log, damage);
++    tactics::probe::open(state, actor, constants);
+     let order = if tactics::bonus_marks_first(state, actor, constants) { [Section::Bonus, Section::Action, Section::Extra] } else { [Section::Action, Section::Bonus, Section::Extra] };
+     for section in order {
+         if decided(state).is_some() {
+diff --git a/bench-core/src/engine/concentration.rs b/bench-core/src/engine/concentration.rs
+index 7041f71d..1ae700c2 100644
+--- a/bench-core/src/engine/concentration.rs
++++ b/bench-core/src/engine/concentration.rs
+@@ -111,6 +111,9 @@ pub fn end_concentration(state: &mut EncounterState, ids: &[String]) -> Result<V
+ 
+ /// Damage that leaves a concentrating combatant standing asks it for a Constitution save.
+ pub(super) fn on_damage(state: &mut EncounterState, stream: &mut Stream, ctx: &DamageCtx, events: &mut Vec<EngineEvent>) -> Result<bool, EngineError> {
++    if ctx.remaining > 0 {
++        crate::tactics::probe::damage(state, ctx.target_id, ctx.remaining, ctx.drops);
++    }
+     if ctx.remaining > 0 && !ctx.drops && is_concentrating(&state.combatants[ctx.i]) {
+         concentration_check(state, stream, ctx.i, ctx.target_id, ctx.remaining, ctx.source_id, events)?;
+     }
+diff --git a/bench-core/src/tactics.rs b/bench-core/src/tactics.rs
+index d8e5ebcb..343d10fd 100644
+--- a/bench-core/src/tactics.rs
++++ b/bench-core/src/tactics.rs
+@@ -31,6 +31,7 @@ mod read;
+ mod reaction;
+ mod resist;
+ mod summon;
++pub mod probe;
+ mod threat;
+ mod turn_start;
+ mod value;
+diff --git a/bench-core/src/tactics/probe.rs b/bench-core/src/tactics/probe.rs
+new file mode 100644
+index 00000000..3036cbef
+--- /dev/null
++++ b/bench-core/src/tactics/probe.rs
+@@ -0,0 +1,31 @@
++use super::*;
++use std::cell::RefCell;
++pub(super) fn variant() -> u8 {
++    static V: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
++    *V.get_or_init(|| std::env::var("KEEP").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
++}
++#[derive(Clone)]
++pub struct Rec { pub id: String, pub k: [f64; 3], pub obs: f64, pub hits: u32, pub round: u32, pub at: String }
++thread_local! {
++    static OPEN: RefCell<Option<Rec>> = const { RefCell::new(None) };
++}
++pub static DONE: std::sync::Mutex<Vec<Rec>> = std::sync::Mutex::new(Vec::new());
++pub fn flush() { if let Some(r) = OPEN.take() { DONE.lock().unwrap().push(r); } }
++pub fn open(state: &EncounterState, id: &str, constants: &PolicyConstants) {
++    if !id.contains("caster") || !state.combatants.iter().any(|c| c.id == id && can_act(c)) { return; }
++    flush();
++    let ctx = Ctx::new(state, constants, None);
++    let c = ctx.combatant(id).unwrap();
++    let k = [0, 1, 2].map(|v| ctx.keep_variant(c, v));
++    OPEN.set(Some(Rec { id: id.into(), k, obs: 1.0, hits: 0, round: state.round, at: { let m: Vec<_> = state.combatants.iter().filter(|c| c.side_id != ctx.combatant(id).unwrap().side_id).collect(); format!("{} {} {}", id.rsplit('-').next().unwrap(), if m.len() > 1 { "group" } else { "single" }, m[0].stat_block_id) } }));
++}
++pub fn damage(state: &EncounterState, id: &str, amount: i32, drops: bool) {
++    OPEN.with_borrow_mut(|o| {
++        let Some(r) = o.as_mut().filter(|r| r.id == id) else { return };
++        r.hits += 1;
++        if drops { r.obs = 0.0; return; }
++        let constants = PolicyConstants::default();
++        let ctx = Ctx::new(state, &constants, None);
++        r.obs *= ctx.save_success(ctx.combatant(id).unwrap(), crate::stat_block::Ability::Con, concentration_dc(amount), Magic::None);
++    });
++}
+diff --git a/bench-core/src/tactics/threat.rs b/bench-core/src/tactics/threat.rs
+index 497b64db..6ec350f3 100644
+--- a/bench-core/src/tactics/threat.rs
++++ b/bench-core/src/tactics/threat.rs
+@@ -98,16 +98,30 @@ impl<'a> Ctx<'a> {
+     /// counted damage. Each expected hit, and each save effect, is one Constitution save at
+     /// `concentration_dc`. 0 when the counted damage would drop the caster.
+     pub(super) fn concentration_keep(&self, caster: &Combatant) -> f64 {
++        self.keep_variant(caster, super::probe::variant())
++    }
++
++    pub(super) fn keep_variant(&self, caster: &Combatant, variant: u8) -> f64 {
+         let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32), Magic::None);
+         let mut counted = 0.0;
+         let mut keep = 1.0;
+         for foe in self.opponents(caster).filter(|o| can_act(o)) {
+             let Some(block) = self.block(foe) else { continue };
+-            let focused = self.ranked_opponents(foe, None).first().is_some_and(|t| t.id == caster.id);
++            let ranked = self.ranked_opponents(foe, None);
++            let focused = ranked.first().is_some_and(|t| t.id == caster.id);
++            let likely = if variant == 2 { self.threat_parts(foe).likely } else { None };
+             let mut best: Option<((f64, f64), f64)> = None;
+-            for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a)) {
++            for (index, a) in block.actions.iter().enumerate().filter(|(_, a)| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a)) {
++                if likely.is_some_and(|l| l != index) {
++                    continue;
++                }
++                let reached = focused || variant == 0 || {
++                    let area = prose_area(a).map(|(area, _)| area).or_else(|| area_of(block, &self.book, &a.effects).map(|e| e.area));
++                    let barred = self.target_barred(foe, block, a);
++                    area.is_some_and(|area| ranked.iter().filter(|t| !barred(t)).take(self.constants.area_counts.of(area_class(&area))).any(|t| t.id == caster.id))
++                };
+                 let attacks = if focused { self.roll_value(foe, block, &a.effects, caster, Rolls::Attacks(AttackFilter::Any), 0, Footing::of(a)) } else { (0.0, 0.0) };
+-                let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { area_save_rolls(a) }, 0, Footing::of(a)).0;
++                let saves = if reached { self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { area_save_rolls(a) }, 0, Footing::of(a)).0 } else { 0.0 };
+                 if best.map_or(true, |(b, s)| attacks.0 + saves > b.0 + s + 1e-9) {
+                     best = Some((attacks, saves));
+                 }
+diff --git a/bench-core/tests/tmp_probe.rs b/bench-core/tests/tmp_probe.rs
+new file mode 100644
+index 00000000..9e9f3dff
+--- /dev/null
++++ b/bench-core/tests/tmp_probe.rs
+@@ -0,0 +1,34 @@
++use bench_core::{baseline, batch::{self, BatchSpec}, spell::SpellBook, spell_panel, stat_block::StatBlock, tactics::{self, PolicyConstants}, testing};
++use std::sync::atomic::{AtomicUsize, Ordering};
++#[test]
++fn probe() {
++    testing::data();
++    let fights: u32 = std::env::var("FIGHTS").unwrap().parse().unwrap();
++    let panel = testing::committed_panel();
++    let party = testing::standard_party();
++    let book = SpellBook::srd().unwrap();
++    let fixtures: Vec<StatBlock> = baseline::embedded_fixtures().unwrap();
++    let mut jobs = vec![];
++    for l in &panel.levels {
++        for (shape, list) in [("single", &l.single), ("group", &l.group)] {
++            for m in list { jobs.push((l.party_level, l.control_spell_level, shape, m.clone())); }
++        }
++    }
++    let next = AtomicUsize::new(0);
++    let _ = PolicyConstants::default();
++    std::thread::scope(|s| {
++        for _ in 0..4 { s.spawn(|| loop {
++            let Some((level, control, shape, m)) = jobs.get(next.fetch_add(1, Ordering::SeqCst)) else { break };
++            let monster = fixtures.iter().find(|f| f.id == m.id).unwrap().clone();
++            let (_, assumptions) = baseline::ignoring_unresolved(&monster);
++            let party = spell_panel::control_party(&party, *control, &book);
++            let spec = BatchSpec { pre_cast: None, monster_copies: m.copies, assumptions, party, master_seed: m.seed, max_rounds: 20, ..testing::batch_spec(monster, vec![*level], fights) };
++            let r = batch::run_fights(&spec).unwrap();
++            let bits: String = r.iter().map(|f| if f.outcome == batch::Outcome::PartyWin { '1' } else { '0' }).collect();
++            println!("WIN {level} {shape} {} {bits}", m.id);
++        }); }
++    });
++    for r in tactics::probe::DONE.lock().unwrap().iter() {
++        println!("REC {} {:.4} {:.4} {:.4} {:.4} {} {}", r.at, r.k[0], r.k[1], r.k[2], r.obs, r.hits, r.round);
++    }
++}
