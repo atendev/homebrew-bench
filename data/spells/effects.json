@@ -2499,13 +2499,66 @@
   },
   "foresight": {
     "agent_clauses": [
-      "Target has Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against it, for 8 hours.",
+      "The engine applies no Advantage to the target's Death Saving Throws or ability checks, including escape checks and Initiative; the live agent rules on those.",
       "The spell ends early if the caster casts it again."
     ],
     "casting_time": "long",
     "concentration": false,
     "target_count": 1,
-    "effects": [],
+    "effects": [
+      {
+        "timed_modifier": {
+          "change": "advantage",
+          "duration": {
+            "hours": 8
+          },
+          "source_ability": "foresight",
+          "target": {
+            "attack_rolls": null
+          }
+        }
+      },
+      {
+        "timed_modifier": {
+          "change": "advantage",
+          "duration": {
+            "hours": 8
+          },
+          "source_ability": "foresight",
+          "target": {
+            "saving_throws": {
+              "ability": null
+            }
+          }
+        }
+      },
+      {
+        "timed_modifier": {
+          "change": "advantage",
+          "duration": {
+            "hours": 8
+          },
+          "source_ability": "foresight",
+          "target": {
+            "ability_checks": {
+              "ability": null
+            }
+          }
+        }
+      },
+      {
+        "timed_modifier": {
+          "change": "disadvantage",
+          "duration": {
+            "hours": 8
+          },
+          "source_ability": "foresight",
+          "target": {
+            "attacks_against": null
+          }
+        }
+      }
+    ],
     "id": "foresight",
     "level": 9,
     "name": "Foresight",
