@@ -16,6 +16,7 @@ Build the `seal` effect from 082: `size_max` with its seal-reach predicate (used
 - Source: [082 Barrier, cage and terrain spells](082-barrier-cage-and-terrain-spells.md) (decision and build list in its Resolution).
 - Blocked by 084 (zones) and 091 (summons) because the seal drops zone membership and gates zone triggers, leaves summons out of the win check and lets the summon command cross.
 - Engine version bump (`Cargo.toml` and `CHANGELOG.md` only, stales nothing). No shipped entry, so no vintage step, epoch bump or regen is expected; check with `bench baseline check --spells`.
+- From [232](232-swallowed-creatures.md): the sealed-off predicate must be directed ("can an effect of A reach B?") and must not assume that a creature cut off from outsiders is cut off from everyone.
 
 **Note for 098** (from 119): `end_held` and `holds_by_concentration` (`engine/concentration.rs`) must both cover seals.
 
