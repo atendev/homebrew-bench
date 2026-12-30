@@ -18,6 +18,6 @@ Add the Flesh to Stone entry from 116's Resolution (level 6, concentration, Con 
 - Source: [116 Flesh to Stone three-save count](116-flesh-to-stone-save-count.md) (report: ../assets/116-flesh-to-stone-save-count-report.md) (Build 2).
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Built. The `flesh-to-stone` entry is in `data/spells/effects.json` as 116 describes it, and it is out of the absence pin in `bench-core/src/spell/tests.rs`. A new test there asserts the `save_count` shape. The engine is 0.1.133. The spell baseline regen ran the Flesh to Stone row and reused the other 527, so no existing row changed. Report: [../assets/148-build-flesh-to-stone-entry-report.md](../assets/148-build-flesh-to-stone-entry-report.md).
