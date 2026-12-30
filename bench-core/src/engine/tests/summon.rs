@@ -4,7 +4,7 @@ use serde_json::json;
 
 fn summon_effect(count: serde_json::Value, command: SummonCommand) -> Summon {
     let block = test_stat_block("wolf", "Wolf", 11, 13);
-    Summon { count, command, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() }
+    Summon { count, command, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into(), pre_cast: false }
 }
 
 fn party() -> EncounterState {
@@ -223,7 +223,7 @@ fn the_policy_gives_an_uncommanded_summon_no_plan_so_it_dodges() {
         usage: None,
         trigger: None,
     });
-    let summon = Summon { count: json!(1), command: SummonCommand::BonusAction, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
+    let summon = Summon { count: json!(1), command: SummonCommand::BonusAction, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into(), pre_cast: false };
     cast(&mut state, summon).unwrap();
     let constants = PolicyConstants::default();
     assert!(choose(&state, "wolf", Section::Action, &constants).is_none());
@@ -334,7 +334,7 @@ fn a_summon_may_take_a_reaction_on_another_combatants_turn() {
         usage: None,
         trigger: None,
     });
-    let summon = Summon { count: json!(1), command: SummonCommand::BonusAction, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
+    let summon = Summon { count: json!(1), command: SummonCommand::BonusAction, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into(), pre_cast: false };
     cast(&mut state, summon).unwrap();
     state.active_turn = Some("ogre".into());
     let err = act(&mut state, "wolf", "snap").err().map(|e| e.to_string()).unwrap_or_default();
@@ -348,7 +348,7 @@ fn a_summon_with_no_hit_points_is_refused() {
     let mut state = party();
     let mut block = test_stat_block("wisp", "Wisp", 0, 13);
     block.hit_points.average = 0;
-    let summon = Summon { count: json!(1), command: SummonCommand::Free, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
+    let summon = Summon { count: json!(1), command: SummonCommand::Free, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into(), pre_cast: false };
     let err = cast(&mut state, summon.clone()).unwrap_err().to_string();
     assert!(err.contains("at least 1"), "{err}");
     assert!(summon.check(Some(0)).unwrap_err().contains("at least 1"));

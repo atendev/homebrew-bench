@@ -34,6 +34,11 @@ pub struct Summon {
     #[serde(skip)]
     #[schemars(skip)]
     pub spell_id: String,
+    /// Set on a pre-cast, whose creature starts where its caster stands; never read from a spell
+    /// file.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub pre_cast: bool,
 }
 
 /// The cast numbers a formula may name.

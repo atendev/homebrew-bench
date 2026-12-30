@@ -18,7 +18,7 @@ fn field(command: SummonCommand, wolf: impl FnOnce(&mut StatBlock)) -> Encounter
     state.initiative_rolls = HashMap::from([("ogre".into(), 15), ("druid".into(), 12)]);
     let mut block = test_stat_block("wolf", "Wolf", 11, 13);
     wolf(&mut block);
-    let summon = Summon { count: json!(1), command, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into() };
+    let summon = Summon { count: json!(1), command, stat_block: serde_json::to_value(block).unwrap(), spell_id: "conjure".into(), pre_cast: false };
     cast_effect(&mut state, "druid", Effect::Summon(summon), &[]).unwrap();
     state.active_turn = Some("ogre".into());
     state

@@ -104,8 +104,13 @@ pub(super) fn resolve_summon(
             commanded: false,
         });
         for other in state.combatants.iter_mut().filter(|c| c.side_id != summoner.side_id) {
-            combatant.ranges.insert(other.id.clone(), RangeBand::Near);
-            other.ranges.insert(id.clone(), RangeBand::Near);
+            let (to, from) = if summon.pre_cast {
+                (summoner.ranges[&other.id], other.ranges[&summoner.id])
+            } else {
+                (RangeBand::Near, RangeBand::Near)
+            };
+            combatant.ranges.insert(other.id.clone(), to);
+            other.ranges.insert(id.clone(), from);
         }
         let slot = state
             .initiative_order

@@ -45,9 +45,14 @@ pub(crate) fn pre_cast_spell(
     caster_id: &str,
     spell: &crate::spell::SpellEffect,
     level: u8,
-    effects: Vec<Effect>,
+    mut effects: Vec<Effect>,
     target_ids: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
+    for effect in &mut effects {
+        if let Effect::Summon(summon) = effect {
+            summon.pre_cast = true;
+        }
+    }
     let mut events = vec![EngineEvent { source_spell: Some(spell.id.clone()), ..event("cast", format!("{caster_id} casts {}", spell.id), caster_id, caster_id) }];
     on_stream_ok(state, |state, stream| commit_cast(state, stream, caster_id, spell, level, effects, target_ids, &mut events))?;
     let i = index_of(state, caster_id)?;
