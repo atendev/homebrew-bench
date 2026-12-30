@@ -22,7 +22,7 @@ fn tentacled(check: EscapeCheck, dc: EscapeDc, setup: impl FnOnce(&mut StatBlock
 }
 
 fn escape_request(condition: Option<Condition>) -> StepRequest {
-    StepRequest::Escape { actor_id: "prisoner".into(), condition }
+    StepRequest::Escape { actor_id: "prisoner".into(), condition, ability: None }
 }
 
 fn is_restrained(state: &EncounterState) -> bool {

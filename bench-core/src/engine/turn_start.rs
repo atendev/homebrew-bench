@@ -1,36 +1,57 @@
 //! Turn-start modifiers and the forced Dodge they can make a creature take.
 
 use super::*;
+use crate::effect::ModifierTarget;
 use crate::encounter::ActiveModifier;
 
 pub(super) fn on_turn_start(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     if point == TurnPoint::StartFire {
-        fire(state, ctx.subject, events)?;
+        fire(state, own(state, ctx.subject), events)?;
+        fire(state, sourced(state, ctx.subject), events)?;
     }
     Ok(())
 }
 
-/// Fires `bearer`'s turn-start modifiers. They are collected first, and each fires only if it
-/// still stands and the bearer is still Active.
-fn fire(state: &mut EncounterState, bearer: &str, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
-    let due: Vec<ActiveModifier> = state.modifiers_on(bearer).filter(|m| !m.on_turn_start.is_empty()).cloned().collect();
+/// The modifiers that act because `subject`'s own turn starts.
+fn own(state: &EncounterState, subject: &str) -> Vec<ActiveModifier> {
+    state.modifiers_on(subject).filter(|m| m.target == ModifierTarget::TurnStart).cloned().collect()
+}
+
+/// The `source_turn_start` modifiers `subject` made, in their bearers' initiative order.
+fn sourced(state: &EncounterState, subject: &str) -> Vec<ActiveModifier> {
+    state
+        .initiative_order
+        .iter()
+        .flat_map(|bearer| state.modifiers_on(bearer))
+        .filter(|m| m.target == ModifierTarget::SourceTurnStart && m.source.as_deref() == Some(subject))
+        .cloned()
+        .collect()
+}
+
+/// Fires `due` turn-start modifiers. They are collected first, and each fires only if it still
+/// stands, its bearer is still Active and, for `source_turn_start`, so is its source.
+fn fire(state: &mut EncounterState, due: Vec<ActiveModifier>, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     if due.is_empty() {
         return Ok(());
     }
     let key = |m: &ActiveModifier| serde_json::to_value(m).expect("a modifier serializes");
     on_stream(state, |state, stream| {
         for modifier in due {
-            let active = state.combatants[index_of(state, bearer)?].end_state == EndState::Active;
+            let bearer = modifier.bearer().expect("modifiers_on finds a modifier by its bearer").to_string();
+            let source = modifier.source.clone().ok_or_else(|| EngineError::Invalid(format!("a turn-start modifier on {bearer} has no source")))?;
+            let by_source = modifier.target == ModifierTarget::SourceTurnStart;
+            let mut needed = std::iter::once(&bearer).chain(by_source.then_some(&source));
+            let active = needed.try_fold(true, |all, id| Ok::<_, EngineError>(all && state.combatants[index_of(state, id)?].end_state == EndState::Active))?;
             let wanted = key(&modifier);
-            if !active || !state.modifiers_on(bearer).any(|m| key(m) == wanted) {
+            if !active || !state.modifiers_on(&bearer).any(|m| key(m) == wanted) {
                 continue;
             }
-            let source = modifier.source.ok_or_else(|| EngineError::Invalid(format!("a turn-start modifier on {bearer} has no source")))?;
             let name = modifier.source_ability.as_deref().unwrap_or("a timed modifier");
-            events.push(event("turn_start_effect", format!("{name} from {source} acts on {bearer} as its turn starts"), &source, bearer));
+            let whose = if by_source { format!("{source}'s") } else { "its".into() };
+            events.push(event("turn_start_effect", format!("{name} from {source} acts on {bearer} as {whose} turn starts"), &source, &bearer));
             let mark = events.len();
             in_magic(state, modifier.magic, |state| in_resolution(state, modifier.by_spell, modifier.source_spell.as_deref(), |state| {
-                modifier.on_turn_start.into_iter().try_for_each(|effect| resolve_effect(state, stream, &source, effect, &[bearer.to_string()], events))
+                modifier.on_turn_start.into_iter().try_for_each(|effect| resolve_effect(state, stream, &source, effect, std::slice::from_ref(&bearer), events))
             }))?;
             if let Some(spell) = &modifier.source_spell {
                 credit_firing(spell, &source, &mut events[mark..]);

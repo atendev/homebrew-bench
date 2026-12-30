@@ -155,7 +155,7 @@ fn apply(state: &mut EncounterState, cmd: &Command) -> Result<Applied, LiveError
             )
         }
         Command::Disengage { actor, extra } => run_engine(state, Held::new(StepRequest::Disengage { actor_id: actor.clone(), extra: *extra })),
-        Command::Escape { actor, condition } => run_engine(state, Held::new(StepRequest::Escape { actor_id: actor.clone(), condition: *condition })),
+        Command::Escape { actor, condition, ability } => run_engine(state, Held::new(StepRequest::Escape { actor_id: actor.clone(), condition: *condition, ability: ability.clone() })),
         Command::Zone { zone, creature, enter } => run_engine(state, Held::new(StepRequest::Zone { zone: zone.clone(), creature_id: creature.clone(), enter: *enter })),
         Command::EndTurn { legendary } => run_engine(state, Held::new(StepRequest::EndTurn { legendary: legendary.clone() })),
         Command::Respond { values, decline, take } => respond(state, values, *decline, take.as_deref()),

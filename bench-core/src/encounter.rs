@@ -137,9 +137,13 @@ pub struct ActiveModifier {
     /// Effects that land on the bearer when this instance ends, from its `source`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_end: Vec<crate::effect::Effect>,
-    /// Effects that happen to the bearer at the start of each of its turns, from its `source`.
+    /// Effects that happen to the bearer at the start of each of its turns, or of its source's
+    /// turns for `source_turn_start`, from its `source`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_turn_start: Vec<crate::effect::Effect>,
+    /// The check that ends everything this modifier's `source_ability` holds on the bearer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub escape: Option<crate::effect::Escape>,
     /// Whether a spell made this turn-start modifier, so each firing is that spell's damage.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_spell: bool,
@@ -214,8 +218,8 @@ fn checked_modifiers<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Resul
         crate::effect::check_die_target(&m.target, &m.change).map_err(serde::de::Error::custom)?;
         crate::effect::check_ward_ending(&m.target, m.ends_on_damage).map_err(serde::de::Error::custom)?;
         m.on_end.iter().try_for_each(crate::effect::Effect::check_dice).map_err(serde::de::Error::custom)?;
-        if (m.target == crate::effect::ModifierTarget::TurnStart) == m.on_turn_start.is_empty() {
-            return Err(serde::de::Error::custom("the target turn_start and a non-empty on_turn_start go together"));
+        if m.target.takes_turn_start() == m.on_turn_start.is_empty() {
+            return Err(serde::de::Error::custom("the targets turn_start and source_turn_start go together with a non-empty on_turn_start"));
         }
         m.on_turn_start.iter().try_for_each(|e| e.check_turn_start(true).and_then(|()| e.check_die_targets())).map_err(serde::de::Error::custom)?;
     }

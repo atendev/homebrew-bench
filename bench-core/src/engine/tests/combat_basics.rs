@@ -216,7 +216,7 @@ fn timed_modifier_applies_to_attack() {
         bearer: None,
         source_ability: None,
         ends_on_damage: false,
-        on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None,
+        on_end: vec![], on_turn_start: vec![], escape: None, by_spell: false, source_spell: None,
         started_round: 0, while_condition: None,
     });
     let modifier = attack_modifier(&state, &state.combatants[0]).unwrap();
@@ -329,7 +329,7 @@ fn timed_advantage_and_a_disadvantage_condition_roll_straight() {
         bearer: None,
         source_ability: None,
         ends_on_damage: false,
-        on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None,
+        on_end: vec![], on_turn_start: vec![], escape: None, by_spell: false, source_spell: None,
         started_round: 0, while_condition: None,
     });
     state.active_modifiers.push(ActiveModifier { magic: Default::default(),
@@ -340,7 +340,7 @@ fn timed_advantage_and_a_disadvantage_condition_roll_straight() {
         bearer: None,
         source_ability: None,
         ends_on_damage: false,
-        on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None,
+        on_end: vec![], on_turn_start: vec![], escape: None, by_spell: false, source_spell: None,
         started_round: 0, while_condition: None,
     });
     assert_eq!(disposition(&state, &state.combatants[0], &state.combatants[1], &sword()), RollDisposition::Normal);

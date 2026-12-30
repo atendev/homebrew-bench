@@ -524,6 +524,10 @@ impl<'a> Ctx<'a> {
             let k = if concentration { *outlook.keep.get_or_init(|| self.concentration_keep(actor)) } else { 1.0 };
             let safe = !opposed && self.acts_before_opponents(actor, bearer);
             let mut rounds = weighted_rounds(h, k, safe);
+            // Its first firing is on the source's next turn: turn `t` weighs `keep^(t-1)`.
+            if m.target == ModifierTarget::SourceTurnStart {
+                rounds = weighted_rounds(h, k, true) - weighted_rounds(h.min(1.0), k, true);
+            }
             // A mark cast with the Action lands after the caster's hits this turn.
             if outlook.action_cast && matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
                 rounds -= weighted_rounds(h.min(1.0), k, safe);
@@ -536,7 +540,10 @@ impl<'a> Ctx<'a> {
                 out.damage -= cost;
                 out.lethargy += cost;
             }
-            let Some(term) = term else { continue };
+            let Some(mut term) = term else { continue };
+            if m.target == ModifierTarget::SourceTurnStart && rounds == 0.0 {
+                term.once = Value::default();
+            }
             out.damage += (term.value.total_damage() * rounds + term.once.total_damage()).min(term.damage_cap);
             out.control += term.value.control * rounds + term.once.control;
             out.survival += term.value.survival * rounds + term.once.survival;
@@ -612,7 +619,7 @@ impl<'a> Ctx<'a> {
                 let (per_round, hits) = self.mark_per_round(actor, bearer, dice, *damage_type, *attack, *spell_damage)?;
                 term(Value { damage: per_round, ..Default::default() }, format!("mark of {dice} {damage_type:?} on {hits:.1} expected hits a round"))
             }
-            (ModifierTarget::TurnStart, _, _) => {
+            (ModifierTarget::TurnStart | ModifierTarget::SourceTurnStart, _, _) => {
                 let worth = self.turn_start_value(by, bearer, &m.on_turn_start, opposed);
                 let total = |v: &Value| v.worth();
                 if total(&worth.per_round) + total(&worth.once) <= 0.0 {

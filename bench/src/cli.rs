@@ -190,12 +190,16 @@ pub(crate) enum Commands {
         #[command(flatten)]
         at: At,
     },
-    /// Spend the action on the escape check a condition names, to end that condition on the actor.
+    /// Spend the action on the escape check a condition or modifier names, to end it on the actor.
     Escape {
         actor: String,
-        /// The condition to escape, such as `restrained`; the actor's first escapable one by default.
+        /// The condition to escape, such as `restrained`; the actor's first escapable one by default,
+        /// else its first escapable modifier.
         #[arg(long)]
         condition: Option<String>,
+        /// The ability whose modifier to escape, such as `phantasmal-force`.
+        #[arg(long, conflicts_with = "condition")]
+        ability: Option<String>,
         #[command(flatten)]
         at: At,
     },

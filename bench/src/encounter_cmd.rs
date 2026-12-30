@@ -190,14 +190,14 @@ pub(crate) fn run(command: Commands) -> Result<String, CodedError> {
             },
         ),
         Commands::Disengage { actor, extra, at } => step(&at, Command::Disengage { actor, extra }),
-        Commands::Escape { actor, condition, at } => {
+        Commands::Escape { actor, condition, ability, at } => {
             let condition = condition
                 .map(|name| {
                     serde_json::from_value(serde_json::Value::String(name.to_lowercase()))
                         .map_err(|_| CodedError::new(ErrorCode::InvalidArgument, format!("{name} is not a condition")))
                 })
                 .transpose()?;
-            step(&at, Command::Escape { actor, condition })
+            step(&at, Command::Escape { actor, condition, ability })
         }
         Commands::Zone { action, zone, creature, at } => step(&at, Command::Zone { zone, creature, enter: matches!(action, ZoneAction::Enter) }),
         Commands::Move { actor, band, target, feet, opportunity, at } => {
