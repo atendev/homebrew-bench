@@ -33,3 +33,8 @@
 | regenerate, resurrection | not measured |
 
 It is level with Fire Storm and Finger of Death. Upcast rows: level 8 -0.016 [-0.0295, -0.0025], level 9 0.0167 [-0.0012, 0.0345]. No existing row moved.
+
+## Audit
+Council, two seats (gpt skipped: Copilot credits 17 <= 20). Round 1: claude DISAPPROVE 7 (1 blocking, 3 minor, all fixed), gemini APPROVE 9. Round 2: claude APPROVE 9, gemini APPROVE 10. Nothing declined.
+
+`scripts/slow-tests.sh` did not finish: another worktree held the build lock. The new tests run in under 0.1 s together.
