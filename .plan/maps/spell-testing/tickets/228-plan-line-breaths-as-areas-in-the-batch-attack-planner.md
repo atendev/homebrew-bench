@@ -19,6 +19,8 @@ The one shared full regen (ticket 223) covers the rows this moves, so do not reg
 - Skills: `tdd`, `code-review`.
 - Source: Follow-up of ticket 222 ([report](../assets/222-count-breath-weapons-in-the-concentration-estimate-report.md)).
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+The batch attack planner now plans Line breaths, and the storm giant's Cylinder, as areas (policy v25). `prose_area` reads the two-size texts itself, so `area_save_rolls` uses it alone. Nothing was regenerated; five tests reading committed rows fail until ticket 223, as they did before this change.
+
+Details: [report](../assets/228-plan-line-breaths-as-areas-in-the-batch-attack-planner-report.md).

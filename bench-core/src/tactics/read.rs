@@ -149,31 +149,40 @@ pub(super) fn prose_area(ability: &AbilityEntry) -> Option<(Area, Effect)> {
     };
     let desc = ability.desc.as_deref()?;
     let words: Vec<&str> = desc.split_whitespace().collect();
-    for pair in words.windows(2) {
-        let size = pair[0].strip_suffix("-foot").or_else(|| pair[0].strip_suffix("-foot-radius"));
-        let Some(feet) = size.and_then(|n| n.parse::<u32>().ok()) else { continue };
-        let shape = pair[1].trim_end_matches(|c: char| !c.is_ascii_alphabetic());
-        let area = match shape {
-            "Cone" => Area::Cone { size: feet },
-            "Line" => Area::Line { length: feet, width: 5 },
-            "Emanation" => Area::Emanation { radius: feet },
-            "Sphere" => Area::Sphere { radius: feet },
-            "Cube" => Area::Cube { size: feet },
-            "Cylinder" => Area::Cylinder { radius: feet, height: feet },
-            _ => continue,
-        };
-        return Some((area, effect));
-    }
-    None
+    (1..words.len()).find_map(|i| prose_shape(&words[..i], words[i])).map(|area| (area, effect))
+}
+
+/// The area `shape` names with the sizes in the words `before` it: one, as in "60-foot Cone", or two,
+/// as in "90-foot-long, 5-footwide Line" (the import dropped that hyphen) and
+/// "10-foot-radius, 40-foot-high Cylinder".
+fn prose_shape(before: &[&str], shape: &str) -> Option<Area> {
+    let feet = |back: usize, suffixes: &[&str]| -> Option<u32> {
+        let word = before.get(before.len().checked_sub(back)?)?.trim_end_matches(',');
+        suffixes.iter().find_map(|s| word.strip_suffix(s))?.parse().ok()
+    };
+    let one = || feet(1, &["-foot", "-foot-radius"]);
+    let two = |first: &str, second: &[&str]| Some((feet(2, &[first])?, feet(1, second)?));
+    Some(match shape.trim_end_matches(|c: char| !c.is_ascii_alphabetic()) {
+        "Cone" => Area::Cone { size: one()? },
+        "Line" => {
+            let (length, width) = two("-foot-long", &["-foot-wide", "-footwide"]).or_else(|| Some((one()?, 5)))?;
+            Area::Line { length, width }
+        }
+        "Emanation" => Area::Emanation { radius: one()? },
+        "Sphere" => Area::Sphere { radius: one()? },
+        "Cube" => Area::Cube { size: one()? },
+        "Cylinder" => {
+            let (radius, height) = two("-foot-radius", &["-foot-high"]).or_else(|| one().map(|n| (n, n)))?;
+            Area::Cylinder { radius, height }
+        }
+        _ => return None,
+    })
 }
 
 /// The rolls that pick out `ability`'s saves inside areas. A save that names its area only in
 /// prose has no `area` effect, so any save of its counts.
 pub(super) fn area_save_rolls(ability: &AbilityEntry) -> Rolls {
-    // A Line or Cylinder gives a second size before the shape, which `prose_area` does not read.
-    let two_sizes = matches!(ability.effects.as_slice(), [Effect::SavingThrow(_)])
-        && ability.desc.as_deref().is_some_and(|d| d.contains("wide Line") || d.contains("high Cylinder"));
-    if two_sizes || prose_area(ability).is_some() {
+    if prose_area(ability).is_some() {
         Rolls::Saves(None)
     } else {
         Rolls::AreaSaves
