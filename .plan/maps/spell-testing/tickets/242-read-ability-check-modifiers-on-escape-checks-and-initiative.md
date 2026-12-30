@@ -1,0 +1,16 @@
+---
+id: 242
+title: Read ability check modifiers on escape checks and Initiative
+type: task
+mode: AFK
+blocked_by: []
+---
+
+## Question
+
+The engine ignores `ability_checks` modifiers on escape checks and Initiative, so Hex, Bestow Curse and Foresight do nothing there. Make it read them. Check [233](233-ability-check-disadvantage-on-escape.md) first; it may overlap. Changes outcomes: needs a rules vintage step and an epoch decision (ADR 0035, 0036). Treat as a regen ticket; never run beside another one.
+
+## Notes
+
+- Skills: `tdd`, `codebase-design`, `code-review`.
+- Source: [129](129-foresight-reuses-attacks-against.md) (report: ../assets/129-foresight-reuses-attacks-against-report.md).
