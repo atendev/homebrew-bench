@@ -151,9 +151,9 @@ impl<'a> Ctx<'a> {
     /// counted (ADR 0005), as a difference to add. A walk over the tally states (successes, failures) for
     /// the rounds a condition counts over gives, per round `r` and after the `r - 1` repeat saves before it,
     /// the chance the group has converted (`c_r`) and the chance it has ended on its successes (`e_r`). The
-    /// value is the sum over the rounds, the second weighed by the part of it the fight has left, of
-    /// `held × (1 - c_r - e_r) + rest × e_r + converted × c_r`, each list valued for one turn, less the
-    /// whole `held` already counted: `held` values
+    /// value is the sum over the rounds of
+    /// `held × (1 - c_r - e_r) + rest × e_r + converted × c_r`, each list valued for round `r` alone
+    /// ([`Turns`]), less the whole `held` already counted: `held` values
     /// the whole `on_failure` list, `rest` the list without the group, `converted` the rest with the count's
     /// conditions, so conditions of one roll are never summed (ADR 0012). A group tied to
     /// concentration is weighed by the chance the actor still concentrates; converted conditions that last
@@ -188,12 +188,13 @@ impl<'a> Ctx<'a> {
         live[0][1] = 1.0;
         // `reached` is the conversion mass, each part weighed by concentration up to the round it converted.
         let (mut converted, mut reached, mut ended) = (0.0, 0.0, 0.0);
-        let (mut sum_converted, mut sum_held, mut sum_alive) = (0.0, 0.0, 0.0);
+        let (mut in_converted, mut in_held, mut sum_alive) = ([0.0; 2], [0.0; 2], 0.0);
         let rounds = self.condition_rounds(actor, &Duration::Permanent);
         let weights = [1.0, rounds - 1.0];
         for (saves, weight) in (0i32..).zip(weights) {
-            sum_converted += weight * if converted_tied { converted * keep.powi(saves) } else { reached };
-            sum_held += weight * (1.0 - converted - ended) * held_keep.powi(saves);
+            let round = saves.unsigned_abs() as usize;
+            in_converted[round] = if converted_tied { converted * keep.powi(saves) } else { reached };
+            in_held[round] = (1.0 - converted - ended) * held_keep.powi(saves);
             sum_alive += weight * (1.0 - converted - ended);
             let held_kept = held_keep.powi(saves + 1);
             let mut next = vec![vec![0.0f64; failures]; successes];
@@ -222,12 +223,17 @@ impl<'a> Ctx<'a> {
             value
         };
         let counted = less(&save.on_failure, &rest);
-        let (held, landed) = self.one_turn(|| (less(&save.on_failure, &rest), less(&converted_list, &rest)));
+        let read = |turns| self.reading(turns, || (less(&save.on_failure, &rest), less(&converted_list, &rest)));
+        let first = read(Turns::First);
+        // A read that counts one turn, or a fight with no second round, has nothing to add.
+        let second = if rounds > 1.0 { read(Turns::Second) } else { Default::default() };
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
         let riders = self.rider_value(footing.by(actor), &modifiers, target, depth + 1, footing.action_cast);
-        let mut delta = landed.scaled(sum_converted);
-        delta.add(held.scaled(sum_held));
-        delta.add(counted.scaled(-1.0));
+        let mut delta = counted.scaled(-1.0);
+        for (round, (held, landed)) in [first, second].into_iter().enumerate() {
+            delta.add(landed.scaled(in_converted[round]));
+            delta.add(held.scaled(in_held[round]));
+        }
         // A tied modifier's own value already carries the concentration discount.
         delta.add(riders.scaled(sum_alive / weights.iter().sum::<f64>() - 1.0));
         delta
@@ -435,17 +441,26 @@ impl<'a> Ctx<'a> {
 
     /// Reads `f` with every condition it lands counted for one turn.
     pub(super) fn one_turn<T>(&self, f: impl FnOnce() -> T) -> T {
-        let outer = self.one_turn.replace(true);
+        self.reading(Turns::First, f)
+    }
+
+    fn reading<T>(&self, turns: Turns, f: impl FnOnce() -> T) -> T {
+        let outer = self.turns.replace(turns);
         let value = f();
-        self.one_turn.set(outer);
+        self.turns.set(outer);
         value
+    }
+
+    /// Whether this read is of the second turn alone. A nested or a foe's read never is.
+    pub(super) fn reads_second_turn(&self) -> bool {
+        self.turns.get() == Turns::Second && self.threat_nesting.get() == 0 && !self.reading_rolls.get()
     }
 
     /// The rounds a condition `actor` lands for `duration` counts over (ADR 0012): up to 2 of
     /// the rounds the fight has left, never less than its first. 1 under [`Self::one_turn`] and
     /// in a nested or a foe's read.
     pub(super) fn condition_rounds(&self, actor: &Combatant, duration: &Duration) -> f64 {
-        if self.one_turn.get() || self.reading_rolls.get() || self.threat_nesting.get() > 0 || horizon(duration) < 2 {
+        if self.turns.get() == Turns::First || self.reading_rolls.get() || self.threat_nesting.get() > 0 || horizon(duration) < 2 {
             return 1.0;
         }
         self.rounds_left(actor).clamp(1.0, 2.0)
@@ -496,7 +511,8 @@ impl<'a> Ctx<'a> {
                 && concentration
                 && can_act(bearer)
                 && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if query::STOPS_ACTING.contains(&c.condition)));
-            let term = self.modifier_term(outlook.by, bearer, m, opposed);
+            // The rounds below multiply the term.
+            let term = self.one_turn(|| self.modifier_term(outlook.by, bearer, m, opposed));
             if term.is_none() && !lethargic {
                 continue;
             }

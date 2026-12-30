@@ -110,11 +110,17 @@ impl<'a> Ctx<'a> {
         }
         let extra = self.condition_rounds(by.actor, &c.duration) - 1.0;
         let hold = self.hold_chance(by, c, save_dc, stops, target);
-        let second = if extra > 0.0 { hold * hold * self.second_round_chance(by, &c.duration, save_dc, target) } else { 0.0 };
-        let advantage = self.advantage_damage(by, c, target, hold, second, extra);
+        let (first, second) = if self.reads_second_turn() {
+            (0.0, hold * hold)
+        } else if extra > 0.0 {
+            (hold, hold * hold * self.second_round_chance(by, &c.duration, save_dc, target))
+        } else {
+            (hold, 0.0)
+        };
+        let advantage = self.advantage_damage(by, c, target, first, second, extra);
         let threat = self.threat(target);
         let taken = |chance: f64| (factor * chance - carried).max(0.0);
-        let control = if threat == 0.0 { 0.0 } else { (taken(hold) + extra * taken(second)) * threat };
+        let control = if threat == 0.0 { 0.0 } else { (taken(first) + extra * taken(second)) * threat };
         Value { control, later: advantage, ..Default::default() }
     }
 
@@ -168,7 +174,7 @@ impl<'a> Ctx<'a> {
             return 0.0;
         }
         let attacks = self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0;
-        let extra = if extra > 0.0 { extra.min(self.rounds_to_drop(by.actor, target) - 2.0).max(0.0) } else { 0.0 };
+        let extra = if extra > 0.0 { extra.min(self.rounds_to_drop(by.actor, target) - 1.0).max(0.0) } else { 0.0 };
         AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * (hold + extra * second) * attacks
     }
 

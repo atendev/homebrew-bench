@@ -1,5 +1,6 @@
 //! The rounds a condition counts over (ADR 0012).
 use super::hold::{condition, field, lasting, save, turns, woken, SWORD_HITS};
+use super::summons_and_repeats::action_repeat_state;
 use super::*;
 use serde_json::{json, Value as Json};
 
@@ -136,8 +137,76 @@ fn the_advantage_damage_counts_a_second_round_short_of_the_dropping_hit() {
     let (one, _) = later(300, 1);
     let (two, drop) = later(300, 2);
     assert!(drop > 3.0 && close(two, 2.0 * one), "{two} {one} {drop}");
-    let (one, _) = later(105, 1);
-    let (two, drop) = later(105, 2);
-    assert!(drop > 2.0 && drop < 3.0, "{drop}");
-    assert!(close(two, one * (drop - 1.0)), "{two} {one} {drop}");
+    let (one, _) = later(65, 1);
+    let (two, drop) = later(65, 2);
+    assert!(drop > 1.0 && drop < 2.0, "{drop}");
+    assert!(close(two, one * drop), "{two} {one} {drop}");
+}
+
+#[test]
+fn a_save_counts_second_round_takes_the_hold_chance_again() {
+    let state = field(&["ogre"], false);
+    let held = json!({"condition": {"condition": "stunned", "duration": {"until_save": {"ability": "wis"}}, "ends_on_damage": true, "source_ability": "stone"}});
+    let plain = save(vec![held]);
+    let mut counted = plain.clone();
+    counted["saving_throw"]["save_count"] = json!({"failures": 3, "successes": 1, "conditions": [{"condition": "petrified", "duration": "permanent"}]});
+    // DC 30 is never made and two rounds hold two failures, so nothing converts or ends.
+    let (counted, plain) = (turns(&state, "ogre", counted), turns(&state, "ogre", plain));
+    assert!(close(counted, plain), "{counted} {plain}");
+}
+
+/// `action`, its attack landing Restrained for `duration`.
+fn restraining(mut action: AbilityEntry, duration: &Json) -> AbilityEntry {
+    let Effect::Attack(attack) = &mut action.effects[0] else { unreachable!() };
+    attack.on_hit.push(serde_json::from_value(json!({"condition": {"condition": "restrained", "duration": duration}})).unwrap());
+    action
+}
+
+/// `read` with the landed Restrained lasting two rounds, then one turn.
+fn two_rounds_and_one<T>(read: impl Fn(&Json) -> T) -> (T, T) {
+    (read(&json!({"rounds": 2})), read(&json!("until_end_of_next_turn")))
+}
+
+#[test]
+fn an_extra_action_counts_a_condition_for_one_turn() {
+    let (two, one) = two_rounds_and_one(|duration| {
+        let mut state = haste_fight(25, 300);
+        let sword = &mut snapshot(&mut state, "striker").actions[0];
+        *sword = restraining(sword.clone(), duration);
+        let constants = PolicyConstants::default();
+        let ctx = ctx(&state, &constants);
+        let (caster, striker) = (ctx.combatant("caster").unwrap(), ctx.combatant("striker").unwrap());
+        let outlook = BuffOutlook::new(Scored { actor: caster, magic: Default::default() });
+        ctx.bearer_value(&outlook, striker, haste_modifiers().iter()).extra_action
+    });
+    assert!(one > 0.0 && close(two, one), "{two} {one}");
+}
+
+#[test]
+fn an_action_repeat_nets_out_a_slot_free_condition_counted_for_one_turn() {
+    let (two, one) = two_rounds_and_one(|duration| {
+        let mut state = action_repeat_state(None);
+        snapshot(&mut state, "cleric").actions.push(restraining(melee("cantrip", 5, "1d4"), duration));
+        let constants = PolicyConstants::default();
+        let ctx = ctx(&state, &constants);
+        let cleric = ctx.combatant("cleric").unwrap();
+        let block = ctx.block(cleric).unwrap();
+        let blade = block.actions.iter().find(|a| matches!(&a.effects[..], [Effect::Cast(c)] if c.spell_id == "blade")).unwrap();
+        ctx.repeat_gain(cleric, block, blade).map_or(0.0, |g| g.0)
+    });
+    assert!(one > 0.0 && close(two, one), "{two} {one}");
+}
+
+#[test]
+fn a_summons_damage_counts_a_condition_for_one_turn() {
+    let (two, one) = two_rounds_and_one(|duration| {
+        let mut state = filler("pack", Some(2), &[("a", 300)], 2);
+        hold_wolf(&mut state, "pack", crate::summon::SummonCommand::BonusAction, false);
+        let bite = &mut snapshot(&mut state, "wolf").actions[0];
+        *bite = restraining(bite.clone(), duration);
+        let constants = PolicyConstants::default();
+        let ctx = ctx(&state, &constants);
+        ctx.commanded_damage_of(ctx.combatant("wolf").unwrap())
+    });
+    assert!(one > 0.0 && close(two, one), "{two} {one}");
 }

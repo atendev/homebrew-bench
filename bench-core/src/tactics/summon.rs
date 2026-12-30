@@ -30,7 +30,9 @@ impl<'a> Ctx<'a> {
 
     /// Expected damage per round the best plan of a commanded summon deals, from `state`.
     pub(super) fn commanded_damage(state: &EncounterState, id: &str, constants: &PolicyConstants) -> f64 {
-        choose(state, id, Section::Action, constants).map_or(0.0, |p| p.expected_damage)
+        // Callers multiply this by the summon's rounds.
+        let ctx = Ctx::new(state, constants, Some(Section::Action));
+        ctx.one_turn(|| chosen(&ctx, id, Section::Action)).map_or(0.0, |p| p.expected_damage)
     }
 
     /// One summon of `summon` as a commanded combatant of the actor's side, Near to every
@@ -152,10 +154,10 @@ impl<'a> Ctx<'a> {
     fn repeat_per_round(&self, actor: &Combatant, block: &StatBlock, repeat: &AbilityEntry, cost: RepeatCost) -> Option<f64> {
         match cost {
             RepeatCost::BonusAction => self.one_turn(|| self.repeat_value(actor, block, repeat, Section::Bonus)),
-            RepeatCost::Action => {
-                let value = self.one_turn(|| self.repeat_value(actor, block, repeat, Section::Action))?;
+            RepeatCost::Action => self.one_turn(|| {
+                let value = self.repeat_value(actor, block, repeat, Section::Action)?;
                 Some((value - self.slot_free_action(actor, block)).max(0.0))
-            }
+            }),
         }
     }
 
