@@ -199,3 +199,16 @@ fn a_monster_source_rolls_its_repeat_damage_from_the_engine_stream() {
     assert!(!damage[0].player_dice, "{damage:?}");
     assert_eq!(state.player_dice.faces.len(), 2);
 }
+
+#[test]
+fn repeat_damage_names_the_spell_that_left_it() {
+    let mut state = repeater(true);
+    state.rng = RngState::new(1);
+    on_stream_ok(&mut state, |state, stream| {
+        resolve::resolve_spell_effect(state, stream, "fighter", Some("weird"), Magic::Spell, weird("weird", 40, "3d1"), &["saver".to_string()], &mut Vec::new())
+    })
+    .unwrap();
+    let events = repeat(&mut state);
+    let damage = events.iter().find(|e| e.kind == "damage").expect("the failed repeat save deals damage");
+    assert_eq!(damage.source_spell.as_deref(), Some("weird"));
+}

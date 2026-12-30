@@ -556,6 +556,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::Zones => &["\"zone\":"],
         Feature::Summons => &["\"summon\":"],
         Feature::RepeatSaves => &["\"until_save\":", "\"repeat_damage\":", "\"save_count\":"],
+        Feature::RepeatDamage => &["\"repeat_damage\":"],
         Feature::Reactions => &["\"reactions\":[", "\"casting_time\":\"reaction\""],
         Feature::Counterspell => &["\"counter_spell\":", "\"spell_cast\":"],
         Feature::Restrained => &["\"condition\":\"restrained\""],
@@ -672,6 +673,9 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::Zones => json!({"zone": {"area": {"emanation": {"radius": 10}}, "origin": "self_", "on": ["end_turn"], "effect": "no_provoke"}}),
         Feature::Summons => json!({"summon": {"count": 1, "stat_block": template(json!([]))}}),
         Feature::RepeatSaves => json!({"condition": {"condition": "paralyzed", "duration": {"until_save": {"ability": "wis", "dc": 15}}}}),
+        Feature::RepeatDamage => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": true,
+            "on_failure": [{"condition": {"condition": "paralyzed", "duration": {"until_save": {"ability": "wis"}}, "source_ability": "Test Ability"}}],
+            "repeat_damage": [{"dice": "1d8", "type": "psychic"}]}}),
         Feature::Reactions => json!("no_provoke"),
         Feature::Counterspell => json!({"counter_spell": {}}),
         Feature::Restrained => json!({"condition": {"condition": "restrained", "duration": "until_end_of_turn"}}),
@@ -719,6 +723,10 @@ fn a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_b
         // A save mark is a mark too.
         if *feature == Feature::Marks {
             want.extend(fights(&gained[&Feature::SaveMarks]));
+        }
+        // Repeat damage rides on a repeat save.
+        if *feature == Feature::RepeatSaves {
+            want.extend(fights(&gained[&Feature::RepeatDamage]));
         }
         assert_eq!(now[feature], want, "{}", feature.word());
     }
