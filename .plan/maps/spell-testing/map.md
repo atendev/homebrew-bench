@@ -217,6 +217,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Open resistance windows for saves set off by `bench remove`](tickets/227-open-resistance-windows-for-remove-saves.md): `bench remove` is held whole, including the turn it ends, so its saves open resistance windows and ask-mode PC dice are asked; old saves keep their behavior through the `RemoveWindows` vintage.
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md): breath weapons, Line breaths included, count (policy v22); level 15 wins fall 2.4 points and the user accepted it. Rows are stale until 223.
 - [Build the condition horizon](tickets/205-build-the-condition-horizon.md): a condition that can last two turns counts up to two rounds, cut to the fight length (policy v23); rows are stale until 223.
+- [Build the wake cost](./tickets/183-build-the-wake-cost.md): A plan that damages a held opponent now loses the part of that creature's next turn the damage is expected to give back (policy v24; baselines stale until 223).
 
 ## Not yet specified
 
@@ -254,7 +255,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build Vampiric Touch lifesteal](tickets/128-build-vampiric-touch-lifesteal.md)
 - [Build Eyebite entry](tickets/159-build-eyebite-entry.md)
 - [Grapples landed by attacks](tickets/182-grapples-landed-by-attacks.md)
-- [Build the wake cost](tickets/183-build-the-wake-cost.md)
 - [Build granted zone moves](tickets/144-build-granted-zone-moves.md)
 - [Switch the Sea Hag's Death Glare](tickets/181-switch-the-sea-hags-death-glare.md)
 - [Switch the SRD aura entries](tickets/191-switch-the-srd-aura-entries.md)
@@ -404,7 +404,7 @@ Blocking in brackets.
 - [Build `plus` on damage effects and use it for the Slaying Bow](tickets/178-build-plus-on-damage-effects-and-the-slaying-bow.md) (closed)
 - [Build target requirements and drop to zero](tickets/179-build-target-requirements-and-drop-to-zero.md) (closed)
 - [Switch the Sea Hag's Death Glare](tickets/181-switch-the-sea-hags-death-glare.md)
-- [Build the wake cost](tickets/183-build-the-wake-cost.md)
+- [Build the wake cost](tickets/183-build-the-wake-cost.md) (closed)
 - [Keep hand-written monster bands and `plus` when the SRD importer runs](tickets/184-keep-hand-written-monster-bands-and-plus-on-import.md) (closed)
 - [Refuse unknown keys on damage entries](tickets/185-refuse-unknown-keys-on-damage-entries.md) (closed)
 - [Build vanishing creatures](tickets/186-build-vanishing-creatures.md) (closed)
