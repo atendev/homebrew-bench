@@ -572,9 +572,28 @@ fn bestow_curse_offers_its_nine_curses_on_one_failed_wisdom_save() {
 #[test]
 fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
     let effects = effects_file();
-    for id in ["flesh-to-stone", "eyebite", "maze"] {
+    for id in ["eyebite", "maze"] {
         assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 078");
     }
+}
+
+#[test]
+fn flesh_to_stone_restrains_then_petrifies_on_the_third_failed_save() {
+    let entry = &effects_file()["flesh-to-stone"];
+    assert_eq!((&entry["level"], &entry["concentration"], &entry["target_count"]), (&serde_json::json!(6), &serde_json::json!(true), &serde_json::json!(1)));
+    assert_eq!(entry["agent_clauses"].as_array().expect("agent clauses").len(), 2);
+    let cast = cast_json("flesh-to-stone", 6);
+    let save = save_of(&cast[0]);
+    assert_eq!((&save["ability"], &save["creature_type_exclude"]), (&serde_json::json!("con"), &serde_json::json!(["construct"])));
+    let held = serde_json::json!({"until_save": {"ability": "con", "concentration": true}});
+    assert_eq!(
+        save["on_failure"],
+        serde_json::json!([{"condition": {"condition": "restrained", "duration": held, "source_ability": "flesh-to-stone"}}])
+    );
+    assert_eq!(
+        save["save_count"],
+        serde_json::json!({"successes": 3, "failures": 3, "conditions": [{"condition": "petrified", "duration": "concentration", "source_ability": "flesh-to-stone"}]})
+    );
 }
 
 #[test]
