@@ -769,6 +769,23 @@ mod tests {
     }
 
     #[test]
+    fn a_stale_level_runs_again_and_keeps_its_committed_members() {
+        let party = batch::standard_party().unwrap();
+        let ids = ["bandit", "goblin-warrior", "guard", "kobold-warrior", "ogre", "skeleton", "wolf", "zombie"];
+        let spec = GenerateSpec { fights: 2, ..small_spec(&party, &ids) };
+        let mut prior = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let level = &mut prior.levels[0];
+        level.cells.retain(|c| c.shape == Shape::Single);
+        for (cell, i) in level.cells.iter_mut().zip(0..) {
+            cell.member.win_rate = BAND_CENTER + f64::from(i) / 100.0;
+        }
+        level.cells[0].fingerprint = "stale".into();
+        level.single = vec![level.cells[7].member.clone()];
+        let made = generate(&spec, &Regen::incremental(Some(&prior)), &|_, _, _| {}, None).unwrap().table;
+        assert!(made.levels[0].single.iter().any(|m| m.id == "zombie"), "the farthest member kept its place: {:?}", made.levels[0].single);
+    }
+
+    #[test]
     fn group_members_sit_below_every_single_members_cr() {
         let at = |id: &str, cr: f64| Member { cr, ..member(id, 0.60, false) };
         let level = select(7, &[at("big", 8.0), at("bigger", 11.0)], &[at("low", 3.0), at("even", 8.0), at("high", 12.0)], None);

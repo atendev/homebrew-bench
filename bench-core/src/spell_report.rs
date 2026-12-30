@@ -359,6 +359,7 @@ fn placement_text(report: &LiftReport, row: &Row, p: &Placement, out: &mut Vec<S
 mod tests {
     use super::*;
     use crate::spell::SpellBook;
+    use crate::spell_lift::MemberLift;
     use crate::spell_lift::table::SpellRows;
 
     fn est(mean: f64, half: f64) -> Estimate {
@@ -548,6 +549,21 @@ mod tests {
         assert_has(&render_text(&r), &[
             "fingerprint abc123\n  Flag: level: inferred from the dice\n  Flag: scaling: no upcast given\n- Plain (plain), level 1, fingerprint def456\n",
         ]);
+    }
+
+    #[test]
+    fn a_row_prints_what_it_and_its_neighbours_lean_on_and_each_short_shape() {
+        let mut t = table(&[(3, &[Some(0.1), Some(0.2), Some(0.3)])]);
+        let lean = |id: &str, shape, without| Some(LeanOn { id: id.into(), shape, win_lift_without: without });
+        t.spells[0].rows[0].leans_on = lean("ox", Shape::Single, 0.04);
+        let mut r = row(RowKind::Headline, 3, Some(est(0.2, 0.01)));
+        r.leans_on = lean("giant-ape", Shape::Group, 0.01);
+        let member = |shape| MemberLift { id: "x".into(), shape, copies: 1, control_win_rate: 0.6, spell_win_rate: 0.6, win_lift: 0.0, control_casualty_rate: 0.0, spell_casualty_rate: 0.0, casualty_change: 0.0 };
+        r.members = std::iter::repeat_n(Shape::Single, 2).chain(std::iter::repeat_n(Shape::Group, PER_SHAPE)).map(member).collect();
+        r.placement = place(&t, &tested(3), &r);
+        let text = render_text(&report(vec![r]));
+        assert_has(&text, &["Win lift leans on giant-ape group: +1.0 without it", "Short panel: 2 of 6 single members", "group +10.0 (+9.0 to +11.0), leans on ox single: +4.0 without it"]);
+        assert!(!text.contains("of 6 group members"), "{text}");
     }
 
     #[test]

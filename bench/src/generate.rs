@@ -23,7 +23,7 @@ const DEBUG_FIGHTS_LIMIT: u32 = 5;
 /// What one generator run takes besides its output and fight settings.
 #[derive(Args)]
 pub struct Run {
-    /// Run every row again instead of reusing the current rows already in `--out`. For a rules epoch or policy change.
+    /// Run every row again instead of reusing the current rows already in `--out`. For a rules epoch or policy change. On the spell panel, a run of every level also picks the members afresh, as `--repick` does.
     #[arg(long)]
     full: bool,
     /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
