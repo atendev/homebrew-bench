@@ -332,6 +332,18 @@ pub(super) fn horizon(duration: &Duration) -> u32 {
     }
 }
 
+/// The horizon a turn-start modifier's firings span. A `rounds` count ticks at the source's turn
+/// start, before that firing, so a modifier already in place loses its last one. With `cast_now`
+/// the span is a `source_turn_start` modifier's from the turn that casts it, where it never fires.
+pub(super) fn firing_span(duration: &Duration, cast_now: bool) -> u32 {
+    match *duration {
+        Duration::Rounds(n) if !cast_now => n.saturating_sub(1).min(BUFF_HORIZON),
+        // Cast on this turn, it lasts through the source's next one, where it still fires.
+        Duration::UntilEndOfSourceNextTurn if cast_now => BUFF_HORIZON,
+        _ => horizon(duration),
+    }
+}
+
 pub(super) fn ability_word(ability: crate::stat_block::Ability) -> String {
     serde_json::to_value(ability).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default()
 }

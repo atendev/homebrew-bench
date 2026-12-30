@@ -4,6 +4,9 @@ title: Fix the panel and escape review findings
 type: task
 mode: AFK
 blocked_by: [214, 235]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T13:43:12Z
+assets: [assets/240-batch-2-review-findings-report.md]
 ---
 
 ## Question
@@ -24,3 +27,9 @@ Maintainability:
 
 - Skills: `tdd`, `codebase-design`, `code-review`.
 - Source: review of `47c2d2d5..41cb0220`.
+
+## Answer
+
+All six findings are fixed; both bugs were real. Before the `RepeatSaves` vintage, `escape_hold` finds a cast's conditions by source, start round and duration, with no new vintage step because modifier escapes are new in 0.1.130. The escape target is `EscapeTarget` with the same JSON keys, selection is in `spell_panel/select.rs`, lift statistics are in `spell_lift/stats.rs`, and both firing counts use `firing_span`. No stored row, epoch or vintage moved.
+
+Excluded: recording `source_ability` on conditions in old vintages, which would make old saves replay differently. Details: [report](../assets/240-batch-2-review-findings-report.md).

@@ -922,6 +922,27 @@ fn shield_of_faith_blur_and_holy_aura_are_modeled_as_concentration_modifiers() {
 }
 
 #[test]
+fn foresight_is_eight_hours_of_advantage_on_d20_tests_and_disadvantage_on_attacks_against_the_target() {
+    use crate::effect::Duration;
+    let spell = &catalog().unwrap()["foresight"];
+    let modifiers: Vec<String> = spell.effects.iter().map(|e| match e {
+        Effect::TimedModifier(m) => {
+            assert!(matches!(m.duration, Duration::Hours(8)));
+            assert_eq!(m.source_ability.as_deref(), Some("foresight"));
+            format!("{:?} {:?} {:?}", m.target, m.change, m.bearer)
+        }
+        other => panic!("{other:?}"),
+    }).collect();
+    assert_eq!(modifiers, [
+        "AttackRolls Advantage Target",
+        "SavingThrows { ability: None } Advantage Target",
+        "AbilityChecks { ability: None } Advantage Target",
+        "AttacksAgainst Disadvantage Target",
+    ]);
+    assert!(crate::pre_cast::lasts(crate::rules_vintage::RulesVintage::CURRENT, spell, 9));
+}
+
+#[test]
 fn spells_that_need_an_on_hit_rider_a_resistance_or_lifesteal_have_no_entry_yet() {
     let book = catalog().unwrap();
     for id in ["divine-smite", "stoneskin", "enlarge-reduce", "vampiric-touch"] {
