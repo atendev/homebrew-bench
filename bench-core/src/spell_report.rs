@@ -9,9 +9,9 @@ use crate::batch;
 use crate::effect::Lighting;
 use crate::spell::SpellEffect;
 use crate::spell_lift::table::{SpellBaseline, SpellRowStatus};
-use crate::spell_lift::row::{Neighbour, Placement, Range, ReadsLike, Relation};
+use crate::spell_lift::row::{LeanOn, Neighbour, Placement, Range, ReadsLike, Relation};
 use crate::spell_lift::{headline_party_level, Estimate, LiftReport, LiftSpec, Row, RowKind, RowPlan, RowStatus};
-use crate::spell_panel::BAND;
+use crate::spell_panel::{Shape, BAND, PER_SHAPE};
 
 /// What a lift run measures, stated in every report.
 pub const SCOPE: &str = "Batch measures the spell as a party tool only. A monster that casts it is measured by monster testing, and live mode covers both sides in play.";
@@ -171,7 +171,7 @@ pub fn place(table: &SpellBaseline, spell: &SpellEffect, row: &Row) -> Option<Pl
     near.sort_by(|a, b| b.lift.mean.total_cmp(&a.lift.mean).then_with(|| a.name.cmp(b.name)));
     let neighbours = near
         .into_iter()
-        .map(|p| Neighbour { id: p.id.into(), name: p.name.into(), relation: relation(&p.lift, &lift), win_lift: p.lift, single_lift: p.row.single_lift, group_lift: p.row.group_lift })
+        .map(|p| Neighbour { id: p.id.into(), name: p.name.into(), relation: relation(&p.lift, &lift), win_lift: p.lift, single_lift: p.row.single_lift, group_lift: p.row.group_lift, leans_on: p.row.leans_on.clone() })
         .collect();
     let status = |s: RowStatus| all.iter().filter(|p| p.row.status == s).count() as u32;
     Some(Placement {
@@ -256,6 +256,10 @@ fn estimate_text(e: Option<Estimate>) -> String {
     e.map_or_else(|| "no fights".into(), |e| format!("{} ({} to {})", points(e.mean), points(e.low), points(e.high)))
 }
 
+fn lean_text(lean: &LeanOn) -> String {
+    format!("leans on {} {}: {} without it", lean.id, lean.shape.word(), points(lean.win_lift_without))
+}
+
 fn row_title(plan: &RowPlan) -> String {
     let kind = match plan.kind {
         RowKind::Headline => "Headline",
@@ -275,9 +279,18 @@ fn row_text(report: &LiftReport, row: &Row, out: &mut Vec<String>) {
             out.push(format!("  Single-monster: {}", estimate_text(row.single_lift)));
             out.push(format!("  Group: {}", estimate_text(row.group_lift)));
             out.push(format!("  Casualty change: {}, below zero is fewer fights with a death", estimate_text(row.casualty_change)));
+            out.extend(row.leans_on.iter().map(|l| format!("  Win lift {}", lean_text(l))));
         }
         RowStatus::NeverCast => out.push("  Never cast: the policy cast the spell in no fight of this row, so it has no lift.".into()),
         RowStatus::NotMeasured => out.push(format!("  Not measured: {}", row.reason.as_deref().unwrap_or("no reason recorded"))),
+    }
+    if !row.members.is_empty() {
+        for shape in [Shape::Single, Shape::Group] {
+            let count = row.members.iter().filter(|m| m.shape == shape).count();
+            if count < PER_SHAPE {
+                out.push(format!("  Short panel: {count} of {PER_SHAPE} {} members", shape.word()));
+            }
+        }
     }
     if let Some(rate) = row.control_win_rate {
         let band = if row.control_in_band == Some(true) { "in" } else { "outside" };
@@ -322,7 +335,7 @@ fn placement_text(report: &LiftReport, row: &Row, p: &Placement, out: &mut Vec<S
             Some(r) => {
                 let basis = if r.party_level == plan.party_level { "the same party level and panel, against a different control" } else { "a different party level and panel" };
                 out.push(format!(
-                    "  Reads like level {}: that level's range of mean lift is {} to {} over {} SRD spells, in headline rows at party level {}. That is {basis}, so read it as a rough guide.",
+                    "  Reads like level {}: that level's range of mean lift is {} to {} over {} SRD spells, in headline rows at party level {}. That is {basis}, so read it as a rough guide. A \"reads like\" line usually compares different panels.",
                     r.level, points(r.range.low), points(r.range.high), r.spells, r.party_level
                 ));
             }
@@ -337,7 +350,8 @@ fn placement_text(report: &LiftReport, row: &Row, p: &Placement, out: &mut Vec<S
         out.push("  Nearest neighbours, each read against the tested spell:".into());
     }
     for n in &p.neighbours {
-        out.push(format!("  - {}: {}, win lift {}, single-monster {}, group {}", n.name, n.relation.word(), estimate_text(Some(n.win_lift)), estimate_text(n.single_lift), estimate_text(n.group_lift)));
+        let lean = n.leans_on.as_ref().map(|l| format!(", {}", lean_text(l))).unwrap_or_default();
+        out.push(format!("  - {}: {}, win lift {}, single-monster {}, group {}{lean}", n.name, n.relation.word(), estimate_text(Some(n.win_lift)), estimate_text(n.single_lift), estimate_text(n.group_lift)));
     }
 }
 
@@ -364,6 +378,7 @@ mod tests {
             single_lift: lift,
             group_lift: lift,
             casualty_change: lift,
+            leans_on: None,
             casts: Some(1),
             countered: Some(0),
             damage_per_cast: None,

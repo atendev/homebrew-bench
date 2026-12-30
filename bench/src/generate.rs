@@ -73,7 +73,7 @@ impl Run {
     }
 }
 
-pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: Run, party: &batch::Party) -> Result<String, CodedError> {
+pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, repick: bool, run: Run, party: &batch::Party) -> Result<String, CodedError> {
     let out = checkout_default(out, "spell-panel.json")?;
     refuse_debug_build(run.allow_debug || run.dry_run, fights)?;
     let selector = run.selector("--level")?;
@@ -86,6 +86,7 @@ pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: 
         fights,
         max_rounds: batch::DEFAULT_MAX_ROUNDS,
         threads,
+        repick,
     };
     let prior = run.prior::<spell_panel::SpellPanel>(&out, "spell panel", &selector)?;
     let regen = run.regen(selector, prior.as_ref());

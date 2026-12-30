@@ -506,6 +506,9 @@ pub(crate) enum BaselineAction {
         /// Worker threads; defaults to 4, or the core count if lower.
         #[arg(long, default_value_t = default_threads())]
         threads: usize,
+        /// Choose every member afresh, instead of keeping those still in the band. Current cells are not fought again.
+        #[arg(long)]
+        repick: bool,
         #[command(flatten)]
         run: generate::Run,
     },
