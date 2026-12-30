@@ -291,6 +291,17 @@ fn a_concentrated_hold_weighs_each_firing_by_the_sources_keep_chance() {
 }
 
 #[test]
+fn a_rounds_hold_is_worth_only_the_firings_left_after_its_count_ticks() {
+    let mut state = claw_duel(["1d8", "1d8"], [200, 200]);
+    let constants = PolicyConstants::default();
+    force_on_ogre(&mut state, "2d1", Duration::Rounds(1));
+    assert!(choose_escape(&state, "ogre", None, &constants).is_none(), "it ends before it fires again");
+    state.active_modifiers[0].remaining = Duration::Rounds(2);
+    let value = choose_escape(&state, "ogre", None, &constants).expect("one firing is left").value;
+    assert!((value - 0.5 * survival(2.0)).abs() < 1e-9, "{value}");
+}
+
+#[test]
 fn a_target_with_a_good_attack_does_not_study() {
     let mut state = claw_duel(["1d8", "1d8"], [200, 200]);
     engage(&mut state, "ogre", "a");
@@ -315,6 +326,7 @@ fn a_source_turn_start_modifier_is_worth_one_firing_to_its_caster() {
         ctx.bearer_value(&outlook, target, std::iter::once(&m)).damage
     };
     assert_eq!(worth("source_turn_start", "permanent"), 7.0);
+    assert_eq!(worth("source_turn_start", "until_end_of_source_next_turn"), 7.0);
     let keep = ctx.concentration_keep(actor);
     assert!((worth("source_turn_start", "concentration") - 7.0 * keep).abs() < 1e-9, "keep {keep}");
 }

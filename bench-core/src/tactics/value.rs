@@ -503,7 +503,9 @@ impl<'a> Ctx<'a> {
             let held = m.source_ability.as_deref().is_some_and(|ability| {
                 self.state.active_modifiers.iter().any(|a| a.bearer() == Some(bearer.id.as_str()) && a.source_ability.as_deref() == Some(ability))
             });
-            let cap = f64::from(horizon(&m.duration));
+            // Cast on this turn, it lasts through the source's next one, where it still fires.
+            let fires_next = m.target == ModifierTarget::SourceTurnStart && matches!(m.duration, Duration::UntilEndOfSourceNextTurn);
+            let cap = f64::from(if fires_next { BUFF_HORIZON } else { horizon(&m.duration) });
             if held || cap == 0.0 {
                 continue;
             }
