@@ -5,7 +5,7 @@ use bench_core::{
     config::OutputTarget,
     embedded,
     encounter::{EncounterState, PcDice, RangeBand, PARTY_SIDE},
-    engine::{LegendaryUse, OpportunityAttack},
+    engine::{EscapeTarget, LegendaryUse, OpportunityAttack},
     error::{CodedError, ErrorCode},
     encounter::EncounterSettings,
     live::{self, Command, Entrant, LiveError, StartSpec},
@@ -197,7 +197,8 @@ pub(crate) fn run(command: Commands) -> Result<String, CodedError> {
                         .map_err(|_| CodedError::new(ErrorCode::InvalidArgument, format!("{name} is not a condition")))
                 })
                 .transpose()?;
-            step(&at, Command::Escape { actor, condition, ability })
+            let target = condition.map(EscapeTarget::Condition).or(ability.map(EscapeTarget::Ability));
+            step(&at, Command::Escape { actor, target })
         }
         Commands::Zone { action, zone, creature, at } => step(&at, Command::Zone { zone, creature, enter: matches!(action, ZoneAction::Enter) }),
         Commands::Move { actor, band, target, feet, opportunity, at } => {

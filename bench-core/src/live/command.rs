@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::encounter::RangeBand;
-use crate::engine::{EngineError, LegendaryUse, OpportunityAttack};
+use crate::engine::{EngineError, EscapeTarget, LegendaryUse, OpportunityAttack};
 use crate::stat_block::StatBlock;
 
 /// One mutating live command, as stored in the command history.
@@ -51,14 +51,12 @@ pub enum Command {
         extra: bool,
     },
     /// Spend the action on the escape check a condition names, to end that condition on the actor.
-    /// With no `condition`, the actor's first escapable one, then its first escapable modifier.
-    /// `ability` names a modifier's escape by its `source_ability`.
+    /// With neither `condition` nor `ability`, the actor's first escapable condition, then its
+    /// first escapable modifier. `ability` names a modifier's escape by its `source_ability`.
     Escape {
         actor: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        condition: Option<crate::stat_block::Condition>,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ability: Option<String>,
+        #[serde(default, flatten, deserialize_with = "crate::engine::escape_target", skip_serializing_if = "Option::is_none")]
+        target: Option<EscapeTarget>,
     },
     /// Put a creature into a zone or take it out (ADR 0025). `enter` fires the zone's `enter` moment. On an
     /// aura the change holds until the creature or the bearer next changes band or engagement.

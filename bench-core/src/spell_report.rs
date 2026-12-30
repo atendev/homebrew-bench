@@ -333,9 +333,13 @@ fn placement_text(report: &LiftReport, row: &Row, p: &Placement, out: &mut Vec<S
         out.push(format!("  Outside the {} SRD range: every measured SRD spell reads {} it.", level_label(report.spell_level), side.opposite().word()));
         match p.reads_like {
             Some(r) => {
-                let basis = if r.party_level == plan.party_level { "the same party level and panel, against a different control" } else { "a different party level and panel" };
+                let basis = if r.party_level == plan.party_level {
+                    "the same party level and panel, against a different control, so read it as a rough guide."
+                } else {
+                    "a different party level and panel, so read it as a rough guide. A \"reads like\" line usually compares different panels."
+                };
                 out.push(format!(
-                    "  Reads like level {}: that level's range of mean lift is {} to {} over {} SRD spells, in headline rows at party level {}. That is {basis}, so read it as a rough guide. A \"reads like\" line usually compares different panels.",
+                    "  Reads like level {}: that level's range of mean lift is {} to {} over {} SRD spells, in headline rows at party level {}. That is {basis}",
                     r.level, points(r.range.low), points(r.range.high), r.spells, r.party_level
                 ));
             }
@@ -683,7 +687,7 @@ mod tests {
         r.spell_level = 0;
         let text = render_text(&r);
         assert_has(&text, &["Spell lift: Ember Lance (cantrip, homebrew)", "Among SRD cantrips", "Cantrip row: party level 1, at will", "Outside the cantrip SRD range", "Reads like level 1", "the same party level and panel, against a different control"]);
-        assert!(!text.contains("different party level"), "{text}");
+        assert!(!text.contains("different party level") && !text.contains("usually compares"), "{text}");
     }
 
     #[test]
