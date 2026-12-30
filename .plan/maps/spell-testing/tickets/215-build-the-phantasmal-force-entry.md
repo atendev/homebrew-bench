@@ -4,6 +4,8 @@ title: Build the Phantasmal Force entry
 type: task
 mode: AFK
 blocked_by: [214]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T18:51:38Z
 ---
 
 ## Question

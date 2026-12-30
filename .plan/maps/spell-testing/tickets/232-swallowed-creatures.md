@@ -4,6 +4,8 @@ title: Swallowed creatures
 type: grilling
 mode: HITL
 blocked_by: [230]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T18:51:38Z
 ---
 
 ## Question

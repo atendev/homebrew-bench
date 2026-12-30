@@ -4,6 +4,8 @@ title: Caster-directed control spells
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T18:51:38Z
 ---
 
 ## Question
