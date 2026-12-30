@@ -22,6 +22,8 @@ Add the Weird and Phantasmal Killer entries per 106, give Weird's area `spares: 
 
 Weird says "each creature of your choice", so it spares allies. The absence pins moved from `spell.rs` to `spell/tests.rs`.
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Added both entries per 106. Weird's area has `spares: "chosen"` and is in the spare-allies test, the two absence pins are gone, and the spell baseline was regenerated once (7 new rows, no existing row changed). Neither entry has agent clauses: the spare rule and the engine's Frightened already cover what 106 wanted written down. Left out: Conjure Elemental (113), not built.
+
+Known gap: repeat-save damage is not credited to its spell, so `damage_per_cast` reads low for both. Win lift is unaffected. Report: [../assets/142-build-weird-and-phantasmal-killer-entries-report.md](../assets/142-build-weird-and-phantasmal-killer-entries-report.md).
