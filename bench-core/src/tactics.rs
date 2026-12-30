@@ -326,7 +326,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
     let mut seen: Vec<&str> = Vec::new();
     for held in state.modifiers_on(actor_id) {
         let Some(escape) = held.escape else { continue };
-        let ability = held.source_ability.as_deref().expect("a modifier's escape needs a source_ability");
+        let Some(ability) = held.source_ability.as_deref() else { continue };
         if seen.contains(&ability) {
             continue;
         }

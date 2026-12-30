@@ -165,6 +165,15 @@ fn a_success_keeps_concentration_while_something_else_is_held() {
 }
 
 #[test]
+fn an_overridden_escape_with_no_ability_is_refused() {
+    let mut state = caught(json!([force(easy())]));
+    state.active_modifiers[0].source_ability = None;
+    next_turn(&mut state);
+    let refused = study(&mut state, None).unwrap_err().to_string();
+    assert!(refused.contains("nothing it can escape"), "{refused}");
+}
+
+#[test]
 fn a_failed_check_spends_the_action_and_keeps_the_modifier() {
     let mut state = caught(json!([force(json!({"fixed": 40}))]));
     next_turn(&mut state);

@@ -211,3 +211,13 @@ fn an_escape_is_stored_under_the_key_its_target_names() {
         assert_eq!(serde_json::to_value(read).unwrap(), stored);
     }
 }
+
+#[test]
+fn an_escape_with_an_unknown_condition_or_both_keys_is_refused() {
+    for bad in [
+        serde_json::json!({"command": "escape", "actor": "a", "condition": "bogus"}),
+        serde_json::json!({"command": "escape", "actor": "a", "condition": "restrained", "ability": "force"}),
+    ] {
+        assert!(serde_json::from_value::<Command>(bad.clone()).is_err(), "{bad}");
+    }
+}

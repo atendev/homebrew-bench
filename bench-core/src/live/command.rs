@@ -55,7 +55,7 @@ pub enum Command {
     /// first escapable modifier. `ability` names a modifier's escape by its `source_ability`.
     Escape {
         actor: String,
-        #[serde(default, flatten, skip_serializing_if = "Option::is_none")]
+        #[serde(default, flatten, deserialize_with = "crate::engine::escape_target", skip_serializing_if = "Option::is_none")]
         target: Option<EscapeTarget>,
     },
     /// Put a creature into a zone or take it out (ADR 0025). `enter` fires the zone's `enter` moment. On an

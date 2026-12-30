@@ -354,7 +354,9 @@ pub(crate) fn escapable_condition(combatant: &Combatant, condition: Option<Condi
 /// escapable one `bearer` has from that ability, or from any.
 fn escapable_modifier(state: &EncounterState, bearer: &str, ability: Option<&str>) -> Option<usize> {
     state.active_modifiers.iter().position(|m| {
-        m.bearer() == Some(bearer) && m.escape.is_some() && ability.map_or(true, |wanted| m.source_ability.as_deref() == Some(wanted))
+        // An override can write an escape with no ability to name it by; there is nothing to end then.
+        let named = m.source_ability.as_deref();
+        m.bearer() == Some(bearer) && m.escape.is_some() && named.is_some() && ability.map_or(true, |wanted| named == Some(wanted))
     })
 }
 
@@ -459,14 +461,15 @@ fn escape_hold(state: &mut EncounterState, i: usize, index: usize) -> Result<Vec
     let held = &state.active_modifiers[index];
     let (source, ability, remaining, started) = (held.source.clone(), held.source_ability.clone(), held.remaining.clone(), held.started_round);
     let escape = held.escape.expect("escapable_modifier picks a modifier with an escape");
-    let name = ability.clone().expect("a modifier's escape needs a source_ability");
+    let name = ability.clone().expect("escapable_modifier picks a named modifier");
     let (check, success) = escape_check(state, i, escape, &name)?;
     let mut events = vec![check];
     if !success {
         return Ok(events);
     }
     // Before this vintage a condition records no `source_ability`, so the cast that made the
-    // modifier is told by the round it started and the duration it shares.
+    // modifier is told by the round it started and the duration it shares. A sibling with another
+    // duration stays, and an unrelated condition with both in common ends with it.
     let unrecorded = state.settings.rules_vintage < RulesVintage::RepeatSaves;
     let same_cast = |c: &ConditionInstance| {
         c.started_round == started && (c.duration == remaining || (c.duration.held_by_concentration() && remaining.held_by_concentration()))

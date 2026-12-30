@@ -94,6 +94,21 @@ pub enum EscapeTarget {
     Ability(String),
 }
 
+/// Reads the flattened `condition` or `ability` key of an escape. Serde's own flattened `Option`
+/// would read a bad value, or both keys, as no target or either one.
+pub(crate) fn escape_target<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Option<EscapeTarget>, D::Error> {
+    #[derive(Deserialize)]
+    struct Keys {
+        condition: Option<Condition>,
+        ability: Option<String>,
+    }
+    let keys = Keys::deserialize(deserializer)?;
+    if keys.condition.is_some() && keys.ability.is_some() {
+        return Err(serde::de::Error::custom("an escape names a condition or an ability, not both"));
+    }
+    Ok(keys.condition.map(EscapeTarget::Condition).or(keys.ability.map(EscapeTarget::Ability)))
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum StepRequest {
@@ -144,7 +159,7 @@ pub enum StepRequest {
     /// condition, then its first escapable modifier.
     Escape {
         actor_id: String,
-        #[serde(default, flatten, skip_serializing_if = "Option::is_none")]
+        #[serde(default, flatten, deserialize_with = "escape_target", skip_serializing_if = "Option::is_none")]
         target: Option<EscapeTarget>,
     },
     /// Ends the active turn. The legendary actions listed resolve in order
