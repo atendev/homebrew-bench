@@ -4,6 +4,8 @@ title: Build six-member spell panels that keep their members
 type: task
 mode: AFK
 blocked_by: [234]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T12:03:54Z
 ---
 
 ## Question
