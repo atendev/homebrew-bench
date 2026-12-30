@@ -4,6 +4,8 @@ title: Build Flesh to Stone entry
 type: task
 mode: AFK
 blocked_by: [147]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T16:45:24Z
 ---
 
 ## Question
