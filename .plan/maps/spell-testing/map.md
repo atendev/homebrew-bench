@@ -221,6 +221,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Speed 0 while Paralyzed, Petrified or Unconscious](./tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md): these creatures and downed ones have Speed 0, under the new `HeldSpeedZero` rules vintage and `RULES_EPOCH` 5; the regen waits for 223.
 - [Value a mark across every target](./tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md): a mark is valued on whichever creature the best strike goes at; new `marks` feature epoch, regen left to 223.
 - [Grapples landed by attacks](./tickets/182-grapples-landed-by-attacks.md): a new `grapple` effect in `on_hit` or `on_failure` carries `max_size`, `escape_dc`, `holds`, `also` and `escape_disadvantage`; it ends on an escape, an Incapacitated grappler, distance or a teleport; SRD monsters switch in a later regen ticket.
+- [Plan Line breaths as areas in the batch attack planner](./tickets/228-plan-line-breaths-as-areas-in-the-batch-attack-planner.md): the planner now reads two-size Line and Cylinder texts as areas (policy v25); no regen, ticket 223 covers it.
 
 ## Not yet specified
 
@@ -265,7 +266,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Upcast rows for summon entries that scale only through `cast_level` formulas](tickets/201-upcast-rows-for-summon-entries-that-scale-only-through-cast-level.md)
 - [Pre-cast summons](tickets/202-pre-cast-summons.md)
 - [Caster-directed control spells](tickets/206-caster-directed-control-spells.md)
-- [Plan Line breaths as areas in the batch attack planner](tickets/228-plan-line-breaths-as-areas-in-the-batch-attack-planner.md)
 - [Build source-turn-start modifiers and modifier escapes](tickets/214-build-source-turn-start-modifiers-and-modifier-escapes.md)
 - [Switch the SRD save immunity entries](tickets/210-switch-the-srd-save-immunity-entries.md)
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md)
@@ -419,7 +419,7 @@ Blocking in brackets.
 - [Build the Restrained price](tickets/196-build-the-restrained-price.md)
 - [Faerie Fire's Advantage as a modifier](tickets/198-faerie-fires-advantage-as-a-modifier.md) (blocked by 196)
 - [Build the condition horizon](tickets/205-build-the-condition-horizon.md) (blocked by 204)
-- [Plan Line breaths as areas in the batch attack planner](tickets/228-plan-line-breaths-as-areas-in-the-batch-attack-planner.md)
+- [Plan Line breaths as areas in the batch attack planner](tickets/228-plan-line-breaths-as-areas-in-the-batch-attack-planner.md) (closed)
 - [Build Death Ward](tickets/208-build-death-ward.md) (closed)
 - [Build save immunity on stat block abilities](tickets/209-build-save-immunity-on-stat-block-abilities.md) (closed)
 - [Switch the SRD save immunity entries](tickets/210-switch-the-srd-save-immunity-entries.md) (blocked by 209)
