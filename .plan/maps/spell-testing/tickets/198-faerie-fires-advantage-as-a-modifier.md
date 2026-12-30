@@ -4,6 +4,8 @@ title: Faerie Fire's Advantage as a modifier
 type: task
 mode: AFK
 blocked_by: [196]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T17:59:07Z
 ---
 
 ## Question
