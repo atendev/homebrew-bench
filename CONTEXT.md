@@ -360,7 +360,7 @@ A hold that one creature's attack or ability puts on another. The held creature 
 _Avoid_: Grab, pin, restraint
 
 **Escape**:
-The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier.
+The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier. A turn-start modifier may carry an `escape` too (also Intelligence (Investigation)); a success ends every condition and modifier that source's ability holds on the creature, and the source's concentration when it then holds nothing else.
 _Avoid_: Break free
 
 **Damage event**:
@@ -376,7 +376,7 @@ A damage rider with `from: source`, sitting on a creature and firing when the mo
 _Avoid_: Curse, brand
 
 **Turn-start modifier**:
-A timed modifier whose listed effects happen to its bearer at the start of each of the bearer's turns, with the creature that made the modifier as the actor (Bestow Curse's "save or Dodge" curse). A passed save leaves it in place for the next turn.
+A timed modifier whose listed effects happen to its bearer at the start of each of the bearer's turns, with the creature that made the modifier as the actor (Bestow Curse's "save or Dodge" curse). A passed save leaves it in place for the next turn. With the target `source_turn_start` the list happens at the start of each of the maker's turns instead, while both are Active (Phantasmal Force).
 _Avoid_: Start-of-turn zone, recurring effect
 
 **Dodge**:

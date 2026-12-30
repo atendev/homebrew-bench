@@ -49,13 +49,13 @@ fn a_gassed_creature_takes_no_action_disengage_or_extra_action() {
         bearer: None,
         source_ability: None,
         ends_on_damage: false,
-        on_end: vec![], on_turn_start: vec![], by_spell: false, source_spell: None,
+        on_end: vec![], on_turn_start: vec![], escape: None, by_spell: false, source_spell: None,
         started_round: 0,
         while_condition: None,
     });
     refused(act(&mut state, "prisoner", "jab", &["mage"]));
     refused(step_events(&mut state, StepRequest::Disengage { actor_id: "prisoner".into(), extra: false }));
-    refused(step_events(&mut state, StepRequest::Escape { actor_id: "prisoner".into(), condition: None }));
+    refused(step_events(&mut state, StepRequest::Escape { actor_id: "prisoner".into(), condition: None, ability: None }));
     assert_eq!(extra_action_uses(&state, "prisoner"), None);
     assert!(!state.combatants[1].action_economy.action_used);
 }

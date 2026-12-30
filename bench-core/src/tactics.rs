@@ -244,9 +244,13 @@ pub fn bonus_marks_first(state: &EncounterState, actor_id: &str, constants: &Pol
 #[derive(Debug, Clone)]
 pub struct EscapePlan {
     pub actor_id: String,
-    pub condition: Condition,
-    /// What the escape is worth: the condition factor times the value of the next-round plan
-    /// once free, the chance the check succeeds and the chance of passing every zone save due.
+    /// The condition to escape, unless `ability` names a modifier.
+    pub condition: Option<Condition>,
+    /// The `source_ability` of the modifier to escape.
+    pub ability: Option<String>,
+    /// What the escape is worth. For a condition: the condition factor times the value of the
+    /// next-round plan once free, the chance the check succeeds and the chance of passing every
+    /// zone save due. For a modifier: the chance the check succeeds times what it stops.
     pub value: f64,
     pub reason: String,
 }
@@ -254,7 +258,11 @@ pub struct EscapePlan {
 impl EscapePlan {
     /// The decision line written into batch logs.
     pub fn log_line(&self) -> String {
-        format!("DECISION {} action: escape {} | reason: {} | score {:.2}", self.actor_id, format!("{:?}", self.condition).to_lowercase(), self.reason, self.value)
+        let what = match self.condition {
+            Some(c) => format!("{c:?}").to_lowercase(),
+            None => self.ability.clone().unwrap_or_default(),
+        };
+        format!("DECISION {} action: escape {what} | reason: {} | score {:.2}", self.actor_id, self.reason, self.value)
     }
 }
 
@@ -267,8 +275,9 @@ pub(crate) fn check_success(modifier: i32, dc: i32) -> f64 {
 /// action (`None` when nothing scored). It escapes only when the escape's value beats that plan's
 /// score: the condition factor times the value of its plan for the next round once the condition
 /// is gone (a one-round horizon), the chance the escape check succeeds, and the chance it passes
-/// every zone save that could land the condition again before then. Of several escapable
-/// conditions it takes the best.
+/// every zone save that could land the condition again before then. A modifier's escape is worth
+/// the chance the check succeeds times the damage and control its turn-start effects would still do
+/// over the next two rounds. Of several escapes it takes the best.
 pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>, constants: &PolicyConstants) -> Option<EscapePlan> {
     let actor = state.combatants.iter().find(|c| c.id == actor_id)?;
     if !can_act(actor) || actor.action_economy.action_used || query::no_actions(state, actor_id) {
@@ -286,9 +295,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         if actor.conditions[..index].iter().any(|c| c.condition == instance.condition && c.escape.is_some()) {
             continue;
         }
-        let (modifier, dc) = (query::escape_modifier(block, escape.check), query::escape_dc(&escape));
-        let once = check_success(modifier, dc);
-        let success = if escape.disadvantage { once * once } else { once };
+        let (modifier, dc, success) = escape_odds(block, &escape);
         let freed = scratch.get_or_insert_with(|| state.clone());
         let i = freed.combatants.iter().position(|c| c.id == actor_id)?;
         let held = freed.combatants[i].conditions.clone();
@@ -310,7 +317,8 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
             chosen = Some(EscapePlan {
                 actor_id: actor_id.into(),
-                condition: instance.condition,
+                condition: Some(instance.condition),
+                ability: None,
                 value,
                 reason: format!(
                     "escape wins back {factor} x {next:.2} next-round plan x {success:.2} check (+{modifier} against DC {dc}) x {zone:.2} zone saves, over the best plan's {kept:.2}"
@@ -318,7 +326,36 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
             });
         }
     }
+    let ctx = Ctx::new(state, constants, None);
+    let mut seen: Vec<Option<&str>> = Vec::new();
+    for held in state.modifiers_on(actor_id) {
+        let Some(escape) = held.escape else { continue };
+        let ability = held.source_ability.as_deref();
+        if seen.contains(&ability) {
+            continue;
+        }
+        seen.push(ability);
+        let (modifier, dc, success) = escape_odds(block, &escape);
+        let stops = ctx.stopped_by_escape(actor, held);
+        let value = success * stops;
+        if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
+            chosen = Some(EscapePlan {
+                actor_id: actor_id.into(),
+                condition: None,
+                ability: ability.map(Into::into),
+                value,
+                reason: format!("escape stops {stops:.2} of turn-start effects x {success:.2} check (+{modifier} against DC {dc}), over the best plan's {kept:.2}"),
+            });
+        }
+    }
     chosen
+}
+
+/// An escape check's modifier, its DC and the chance it succeeds.
+fn escape_odds(block: &StatBlock, escape: &crate::effect::Escape) -> (i32, i32, f64) {
+    let (modifier, dc) = (query::escape_modifier(block, escape.check), query::escape_dc(escape));
+    let once = check_success(modifier, dc);
+    (modifier, dc, if escape.disadvantage { once * once } else { once })
 }
 
 /// Defensive fallback for a turn where [`choose`] found no action plan.

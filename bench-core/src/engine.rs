@@ -137,6 +137,9 @@ pub enum StepRequest {
         actor_id: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         condition: Option<Condition>,
+        /// The `source_ability` of the modifier to escape, in place of a condition.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ability: Option<String>,
     },
     /// Ends the active turn. The legendary actions listed resolve in order
     /// after the turn ends and before the next one starts.
@@ -269,7 +272,7 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         }
         StepRequest::Disengage { actor_id, extra } => disengage(state, &actor_id, extra)?,
         StepRequest::Zone { zone, creature_id, enter } => zone::command(state, &zone, &creature_id, enter)?,
-        StepRequest::Escape { actor_id, condition } => escape(state, &actor_id, condition)?,
+        StepRequest::Escape { actor_id, condition, ability } => escape(state, &actor_id, condition, ability.as_deref())?,
         StepRequest::EndTurn { legendary } => end_turn_events(state, &legendary)?,
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,
         StepRequest::RollInitiative(options) => {

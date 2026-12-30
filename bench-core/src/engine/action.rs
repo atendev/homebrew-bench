@@ -337,6 +337,7 @@ pub(crate) fn escape_modifier(block: &StatBlock, check: EscapeCheck) -> i32 {
     let athletics = || skill("athletics", Ability::Str);
     let acrobatics = || skill("acrobatics", Ability::Dex);
     match check {
+        EscapeCheck::IntelligenceInvestigation => skill("investigation", Ability::Int),
         EscapeCheck::StrengthAthletics => athletics(),
         EscapeCheck::DexterityAcrobatics => acrobatics(),
         EscapeCheck::Best => athletics().max(acrobatics()),
@@ -347,6 +348,14 @@ pub(crate) fn escape_modifier(block: &StatBlock, check: EscapeCheck) -> i32 {
 /// of that condition, or of any.
 pub(crate) fn escapable_condition(combatant: &Combatant, condition: Option<Condition>) -> Option<usize> {
     combatant.conditions.iter().position(|c| c.escape.is_some() && condition.map_or(true, |wanted| c.condition == wanted))
+}
+
+/// The index in `active_modifiers` of the modifier an escape on `ability` would try: the first
+/// escapable one `bearer` has from that ability, or from any.
+fn escapable_modifier(state: &EncounterState, bearer: &str, ability: Option<&str>) -> Option<usize> {
+    state.active_modifiers.iter().position(|m| {
+        m.bearer() == Some(bearer) && m.escape.is_some() && ability.map_or(true, |wanted| m.source_ability.as_deref() == Some(wanted))
+    })
 }
 
 /// The DC an instance's escape rolls against. An escape still holding `spell` never took a DC and
@@ -366,7 +375,7 @@ pub(super) fn refuse_uncommanded(c: &Combatant) -> Result<(), EngineError> {
     }
 }
 
-pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>) -> Result<Vec<EngineEvent>, EngineError> {
+pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Option<Condition>, ability: Option<&str>) -> Result<Vec<EngineEvent>, EngineError> {
     let i = index_of(state, actor_id)?;
     refuse_uncommanded(&state.combatants[i])?;
     behavior::refuse(state, actor_id, behavior::Doing::Other)?;
@@ -380,30 +389,55 @@ pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Opti
     if state.combatants[i].action_economy.action_used {
         return Err(spent_action(&state.combatants[i].action_economy, actor_id));
     }
-    let Some(index) = escapable_condition(&state.combatants[i], condition) else {
-        let what = condition.map_or("any condition".to_string(), |c| format!("{c:?}").to_lowercase());
-        return Err(EngineError::Illegal(format!("{actor_id} has no {what} it can escape")));
-    };
-    let instance = state.combatants[i].conditions[index].clone();
-    let escape = instance.escape.expect("escapable_condition picks an instance with an escape");
+    if condition.is_some() && ability.is_some() {
+        return Err(EngineError::Illegal("an escape names a condition or an ability, not both".into()));
+    }
+    if ability.is_none() {
+        if let Some(index) = escapable_condition(&state.combatants[i], condition) {
+            return escape_condition(state, i, index);
+        }
+    }
+    if let Some(c) = condition {
+        return Err(EngineError::Illegal(format!("{actor_id} has no {} it can escape", format!("{c:?}").to_lowercase())));
+    }
+    match escapable_modifier(state, actor_id, ability) {
+        Some(index) => escape_hold(state, i, index),
+        None => Err(EngineError::Illegal(match ability {
+            Some(wanted) => format!("{actor_id} has no modifier from {wanted} it can escape"),
+            None => format!("{actor_id} has no any condition it can escape"),
+        })),
+    }
+}
+
+/// Spends the action on `escape`'s check. Returns its event and whether it met the DC.
+fn escape_check(state: &mut EncounterState, i: usize, escape: crate::effect::Escape, name: &str) -> Result<(EngineEvent, bool), EngineError> {
+    let actor_id = state.combatants[i].id.clone();
     let modifier = escape_modifier(stat_block(state, &state.combatants[i])?, escape.check);
     let dc = escape_dc(&escape);
     let roll = on_stream_ok(state, |state, stream| {
         let drawn = stream.roll_die(20);
-        let first = player_roll(state, actor_id, 20, drawn);
+        let first = player_roll(state, &actor_id, 20, drawn);
         if !escape.disadvantage {
             return Ok(first);
         }
         let drawn = stream.roll_die(20);
-        Ok(first.min(player_roll_in(state, actor_id, 20, drawn, false)))
+        Ok(first.min(player_roll_in(state, &actor_id, 20, drawn, false)))
     })?;
     let total = roll as i32 + modifier;
     let success = total >= dc;
     state.combatants[i].action_economy.action_used = true;
-    let name = format!("{:?}", instance.condition).to_lowercase();
-    let marked = state.player_dice.all_entered_since(actor_id);
+    let marked = state.player_dice.all_entered_since(&actor_id);
     let message = format!("{actor_id} {} to escape {name} (check {total} against DC {dc})", if success { "succeeds" } else { "fails" });
-    let mut events = vec![EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("escape", message, actor_id, actor_id) }];
+    Ok((EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("escape", message, &actor_id, &actor_id) }, success))
+}
+
+fn escape_condition(state: &mut EncounterState, i: usize, index: usize) -> Result<Vec<EngineEvent>, EngineError> {
+    let actor_id = state.combatants[i].id.clone();
+    let instance = state.combatants[i].conditions[index].clone();
+    let escape = instance.escape.expect("escapable_condition picks an instance with an escape");
+    let name = format!("{:?}", instance.condition).to_lowercase();
+    let (check, success) = escape_check(state, i, escape, &name)?;
+    let mut events = vec![check];
     if success {
         match instance.grapple {
             Some(mark) => state.combatants[i].conditions.retain(|c| c.grapple.as_ref() != Some(&mark)),
@@ -411,8 +445,44 @@ pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Opti
                 state.combatants[i].conditions.remove(index);
             }
         }
-        events.push(event("condition_end", format!("{actor_id} is no longer {name}"), actor_id, actor_id));
+        events.push(event("condition_end", format!("{actor_id} is no longer {name}"), &actor_id, &actor_id));
     }
+    Ok(events)
+}
+
+/// A success ends every modifier and condition on the bearer from the same source and ability, and
+/// the source's concentration when it then holds nothing else.
+fn escape_hold(state: &mut EncounterState, i: usize, index: usize) -> Result<Vec<EngineEvent>, EngineError> {
+    let actor_id = state.combatants[i].id.clone();
+    let held = &state.active_modifiers[index];
+    let (source, ability) = (held.source.clone(), held.source_ability.clone());
+    let escape = held.escape.expect("escapable_modifier picks a modifier with an escape");
+    let name = ability.clone().unwrap_or_else(|| "a timed modifier".into());
+    let (check, success) = escape_check(state, i, escape, &name)?;
+    let mut events = vec![check];
+    if !success {
+        return Ok(events);
+    }
+    let (gone, kept) = std::mem::take(&mut state.combatants[i].conditions)
+        .into_iter()
+        .partition::<Vec<_>, _>(|c| c.source == source && c.source_ability == ability);
+    state.combatants[i].conditions = kept;
+    let mut concentration = gone.iter().any(|c| c.duration.held_by_concentration());
+    for condition in gone {
+        let message = format!("{actor_id} is no longer {}", format!("{:?}", condition.condition).to_lowercase());
+        events.push(event("condition_end", message, &actor_id, &actor_id));
+    }
+    let ended = take_modifiers(state, |m| m.bearer() == Some(actor_id.as_str()) && m.source == source && m.source_ability == ability);
+    concentration |= ended.iter().any(|m| m.remaining.held_by_concentration());
+    events.push(event("modifier_expire", format!("{name} ends on {actor_id}"), &actor_id, &actor_id));
+    drop_unheld_modifiers(state);
+    on_stream_ok(state, |state, stream| {
+        fire_on_end(state, stream, ended, &mut events)?;
+        match &source {
+            Some(source) if concentration && !holds_anything_by_concentration(state, source) => break_concentration(state, stream, source, &mut events),
+            _ => Ok(()),
+        }
+    })?;
     Ok(events)
 }
 

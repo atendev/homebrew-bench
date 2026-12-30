@@ -16,7 +16,7 @@ fn a_restrained_creature_with_nothing_in_reach_escapes_when_the_check_can_pass()
     let constants = PolicyConstants::default();
     assert!(choose(&state, "ogre", Section::Action, &constants).is_none(), "speed 0 leaves the claw out of reach");
     let escape = choose_escape(&state, "ogre", None, &constants).expect("it escapes");
-    assert_eq!(escape.condition, Condition::Restrained);
+    assert_eq!(escape.condition, Some(Condition::Restrained));
     let freed = {
         let mut freed = state.clone();
         freed.combatants[0].conditions.clear();
@@ -245,4 +245,88 @@ fn a_zone_that_cannot_land_the_condition_again_leaves_the_escape_whole() {
     let mut downed = zoned_fight("a", &[ZoneMoment::SourceStartTurn], gripping_save());
     downed.combatants[1].end_state = crate::encounter::EndState::Unconscious;
     assert!((zone_share(&downed) - 1.0).abs() < 1e-9, "{}", zone_share(&downed));
+}
+
+/// Puts a `source_turn_start` hold from `a` on the ogre: `dice` a turn, escaped against DC 11.
+fn force_on_ogre(state: &mut EncounterState, dice: &str, duration: Duration) {
+    let hold = serde_json::from_value(serde_json::json!({
+        "target": "source_turn_start", "change": "none", "remaining": "permanent", "source": "a", "bearer": "ogre", "source_ability": "force",
+        "on_turn_start": [{"damage": {"dice": dice, "type": "psychic", "magical": true}}],
+        "escape": {"check": "strength_athletics", "dc": {"fixed": 11}}}))
+    .unwrap();
+    state.active_modifiers.push(crate::encounter::ActiveModifier { remaining: duration, ..hold });
+}
+
+fn survival(amount: f64) -> f64 {
+    PolicyConstants::default().weights.value(0.0, 0.0, amount)
+}
+
+#[test]
+fn a_modifier_escape_is_worth_two_firings_up_to_the_bearers_hit_points() {
+    let mut state = claw_duel(["1d8", "1d8"], [200, 200]);
+    force_on_ogre(&mut state, "2d1", Duration::Permanent);
+    let constants = PolicyConstants::default();
+    let escape = choose_escape(&state, "ogre", None, &constants).expect("it studies");
+    assert_eq!((escape.condition, escape.ability.as_deref()), (None, Some("force")));
+    assert!((escape.value - 0.5 * survival(4.0)).abs() < 1e-9, "{}", escape.value);
+    assert!(escape.log_line().starts_with("DECISION ogre action: escape force | "), "{}", escape.log_line());
+
+    state.active_modifiers.clear();
+    force_on_ogre(&mut state, "40d1", Duration::Permanent);
+    let capped = choose_escape(&state, "ogre", None, &constants).expect("it studies");
+    assert!((capped.value - 0.5 * survival(50.0)).abs() < 1e-9, "{}", capped.value);
+}
+
+#[test]
+fn a_concentrated_hold_weighs_each_firing_by_the_sources_keep_chance() {
+    let mut state = claw_duel(["1d8", "1d8"], [200, 200]);
+    engage(&mut state, "ogre", "a");
+    force_on_ogre(&mut state, "20d1", Duration::Concentration);
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(&state, &constants, None);
+    let keep = ctx.concentration_keep(ctx.combatant("a").unwrap());
+    assert!(keep > 0.0 && keep < 1.0, "{keep}");
+    let value = choose_escape(&state, "ogre", None, &constants).expect("it studies").value;
+    assert!((value - 0.5 * survival(20.0 * (keep + keep * keep))).abs() < 1e-9, "{value} with keep {keep}");
+}
+
+#[test]
+fn a_rounds_hold_is_worth_only_the_firings_left_after_its_count_ticks() {
+    let mut state = claw_duel(["1d8", "1d8"], [200, 200]);
+    let constants = PolicyConstants::default();
+    force_on_ogre(&mut state, "2d1", Duration::Rounds(1));
+    assert!(choose_escape(&state, "ogre", None, &constants).is_none(), "it ends before it fires again");
+    state.active_modifiers[0].remaining = Duration::Rounds(2);
+    let value = choose_escape(&state, "ogre", None, &constants).expect("one firing is left").value;
+    assert!((value - 0.5 * survival(2.0)).abs() < 1e-9, "{value}");
+}
+
+#[test]
+fn a_target_with_a_good_attack_does_not_study() {
+    let mut state = claw_duel(["1d8", "1d8"], [200, 200]);
+    engage(&mut state, "ogre", "a");
+    force_on_ogre(&mut state, "1d4", Duration::Permanent);
+    let constants = PolicyConstants::default();
+    let best = choose(&state, "ogre", Section::Action, &constants).expect("it claws");
+    assert!(choose_escape(&state, "ogre", Some(&best), &constants).is_none());
+}
+
+#[test]
+fn a_source_turn_start_modifier_is_worth_one_firing_to_its_caster() {
+    let state = claw_duel(["1d8", "1d8"], [200, 200]);
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(&state, &constants, None);
+    let (actor, target) = (ctx.combatant("a").unwrap(), ctx.combatant("ogre").unwrap());
+    let worth = |unit: &str, duration: &str| {
+        let m: crate::effect::TimedModifier = serde_json::from_value(serde_json::json!({
+            "target": unit, "change": "none", "duration": duration, "source_ability": "force",
+            "on_turn_start": [{"damage": {"dice": "7d1", "type": "psychic", "magical": true}}]}))
+        .unwrap();
+        let outlook = BuffOutlook::new(Scored { actor, magic: crate::effect::Magic::None });
+        ctx.bearer_value(&outlook, target, std::iter::once(&m)).damage
+    };
+    assert_eq!(worth("source_turn_start", "permanent"), 7.0);
+    assert_eq!(worth("source_turn_start", "until_end_of_source_next_turn"), 7.0);
+    let keep = ctx.concentration_keep(actor);
+    assert!((worth("source_turn_start", "concentration") - 7.0 * keep).abs() < 1e-9, "keep {keep}");
 }

@@ -43,6 +43,15 @@ pub(super) fn holds_by_concentration(state: &EncounterState, source_id: &str) ->
         || zone::held_by(state, source_id)
 }
 
+/// [`holds_by_concentration`], or a summon of the spell `source_id` concentrates on.
+pub(super) fn holds_anything_by_concentration(state: &EncounterState, source_id: &str) -> bool {
+    let spell = state.combatants.iter().find(|c| c.id == source_id).and_then(|c| c.concentration.as_deref());
+    holds_by_concentration(state, source_id)
+        || state.combatants.iter().any(|c| {
+            c.end_state != EndState::Vanished && c.summon.as_ref().is_some_and(|l| l.summoner == source_id && Some(l.spell_id.as_str()) == spell)
+        })
+}
+
 /// End everything each listed combatant holds before it leaves the encounter:
 /// its concentration, logged as `<id> loses concentration`, and any
 /// concentration-duration condition or modifier it is still the source of,
