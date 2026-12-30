@@ -4,6 +4,8 @@
 
 ### Added
 
+- The engine is 0.1.135. A monster verdict close to a band edge says so in the JSON and HTML, with its rates to one decimal. No stored row changes.
+- The engine is 0.1.134. Faerie Fire's Advantage is now a modifier the planner prices, so batch casts it. Only its own row changes.
 - The engine is 0.1.133. Flesh to Stone joins the spell effects: Restrained, then Petrified on the third failed save. No existing row changes.
 - The engine is 0.1.132. Weird and Phantasmal Killer join the spell effects. Weird spares allies. No existing row changes.
 - The engine is 0.1.131. Foresight joins the spell effects. Escaping a homebrew spell's modifier in an older saved encounter now ends its conditions too, and the lift report no longer contradicts itself about the panel.
