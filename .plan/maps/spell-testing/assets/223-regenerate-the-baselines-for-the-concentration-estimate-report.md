@@ -92,4 +92,5 @@ NEW members, mean lift
 | Question | Options | Choice | Who | Audit |
 |---|---|---|---|---|
 | The ticket says to stop if a win rate falls wholly below its old interval. It did. | accept, investigate | investigate first | user | |
-| Close with the new tables? The drops come from new panel members. | close with follow-up, close without, keep open | close, add a follow-up ticket on panel size | user | round 1: claude disapproved (6), gemini approved (8); five problems fixed |
+| Close with the new tables? The drops come from new panel members. | close with follow-up, close without, keep open | close, add a follow-up ticket on panel size | user | round 1: claude disapproved (6), gemini approved (8); five problems fixed. Round 2: both approved (9). No declined problems |
+| Council seats | claude, gemini, gpt | claude and gemini; gpt skipped (Copilot credits 17, needs more than 20) | usage check | |
