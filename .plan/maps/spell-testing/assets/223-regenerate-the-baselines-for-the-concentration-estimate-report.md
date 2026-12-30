@@ -82,4 +82,5 @@ NEW members, mean lift
 
 | Question | Options | Choice | Who | Audit |
 |---|---|---|---|---|
-| The ticket says to stop if a win rate falls wholly below its old interval. It did. | accept, investigate | investigate first, then decide | user | not run yet |
+| The ticket says to stop if a win rate falls wholly below its old interval. It did. | accept, investigate | investigate first | user | |
+| Close with the new tables? The drops come from new panel members. | close with follow-up, close without, keep open | close, add a follow-up ticket on panel size | user | pending |
