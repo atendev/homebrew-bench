@@ -45,7 +45,7 @@ pub(super) fn woken(name: &str) -> Json {
     condition(name, json!({"rounds": 2}), true)
 }
 
-fn repeating(name: &str, on_damage: &str) -> Json {
+pub(super) fn repeating(name: &str, on_damage: &str) -> Json {
     condition(name, json!({"until_save": {"ability": "wis", "dc": 12, "on_damage": on_damage}}), false)
 }
 
@@ -145,11 +145,12 @@ fn a_repeat_save_on_damage_holds_more_than_ending_on_damage_and_less_with_advant
 }
 
 #[test]
-fn a_charmed_top_ranked_target_is_focused_and_another_is_not() {
-    let state = field(&["ogre", "imp"], false);
+fn a_charmed_target_is_focused_only_when_no_other_opponent_is_able() {
     let charm = || save(vec![woken("charmed")]);
-    assert!(close(first_turn(&state, "ogre", charm()), 0.5 * (-SWORD_HITS).exp()));
-    assert!(close(first_turn(&state, "imp", charm()), 0.5));
+    assert!(close(first_turn(&field(&["ogre"], false), "ogre", charm()), 0.5 * (-SWORD_HITS).exp()));
+    let two = field(&["ogre", "imp"], false);
+    assert!(close(first_turn(&two, "ogre", charm()), 0.5));
+    assert!(close(first_turn(&two, "imp", charm()), 0.5));
 }
 
 #[test]

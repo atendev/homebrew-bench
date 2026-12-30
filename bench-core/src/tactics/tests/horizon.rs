@@ -131,7 +131,7 @@ fn the_advantage_damage_counts_a_second_round_short_of_the_dropping_hit() {
         let (caster, brute) = (ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
         let effect = serde_json::from_value(json!({"condition": {"condition": "restrained", "duration": {"rounds": rounds}}})).unwrap();
         let Effect::Condition(c) = effect else { unreachable!() };
-        let value = ctx.condition_value(Scored { actor: caster, magic: Default::default() }, &c, None, false, brute, 0);
+        let value = ctx.condition_value(Scored { actor: caster, magic: Default::default() }, &c, None, brute, 0);
         (value.later, ctx.rounds_to_drop(caster, brute))
     };
     let (one, _) = later(300, 1);
