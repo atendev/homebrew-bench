@@ -4,6 +4,8 @@ title: Should the keep-concentration estimate count area attacks a foe would not
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T14:22:15Z
 ---
 
 ## Question
