@@ -138,7 +138,8 @@ impl<'a> Ctx<'a> {
 
     /// The share of `target`'s threat a behavior table takes, less what the target already lost.
     fn table_control(&self, factor: f64, target: &Combatant, depth: u8) -> f64 {
-        if depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
+        // A table counts one turn, so the second adds nothing.
+        if depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING || self.reads_second_turn() {
             return 0.0;
         }
         (factor - self.carried_factor(target, self.attack_share(target))).max(0.0) * self.threat(target)

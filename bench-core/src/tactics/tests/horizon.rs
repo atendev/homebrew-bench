@@ -210,3 +210,15 @@ fn a_summons_damage_counts_a_condition_for_one_turn() {
     });
     assert!(one > 0.0 && close(two, one), "{two} {one}");
 }
+
+#[test]
+fn a_save_count_counts_a_behavior_table_once() {
+    let state = field(&["ogre"], true);
+    let table = json!({"timed_modifier": {"target": {"behavior_table": {"die": 10, "rows": [{"from": 1, "to": 10, "behavior": "nothing"}]}}, "change": "none",
+        "duration": {"until_save": {"ability": "wis"}}, "source_ability": "stone"}});
+    let plain = save(vec![table]);
+    let mut counted = plain.clone();
+    counted["saving_throw"]["save_count"] = json!({"failures": 3, "successes": 1, "conditions": [{"condition": "petrified", "duration": "permanent"}]});
+    let (counted, plain) = (turns(&state, "ogre", counted), turns(&state, "ogre", plain));
+    assert!(plain > 0.0 && close(counted, plain), "{counted} {plain}");
+}
