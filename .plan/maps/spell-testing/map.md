@@ -247,6 +247,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build upcast rows for summon formulas](tickets/249-build-upcast-rows-for-summon-formulas.md): a summon formula naming `cast_level` is an upcast rule; 9 rows added for Giant Insect and Summon Dragon, no epoch or vintage change (engine 0.1.137). [Report](assets/249-build-upcast-rows-for-summon-formulas-report.md).
 - [Build each-turn damage and carrying on a grapple](tickets/253-build-each-turn-damage-and-carrying-on-a-grapple.md): `grapple` takes `each_turn` and `carries` as 232 decided; no shipped entry uses them, so no epoch or regen (engine 0.1.138). [Report](assets/253-build-each-turn-damage-and-carrying-on-a-grapple-report.md).
 - [Why Faerie Fire is cast often and lifts nothing](./tickets/252-why-faerie-fire-is-cast-often-and-lifts-nothing.md): mostly a weak spell at party level 1 (win lift +0.001 over 60,000 fights), partly a planner that overcasts it; price this Advantage from real hit chances and leave out the caster's own first-round attack on an Action cast; Restrained and Blinded keep 0.5. [Report](assets/252-why-faerie-fire-is-cast-often-and-lifts-nothing-report.md).
+- [Why do some upcast summon rows lower the win rate against groups?](tickets/264-why-do-some-upcast-summon-rows-lower-the-win-rate.md): the planner; a summon cast skips the check that protects a held control spell, so the caster frees enemies it was holding. [Report](assets/264-why-do-some-upcast-summon-rows-lower-the-win-rate-report.md).
+- [Build pre-cast summons](tickets/251-build-pre-cast-summons.md): a `long` summon is pre-cast in batch and live and fights from round 1; new `PreCastSummons` rules vintage, no epoch bump or regen (engine 0.1.139). [Report](assets/251-build-pre-cast-summons-report.md).
+- [Credit repeat-save damage to its spell](tickets/247-credit-repeat-save-damage-to-its-spell.md): `damage_per_cast` counts repeat-save damage; a `repeat_damage` feature epoch regenerated only the 7 Weird and Phantasmal Killer rows (engine 0.1.140). [Report](assets/247-credit-repeat-save-damage-to-its-spell-report.md).
 
 ## Not yet specified
 
@@ -264,7 +267,6 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build the reach rule in the concentration estimate](tickets/245-build-the-reach-rule-in-the-concentration-estimate.md)
-- [Credit repeat-save damage to its spell](tickets/247-credit-repeat-save-damage-to-its-spell.md)
 - [Read ability check modifiers on escape checks and Initiative](tickets/242-read-ability-check-modifiers-on-escape-checks-and-initiative.md)
 - [Death saves honor save advantage and disadvantage](tickets/243-death-saves-honor-save-advantage-and-disadvantage.md)
 - [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md)
@@ -294,9 +296,8 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build save Advantage while fighting](tickets/260-build-save-advantage-while-fighting.md)
 - [Should a Blinded creature be able to cast spells that need sight?](tickets/258-should-a-blinded-creature-cast-spells-that-need-sight.md)
 - [Should Charmed stop its bearer from attacking the charmer?](tickets/262-should-charmed-stop-its-bearer-attacking-the-charmer.md)
-- [Build pre-cast summons](tickets/251-build-pre-cast-summons.md)
 - [Price Faerie Fire's Advantage from hit chances](tickets/263-price-faerie-fires-advantage-from-hit-chances.md)
-- [Why do some upcast summon rows lower the win rate against groups?](tickets/264-why-do-some-upcast-summon-rows-lower-the-win-rate.md)
+- [A summon cast must not drop a held control spell](tickets/265-a-summon-cast-must-not-drop-a-held-control-spell.md)
 
 ## Build tickets
 
@@ -474,10 +475,10 @@ Blocking in brackets.
 - [Death saves honor save advantage and disadvantage](tickets/243-death-saves-honor-save-advantage-and-disadvantage.md)
 - [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md)
 - [Build the reach rule in the concentration estimate](tickets/245-build-the-reach-rule-in-the-concentration-estimate.md) (blocked by 239)
-- [Credit repeat-save damage to its spell](tickets/247-credit-repeat-save-damage-to-its-spell.md) (blocked by 142)
+- [Credit repeat-save damage to its spell](tickets/247-credit-repeat-save-damage-to-its-spell.md) (closed)
 - [Build upcast rows for summon formulas](tickets/249-build-upcast-rows-for-summon-formulas.md) (closed)
 - [Build the band-edge note on a monster's verdict](tickets/250-build-the-band-edge-note-on-a-monster-verdict.md) (closed)
-- [Build pre-cast summons](tickets/251-build-pre-cast-summons.md)
+- [Build pre-cast summons](tickets/251-build-pre-cast-summons.md) (closed)
 - [Build each-turn damage and carrying on a grapple](tickets/253-build-each-turn-damage-and-carrying-on-a-grapple.md) (closed)
 - [Build the swallow effect](tickets/254-build-the-swallow-effect.md) (blocked by 098, 253)
 - [Plan swallows in batch](tickets/255-plan-swallows-in-batch.md) (blocked by 254)
@@ -486,7 +487,8 @@ Blocking in brackets.
 - [Build save Advantage while fighting](tickets/260-build-save-advantage-while-fighting.md)
 - [Build the controlled modifier and the Dominates](tickets/261-build-the-controlled-modifier-and-the-dominates.md) (blocked by 260)
 - [Price Faerie Fire's Advantage from hit chances](tickets/263-price-faerie-fires-advantage-from-hit-chances.md)
-- [Why do some upcast summon rows lower the win rate against groups?](tickets/264-why-do-some-upcast-summon-rows-lower-the-win-rate.md)
+- [Why do some upcast summon rows lower the win rate against groups?](tickets/264-why-do-some-upcast-summon-rows-lower-the-win-rate.md) (closed)
+- [A summon cast must not drop a held control spell](tickets/265-a-summon-cast-must-not-drop-a-held-control-spell.md)
 
 ### Grilling tickets
 
