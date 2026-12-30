@@ -370,14 +370,8 @@ fn a_landed_restrained_is_worth_half_the_threat_plus_our_sides_advantage_against
     assert_eq!(rider_damage(&state, &takes_actions_on("poisoned", false)), 0.0);
 }
 
-#[test]
-fn restrained_gives_no_advantage_inside_a_threat_read_or_off_the_top_target() {
-    let mut state = haste_fight(25, 300);
-    assert!(condition_on_brute(&state, &restrained(), 0).later > 0.0);
-    let nested = condition_on_brute(&state, &restrained(), 1);
-    assert_eq!(nested.later, 0.0);
-    assert!(nested.control > 0.0);
-
+/// A second monster that outranks the brute as the party's top target.
+fn add_champion(state: &mut EncounterState) {
     let mut champion = block("champion", 300, 12);
     champion.actions.push(melee("maul", 9, "8d10"));
     state.stat_blocks.push(crate::encounter::StatBlockSnapshot { id: champion.id.clone(), hash: String::new(), stat_block: champion });
@@ -389,9 +383,66 @@ fn restrained_gives_no_advantage_inside_a_threat_read_or_off_the_top_target() {
         }
     }
     state.combatants.push(fighter);
+}
+
+#[test]
+fn restrained_gives_no_advantage_inside_a_threat_read_or_off_the_top_target() {
+    let mut state = haste_fight(25, 300);
+    assert!(condition_on_brute(&state, &restrained(), 0).later > 0.0);
+    let nested = condition_on_brute(&state, &restrained(), 1);
+    assert_eq!(nested.later, 0.0);
+    assert!(nested.control > 0.0);
+
+    add_champion(&mut state);
     let off_top = condition_on_brute(&state, &restrained(), 0);
     assert_eq!(off_top.later, 0.0);
     assert!(off_top.control > 0.0);
+}
+
+fn outlined() -> Effect {
+    serde_json::from_value(serde_json::json!({"timed_modifier": {"bearer": "target", "change": "advantage", "duration": {"rounds": 2},
+        "source_ability": "faerie-fire", "target": {"attacks_against": null}}}))
+    .unwrap()
+}
+
+fn outlined_brute(state: &EncounterState, nesting: u8) -> Value {
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(state, &constants, Some(Section::Action));
+    ctx.threat_nesting.set(nesting);
+    let (caster, brute) = (ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
+    ctx.rider_value(Scored { actor: caster, magic: Default::default() }, &[outlined()], brute, 0, false)
+}
+
+#[test]
+fn advantage_on_attacks_against_the_top_target_is_worth_our_sides_advantage_each_round() {
+    let state = haste_fight(25, 300);
+    let value = outlined_brute(&state, 0);
+    let expected = AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD * 2.0;
+    assert!((value.later - expected).abs() < 1e-9, "{}", value.later);
+    assert_eq!((value.control, value.damage), (0.0, 0.0));
+    let plan = debuff_plan(&state, &[timed("faerie-fire", serde_json::json!({"attacks_against": null}), "advantage".into(), serde_json::json!({"rounds": 2}))]).expect("a plan");
+    assert!((plan.expected_damage - expected).abs() < 1e-9, "{}", plan.expected_damage);
+}
+
+#[test]
+fn advantage_on_attacks_against_stops_at_the_hit_that_drops_the_target() {
+    let mut state = haste_fight(25, 300);
+    state.combatants.iter_mut().find(|c| c.id == "brute").unwrap().hp = 65;
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(&state, &constants, Some(Section::Action));
+    let drop = ctx.rounds_to_drop(ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
+    assert!(drop > 1.0 && drop < 2.0, "{drop}");
+    let value = outlined_brute(&state, 0);
+    let expected = AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD * drop;
+    assert!((value.later - expected).abs() < 1e-9, "{}", value.later);
+}
+
+#[test]
+fn advantage_on_attacks_against_scores_nothing_inside_a_threat_read_or_off_the_top_target() {
+    let mut state = haste_fight(25, 300);
+    assert_eq!(outlined_brute(&state, 1).later, 0.0);
+    add_champion(&mut state);
+    assert_eq!(outlined_brute(&state, 0).later, 0.0);
 }
 
 #[test]

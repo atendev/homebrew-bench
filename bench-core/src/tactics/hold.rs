@@ -184,15 +184,26 @@ impl<'a> Ctx<'a> {
     /// inside a `threat` read or a read of a foe's damage. Its second round also stops at the hit
     /// that drops `target`.
     fn advantage_damage(&self, by: Scored, c: &ConditionEffect, target: &Combatant, hold: f64, second: f64, extra: f64) -> f64 {
-        if !matches!(c.condition, Condition::Restrained | Condition::Blinded) || self.threat_nesting.get() > 0 || self.reading_rolls.get() {
+        if !matches!(c.condition, Condition::Restrained | Condition::Blinded) || self.in_read() || !self.is_top_target(by.actor, target) {
             return 0.0;
         }
-        if self.ranked_opponents(by.actor, None).first().map(|t| t.id.as_str()) != Some(target.id.as_str()) {
-            return 0.0;
-        }
-        let attacks = self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0;
         let extra = if extra > 0.0 { extra.min(self.rounds_to_drop(by.actor, target) - 1.0).max(0.0) } else { 0.0 };
-        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * (hold + extra * second) * attacks
+        (hold + extra * second) * self.advantage_per_round(target)
+    }
+
+    /// Whether this read is inside a `threat` read or a read of a foe's damage.
+    pub(super) fn in_read(&self) -> bool {
+        self.threat_nesting.get() > 0 || self.reading_rolls.get()
+    }
+
+    /// Whether `target` is `actor`'s top-ranked opponent, the only one Advantage against counts on.
+    pub(super) fn is_top_target(&self, actor: &Combatant, target: &Combatant) -> bool {
+        self.ranked_opponents(actor, None).first().is_some_and(|t| t.id == target.id)
+    }
+
+    /// What one round of Advantage on attacks against `target` adds for its opponents.
+    pub(super) fn advantage_per_round(&self, target: &Combatant) -> f64 {
+        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0
     }
 
     /// The share of `target`'s threat a `condition` it carries takes.

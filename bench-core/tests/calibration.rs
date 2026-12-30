@@ -142,7 +142,18 @@ fn a_batch_with_the_curve_states_a_verdict_and_flags_a_changed_party() {
     let comparison = report.summary.comparison.as_ref().unwrap();
     assert!(!comparison.verdict.is_empty() && comparison.basis.starts_with("Basis: "));
     assert!(report.html.contains("Claimed-CR verdict") && report.html.contains("Encounter budget at level 2"));
+    assert!(report.html.contains("New dice can move this by a level."));
     s.party.get_mut(&2).unwrap().pop();
     let stale = batch::run(&s).unwrap();
     assert!(stale.summary.warnings.iter().any(|w| w.starts_with("Stale baseline") && w.contains("party differs")));
+}
+
+#[test]
+fn a_thin_run_that_won_every_fight_carries_the_band_edge_note_into_json_and_html() {
+    let mut s = spec("commoner", vec![5], 20);
+    s.baseline = Some(committed());
+    let report = batch::run(&s).unwrap();
+    let note = serde_json::to_value(&report.summary).unwrap()["comparison"]["band_edge_note"].as_str().unwrap().to_string();
+    assert!(note.starts_with("Close to a band edge: ") && note.contains("`--levels 5 --fights 1000`"), "{note}");
+    assert!(report.html.contains("Close to a band edge: "));
 }

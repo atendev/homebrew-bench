@@ -18,7 +18,7 @@ Build everything in [165](165-phantasmal-force.md) except the entry: the `source
 - No regen. Never run beside [163](163-build-seal-escapes.md) or [167](167-build-save-escapes-and-switch-irresistible-dance.md): all three edit the same escape code, and later ones reuse what the first adds.
 - In the target's valuation `keep^i` is 1-based (`keep`, then `keep^2`).
 
-## Resolution
+## Answer
 
 Built everything in 165 except the entry. A timed modifier can take `source_turn_start`, and either turn-start target can carry an `escape` with the new `intelligence_investigation` check. `bench escape` takes `--ability`. Batch values the escape and the caster's one firing as 165 says.
 

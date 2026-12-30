@@ -498,6 +498,7 @@ impl<'a> Ctx<'a> {
     pub(super) fn bearer_value<'m>(&self, outlook: &BuffOutlook, bearer: &Combatant, modifiers: impl Iterator<Item = &'m TimedModifier>) -> BearerValue {
         let actor = outlook.by.actor;
         let opposed = bearer.side_id != actor.side_id;
+        let in_read = outlook.in_read.unwrap_or_else(|| self.in_read());
         let mut out = BearerValue::default();
         for m in modifiers {
             let held = m.source_ability.as_deref().is_some_and(|ability| {
@@ -513,13 +514,17 @@ impl<'a> Ctx<'a> {
                 && can_act(bearer)
                 && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if query::STOPS_ACTING.contains(&c.condition)));
             // The rounds below multiply the term.
-            let term = self.one_turn(|| self.modifier_term(outlook.by, bearer, m, opposed));
+            let term = self.one_turn(|| self.modifier_term(outlook.by, bearer, m, opposed, in_read));
             if term.is_none() && !lethargic {
                 continue;
             }
             let mut h = cap.min(*outlook.rounds_left.get_or_init(|| self.rounds_left(actor)));
             if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
                 h = h.min(self.rounds_to_drop(actor, bearer));
+            }
+            // As for a condition's Advantage, attacks past the hit that drops the bearer don't count.
+            if opposed && m.target == ModifierTarget::AttacksAgainst {
+                h = h.min(self.rounds_to_drop(actor, bearer).max(1.0));
             }
             let k = if concentration { *outlook.keep.get_or_init(|| self.concentration_keep(actor)) } else { 1.0 };
             let safe = !opposed && self.acts_before_opponents(actor, bearer);
@@ -558,7 +563,7 @@ impl<'a> Ctx<'a> {
     /// What one modifier is worth per round on `bearer` (ADR 0012), or `None` when it scores
     /// nothing there. A helpful change counts only on the actor's side and a harmful one only on
     /// an `opposed` bearer.
-    pub(super) fn modifier_term(&self, by: Scored, bearer: &Combatant, m: &TimedModifier, opposed: bool) -> Option<Term> {
+    pub(super) fn modifier_term(&self, by: Scored, bearer: &Combatant, m: &TimedModifier, opposed: bool, in_read: bool) -> Option<Term> {
         let actor = by.actor;
         let attacks = || self.incoming_rolls(bearer, Rolls::Attacks(AttackFilter::Any)).0;
         let saves = |ability: Option<crate::stat_block::Ability>| self.incoming_rolls(bearer, Rolls::Saves(ability)).0;
@@ -607,6 +612,13 @@ impl<'a> Ctx<'a> {
             (ModifierTarget::AttacksAgainst, ModifierChange::Disadvantage, false) => {
                 let d = attacks();
                 term(Value { survival: d * AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS, ..Default::default() }, format!("disadvantage on attacks against {d:.1} attack damage"))
+            }
+            (ModifierTarget::AttacksAgainst, ModifierChange::Advantage, true) => {
+                if in_read || !self.is_top_target(actor, bearer) {
+                    return None;
+                }
+                let damage = self.advantage_per_round(bearer);
+                term(Value { damage, ..Default::default() }, format!("advantage on attacks against it worth {damage:.1} damage a round"))
             }
             (ModifierTarget::AttackRollsAgainstSource, ModifierChange::Disadvantage, true) => {
                 if self.ranked_opponents(bearer, None).first().map(|c| c.id.as_str()) != Some(actor.id.as_str()) {
@@ -682,7 +694,7 @@ impl<'a> Ctx<'a> {
         if modifiers.is_empty() || depth > 3 || self.removes(riders, target) {
             return Value::default();
         }
-        let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(by) };
+        let outlook = BuffOutlook { action_cast: skips_first_round, in_read: Some(self.in_read()), ..BuffOutlook::new(by) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
         Value { later: value.damage, control: value.control, survival: value.survival, ..Default::default() }
     }
