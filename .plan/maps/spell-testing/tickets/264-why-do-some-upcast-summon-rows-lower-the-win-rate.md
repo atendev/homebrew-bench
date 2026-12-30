@@ -4,6 +4,8 @@ title: Why do some upcast summon rows lower the win rate against groups?
 type: research
 mode: AFK
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T21:46:31Z
 ---
 
 ## Question

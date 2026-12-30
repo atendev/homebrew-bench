@@ -4,6 +4,8 @@ title: Credit repeat-save damage to its spell
 type: task
 mode: AFK
 blocked_by: [142]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T21:46:31Z
 ---
 
 ## Question

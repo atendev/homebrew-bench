@@ -4,6 +4,8 @@ title: Build pre-cast summons
 type: task
 mode: AFK
 blocked_by: [249]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T21:46:31Z
 ---
 
 ## Question
