@@ -239,11 +239,10 @@ fn an_area_of_chosen_creatures_leaves_engaged_allies_out() {
     }
 }
 
-#[test]
-fn breath_shape_is_read_from_prose() {
+fn prose_plan(shape: &str) -> Plan {
     let breath: AbilityEntry = serde_json::from_value(serde_json::json!({
         "id": "fire-breath", "name": "Fire Breath", "kind": "modeled",
-        "desc": "Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone. Failure: 59 (17d6) Fire damage.",
+        "desc": format!("Dexterity Saving Throw: DC 21, each creature in a {shape}. Failure: 59 (17d6) Fire damage."),
         "effects": [{"saving_throw": {"ability": "dex", "dc": 21, "half_on_success": true, "no_damage_on_success": false,
             "repeat_save": null, "two_stage": null, "hp_gate": null, "creature_type_gate": null,
             "damage": [{"dice": "17d6", "type": "fire"}]}}]
@@ -251,10 +250,29 @@ fn breath_shape_is_read_from_prose() {
     .unwrap();
     let mut state = claw_duel(["1d8", "1d8"], [80, 80]);
     state.stat_blocks.iter_mut().find(|s| s.id == "ogre").unwrap().stat_block.actions.push(breath);
-    let plan = choose_action(&state, "ogre");
+    choose_action(&state, "ogre")
+}
+
+#[test]
+fn breath_shape_is_read_from_prose() {
+    let plan = prose_plan("60-foot Cone");
     assert_eq!(plan.action_id, "fire-breath");
     assert_eq!(plan.targets.len(), 2);
     assert!(plan.area.unwrap().contains("large area, 4 targets assumed (2 opponents, 0 allies, 2 wasted); shape read"));
+}
+
+#[test]
+fn a_shape_with_two_sizes_is_planned_as_an_area() {
+    // The import dropped the second hyphen of most "5-foot-wide" texts.
+    for (shape, class) in [
+        ("90-foot-long, 5-footwide Line", "medium area"),
+        ("120-foot-long, 10-foot-wide Line", "large area"),
+        ("10-foot-radius, 40-foot-high Cylinder", "small area"),
+    ] {
+        let plan = prose_plan(shape);
+        assert_eq!(plan.targets.len(), 2, "{shape}");
+        assert!(plan.area.as_deref().is_some_and(|a| a.contains(class)), "{shape}: {:?}", plan.area);
+    }
 }
 
 #[test]
