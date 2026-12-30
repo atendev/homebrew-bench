@@ -131,11 +131,12 @@ fn results_by_level(h: &mut String, s: &Summary) {
 fn cr_reference(h: &mut String, s: &Summary) {
     h.push_str("  <section aria-labelledby=\"cr\">\n    <h2 id=\"cr\">CR comparison and reference facts</h2>\n    <div class=\"two\">\n      <div>\n        <h3 id=\"cr-project\">Project-derived reading</h3>\n        <dl>\n");
     h.push_str("          <dt>Difficulty bands</dt><dd>Low: at least 95% party wins and deaths in under 2% of fights. Moderate: at least 75% wins and deaths in under 15%. High: anything riskier. These are Homebrew Bench calibration thresholds.</dd>\n");
-    h.push_str("          <dt>Effective CR</dt><dd>Lowest whole party level reading Low. A monster already Low at level 1 reads around 1 or trivial; one never Low by level 20 reads over 20.</dd>\n");
+    h.push_str("          <dt>Effective CR</dt><dd>Lowest whole party level reading Low. A monster already Low at level 1 reads around 1 or trivial; one never Low by level 20 reads over 20. New dice can move this by a level.</dd>\n");
     match &s.comparison {
         None => h.push_str("          <dt>Baseline</dt><dd>No baseline curve was supplied, so this report compares against party level only. Rounds and DPR flag anomalies; they do not grade CR.</dd>\n"),
         Some(c) => {
-            h.push_str(&format!("          <dt>Claimed-CR verdict</dt><dd>{}</dd>\n", esc(&c.verdict)));
+            let note = c.band_edge_note.as_ref().map_or(String::new(), |n| format!(" {}", esc(n)));
+            h.push_str(&format!("          <dt>Claimed-CR verdict</dt><dd>{}{note}</dd>\n", esc(&c.verdict)));
             if c.anomalies.is_empty() {
                 h.push_str("          <dt>Rounds and damage per round</dt><dd>No level falls outside the fixture spread. These never grade CR.</dd>\n");
             } else {

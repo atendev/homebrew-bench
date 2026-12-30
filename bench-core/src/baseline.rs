@@ -535,6 +535,8 @@ pub struct Comparison {
     /// `matches`, `harder`, `easier`, `no_threat` or `unavailable`.
     pub verdict_kind: String,
     pub verdict: String,
+    /// Set when new dice alone could change the direction of the verdict.
+    pub band_edge_note: Option<String>,
     pub effective_cr: String,
     pub anomalies: Vec<String>,
     /// Baseline cells the comparison used that rest on thin data.
@@ -560,6 +562,7 @@ pub fn compare(baseline: &Baseline, run: &RunReading) -> Comparison {
     let mut out = Comparison {
         verdict_kind: "unavailable".into(),
         verdict: String::new(),
+        band_edge_note: None,
         effective_cr: run.effective_cr.to_string(),
         anomalies: vec![],
         thin_cells: vec![],
@@ -582,6 +585,7 @@ pub fn compare(baseline: &Baseline, run: &RunReading) -> Comparison {
             let (kind, text) = verdict(mine, base, &name);
             out.verdict_kind = kind.into();
             out.verdict = text;
+            out.band_edge_note = band_edge_note(mine, base.band);
             if base.thin {
                 out.thin_cells.push(thin_label(base));
             }
@@ -608,7 +612,8 @@ fn thin_label(base: &CrCell) -> String {
 }
 
 fn verdict(mine: &Cell, base: &CrCell, name: &str) -> (&'static str, String) {
-    let pct = |x: f64| format!("{:.0}%", x * 100.0);
+    // One decimal, because a fixture death rate often sits within half a point of a band edge.
+    let pct = |x: f64| format!("{:.1}%", x * 100.0);
     let facts = format!(
         "win rate {} and PC deaths in {} of fights for this monster, against {} and {} for the fixtures",
         pct(mine.win_rate),
@@ -627,6 +632,37 @@ fn verdict(mine: &Cell, base: &CrCell, name: &str) -> (&'static str, String) {
     } else {
         ("easier", format!("At party level {level} this monster reads {}, below the {} band of SRD fixtures of CR {name} ({facts}).", mine.band.word(), base.band.word()))
     }
+}
+
+/// A tuning value (ADR 0011), an 80% interval, not the chance that a verdict is right.
+const BAND_EDGE_Z: f64 = 1.28;
+
+fn band_edge_note(mine: &Cell, fixtures: Band) -> Option<String> {
+    let wins = wilson(mine.wins, mine.fights, BAND_EDGE_Z);
+    let deaths = wilson(mine.deaths, mine.fights, BAND_EDGE_Z);
+    let direction = |win_rate, death_rate| band_rank(Band::of(win_rate, death_rate)).cmp(&band_rank(fixtures));
+    if direction(wins.1, deaths.0) == direction(wins.0, deaths.1) {
+        return None;
+    }
+    let mut note = "Close to a band edge: new dice alone could change this verdict.".to_string();
+    if mine.fights < STEADY_FIGHTS {
+        let level = mine.level;
+        note.push_str(&format!(" For a steadier reading at party level {level}, run the same command with a new seed and `--levels {level} --fights {STEADY_FIGHTS}`, and keep the effective CR from this report."));
+    }
+    Some(note)
+}
+
+/// Fights beyond which the note stops offering a longer run.
+const STEADY_FIGHTS: u32 = 1000;
+
+/// Wilson score interval of `hits` in `fights`, as (low, high).
+pub(crate) fn wilson(hits: u32, fights: u32, z: f64) -> (f64, f64) {
+    let n = f64::from(fights);
+    let p = f64::from(hits) / n;
+    let scale = 1.0 + z * z / n;
+    let centre = (p + z * z / (2.0 * n)) / scale;
+    let half = z * (p * (1.0 - p) / n + z * z / (4.0 * n * n)).sqrt() / scale;
+    (centre - half, centre + half)
 }
 
 fn anomaly(what: &str, level: u8, value: f64, spread: Range3, base: &CrCell, name: &str) -> Option<String> {
@@ -1100,6 +1136,38 @@ mod tests {
         assert_eq!(kind(mine(1, 100, 0, 5.0, 10.0)), "no_threat");
     }
 
+    fn note(band: Band, fights: u32, deaths: u32) -> Option<String> {
+        let mut b = curve(3);
+        b.cells.iter_mut().for_each(|c| c.band = band);
+        let fp = run_fingerprints(&b);
+        let cell = Cell { fights, wins: fights, deaths, win_rate: 1.0, band: Band::of(1.0, f64::from(deaths) / f64::from(fights)), ..mine(1, 100, 0, 5.0, 10.0) };
+        compare(&b, &reading(&[cell], &fp, Some(1.0))).band_edge_note
+    }
+
+    #[test]
+    fn a_verdict_near_a_band_edge_is_noted() {
+        for (deaths, near) in [(0, false), (1, true), (3, true), (4, false)] {
+            assert_eq!(note(Band::Moderate, 100, deaths).is_some(), near, "Moderate, {deaths} deaths");
+            assert_eq!(note(Band::Low, 100, deaths).is_some(), near, "Low, {deaths} deaths");
+            assert_eq!(note(Band::High, 100, deaths), None, "High, {deaths} deaths");
+        }
+        for band in [Band::Low, Band::Moderate] {
+            assert!(note(band, 80, 0).is_some(), "{band:?} at 80 fights");
+            assert_eq!(note(band, 81, 0), None, "{band:?} at 81 fights");
+        }
+        assert_eq!(note(Band::High, 80, 0), None);
+    }
+
+    #[test]
+    fn the_band_edge_note_offers_a_longer_run_only_below_1000_fights() {
+        let short = "Close to a band edge: new dice alone could change this verdict.";
+        assert_eq!(
+            note(Band::Moderate, 100, 2).unwrap(),
+            format!("{short} For a steadier reading at party level 1, run the same command with a new seed and `--levels 1 --fights 1000`, and keep the effective CR from this report.")
+        );
+        assert_eq!(note(Band::Moderate, 1000, 20).unwrap(), short);
+    }
+
     #[test]
     fn anomalies_name_thin_cells_and_missing_claims_are_unavailable() {
         let b = curve(2);
@@ -1109,8 +1177,10 @@ mod tests {
         assert!(c.anomalies[0].contains("above") && c.anomalies[1].contains("below"));
         assert_eq!(c.thin_cells, vec!["CR 1 at level 1 (2 fixtures)".to_string()]);
         assert!(c.basis.starts_with("Basis: ") && c.basis.contains("not SRD tables"));
-        assert_eq!(compare(&b, &reading(&[mine(1, 80, 10, 4.0, 8.0)], &fp, None)).verdict_kind, "unavailable");
-        assert_eq!(compare(&b, &reading(&[mine(1, 80, 10, 4.0, 8.0)], &fp, Some(25.0))).verdict_kind, "unavailable");
+        for claim in [None, Some(25.0)] {
+            let unavailable = compare(&b, &reading(&[mine(1, 95, 2, 4.0, 8.0)], &fp, claim));
+            assert_eq!((unavailable.verdict_kind.as_str(), unavailable.band_edge_note), ("unavailable", None));
+        }
     }
 
     fn run_fingerprints(b: &Baseline) -> Fingerprints {

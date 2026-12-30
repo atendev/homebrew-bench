@@ -319,13 +319,8 @@ pub const REJECT_Z: f64 = 3.291;
 
 /// A cell with `wins` of `fights` is out of contention when its Wilson interval lies wholly outside the band.
 pub fn rejects(wins: u32, fights: u32) -> bool {
-    let n = f64::from(fights);
-    let p = f64::from(wins) / n;
-    let z2 = REJECT_Z * REJECT_Z;
-    let denom = 1.0 + z2 / n;
-    let center = (p + z2 / (2.0 * n)) / denom;
-    let half = REJECT_Z * (p * (1.0 - p) / n + z2 / (4.0 * n * n)).sqrt() / denom;
-    center + half < BAND.0 || center - half > BAND.1
+    let (low, high) = baseline::wilson(wins, fights, REJECT_Z);
+    high < BAND.0 || low > BAND.1
 }
 
 pub(crate) fn in_band(win_rate: f64) -> bool {
