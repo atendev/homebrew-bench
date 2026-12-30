@@ -970,7 +970,7 @@ mod tests {
         assert!(unmeasured_reason(&ritual, &headline, &level(None)).unwrap().starts_with("nothing it does lasts on its own side"));
         let ward = homebrew("ward", 2, "long", serde_json::json!({"effects": [{"temp_hp": {"dice": "1d4", "modifier": 4}}]}));
         assert!(unmeasured_reason(&ward, &headline, &level(None)).is_none(), "a long spell that lasts is pre-cast");
-        for id in ["raise-dead", "resurrection", "true-resurrection", "prayer-of-healing", "foresight", "heroes-feast", "regenerate"] {
+        for id in ["raise-dead", "resurrection", "true-resurrection", "prayer-of-healing", "heroes-feast", "regenerate"] {
             let spell = srd(id);
             assert!(spell.casting_time == CastingTime::Long && !pre_cast::lasts(RulesVintage::CURRENT, &spell, spell.level), "{id}");
         }

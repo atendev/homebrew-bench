@@ -7869,11 +7869,42 @@
           "party_level": 17,
           "cast_level": 9,
           "control_spell_level": 9,
-          "status": "not_measured",
-          "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
+          "status": "measured",
+          "control_win_rate": 0.5992,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.1165,
+            "low": 0.083,
+            "high": 0.15,
+            "fights": 1100
+          },
+          "single_lift": {
+            "mean": 0.068,
+            "low": 0.0163,
+            "high": 0.1197,
+            "fights": 500
+          },
+          "group_lift": {
+            "mean": 0.165,
+            "low": 0.1225,
+            "high": 0.2075,
+            "fights": 600
+          },
+          "casualty_change": {
+            "mean": -0.0955,
+            "low": -0.1301,
+            "high": -0.0609,
+            "fights": 1100
+          },
+          "casts": 1100,
+          "countered": 0,
+          "damage_per_cast": 0.0,
+          "healing_per_cast": 0.0,
+          "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ae08e78ce04aafd5969b0c6f78c79510791204044a416d2e06800510e2d64140",
+          "pre_cast": "cast before every fight, costs no turn and starts at round 1, so it is a best case. Do not compare its lift with an in-fight spell's as equals.",
+          "fingerprint": "75247e53bbafdbda0c59de8de842e01811fbbee30cdf3de6a9c987dcc123cab1",
           "provenance": "generated"
         }
       ]
