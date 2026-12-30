@@ -1000,6 +1000,18 @@ fn foresight_is_eight_hours_of_advantage_on_d20_tests_and_disadvantage_on_attack
 }
 
 #[test]
+fn faerie_fire_gives_advantage_on_attacks_against_a_creature_that_fails_the_save() {
+    use crate::effect::Duration;
+    let spell = &catalog().unwrap()["faerie-fire"];
+    let Effect::Area(area) = &spell.effects[0] else { panic!("{:?}", spell.effects) };
+    let Effect::SavingThrow(save) = area.effect.as_ref() else { panic!("{:?}", area.effect) };
+    let [Effect::TimedModifier(m)] = save.on_failure.as_slice() else { panic!("{:?}", save.on_failure) };
+    assert_eq!(format!("{:?} {:?} {:?}", m.target, m.change, m.bearer), "AttacksAgainst Advantage Target");
+    assert!(matches!(m.duration, Duration::Concentration));
+    assert_eq!(m.source_ability.as_deref(), Some("faerie-fire"));
+}
+
+#[test]
 fn spells_that_need_an_on_hit_rider_a_resistance_or_lifesteal_have_no_entry_yet() {
     let book = catalog().unwrap();
     for id in ["divine-smite", "stoneskin", "enlarge-reduce", "vampiric-touch"] {

@@ -2189,7 +2189,7 @@
   "faerie-fire": {
     "agent_clauses": [
       "Creatures that fail the save are outlined in light and cannot benefit from the Invisible condition.",
-      "Attack rolls against an affected creature have Advantage."
+      "The Advantage applies only if the attacker can see the creature; the engine grants it to every attack, so it cancels the Disadvantage of an attacker that can't."
     ],
     "casting_time": "action",
     "concentration": true,
@@ -2208,7 +2208,21 @@
               "dc": 0,
               "half_on_success": false,
               "no_damage_on_success": false,
-              "on_failure": []
+              "on_failure": [
+                {
+                  "timed_modifier": {
+                    "bearer": "target",
+                    "change": "advantage",
+                    "duration": {
+                      "concentration": null
+                    },
+                    "source_ability": "faerie-fire",
+                    "target": {
+                      "attacks_against": null
+                    }
+                  }
+                }
+              ]
             }
           },
           "origin": "target_point"

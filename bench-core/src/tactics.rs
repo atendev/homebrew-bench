@@ -631,11 +631,14 @@ struct BuffOutlook<'c> {
     keep: std::cell::OnceCell<f64>,
     /// The modifiers come from a cast that takes the actor's Action.
     action_cast: bool,
+    /// Whether the value is read inside a threat read or a read of a foe's damage, when the
+    /// caller nests the read itself; `None` asks the context.
+    in_read: Option<bool>,
 }
 
 impl<'c> BuffOutlook<'c> {
     fn new(by: Scored<'c>) -> Self {
-        BuffOutlook { by, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false }
+        BuffOutlook { by, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false, in_read: None }
     }
 }
 
