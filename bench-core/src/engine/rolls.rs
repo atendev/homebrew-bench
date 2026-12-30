@@ -102,8 +102,15 @@ pub(super) fn speed_is_zero(state: &EncounterState, c: &Combatant) -> bool {
     let speeds = state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).map(|s| &s.stat_block.speeds);
     let flies_only = speeds.is_some_and(|s| s.get("walk").map_or(true, |w| w.feet == 0) && s.values().any(|v| v.feet > 0));
     !flies_only
-        || c.conditions.iter().any(|x| matches!(x.condition, Condition::Grappled | Condition::Restrained))
+        || held_at_speed_0(state, c)
         || state.modifiers_on(&c.id).any(|m| m.target == ModifierTarget::Speed && matches!(m.change, ModifierChange::Set(0)))
+}
+
+/// Whether what holds `c` gives it Speed 0, whatever its Speed modifiers say.
+fn held_at_speed_0(state: &EncounterState, c: &Combatant) -> bool {
+    c.conditions.iter().any(|x| matches!(x.condition, Condition::Grappled | Condition::Restrained))
+        || state.settings.rules_vintage >= RulesVintage::HeldSpeedZero
+            && (counts_as_unconscious(c) || c.conditions.iter().any(|x| matches!(x.condition, Condition::Paralyzed | Condition::Petrified)))
 }
 
 /// The one sight rule (ADR 0017): `observer` sees `observed` unless `observed` is Invisible and
@@ -407,10 +414,11 @@ pub(super) fn added(state: &EncounterState, bearer: &str, on: impl Fn(&ModifierT
 
 /// Walk speed after the Speed modifiers on the combatant: the lowest `set` wins outright;
 /// otherwise the stat block's walk speed plus every `add`, doubled once per `double` and then
-/// halved once per `halve` (rounding down), never below 0. Grappled and Restrained give 0.
+/// halved once per `halve` (rounding down), never below 0. Grappled and Restrained give 0, and so,
+/// from the `HeldSpeedZero` rules vintage, do Paralyzed, Petrified and Unconscious (or downed).
 /// Legacy modifiers (saved before 0.1.6) change no Speed, as before.
 pub(crate) fn walk_speed(state: &EncounterState, c: &Combatant) -> u32 {
-    if c.conditions.iter().any(|x| matches!(x.condition, Condition::Grappled | Condition::Restrained)) {
+    if held_at_speed_0(state, c) {
         return 0;
     }
     let base = state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).and_then(|s| s.stat_block.speeds.get("walk")).map_or(0, |s| s.feet);

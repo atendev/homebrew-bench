@@ -33,7 +33,9 @@ use crate::tactics::{self, PolicyConstants};
 /// - 3: a heal or revive that fills several targets follows the policy's heal and revive rules.
 /// - 4: one `damage` or `repeat_damage` list on one target is one damage event, and a
 ///   concentration DC stops at 30 (`DamageEvents` rules vintage).
-pub const RULES_EPOCH: u32 = 4;
+/// - 5: a Paralyzed, Petrified, Unconscious or downed creature has Speed 0 (`HeldSpeedZero` rules
+///   vintage).
+pub const RULES_EPOCH: u32 = 5;
 
 mod features;
 pub use features::{Feature, RULES};
