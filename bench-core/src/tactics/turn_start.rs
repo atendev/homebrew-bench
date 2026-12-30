@@ -65,11 +65,7 @@ impl<'a> Ctx<'a> {
         if held.target == ModifierTarget::SourceTurnStart && source.end_state != EndState::Active {
             return 0.0;
         }
-        // A `rounds` count ticks at the source's turn start, before that firing, so the last one is lost.
-        let due = match held.remaining {
-            Duration::Rounds(n) => n.saturating_sub(1).min(BUFF_HORIZON),
-            ref duration => horizon(duration),
-        };
+        let due = firing_span(&held.remaining, false);
         if due == 0 {
             return 0.0;
         }

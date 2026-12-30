@@ -14,7 +14,7 @@ use crate::FastMap;
 use crate::effect::{dice_mean, Magic, Area, AreaEffect, AttackFilter, Duration, Effect, ExtraActionUse, RiderFrom, ModifierBearer, ModifierChange, ModifierTarget, MultiattackStep, ReactionTrigger, RollDisposition, TeleportSubject, TimedModifier, Usage, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
-use crate::engine::concentration_dc;
+use crate::engine::{concentration_dc, EscapeTarget};
 use crate::rules::{adjust_damage_mean, all_saves_skip, damage_applies, save_skips, SaveSource};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
@@ -244,10 +244,7 @@ pub fn bonus_marks_first(state: &EncounterState, actor_id: &str, constants: &Pol
 #[derive(Debug, Clone)]
 pub struct EscapePlan {
     pub actor_id: String,
-    /// The condition to escape, unless `ability` names a modifier.
-    pub condition: Option<Condition>,
-    /// The `source_ability` of the modifier to escape.
-    pub ability: Option<String>,
+    pub target: EscapeTarget,
     /// What the escape is worth. For a condition: the condition factor times the value of the
     /// next-round plan once free, the chance the check succeeds and the chance of passing every
     /// zone save due. For a modifier: the chance the check succeeds times what it stops.
@@ -258,9 +255,9 @@ pub struct EscapePlan {
 impl EscapePlan {
     /// The decision line written into batch logs.
     pub fn log_line(&self) -> String {
-        let what = match self.condition {
-            Some(c) => format!("{c:?}").to_lowercase(),
-            None => self.ability.clone().unwrap_or_default(),
+        let what = match &self.target {
+            EscapeTarget::Condition(c) => format!("{c:?}").to_lowercase(),
+            EscapeTarget::Ability(ability) => ability.clone(),
         };
         format!("DECISION {} action: escape {what} | reason: {} | score {:.2}", self.actor_id, self.reason, self.value)
     }
@@ -317,8 +314,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
             chosen = Some(EscapePlan {
                 actor_id: actor_id.into(),
-                condition: Some(instance.condition),
-                ability: None,
+                target: EscapeTarget::Condition(instance.condition),
                 value,
                 reason: format!(
                     "escape wins back {factor} x {next:.2} next-round plan x {success:.2} check (+{modifier} against DC {dc}) x {zone:.2} zone saves, over the best plan's {kept:.2}"
@@ -327,10 +323,10 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         }
     }
     let ctx = Ctx::new(state, constants, None);
-    let mut seen: Vec<Option<&str>> = Vec::new();
+    let mut seen: Vec<&str> = Vec::new();
     for held in state.modifiers_on(actor_id) {
         let Some(escape) = held.escape else { continue };
-        let ability = held.source_ability.as_deref();
+        let ability = held.source_ability.as_deref().expect("a modifier's escape needs a source_ability");
         if seen.contains(&ability) {
             continue;
         }
@@ -341,8 +337,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
             chosen = Some(EscapePlan {
                 actor_id: actor_id.into(),
-                condition: None,
-                ability: ability.map(Into::into),
+                target: EscapeTarget::Ability(ability.into()),
                 value,
                 reason: format!("escape stops {stops:.2} of turn-start effects x {success:.2} check (+{modifier} against DC {dc}), over the best plan's {kept:.2}"),
             });

@@ -310,7 +310,7 @@ fn an_uncommanded_summon_may_not_disengage_or_escape_either() {
     state.active_turn = Some("wolf".into());
     for request in [
         StepRequest::Disengage { actor_id: "wolf".into(), extra: false },
-        StepRequest::Escape { actor_id: "wolf".into(), condition: None, ability: None },
+        StepRequest::Escape { actor_id: "wolf".into(), target: None },
     ] {
         let err = step_events(&mut state, request).unwrap_err().to_string();
         assert!(err.contains("command first or Dodge"), "{err}");

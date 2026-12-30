@@ -103,14 +103,14 @@ fn escape_ends_the_condition_and_undoes_and_replays() {
     let actor = state.active_turn.clone().expect("active turn");
     let held = serde_json::json!([{"condition": "restrained", "duration": "permanent", "escape": {"check": "best", "dc": {"fixed": 1}}}]);
     execute(&mut state, Command::Override { path: format!("{actor}.conditions"), value: Some(held), reason: "held".into(), rule: None, standing: false }).unwrap();
-    let out = execute(&mut state, Command::Escape { actor: actor.clone(), condition: None, ability: None }).unwrap();
+    let out = execute(&mut state, Command::Escape { actor: actor.clone(), target: None }).unwrap();
     let got = lines(&out);
     assert!(got.iter().any(|l| l.contains("succeeds to escape restrained")), "{got:?}");
     let me = |state: &EncounterState| state.combatants.iter().find(|c| c.id == actor).unwrap().clone();
     assert!(me(&state).conditions.is_empty());
     assert!(me(&state).action_economy.action_used);
     assert!(replay(&state).matches);
-    let refused = execute(&mut state, Command::Escape { actor: actor.clone(), condition: None, ability: None });
+    let refused = execute(&mut state, Command::Escape { actor: actor.clone(), target: None });
     assert!(refused.is_err(), "{refused:?}");
     execute(&mut state, Command::Undo).unwrap();
     assert_eq!(me(&state).conditions.len(), 1);
@@ -196,4 +196,18 @@ fn public_view_hides_monster_numbers() {
     assert!(text.contains("OVERRIDE goblin-warrior.hp (reason: earlier fight)"), "{text}");
     assert!(!text.contains("= 5"), "{text}");
     assert!(crate::log::render(&state.log).contains("goblin-warrior.hp = 5"));
+}
+
+#[test]
+fn an_escape_is_stored_under_the_key_its_target_names() {
+    for (stored, target) in [
+        (serde_json::json!({"command": "escape", "actor": "a"}), None),
+        (serde_json::json!({"command": "escape", "actor": "a", "condition": "restrained"}), Some(crate::engine::EscapeTarget::Condition(crate::stat_block::Condition::Restrained))),
+        (serde_json::json!({"command": "escape", "actor": "a", "ability": "force"}), Some(crate::engine::EscapeTarget::Ability("force".into()))),
+    ] {
+        let command = Command::Escape { actor: "a".into(), target };
+        assert_eq!(serde_json::to_value(&command).unwrap(), stored);
+        let read: Command = serde_json::from_value(stored.clone()).unwrap();
+        assert_eq!(serde_json::to_value(read).unwrap(), stored);
+    }
 }

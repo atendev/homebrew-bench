@@ -85,6 +85,15 @@ use crate::rules::{self, all_saves_skip, damage_applies, meets_requirement, Save
 use crate::spell::SpellBook;
 use crate::stat_block::{Ability, Condition, DamageType, DeathSaves, StatBlock};
 
+/// What an escape is aimed at.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EscapeTarget {
+    Condition(Condition),
+    /// The `source_ability` of the modifier to escape.
+    Ability(String),
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum StepRequest {
@@ -130,16 +139,13 @@ pub enum StepRequest {
         /// Put the creature in, which fires the zone's `enter`; false takes it out.
         enter: bool,
     },
-    /// The Escape action: spends the action on the check a condition's `escape` names and, on
-    /// a success, ends that one instance on the actor. With no `condition`, the actor's first
-    /// escapable instance.
+    /// The Escape action: spends the action on the check a condition's or modifier's `escape`
+    /// names and, on a success, ends what it holds. With no `target`, the actor's first escapable
+    /// condition, then its first escapable modifier.
     Escape {
         actor_id: String,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        condition: Option<Condition>,
-        /// The `source_ability` of the modifier to escape, in place of a condition.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        ability: Option<String>,
+        #[serde(default, flatten, skip_serializing_if = "Option::is_none")]
+        target: Option<EscapeTarget>,
     },
     /// Ends the active turn. The legendary actions listed resolve in order
     /// after the turn ends and before the next one starts.
@@ -272,7 +278,7 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         }
         StepRequest::Disengage { actor_id, extra } => disengage(state, &actor_id, extra)?,
         StepRequest::Zone { zone, creature_id, enter } => zone::command(state, &zone, &creature_id, enter)?,
-        StepRequest::Escape { actor_id, condition, ability } => escape(state, &actor_id, condition, ability.as_deref())?,
+        StepRequest::Escape { actor_id, target } => escape(state, &actor_id, target)?,
         StepRequest::EndTurn { legendary } => end_turn_events(state, &legendary)?,
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,
         StepRequest::RollInitiative(options) => {

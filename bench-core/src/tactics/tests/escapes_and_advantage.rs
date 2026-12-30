@@ -16,7 +16,7 @@ fn a_restrained_creature_with_nothing_in_reach_escapes_when_the_check_can_pass()
     let constants = PolicyConstants::default();
     assert!(choose(&state, "ogre", Section::Action, &constants).is_none(), "speed 0 leaves the claw out of reach");
     let escape = choose_escape(&state, "ogre", None, &constants).expect("it escapes");
-    assert_eq!(escape.condition, Some(Condition::Restrained));
+    assert_eq!(escape.target, EscapeTarget::Condition(Condition::Restrained));
     let freed = {
         let mut freed = state.clone();
         freed.combatants[0].conditions.clear();
@@ -267,7 +267,7 @@ fn a_modifier_escape_is_worth_two_firings_up_to_the_bearers_hit_points() {
     force_on_ogre(&mut state, "2d1", Duration::Permanent);
     let constants = PolicyConstants::default();
     let escape = choose_escape(&state, "ogre", None, &constants).expect("it studies");
-    assert_eq!((escape.condition, escape.ability.as_deref()), (None, Some("force")));
+    assert_eq!(escape.target, EscapeTarget::Ability("force".into()));
     assert!((escape.value - 0.5 * survival(4.0)).abs() < 1e-9, "{}", escape.value);
     assert!(escape.log_line().starts_with("DECISION ogre action: escape force | "), "{}", escape.log_line());
 

@@ -27,13 +27,17 @@ fn hampered(source_ability: &str) -> Value {
 
 /// The fighter casts a concentration spell with `on_failure` on a goblin that fails the save.
 fn caught(on_failure: Value) -> EncounterState {
+    caught_at(crate::rules_vintage::RulesVintage::CURRENT, on_failure)
+}
+
+fn caught_at(vintage: crate::rules_vintage::RulesVintage, on_failure: Value) -> EncounterState {
     let mut state = duel(|_, c| {
         c[0].hp = 500;
         c[0].max_hp = 500;
         c[1].hp = 500;
         c[1].max_hp = 500;
     });
-    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+    state.settings.rules_vintage = vintage;
     state.homebrew_spells.push(crate::testing::homebrew_spell("test-force", 2, "action", json!({"concentration": true, "effects": [save(on_failure)]})));
     cast_effect(&mut state, "fighter", Effect::Cast(crate::effect::Cast { spell_id: "test-force".into(), slot_level: None, upcast: false }), &["goblin"]).unwrap();
     state
@@ -50,7 +54,7 @@ fn goblin_hp(state: &EncounterState) -> i32 {
 }
 
 fn study(state: &mut EncounterState, ability: Option<&str>) -> Result<Vec<EngineEvent>, EngineError> {
-    step_events(state, StepRequest::Escape { actor_id: "goblin".into(), condition: None, ability: ability.map(Into::into) })
+    step_events(state, StepRequest::Escape { actor_id: "goblin".into(), target: ability.map(|a| EscapeTarget::Ability(a.into())) })
 }
 
 fn abilities_on_goblin(state: &EncounterState) -> Vec<String> {
@@ -130,6 +134,24 @@ fn a_success_ends_the_siblings_and_leaves_another_ability() {
     assert!(state.combatants[1].conditions.is_empty());
     assert!(state.combatants[0].concentration.is_none(), "nothing else was held");
     assert!(events.iter().any(|e| e.kind == "condition_end"), "{events:?}");
+}
+
+#[test]
+fn a_success_ends_the_conditions_an_older_vintage_recorded_no_ability_on() {
+    for duration in [json!("concentration"), json!({"rounds": 10})] {
+        let poisoned = json!({"condition": {"condition": "poisoned", "duration": duration.clone(), "source_ability": "test-force"}});
+        let mut held = force(easy());
+        held["timed_modifier"]["duration"] = duration.clone();
+        let mut state = caught_at(crate::rules_vintage::RulesVintage::FlatSaveBonuses, json!([held, poisoned]));
+        assert_eq!(state.combatants[1].conditions[0].source_ability, None);
+        cast_effect(&mut state, "fighter", serde_json::from_value(json!({"condition": {"condition": "deafened", "duration": "permanent"}})).unwrap(), &["goblin"]).unwrap();
+        next_turn(&mut state);
+        study(&mut state, Some("test-force")).unwrap();
+        let left: Vec<_> = state.combatants[1].conditions.iter().map(|c| c.condition).collect();
+        assert_eq!(left, [Condition::Deafened], "{duration}");
+        // Parts counted in rounds are not what concentration holds, so it stays.
+        assert_eq!(state.combatants[0].concentration.is_none(), duration == "concentration", "{duration}");
+    }
 }
 
 #[test]
