@@ -465,9 +465,9 @@ fn thunderwave_pushes_ten_feet_on_a_failed_save_and_harm_leaves_the_hit_point_ma
 }
 
 #[test]
-fn the_three_spells_the_vocabulary_cannot_express_stay_out() {
+fn the_two_spells_the_vocabulary_cannot_express_stay_out() {
     let effects = effects_file();
-    for id in ["eldritch-blast", "sorcerous-burst", "weird"] {
+    for id in ["eldritch-blast", "sorcerous-burst"] {
         assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 077");
     }
 }
@@ -572,14 +572,52 @@ fn bestow_curse_offers_its_nine_curses_on_one_failed_wisdom_save() {
 #[test]
 fn the_save_or_suck_spells_the_vocabulary_cannot_express_stay_out() {
     let effects = effects_file();
-    for id in ["phantasmal-killer", "flesh-to-stone", "eyebite", "maze"] {
+    for id in ["flesh-to-stone", "eyebite", "maze"] {
         assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 078");
     }
 }
 
 #[test]
+fn weird_frightens_a_sphere_and_deals_half_its_damage_again_on_each_failed_repeat_save() {
+    assert_eq!(effects_file()["weird"]["concentration"], true);
+    let cast = cast_json("weird", 9);
+    let area = &cast[0]["area"];
+    assert_eq!(area["area"], serde_json::json!({"sphere": {"radius": 30}}));
+    assert_eq!(area["origin"], "target_point");
+    assert_eq!(dice_of(&cast[0]), vec![("10d10".to_string(), "psychic".to_string())]);
+    let save = save_of(&cast[0]);
+    assert_eq!((&save["ability"], &save["half_on_success"]), (&serde_json::json!("wis"), &serde_json::json!(true)));
+    assert_eq!(
+        save["on_failure"],
+        serde_json::json!([{"condition": {"condition": "frightened", "duration": {"until_save": {"ability": "wis", "concentration": true}}, "source_ability": "weird"}}])
+    );
+    assert_eq!(save["repeat_damage"], serde_json::json!([{"dice": "5d10", "modifier": 0, "type": "psychic", "magical": true}]));
+}
+
+#[test]
+fn phantasmal_killer_hinders_one_target_and_scales_both_its_damages_by_slot() {
+    let entry = &effects_file()["phantasmal-killer"];
+    assert_eq!((&entry["concentration"], &entry["target_count"]), (&serde_json::json!(true), &serde_json::json!(1)));
+    let held = serde_json::json!({"until_save": {"ability": "wis", "concentration": true}});
+    for (level, dice) in [(4, "4d10"), (6, "6d10")] {
+        let cast = cast_json("phantasmal-killer", level);
+        let save = save_of(&cast[0]);
+        assert_eq!((&save["ability"], &save["half_on_success"]), (&serde_json::json!("wis"), &serde_json::json!(true)));
+        assert_eq!(dice_of(&cast[0]), vec![(dice.to_string(), "psychic".to_string())], "landing damage at {level}");
+        assert_eq!(save["repeat_damage"][0]["dice"], dice, "repeat damage at {level}");
+        let parts: Vec<_> = save["on_failure"].as_array().unwrap().iter().map(|e| &e["timed_modifier"]).collect();
+        let targets: Vec<_> = parts.iter().map(|m| (m["target"].clone(), m["change"].clone())).collect();
+        let disadvantage = |target: serde_json::Value| (target, serde_json::json!("disadvantage"));
+        assert_eq!(targets, [disadvantage("attack_rolls".into()), disadvantage(serde_json::json!({"ability_checks": {"ability": null}}))]);
+        for part in parts {
+            assert_eq!((&part["duration"], &part["source_ability"]), (&held, &serde_json::json!("phantasmal-killer")));
+        }
+    }
+}
+
+#[test]
 fn every_area_spell_whose_text_lets_the_caster_choose_targets_spares_allies() {
-    for (id, level) in [("sleep", 1), ("slow", 3), ("divine-word", 7)] {
+    for (id, level) in [("sleep", 1), ("slow", 3), ("divine-word", 7), ("weird", 9)] {
         assert_eq!(cast_json(id, level)[0]["area"]["spares"], "chosen", "{id}");
     }
 }
