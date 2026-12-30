@@ -363,6 +363,10 @@ _Avoid_: Immunity, save immunity (that one outlasts the casting)
 A hold that one creature's attack or ability puts on another. The held creature is Grappled, may have more conditions that last only as long as the hold, and can end it with an Escape. It also ends when the grappler is Incapacitated or the two are too far apart. A creature can hold only as many others as its limbs allow.
 _Avoid_: Grab, pin, restraint
 
+**Swallowed**:
+Being inside another creature, the swallower. A swallowed creature can affect only its swallower and whatever else is inside with it; nothing outside can affect it, and the swallower harms it only through the damage the swallow deals each turn. It is still in the fight. It gets out when the swallower dies, leaves the fight or regurgitates it, or by a teleport that needs no sight, unless the swallower prevents teleports. It is neither Grappled by its swallower nor sealed off.
+_Avoid_: Engulfed (the Shambling Mound's Engulf is a grapple), eaten, removed
+
 **Escape**:
 The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier. A turn-start modifier may carry an `escape` too (also Intelligence (Investigation)); a success ends every condition and modifier that source's ability holds on the creature, and the source's concentration when it then holds nothing else.
 _Avoid_: Break free

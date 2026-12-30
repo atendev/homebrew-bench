@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.136. Phantasmal Force joins the spell effects. No existing row changes.
 - The engine is 0.1.135. A monster verdict close to a band edge says so in the JSON and HTML, with its rates to one decimal. No stored row changes.
 - The engine is 0.1.134. Faerie Fire's Advantage is now a modifier the planner prices, so batch casts it. Only its own row changes.
 - The engine is 0.1.133. Flesh to Stone joins the spell effects: Restrained, then Petrified on the third failed save. No existing row changes.

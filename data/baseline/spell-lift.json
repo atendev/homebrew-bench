@@ -14246,6 +14246,55 @@
       ]
     },
     {
+      "id": "phantasmal-force",
+      "name": "Phantasmal Force",
+      "level": 2,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 3,
+          "cast_level": 2,
+          "control_spell_level": 2,
+          "status": "measured",
+          "control_win_rate": 0.5883,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.1333,
+            "low": 0.1022,
+            "high": 0.1645,
+            "fights": 1200
+          },
+          "single_lift": {
+            "mean": 0.12,
+            "low": 0.075,
+            "high": 0.165,
+            "fights": 600
+          },
+          "group_lift": {
+            "mean": 0.1467,
+            "low": 0.1037,
+            "high": 0.1897,
+            "fights": 600
+          },
+          "casualty_change": {
+            "mean": -0.1625,
+            "low": -0.1946,
+            "high": -0.1304,
+            "fights": 1200
+          },
+          "casts": 1035,
+          "countered": 0,
+          "damage_per_cast": 14.08,
+          "healing_per_cast": 0.0,
+          "ids_per_cast": 1.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "334bfd9ac52e33a4b27dd918976e7b77f97383f92f4effc2f7e42babd9348aa8",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
       "id": "phantasmal-killer",
       "name": "Phantasmal Killer",
       "level": 4,

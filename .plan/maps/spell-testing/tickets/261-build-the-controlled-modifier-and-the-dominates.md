@@ -1,0 +1,17 @@
+---
+id: 261
+title: Build the controlled modifier and the Dominates
+type: task
+mode: AFK
+blocked_by: [260]
+---
+
+## Question
+
+Build the `controlled` modifier target and the three Dominates as 206 decided, points 1 to 10, with the tests it lists.
+
+## Notes
+
+- Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
+- Source: [206](206-caster-directed-control-spells.md), "Tickets to add" item 3 (report: ../assets/206-caster-directed-control-spells-report.md).
+- Regen ticket: never run beside another regen ticket. Monster curve rows at party levels 13 and up go stale too.

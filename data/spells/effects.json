@@ -4217,6 +4217,59 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "phantasmal-force": {
+    "agent_clauses": [
+      "The phantasm is a danger that has the target in its area or within 5 feet on each of the caster's turns, the cast turn included.",
+      "The target treats the phantasm as real; what else it does about it is your call."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "int",
+          "damage": [
+            {
+              "dice": "2d8",
+              "magical": true,
+              "type": "psychic"
+            }
+          ],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": true,
+          "on_failure": [
+            {
+              "timed_modifier": {
+                "change": "none",
+                "duration": "concentration",
+                "escape": {
+                  "check": "intelligence_investigation",
+                  "dc": "spell"
+                },
+                "on_turn_start": [
+                  {
+                    "damage": {
+                      "dice": "2d8",
+                      "magical": true,
+                      "type": "psychic"
+                    }
+                  }
+                ],
+                "source_ability": "phantasmal-force",
+                "target": "source_turn_start"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "phantasmal-force",
+    "level": 2,
+    "name": "Phantasmal Force",
+    "source": "SRD 5.2.1",
+    "target_count": 1
+  },
   "phantasmal-killer": {
     "casting_time": "action",
     "concentration": true,
