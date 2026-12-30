@@ -22,16 +22,19 @@ impl<'a> Ctx<'a> {
         self.nested(|| {
             let block = self.block(reactor)?;
             let mut best: Option<(f64, usize, &AbilityEntry)> = None;
+            let mut best_drops = false;
             for attack in query::opportunity_attack_candidates(block) {
-                let damage = self.ability_value(reactor, block, attack, mover, 0, Footing::default()).0.damage;
+                let value = self.ability_value(reactor, block, attack, mover, 0, Footing::default()).0;
+                let damage = value.total_damage();
                 let order = block.actions.iter().position(|a| a.id == attack.id).unwrap_or(usize::MAX);
                 let better = best.map_or(true, |(d, o, _)| damage > d + 1e-9 || ((damage - d).abs() <= 1e-9 && order < o));
                 if better {
                     best = Some((damage, order, attack));
+                    best_drops = drops(value, mover);
                 }
             }
             let (damage, _, attack) = best?;
-            let drops = damage >= hit_points(mover) && self.state.ward_on(&mover.id).is_none();
+            let drops = best_drops && self.state.ward_on(&mover.id).is_none();
             let value = damage.min(hit_points(mover)) + if drops { self.threat(mover) } else { 0.0 };
             Some(OpportunityPick { attack_id: attack.id.clone(), value, drops })
         })
@@ -107,7 +110,7 @@ impl<'a> Ctx<'a> {
         for effect in effects {
             match effect {
                 Effect::Attack(a) if matches!(kind, Rolls::Attacks(filter) if filter.matches(a)) => {
-                    let expected = self.effect_value(actor, block, effect, target, depth, footing).0.damage;
+                    let expected = self.effect_value(actor, block, effect, target, depth, footing).0.total_damage();
                     add((expected, self.hit_average(actor, a, target)), 1.0);
                 }
                 Effect::Attack(a) if matches!(kind, Rolls::Rider { filter, by_spell, .. } if filter.matches_roll(a, by_spell, a.reach.is_some())) => {
@@ -116,7 +119,7 @@ impl<'a> Ctx<'a> {
                     add(((p_hit + p_crit) * average, 0.0), 1.0);
                 }
                 Effect::SavingThrow(save) if matches!(kind, Rolls::Saves(ability) if ability.map_or(true, |a| a == save.ability)) => {
-                    add((self.effect_value(actor, block, effect, target, depth, footing).0.damage, 0.0), 1.0);
+                    add((self.effect_value(actor, block, effect, target, depth, footing).0.total_damage(), 0.0), 1.0);
                 }
                 Effect::Area(area) if matches!(kind, Rolls::Saves(_) | Rolls::AreaSaves) => {
                     let inner = if matches!(kind, Rolls::AreaSaves) { Rolls::Saves(None) } else { kind };
@@ -355,7 +358,7 @@ impl<'a> Ctx<'a> {
             value.add(self.effect_value(reactor, block, effect, caster, 0, Footing::of(reaction)).0);
         }
         let healed = value.heal.min(f64::from(caster.max_hp - caster.hp).max(0.0));
-        w.expected_damage * value.damage.min(hit_points(caster)) + w.control * value.control + w.survival * value.survival - w.survival * healed
+        w.expected_damage * value.total_damage().min(hit_points(caster)) + w.control * value.control + w.survival * value.survival - w.survival * healed
             + self.cast_buff_value(reactor, block, &flat, target_ids)
     }
 
@@ -430,7 +433,7 @@ impl<'a> Ctx<'a> {
                     true => value.heal.min(f64::from(target.max_hp - target.hp)),
                     false => 0.0,
                 };
-                w.expected_damage * value.damage.min(hit_points(target)) + w.control * value.control + w.survival * healing
+                w.expected_damage * value.total_damage().min(hit_points(target)) + w.control * value.control + w.survival * healing
             })
             .sum();
         (delivered + self.cast_buff_value(caster, block, &effects, target_ids), redone)

@@ -40,7 +40,7 @@ impl<'a> Ctx<'a> {
         let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
         v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
         v.add(self.rider_value(footing.by(actor), &save.on_failure, target, depth + 1, footing.action_cast).scaled(p_fail));
-        v.damage += self.repeat_damage_value(footing.by(actor), target, target_block, save) * p_fail;
+        v.later += self.repeat_damage_value(footing.by(actor), target, target_block, save) * p_fail;
         v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
         v
     }
@@ -149,9 +149,11 @@ impl<'a> Ctx<'a> {
 
     /// What a failed save's `save_count` changes in the value of the repeat-save group the save already
     /// counted (ADR 0005), as a difference to add. A walk over the tally states (successes, failures) for
-    /// the buff horizon gives, per round `k` and after its repeat save, the chance the group has converted
-    /// (`c_k`) and the chance it has ended on its successes (`e_k`). The value is the mean over the rounds of
-    /// `held × (1 - c_k - e_k) + rest × e_k + converted × c_k`, less the flat `held` already counted: `held` values
+    /// the rounds a condition counts over gives, per round `r` and after the `r - 1` repeat saves before it,
+    /// the chance the group has converted (`c_r`) and the chance it has ended on its successes (`e_r`). The
+    /// value is the sum over the rounds of
+    /// `held × (1 - c_r - e_r) + rest × e_r + converted × c_r`, each list valued for round `r` alone
+    /// ([`Turns`]), less the whole `held` already counted: `held` values
     /// the whole `on_failure` list, `rest` the list without the group, `converted` the rest with the count's
     /// conditions, so conditions of one roll are never summed (ADR 0012). A group tied to
     /// concentration is weighed by the chance the actor still concentrates; converted conditions that last
@@ -159,10 +161,6 @@ impl<'a> Ctx<'a> {
     pub(super) fn save_count_value(&self, actor: &Combatant, block: &StatBlock, target: &Combatant, save: &crate::effect::SavingThrow, depth: u8, footing: Footing) -> Value {
         let Some(count) = save.save_count.as_ref().filter(|_| self.state.settings.rules_vintage >= RulesVintage::RepeatSaves) else { return Value::default() };
         let Ok((ability, _)) = save.repeat_group() else { return Value::default() };
-        let rounds = f64::from(BUFF_HORIZON).min(self.rounds_left(actor)).floor() as usize;
-        if rounds == 0 {
-            return Value::default();
-        }
         let group: Vec<&Effect> = save
             .on_failure
             .iter()
@@ -190,10 +188,15 @@ impl<'a> Ctx<'a> {
         live[0][1] = 1.0;
         // `reached` is the conversion mass, each part weighed by concentration up to the round it converted.
         let (mut converted, mut reached, mut ended) = (0.0, 0.0, 0.0);
-        let (mut mean_converted, mut mean_held, mut mean_alive) = (0.0, 0.0, 0.0);
-        for k in 1..=rounds {
-            let kept = keep.powi(k as i32);
-            let held_kept = held_keep.powi(k as i32);
+        let (mut in_converted, mut in_held, mut sum_alive) = ([0.0; 2], [0.0; 2], 0.0);
+        let rounds = self.condition_rounds(actor, &Duration::Permanent);
+        let weights = [1.0, rounds - 1.0];
+        for (saves, weight) in (0i32..).zip(weights) {
+            let round = saves.unsigned_abs() as usize;
+            in_converted[round] = if converted_tied { converted * keep.powi(saves) } else { reached };
+            in_held[round] = (1.0 - converted - ended) * held_keep.powi(saves);
+            sum_alive += weight * (1.0 - converted - ended);
+            let held_kept = held_keep.powi(saves + 1);
             let mut next = vec![vec![0.0f64; failures]; successes];
             for (s, row) in live.iter().enumerate() {
                 for (f, &mass) in row.iter().enumerate() {
@@ -210,25 +213,29 @@ impl<'a> Ctx<'a> {
                 }
             }
             live = next;
-            mean_converted += if converted_tied { converted * kept } else { reached };
-            mean_held += (1.0 - converted - ended) * held_kept;
-            mean_alive += 1.0 - converted - ended;
         }
-        let n = rounds as f64;
         let rest: Vec<Effect> = save.on_failure.iter().filter(|e| !group.iter().any(|g| std::ptr::eq(*g, *e))).cloned().collect();
         let converted_list: Vec<Effect> = rest.iter().cloned().chain(count.conditions.iter().cloned().map(Effect::Condition)).collect();
         let value_of = |list: &[Effect]| self.landed_value(actor, block, list, Some(save.dc), target, depth + 1, footing);
-        let without = value_of(&rest).scaled(-1.0);
-        let mut held = value_of(&save.on_failure);
-        held.add(without);
-        let mut landed = value_of(&converted_list);
-        landed.add(without);
+        let less = |list: &[Effect], without: &[Effect]| {
+            let mut value = value_of(list);
+            value.add(value_of(without).scaled(-1.0));
+            value
+        };
+        let counted = less(&save.on_failure, &rest);
+        let read = |turns| self.reading(turns, || (less(&save.on_failure, &rest), less(&converted_list, &rest)));
+        let first = read(Turns::First);
+        // A read that counts one turn, or a fight with no second round, has nothing to add.
+        let second = if rounds > 1.0 { read(Turns::Second) } else { Default::default() };
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
         let riders = self.rider_value(footing.by(actor), &modifiers, target, depth + 1, footing.action_cast);
-        let mut delta = landed.scaled(mean_converted / n);
-        delta.add(held.scaled(mean_held / n - 1.0));
+        let mut delta = counted.scaled(-1.0);
+        for (round, (held, landed)) in [first, second].into_iter().enumerate() {
+            delta.add(landed.scaled(in_converted[round]));
+            delta.add(held.scaled(in_held[round]));
+        }
         // A tied modifier's own value already carries the concentration discount.
-        delta.add(riders.scaled(mean_alive / n - 1.0));
+        delta.add(riders.scaled(sum_alive / weights.iter().sum::<f64>() - 1.0));
         delta
     }
 
@@ -292,6 +299,10 @@ impl<'a> Ctx<'a> {
                     sum
                 }
                 other => self.effect_value(actor, block, other, target, depth + 1, footing).0,
+            };
+            let value = match entry.delay {
+                crate::effect::Duration::Instant => value,
+                _ => Value { damage: 0.0, later: value.total_damage(), ..value },
             };
             total.add(value.scaled(chance));
         }
@@ -428,6 +439,33 @@ impl<'a> Ctx<'a> {
         value
     }
 
+    /// Reads `f` with every condition it lands counted for one turn.
+    pub(super) fn one_turn<T>(&self, f: impl FnOnce() -> T) -> T {
+        self.reading(Turns::First, f)
+    }
+
+    fn reading<T>(&self, turns: Turns, f: impl FnOnce() -> T) -> T {
+        let outer = self.turns.replace(turns);
+        let value = f();
+        self.turns.set(outer);
+        value
+    }
+
+    /// Whether this read is of the second turn alone. A nested or a foe's read never is.
+    pub(super) fn reads_second_turn(&self) -> bool {
+        self.turns.get() == Turns::Second && self.threat_nesting.get() == 0 && !self.reading_rolls.get()
+    }
+
+    /// The rounds a condition `actor` lands for `duration` counts over (ADR 0012): up to 2 of
+    /// the rounds the fight has left, never less than its first. 1 under [`Self::one_turn`] and
+    /// in a nested or a foe's read.
+    pub(super) fn condition_rounds(&self, actor: &Combatant, duration: &Duration) -> f64 {
+        if self.turns.get() == Turns::First || self.reading_rolls.get() || self.threat_nesting.get() > 0 || horizon(duration) < 2 {
+            return 1.0;
+        }
+        self.rounds_left(actor).clamp(1.0, 2.0)
+    }
+
     /// Rounds the fight has left: the actor's active opponents' hit points over the damage its
     /// side's able combatants deal per round, or [`BUFF_HORIZON`] when the side deals none or the
     /// threat nesting limit is reached.
@@ -473,7 +511,8 @@ impl<'a> Ctx<'a> {
                 && concentration
                 && can_act(bearer)
                 && m.on_end.iter().any(|e| matches!(e, Effect::Condition(c) if query::STOPS_ACTING.contains(&c.condition)));
-            let term = self.modifier_term(outlook.by, bearer, m, opposed);
+            // The rounds below multiply the term.
+            let term = self.one_turn(|| self.modifier_term(outlook.by, bearer, m, opposed));
             if term.is_none() && !lethargic {
                 continue;
             }
@@ -497,11 +536,11 @@ impl<'a> Ctx<'a> {
                 out.lethargy += cost;
             }
             let Some(term) = term else { continue };
-            out.damage += (term.value.damage * rounds + term.once.damage).min(term.damage_cap);
+            out.damage += (term.value.total_damage() * rounds + term.once.total_damage()).min(term.damage_cap);
             out.control += term.value.control * rounds + term.once.control;
             out.survival += term.value.survival * rounds + term.once.survival;
             if term.extra_action {
-                out.extra_action += term.value.damage;
+                out.extra_action += term.value.total_damage();
             }
             out.notes.extend(term.note);
         }
@@ -574,7 +613,7 @@ impl<'a> Ctx<'a> {
             }
             (ModifierTarget::TurnStart, _, _) => {
                 let worth = self.turn_start_value(by, bearer, &m.on_turn_start, opposed);
-                let total = |v: &Value| v.damage + v.control + v.survival;
+                let total = |v: &Value| v.worth();
                 if total(&worth.per_round) + total(&worth.once) <= 0.0 {
                     return None;
                 }
@@ -637,7 +676,7 @@ impl<'a> Ctx<'a> {
         }
         let outlook = BuffOutlook { action_cast: skips_first_round, ..BuffOutlook::new(by) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
-        Value { damage: value.damage, control: value.control, survival: value.survival, ..Default::default() }
+        Value { later: value.damage, control: value.control, survival: value.survival, ..Default::default() }
     }
 
     /// The bearer's best expected damage from one action its extra action allows, against its
@@ -653,7 +692,7 @@ impl<'a> Ctx<'a> {
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::extra_action_allows(only, a) && query::ability_ready(self.state, &bearer.id, a))
-            .map(|a| self.ability_value(bearer, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)))
+            .map(|a| self.ability_value(bearer, block, a, target, 0, Footing::default()).0.total_damage().min(hit_points(target)))
             .fold(0.0, f64::max)
     }
 
@@ -672,7 +711,7 @@ impl<'a> Ctx<'a> {
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &actor.id, a))
-            .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.damage.min(hit_points(target)), a))
+            .map(|a| (self.ability_value(actor, block, a, target, 0, Footing::default()).0.total_damage().min(hit_points(target)), a))
             .fold(None, |best: Option<(f64, &AbilityEntry)>, c| if best.map_or(true, |b| c.0 > b.0 + 1e-9) { Some(c) } else { best })?
             .1;
         let average = adjust_damage_mean(target_block, damage_type, dice_mean(dice));

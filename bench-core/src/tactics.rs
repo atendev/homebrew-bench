@@ -171,7 +171,11 @@ impl Fallback {
 
 /// Best plan for `actor_id` in `section`, or `None` when nothing legal scores above zero.
 pub fn choose(state: &EncounterState, actor_id: &str, section: Section, constants: &PolicyConstants) -> Option<Plan> {
-    let ctx = Ctx::new(state, constants, Some(section));
+    chosen(&Ctx::new(state, constants, Some(section)), actor_id, section)
+}
+
+fn chosen(ctx: &Ctx, actor_id: &str, section: Section) -> Option<Plan> {
+    let state = ctx.state;
     let actor = ctx.combatant(actor_id)?;
     if !can_act(actor) || (section == Section::Bonus && actor.action_economy.bonus_action_used) {
         return None;
@@ -366,6 +370,18 @@ fn pick_best(block: &StatBlock, book: &SpellBook, abilities: &[AbilityEntry], ca
     best
 }
 
+/// The turns of a landed condition a read counts (ADR 0012).
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Turns {
+    #[default]
+    All,
+    /// For a landing its caller already multiplies by rounds.
+    First,
+    /// Only what the second turn adds, without the chance the condition is still concentrated
+    /// on or not saved against: [`Ctx::save_count_value`] walks those itself.
+    Second,
+}
+
 struct Ctx<'a> {
     state: &'a EncounterState,
     book: SpellBook<'a>,
@@ -376,6 +392,8 @@ struct Ctx<'a> {
     /// Set while `foe_rolls` reads a foe's actions, so a condition they land adds no damage of
     /// its own there: that read would otherwise re-enter itself.
     reading_rolls: std::cell::Cell<bool>,
+    /// Which of its turns a landed condition is read for.
+    turns: std::cell::Cell<Turns>,
     /// The part of the turn being planned. Only an action plan may Disengage first.
     section: Option<Section>,
     disengages: std::cell::RefCell<FastMap<String, Option<(DisengageBy, f64)>>>,
@@ -407,7 +425,10 @@ struct ThreatParts {
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Value {
+    /// What the action deals now, the only part that can earn the kill bonus.
     damage: f64,
+    /// What lands after it: the Advantage it opens, rider modifiers, delayed and repeat damage.
+    later: f64,
     control: f64,
     heal: f64,
     /// Opportunity Attacks a teleport avoids.
@@ -419,6 +440,7 @@ struct Value {
 impl Value {
     fn add(&mut self, other: Value) {
         self.damage += other.damage;
+        self.later += other.later;
         self.control += other.control;
         self.heal += other.heal;
         self.survival += other.survival;
@@ -426,12 +448,21 @@ impl Value {
     }
 
     fn scaled(self, factor: f64) -> Value {
-        Value { damage: self.damage * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor, band_kill: self.band_kill && factor > 0.0 }
+        Value { damage: self.damage * factor, later: self.later * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor, band_kill: self.band_kill && factor > 0.0 }
     }
 
     /// What a Multiattack choice ranks its options by, and what a step-out must beat.
     fn worth(&self) -> f64 {
-        self.damage + self.control + self.survival
+        self.total_damage() + self.control + self.survival
+    }
+
+    fn total_damage(&self) -> f64 {
+        self.damage + self.later
+    }
+
+    /// The whole damage cut to the Hit Points it can still take, once the kill test has read `damage`.
+    fn capped(self, hit_points: f64) -> Value {
+        Value { damage: self.total_damage().min(hit_points), later: 0.0, ..self }
     }
 }
 
@@ -580,7 +611,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default() }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), turns: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default() }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost

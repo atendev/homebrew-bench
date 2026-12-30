@@ -45,7 +45,7 @@ impl<'a> Ctx<'a> {
         };
         let (full, harm) = (sum(&enemies), sum(&caught));
         let tight = per_target(ranked[0]);
-        let spares_allies = tight.damage + tight.control > full.damage + full.control - harm.damage - harm.control && !caught.is_empty();
+        let spares_allies = tight.total_damage() + tight.control > full.total_damage() + full.control - harm.total_damage() - harm.control && !caught.is_empty();
         AreaPick { enemies, caught, full, harm, tight, spares_allies }
     }
 
@@ -73,10 +73,9 @@ impl<'a> Ctx<'a> {
                     v.add(self.delayed_value(actor, block, c, t, 0, footing));
                 }
             }
-            v.damage = v.damage.min(hit_points(t));
-            v
+            v.capped(hit_points(t))
         };
-        let immediate = |t: &Combatant| per_target(t).damage;
+        let immediate = |t: &Combatant| per_target(t).total_damage();
         let barred = self.target_barred(actor, block, ability);
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         ranked.retain(|t| !barred(t));
@@ -104,12 +103,12 @@ impl<'a> Ctx<'a> {
                 enemies.len(),
                 caught_allies.len()
             );
-            (full, harm.damage + harm.control, ids, note)
+            (full, harm.total_damage() + harm.control, ids, note)
         };
         let area_note = if from_prose { format!("{area_note}; shape read from the ability text") } else { area_note };
         let w = &self.constants.weights;
         let survival = -harm_damage;
-        let score = w.score(value.damage, value.control, survival, if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 });
+        let score = w.score(value.total_damage(), value.control, survival, if is_limited(block, &self.book, ability) { 1.0 } else { 0.0 });
         Some(Plan {
             kind: PlanKind::Strike,
             actor_id: actor.id.clone(),
@@ -118,11 +117,11 @@ impl<'a> Ctx<'a> {
             targets,
             movement: vec![],
             picks: vec![],
-            expected_damage: value.damage,
+            expected_damage: value.total_damage(),
             control: value.control,
             survival,
             score,
-            reason: format!("area effect, expected damage {:.1}, control {:.1}, ally harm {harm_damage:.1}", value.damage, value.control),
+            reason: format!("area effect, expected damage {:.1}, control {:.1}, ally harm {harm_damage:.1}", value.total_damage(), value.control),
             resource,
             area: Some(area_note),
             choice: None,
@@ -144,11 +143,9 @@ pub fn zone_repick(state: &EncounterState, zone_id: &str, constants: &PolicyCons
     let class = area_class(&zone.zone.area);
     let count = constants.area_counts.of(class);
     let per_target = |t: &Combatant| {
-        let mut v = ctx.effect_value(actor, block, effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0;
-        v.damage = v.damage.min(hit_points(t));
-        v
+        ctx.one_turn(|| ctx.effect_value(actor, block, effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0).capped(hit_points(t))
     };
-    let immediate = |t: &Combatant| per_target(t).damage;
+    let immediate = |t: &Combatant| per_target(t).total_damage();
     let current = &zone.members;
     if zone.zone.spares == Some(ZoneSpares::Opponents) {
         // An ally-only zone's roster is the caster's side; the planner for ally zones is a later ticket, so it keeps what stands.

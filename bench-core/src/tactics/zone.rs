@@ -71,7 +71,7 @@ impl<'a> Ctx<'a> {
         let k = if concentration { self.concentration_keep(actor) } else { 1.0 };
         let placed = zones.iter().filter(|z| z.origin == ZoneOrigin::TargetPoint);
         let roster = match placed.clone().find(|z| z.on.contains(&ZoneMoment::Appear)).or_else(|| placed.clone().next()) {
-            Some(z) => Some(self.area_plan(actor, block, ability, section, None, &z.area, &z.effect, false, false, Footing::default())?),
+            Some(z) => Some(self.one_turn(|| self.area_plan(actor, block, ability, section, None, &z.area, &z.effect, false, false, Footing::default()))?),
             None => None,
         };
         let mut taken = Vec::new();
@@ -80,9 +80,7 @@ impl<'a> Ctx<'a> {
         let mut aura_note = None;
         for zone in zones {
             let per_target = |t: &Combatant| {
-                let mut v = self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0;
-                v.damage = v.damage.min(hit_points(t));
-                v
+                self.one_turn(|| self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0).capped(hit_points(t))
             };
             let (mut foes, mut allies, closing, aura): (Vec<&Combatant>, Vec<&Combatant>, bool, Option<&str>) = match zone.origin {
                 ZoneOrigin::TargetPoint => {
@@ -114,9 +112,9 @@ impl<'a> Ctx<'a> {
             };
             once = parts[0].0;
             for (full, harm, n) in parts {
-                total.damage += full.damage * n;
+                total.damage += full.total_damage() * n;
                 total.control += full.control * n;
-                total_harm += (harm.damage + harm.control) * n;
+                total_harm += (harm.total_damage() + harm.control) * n;
                 firings += n;
             }
         }
@@ -127,7 +125,7 @@ impl<'a> Ctx<'a> {
         let value = if zones.len() == 1 {
             format!(
                 "per firing {:.1} damage {:.1} control {:.1} ally harm; {firings:.2} firings",
-                once.damage,
+                once.total_damage(),
                 once.control,
                 if firings > 0.0 { total_harm / firings } else { 0.0 }
             )
@@ -168,7 +166,7 @@ impl<'a> Ctx<'a> {
         if !self.opponents(actor).any(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Near) {
             return (vec![], vec![], false, "bearer at far: no members");
         }
-        let immediate = |t: &Combatant| per_target(t).damage;
+        let immediate = |t: &Combatant| per_target(t).total_damage();
         let mut ranked = self.ranked_opponents(actor, Some(&immediate));
         ranked.truncate(self.constants.area_counts.of(area_class(&zone.area)));
         (ranked, vec![], true, "projected: the size class closes in, one round of closing")
