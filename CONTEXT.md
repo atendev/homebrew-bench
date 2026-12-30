@@ -364,7 +364,7 @@ A hold that one creature's attack or ability puts on another. The held creature 
 _Avoid_: Grab, pin, restraint
 
 **Swallowed**:
-Being inside another creature, the swallower. A swallowed creature can affect only its swallower and whatever else is inside with it; nothing outside can affect it, and the swallower harms it only through the damage the swallow deals each turn. It is still in the fight. It gets out when the swallower dies, leaves the fight or regurgitates it, or by a teleport that needs no sight. It is neither Grappled by its swallower nor sealed off.
+Being inside another creature, the swallower. A swallowed creature can affect only its swallower and whatever else is inside with it; nothing outside can affect it, and the swallower harms it only through the damage the swallow deals each turn. It is still in the fight. It gets out when the swallower dies, leaves the fight or regurgitates it, or by a teleport that needs no sight, unless the swallower prevents teleports. It is neither Grappled by its swallower nor sealed off.
 _Avoid_: Engulfed (the Shambling Mound's Engulf is a grapple), eaten, removed
 
 **Escape**:
