@@ -234,6 +234,7 @@ fn disposition_blinded_gives_disadvantage() {
         source: None,
         ends_on_damage: false,
         started_round: 0, zone: None, escape: None,
+        grapple: None,
     });
     let state = test_encounter(
         vec![test_stat_block("fighter", "Fighter", 20, 16), test_stat_block("goblin", "Goblin", 7, 15)],

@@ -77,6 +77,8 @@ impl<'a> Ctx<'a> {
             || effects.iter().any(|effect| match effect {
                 Effect::DropToZero => self.state.ward_on(&target.id).is_none(),
                 Effect::Condition(c) => self.stops(c, target),
+                // No ids: a save's stakes skip the checks for what this ability already holds.
+                Effect::Grapple(g) => crate::engine::grapple_refusal(self.state, "", "", target, g).is_none() && g.conditions().any(|c| self.stops(&c, target)),
                 Effect::HitPointBands(bands) => self.takes_out(bands.applying(target.hp), target),
                 _ => false,
             })

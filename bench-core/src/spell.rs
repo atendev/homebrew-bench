@@ -263,7 +263,7 @@ impl SpellEffect {
     fn check_zones(&self) -> Result<(), String> {
         let mut zones = false;
         for (i, effect) in self.effects.iter().enumerate() {
-            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
+            effect.check_zones(true).and_then(|()| effect.check_grapples()).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
             if matches!(effect, Effect::Zone(z) if z.while_able || z.needs_sight) {
                 return Err(format!("spell {} effects[{i}]: while_able and needs_sight belong to a trait aura", self.id));
             }
@@ -280,6 +280,9 @@ impl SpellEffect {
             }
         }
         for (i, delayed) in self.delayed.iter().enumerate() {
+            if delayed.effect.holds_grapple() {
+                return Err(format!("spell {} delayed[{i}]: a delayed effect may not hold a grapple", self.id));
+            }
             delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).and_then(|()| delayed.effect.check_bands(true)).and_then(|()| delayed.effect.check_immunity(false)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
         }
         if zones && self.target_count.is_some() {

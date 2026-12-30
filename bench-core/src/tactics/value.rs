@@ -94,7 +94,7 @@ impl<'a> Ctx<'a> {
             Effect::Area(area) => self.effect_value(actor, block, &area.effect, target, depth + 1, footing).0,
             // A zone cast is planned by `zone_plan`; read inside another effect it is no value.
             Effect::Zone(_) => Value::default(),
-            Effect::HitPointBands(_) | Effect::ChooseOne(_) => self.landed_value(actor, block, std::slice::from_ref(effect), None, target, depth, footing),
+            Effect::HitPointBands(_) | Effect::ChooseOne(_) | Effect::Grapple(_) => self.landed_value(actor, block, std::slice::from_ref(effect), None, target, depth, footing),
             Effect::Dies if self.state.ward_on(&target.id).is_some() => Value::default(),
             Effect::Dies => removal_value(target),
             Effect::Vanishes(vanishes) if vanishes.reaches(&target_block.creature_type) => removal_value(target),
@@ -388,21 +388,22 @@ impl<'a> Ctx<'a> {
         for step in steps {
             match step {
                 MultiattackStep::Action { action_id, count, cast } => {
-                    total.add(slot(action_id, cast.as_ref()).scaled(f64::from(*count)));
+                    total.add_uses(slot(action_id, cast.as_ref()), *count);
                 }
                 MultiattackStep::Choice { options, pick } => {
                     let mut scored: Vec<(f64, usize, Value)> = options
                         .iter()
                         .enumerate()
                         .map(|(i, o)| {
-                            let v = slot(&o.action_id, o.cast.as_ref()).scaled(f64::from(o.count));
+                            let mut v = Value::default();
+                            v.add_uses(slot(&o.action_id, o.cast.as_ref()), o.count);
                             (v.worth(), i, v)
                         })
                         .collect();
                     scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
                     let mut chosen: Vec<usize> = Vec::new();
                     for (_, i, v) in scored.into_iter().take(*pick as usize) {
-                        total.add(v);
+                        total.add_uses(v, 1);
                         chosen.push(i);
                     }
                     chosen.sort_unstable();
@@ -418,7 +419,7 @@ impl<'a> Ctx<'a> {
                         }
                     }
                     if let Some((_, i, v, p)) = best {
-                        total.add(v);
+                        total.add_uses(v, 1);
                         picks.push(vec![i]);
                         picks.extend(p);
                     }

@@ -393,6 +393,7 @@ fn check_aura(entry: &AbilityEntry, effect: &Effect, zone: &crate::effect::ZoneE
     effect.check_zones(true)?;
     effect.check_dice()?;
     effect.check_repeat_dc()?;
+    effect.check_grapples()?;
     effect.check_breaks(false)?;
     effect.check_bands(false)?;
     effect.check_choices_at(Some("a zone"), &mut 0)?;
@@ -549,7 +550,7 @@ fn refuse_roll_modifier<E: serde::de::Error>(entry: &AbilityEntry, effect: &Effe
     if let Some(name) = effect.held_resistance() {
         return Err(E::custom(format!("{}: {name} is a trait effect of its own", entry.id)));
     }
-    effect.check_summons(None).and_then(|()| effect.check_dice()).and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
+    effect.check_summons(None).and_then(|()| effect.check_dice()).and_then(|()| effect.check_repeat_dc()).and_then(|()| effect.check_grapples()).and_then(|()| effect.check_zones(false)).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).map_err(|e| E::custom(format!("{}: {e}", entry.id)))
 }
 
 impl StatBlock {

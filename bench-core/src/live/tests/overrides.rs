@@ -35,6 +35,7 @@ fn override_ending_concentration_with_an_incapacitating_condition() {
         source: Some("goblin-warrior".into()),
         ends_on_damage: false,
         started_round: 0, zone: None, escape: None,
+        grapple: None,
     });
     let outcome = set(&mut stunned, "goblin-warrior.conditions", serde_json::json!(["stunned"])).unwrap();
     assert_eq!(goblin(&stunned), None);
@@ -95,6 +96,7 @@ fn override_ending_concentration_for_end_state_and_concentration_overrides() {
         source: Some("goblin-warrior".into()),
         ends_on_damage: false,
         started_round: 0, zone: None, escape: None,
+        grapple: None,
     });
     set(&mut holding, "goblin-warrior.end_state", Value::from("dead")).unwrap();
     assert!(holding.combatants.iter().find(|c| c.id == "standard-striker-03").unwrap().conditions.is_empty(), "what it held ends");

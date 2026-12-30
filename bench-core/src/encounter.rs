@@ -101,6 +101,19 @@ pub struct ConditionInstance {
     /// conditions (ADR 0025, held zones). Cleared when the zone ends.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub zone: Option<String>,
+    /// The grapple this instance belongs to. Whatever ends the grapple removes every instance
+    /// with the same mark.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grapple: Option<GrappleMark>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+pub struct GrappleMark {
+    pub source: String,
+    /// The id of the grappler's ability that landed it.
+    pub ability: String,
+    /// The farthest band the two may be in before the grappler lets go.
+    pub hold: RangeBand,
 }
 
 /// One active modifier from a timed effect.

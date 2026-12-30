@@ -287,14 +287,25 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
             continue;
         }
         let (modifier, dc) = (query::escape_modifier(block, escape.check), query::escape_dc(&escape));
-        let success = check_success(modifier, dc);
+        let once = check_success(modifier, dc);
+        let success = if escape.disadvantage { once * once } else { once };
         let freed = scratch.get_or_insert_with(|| state.clone());
         let i = freed.combatants.iter().position(|c| c.id == actor_id)?;
-        let removed = freed.combatants[i].conditions.remove(index);
+        let held = freed.combatants[i].conditions.clone();
+        // A grapple ends as one unit, so the escape wins back the most any of it takes.
+        let factor = match &instance.grapple {
+            Some(mark) => {
+                freed.combatants[i].conditions.retain(|c| c.grapple.as_ref() != Some(mark));
+                held.iter().filter(|c| c.grapple.as_ref() == Some(mark)).map(|c| condition_factor(c.condition)).fold(0.0, f64::max)
+            }
+            None => {
+                freed.combatants[i].conditions.remove(index);
+                condition_factor(instance.condition)
+            }
+        };
         let next = choose(freed, actor_id, Section::Action, constants).map_or(0.0, |p| p.score);
         let zone = Ctx::new(freed, constants, None).zone_pass_chance(&freed.combatants[i], instance.condition);
-        freed.combatants[i].conditions.insert(index, removed);
-        let factor = condition_factor(instance.condition);
+        freed.combatants[i].conditions = held;
         let value = factor * next * success * zone;
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
             chosen = Some(EscapePlan {
@@ -441,6 +452,9 @@ struct Value {
     survival: f64,
     /// A kill band the target's Hit Points fit is among the effects counted here.
     band_kill: bool,
+    /// The part of `control` and of `later` that only a grapple adds. A Multiattack counts it once.
+    grip_control: f64,
+    grip_later: f64,
 }
 
 impl Value {
@@ -451,10 +465,26 @@ impl Value {
         self.heal += other.heal;
         self.survival += other.survival;
         self.band_kill |= other.band_kill;
+        self.grip_control += other.grip_control;
+        self.grip_later += other.grip_later;
+    }
+
+    /// Adds `times` uses of `step` against the same target, whose grapple lands at most once
+    /// among them and what `self` already holds.
+    fn add_uses(&mut self, step: Value, times: u32) {
+        if times == 0 {
+            return;
+        }
+        let (control, later) = (self.grip_control.max(step.grip_control), self.grip_later.max(step.grip_later));
+        let held = (self.grip_control, self.grip_later);
+        self.add(step.scaled(f64::from(times)));
+        self.control -= held.0 + f64::from(times) * step.grip_control - control;
+        self.later -= held.1 + f64::from(times) * step.grip_later - later;
+        (self.grip_control, self.grip_later) = (control, later);
     }
 
     fn scaled(self, factor: f64) -> Value {
-        Value { damage: self.damage * factor, later: self.later * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor, band_kill: self.band_kill && factor > 0.0 }
+        Value { damage: self.damage * factor, later: self.later * factor, control: self.control * factor, heal: self.heal * factor, survival: self.survival * factor, band_kill: self.band_kill && factor > 0.0, grip_control: self.grip_control * factor, grip_later: self.grip_later * factor }
     }
 
     /// What a Multiattack choice ranks its options by, and what a step-out must beat.

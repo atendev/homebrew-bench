@@ -150,6 +150,7 @@ fn a_bearer_that_cant_act_gets_no_extra_action_value() {
         source: Some("standard-caster-05".into()),
         ends_on_damage: false,
         started_round: 0, zone: None, escape: None,
+        grapple: None,
     });
     only_haste(&mut state);
     let plan = choose_action(&state, "standard-caster-05");
@@ -321,7 +322,7 @@ fn a_condition_the_caster_put_on_an_opponent_counts_as_held_whatever_its_duratio
     for duration in [Duration::Rounds(3), Duration::Concentration, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: true, on_damage: None, turn_end: true }, Duration::UntilSave { ability: crate::stat_block::Ability::Wis, dc: Some(15), concentration: false, on_damage: None, turn_end: true }] {
         let recast = recast_after_holding(|state| {
             let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
-            ogre.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+            ogre.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: duration.clone(), source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
         });
         assert!(!recast, "{duration:?}");
     }
@@ -361,7 +362,7 @@ fn a_condition_on_an_opponent_at_zero_hit_points_no_longer_holds_the_caster() {
     let recast = recast_after_holding(|state| {
         let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre").unwrap();
         ogre.hp = 0;
-        ogre.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+        ogre.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: Duration::Concentration, source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
     });
     assert!(recast);
 }

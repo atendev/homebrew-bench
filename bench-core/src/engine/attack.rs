@@ -108,8 +108,13 @@ pub(super) fn resolve_attack(
             let marked = state.player_dice.all_entered_since(actor_id);
             apply_damage(state, stream, &target.id, damage, Some(actor_id), marked, critical, events)?;
             for effect in &attack.on_hit {
-                resolve_effect(state, stream, actor_id, effect.clone(), &[target_id.clone()], events)?;
+                let hit = std::slice::from_ref(target_id);
+                match effect {
+                    Effect::Grapple(g) => grapple::land(state, stream, actor_id, g, attack.reach, hit, events)?,
+                    _ => resolve_effect(state, stream, actor_id, effect.clone(), hit, events)?,
+                }
             }
+            grapple::release(state, events);
         }
         end_triggering_attack(state, stream, target_id, events)?;
     }
