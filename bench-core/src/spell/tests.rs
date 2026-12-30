@@ -635,6 +635,23 @@ fn phantasmal_killer_hinders_one_target_and_scales_both_its_damages_by_slot() {
 }
 
 #[test]
+fn phantasmal_force_deals_its_damage_on_the_failed_save_and_again_until_the_target_studies_it() {
+    let entry = &effects_file()["phantasmal-force"];
+    assert_eq!((&entry["level"], &entry["concentration"], &entry["target_count"]), (&serde_json::json!(2), &serde_json::json!(true), &serde_json::json!(1)));
+    assert_eq!(entry["agent_clauses"].as_array().expect("agent clauses").len(), 2);
+    assert!(entry.get("scaling").is_none());
+    let cast = cast_json("phantasmal-force", 2);
+    let save = save_of(&cast[0]);
+    assert_eq!((&save["ability"], &save["no_damage_on_success"]), (&serde_json::json!("int"), &serde_json::json!(true)));
+    assert_eq!(dice_of(&cast[0]), vec![("2d8".to_string(), "psychic".to_string())]);
+    let held = &save["on_failure"][0]["timed_modifier"];
+    assert_eq!((&held["target"], &held["change"], &held["duration"]), (&serde_json::json!("source_turn_start"), &serde_json::json!("none"), &serde_json::json!("concentration")));
+    assert_eq!(held["source_ability"], "phantasmal-force");
+    assert_eq!(held["on_turn_start"], serde_json::json!([{"damage": {"dice": "2d8", "modifier": 0, "type": "psychic", "magical": true}}]));
+    assert_eq!((&held["escape"]["check"], &held["escape"]["dc"]), (&serde_json::json!("intelligence_investigation"), &serde_json::json!("spell")));
+}
+
+#[test]
 fn every_area_spell_whose_text_lets_the_caster_choose_targets_spares_allies() {
     for (id, level) in [("sleep", 1), ("slow", 3), ("divine-word", 7), ("weird", 9)] {
         assert_eq!(cast_json(id, level)[0]["area"]["spares"], "chosen", "{id}");
