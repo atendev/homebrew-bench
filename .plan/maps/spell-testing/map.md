@@ -246,6 +246,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build the Phantasmal Force entry](tickets/215-build-the-phantasmal-force-entry.md)
+- [Fix the panel and escape review findings](tickets/240-batch-2-review-findings.md)
 - [Should a spell's lift include the attacks its caster draws?](tickets/238-should-a-spells-lift-include-the-attacks-its-caster-draws.md)
 - [Should the keep-concentration estimate count area attacks a foe would not aim at the caster?](tickets/239-should-the-keep-estimate-count-area-attacks-not-aimed-at-the-caster.md)
 - [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md)
@@ -448,6 +449,7 @@ Blocking in brackets.
 - [Switch the SRD grapplers](tickets/231-switch-the-srd-grapplers.md) (blocked by 230)
 - [Ability check Disadvantage on Escape](tickets/233-ability-check-disadvantage-on-escape.md) (blocked by 230)
 - [Build six-member spell panels that keep their members](tickets/235-build-six-member-spell-panels-that-keep-their-members.md) (closed)
+- [Fix the panel and escape review findings](tickets/240-batch-2-review-findings.md) (blocked by 214, 235)
 - [Let a new concentration spell replace one that holds no condition](tickets/237-let-a-new-concentration-spell-replace-one-that-holds-no-condition.md) (blocked by 140)
 
 ### Grilling tickets
