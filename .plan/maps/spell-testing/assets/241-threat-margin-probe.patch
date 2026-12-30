@@ -1,0 +1,137 @@
+diff --git a/bench-core/src/rng.rs b/bench-core/src/rng.rs
+index a995d0ee..6e98ccb5 100644
+--- a/bench-core/src/rng.rs
++++ b/bench-core/src/rng.rs
+@@ -112,6 +112,7 @@ impl Stream {
+ /// first 64 bits as a `u64`. This mixing is stable across platforms and Rust
+ /// versions, preserving the bit-for-bit replay guarantee in ADR 0007.
+ pub fn derive_fight_seed(master_seed: u64, fight_index: u64) -> u64 {
++    let master_seed = master_seed.wrapping_add(crate::tactics::probe::reseed());
+     use sha2::{Digest, Sha256};
+     let mut hasher = Sha256::new();
+     hasher.update(master_seed.to_be_bytes());
+diff --git a/bench-core/src/tactics.rs b/bench-core/src/tactics.rs
+index d8e5ebcb..430aeb01 100644
+--- a/bench-core/src/tactics.rs
++++ b/bench-core/src/tactics.rs
+@@ -31,6 +31,7 @@ mod read;
+ mod reaction;
+ mod resist;
+ mod summon;
++pub mod probe;
+ mod threat;
+ mod turn_start;
+ mod value;
+@@ -190,6 +191,11 @@ fn chosen(ctx: &Ctx, actor_id: &str, section: Section) -> Option<Plan> {
+     if Ctx::held_back(actor) {
+         return None;
+     }
++    if section == Section::Action {
++        let mut t: Vec<f64> = ctx.opponents(actor).filter(|c| c.end_state == EndState::Active).map(|c| ctx.threat(c)).collect();
++        t.sort_by(|a, b| b.total_cmp(a));
++        probe::count(actor, &t);
++    }
+     let block = ctx.block(actor)?;
+     let extra_uses = match section {
+         Section::Extra => Some(query::extra_action_uses(state, actor_id)?),
+@@ -763,6 +769,7 @@ impl<'a> Ctx<'a> {
+                 .then(keep.contains(&b.3.id).cmp(&keep.contains(&a.3.id)))
+                 .then(a.3.id.cmp(&b.3.id))
+         });
++        probe::reorder(actor, &mut rows);
+         rows.into_iter().map(|r| r.3).collect()
+     }
+ 
+diff --git a/bench-core/src/tactics/probe.rs b/bench-core/src/tactics/probe.rs
+new file mode 100644
+index 00000000..2e30d2e9
+--- /dev/null
++++ b/bench-core/src/tactics/probe.rs
+@@ -0,0 +1,75 @@
++//! Ticket 241 probe, never merged. BENCH_RESEED=n reruns every fight on new dice.
++//! BENCH_TARGET=<rule>:<margin> with rule immediate, hp or spread; BENCH_SIDE=party or foes limits it to one side.
++//! BENCH_GAPS=1 prints, per side, how close the top two threats were at each main action.
++use crate::encounter::Combatant;
++use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++use std::sync::OnceLock;
++
++pub fn reseed() -> u64 {
++    static S: OnceLock<u64> = OnceLock::new();
++    *S.get_or_init(|| std::env::var("BENCH_RESEED").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0).wrapping_mul(0x9E37_79B9_7F4A_7C15))
++}
++
++fn rule() -> Option<&'static (String, f64, Option<String>)> {
++    static R: OnceLock<Option<(String, f64, Option<String>)>> = OnceLock::new();
++    R.get_or_init(|| {
++        let v = std::env::var("BENCH_TARGET").ok()?;
++        let (name, margin) = v.split_once(':')?;
++        Some((name.into(), margin.parse().unwrap(), std::env::var("BENCH_SIDE").ok()))
++    })
++    .as_ref()
++}
++
++fn is_party(c: &Combatant) -> bool {
++    PARTY.iter().any(|p| c.id.contains(p))
++}
++const PARTY: [&str; 4] = ["standard-striker", "standard-caster", "standard-healer", "standard-defender"];
++
++pub(super) fn reorder(actor: &Combatant, rows: &mut [(f64, f64, f64, &Combatant)]) {
++    let Some((name, margin, side)) = rule() else { return };
++    if side.as_deref().is_some_and(|s| (s == "party") != is_party(actor)) {
++        return;
++    }
++    let Some(top) = rows.first().map(|r| r.0) else { return };
++    let near = rows.iter().take_while(|r| r.0 >= top * (1.0 - margin)).count();
++    let near = &mut rows[..near];
++    match name.as_str() {
++        "immediate" => near.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.2.total_cmp(&b.2))),
++        "hp" => near.sort_by(|a, b| a.2.total_cmp(&b.2)),
++        "spread" => {
++            let digit = actor.id.bytes().last().map_or(0, usize::from);
++            let n = near.len();
++            near.sort_by(|a, b| a.3.id.cmp(&b.3.id));
++            near.rotate_left(digit % n);
++        }
++        other => panic!("unknown rule {other}"),
++    }
++}
++
++const EDGES: [f64; 6] = [0.0, 0.01, 0.05, 0.10, 0.20, 0.30];
++static GAPS: [[AtomicU64; 8]; 2] = [const { [const { AtomicU64::new(0) }; 8] }; 2];
++
++pub(super) fn count(actor: &Combatant, threats: &[f64]) {
++    static ON: OnceLock<bool> = OnceLock::new();
++    if !*ON.get_or_init(|| std::env::var("BENCH_GAPS").is_ok()) {
++        return;
++    }
++    let side = &GAPS[usize::from(is_party(actor))];
++    let slot = match threats {
++        [a, b, ..] if *a > 0.0 => {
++            let gap = (a - b) / a;
++            EDGES.iter().position(|e| gap <= *e).unwrap_or(6)
++        }
++        _ => 7,
++    };
++    side[slot].fetch_add(1, Relaxed);
++}
++
++pub fn print_gaps() {
++    if std::env::var("BENCH_GAPS").is_ok() {
++        for (i, name) in ["foes", "party"].iter().enumerate() {
++            let row: Vec<String> = GAPS[i].iter().map(|n| n.load(Relaxed).to_string()).collect();
++            eprintln!("GAPS {name} {}", row.join(" "));
++        }
++    }
++}
+diff --git a/bench/src/main.rs b/bench/src/main.rs
+index baeb92e5..9ab8df4f 100644
+--- a/bench/src/main.rs
++++ b/bench/src/main.rs
+@@ -41,6 +41,7 @@ fn main() {
+         Some(command) => run(command),
+         None => Err(CodedError::new(ErrorCode::InvalidArgument, "no command given; use --help or help --json")),
+     };
++    bench_core::tactics::probe::print_gaps();
+     match result {
+         Ok(output) => {
+             println!("{output}");
