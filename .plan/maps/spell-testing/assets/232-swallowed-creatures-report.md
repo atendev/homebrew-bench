@@ -33,3 +33,9 @@ Ticket: [232 Swallowed creatures](../tickets/232-swallowed-creatures.md). Resolv
 
 ## Audit
 
+Approved in round 2 of 5. GPT was skipped both times: Copilot credits were at 17, under the limit of 20.
+
+- Round 1: Claude (claude-opus-5-6) APPROVE 8, Gemini (gemini-4-neon) DISAPPROVE 7. Two blocking problems, both fixed: the reach predicate had to be directed, since contents reach the swallower but not the reverse, and a creature that vanishes inside kept its place. Four minor problems, all fixed: the glossary ignored `no_teleport`, release inside a sealed or swallowed swallower, the tick on a Stable creature, and how the cost of `blocks` is counted.
+- Round 2: Claude APPROVE 9, Gemini APPROVE 9, no problems.
+
+Minor problems declined: none.
