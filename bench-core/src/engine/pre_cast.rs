@@ -70,7 +70,7 @@ fn declared(state: &mut EncounterState, d: &Declaration) -> Result<Vec<EngineEve
     if spell.casting_time != CastingTime::Long {
         return Err(refuse(format!("only a long spell is pre-cast, and its casting time is {}; cast it in the fight", spell.casting_time.as_str())));
     }
-    if spell.is_homebrew() && level > spell.level && spell.scaling.is_empty() && spell.upcast_clause.is_none() {
+    if spell.is_homebrew() && level > spell.level && !spell.has_upcast_rule() {
         return Err(refuse(format!("the entry has no upcast rule, so a level {level} slot does nothing more than a level {} slot", spell.level)));
     }
     let find = |id: &str| state.combatants.iter().find(|c| c.id == id);

@@ -19,7 +19,7 @@ The entry holds one `summon` effect with `count`, `command` and `stat_block`. Co
 - **Stat block.** It is a monster stat block (`bench schema monster`) and needs `id`, `name`, `source`, `schema_version`, `size`, `type`, `alignment`, `armor_class`, `hit_points`, `speeds`, `ability_scores`, `initiative`, `proficiency_bonus`, `senses` (with `passive_perception`) and its `actions`. Write its Hit Points in `hit_points.average`, at least 1, with `dice` as `<average at the spell's level>d1`.
 - **Abilities.** Write every ability in the template as `kind: modeled` with no `agent_clauses`. The loader refuses an `unmodeled` ability or one with `agent_clauses` there, because nothing asks for assumptions about a template. A creature sentence the effects cannot express goes in the spell's `agent_clauses`, naming the creature's ability.
 - **Count.** A cast makes at most 10. A `count` that can pass 10 at the largest inputs is refused.
-- **Upcast.** Put a higher slot's numbers in formulas over `cast_level`; `scaling` rules do not reach inside a template. Spell batch adds upcast rows only for `scaling` or `upcast_clause`, so formulas alone get the spell-level row. Say so in the review.
+- **Upcast.** Put a higher slot's numbers in formulas over `cast_level`; `scaling` rules do not reach inside a template. A formula naming `cast_level` in `count` or `stat_block` counts as an upcast rule, so spell batch adds the upcast rows. An `upcast_clause` beside them holds only growth that no formula applies, or the live agent applies it twice.
 - **Placement.** The cast takes no target ids, so leave out `target_count`. A `summon` is refused inside `delayed`, a `zone` or another summon.
 
 A summon leaves the fight at 0 Hit Points, when concentration ends, or when its caster goes down. The engine tracks no other duration, so on a non-concentration spell the creature stays until one of the others; flag that.
@@ -41,6 +41,5 @@ Add each of these to step 3's `intake_flags`:
 | You picked one variant | Which one, and that the others are agent clauses |
 | You inferred `command`, the repeat's action or a creature number | What you read it from |
 | The creature has sentences in `agent_clauses` | That batch plays the creature without them |
-| Higher-slot numbers are formulas with no `scaling` or `upcast_clause` | That spell batch runs only the spell-level row |
 
 Done when the card from `bench spell <id> --spell <file>` shows the `summon` effect or the effects to repeat, the file holds `repeat` for a repeat attack, every creature sentence is in the template or an agent clause, and each case above that applies has its flag.

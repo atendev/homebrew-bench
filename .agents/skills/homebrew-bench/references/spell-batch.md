@@ -43,8 +43,8 @@ Leave out `--assumptions` when the entry has no clauses. There is no monster arg
 
 | Spell | Rows |
 |---|---|
-| Level L with no `scaling` and no `upcast_clause` | The headline row: party level 2L-1, cast at level L. |
-| Level L with either | The headline row, and an upcast row for each cast level N above L, up to 9, at party level 2N-1. |
+| Level L with no upcast rule: no `scaling`, no `upcast_clause`, no summon formula naming `cast_level` | The headline row: party level 2L-1, cast at level L. |
+| Level L with any of them | The headline row, and an upcast row for each cast level N above L, up to 9, at party level 2N-1. |
 | Cantrip | Cantrip rows at party levels 1, 5, 11 and 17. |
 
 A `casting_time: long` spell can't be cast in a fight, so batch **pre-casts** it, with no flag to pass. In every fight with the tested spell, its caster casts it just before initiative, spending one slot of the row's cast level and no turn. These carry into round 1:

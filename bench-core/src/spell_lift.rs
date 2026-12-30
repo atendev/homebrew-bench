@@ -45,11 +45,6 @@ pub const LEAN_PULL: f64 = 0.05;
 pub const INTERVAL_METHOD: &str =
     "the mean of the single-monster and group lifts, plus and minus 1.96 standard errors from each shape's per-fight paired differences; it covers the dice only, not the choice of monsters";
 
-/// Whether a slot above the spell's level changes its effect or its clause text.
-pub fn has_upcast_rule(spell: &SpellEffect) -> bool {
-    !spell.scaling.is_empty() || spell.upcast_clause.is_some()
-}
-
 pub(crate) fn headline_party_level(spell_level: u8) -> u8 {
     2 * spell_level - 1
 }
@@ -59,7 +54,7 @@ pub fn plan_rows(spell: &SpellEffect) -> Vec<RowPlan> {
     if spell.level == 0 {
         return CANTRIP_LEVELS.iter().map(|&party_level| RowPlan { kind: RowKind::Cantrip, party_level, cast_level: None, control_spell_level: 0 }).collect();
     }
-    let top = if has_upcast_rule(spell) { 9 } else { spell.level };
+    let top = if spell.has_upcast_rule() { 9 } else { spell.level };
     (spell.level..=top.min(9))
         .map(|n| RowPlan {
             kind: if n == spell.level { RowKind::Headline } else { RowKind::Upcast },
@@ -814,7 +809,7 @@ mod tests {
         SpellBook::srd().unwrap().get(id).unwrap().clone()
     }
 
-    use crate::testing::{committed_panel, homebrew_spell as homebrew, member, panel_with};
+    use crate::testing::{committed_panel, drake_summon, homebrew_spell as homebrew, member, panel_with};
 
     fn rows(spell: &SpellEffect) -> Vec<(RowKind, u8, Option<u8>, u8)> {
         plan_rows(spell).iter().map(|p| (p.kind, p.party_level, p.cast_level, p.control_spell_level)).collect()
@@ -830,6 +825,41 @@ mod tests {
         let flat = homebrew("flat", 2, "action", serde_json::json!({}));
         assert_eq!(rows(&flat), vec![(RowKind::Headline, 3, Some(2), 2)], "no upcast rule, no upcast rows");
         assert_eq!(rows(&srd("meteor-swarm")), vec![(RowKind::Headline, 17, Some(9), 9)]);
+    }
+
+    fn brood(count: serde_json::Value, hit_points: serde_json::Value, extra: serde_json::Value) -> SpellEffect {
+        let mut entry = serde_json::json!({"effects": [drake_summon(count, hit_points)]});
+        entry.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        homebrew("brood", 3, "action", entry)
+    }
+
+    fn cast_levels(spell: &SpellEffect) -> Vec<u8> {
+        plan_rows(spell).iter().filter_map(|p| p.cast_level).collect()
+    }
+
+    #[test]
+    fn a_summon_formula_that_names_cast_level_is_an_upcast_rule() {
+        use serde_json::json;
+        let upcast: Vec<u8> = (3..=9).collect();
+        assert_eq!(cast_levels(&brood(json!({"calc": "cast_level - 2"}), json!(10), json!({}))), upcast, "in the count");
+        assert_eq!(cast_levels(&brood(json!(1), json!({"calc": "10 * cast_level"}), json!({}))), upcast, "in the stat block");
+        let mut nested = brood(json!(1), json!({"calc": "10 * cast_level"}), json!({}));
+        let option = |id: &str, effects: Vec<Effect>| crate::effect::EffectOption { id: id.into(), effects };
+        nested.effects = vec![Effect::ChooseOne(crate::effect::ChooseOne { options: vec![option("a", vec![]), option("b", nested.effects.clone())] })];
+        assert_eq!(cast_levels(&nested), upcast, "under another effect");
+        let flat = brood(json!({"calc": "spellcasting_modifier"}), json!({"calc": "10 * proficiency_bonus"}), json!({}));
+        assert_eq!(cast_levels(&flat), vec![3], "no formula names cast_level");
+        assert_eq!(cast_levels(&srd("giant-insect")), (4..=9).collect::<Vec<_>>());
+        assert_eq!(cast_levels(&srd("summon-dragon")), (5..=9).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn an_upcast_clause_beside_a_summon_formula_still_needs_resolving() {
+        let mut insects = srd("giant-insect");
+        insects.upcast_clause = Some("One more leg.".into());
+        let upcast = RowPlan { kind: RowKind::Upcast, party_level: 9, cast_level: Some(5), control_spell_level: 5 };
+        assert_eq!(cast_levels(&insects), (4..=9).collect::<Vec<_>>());
+        assert!(unmeasured_reason(&insects, &upcast, &level(None)).unwrap().contains("upcast clause"));
     }
 
     #[test]
