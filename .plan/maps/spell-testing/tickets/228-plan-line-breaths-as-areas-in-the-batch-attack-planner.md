@@ -4,6 +4,8 @@ title: Plan Line breaths as areas in the batch attack planner
 type: task
 mode: AFK
 blocked_by: [222]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T09:12:34Z
 ---
 
 ## Question
