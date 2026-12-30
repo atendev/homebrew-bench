@@ -310,3 +310,32 @@ fn haste_carries_lethargy_on_its_extra_action_modifier_only() {
     assert_eq!(with_end.len(), 1);
     assert!(matches!(with_end[0].target, ModifierTarget::ExtraAction { .. }));
 }
+
+#[test]
+fn paralyzed_petrified_and_unconscious_give_speed_0() {
+    let mut state = caster_and(true, "haste");
+    state.settings.rules_vintage = RulesVintage::CURRENT;
+    state.active_modifiers = vec![borne("other", "mage", Some("a"), ModifierTarget::Speed, ModifierChange::Set(60))];
+    for condition in [Condition::Paralyzed, Condition::Petrified, Condition::Unconscious] {
+        state.combatants[1].conditions = vec![ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }];
+        assert_eq!(speed_of(&state, "other"), 0, "{condition:?}");
+        let mut old = state.clone();
+        old.settings.rules_vintage = RulesVintage::HeldSpeedZero.before();
+        assert_eq!(speed_of(&old, "other"), 60, "{condition:?}");
+    }
+    state.combatants[1].conditions.clear();
+    state.combatants[1].end_state = EndState::Stable;
+    assert_eq!(speed_of(&state, "other"), 0);
+}
+
+#[test]
+fn a_held_flyer_has_speed_0_and_owes_no_move() {
+    let mut state = caster_and(true, "haste");
+    state.settings.rules_vintage = RulesVintage::CURRENT;
+    state.stat_blocks[1].stat_block.speeds = [("fly".into(), crate::stat_block::SpeedValue { feet: 60, hover: false })].into_iter().collect();
+    state.combatants[0].engagement = vec!["other".into()];
+    state.combatants[1].engagement = vec!["mage".into()];
+    assert!(must_leave(&state, "other"));
+    state.combatants[1].conditions = vec![ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }];
+    assert!(!must_leave(&state, "other"));
+}
