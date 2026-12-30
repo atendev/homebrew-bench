@@ -23,36 +23,10 @@ Build the rule 197 decided. A condition whose `horizon(duration)` is 2 counts `m
 
 The curve, panel and spell report moved to [223](223-regenerate-the-baselines-for-the-concentration-estimate.md), which runs the one shared full regen. The probes in the four commits stay here.
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Built as decided by 197 and 204, with `POLICY_VERSION` 23 and ADR 0012 amended. A condition that can reach two turns counts up to two rounds cut to the fight's length; later damage stays out of the kill bonus; attack-only conditions use the attack-roll share; Blinded is priced like Restrained. Anything the caller already multiplies by rounds counts one turn. Every row is stale until 223 regenerates, and five tests that read committed rows fail until then.
 
-## Handoff
+Excluded: a baseline regeneration (223), a rules vintage step, and counting past two rounds, so a `save_count` of 3 failures never converts.
 
-Branch `t3/build-condition-horizon-4`, at the commit holding this note.
-
-**Done.** All four commits, `POLICY_VERSION` 23, ADR 0012, deslop (`8b67a1f2`). Clippy adds no warning on new lines. `scripts/slow-tests.sh`: nothing over 10 s. Full `cargo test --no-fail-fast` fails only the five listed below.
-
-**Left, in order.** Fix the four round 1 findings test first, re-probe Blindness/Deafness and Web (the first fix moves them; `assets/205-probe/probe.sh` has dead scratch paths, rewrite them), full tests, council round 2, decision report, resolve (delete this section), push, return `DONE`.
-
-**Council round 1.** Claude opus DISAPPROVE 6, Gemini gemini-4-neon DISAPPROVE 7, GPT skipped (17 Copilot credits). All four blocking, all confirmed by reading the code, none fixed. Raised by:
-1. Gemini. `hold.rs` `advantage_damage` cuts the second round to `rounds_to_drop - 2`; ticket says `- 1`. Fix that, the doc comment, and `horizon.rs`'s last test (drop in (1,2) gives `one * drop`, above 2 gives `2 * one`).
-2. Claude. `value.rs` `save_count_value` reads `held`/`landed` for one turn and scales them for round 2, so round 2 loses the Advantage cut and the second hold factor. Fix idea: replace `Ctx::one_turn: Cell<bool>` with `All | First | Second`; `Second` returns only round 2's part (hold squared, keep and repeat fail left to the tally walk; still one-turn under nesting and `reading_rolls`); `delta` sums both reads per tally state.
-3. Claude. `extra_action_value` is multiplied by rounds but not read for one turn: wrap the `modifier_term` call in `bearer_value` in `one_turn`.
-4. Claude. `summon.rs` `repeat_per_round` action arm reads `slot_free_action` outside `one_turn`: wrap the whole arm (that cache has no other user).
-
-**Found in triage, same class as 3.** `summon.rs` `commanded_damage` builds a fresh `Ctx`, so a summon's on-hit Restrained counts two rounds and is then multiplied by rounds. Set one turn there.
-
-**Failing until 223** (committed rows). Also failing on base: `baseline_check_fails_only_on_a_stale_row_...`, `spells_selector_merges_one_spell_...` (both `bench/tests/cli.rs`), `the_committed_curve_is_stamped_from_current_inputs`, `a_panel_regen_that_picks_the_same_members_stales_no_lift_row`. New with this ticket: `a_doctored_panel_member_fails_verify_and_is_named` (fails at version 22 too, so outcomes moved).
-
-**Test changes to name in the report.** Old `tests/hold.rs` cases now read one turn (`first_turn`); a mark `save_count` case went from 2 successes to 1; the countered-cast batch test runs 60 fights, not 20; the hopeless panel cell wins 2, not 1.
-
-**Probes** (500 fights, win lift, before to after).
-- 1: Acid Arrow 3: +0.020 to +0.020. Snare 1: -0.013 to -0.015. Ice Knife, Bane, Blindness/Deafness unchanged.
-- 2: Web 3: +0.078 to +0.102. Black Tentacles 7: +0.033 to +0.036. Entangle 1: +0.070 to +0.069.
-- 3: Blindness/Deafness 3: +0.016 to +0.032. Color Spray 1: -0.001 to -0.024 (197 predicted -0.005 ±0.018).
-- 4: Blindness/Deafness 3: +0.032 to +0.040. Web 3: +0.102 to +0.124. Hypnotic Pattern 5: +0.065 to +0.047. Fear 5: +0.055 to +0.046. Sleep 1: +0.141 to +0.150. Hold Person 3: +0.013 to +0.016. Snare, Entangle, Black Tentacles within 0.001. Color Spray unchanged. Some control win rates moved too (levels 3 and 5).
-
-**Decisions.** As built: ADR 0012's "Condition horizon" paragraph. A `save_count` of 3 failures (Flesh to Stone) never converts inside two rounds: say so in the report. The zone's roster pick (`zone_plan`'s `area_plan` call) also reads one turn.
-
-**Read first.** `bench-core/src/tactics/{hold.rs,value.rs,summon.rs,tests/horizon.rs}`.
+Report: [205 report](../assets/205-build-the-condition-horizon-report.md).
