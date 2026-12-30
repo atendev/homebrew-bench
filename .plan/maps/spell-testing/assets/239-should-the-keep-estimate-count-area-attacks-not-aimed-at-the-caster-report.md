@@ -6,7 +6,7 @@ Grilling ticket, run in auto mode. An opus stand-in answered in the user's place
 |---|---|---|---|
 | Should the estimate count an area the foe would not aim at the caster? | leave it; count it only within the foe's reach; count only each foe's likely action; count it at a part weight | only within the foe's reach | stand-in |
 | How is reach decided? | the planner's rule through a shared helper, a separate approximation, the whole `area_pick` | shared helper, without the wake reordering, the tie-break and the spare-its-own-side step | stand-in |
-| Adult blue dragon at level 9 loses 2.2 points | accept, add an exception | accept | stand-in |
+| Exceptions for a member that loses | accept, add an exception | none. The stand-in accepted a 2.2 point loss on the adult blue dragon that turned out to be a probe fault (see Audit), so nothing is left to accept | stand-in |
 | The hold chance counts areas the same way | same build, own ticket, leave | own ticket that measures first, after the build | stand-in |
 | Regen | its own, shared | shared with 241 and planner tickets decided by the time 241 closes; each change measured alone first | stand-in |
 | Where is it recorded? | ADR 0012, new ADR | ADR 0012 now as "decided, not yet built"; keep paragraph and glossary term in the build | stand-in |
@@ -28,14 +28,14 @@ Engine 0.1.131, commit 645e438f, `fast` profile. The control party fought all 10
 | 3 | 6000 | 59.07% | 59.07% | 0.00 | 0.00 |
 | 5 | 6000 | 58.20% | 58.18% | -0.02 (-0.05 to +0.02) | -0.02 |
 | 7 | 6000 | 63.97% | 63.97% | 0.00 | -0.05 |
-| 9 | 6000 | 58.65% | 58.47% | -0.18 (-0.35 to -0.01) | -0.87 |
+| 9 | 6000 | 58.65% | 58.65% | 0.00 | -0.68 |
 | 11 | 6000 | 61.03% | 61.63% | +0.60 (+0.40 to +0.80) | -1.35 |
 | 13 | 4500 | 64.76% | 64.76% | 0.00 | -0.27 |
 | 15 | 4000 | 57.62% | 57.62% | 0.00 | -1.45 |
 | 17 | 5500 | 60.31% | 60.31% | 0.00 | -1.93 |
-| All | 50000 | 60.04% | 60.09% | +0.05 (+0.02 to +0.08) | -0.63 (-0.76 to -0.49) |
+| All | 50000 | 60.04% | 60.11% | +0.07 (+0.05 to +0.09) | -0.60 (-0.74 to -0.47) |
 
-Reach moved three members: the giant ape group at level 11 (+7.2 points), the adult blue dragon alone at level 9 (-2.2) and the white dragon wyrmling group at level 5 (-0.2). It flipped 66 fights.
+Reach moved two members: the giant ape group at level 11 (+7.2 points) and the white dragon wyrmling group at level 5 (-0.2). It flipped 39 fights. Likely action moved 15, the worst by -12.8.
 
 ## Is the estimate closer to what happens?
 
@@ -43,12 +43,24 @@ At each caster turn the probe took the three estimates, then followed the damage
 
 | Caster turns | Count | Observed | Today, mean (squared error) | Reach | Likely action |
 |---|---|---|---|---|---|
-| All | 205,695 | 0.653 | 0.568 (0.1958) | 0.576 (0.1892) | 0.597 (0.2020) |
-| Where today and reach differ | 1,907 | 0.930 | 0.141 (0.7749) | 1.000 (0.0610) | 1.000 (0.0610) |
+| All | 205,695 | 0.653 | 0.568 (0.1958) | 0.575 (0.1888) | 0.597 (0.2017) |
+| Where today and reach differ | 1,790 | 0.983 | 0.125 (0.8123) | 1.000 (0.0113) | 1.000 (0.0113) |
 
-In 1,398 turns today's estimate is 0 and reach's is not. The caster took no damage in 95.6% of them and dropped in 2.9%. Turns played under the reach rule give the same picture (1,927 turns, 0.146 against 1.000, observed 0.937).
+The turns that differ, by member:
 
-The reach rule is slightly too sure in the turns it changes: 1.000 against 0.930. Ranks can change after the cast, a bias ADR 0012 already records.
+| Level | Member | Turns | Observed | Today | Reach | Caster dropped |
+|---|---|---|---|---|---|---|
+| 1 | green dragon wyrmling, alone | 956 | 1.000 | 0.000 | 1.000 | 0 |
+| 11 | giant ape, group | 497 | 0.948 | 0.424 | 1.000 | 5 |
+| 1 | white dragon wyrmling, alone | 307 | 1.000 | 0.000 | 1.000 | 0 |
+| 5 | white dragon wyrmling, group | 16 | 0.728 | 0.325 | 1.000 | 4 |
+| 7 | red dragon wyrmling, group | 8 | 1.000 | 0.650 | 1.000 | 0 |
+| 7 | blue dragon wyrmling, group | 4 | 1.000 | 0.650 | 1.000 | 0 |
+| 7 | young silver dragon, alone | 2 | 1.000 | 0.050 | 1.000 | 0 |
+
+The two level 1 members change no fight. Without them, 527 turns give 0.943 observed, 0.425 today and 1.000 reach. Reach has the lower squared error on every member. Turns played under the reach rule give the same picture (1,810 turns, 0.131 against 1.000, observed 0.989).
+
+Reach is slightly too sure against the apes and the level 5 wyrmlings. The likely cause is that ranks change after the cast, a bias ADR 0012 already records. It was not traced.
 
 Not measured: spell lift rows, and the hold chance.
 
@@ -63,16 +75,22 @@ KEEP=1 FIGHTS=500 nice -n 19 cargo test --profile fast -p bench-core --test tmp_
 
 `KEEP` is 0 for today, 1 for reach, 2 for likely action. `WIN` lines hold one digit per fight. `REC` lines hold the three estimates, the observed chance, the hits taken and the round.
 
+## Audit
+
+Council of one: Claude (claude-opus-5-6). Gemini was skipped with 1% of its 5-hour quota left, GPT with 17 Copilot credits left and more than 20 needed.
+
+Round 1, disapproved (7). Blocking: the reach rule looked far worse on the adult blue dragon alone at level 9 (117 turns: observed 0.119, today 0.383, reach 1.000). The cause was a fault in the probe. It looked for an area only at the top of an action, so it dropped the Shatter inside the dragon's Multiattack although the caster ranked second and Shatter reaches two. The probe now checks each area where the estimate reads it, and every figure here is from the rerun. The dragon no longer moves. Two minor problems were fixed: the split by member, and the rank change listed as a bias.
+
 ## Surfaced
 
 **Build the reach rule in the concentration estimate** (task)
 
 - One helper gives the opponents an area can reach: ranked opponents, those `target_barred` bars dropped, the first `area_counts.of(area_class)` taken. `concentration_keep` and the area planner both use it.
-- `concentration_keep` reads the area from the `area` effect or the ability text, as `area_save_rolls` does.
-- Tests: a small area from a foe that ranks the caster third counts nothing; ranked second it counts; a medium Line breath counts at rank three; an opponent the ability cannot affect does not use up a place; an override of `area_counts` moves the estimate; a foe that ranks the caster first is unchanged; `area_plan` and `zone_repick` picks are unchanged.
+- Check each area where `roll_value` reads it (the `Rolls::AreaSaves` branch), so an area inside a Multiattack uses its own size count. A top-level lookup such as `area_of` misses it. An area named only in the ability text is read with `prose_area`.
+- Tests: a small area from a foe that ranks the caster third counts nothing; ranked second it counts, also inside a Multiattack (adult blue dragon, Shatter); a medium Line breath counts at rank three; an opponent the ability cannot affect does not use up a place; an override of `area_counts` moves the estimate; a foe that ranks the caster first is unchanged; `area_plan` and `zone_repick` picks are unchanged.
 - `POLICY_VERSION` up by one, no `RULES_EPOCH` bump, no vintage step.
 - Measure alone on the panel: expect the "Reach" column above.
-- Fold the ADR 0012 line into its keep paragraph with the three known biases, and add **Concentration keep** to `CONTEXT.md` next to **Hold chance**: the policy's estimate, with no counts or formulas.
+- Fold the ADR 0012 line into its keep paragraph with the four known biases, and add **Concentration keep** to `CONTEXT.md` next to **Hold chance**: the policy's estimate, with no counts or formulas.
 - No regen of its own. The shared regen covers it.
 
 **Should the hold chance count area attacks an ally would not aim at the held target?** (grilling, after the build)

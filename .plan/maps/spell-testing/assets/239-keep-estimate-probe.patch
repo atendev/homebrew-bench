@@ -46,10 +46,10 @@ index d8e5ebcb..343d10fd 100644
  mod value;
 diff --git a/bench-core/src/tactics/probe.rs b/bench-core/src/tactics/probe.rs
 new file mode 100644
-index 00000000..3036cbef
+index 00000000..c1672ae0
 --- /dev/null
 +++ b/bench-core/src/tactics/probe.rs
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,32 @@
 +use super::*;
 +use std::cell::RefCell;
 +pub(super) fn variant() -> u8 {
@@ -59,6 +59,7 @@ index 00000000..3036cbef
 +#[derive(Clone)]
 +pub struct Rec { pub id: String, pub k: [f64; 3], pub obs: f64, pub hits: u32, pub round: u32, pub at: String }
 +thread_local! {
++    pub static RANK: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
 +    static OPEN: RefCell<Option<Rec>> = const { RefCell::new(None) };
 +}
 +pub static DONE: std::sync::Mutex<Vec<Rec>> = std::sync::Mutex::new(Vec::new());
@@ -81,11 +82,26 @@ index 00000000..3036cbef
 +        r.obs *= ctx.save_success(ctx.combatant(id).unwrap(), crate::stat_block::Ability::Con, concentration_dc(amount), Magic::None);
 +    });
 +}
+diff --git a/bench-core/src/tactics/reaction.rs b/bench-core/src/tactics/reaction.rs
+index 3c1cbb8d..e82e2d6c 100644
+--- a/bench-core/src/tactics/reaction.rs
++++ b/bench-core/src/tactics/reaction.rs
+@@ -122,6 +122,10 @@ impl<'a> Ctx<'a> {
+                     add((self.effect_value(actor, block, effect, target, depth, footing).0.total_damage(), 0.0), 1.0);
+                 }
+                 Effect::Area(area) if matches!(kind, Rolls::Saves(_) | Rolls::AreaSaves) => {
++                    // The rank is set only while `keep_variant` reads one action's area saves.
++                    if matches!(kind, Rolls::AreaSaves) && super::probe::RANK.get().is_some_and(|r| r >= self.constants.area_counts.of(area_class(&area.area))) {
++                        continue;
++                    }
+                     let inner = if matches!(kind, Rolls::AreaSaves) { Rolls::Saves(None) } else { kind };
+                     add(self.roll_value(actor, block, std::slice::from_ref(&*area.effect), target, inner, depth + 1, footing), 1.0);
+                 }
 diff --git a/bench-core/src/tactics/threat.rs b/bench-core/src/tactics/threat.rs
-index 497b64db..6ec350f3 100644
+index 497b64db..6ef8dba1 100644
 --- a/bench-core/src/tactics/threat.rs
 +++ b/bench-core/src/tactics/threat.rs
-@@ -98,16 +98,30 @@ impl<'a> Ctx<'a> {
+@@ -98,16 +98,31 @@ impl<'a> Ctx<'a> {
      /// counted damage. Each expected hit, and each save effect, is one Constitution save at
      /// `concentration_dc`. 0 when the counted damage would drop the caster.
      pub(super) fn concentration_keep(&self, caster: &Combatant) -> f64 {
@@ -108,14 +124,15 @@ index 497b64db..6ec350f3 100644
 +                if likely.is_some_and(|l| l != index) {
 +                    continue;
 +                }
-+                let reached = focused || variant == 0 || {
-+                    let area = prose_area(a).map(|(area, _)| area).or_else(|| area_of(block, &self.book, &a.effects).map(|e| e.area));
-+                    let barred = self.target_barred(foe, block, a);
-+                    area.is_some_and(|area| ranked.iter().filter(|t| !barred(t)).take(self.constants.area_counts.of(area_class(&area))).any(|t| t.id == caster.id))
-+                };
++                let barred = self.target_barred(foe, block, a);
++                let rank = ranked.iter().filter(|t| !barred(t)).position(|t| t.id == caster.id).unwrap_or(usize::MAX);
++                let within = |area: &Area| focused || variant == 0 || rank < self.constants.area_counts.of(area_class(area));
++                let reached = prose_area(a).map_or(true, |(area, _)| within(&area));
++                super::probe::RANK.set((!focused && variant != 0).then_some(rank));
                  let attacks = if focused { self.roll_value(foe, block, &a.effects, caster, Rolls::Attacks(AttackFilter::Any), 0, Footing::of(a)) } else { (0.0, 0.0) };
 -                let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { area_save_rolls(a) }, 0, Footing::of(a)).0;
 +                let saves = if reached { self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { area_save_rolls(a) }, 0, Footing::of(a)).0 } else { 0.0 };
++                super::probe::RANK.set(None);
                  if best.map_or(true, |(b, s)| attacks.0 + saves > b.0 + s + 1e-9) {
                      best = Some((attacks, saves));
                  }
