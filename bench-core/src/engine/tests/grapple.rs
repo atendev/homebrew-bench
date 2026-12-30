@@ -295,3 +295,172 @@ fn a_batch_turn_change_releases_a_grapple_whose_grappler_is_gone() {
         assert!(held(&state, "pc").is_empty());
     }
 }
+
+fn ticking(at: &str) -> Value {
+    json!({"escape_dc": 14, "each_turn": {"at": at, "damage": [{"dice": "7d1", "type": "acid"}]}})
+}
+
+fn hp(state: &EncounterState, id: &str) -> i32 {
+    state.combatants.iter().find(|c| c.id == id).unwrap().hp
+}
+
+/// Ends turns for two rounds after `crab` grapples `pc`, and names each half-turn that hurt `pc`.
+fn ticks(grapple: Value) -> Vec<String> {
+    let mut state = pit(grapple, |_| {});
+    use_on(&mut state, "crab", "pincer", "pc");
+    let mut hurt = Vec::new();
+    for _ in 0..10 {
+        let ending = state.active_turn.clone().unwrap();
+        let mut before = hp(&state, "pc");
+        crate::engine::turn::finish_turn(&mut state).unwrap();
+        if hp(&state, "pc") < before {
+            hurt.push(format!("end {ending}"));
+        }
+        before = hp(&state, "pc");
+        crate::engine::turn::start_next_turn(&mut state).unwrap();
+        if hp(&state, "pc") < before {
+            hurt.push(format!("start {}", state.active_turn.as_deref().unwrap()));
+        }
+    }
+    hurt
+}
+
+#[test]
+fn each_turn_damage_comes_at_its_own_moment() {
+    assert_eq!(ticks(ticking("source_turn_end")), ["end crab", "end crab"]);
+    assert_eq!(ticks(ticking("source_turn_start")), ["start crab", "start crab"]);
+    assert_eq!(ticks(ticking("own_turn_start")), ["start pc", "start pc"]);
+}
+
+/// `pc` held by `crab` and then put down in `end_state` with 0 Hit Points.
+fn downed(at: &str, end_state: EndState) -> EncounterState {
+    let mut state = pit(ticking(at), |_| {});
+    use_on(&mut state, "crab", "pincer", "pc");
+    state.combatants[0].hp = 0;
+    state.combatants[0].end_state = end_state;
+    state
+}
+
+#[test]
+fn a_tick_on_a_creature_at_zero_costs_one_death_save_failure() {
+    let mut state = downed("source_turn_end", EndState::Unconscious);
+    crate::engine::turn::finish_turn(&mut state).unwrap();
+    assert_eq!(state.combatants[0].death_saves.failures, 1);
+}
+
+#[test]
+fn a_dying_creature_takes_its_own_tick_after_its_death_save() {
+    let mut state = downed("own_turn_start", EndState::Unconscious);
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::DeathSaveTurns;
+    state.active_turn = Some("eel".into());
+    let events = crate::engine::turn::start_next_turn(&mut state).unwrap();
+    let at = |kind: &str| events.iter().position(|e| e.kind == kind && e.target_id.as_deref() == Some("pc"));
+    let (save, damage) = (at("death_save").unwrap(), at("damage"));
+    // A natural 20 on the death save stands it up, and the tick then lands at its turn start.
+    assert!(save < damage.unwrap(), "{events:?}");
+}
+
+#[test]
+fn a_stable_creature_takes_its_own_tick_and_is_dying_again() {
+    let mut state = downed("own_turn_start", EndState::Stable);
+    state.active_turn = Some("eel".into());
+    crate::engine::turn::start_next_turn(&mut state).unwrap();
+    assert_eq!(state.combatants[0].end_state, EndState::Unconscious);
+    assert_eq!(state.combatants[0].death_saves.failures, 1);
+}
+
+#[test]
+fn a_tick_of_two_damage_types_asks_one_concentration_save() {
+    let grapple = json!({"escape_dc": 14, "each_turn": {"at": "source_turn_end",
+        "damage": [{"dice": "7d1", "type": "acid"}, {"dice": "7d1", "type": "fire"}]}});
+    let mut state = pit(grapple, |_| {});
+    use_on(&mut state, "crab", "pincer", "pc");
+    state.combatants[0].concentration = Some("bless".into());
+    let events = crate::engine::turn::finish_turn(&mut state).unwrap();
+    assert_eq!(events.iter().filter(|e| e.kind == "concentration_save").count(), 1, "{events:?}");
+    assert!(events.iter().any(|e| e.kind == "damage" && e.damage == Some(14)), "{events:?}");
+}
+
+#[test]
+fn an_escape_stops_the_damage() {
+    let mut state = pit(ticking("source_turn_end"), |_| {});
+    use_on(&mut state, "crab", "pincer", "pc");
+    state.combatants[0].action_economy = Default::default();
+    state.active_turn = Some("pc".into());
+    state.settings.pc_dice = PcDice::Ask;
+    state.player_dice.faces = vec![19].into();
+    step_events(&mut state, StepRequest::Escape { actor_id: "pc".into(), target: None }).unwrap();
+    state.active_turn = Some("crab".into());
+    let before = hp(&state, "pc");
+    crate::engine::turn::finish_turn(&mut state).unwrap();
+    assert_eq!(hp(&state, "pc"), before);
+}
+
+fn walk(state: &mut EncounterState, mover: &str, target: Option<&str>, band: RangeBand) -> Vec<EngineEvent> {
+    state.active_turn = Some(mover.into());
+    state.combatants.iter_mut().for_each(|c| c.action_economy = Default::default());
+    move_step(state, mover, target, band, 60, &[], &["pc".into(), "squire".into(), "page".into()]).unwrap()
+}
+
+fn between(state: &EncounterState, a: &str, b: &str) -> RangeBand {
+    let of = |id: &str| state.combatants.iter().find(|c| c.id == id).unwrap();
+    crate::engine::band_between(of(a), of(b))
+}
+
+fn carrying() -> EncounterState {
+    let mut state = pit(json!({"escape_dc": 14, "carries": true}), |_| {});
+    for (a, b) in [("pc", "squire"), ("pc", "page")] {
+        set_band(&mut state, a, b, RangeBand::Engaged);
+    }
+    use_on(&mut state, "crab", "pincer", "pc");
+    state
+}
+
+#[test]
+fn a_carried_creature_is_as_far_from_the_others_as_its_grappler() {
+    let mut state = carrying();
+    let events = walk(&mut state, "crab", None, RangeBand::Far);
+    assert_eq!(held(&state, "pc"), [Condition::Grappled]);
+    assert_eq!(between(&state, "pc", "crab"), RangeBand::Engaged);
+    for other in ["squire", "page", "eel"] {
+        assert_eq!(between(&state, "pc", other), RangeBand::Far, "{other}");
+    }
+    assert!(!events.iter().any(|e| e.kind == "opportunity_attack" && (e.actor_id.as_deref() == Some("pc") || e.target_id.as_deref() == Some("pc"))), "{events:?}");
+}
+
+#[test]
+fn a_carried_creature_is_near_what_its_grappler_engages() {
+    let mut state = carrying();
+    set_band(&mut state, "crab", "squire", RangeBand::Far);
+    walk(&mut state, "crab", Some("squire"), RangeBand::Engaged);
+    assert_eq!(between(&state, "pc", "squire"), RangeBand::Near);
+    assert_eq!(between(&state, "pc", "crab"), RangeBand::Engaged);
+}
+
+#[test]
+fn a_pushed_grappler_takes_what_it_carries_along() {
+    let mut state = carrying();
+    state.stat_blocks.iter_mut().find(|s| s.id == "pc").unwrap();
+    use_on(&mut state, "pc", "shove", "crab");
+    assert_eq!(held(&state, "pc"), [Condition::Grappled]);
+    assert_eq!(between(&state, "pc", "crab"), RangeBand::Engaged);
+}
+
+#[test]
+fn the_loader_checks_each_turn() {
+    let take = |each_turn: Value| serde_json::from_value::<Effect>(json!({"attack": {"modifier": 1, "target_count": 1, "damage": [],
+        "on_hit": [{"grapple": {"escape_dc": 1, "each_turn": each_turn}}]}}))
+        .map_err(|e| e.to_string())
+        .and_then(|e| e.check_grapples());
+    let damage = json!([{"dice": "1d6", "type": "acid"}]);
+    assert_eq!(take(json!({"at": "own_turn_start", "damage": damage})), Ok(()));
+    for bad in [
+        json!({"at": "turn_start", "damage": damage}),
+        json!({"at": "own_turn_start"}),
+        json!({"at": "own_turn_start", "damage": []}),
+        json!({"at": "own_turn_start", "damage": [{"dice": "1x6", "type": "acid"}]}),
+        json!({"at": "own_turn_start", "damage": damage, "dc": 1}),
+    ] {
+        assert!(take(bad.clone()).is_err(), "{bad}");
+    }
+}

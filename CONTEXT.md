@@ -360,7 +360,7 @@ The rule that a creature which succeeds on its save against one casting of a rep
 _Avoid_: Immunity, save immunity (that one outlasts the casting)
 
 **Grapple**:
-A hold that one creature's attack or ability puts on another. The held creature is Grappled, may have more conditions that last only as long as the hold, and can end it with an Escape. It also ends when the grappler is Incapacitated or the two are too far apart. A creature can hold only as many others as its limbs allow.
+A hold that one creature's attack or ability puts on another. The held creature is Grappled, may have more conditions that last only as long as the hold, and can end it with an Escape. Some grapples also deal damage once a turn, or carry the held creature wherever the grappler moves. It also ends when the grappler is Incapacitated or the two are too far apart. A creature can hold only as many others as its limbs allow.
 _Avoid_: Grab, pin, restraint
 
 **Swallowed**:

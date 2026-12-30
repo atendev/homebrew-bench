@@ -226,8 +226,18 @@ fn resolve_forced_move(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     for target_id in target_ids {
+        // A push by a creature the target carries moves them both, so their band stays.
+        let kept = grapple::carried(state, target_id).iter().any(|(held, _)| held == actor_id);
+        let band = movement::band_between(&state.combatants[index_of(state, target_id)?], &state.combatants[index_of(state, actor_id)?]);
         apply_forced_move(state, actor_id, target_id, movement.feet, &movement.direction, events)?;
-        zone::after_change(state, stream, &[target_id.as_str()], &[target_id.as_str(), actor_id], events)?;
+        if kept {
+            let i = index_of(state, target_id)?;
+            movement::set_band(state, i, target_id, actor_id, band)?;
+        }
+        let came = grapple::carry(state, target_id)?;
+        let movers: Vec<&str> = std::iter::once(target_id.as_str()).chain(came.iter().map(String::as_str)).collect();
+        let touched: Vec<&str> = movers.iter().copied().chain([actor_id]).collect();
+        zone::after_change(state, stream, &movers, &touched, events)?;
     }
     Ok(())
 }

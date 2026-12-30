@@ -1,6 +1,7 @@
 //! Turn lifecycle: initiative, turn start and end, recharge, death saves, legendary actions and prompt answers.
 
 use super::*;
+use crate::effect::TickAt;
 use crate::rules_vintage::RulesVintage;
 
 /// Roll initiative and initialize the first turn. PC d20s go through the
@@ -139,10 +140,10 @@ impl<'a> TurnCtx<'a> {
 type TurnHook = fn(&mut EncounterState, TurnPoint, &mut TurnCtx, &mut Vec<EngineEvent>) -> Result<(), EngineError>;
 
 /// Feature hooks for the end of a turn, in the order they run at every point.
-const ON_TURN_END: [TurnHook; 5] = [summoned::on_turn_end, zone::on_turn_end, repeat::on_turn_end, repeat_save::on_turn_end, delayed::on_turn_end];
+const ON_TURN_END: [TurnHook; 6] = [summoned::on_turn_end, grapple::on_turn_end, zone::on_turn_end, repeat::on_turn_end, repeat_save::on_turn_end, delayed::on_turn_end];
 
 /// Feature hooks for the start of a turn, in the order they run at every point.
-const ON_TURN_START: [TurnHook; 4] = [turn_start::on_turn_start, zone::on_turn_start, repeat_save::on_turn_start, delayed::on_turn_start];
+const ON_TURN_START: [TurnHook; 5] = [turn_start::on_turn_start, grapple::on_turn_start, zone::on_turn_start, repeat_save::on_turn_start, delayed::on_turn_start];
 
 fn run_hooks(hooks: &[TurnHook], state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
     for hook in hooks {
@@ -232,7 +233,7 @@ fn turn_to_next(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineEr
     let mut passed: Vec<String> = Vec::new();
     let mut stopped = false;
     for _ in 0..order_len {
-        if let Some(id) = state.initiative_order.get(next_index) {
+        if let Some(id) = &state.initiative_order.get(next_index).cloned() {
             if let Ok(i) = index_of(state, id) {
                 let dying_turn = state.settings.rules_vintage >= RulesVintage::DeathSaveTurns
                     && state.combatants[i].end_state == EndState::Unconscious
@@ -241,6 +242,7 @@ fn turn_to_next(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineEr
                     EndState::Unconscious if dying_turn => {}
                     EndState::Dead | EndState::Unconscious | EndState::Stable | EndState::Vanished => {
                         events.push(event("forfeit", format!("{id} is skipped"), id, id));
+                        grapple::tick(state, TickAt::OwnTurnStart, id, &mut events)?;
                         passed.push(id.clone());
                         next_index = (next_index + 1) % order_len;
                         if next_index == 0 { wrapped = true; }
@@ -290,6 +292,7 @@ fn turn_to_next(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineEr
         let felled = fired && index_of(state, &next).is_ok_and(|i| state.combatants[i].end_state != EndState::Active);
         if felled && state.combatants.iter().any(|c| c.end_state == EndState::Active) {
             events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
+            grapple::tick(state, TickAt::OwnTurnStart, &next, &mut events)?;
             let ended = end_source_turn(state, &next, true, &mut events);
             fire_ended(state, ended, &mut events)?;
             run_hooks(&ON_TURN_START, state, TurnPoint::StartSkipped, &mut TurnCtx::new(&next), &mut events)?;
@@ -300,6 +303,7 @@ fn turn_to_next(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineEr
             if stopped && state.settings.rules_vintage >= RulesVintage::DeathSaveTurns && state.combatants[i].end_state == EndState::Unconscious {
                 roll_death_saves(state, &next, &mut events)?;
                 if state.combatants[i].end_state != EndState::Active {
+                    grapple::tick(state, TickAt::OwnTurnStart, &next, &mut events)?;
                     events.push(event("forfeit", format!("{next} is skipped"), &next, &next));
                     let ended = end_source_turn(state, &next, true, &mut events);
                     fire_ended(state, ended, &mut events)?;
