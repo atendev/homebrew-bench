@@ -1776,6 +1776,57 @@
     "name": "Death Ward",
     "source": "SRD 5.2.1"
   },
+  "delayed-blast-fireball": {
+    "agent_clauses": [
+      "The engine resolves the explosion at cast with one growth step folded in: the bead grows as the cast turn ends and the caster ends Concentration immediately after that turn ends, before the next turn begins. This relies on the reading that a no-action act can fall between two turns; a DM who rejects it should treat the fold as a house ruling.",
+      "The damage lands during the cast action, slightly early. Only the rest of the caster's turn sits in the gap: its leftover movement and Bonus Action, and any Reaction those provoke (an Opportunity Attack on leftover movement, a Readied action). RAW, a Reaction that broke concentration there would explode the bead at 12d6; the fold ignores that small chance.",
+      "The engine models only the folded detonation; holding the bead longer is the option the fold gives up, in batch and in live. In the folded case the bead has already exploded, so the touch-and-throw rule does not apply; flammable objects in the sphere still ignite, which the engine does not track and the DM rules by hand. A DM who wants a held bead in live play should not cast this entry through the engine, since its explosion lands at cast and cannot be delayed afterwards; the DM runs the whole spell by hand instead, outside the engine's model.",
+      "After the explosion the caster stays marked as concentrating on this spell, which holds nothing: Concentration saves it rolls end nothing, and casting another Concentration spell replaces it at no cost."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "area": {
+          "area": {
+            "sphere": {
+              "radius": 20
+            }
+          },
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "13d6",
+                  "magical": true,
+                  "type": "fire"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          },
+          "origin": "target_point"
+        }
+      }
+    ],
+    "id": "delayed-blast-fireball",
+    "level": 7,
+    "name": "Delayed Blast Fireball",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d6"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "disintegrate": {
     "agent_clauses": [
       "A creature reduced to 0 Hit Points by this spell is disintegrated, as is a 10-foot-Cube of nonmagical object."

@@ -787,6 +787,7 @@ mod magic_resistance;
 mod later;
 mod horizon;
 mod wake;
+mod folded_spells;
 
 /// Solar's Slaying Bow in miniature: a save that kills at 100 Hit Points or fewer, else deals damage.
 fn slaying() -> serde_json::Value {

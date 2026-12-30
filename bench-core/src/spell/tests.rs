@@ -465,9 +465,9 @@ fn thunderwave_pushes_ten_feet_on_a_failed_save_and_harm_leaves_the_hit_point_ma
 }
 
 #[test]
-fn the_four_spells_the_vocabulary_cannot_express_stay_out() {
+fn the_three_spells_the_vocabulary_cannot_express_stay_out() {
     let effects = effects_file();
-    for id in ["eldritch-blast", "sorcerous-burst", "weird", "delayed-blast-fireball"] {
+    for id in ["eldritch-blast", "sorcerous-burst", "weird"] {
         assert!(effects.get(id).is_none(), "{id} needs vocabulary we do not have; see ticket 077");
     }
 }
@@ -1363,4 +1363,25 @@ fn srd_animate_objects_makes_one_object_per_point_of_spellcasting_modifier() {
     assert_eq!((object.armor_class[0].value, object.hit_points.average), (15, 10));
     let spell = SpellBook::srd().unwrap().get("animate-objects").unwrap().clone();
     assert!(spell.upcast_clause.is_some(), "the engine does not add the upcast Slam die");
+}
+
+#[test]
+fn delayed_blast_fireball_is_one_sphere_with_one_growth_step_folded_in() {
+    let entry = &effects_file()["delayed-blast-fireball"];
+    assert_eq!((entry["level"].as_u64(), entry["concentration"].as_bool()), (Some(7), Some(true)));
+    let at_level = cast_json("delayed-blast-fireball", 7);
+    assert_eq!(at_level.as_array().unwrap().len(), 1);
+    let effect = &at_level[0];
+    assert_eq!(effect["area"]["area"], serde_json::json!({"sphere": {"radius": 20}}));
+    assert_eq!(effect["area"]["origin"], "target_point");
+    assert_eq!((&save_of(effect)["ability"], &save_of(effect)["half_on_success"]), (&serde_json::json!("dex"), &serde_json::json!(true)));
+    assert_eq!(dice_of(effect), vec![("13d6".to_string(), "fire".to_string())]);
+    assert_eq!(dice_of(&cast_json("delayed-blast-fireball", 8)[0]), vec![("14d6".to_string(), "fire".to_string())]);
+    assert_eq!(entry["agent_clauses"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn only_delayed_blast_fireball_is_a_concentration_blast() {
+    let blasts: Vec<String> = entries().into_iter().filter(SpellEffect::is_concentration_blast).map(|s| s.id).collect();
+    assert_eq!(blasts, ["delayed-blast-fireball"]);
 }

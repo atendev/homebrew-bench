@@ -21,6 +21,7 @@ mod legendary_resistance;
 mod magic_resistance;
 mod modifiers_and_haste;
 mod no_actions;
+mod folded_spells;
 mod opportunity_and_legendary;
 mod repeat;
 mod repeat_damage;
