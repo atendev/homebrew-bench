@@ -4,6 +4,8 @@ title: Foresight reuses attacks_against
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T13:43:12Z
 ---
 
 ## Question
