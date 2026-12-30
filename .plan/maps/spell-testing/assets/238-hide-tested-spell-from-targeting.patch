@@ -1,0 +1,57 @@
+diff --git a/bench-core/src/tactics.rs b/bench-core/src/tactics.rs
+index 69f95062..9bc95698 100644
+--- a/bench-core/src/tactics.rs
++++ b/bench-core/src/tactics.rs
+@@ -759,7 +759,7 @@ impl<'a> Ctx<'a> {
+         let mut rows: Vec<(f64, f64, f64, &Combatant)> = self
+             .opponents(actor)
+             .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && !c.end_state.is_gone()))
+-            .map(|c| (self.threat(c), immediate.map_or(0.0, |f| f(c)), hp_fraction(c), c))
++            .map(|c| (self.probe_rank(c), immediate.map_or(0.0, |f| f(c)), hp_fraction(c), c))
+             .collect();
+         rows.sort_by(|a, b| {
+             b.0.total_cmp(&a.0)
+diff --git a/bench-core/src/tactics/threat.rs b/bench-core/src/tactics/threat.rs
+index 497b64db..5de21aff 100644
+--- a/bench-core/src/tactics/threat.rs
++++ b/bench-core/src/tactics/threat.rs
+@@ -1,6 +1,29 @@
+ use super::*;
+ 
++thread_local!(static PROBE_HIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
++fn probe_spell() -> Option<&'static str> {
++    static S: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
++    S.get_or_init(|| std::env::var("BENCH_BLIND").ok()).as_deref()
++}
++
+ impl<'a> Ctx<'a> {
++    pub(super) fn probe_rank(&self, c: &Combatant) -> f64 {
++        if probe_spell().is_none() || !c.id.contains("caster") {
++            return self.threat(c);
++        }
++        let key = format!("{}#blind", c.id);
++        let level = &self.threats[usize::from(self.threat_nesting.get().min(MAX_THREAT_NESTING))];
++        if let Some(known) = level.borrow().get(&key) {
++            return known.total;
++        }
++        level.borrow_mut().insert(key.clone(), ThreatParts::default());
++        PROBE_HIDE.with(|h| h.set(true));
++        let value = self.threat_parts_fresh(c);
++        PROBE_HIDE.with(|h| h.set(false));
++        level.borrow_mut().insert(key, value);
++        value.total
++    }
++
+     /// Expected damage plus healing the combatant can put out on its next
+     /// action, against its living opponents on average.
+     pub(super) fn threat(&self, c: &Combatant) -> f64 {
+@@ -46,7 +69,8 @@ impl<'a> Ctx<'a> {
+             return best;
+         }
+         let n = foes.len() as f64;
+-        for (index, a) in block.actions.iter().enumerate().filter(|(_, a)| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
++        let hidden = PROBE_HIDE.with(|h| h.replace(false));
++        for (index, a) in block.actions.iter().enumerate().filter(|(_, a)| !(hidden && probe_spell().is_some_and(|s| a.id.contains(s)))).filter(|(_, a)| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
+             let mut parts = ThreatParts::default();
+             for f in &foes {
+                 let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
