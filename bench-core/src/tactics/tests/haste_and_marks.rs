@@ -466,6 +466,55 @@ fn a_spell_damage_mark_counts_the_casts_that_damage_without_an_attack_roll() {
 }
 
 #[test]
+fn a_mark_goes_on_any_target_the_action_plan_hits_not_only_the_top_one() {
+    let mut state = with_second_foe(marking_fight(5));
+    let blast = serde_json::json!({"saving_throw": {"ability": "dex", "dc": 30, "half_on_success": true, "no_damage_on_success": false,
+        "damage": [{"dice": "2d6", "magical": true, "type": "fire"}]}});
+    let spell = crate::testing::homebrew_spell("test-spell", 1, "action", serde_json::json!({"target_count": 2, "effects": [blast]}));
+    state.homebrew_spells.push(spell);
+    snapshot(&mut state, "caster").actions = vec![entry(serde_json::json!({"id": "test-spell", "name": "test-spell", "kind": "modeled",
+        "effects": [{"cast": {"spell_id": "test-spell", "slot_level": null, "upcast": false}}]}))];
+    let action = choose_action(&state, "caster");
+    assert_eq!(action.targets, ["brute", "second"], "{}", action.reason);
+    let plan = buff_plan(&state, "caster", &[spell_damage_mark()]).expect("a plan");
+    assert_eq!(plan.targets, ["second"], "the longer-lived target of the two: {}", plan.reason);
+}
+
+/// `marking_fight` with a second foe, where the caster has no movement left and is engaged with
+/// `engaged` only.
+fn rooted(engaged: Option<&str>) -> EncounterState {
+    let mut state = with_second_foe(marking_fight(300));
+    let caster = state.combatants.iter_mut().find(|c| c.id == "caster").unwrap();
+    caster.engagement.extend(engaged.map(String::from));
+    caster.action_economy.movement_used_feet = 30;
+    state
+}
+
+#[test]
+fn a_weapon_mark_follows_the_dagger_to_a_target_that_is_not_top_ranked() {
+    let plan = marked(&rooted(Some("second")), "1d6", "any").expect("a plan");
+    assert_eq!(plan.targets, ["second"], "the brute is out of reach: {}", plan.reason);
+}
+
+#[test]
+fn a_mark_is_still_valued_on_the_top_target_when_no_action_reaches_anyone() {
+    let plan = marked(&rooted(None), "1d6", "any").expect("a plan");
+    assert_eq!(plan.targets, ["brute"], "{}", plan.reason);
+}
+
+#[test]
+fn a_buff_action_worth_more_over_its_rounds_does_not_hide_the_attack_from_a_mark() {
+    let mut state = marking_fight(300);
+    let alone = mark_damage(&state, "1d6");
+    let rally = entry(serde_json::json!({"id": "rally", "name": "rally", "kind": "modeled",
+        "effects": [{"timed_modifier": {"bearer": "target", "change": {"add": 10}, "duration": {"rounds": 10}, "source_ability": "rally", "target": "attack_rolls"}}]}));
+    snapshot(&mut state, "caster").actions.push(rally);
+    let buff = choose_action(&state, "caster");
+    assert_eq!(buff.action_id, "rally", "{}", buff.reason);
+    assert_eq!(mark_damage(&state, "1d6"), alone);
+}
+
+#[test]
 fn a_mark_a_cast_lands_with_the_action_skips_its_first_round() {
     let mark = serde_json::json!({"timed_modifier": mark_of("1d8", "necrotic", "any")});
     let mut state = casting_fight(vec![mark.clone()]);
