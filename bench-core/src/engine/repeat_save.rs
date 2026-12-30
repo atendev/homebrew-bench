@@ -76,12 +76,15 @@ pub(super) fn bind_repeat_dc(effect: &mut Effect, dc: i32) {
     }
 }
 
-/// Writes `dc` into a condition's escape that takes the spell's DC.
+/// Writes `dc` into a condition's or modifier's escape that takes the spell's DC.
 pub(super) fn bind_escape_dc(effect: &mut Effect, dc: i32) {
-    if let Effect::Condition(ConditionEffect { escape: Some(escape), .. }) = effect {
-        if escape.dc == EscapeDc::Spell {
-            escape.dc = EscapeDc::Fixed(dc);
-        }
+    let escape = match effect {
+        Effect::Condition(c) => c.escape.as_mut(),
+        Effect::TimedModifier(m) => m.escape.as_mut(),
+        _ => None,
+    };
+    if let Some(escape) = escape.filter(|e| e.dc == EscapeDc::Spell) {
+        escape.dc = EscapeDc::Fixed(dc);
     }
 }
 

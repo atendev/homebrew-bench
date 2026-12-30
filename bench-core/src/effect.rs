@@ -658,6 +658,14 @@ impl Grapple {
     }
 }
 
+fn check_escape_dc(escape: Option<Escape>, under_save: bool) -> Result<(), String> {
+    match escape {
+        Some(Escape { dc: EscapeDc::Spell, .. }) if !under_save => Err("an escape with dc spell needs a saving throw's on_failure to take its DC".into()),
+        Some(Escape { dc: EscapeDc::Fixed(dc), .. }) if dc < 1 => Err("an escape dc must be 1 or more".into()),
+        _ => Ok(()),
+    }
+}
+
 /// The check an escape rolls. It uses the stat block's `skills` entry (`athletics`,
 /// `acrobatics`) if it has one, else the raw ability modifier; `best` takes the higher.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -665,11 +673,13 @@ impl Grapple {
 pub enum EscapeCheck {
     StrengthAthletics,
     DexterityAcrobatics,
+    /// The Study action's check against an illusion: the `investigation` entry, else Intelligence.
+    IntelligenceInvestigation,
     Best,
 }
 
 /// The DC an escape check must meet. `spell` takes the DC of the saving throw whose
-/// `on_failure` applies the condition, and the engine stores it as `fixed` on the instance;
+/// `on_failure` applies the condition or modifier, and the engine stores it as `fixed` on the instance;
 /// anywhere else the entry is refused at load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -821,9 +831,14 @@ pub struct TimedModifier {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_end: Vec<Effect>,
     /// Effects that happen to the bearer at the start of each of its turns while the modifier
-    /// stands, with the modifier's source as the actor. Only with the target `turn_start`.
+    /// stands, with the modifier's source as the actor. Only with the target `turn_start`, or with
+    /// `source_turn_start`, where they happen at the start of each of the source's turns.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_turn_start: Vec<Effect>,
+    /// How the bearer ends this ability's whole hold on it, by spending its action on a check.
+    /// Only with `on_turn_start`, and it needs a `source_ability`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub escape: Option<Escape>,
 }
 
 /// The creature a timed modifier lands on.
@@ -837,6 +852,13 @@ pub enum ModifierBearer {
     /// The creature using the ability (Shield, Parry).
     #[serde(rename = "self")]
     Actor,
+}
+
+impl ModifierTarget {
+    /// True for the two targets that carry `on_turn_start`.
+    pub fn takes_turn_start(&self) -> bool {
+        matches!(self, ModifierTarget::TurnStart | ModifierTarget::SourceTurnStart)
+    }
 }
 
 impl ModifierBearer {
@@ -877,6 +899,9 @@ pub enum ModifierTarget {
     /// The effects in the modifier's `on_turn_start` happen to the bearer at the start of each of
     /// its turns (Bestow Curse's Dodge curse). Its change is `none`.
     TurnStart,
+    /// Like `turn_start`, but the effects happen to the bearer at the start of each of the
+    /// source's turns (Phantasmal Force). Its change is `none`.
+    SourceTurnStart,
     /// The bearer can't take a Bonus Action (Confusion). Its change is `none`.
     BonusActions,
     /// At the start of each of its turns the bearer rolls `die` and must follow the behavior of
@@ -1032,7 +1057,7 @@ impl ModifierTarget {
     pub fn takes_none(&self) -> bool {
         matches!(
             self,
-            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::BehaviorTable { .. } | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart | ModifierTarget::DeathWard
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::BehaviorTable { .. } | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart | ModifierTarget::SourceTurnStart | ModifierTarget::DeathWard
         )
     }
 
@@ -1093,11 +1118,11 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
     if *target == ModifierTarget::DeathWard && !matches!(change, ModifierChange::None) {
         return Err("death_ward takes only the change none".into());
     }
-    if *target == ModifierTarget::TurnStart && !matches!(change, ModifierChange::None) {
-        return Err("turn_start takes only the change none".into());
+    if target.takes_turn_start() && !matches!(change, ModifierChange::None) {
+        return Err("turn_start and source_turn_start take only the change none".into());
     }
     if matches!(change, ModifierChange::None) && !target.takes_none() {
-        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible, extra_damage, turn_start and death_ward, not {}", target.name()));
+        return Err(format!("the change none belongs to reactions, actions, extra_action, see_invisible, extra_damage, turn_start, source_turn_start and death_ward, not {}", target.name()));
     }
     match change.die() {
         Some((sign, dice)) if !target.takes_dice() => Err(format!(
@@ -2089,7 +2114,8 @@ impl Effect {
         self.children().try_for_each(Effect::check_die_targets)
     }
 
-    /// Refuses a `turn_start` modifier without `on_turn_start` or the list on another target, an
+    /// Refuses a `turn_start` or `source_turn_start` modifier without `on_turn_start` or the list on
+    /// another target, a `source_turn_start` modifier with `bearer: self`, an
     /// effect `on_turn_start` doesn't allow, and a `forced_dodge` outside it. `inside` is true for
     /// an effect listed in an `on_turn_start`, at any depth.
     pub(crate) fn check_turn_start(&self, inside: bool) -> Result<(), String> {
@@ -2098,16 +2124,19 @@ impl Effect {
             Effect::ForcedDodge if !inside => return Err("forced_dodge is only allowed in on_turn_start".into()),
             Effect::SavingThrow(_) | Effect::Damage(_) | Effect::Heal(_) | Effect::TempHp(_) | Effect::ForcedDodge => {}
             Effect::Condition(c) => {
-                if c.while_.iter().any(|m| m.target == ModifierTarget::TurnStart) {
-                    return Err("turn_start may not sit in a condition's while".into());
+                if c.while_.iter().any(|m| m.target.takes_turn_start()) {
+                    return Err("turn_start and source_turn_start may not sit in a condition's while".into());
                 }
             }
             Effect::TimedModifier(m) => {
-                if (m.target == ModifierTarget::TurnStart) == m.on_turn_start.is_empty() {
-                    return Err("the target turn_start and a non-empty on_turn_start go together".into());
+                if m.target.takes_turn_start() == m.on_turn_start.is_empty() {
+                    return Err("the targets turn_start and source_turn_start go together with a non-empty on_turn_start".into());
                 }
-                if inside && m.target == ModifierTarget::TurnStart {
-                    return Err("a turn_start modifier may not sit inside on_turn_start".into());
+                if inside && m.target.takes_turn_start() {
+                    return Err("a turn_start or source_turn_start modifier may not sit inside on_turn_start".into());
+                }
+                if m.target == ModifierTarget::SourceTurnStart && m.bearer == ModifierBearer::Actor {
+                    return Err("a source_turn_start modifier takes no bearer self".into());
                 }
                 m.on_end.iter().try_for_each(|e| e.check_turn_start(inside))?;
                 return m.on_turn_start.iter().try_for_each(|e| e.check_turn_start(true));
@@ -2127,13 +2156,7 @@ impl Effect {
     fn check_repeat_dc_under(&self, under_save: bool) -> Result<(), String> {
         match self {
             Effect::Condition(c) => {
-                match c.escape {
-                    Some(Escape { dc: EscapeDc::Spell, .. }) if !under_save => {
-                        return Err("an escape with dc spell needs a saving throw's on_failure to take its DC".into())
-                    }
-                    Some(Escape { dc: EscapeDc::Fixed(dc), .. }) if dc < 1 => return Err("an escape dc must be 1 or more".into()),
-                    _ => {}
-                }
+                check_escape_dc(c.escape, under_save)?;
                 c.duration.check_repeat_dc(under_save)?;
                 check_damage_ending(&c.duration, c.ends_on_damage)?;
                 c.while_.iter().try_for_each(|m| check_ward_ending(&m.target, c.ends_on_damage))?;
@@ -2142,8 +2165,26 @@ impl Effect {
                 m.duration.check_repeat_dc(under_save)?;
                 check_damage_ending(&m.duration, m.ends_on_damage)?;
                 check_ward_ending(&m.target, m.ends_on_damage)?;
+                check_escape_dc(m.escape, under_save)?;
+                if m.escape.is_some() && !m.target.takes_turn_start() {
+                    return Err("a modifier's escape belongs on a turn_start or source_turn_start modifier".into());
+                }
+                if m.escape.is_some() && m.source_ability.is_none() {
+                    return Err("a modifier's escape needs a source_ability".into());
+                }
             }
-            Effect::SavingThrow(s) => s.check_repeat_damage()?,
+            Effect::SavingThrow(s) => {
+                s.check_repeat_damage()?;
+                let escapes = s.on_failure.iter().filter(|e| match e {
+                    Effect::Condition(c) => c.escape.is_some(),
+                    Effect::TimedModifier(m) => m.escape.is_some(),
+                    Effect::Grapple(_) => true,
+                    _ => false,
+                });
+                if escapes.count() > 1 {
+                    return Err("a saving throw's on_failure takes one escape".into());
+                }
+            }
             _ => {}
         }
         let under_save_below = matches!(self, Effect::SavingThrow(_));

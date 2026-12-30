@@ -4,6 +4,8 @@ title: Build source-turn-start modifiers and modifier escapes
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T12:03:54Z
 ---
 
 ## Question
@@ -18,4 +20,8 @@ Build everything in [165](165-phantasmal-force.md) except the entry: the `source
 
 ## Resolution
 
-<Filled in at close: the decision and the reason for it.>
+Built everything in 165 except the entry. A timed modifier can take `source_turn_start`, and either turn-start target can carry an `escape` with the new `intelligence_investigation` check. `bench escape` takes `--ability`. Batch values the escape and the caster's one firing as 165 says.
+
+Two readings made while building: a `rounds: N` hold is valued at N-1 firings to the target, because the count ticks before the source's turn start fires; a `saving_throw` with two escapes in its `on_failure` is refused, a grapple included.
+
+No shipped entry uses the keys, so no epoch, policy version or rules vintage moved. `bench baseline status` reads current and a 60-row `verify` sample matched. Report: [214 report](../assets/214-build-source-turn-start-modifiers-and-modifier-escapes-report.md).

@@ -53,7 +53,7 @@ fn an_escape_weighs_the_whole_grapple_and_its_disadvantage() {
     };
     let whole = condition_factor(Condition::Restrained) * free;
     let plain = choose_escape(&state, "ogre", None, &constants).expect("it escapes");
-    assert_eq!(plain.condition, Condition::Grappled);
+    assert_eq!(plain.condition, Some(Condition::Grappled));
     assert!((plain.value - whole * 0.5).abs() < 1e-9, "{} against {whole}", plain.value);
     state.combatants[0].conditions[0].escape.as_mut().unwrap().disadvantage = true;
     let hampered = choose_escape(&state, "ogre", None, &constants).expect("it still tries");

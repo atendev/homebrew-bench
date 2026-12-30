@@ -208,6 +208,7 @@ fn panel_row(panel: &SpellPanel, party: &Party, fixtures: &[StatBlock], fixture:
         fights: panel.fights,
         max_rounds: panel.max_rounds,
         threads: 1,
+        repick: false,
     };
     let (_, fresh) = spell_panel::measure(&spec, &controls, &spell_panel::Job::new(level, block, shape), &book)?;
     let value = |m: &spell_panel::Member| serde_json::to_value(m).map_err(|e| invalid(e.to_string()));
@@ -302,7 +303,7 @@ mod tests {
     fn the_canary_replays_a_stopped_cell_and_refuses_one_that_the_rule_would_not_stop_there() {
         let party = batch::standard_party().unwrap();
         let fixtures: Vec<StatBlock> = vec![crate::testing::fixture("aboleth")];
-        let spec = spell_panel::GenerateSpec { fixtures: fixtures.clone(), party_name: "standard".into(), party: &party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 1 };
+        let spec = spell_panel::GenerateSpec { fixtures: fixtures.clone(), party_name: "standard".into(), party: &party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 1, repick: false };
         let mut panel = spell_panel::generate(&spec, &crate::regen::Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(panel.levels[0].cells[0].member.fights, 30);
         let picks = rows(&Tables { curve: None, panel: Some(&panel), lift: None }, &[Table::Panel]);

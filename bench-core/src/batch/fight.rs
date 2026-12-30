@@ -243,7 +243,7 @@ pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &Pol
             if section == Section::Action && attempts == 1 {
                 if let Some(escape) = tactics::choose_escape(state, actor, plan.as_ref(), constants) {
                     log.line_with(|| format!("  {}", escape.log_line()));
-                    match engine::step_events(state, StepRequest::Escape { actor_id: actor.into(), condition: Some(escape.condition) }) {
+                    match engine::step_events(state, StepRequest::Escape { actor_id: actor.into(), condition: escape.condition, ability: escape.ability.clone() }) {
                         Ok(events) => {
                             log.events(state, &events, damage);
                             ran = true;

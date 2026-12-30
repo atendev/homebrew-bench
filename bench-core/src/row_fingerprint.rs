@@ -443,6 +443,7 @@ pub const KNOBS: &[(&str, Use)] = &[
     ("spell_panel::GenerateSpec.fights", Use::Input(&["fights"])),
     ("spell_panel::GenerateSpec.max_rounds", Use::Input(&["max_rounds"])),
     ("spell_panel::GenerateSpec.threads", Use::NotAnInput("fights are seeded per fight, so the worker count cannot change a result")),
+    ("spell_panel::GenerateSpec.repick", Use::NotAnInput("chooses members from the measured cells; no fight reads it")),
     ("spell_lift::generate::GenerateSpec.party_name", Use::NotAnInput("a label; the party's blocks are hashed")),
     ("spell_lift::generate::GenerateSpec.party", Use::Input(&["party"])),
     ("spell_lift::generate::GenerateSpec.panel", Use::Input(&["panel_members"])),

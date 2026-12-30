@@ -1,6 +1,7 @@
 //! What a turn-start modifier is worth: its listed effects through the existing valuation.
 
 use super::*;
+use crate::encounter::ActiveModifier;
 
 /// What the listed effects are worth: `per_round` happens again at each of the bearer's turn
 /// starts, `once` lasts longer than the round and counts one time.
@@ -54,6 +55,30 @@ impl<'a> Ctx<'a> {
             Effect::ForcedDodge if opposed => out.per_round.control += self.forced_dodge_value(bearer.0) * chance,
             _ => {}
         }
+    }
+
+    /// What ending `held` saves its `bearer`: its turn-start effects over the firings due in the
+    /// next two rounds, each weighted by the chance the source still concentrates, up to the
+    /// bearer's Hit Points, weighed as survival.
+    pub(super) fn stopped_by_escape(&self, bearer: &Combatant, held: &ActiveModifier) -> f64 {
+        let Some(source) = held.source.as_deref().and_then(|id| self.combatant(id)) else { return 0.0 };
+        if held.target == ModifierTarget::SourceTurnStart && source.end_state != EndState::Active {
+            return 0.0;
+        }
+        // A `rounds` count ticks at the source's turn start, before that firing, so the last one is lost.
+        let due = match held.remaining {
+            Duration::Rounds(n) => n.saturating_sub(1).min(BUFF_HORIZON),
+            ref duration => horizon(duration),
+        };
+        if due == 0 {
+            return 0.0;
+        }
+        let by = Scored { actor: source, magic: held.magic };
+        let worth = self.turn_start_value(by, bearer, &held.on_turn_start, source.side_id != bearer.side_id);
+        let keep = if held.remaining.held_by_concentration() { self.concentration_keep(source) } else { 1.0 };
+        let h = f64::from(due).min(self.rounds_left(source));
+        let stopped = worth.per_round.worth() * weighted_rounds(h, keep, false) + worth.once.worth() * keep;
+        self.constants.weights.value(0.0, 0.0, stopped.min(hit_points(bearer)))
     }
 
     /// What taking the bearer's Action for a Dodge is worth per round: its lost threat, less the

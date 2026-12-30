@@ -138,7 +138,7 @@ fn an_escape_ends_every_condition_of_its_own_grapple_and_no_other_grapplers() {
     use_on(&mut state, "eel", "pincer", "pc");
     state.combatants[0].action_economy = Default::default();
     state.active_turn = Some("pc".into());
-    step_events(&mut state, StepRequest::Escape { actor_id: "pc".into(), condition: None }).unwrap();
+    step_events(&mut state, StepRequest::Escape { actor_id: "pc".into(), condition: None, ability: None }).unwrap();
     let left: Vec<_> = state.combatants[0].conditions.iter().map(|c| (c.condition, c.source.as_deref().unwrap())).collect();
     assert_eq!(left, [(Condition::Grappled, "eel"), (Condition::Restrained, "eel")]);
 }
@@ -240,7 +240,7 @@ fn an_escape_with_disadvantage_takes_the_lower_of_two_dice() {
         state.active_turn = Some("pc".into());
         state.settings.pc_dice = PcDice::Ask;
         state.player_dice.faces = vec![15, 2].into();
-        step_events(&mut state, StepRequest::Escape { actor_id: "pc".into(), condition: None }).unwrap();
+        step_events(&mut state, StepRequest::Escape { actor_id: "pc".into(), condition: None, ability: None }).unwrap();
         assert_eq!(held(&state, "pc").is_empty(), escapes, "disadvantage {disadvantage}");
     }
 }
