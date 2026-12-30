@@ -616,7 +616,8 @@ fn verdict(mine: &Cell, base: &CrCell, name: &str) -> (&'static str, String) {
     let pct = |x: f64| format!("{:.1}%", x * 100.0);
     let facts = format!(
         "win rate {} and PC deaths in {} of fights for this monster, against {} and {} for the fixtures",
-        pct(mine.win_rate),
+        // From the counts: `Cell::win_rate` is rounded to a whole percent.
+        pct(f64::from(mine.wins) / f64::from(mine.fights.max(1))),
         pct(f64::from(mine.deaths) / f64::from(mine.fights.max(1))),
         pct(base.win_rate),
         pct(base.death_rate)
@@ -1142,6 +1143,16 @@ mod tests {
         let fp = run_fingerprints(&b);
         let cell = Cell { fights, wins: fights, deaths, win_rate: 1.0, band: Band::of(1.0, f64::from(deaths) / f64::from(fights)), ..mine(1, 100, 0, 5.0, 10.0) };
         compare(&b, &reading(&[cell], &fp, Some(1.0))).band_edge_note
+    }
+
+    #[test]
+    fn the_verdict_prints_the_win_rate_from_the_fight_counts() {
+        let b = curve(3);
+        let fp = run_fingerprints(&b);
+        // `Cell::win_rate` is rounded to two places, so 946 of 1000 is stored as 0.95.
+        let cell = Cell { fights: 1000, wins: 946, deaths: 5, win_rate: 0.95, ..mine(1, 95, 0, 5.0, 10.0) };
+        let verdict = compare(&b, &reading(&[cell], &fp, Some(1.0))).verdict;
+        assert!(verdict.contains("win rate 94.6% and PC deaths in 0.5% of fights for this monster, against 80.0% and 10.0%"), "{verdict}");
     }
 
     #[test]
