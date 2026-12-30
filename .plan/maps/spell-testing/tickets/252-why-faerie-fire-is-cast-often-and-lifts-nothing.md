@@ -4,6 +4,8 @@ title: Why Faerie Fire is cast often and lifts nothing
 type: grilling
 mode: HITL
 blocked_by: [198]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T20:06:39Z
 ---
 
 ## Question
