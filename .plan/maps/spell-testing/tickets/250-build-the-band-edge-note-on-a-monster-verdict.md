@@ -4,6 +4,8 @@ title: Build the band-edge note on a monster's verdict
 type: task
 mode: AFK
 blocked_by: [248]
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T17:59:07Z
 ---
 
 ## Question
