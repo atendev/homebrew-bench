@@ -4,6 +4,8 @@ title: Build Weird and Phantasmal Killer entries
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-30T14:22:15Z
 ---
 
 ## Question
