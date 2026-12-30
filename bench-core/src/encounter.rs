@@ -532,6 +532,9 @@ pub struct RepeatDamage {
     /// Whether a spell made it, so a `spell_damage` mark fires on each tick (ADR 0031).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub by_spell: bool,
+    /// The spell that left it, so a batch tally credits each tick to that spell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_spell: Option<String>,
 }
 
 impl RepeatDamage {

@@ -14538,12 +14538,12 @@
           },
           "casts": 283,
           "countered": 0,
-          "damage_per_cast": 16.58,
+          "damage_per_cast": 18.02,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "6afb139b5ffbdda0a94e653015474f34bae6ce54609bd428fd62c441ecbcfc74",
+          "fingerprint": "15cf9452827bbc0bdee886a0fe3ad0b7ca0fc028c43b031710c973686a6faf5e",
           "provenance": "generated"
         },
         {
@@ -14580,12 +14580,12 @@
           },
           "casts": 257,
           "countered": 0,
-          "damage_per_cast": 21.66,
+          "damage_per_cast": 22.96,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e950f8157b9f7491d440398eff04809b09f619e081264d2630c66d7ec6513e49",
+          "fingerprint": "100865d51564df5d894061421db4d42332e56c1e7b1779cc922937ca0be04725",
           "provenance": "generated"
         },
         {
@@ -14622,12 +14622,12 @@
           },
           "casts": 323,
           "countered": 0,
-          "damage_per_cast": 25.65,
+          "damage_per_cast": 29.67,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "580f28f393ecd523991bbec8e1cd0ad3c995cdab09447b7651998baee8052da1",
+          "fingerprint": "fe76a0173fb0c257ab53ed4ac86ac1014f7d49870bcc4dfa6e76eb67d580ea8e",
           "provenance": "generated"
         },
         {
@@ -14664,12 +14664,12 @@
           },
           "casts": 383,
           "countered": 0,
-          "damage_per_cast": 28.87,
+          "damage_per_cast": 35.3,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e17ef3003cdd7fd14c9641130bc72e37f69a2ae52f18fe2e9afb441e94f8a694",
+          "fingerprint": "dbb83b7c700de5961e3b9dd59e42a3a081498dab94322ac4c06b405bb531586a",
           "provenance": "generated"
         },
         {
@@ -14706,12 +14706,12 @@
           },
           "casts": 256,
           "countered": 0,
-          "damage_per_cast": 33.98,
+          "damage_per_cast": 41.22,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "173117ece8b50af96cd12aa8ddf067988b1ff8e00e7d28e4f54cac34f88e0c2b",
+          "fingerprint": "39a8b60e4d7d8859313398285ecfee3434765ed9a139c859280b5f0c14f834bf",
           "provenance": "generated"
         },
         {
@@ -14748,12 +14748,12 @@
           },
           "casts": 400,
           "countered": 0,
-          "damage_per_cast": 36.63,
+          "damage_per_cast": 41.98,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b5b38f47f4932d3340e05f4c9ec02e47ea2a5b86519d52efef7324adc8800bec",
+          "fingerprint": "0306203bfdab4653720707f2fb200dda310ea8d6170bbdb9169506ceb7fd4dc0",
           "provenance": "generated"
         }
       ]
@@ -19518,11 +19518,11 @@
           },
           "casts": 656,
           "countered": 0,
-          "damage_per_cast": 135.59,
+          "damage_per_cast": 153.86,
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b61ffe1f49be3cccf2b30f2d2509f3a03487845919986d75d0dc6d13b7d7e9f2",
+          "fingerprint": "c10284519249cc7ae86cbd19558b607c9420250573dca1d2f5a7604b7ebe0a85",
           "provenance": "generated"
         }
       ]

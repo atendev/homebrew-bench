@@ -63,7 +63,7 @@ fn fire(state: &mut EncounterState, due: Vec<ActiveModifier>, events: &mut Vec<E
 
 /// Mark the events `source` makes in a firing with `spell`, so a tally credits it. A cast, repeat or zone
 /// event starts a spell of its own: the mark stops there.
-fn credit_firing(spell: &str, source: &str, events: &mut [EngineEvent]) {
+pub(super) fn credit_firing(spell: &str, source: &str, events: &mut [EngineEvent]) {
     let own = events.iter_mut().take_while(|e| !matches!(e.kind.as_str(), "cast" | "repeat") && !e.kind.starts_with("zone"));
     for e in own.filter(|e| e.actor_id.as_deref() == Some(source)) {
         e.source_spell = Some(spell.to_string());
