@@ -81,6 +81,8 @@ Council of one: Claude (claude-opus-5-6). Gemini was skipped with 1% of its 5-ho
 
 Round 1, disapproved (7). Blocking: the reach rule looked far worse on the adult blue dragon alone at level 9 (117 turns: observed 0.119, today 0.383, reach 1.000). The cause was a fault in the probe. It looked for an area only at the top of an action, so it dropped the Shatter inside the dragon's Multiattack although the caster ranked second and Shatter reaches two. The probe now checks each area where the estimate reads it, and every figure here is from the rerun. The dragon no longer moves. Two minor problems were fixed: the split by member, and the rank change listed as a bias.
 
+Round 2, approved (9), no problems. None declined.
+
 ## Surfaced
 
 **Build the reach rule in the concentration estimate** (task)
