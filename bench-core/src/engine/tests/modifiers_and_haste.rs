@@ -338,4 +338,6 @@ fn a_held_flyer_has_speed_0_and_owes_no_move() {
     assert!(must_leave(&state, "other"));
     state.combatants[1].conditions = vec![ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }];
     assert!(!must_leave(&state, "other"));
+    state.settings.rules_vintage = RulesVintage::HeldSpeedZero.before();
+    assert!(must_leave(&state, "other"));
 }
