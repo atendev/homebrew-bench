@@ -29,16 +29,18 @@ pub mod generate;
 pub mod row;
 pub mod table;
 
-pub use row::{ControlRow, Estimate, MemberLift, Row, RowKind, RowPlan, RowStatus};
+pub use row::{ControlRow, Estimate, LeanOn, MemberLift, Row, RowKind, RowPlan, RowStatus};
 use table::SpellBaseline;
 
 /// Party levels a cantrip gets rows at.
 pub const CANTRIP_LEVELS: [u8; 4] = [1, 5, 11, 17];
 /// Standard errors either side of a mean that the interval spans (95%).
 pub const INTERVAL_Z: f64 = 1.96;
+/// A row names the member whose removal moves its win lift by more than this.
+pub const LEAN_PULL: f64 = 0.05;
 /// How the report states the interval, for ticket-level readers and the JSON.
 pub const INTERVAL_METHOD: &str =
-    "the mean lift plus and minus 1.96 standard errors of the per-fight paired differences, over every panel fight in the row";
+    "the mean of the single-monster and group lifts, plus and minus 1.96 standard errors from each shape's per-fight paired differences; it covers the dice only, not the choice of monsters";
 
 /// Whether a slot above the spell's level changes its effect or its clause text.
 pub fn has_upcast_rule(spell: &SpellEffect) -> bool {
@@ -165,16 +167,43 @@ fn round4(x: f64) -> f64 {
     (x * 10_000.0).round() / 10_000.0
 }
 
-/// Mean of `diffs` and the interval `INTERVAL_METHOD` names.
-pub fn estimate(diffs: &[f64]) -> Option<Estimate> {
-    let n = diffs.len();
-    if n == 0 {
-        return None;
+/// A mean of per-fight values with the variance of that mean.
+#[derive(Debug, Clone, Copy)]
+struct Moments {
+    mean: f64,
+    variance: f64,
+    fights: usize,
+}
+
+impl Moments {
+    fn of(values: &[f64]) -> Option<Self> {
+        let n = values.len();
+        if n == 0 {
+            return None;
+        }
+        let mean = values.iter().sum::<f64>() / n as f64;
+        let spread = if n > 1 { values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1) as f64 } else { 0.0 };
+        Some(Self { mean, variance: spread / n as f64, fights: n })
     }
-    let mean = diffs.iter().sum::<f64>() / n as f64;
-    let variance = if n > 1 { diffs.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / (n - 1) as f64 } else { 0.0 };
-    let half = INTERVAL_Z * (variance / n as f64).sqrt();
-    Some(Estimate { mean: round4(mean), low: round4(mean - half), high: round4(mean + half), fights: n as u32 })
+
+    /// The single-monster and group shapes at equal weight, however many fights each has. With one
+    /// shape empty the other stands alone (ADR 0020).
+    fn equal_shapes(single: Option<Self>, group: Option<Self>) -> Option<Self> {
+        match (single, group) {
+            (Some(s), Some(g)) => Some(Self { mean: (s.mean + g.mean) / 2.0, variance: (s.variance + g.variance) / 4.0, fights: s.fights + g.fights }),
+            (single, group) => single.or(group),
+        }
+    }
+
+    fn estimate(self) -> Estimate {
+        let half = INTERVAL_Z * self.variance.sqrt();
+        Estimate { mean: round4(self.mean), low: round4(self.mean - half), high: round4(self.mean + half), fights: self.fights as u32 }
+    }
+}
+
+/// Mean of `diffs` and its 95% interval.
+pub fn estimate(diffs: &[f64]) -> Option<Estimate> {
+    Moments::of(diffs).map(Moments::estimate)
 }
 
 fn pre_cast_label(spell: &SpellEffect) -> Option<String> {
@@ -549,17 +578,38 @@ fn as_number(flag: bool) -> f64 {
     f64::from(u8::from(flag))
 }
 
-/// Pools paired fights into a measured row, or a never-cast row.
+/// One value per paired fight, over the pairs of `shape`.
+fn moments(pairs: &[&Paired], shape: Shape, value: impl Fn(&FightRecord, &FightRecord) -> f64) -> Option<Moments> {
+    let values: Vec<f64> = pairs.iter().filter(|p| p.shape == shape).flat_map(|p| p.control.iter().zip(&p.spell).map(|(c, s)| value(c, s))).collect();
+    Moments::of(&values)
+}
+
+fn weighted(pairs: &[&Paired], value: impl Fn(&FightRecord, &FightRecord) -> f64) -> Option<Moments> {
+    Moments::equal_shapes(moments(pairs, Shape::Single, &value), moments(pairs, Shape::Group, &value))
+}
+
+fn win_diff(control: &FightRecord, spell: &FightRecord) -> f64 {
+    as_number(spell.win) - as_number(control.win)
+}
+
+/// The member whose removal moves the row's win lift furthest, when that is more than `LEAN_PULL`.
+fn leans_on(pairs: &[&Paired]) -> Option<LeanOn> {
+    let full = weighted(pairs, win_diff)?.mean;
+    let pull = |without: f64| (without - full).abs();
+    (0..pairs.len())
+        .filter_map(|out| {
+            let rest: Vec<&Paired> = pairs.iter().enumerate().filter(|(i, _)| *i != out).map(|(_, p)| *p).collect();
+            Some((pairs[out], weighted(&rest, win_diff)?.mean))
+        })
+        .min_by(|a, b| pull(b.1).total_cmp(&pull(a.1)))
+        .filter(|(_, without)| pull(*without) > LEAN_PULL + 1e-9)
+        .map(|(p, without)| LeanOn { id: p.member.id.clone(), shape: p.shape, win_lift_without: round4(without) })
+}
+
+/// Pools paired fights into a measured row, or a never-cast row. Each shape pools its own fights
+/// and the two weigh the same.
 fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
-    let diffs = |select: &dyn Fn(&FightRecord) -> bool, shape: Option<Shape>| -> Vec<f64> {
-        pairs
-            .iter()
-            .filter(|p| shape.is_none_or(|s| p.shape == s))
-            .flat_map(|p| p.control.iter().zip(&p.spell).map(|(c, s)| as_number(select(s)) - as_number(select(c))))
-            .collect()
-    };
-    let all_control: Vec<&FightRecord> = pairs.iter().flat_map(|p| p.control.iter()).collect();
-    let control_win_rate = rate(all_control.iter().filter(|f| f.win).count(), all_control.len());
+    let control_win_rate = round4(weighted(pairs, |c, _| as_number(c.win)).map_or(0.0, |m| m.mean));
     let casts: u32 = pairs.iter().flat_map(|p| &p.spell).map(|f| f.casts).sum();
     let members = pairs.iter().map(|p| member_lift(&p.member, p.shape, &p.control, &p.spell)).collect();
     let base = Row {
@@ -576,13 +626,13 @@ fn measured_row(plan: RowPlan, pairs: &[&Paired], notes: Vec<String>) -> Row {
     }
     let sum = |f: &dyn Fn(&FightRecord) -> i32| pairs.iter().flat_map(|p| &p.spell).map(f).sum::<i32>();
     let per_cast = |total: i32| (f64::from(total) / f64::from(casts) * 100.0).round() / 100.0;
-    let win = |f: &FightRecord| f.win;
     Row {
         status: RowStatus::Measured,
-        win_lift: estimate(&diffs(&win, None)),
-        single_lift: estimate(&diffs(&win, Some(Shape::Single))),
-        group_lift: estimate(&diffs(&win, Some(Shape::Group))),
-        casualty_change: estimate(&diffs(&|f| f.casualty, None)),
+        win_lift: weighted(pairs, win_diff).map(Moments::estimate),
+        single_lift: moments(pairs, Shape::Single, win_diff).map(Moments::estimate),
+        group_lift: moments(pairs, Shape::Group, win_diff).map(Moments::estimate),
+        casualty_change: weighted(pairs, |c, s| as_number(s.casualty) - as_number(c.casualty)).map(Moments::estimate),
+        leans_on: leans_on(pairs),
         damage_per_cast: Some(per_cast(sum(&|f| f.damage))),
         healing_per_cast: Some(per_cast(sum(&|f| f.healing))),
         ids_per_cast: Some(per_cast(sum(&|f| f.ids as i32))),
@@ -601,6 +651,7 @@ fn empty_row(plan: RowPlan, status: RowStatus) -> Row {
         single_lift: None,
         group_lift: None,
         casualty_change: None,
+        leans_on: None,
         casts: None,
         countered: None,
         damage_per_cast: None,
@@ -983,6 +1034,40 @@ mod tests {
         assert_eq!(row.members[0].casualty_change, -0.25);
         assert_eq!(row.control_win_rate, Some(0.75));
         assert_eq!(row.control_in_band, Some(true));
+    }
+
+    fn wins(shape: Shape, id: &str, spell_wins: usize) -> Paired {
+        let mut p = pair(shape, vec![fight(false, false, 0); 10], (0..10).map(|i| fight(i < spell_wins, false, 1)).collect());
+        p.member.id = id.into();
+        p
+    }
+
+    #[test]
+    fn the_two_shapes_weigh_the_same_however_many_members_each_has() {
+        let single = wins(Shape::Single, "a", 10);
+        let groups = ["b", "c", "d"].map(|id| wins(Shape::Group, id, 0));
+        let row = measured_row(PLAN, &[&single, &groups[0], &groups[1], &groups[2]], vec![]);
+        assert_eq!(row.win_lift.unwrap().mean, 0.5);
+        assert_eq!(row.win_lift.unwrap().fights, 40);
+        let mixed = wins(Shape::Group, "e", 5);
+        let row = measured_row(PLAN, &[&wins(Shape::Single, "a", 5), &mixed], vec![]);
+        let shape_se2: f64 = 0.25 * 10.0 / 9.0 / 10.0;
+        assert_eq!(row.win_lift.unwrap().high, round4(0.5 + INTERVAL_Z * (2.0 * shape_se2).sqrt() / 2.0));
+        let alone = measured_row(PLAN, &[&groups[0], &mixed], vec![]);
+        assert_eq!(alone.win_lift.unwrap().mean, 0.25, "an empty shape leaves the other alone");
+    }
+
+    #[test]
+    fn a_row_names_the_member_whose_removal_moves_its_lift_past_the_limit() {
+        let flat = ["a", "b"].map(|id| wins(Shape::Single, id, 2));
+        let group = wins(Shape::Group, "ape", 10);
+        let other = wins(Shape::Group, "ox", 2);
+        let row = measured_row(PLAN, &[&flat[0], &flat[1], &group, &other], vec![]);
+        assert_eq!(row.leans_on, Some(LeanOn { id: "ape".into(), shape: Shape::Group, win_lift_without: 0.2 }));
+        let only_group = measured_row(PLAN, &[&flat[0], &group], vec![]);
+        assert_eq!(only_group.leans_on.map(|l| l.win_lift_without.to_bits()), Some(1.0_f64.to_bits()), "leaving out a shape's only member leaves the other shape");
+        let level = measured_row(PLAN, &[&flat[0], &flat[1]], vec![]);
+        assert_eq!(level.leans_on, None);
     }
 
     #[test]

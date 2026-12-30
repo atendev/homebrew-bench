@@ -30,7 +30,7 @@ pub const BAND: (f64, f64) = (0.40, 0.80);
 /// The win rate selection prefers: the middle of `BAND`.
 pub const BAND_CENTER: f64 = 0.60;
 /// Most fixtures in each shape at one party level.
-pub const PER_SHAPE: usize = 3;
+pub const PER_SHAPE: usize = 6;
 /// Copies of one fixture in the group shape, one per party member.
 pub const GROUP_COPIES: u32 = 4;
 
@@ -153,10 +153,10 @@ impl SpellPanel {
 
 impl PanelLevel {
     /// The level whose members are chosen from `cells`, kept in shape then id order.
-    pub fn from_cells(party_level: u8, mut cells: Vec<PanelCell>) -> Self {
+    pub fn from_cells(party_level: u8, mut cells: Vec<PanelCell>, prior: Option<&PanelLevel>) -> Self {
         cells.sort_by(|a, b| (a.shape, &a.member.id).cmp(&(b.shape, &b.member.id)));
         let of = |shape| cells.iter().filter(|c| c.shape == shape).map(|c| c.member.clone()).collect::<Vec<_>>();
-        let mut level = select(party_level, &of(Shape::Single), &of(Shape::Group));
+        let mut level = select(party_level, &of(Shape::Single), &of(Shape::Group), prior);
         level.cells = cells;
         level
     }
@@ -336,23 +336,44 @@ fn ranked(pool: &[Member]) -> Vec<&Member> {
     out
 }
 
+/// The members of `prior` still in `pool`, and the rest of `pool` that fills the vacancies, both in `pool`'s order.
+fn keep_and_fill<'a>(pool: &[&'a Member], prior: &[Member]) -> (Vec<&'a Member>, Vec<&'a Member>) {
+    let (mut kept, rest): (Vec<&Member>, Vec<&Member>) = pool.iter().copied().partition(|m| prior.iter().any(|p| p.id == m.id));
+    kept.truncate(PER_SHAPE);
+    let new = rest.into_iter().take(PER_SHAPE - kept.len()).collect();
+    (kept, new)
+}
+
+/// `pool`'s members that are in `chosen`, in `pool`'s order.
+fn in_order(pool: &[&Member], chosen: &[&Member]) -> Vec<Member> {
+    pool.iter().filter(|m| chosen.iter().any(|c| c.id == m.id)).map(|m| (*m).clone()).collect()
+}
+
 /// The panel at one party level from the control measurements of every fixture in each shape.
-/// Each shape keeps up to `PER_SHAPE` members in the band, nearest its middle. The single shape
-/// keeps the best-placed spellcaster in the band in place of its last pick when none of its picks casts.
-/// A group member's CR is below every single member's.
-pub fn select(party_level: u8, singles: &[Member], groups: &[Member]) -> PanelLevel {
-    let pick = |pool: &[Member]| ranked(pool).into_iter().take(PER_SHAPE).cloned().collect::<Vec<_>>();
-    let mut single = pick(singles);
-    if !single.iter().any(|m| m.spellcaster) {
-        if let Some(caster) = ranked(singles).into_iter().find(|m| m.spellcaster) {
-            single.pop();
-            single.push(caster.clone());
+/// Each shape holds up to `PER_SHAPE` members in the band: those of `prior` still in it, then the
+/// nearest its middle. When no single member casts, the best-placed spellcaster in the band replaces
+/// the new member farthest from the middle, or the farthest kept one if none is new. A group
+/// member's CR is below every single member's.
+pub fn select(party_level: u8, singles: &[Member], groups: &[Member], prior: Option<&PanelLevel>) -> PanelLevel {
+    let pool = ranked(singles);
+    let (mut kept, mut new) = keep_and_fill(&pool, prior.map_or(&[], |p| &p.single));
+    if !kept.iter().chain(&new).any(|m| m.spellcaster) {
+        if let Some(caster) = pool.iter().find(|m| m.spellcaster) {
+            if new.pop().is_none() {
+                kept.pop();
+            }
+            new.push(caster);
         }
     }
+    kept.append(&mut new);
+    let single = in_order(&pool, &kept);
     let spellcasting_fixture = single.iter().find(|m| m.spellcaster).map(|m| m.id.clone());
     let lowest = single.iter().map(|m| m.cr).fold(f64::INFINITY, f64::min);
-    let lower: Vec<Member> = groups.iter().filter(|m| m.cr < lowest).cloned().collect();
-    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group: pick(&lower), spellcasting_fixture, cells: Vec::new() }
+    let lower: Vec<&Member> = ranked(groups).into_iter().filter(|m| m.cr < lowest).collect();
+    let (mut kept, mut new) = keep_and_fill(&lower, prior.map_or(&[], |p| &p.group));
+    kept.append(&mut new);
+    let group = in_order(&lower, &kept);
+    PanelLevel { party_level, control_spell_level: control_spell_level(party_level), single, group, spellcasting_fixture, cells: Vec::new() }
 }
 
 /// Everything `generate` needs.
@@ -365,6 +386,8 @@ pub struct GenerateSpec<'a> {
     pub fights: u32,
     pub max_rounds: u32,
     pub threads: usize,
+    /// Choose the members of each selected level afresh, instead of keeping those still in the band.
+    pub repick: bool,
 }
 
 pub(crate) struct Job<'a> {
@@ -497,7 +520,8 @@ pub fn plan(spec: &GenerateSpec, regen: &Regen<SpellPanel>) -> Result<Plan, Batc
 
 /// Build the panel from the levels of `regen.prior` that are current and, for every other level,
 /// the cells that are missing or stale, journaling each fixture and shape that runs and reusing
-/// those already in `journal`. Each level's members are chosen from its stored cells. `progress`
+/// those already in `journal`. Each level's members are chosen from its stored cells, keeping the
+/// prior ones still in the band unless `spec.repick`. `progress`
 /// counts only the fights that run.
 pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn Fn(usize, usize, &str) + Sync), journal: Option<&Journal>) -> Result<Generated<SpellPanel>, BatchError> {
     let book = SpellBook::srd().map_err(|e| BatchError::Invalid(e.into()))?;
@@ -564,13 +588,15 @@ pub fn generate(spec: &GenerateSpec, regen: &Regen<SpellPanel>, progress: &(dyn 
 
     let mut levels: Vec<PanelLevel> = Vec::new();
     for &l in &spec.levels {
+        let repick = spec.repick && regen.selector.admits(&l.to_string());
         match kept.remove(&l) {
             Some(row) => {
                 reused_cells += row.cells.len();
-                levels.push(row);
+                levels.push(if repick { PanelLevel::from_cells(l, row.cells, None) } else { row });
             }
             None => {
-                levels.push(PanelLevel::from_cells(l, cells.remove(&l).unwrap_or_default()));
+                let prior = regen.prior.and_then(|p| p.level(l)).filter(|_| !repick);
+                levels.push(PanelLevel::from_cells(l, cells.remove(&l).unwrap_or_default(), prior));
             }
         }
     }
@@ -674,32 +700,108 @@ mod tests {
             member("f", 0.55, false),
             member("g", 0.58, false),
         ];
-        let level = select(5, &pool, &lower(&pool));
+        let level = select(5, &pool, &lower(&pool), None);
         let ids = |ms: &[Member]| ms.iter().map(|m| m.id.clone()).collect::<Vec<_>>();
-        assert_eq!(ids(&level.single), vec!["c", "g", "f"]);
-        assert_eq!(ids(&level.group), vec!["c", "g", "f"]);
+        assert_eq!(ids(&level.single), vec!["c", "g", "f", "b", "d"]);
+        assert_eq!(ids(&level.group), vec!["c", "g", "f", "b", "d"]);
         assert_eq!(level.control_spell_level, 3);
-        let edges = select(5, &[member("a", 0.39, false), member("b", 0.40, false), member("d", 0.80, false), member("e", 0.81, false)], &[]);
+        let edges = select(5, &[member("a", 0.39, false), member("b", 0.40, false), member("d", 0.80, false), member("e", 0.81, false)], &[], None);
         assert_eq!(ids(&edges.single), vec!["b", "d"], "the band's ends count");
         assert!(edges.group.is_empty());
+    }
+
+    fn ids(members: &[Member]) -> Vec<&str> {
+        members.iter().map(|m| m.id.as_str()).collect()
+    }
+
+    fn pool(rates: &[(&str, f64)]) -> Vec<Member> {
+        rates.iter().map(|(id, rate)| member(id, *rate, false)).collect()
+    }
+
+    #[test]
+    fn a_member_keeps_its_place_while_its_cell_is_in_the_band() {
+        let before = pool(&[("a", 0.75), ("b", 0.70), ("c", 0.68), ("d", 0.66), ("e", 0.64), ("f", 0.62)]);
+        let first = select(5, &before, &lower(&before), None);
+        let after = pool(&[("a", 0.75), ("b", 0.85), ("c", 0.68), ("d", 0.66), ("e", 0.64), ("f", 0.62), ("new", 0.60), ("near", 0.61)]);
+        let kept = select(5, &after, &lower(&after), Some(&first));
+        assert_eq!(ids(&kept.single), vec!["new", "f", "e", "d", "c", "a"], "only b's place is filled, nearest 60% first");
+        assert_eq!(ids(&kept.group), ids(&kept.single));
+        assert_eq!(select(5, &after, &lower(&after), Some(&kept)), kept, "unchanged cells give the same panel");
+        assert_eq!(ids(&select(5, &after, &[], None).single), vec!["new", "near", "f", "e", "d", "c"], "without the old members the nearest six are picked");
+    }
+
+    #[test]
+    fn a_missing_caster_replaces_the_farthest_new_member_or_else_the_farthest_kept_one() {
+        let six = pool(&[("a", 0.60), ("b", 0.61), ("c", 0.62), ("d", 0.63), ("e", 0.64), ("f", 0.65)]);
+        let first = select(5, &six, &[], None);
+        let mut with_mage = six.clone();
+        with_mage.push(member("mage", 0.79, true));
+        assert_eq!(ids(&select(5, &with_mage, &[], Some(&first)).single), vec!["a", "b", "c", "d", "e", "mage"], "no member is new, so the farthest kept one gives way");
+        with_mage[0].win_rate = 0.90;
+        with_mage.push(member("g", 0.70, false));
+        assert_eq!(ids(&select(5, &with_mage, &[], Some(&first)).single), vec!["b", "c", "d", "e", "f", "mage"], "the new g gives way before any kept member");
+    }
+
+    #[test]
+    fn a_kept_group_member_must_still_sit_below_every_single_members_cr() {
+        let at = |id: &str, cr: f64| Member { cr, ..member(id, 0.60, false) };
+        let first = select(7, &[at("big", 8.0)], &[at("low", 3.0), at("mid", 5.0)], None);
+        let next = select(7, &[at("small", 4.0)], &[at("low", 3.0), at("mid", 5.0)], Some(&first));
+        assert_eq!(ids(&next.group), vec!["low"]);
+    }
+
+    #[test]
+    fn a_regen_keeps_the_committed_members_and_repick_starts_over() {
+        let party = batch::standard_party().unwrap();
+        let spec = small_spec(&party, &["goblin-warrior", "ogre"]);
+        let mut prior = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        for cell in prior.levels[0].cells.iter_mut().filter(|c| c.shape == Shape::Group) {
+            cell.member.win_rate = BAND_CENTER;
+        }
+        prior.levels[0].single.clear();
+        prior.levels[0].group.clear();
+        let regen = Regen::incremental(Some(&prior));
+        let kept = generate(&spec, &regen, &|_, _, _| {}, None).unwrap().table;
+        assert!(selected(&kept).is_empty(), "a current level is left as committed");
+        let repicked = generate(&GenerateSpec { repick: true, ..spec }, &regen, &|_, _, _| {}, None).unwrap();
+        assert_eq!(repicked.ran, 0, "current cells are not fought again");
+        assert_eq!(selected(&repicked.table), ["goblin-warrior", "ogre"]);
+    }
+
+    #[test]
+    fn a_stale_level_runs_again_and_keeps_its_committed_members() {
+        let party = batch::standard_party().unwrap();
+        let ids = ["bandit", "goblin-warrior", "guard", "kobold-warrior", "ogre", "skeleton", "wolf", "zombie"];
+        let spec = GenerateSpec { fights: 2, ..small_spec(&party, &ids) };
+        let mut prior = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
+        let level = &mut prior.levels[0];
+        level.cells.retain(|c| c.shape == Shape::Single);
+        for (cell, i) in level.cells.iter_mut().zip(0..) {
+            cell.member.win_rate = BAND_CENTER + f64::from(i) / 100.0;
+        }
+        level.cells[0].fingerprint = "stale".into();
+        level.single = vec![level.cells[7].member.clone()];
+        let made = generate(&spec, &Regen::incremental(Some(&prior)), &|_, _, _| {}, None).unwrap().table;
+        assert!(made.levels[0].single.iter().any(|m| m.id == "zombie"), "the farthest member kept its place: {:?}", made.levels[0].single);
     }
 
     #[test]
     fn group_members_sit_below_every_single_members_cr() {
         let at = |id: &str, cr: f64| Member { cr, ..member(id, 0.60, false) };
-        let level = select(7, &[at("big", 8.0), at("bigger", 11.0)], &[at("low", 3.0), at("even", 8.0), at("high", 12.0)]);
+        let level = select(7, &[at("big", 8.0), at("bigger", 11.0)], &[at("low", 3.0), at("even", 8.0), at("high", 12.0)], None);
         assert_eq!(level.group.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), vec!["low"]);
-        let no_singles = select(7, &[], &[at("high", 12.0)]);
+        let no_singles = select(7, &[], &[at("high", 12.0)], None);
         assert_eq!(no_singles.group.len(), 1, "with no single member there is no CR to stay under");
     }
 
     #[test]
     fn selection_keeps_a_spellcaster_in_the_band_or_records_there_is_none() {
-        let pool = vec![member("a", 0.60, false), member("b", 0.61, false), member("c", 0.62, false), member("mage", 0.75, true), member("lich", 0.90, true)];
-        let level = select(9, &pool, &[]);
-        assert_eq!(level.single.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), vec!["a", "b", "mage"]);
+        let mut pool: Vec<Member> = ["a", "b", "c", "d", "e", "f"].iter().zip(0..).map(|(id, i)| member(id, 0.60 + f64::from(i) / 100.0, false)).collect();
+        pool.extend([member("mage", 0.75, true), member("lich", 0.90, true)]);
+        let level = select(9, &pool, &[], None);
+        assert_eq!(level.single.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(), vec!["a", "b", "c", "d", "e", "mage"]);
         assert_eq!(level.spellcasting_fixture.as_deref(), Some("mage"));
-        let none = select(9, &pool[..3], &[]);
+        let none = select(9, &pool[..3], &[], None);
         assert_eq!(none.spellcasting_fixture, None);
         let text = serde_json::to_string(&none).unwrap();
         assert!(text.contains(r#""spellcasting_fixture":null"#), "the absence is written out: {text}");
@@ -708,7 +810,7 @@ mod tests {
     #[test]
     fn the_fingerprint_changes_with_the_selection_and_not_with_measurements() {
         let pool = vec![member("a", 0.60, false), member("b", 0.50, false)];
-        let levels = vec![select(3, &pool, &lower(&pool))];
+        let levels = vec![select(3, &pool, &lower(&pool), None)];
         let base = fingerprint(&levels);
         let mut remeasured = levels.clone();
         remeasured[0].single[0].win_rate = 0.70;
@@ -752,6 +854,7 @@ mod tests {
             fights: 20,
             max_rounds: batch::DEFAULT_MAX_ROUNDS,
             threads: 2,
+            repick: false,
         };
         let panel = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap().table;
         assert_eq!(panel.levels.len(), 1);
@@ -781,6 +884,7 @@ mod tests {
             fights: 4,
             max_rounds: batch::DEFAULT_MAX_ROUNDS,
             threads: 2,
+            repick: false,
         };
         let json = |p: &SpellPanel| serde_json::to_value(p).unwrap();
         let first = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap();
@@ -799,7 +903,7 @@ mod tests {
     }
 
     fn small_spec<'a>(party: &'a Party, fixtures: &[&str]) -> GenerateSpec<'a> {
-        GenerateSpec { fixtures: fixtures.iter().map(|id| fixture(id)).collect(), party_name: "standard".into(), party, levels: vec![3], base_seed: 3, fights: 10, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 2 }
+        GenerateSpec { fixtures: fixtures.iter().map(|id| fixture(id)).collect(), party_name: "standard".into(), party, levels: vec![3], base_seed: 3, fights: 10, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 2, repick: false }
     }
 
     fn selected(table: &SpellPanel) -> Vec<String> {
@@ -889,7 +993,7 @@ mod tests {
     }
 
     fn early_spec<'a>(party: &'a Party, fixtures: &[&str]) -> GenerateSpec<'a> {
-        GenerateSpec { fixtures: fixtures.iter().map(|id| fixture(id)).collect(), party_name: "standard".into(), party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 2 }
+        GenerateSpec { fixtures: fixtures.iter().map(|id| fixture(id)).collect(), party_name: "standard".into(), party, levels: vec![3], base_seed: 3, fights: 100, max_rounds: batch::DEFAULT_MAX_ROUNDS, threads: 2, repick: false }
     }
 
     #[test]
@@ -956,6 +1060,7 @@ mod tests {
             fights: 1,
             max_rounds: batch::DEFAULT_MAX_ROUNDS,
             threads: 1,
+            repick: false,
         };
         assert_eq!(plan(&spec, &Regen::full()).unwrap().fights, 0);
         let made = generate(&spec, &Regen::full(), &|_, _, _| {}, None).unwrap();

@@ -62,6 +62,14 @@ pub enum RowStatus {
     NotMeasured,
 }
 
+/// The panel member a row's win lift depends on most, and the lift without it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LeanOn {
+    pub id: String,
+    pub shape: Shape,
+    pub win_lift_without: f64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Row {
     #[serde(flatten)]
@@ -86,6 +94,9 @@ pub struct Row {
     /// Change in the rate of fights with a party death; below zero is better.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub casualty_change: Option<Estimate>,
+    /// Set on a measured row whose win lift moves by more than 0.05 without one member.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leans_on: Option<LeanOn>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub casts: Option<u32>,
     /// Diagnostic: how many of the casts a counter cancelled. The per-cast figures still divide by every cast.
@@ -156,6 +167,8 @@ pub struct Neighbour {
     pub win_lift: Estimate,
     pub single_lift: Option<Estimate>,
     pub group_lift: Option<Estimate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leans_on: Option<LeanOn>,
 }
 
 /// The lowest and highest mean lift among a set of SRD spells.

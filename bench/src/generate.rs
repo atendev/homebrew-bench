@@ -23,7 +23,7 @@ const DEBUG_FIGHTS_LIMIT: u32 = 5;
 /// What one generator run takes besides its output and fight settings.
 #[derive(Args)]
 pub struct Run {
-    /// Run every row again instead of reusing the current rows already in `--out`. For a rules epoch or policy change.
+    /// Run every row again instead of reusing the current rows already in `--out`. For a rules epoch or policy change. On the spell panel, a run of every level also picks the members afresh, as `--repick` does.
     #[arg(long)]
     full: bool,
     /// Ignore the row journal beside `--out` and start clean. Without it a rerun reuses the rows already journaled.
@@ -73,7 +73,7 @@ impl Run {
     }
 }
 
-pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: Run, party: &batch::Party) -> Result<String, CodedError> {
+pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, repick: bool, run: Run, party: &batch::Party) -> Result<String, CodedError> {
     let out = checkout_default(out, "spell-panel.json")?;
     refuse_debug_build(run.allow_debug || run.dry_run, fights)?;
     let selector = run.selector("--level")?;
@@ -86,6 +86,7 @@ pub fn panel(out: Option<PathBuf>, fights: u32, seed: u64, threads: usize, run: 
         fights,
         max_rounds: batch::DEFAULT_MAX_ROUNDS,
         threads,
+        repick,
     };
     let prior = run.prior::<spell_panel::SpellPanel>(&out, "spell panel", &selector)?;
     let regen = run.regen(selector, prior.as_ref());

@@ -77,7 +77,7 @@ pub(crate) fn run_baseline(action: BaselineAction) -> Result<String, CodedError>
         }
         BaselineAction::Verify(args) => verify::run(args),
         BaselineAction::StampCurve { old_effects, curve, adopted_from, engine_version, rules_epoch } => stamp_curve(&party, &old_effects, &curve, &adopted_from, &engine_version, rules_epoch),
-        BaselineAction::Panel { out, fights, seed, threads, run } => generate::panel(out, fights, seed, threads, run, &party),
+        BaselineAction::Panel { out, fights, seed, threads, repick, run } => generate::panel(out, fights, seed, threads, repick, run, &party),
         BaselineAction::Generate { out, spells: true, panel, fights, seed, threads, run } => generate::spells(out, panel, fights, seed, threads, run, &party),
         BaselineAction::Generate { out, spells: false, panel: None, fights, seed, threads, run } => generate::curve(out, fights, seed, threads, run, &party),
         BaselineAction::Generate { spells: false, panel: Some(_), .. } => {
