@@ -1,0 +1,93 @@
+diff --git a/bench-core/src/tactics.rs b/bench-core/src/tactics.rs
+index e2e9daa8..ca557dad 100644
+--- a/bench-core/src/tactics.rs
++++ b/bench-core/src/tactics.rs
+@@ -436,6 +436,7 @@ struct Ctx<'a> {
+     /// Set while `foe_rolls` reads a foe's actions, so a condition they land adds no damage of
+     /// its own there: that read would otherwise re-enter itself.
+     reading_rolls: std::cell::Cell<bool>,
++    lit: std::cell::Cell<bool>,
+     /// Which of its turns a landed condition is read for.
+     turns: std::cell::Cell<Turns>,
+     /// The part of the turn being planned. Only an action plan may Disengage first.
+@@ -682,7 +683,7 @@ enum AreaClass {
+ impl<'a> Ctx<'a> {
+     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
+         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
+-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), turns: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), action_targets: Default::default(), threats: Default::default() }
++        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), lit: Default::default(), turns: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), action_targets: Default::default(), threats: Default::default() }
+     }
+ 
+     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost
+@@ -813,3 +814,9 @@ impl<'a> Ctx<'a> {
+         }
+     }
+ }
++
++pub(super) fn probe(name: &str) -> f64 {
++    static P: std::sync::OnceLock<std::collections::HashMap<String, f64>> = std::sync::OnceLock::new();
++    P.get_or_init(|| std::env::vars().filter(|(k, _)| k.starts_with("PROBE_")).filter_map(|(k, v)| Some((k, v.parse().ok()?))).collect())
++        .get(name).copied().unwrap_or(-1.0)
++}
+diff --git a/bench-core/src/tactics/hold.rs b/bench-core/src/tactics/hold.rs
+index 9a8b02b6..05e96869 100644
+--- a/bench-core/src/tactics/hold.rs
++++ b/bench-core/src/tactics/hold.rs
+@@ -188,7 +188,8 @@ impl<'a> Ctx<'a> {
+             return 0.0;
+         }
+         let extra = if extra > 0.0 { extra.min(self.rounds_to_drop(by.actor, target) - 1.0).max(0.0) } else { 0.0 };
+-        (hold + extra * second) * self.advantage_per_round(target)
++        let own = if super::probe("PROBE_RNS") > 0.0 { hold * self.advantage_from(by.actor, target) } else { 0.0 };
++        (hold + extra * second) * self.advantage_per_round(target) - own
+     }
+ 
+     /// Whether this read is inside a `threat` read or a read of a foe's damage.
+@@ -203,7 +204,20 @@ impl<'a> Ctx<'a> {
+ 
+     /// What one round of Advantage on attacks against `target` adds for its opponents.
+     pub(super) fn advantage_per_round(&self, target: &Combatant) -> f64 {
+-        AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0
++        self.opponents(target).filter(|o| can_act(o)).map(|foe| self.advantage_from(foe, target)).sum()
++    }
++
++    pub(super) fn advantage_from(&self, foe: &Combatant, target: &Combatant) -> f64 {
++        let any = Rolls::Attacks(AttackFilter::Any);
++        let plain = self.foe_rolls(foe, target, any).0;
++        if super::probe("PROBE_EXACT") > 0.0 {
++            self.lit.set(true);
++            let lit = self.foe_rolls(foe, target, any).0;
++            self.lit.set(false);
++            return (lit - plain).max(0.0);
++        }
++        let price = super::probe("PROBE_PRICE");
++        plain * if price >= 0.0 { price } else { AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS }
+     }
+ 
+     /// The share of `target`'s threat a `condition` it carries takes.
+diff --git a/bench-core/src/tactics/value.rs b/bench-core/src/tactics/value.rs
+index a8f53841..aa83e490 100644
+--- a/bench-core/src/tactics/value.rs
++++ b/bench-core/src/tactics/value.rs
+@@ -251,6 +251,11 @@ impl<'a> Ctx<'a> {
+             Moves::Out => Within::Nobody,
+         };
+         let disposition = query::disposition_with(self.state, actor, target, attack, within);
++        let disposition = match disposition {
++            RollDisposition::Normal if self.lit.get() => RollDisposition::Advantage,
++            RollDisposition::Disadvantage if self.lit.get() => RollDisposition::Normal,
++            d => d,
++        };
+         let bonus = query::mean_attack_bonus(self.state, actor);
+         let base = ((f64::from(21 - (ac - attack.modifier)) + bonus) / 20.0).clamp(0.05, 0.95);
+         match disposition {
+@@ -546,6 +551,9 @@ impl<'a> Ctx<'a> {
+                 out.lethargy += cost;
+             }
+             let Some(mut term) = term else { continue };
++            if opposed && m.target == ModifierTarget::AttacksAgainst && super::probe("PROBE_NOSELF") > 0.0 {
++                out.damage -= self.advantage_from(actor, bearer) * weighted_rounds(h.min(1.0), k, false);
++            }
+             if m.target == ModifierTarget::SourceTurnStart && rounds == 0.0 {
+                 term.once = Value::default();
+             }
