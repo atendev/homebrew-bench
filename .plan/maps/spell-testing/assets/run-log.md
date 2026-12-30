@@ -8,3 +8,4 @@
 | 205 | task | claude-sonnet-5-6 | medium | default | 3 | 4 handoffs, then one more child | 17.9M | $7.54 |
 | 183 | task | claude-sonnet-5-6 | medium | default | 2 | 1 handoff | 6.95M | $3.14 |
 | 194 | task | claude-sonnet-5-6 | medium | default | 1 | - | 2.08M | $1.10 |
+| 150 | task | claude-sonnet-5-6 | medium | default | 2 | - | 6.52M | $2.79 |

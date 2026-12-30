@@ -219,6 +219,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build the condition horizon](tickets/205-build-the-condition-horizon.md): a condition that can last two turns counts up to two rounds, cut to the fight length (policy v23); rows are stale until 223.
 - [Build the wake cost](./tickets/183-build-the-wake-cost.md): A plan that damages a held opponent now loses the part of that creature's next turn the damage is expected to give back (policy v24; baselines stale until 223).
 - [Speed 0 while Paralyzed, Petrified or Unconscious](./tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md): these creatures and downed ones have Speed 0, under the new `HeldSpeedZero` rules vintage and `RULES_EPOCH` 5; the regen waits for 223.
+- [Value a mark across every target](./tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md): a mark is valued on whichever creature the best strike goes at; new `marks` feature epoch, regen left to 223.
 
 ## Not yet specified
 
@@ -248,7 +249,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build the own-hit window and Divine Smite](tickets/134-build-the-own-hit-window-and-divine-smite.md)
 - [Move a Hex or Hunter's Mark mark](tickets/135-move-a-hex-or-hunters-mark-mark.md)
 - [Build split casts and cantrip tier scaling](tickets/137-build-split-casts-and-cantrip-tier-scaling.md)
-- [Value a mark across every target the Action plan hits](tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md)
+- [Value a mark's hits on a choose_one Action](tickets/229-value-a-marks-hits-on-a-choose-one-action.md)
 - [Build Flesh to Stone entry](tickets/148-build-flesh-to-stone-entry.md)
 - [Petrifying monster actions use save counts](tickets/149-petrifying-monster-actions-use-save-counts.md)
 - [Build Power Word Stun with bands](tickets/152-build-power-word-stun-with-bands.md)
@@ -384,7 +385,7 @@ Blocking in brackets.
 - [Build save counts](tickets/147-build-save-counts.md) (closed)
 - [Build Flesh to Stone entry](tickets/148-build-flesh-to-stone-entry.md) (blocked by 147)
 - [Petrifying monster actions use save counts](tickets/149-petrifying-monster-actions-use-save-counts.md) (blocked by 147)
-- [Value a mark across every target the Action plan hits](tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md)
+- [Value a mark across every target the Action plan hits](tickets/150-value-a-mark-across-every-target-the-action-plan-hits.md) (closed)
 - [Build Hit Point bands](tickets/151-build-hit-point-bands.md) (closed)
 - [Build Power Word Stun with bands](tickets/152-build-power-word-stun-with-bands.md) (blocked by 151)
 - [Build Divine Word](tickets/153-build-divine-word.md) (closed)
@@ -433,6 +434,7 @@ Blocking in brackets.
 - [Tidy how magic is carried](tickets/221-tidy-how-magic-is-carried.md)
 - [Regenerate the baselines for the concentration estimate](tickets/223-regenerate-the-baselines-for-the-concentration-estimate.md) (blocked by 222)
 - [Open resistance windows for saves set off by `bench add` and `bench override`](tickets/224-open-resistance-windows-for-add-and-override-saves.md)
+- [Value a mark's hits on a choose_one Action](tickets/229-value-a-marks-hits-on-a-choose-one-action.md) (blocked by 150)
 
 ### Grilling tickets
 
