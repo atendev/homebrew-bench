@@ -21,6 +21,7 @@
 - `bench baseline status --spells`: current, 0 stale.
 - `bench baseline verify --sample 40`: 120 rows verified.
 - Clippy: warnings only in lines this change did not add.
+- `scripts/slow-tests.sh`: no lib or cli test over 10 s.
 
 ## Decisions
 
