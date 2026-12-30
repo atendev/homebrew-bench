@@ -200,6 +200,10 @@ _Avoid_: CR table, benchmark table
 The calibrated Low, Moderate or High reading assigned to a fight from its party win rate and death rate. The thresholds are homebrew-bench calibration, not SRD numbers.
 _Avoid_: Difficulty score, rating
 
+**Band-edge verdict**:
+A headline verdict that new dice alone could plausibly turn, because the monster's win rate or death rate sits close to a difficulty band edge. It covers the monster's own fights, not the fixtures'.
+_Avoid_: Close verdict, borderline monster
+
 **Effective CR**:
 The lowest whole party level run at which the monster's fights read as Low by the difficulty band thresholds; the baseline curve is not read. Low at level 1 reports as around 1 or trivial; never Low reports as over 20, or over N (levels run) when the run stops below 20.
 _Avoid_: True CR, recommended CR
