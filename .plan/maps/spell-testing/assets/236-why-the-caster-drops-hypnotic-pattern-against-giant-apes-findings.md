@@ -10,13 +10,13 @@ The level 6 damage spell makes the apes attack the caster first. The caster has 
 2. The striker's threat is 30.2. The caster's is 30.0 without a strong level 6 spell (Vitriolic Sphere) and 32.7 with Fireball cast at level 6.
 3. A boulder catches two creatures: the two with the highest threat. With the healer on top (70.0 at full strength, healing counted; it can drop lower later in a fight), the second is the striker, or, with Fireball, the caster.
 4. The caster takes boulders before its first turn in 29 of 40 fights, against 3 of 40.
-5. The planner's chance of keeping concentration (`concentration_keep`, ADR 0012) is 0 when the damage the foes have ready reaches the caster's Hit Points. Hypnotic Pattern is then worth one round only: control 96.1 (score 76.3 to 96.1 in the replayed fights), under Cone of Cold (89.1 to 115.2). With concentration likely to hold, it is worth a second round: control 158.5, score 125.9.
+5. The planner's chance of keeping concentration (`concentration_keep`, ADR 0012) is 0 when the damage the foes have ready reaches the caster's Hit Points. Hypnotic Pattern is then worth one round only: control 96.1 (score 76.3 to 96.1 in the replayed fights), under Cone of Cold (89.1 to 115.2). With concentration likely to hold, it is worth a second round, for example control 158.5 and score 125.9 in fight 1001 with Wall of Thorns. The figures vary by fight.
 
 ## Proof
 
 A temporary change capped the caster's threat at 30.0 and left the rest alone.
 
-| Level 6 spell | Opens Hypnotic Pattern | Opens Cone of Cold | Opens with the level 6 spell | Down before acting | Hit before first turn | Party wins |
+| Level 6 spell | Opens Hypnotic Pattern | Opens Cone of Cold | Opens with the level 6 spell | Never got a turn | Hit before first turn | Party wins |
 |---|---|---|---|---|---|---|
 | Fireball | 5 | 31 | 0 | 4 | 29 | 8 |
 | Fireball, threat capped | 29 | 11 | 0 | 0 | 3 | 30 |
@@ -24,7 +24,7 @@ A temporary change capped the caster's threat at 30.0 and left the rest alone.
 | Disintegrate | 5 | 31 | 0 | 4 | 29 | 11 |
 | Chain Lightning | 2 | 0 | 34 | 4 | 29 | 13 |
 
-All out of 40. So the effect is not special to Fireball: each strong level 6 damage spell tried here draws the boulders. It accounts for Fireball's -0.43 lift on this group.
+All out of 40. This explains the move from 29 Hypnotic Pattern openings to 5, not all 31 Cone of Cold openings: 11 of those are by a caster nobody has hit, the same count as with Wall of Thorns (see below). So the effect is not special to Fireball: each strong level 6 damage spell tried here draws the boulders. It accounts for Fireball's -0.43 lift on this group.
 
 ## A second thing seen
 
