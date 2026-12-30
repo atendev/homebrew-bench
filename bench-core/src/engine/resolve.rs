@@ -45,6 +45,7 @@ pub(super) fn resolve_effect(
         Effect::Damage(damage) => resolve_damage(state, stream, actor_id, damage, target_ids, events)?,
         Effect::SavingThrow(save) => resolve_saving_throw(state, stream, actor_id, save, target_ids, events)?,
         Effect::Condition(condition) => resolve_condition(state, stream, actor_id, condition, target_ids, events)?,
+        Effect::Grapple(grapple) => grapple::land(state, stream, actor_id, &grapple, None, target_ids, events)?,
         Effect::TimedModifier(modifier) => resolve_timed_modifier(state, actor_id, modifier, target_ids, events)?,
         Effect::ForcedMove(movement) => resolve_forced_move(state, stream, actor_id, movement, target_ids, events)?,
         Effect::Heal(heal) => resolve_heal(state, stream, actor_id, heal, target_ids, events)?,
@@ -76,6 +77,7 @@ pub(super) fn resolve_effect(
             }
         }
     }
+    grapple::release(state, events);
     Ok(())
 }
 
@@ -142,6 +144,7 @@ fn resolve_condition(
                 source_ability: condition.source_ability.clone().filter(|_| state.settings.rules_vintage >= RulesVintage::RepeatSaves),
                 zone: None,
                 escape: condition.escape,
+                grapple: None,
                 magic: if matches!(condition.duration, Duration::UntilSave { .. }) { state.magic } else { Magic::None },
             });
             events.push(event("condition",format!("{target_id} is {}", format!("{:?}", condition.condition).to_lowercase()), actor_id, target_id));
@@ -300,6 +303,7 @@ fn resolve_teleport(
     for subject in subjects {
         let i = index_of(state, &subject)?;
         near_after_teleport(state, i, &subject);
+        grapple::release_teleported(state, &subject, events);
         state.combatants[i].engagement.clear();
         for c in &mut state.combatants {
             c.engagement.retain(|id| id != &subject);

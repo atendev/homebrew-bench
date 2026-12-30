@@ -171,6 +171,7 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     fire_ended(state, std::mem::take(&mut ctx.ended), &mut events)?;
     run_hooks(&ON_TURN_END, state, TurnPoint::EndClose, &mut ctx, &mut events)?;
     state.rolled.clear();
+    grapple::release(state, &mut events);
     Ok(events)
 }
 
@@ -213,6 +214,12 @@ pub(super) fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]
 /// the round when the order wraps, and run start-of-turn effects for the next
 /// creature.
 pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = turn_to_next(state)?;
+    grapple::release(state, &mut events);
+    Ok(events)
+}
+
+fn turn_to_next(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let current = state.active_turn.clone().ok_or_else(|| EngineError::Invalid("encounter has no active turn".into()))?;
     let mut events = Vec::new();
     state.turn_behavior = None;

@@ -15,12 +15,14 @@ mod delayed_effects;
 mod durations_and_turn_end_saves;
 mod dying_and_movement;
 mod escape;
+mod grapple;
 mod hit_point_bands;
 mod lighting;
 mod legendary_resistance;
 mod magic_resistance;
 mod modifiers_and_haste;
 mod no_actions;
+mod folded_spells;
 mod opportunity_and_legendary;
 mod repeat;
 mod repeat_damage;
@@ -71,7 +73,7 @@ fn recharge_state(dice: &str, seed: u64) -> EncounterState {
 }
 
 fn with_condition(mut combatant: Combatant, condition: Condition) -> Combatant {
-    combatant.conditions.push(ConditionInstance { magic: Default::default(), condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    combatant.conditions.push(ConditionInstance { magic: Default::default(), condition, duration: Duration::Rounds(1), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
     combatant
 }
 
@@ -114,7 +116,7 @@ fn bite_damage(state: &mut EncounterState) -> i32 {
 }
 
 fn condition_from(condition: Condition, source: &str) -> ConditionInstance {
-    ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: Some(source.into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }
+    ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: Some(source.into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None }
 }
 
 /// The goblin's "bite" is a saving throw against the fighter; returns the hit points the fighter lost.
@@ -657,7 +659,7 @@ fn engage_duel(combatants: &mut [Combatant]) {
 }
 
 fn sourced(condition: Condition, source: Option<&str>) -> ConditionInstance {
-    ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: source.map(Into::into), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }
+    ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: source.map(Into::into), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None }
 }
 
 fn sees_invisible_trait(block: &mut StatBlock) {
@@ -914,7 +916,7 @@ fn four_saves(flat: bool, modifiers: &[ActiveModifier], seed: u64) -> [(i32, Rng
     };
     let repeat = {
         let mut state = fresh();
-        state.combatants[0].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None, concentration: false, on_damage: None, turn_end: true }, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None });
+        state.combatants[0].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Poisoned, duration: Duration::UntilSave { ability: Ability::Con, dc: None, concentration: false, on_damage: None, turn_end: true }, source: None, ends_on_damage: false, started_round: 1, source_ability: None, zone: None, escape: None, grapple: None });
         let events = repeat_saves_turn(&mut state, "saver");
         (total(&events, "repeat_save"), state.rng)
     };
@@ -945,7 +947,7 @@ fn repeater(on: bool) -> EncounterState {
 }
 
 fn held(condition: Condition, ability: Ability, dc: Option<i32>, source_ability: Option<&str>) -> ConditionInstance {
-    ConditionInstance { magic: Default::default(), condition, duration: Duration::UntilSave { ability, dc, concentration: false, on_damage: None, turn_end: true }, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into), zone: None, escape: None }
+    ConditionInstance { magic: Default::default(), condition, duration: Duration::UntilSave { ability, dc, concentration: false, on_damage: None, turn_end: true }, source: Some("fighter".into()), ends_on_damage: false, started_round: 1, source_ability: source_ability.map(Into::into), zone: None, escape: None, grapple: None }
 }
 
 fn dragging(ability: Ability, dc: Option<i32>, source_ability: Option<&str>, on_end: Vec<Effect>) -> ActiveModifier {
@@ -1079,7 +1081,7 @@ fn long_state(long_durations: bool) -> EncounterState {
 }
 
 fn long_condition(state: &mut EncounterState, duration: Duration) {
-    state.combatants[1].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Blinded, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Blinded, duration, source: None, ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None, grapple: None });
 }
 
 fn long_modifier(state: &mut EncounterState, duration: Duration) {
@@ -1100,7 +1102,7 @@ fn rounds_modifier(state: &mut EncounterState, rounds: u32, source: Option<&str>
 }
 
 fn rounds_condition(state: &mut EncounterState, rounds: u32, source: Option<&str>) {
-    state.combatants[1].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Blinded, duration: Duration::Rounds(rounds), source: source.map(Into::into), ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Blinded, duration: Duration::Rounds(rounds), source: source.map(Into::into), ends_on_damage: false, started_round: state.round, source_ability: None, zone: None, escape: None, grapple: None });
 }
 
 fn turn_ender() -> EncounterState {

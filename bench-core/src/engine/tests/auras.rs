@@ -69,6 +69,7 @@ fn give(state: &mut EncounterState, id: &str, condition: Condition) {
         source_ability: None,
         zone: None,
         escape: None,
+        grapple: None,
     });
 }
 

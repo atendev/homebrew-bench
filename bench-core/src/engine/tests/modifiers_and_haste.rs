@@ -147,7 +147,7 @@ fn walk_speed_reads_set_add_double_and_halve() {
         assert_eq!(speed_of(&state, "other"), feet, "{:?}", state.active_modifiers);
     }
     state.active_modifiers = vec![speed("a", ModifierChange::Double)];
-    state.combatants[1].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    state.combatants[1].conditions.push(ConditionInstance { magic: Default::default(), condition: Condition::Grappled, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
     assert_eq!(speed_of(&state, "other"), 0);
 }
 
@@ -317,7 +317,7 @@ fn paralyzed_petrified_and_unconscious_give_speed_0() {
     state.settings.rules_vintage = RulesVintage::CURRENT;
     state.active_modifiers = vec![borne("other", "mage", Some("a"), ModifierTarget::Speed, ModifierChange::Set(60))];
     for condition in [Condition::Paralyzed, Condition::Petrified, Condition::Unconscious] {
-        state.combatants[1].conditions = vec![ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }];
+        state.combatants[1].conditions = vec![ConditionInstance { magic: Default::default(), condition, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None }];
         assert_eq!(speed_of(&state, "other"), 0, "{condition:?}");
         let mut old = state.clone();
         old.settings.rules_vintage = RulesVintage::HeldSpeedZero.before();
@@ -336,7 +336,7 @@ fn a_held_flyer_has_speed_0_and_owes_no_move() {
     state.combatants[0].engagement = vec!["other".into()];
     state.combatants[1].engagement = vec!["mage".into()];
     assert!(must_leave(&state, "other"));
-    state.combatants[1].conditions = vec![ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None }];
+    state.combatants[1].conditions = vec![ConditionInstance { magic: Default::default(), condition: Condition::Paralyzed, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None }];
     assert!(!must_leave(&state, "other"));
     state.settings.rules_vintage = RulesVintage::HeldSpeedZero.before();
     assert!(must_leave(&state, "other"));

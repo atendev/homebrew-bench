@@ -516,12 +516,12 @@ fn marking_fight(brute_hp: i32) -> EncounterState {
 
 fn afflict(state: &mut EncounterState, id: &str, condition: Condition) {
     let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-    c.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
+    c.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition, duration: Duration::Concentration, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
 }
 
 fn bind(state: &mut EncounterState, id: &str, dc: i32) {
     let c = state.combatants.iter_mut().find(|c| c.id == id).unwrap();
-    c.conditions[0].escape = Some(crate::effect::Escape { check: crate::effect::EscapeCheck::StrengthAthletics, dc: crate::effect::EscapeDc::Fixed(dc) });
+    c.conditions[0].escape = Some(crate::effect::Escape { check: crate::effect::EscapeCheck::StrengthAthletics, dc: crate::effect::EscapeDc::Fixed(dc), disadvantage: false });
 }
 
 fn misty_step() -> AbilityEntry {
@@ -770,6 +770,7 @@ mod step_outs;
 mod counters;
 mod buffs;
 mod forced_moves;
+mod grapples;
 mod haste_and_marks;
 mod escapes_and_advantage;
 mod teleports;
@@ -787,6 +788,7 @@ mod magic_resistance;
 mod later;
 mod horizon;
 mod wake;
+mod folded_spells;
 
 /// Solar's Slaying Bow in miniature: a save that kills at 100 Hit Points or fewer, else deals damage.
 fn slaying() -> serde_json::Value {

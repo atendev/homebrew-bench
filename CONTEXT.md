@@ -76,6 +76,10 @@ _Avoid_: Supported, custom ability
 A part of an otherwise modeled ability that the engine cannot run, kept as text for the agent to resolve. The rest of the ability still runs through the engine.
 _Avoid_: Rider, partial ability
 
+**Folded mechanic**:
+A mechanic the engine cannot run that is written into an entry's existing effects instead, such as one growth step added to a spell's base dice. Agent clauses disclose it and a person approves it.
+_Avoid_: Default, approximation
+
 **Cast level**:
 The level a spell takes on for one casting: the level of the slot spent, or the spell's own level when no slot is named. A monster casts at the spell's own level unless its stat block names a "level N version". Cantrips have no cast level; their damage grows with the caster's character level instead.
 _Avoid_: Spell level (that is the spell's fixed level), slot

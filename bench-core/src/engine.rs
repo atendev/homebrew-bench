@@ -9,6 +9,8 @@ mod behavior;
 mod cast;
 mod concentration;
 mod damage;
+mod grapple;
+pub(crate) use grapple::{refusal as grapple_refusal, release as release_grapples};
 mod hooks;
 mod delayed;
 mod duration;
@@ -277,6 +279,8 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
             events
         }
     };
+    let mut events = events;
+    grapple::release(state, &mut events);
     Ok(events)
 }
 

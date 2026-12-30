@@ -34,6 +34,8 @@ pub enum Feature {
     KillBands,
     /// A source-only `extra_damage` modifier: a mark.
     Marks,
+    /// A `grapple` effect.
+    Grapples,
 }
 
 impl Feature {
@@ -51,6 +53,7 @@ impl Feature {
             Feature::Frightened => "frightened",
             Feature::KillBands => "kill bands",
             Feature::Marks => "marks",
+            Feature::Grapples => "grapples",
         }
     }
 }
@@ -79,6 +82,7 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::KillBands, 1),
     // 1: the planner values a mark on every creature its Action plan goes at (ticket 150).
     (Feature::Marks, 1),
+    (Feature::Grapples, 0),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -130,6 +134,15 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
                 out.insert(Feature::Restrained);
             }
             if c.condition == Condition::Frightened {
+                out.insert(Feature::Frightened);
+            }
+        }
+        Effect::Grapple(g) => {
+            out.insert(Feature::Grapples);
+            if g.also.contains(&Condition::Restrained) {
+                out.insert(Feature::Restrained);
+            }
+            if g.also.contains(&Condition::Frightened) {
                 out.insert(Feature::Frightened);
             }
         }

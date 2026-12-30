@@ -133,6 +133,9 @@ pub(super) fn remove_combatant(state: &mut EncounterState, id: &str, reason: &st
     applied.push_events(state, ended);
     state.combatants.retain(|c| c.id != id);
     forget_combatant(state, id);
+    let mut released = Vec::new();
+    engine::release_grapples(state, &mut released);
+    applied.push_events(state, released);
     Ok(applied)
 }
 

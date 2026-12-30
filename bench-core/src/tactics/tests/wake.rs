@@ -17,6 +17,7 @@ fn holding(state: &mut EncounterState, id: &str, effect: Json) {
         magic: Default::default(),
         escape: None,
         zone: None,
+        grapple: None,
     });
 }
 

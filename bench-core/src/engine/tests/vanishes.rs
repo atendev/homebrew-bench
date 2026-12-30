@@ -59,6 +59,7 @@ fn leaving_ends_what_death_ends() {
         c.engagement = vec!["goblin".into()];
         c.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(),
             condition: Condition::Prone, duration: Duration::Permanent, source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None,
+            grapple: None,
         });
     });
     let fighter = &state.combatants[0];

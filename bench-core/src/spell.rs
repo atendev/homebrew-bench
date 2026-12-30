@@ -226,6 +226,18 @@ impl SpellEffect {
         }
     }
 
+    /// A concentration spell that is only a damaging blast at the cast, as a folded mechanic
+    /// leaves it (ADR 0005): its concentration holds nothing, so replacing it loses nothing.
+    /// A single-target spell does not count: a partly modeled one, like Mind Spike, keeps
+    /// something the engine does not track.
+    pub fn is_concentration_blast(&self) -> bool {
+        let blast = |e: &Effect| {
+            let Effect::Area(area) = e else { return false };
+            matches!(&*area.effect, Effect::SavingThrow(save) if !save.damage.is_empty() && save.on_failure.is_empty() && save.repeat_damage.is_empty())
+        };
+        self.concentration && self.repeat.is_none() && self.delayed.is_empty() && !self.effects.is_empty() && self.effects.iter().all(blast)
+    }
+
     /// Refuses an `until_save` with `concentration: true` in an entry whose own `concentration`
     /// is false: a spell that never takes concentration can never lose it (ADR 0005).
     fn check_concentration_saves(&self) -> Result<(), String> {
@@ -251,7 +263,7 @@ impl SpellEffect {
     fn check_zones(&self) -> Result<(), String> {
         let mut zones = false;
         for (i, effect) in self.effects.iter().enumerate() {
-            effect.check_zones(true).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
+            effect.check_zones(true).and_then(|()| effect.check_grapples()).and_then(|()| effect.check_breaks(false)).and_then(|()| effect.check_bands(false)).and_then(|()| effect.check_immunity(false)).map_err(|e| format!("spell {} effects[{i}]: {e}", self.id))?;
             if matches!(effect, Effect::Zone(z) if z.while_able || z.needs_sight) {
                 return Err(format!("spell {} effects[{i}]: while_able and needs_sight belong to a trait aura", self.id));
             }
@@ -268,6 +280,9 @@ impl SpellEffect {
             }
         }
         for (i, delayed) in self.delayed.iter().enumerate() {
+            if delayed.effect.holds_grapple() {
+                return Err(format!("spell {} delayed[{i}]: a delayed effect may not hold a grapple", self.id));
+            }
             delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).and_then(|()| delayed.effect.check_bands(true)).and_then(|()| delayed.effect.check_immunity(false)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
         }
         if zones && self.target_count.is_some() {

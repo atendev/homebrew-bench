@@ -15,7 +15,8 @@ fn tentacled(check: EscapeCheck, dc: EscapeDc, setup: impl FnOnce(&mut StatBlock
         ends_on_damage: false,
         started_round: 0,
         source_ability: None,
-        zone: None, escape: Some(Escape { check, dc }),
+        zone: None, escape: Some(Escape { check, dc, disadvantage: false }),
+        grapple: None,
     });
     state
 }
@@ -62,6 +63,7 @@ fn an_escape_ends_only_its_own_condition() {
         started_round: 0,
         source_ability: None,
         zone: None, escape: None,
+        grapple: None,
     });
     step_events(&mut state, escape_request(None)).unwrap();
     let left: Vec<_> = state.combatants[0].conditions.iter().map(|c| c.condition).collect();
@@ -109,7 +111,7 @@ fn a_failed_save_binds_the_spell_dc_into_the_condition_it_applies() {
         duration: Duration::Permanent,
         ends_on_damage: false,
         source_ability: None,
-        escape: Some(Escape { check: EscapeCheck::Best, dc: EscapeDc::Spell }), while_: vec![],
+        escape: Some(Escape { check: EscapeCheck::Best, dc: EscapeDc::Spell, disadvantage: false }), while_: vec![],
     });
     let save = SavingThrow {
         ability: Ability::Str,
@@ -131,7 +133,7 @@ fn a_failed_save_binds_the_spell_dc_into_the_condition_it_applies() {
     cast_effect(&mut state, "mage", Effect::SavingThrow(save), &["prisoner"]).unwrap();
     let applied = &state.combatants[0].conditions;
     assert_eq!(applied.len(), 1);
-    assert_eq!(applied[0].escape, Some(Escape { check: EscapeCheck::Best, dc: EscapeDc::Fixed(99) }));
+    assert_eq!(applied[0].escape, Some(Escape { check: EscapeCheck::Best, dc: EscapeDc::Fixed(99), disadvantage: false }));
 }
 
 #[test]
