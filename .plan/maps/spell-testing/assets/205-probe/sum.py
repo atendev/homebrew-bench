@@ -1,5 +1,5 @@
 import json,sys,os
-S=os.path.dirname(os.path.abspath(__file__))
+S=os.environ['PROBE_OUT']
 def rows(l,i):
     try: d=json.load(open(f'{S}/{l}-{i}.out'))['data']
     except Exception: return {}

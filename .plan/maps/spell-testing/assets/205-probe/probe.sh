@@ -1,6 +1,11 @@
-# probe.sh <label> [spell ids...]
-L=$1; shift
+#!/bin/sh
+# probe.sh <bench binary> <label> <spell ids...>; outputs go to $PROBE_OUT, compare with sum.py.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+out=${PROBE_OUT:?set PROBE_OUT to a scratch folder}
+bin=$(realpath "$1"); L=$2; shift 2
+mkdir -p "$out/home"
 for id in "$@"; do
-  extra=; [ $id = snare ] && extra="--spell /home/aten/.cache/claude-tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-c650e529-0f0128f429d798e2/40c17774-9e38-4dc6-bd08-1627ff469944/scratchpad/snare.json"
-  (cd /home/aten/.cache/claude-tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-c650e529-0f0128f429d798e2/40c17774-9e38-4dc6-bd08-1627ff469944/scratchpad && BENCH_HOME=/home/aten/.cache/claude-tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-c650e529-0f0128f429d798e2/40c17774-9e38-4dc6-bd08-1627ff469944/scratchpad/home nice -n 19 /home/aten/.cache/claude-tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-c650e529-0f0128f429d798e2/40c17774-9e38-4dc6-bd08-1627ff469944/scratchpad/bench-$L batch --test-spell $id $extra --fights 500 --threads 4 > /home/aten/.cache/claude-tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-c650e529-0f0128f429d798e2/40c17774-9e38-4dc6-bd08-1627ff469944/scratchpad/$L-$id.out 2>/home/aten/.cache/claude-tmp/claude-1000/-home-aten--t3-worktrees-homebrew-bench-t3-c650e529-0f0128f429d798e2/40c17774-9e38-4dc6-bd08-1627ff469944/scratchpad/$L-$id.err) || echo FAIL $L $id
+  extra=; [ "$id" = snare ] && extra="--spell $here/snare.json"
+  (cd "$out" && BENCH_HOME="$out/home" nice -n 19 "$bin" batch --test-spell "$id" $extra --fights 500 --threads 4 >"$out/$L-$id.out" 2>"$out/$L-$id.err") || echo FAIL "$L" "$id"
 done
