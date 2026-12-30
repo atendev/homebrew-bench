@@ -399,7 +399,7 @@ fn an_escape_stops_the_damage() {
 fn walk(state: &mut EncounterState, mover: &str, target: Option<&str>, band: RangeBand) -> Vec<EngineEvent> {
     state.active_turn = Some(mover.into());
     state.combatants.iter_mut().for_each(|c| c.action_economy = Default::default());
-    move_step(state, mover, target, band, 60, &[], &["pc".into(), "squire".into(), "page".into()]).unwrap()
+    move_step(state, mover, target, band, 60, &[], &["squire".into(), "page".into()]).unwrap()
 }
 
 fn between(state: &EncounterState, a: &str, b: &str) -> RangeBand {
@@ -440,10 +440,19 @@ fn a_carried_creature_is_near_what_its_grappler_engages() {
 #[test]
 fn a_pushed_grappler_takes_what_it_carries_along() {
     let mut state = carrying();
-    state.stat_blocks.iter_mut().find(|s| s.id == "pc").unwrap();
     use_on(&mut state, "pc", "shove", "crab");
     assert_eq!(held(&state, "pc"), [Condition::Grappled]);
     assert_eq!(between(&state, "pc", "crab"), RangeBand::Engaged);
+}
+
+#[test]
+fn a_third_partys_push_moves_both_away_from_it() {
+    let mut state = carrying();
+    let shove = fx(json!({"forced_move": {"feet": 30, "direction": "push"}}));
+    state.stat_blocks.iter_mut().find(|s| s.id == "squire").unwrap().stat_block.actions.push(ability("shove", vec![shove], None));
+    use_on(&mut state, "squire", "shove", "crab");
+    assert_eq!(between(&state, "pc", "crab"), RangeBand::Engaged);
+    assert_eq!(between(&state, "pc", "squire"), RangeBand::Near);
 }
 
 #[test]
