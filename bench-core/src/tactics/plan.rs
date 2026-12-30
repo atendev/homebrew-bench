@@ -109,16 +109,8 @@ impl<'a> Ctx<'a> {
         let approach = |target| self.approach(actor, block, ability, section, target, melee, ranged);
         ranked.sort_by_cached_key(|&t| self.holds_damage_ended(t) && approach(t).is_some_and(|a| a.wake > 0.0));
         let plan_on = |approach, over| self.strike_on(actor, block, ability, section, resource.clone(), own, &ranked, approach, over);
-        let w = &self.constants.weights;
         let free_first = self.only_held_left(actor);
-        let mut usable = ranked.iter().enumerate().filter_map(|(i, &target)| {
-            let mut a = approach(target)?;
-            if free_first {
-                a.wake = 0.0;
-            }
-            let pays_too_much = a.wake > 0.0 && w.score(a.value.damage, a.value.control - a.wake, a.value.survival, 0.0) <= 0.0;
-            (!pays_too_much).then_some((i, a))
-        });
+        let mut usable = ranked.iter().enumerate().filter_map(|(i, &target)| Some((i, self.worth_waking(approach(target)?, free_first)?)));
         let (at, top) = usable.next()?;
         // A ward takes the band's `dies` or `drop_to_zero`, however many other damage events the use lands.
         let band_kills = |a: &Approach| a.value.band_kill && self.state.ward_on(&a.target.id).is_none();
@@ -129,7 +121,7 @@ impl<'a> Ctx<'a> {
         let mut kill: Option<(f64, Approach)> = None;
         let floor = self.danger_removed(&top);
         for &target in &ranked[at + 1..] {
-            let Some(candidate) = approach(target).filter(|a| band_kills(a)) else { continue };
+            let Some(candidate) = approach(target).filter(|a| band_kills(a)).and_then(|a| self.worth_waking(a, free_first)) else { continue };
             let removed = self.danger_removed(&candidate);
             if removed > kill.as_ref().map_or(floor, |k| k.0) {
                 kill = Some((removed, candidate));
@@ -142,6 +134,16 @@ impl<'a> Ctx<'a> {
         // Scores count damage, so a kill on few Hit Points could lose the use to a weaker action.
         plan.score = plan.score.max(passed_over);
         Some(plan)
+    }
+
+    /// `approach` as the first target of a plan, `None` when waking its target costs all it is worth.
+    fn worth_waking<'t>(&self, mut approach: Approach<'t>, free: bool) -> Option<Approach<'t>> {
+        if free {
+            approach.wake = 0.0;
+        }
+        let value = &approach.value;
+        let nets = self.constants.weights.score(value.damage, value.control - approach.wake, value.survival, 0.0);
+        (approach.wake == 0.0 || nets > 0.0).then_some(approach)
     }
 
     /// The danger one use removes from the target it was planned on.
@@ -258,8 +260,9 @@ impl<'a> Ctx<'a> {
             }
             let (v, _) = self.ability_value(actor, block, ability, extra, 0, cast);
             let hit = v.total_damage().min(hit_points(extra));
-            let kill = if drops(v, extra) && !self.ward_holds(block, ability, extra) { self.threat(extra) } else { 0.0 };
-            let wake = self.wake_cost(actor, block, &ability.effects, extra, Footing { ability: Some(&ability.id), ..cast }, || kill > 0.0);
+            let dropped = drops(v, extra) && !self.ward_holds(block, ability, extra);
+            let kill = if dropped { self.threat(extra) } else { 0.0 };
+            let wake = self.wake_cost(actor, block, &ability.effects, extra, Footing { ability: Some(&ability.id), ..cast }, || dropped);
             if hit + v.control + v.survival <= 0.0 || (wake > 0.0 && w.score(hit, v.control - wake, v.survival, 0.0) <= 0.0) {
                 continue;
             }

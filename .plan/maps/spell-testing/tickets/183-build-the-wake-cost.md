@@ -24,19 +24,10 @@ Make a plan that damages a held opponent pay the wake cost.
 
 Added the block on [205](205-build-the-condition-horizon.md): the kill-test helper does not exist until it is built. Take the next `POLICY_VERSION` number at build time. The regen moved to [223](223-regenerate-the-baselines-for-the-concentration-estimate.md).
 
-## Handoff
+## Answer
 
-Branch `t3/build-wake-cost`, work at `b9a1be28` (parent `3685a2bd`, the diff base).
+Built as decided by 176, with `POLICY_VERSION` 24, one ADR 0012 paragraph and **Wake cost** in `CONTEXT.md`. A strike, area or zone plan that damages a held opponent now loses the part of that creature's next turn the damage is expected to give back. A target with a cost ranks after the rest, and a condition that leaves its target able to act is focused only when no other opponent is able. 176's test line "`advantage` costs less to hit than `normal`" is backwards under its own formula, so the code follows the formula. Every row is stale until 223 regenerates, and five tests that read committed rows fail until then.
 
-Done: the code (`bench-core/src/tactics/wake.rs`, plus area, zone, plan, hold), `POLICY_VERSION` 24, ADR 0012, **Wake cost** in `CONTEXT.md`, 7 tests in `tactics/tests/wake.rs`. Full `cargo test --no-fail-fast`: only five committed-row tests fail until 223 (`baseline_check_fails_only_…`, `spells_selector_merges_…`, `a_doctored_panel_member_…`, `the_committed_curve_is_stamped_…`, `a_panel_regen_that_picks_…`), the same count 205 named; clippy's tactics warnings look pre-existing.
+Excluded: a baseline regeneration (223), a new ADR, an epoch or a rules vintage step.
 
-Left, in order: deslop the diff, `scripts/slow-tests.sh`, council audit (no round run yet), decision report `assets/183-build-the-wake-cost-report.md`, `## Answer`, commit, push, report.
-
-Decisions so far:
-- The spec's test line "`advantage` costs less to hit than `normal`" is backwards under its own formula (a repeat save with Advantage is likelier to end the condition, so waking costs more). Built the formula; the test asserts normal < advantage < ends_on_damage.
-- Magic Missile takes one target here, so the fill test uses a homebrew three-dart spell.
-- `F` counts conditions only, not behavior tables, as the Resolution words it.
-- "Would drop" includes `ward_holds`, as `strike_plan`'s kill test does.
-- With only sleepers left, an area still catches the second one when that nets more; it pays.
-
-Read first: ticket 176's Resolution, then `tactics/wake.rs`.
+Report: [183 report](../assets/183-build-the-wake-cost-report.md).

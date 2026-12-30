@@ -1,7 +1,7 @@
 //! The wake cost of damaging a held opponent (ADR 0012).
 use super::hold::{condition, field, repeating, woken};
-use crate::effect::ConditionEffect;
 use super::*;
+use crate::effect::ConditionEffect;
 use serde_json::{json, Value as Json};
 
 /// Lands `effect`'s conditions on `id`, from `source`.
@@ -70,10 +70,9 @@ fn an_area_pays_the_woken_threat_and_goes_to_one_target_when_that_nets_more() {
     let hold = |ends| condition("unconscious", json!({"rounds": 2}), ends);
     let lasting = plan_of(&asleep(&["ogre", "imp"], &["imp"], hold(false)), burst()).unwrap();
     let state = asleep(&["ogre", "imp"], &["imp"], hold(true));
-    let paying = plan_of(&state, burst());
-    let lost = woken_threat(&state, "imp");
     // The imp's claw is worth less than the damage it takes, so both are still caught.
-    let paying = paying.unwrap();
+    let paying = plan_of(&state, burst()).unwrap();
+    let lost = woken_threat(&state, "imp");
     assert!(close(lasting.score - paying.score, lost), "{} {} {lost}", lasting.score, paying.score);
 
     let mut dear = state.clone();
@@ -153,8 +152,24 @@ fn a_fill_leaves_out_a_sleeper_worth_nothing() {
     spell(&mut state, "darts", json!({"effects": [{"damage": {"dice": "1d4", "type": "force"}}], "target_count": 3, "pasted_source": "x"}));
     let plan = plan_of(&state, missile.clone()).unwrap();
     assert_eq!(plan.targets, ["imp", "rat"], "{}", plan.reason);
+    let mut dying = state.clone();
+    combatant(&mut dying, "ogre").hp = 1;
+    assert_eq!(plan_of(&dying, missile.clone()).unwrap().targets.len(), 3);
     combatant(&mut state, "ogre").conditions.clear();
     assert_eq!(plan_of(&state, missile).unwrap().targets.len(), 3);
+}
+
+#[test]
+fn a_kill_band_does_not_take_a_held_target_that_nets_nothing() {
+    let reaper = json!({"saving_throw": {"ability": "dex", "dc": 12, "half_on_success": false, "no_damage_on_success": true,
+        "damage": [{"dice": "1d4", "type": "radiant"}],
+        "on_failure": [{"hit_point_bands": {"bands": [{"max": 30, "effects": ["dies"]}]}}]}});
+    let mut state = asleep(&["ogre", "imp"], &["ogre"], woken("charmed"));
+    snapshot(&mut state, "ogre").actions = vec![melee("claw", 5, "60d8")];
+    combatant(&mut state, "ogre").hp = 30;
+    combatant(&mut state, "imp").hp = 200;
+    let plan = plan_of(&state, reaper).unwrap();
+    assert_eq!(plan.targets, ["imp"], "{}", plan.reason);
 }
 
 #[test]
@@ -173,15 +188,31 @@ fn spell(state: &mut EncounterState, id: &str, body: Json) {
 }
 
 /// The caster's one Action casts `zone` from a homebrew spell.
-fn zoning(mut state: EncounterState, zone: &Json) -> EncounterState {
-    spell(&mut state, "pyre", json!({"effects": [zone], "concentration": true, "pasted_source": "x"}));
+fn zoning(mut state: EncounterState, zones: &[&Json]) -> EncounterState {
+    spell(&mut state, "pyre", json!({"effects": zones, "concentration": true, "pasted_source": "x"}));
     snapshot(&mut state, "caster").actions = vec![entry(json!({"id": "pyre", "name": "pyre", "kind": "modeled", "effects": [{"cast": {"spell_id": "pyre", "slot_level": 2, "upcast": false}}]}))];
     state
 }
 
+fn pyre(turns: Json, effect: Json) -> Json {
+    json!({"zone": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["appear", "source_start_turn"], "turns": turns, "movable": true, "effect": effect}})
+}
+
+#[test]
+fn a_zone_that_deals_no_damage_leaves_the_wake_to_the_one_that_does() {
+    let state = asleep(&["ogre", "imp"], &["imp"], woken("unconscious"));
+    // The zones share one set of firing moments, so give each its own.
+    let mut harmless = pyre(json!([]), woken("poisoned"));
+    harmless["zone"]["on"] = json!(["appear"]);
+    let mut burning = pyre(json!([]), blast(true));
+    burning["zone"]["on"] = json!(["source_start_turn"]);
+    let plan = choose_action(&zoning(state.clone(), &[&harmless, &burning]), "caster");
+    assert!(plan.reason.contains(&format!("wake cost {:.1} once", woken_threat(&state, "imp"))), "{}", plan.reason);
+}
+
 #[test]
 fn a_zone_charges_the_wake_once_and_its_repick_uses_the_same_net() {
-    let zone = |turns: Json| json!({"zone": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["appear", "source_start_turn"], "turns": turns, "movable": true, "effect": blast(true)}});
+    let zone = |turns: Json| pyre(turns, blast(true));
     let state = asleep(&["ogre", "imp"], &["imp"], woken("unconscious"));
     let mut free = state.clone();
     combatant(&mut free, "imp").conditions = vec![];
@@ -189,12 +220,12 @@ fn a_zone_charges_the_wake_once_and_its_repick_uses_the_same_net() {
     let lost = woken_threat(&state, "imp");
     for turns in [json!([1]), json!([1, 2])] {
         let zone = zone(turns);
-        let cast = |state: &EncounterState| choose_action(&zoning(state.clone(), &zone), "caster");
+        let cast = |state: &EncounterState| choose_action(&zoning(state.clone(), &[&zone]), "caster");
         let (paying, held) = (cast(&state), cast(&free));
         assert!(close(held.control - paying.control, lost), "{} {} {lost}: {}", held.control, paying.control, paying.reason);
     }
     let zone = zone(json!([]));
-    let mut dear = zoning(state, &zone);
+    let mut dear = zoning(state, &[&zone]);
     snapshot(&mut dear, "imp").actions = vec![melee("claw", 5, "20d8")];
     dear.zones = vec![serde_json::from_value(json!({"id": "z", "spell_id": "pyre", "source": "caster", "members": ["ogre", "imp"], "zone": zone["zone"], "concentration": true, "remaining": {"rounds": 2}, "level": 1, "started_round": 1})).unwrap()];
     assert_eq!(zone_repick(&dear, "z", &PolicyConstants::default()).unwrap(), ["ogre"]);

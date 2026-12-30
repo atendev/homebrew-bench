@@ -128,12 +128,13 @@ impl<'a> Ctx<'a> {
             let reaches = |t: &Combatant| parts.iter().enumerate().any(|(i, p)| p.2 > 0.0 && !(zone.wall && i == 1 && can_move(self.state, t)));
             for &foe in &foes {
                 let first = first.get_or_insert_with(|| foe.id.clone());
-                if charged.contains(&foe.id.as_str()) || !reaches(foe) {
+                if charged.contains(&foe.id.as_str()) || !reaches(foe) || (free_first && *first == foe.id) {
                     continue;
                 }
-                charged.push(&foe.id);
-                if !(free_first && *first == foe.id) {
-                    wakes += wake(foe);
+                let cost = wake(foe);
+                if cost > 0.0 {
+                    charged.push(&foe.id);
+                    wakes += cost;
                 }
             }
             for (full, harm, n) in parts {
