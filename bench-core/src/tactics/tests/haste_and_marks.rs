@@ -466,6 +466,21 @@ fn a_spell_damage_mark_counts_the_casts_that_damage_without_an_attack_roll() {
 }
 
 #[test]
+fn a_mark_goes_on_any_target_the_action_plan_hits_not_only_the_top_one() {
+    let mut state = with_second_foe(marking_fight(5));
+    let blast = serde_json::json!({"saving_throw": {"ability": "dex", "dc": 30, "half_on_success": true, "no_damage_on_success": false,
+        "damage": [{"dice": "2d6", "magical": true, "type": "fire"}]}});
+    let spell = crate::testing::homebrew_spell("test-spell", 1, "action", serde_json::json!({"target_count": 2, "effects": [blast]}));
+    state.homebrew_spells.push(spell);
+    snapshot(&mut state, "caster").actions = vec![entry(serde_json::json!({"id": "test-spell", "name": "test-spell", "kind": "modeled",
+        "effects": [{"cast": {"spell_id": "test-spell", "slot_level": null, "upcast": false}}]}))];
+    let action = choose_action(&state, "caster");
+    assert_eq!(action.targets, ["brute", "second"], "{}", action.reason);
+    let plan = buff_plan(&state, "caster", &[spell_damage_mark()]).expect("a plan");
+    assert_eq!(plan.targets, ["second"], "the longer-lived target of the two: {}", plan.reason);
+}
+
+#[test]
 fn a_mark_a_cast_lands_with_the_action_skips_its_first_round() {
     let mark = serde_json::json!({"timed_modifier": mark_of("1d8", "necrotic", "any")});
     let mut state = casting_fight(vec![mark.clone()]);

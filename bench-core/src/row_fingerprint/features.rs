@@ -32,6 +32,8 @@ pub enum Feature {
     Frightened,
     /// A Hit Point band that holds `dies` or `drop_to_zero`.
     KillBands,
+    /// A source-only `extra_damage` modifier: a mark.
+    Marks,
 }
 
 impl Feature {
@@ -48,6 +50,7 @@ impl Feature {
             Feature::SaveMarks => "save marks",
             Feature::Frightened => "frightened",
             Feature::KillBands => "kill bands",
+            Feature::Marks => "marks",
         }
     }
 }
@@ -74,6 +77,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::Frightened, 1),
     // 1: a strike switches to a lower threat it can band-kill when that removes more danger (ticket 226).
     (Feature::KillBands, 1),
+    // 1: the planner values a mark on every creature its Action plan goes at (ticket 150).
+    (Feature::Marks, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -132,6 +137,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             lasts(&m.duration);
             if matches!(m.target, ModifierTarget::BehaviorTable { .. }) {
                 out.insert(Feature::BehaviorTables);
+            }
+            if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
+                out.insert(Feature::Marks);
             }
         }
         Effect::SavingThrow(s) => {

@@ -399,6 +399,8 @@ struct Ctx<'a> {
     section: Option<Section>,
     disengages: std::cell::RefCell<FastMap<String, Option<(DisengageBy, f64)>>>,
     slot_free: std::cell::RefCell<FastMap<String, f64>>,
+    /// `action_targets` results, keyed by the actor. Holds `None` while it is being found.
+    action_targets: std::cell::RefCell<FastMap<String, Option<ActionTargets>>>,
     /// `summon_round_damage` results, keyed by the summoner and the summon's definition.
     summon_damage: std::cell::RefCell<FastMap<String, Option<(f64, usize)>>>,
     /// `commanded_damage_of` results, keyed by the summon's id.
@@ -408,6 +410,9 @@ struct Ctx<'a> {
     /// valued as other than the state holds it (`revived_threat`) bypasses the cache.
     threats: [std::cell::RefCell<FastMap<String, ThreatParts>>; MAX_THREAT_NESTING as usize + 1],
 }
+
+/// The ability an actor's Action plan uses and the ids of the creatures it goes at.
+type ActionTargets = (String, Vec<String>);
 
 /// Open nesting levels past which a control effect, an Opportunity Attack, the
 /// reaction reserve and the step-out penalty are valued at zero.
@@ -612,7 +617,7 @@ enum AreaClass {
 impl<'a> Ctx<'a> {
     fn new(state: &'a EncounterState, constants: &'a PolicyConstants, section: Option<Section>) -> Self {
         let book = state.spell_book().unwrap_or_else(|_| SpellBook::homebrew_only(&state.homebrew_spells));
-        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), turns: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), threats: Default::default() }
+        Ctx { state, book, constants, threat_nesting: std::cell::Cell::new(0), reading_rolls: Default::default(), turns: Default::default(), section, disengages: Default::default(), summon_damage: Default::default(), commanded: Default::default(), slot_free: Default::default(), action_targets: Default::default(), threats: Default::default() }
     }
 
     /// The cheapest ready Disengage an action plan could take before stepping out, and its cost

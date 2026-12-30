@@ -563,6 +563,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::SaveMarks => &["\"from\":\"source\""],
         Feature::Frightened => &["\"condition\":\"frightened\""],
         Feature::KillBands => &["\"dies\"", "\"drop_to_zero\""],
+        Feature::Marks => &["\"from\":\"source\""],
     }
 }
 
@@ -676,6 +677,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::BehaviorTables => json!({"timed_modifier": {"target": {"behavior_table": {"die": 10, "rows": [{"from": 1, "to": 10, "behavior": "normal"}]}}, "change": "none", "duration": {"rounds": 1}}}),
         Feature::Frightened => json!({"condition": {"condition": "frightened", "duration": "until_end_of_turn"}}),
         Feature::KillBands => json!({"hit_point_bands": {"bands": [{"max": 10, "effects": ["dies"]}]}}),
+        Feature::Marks => json!({"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };
@@ -711,7 +713,12 @@ fn a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_b
     }
     let now = users(&edited);
     for (feature, id) in &gained {
-        assert_eq!(now[feature], base_users()[feature].union(&fights(id)).cloned().collect(), "{}", feature.word());
+        let mut want: BTreeSet<RowKey> = base_users()[feature].union(&fights(id)).cloned().collect();
+        // A save mark is a mark too.
+        if *feature == Feature::Marks {
+            want.extend(fights(&gained[&Feature::SaveMarks]));
+        }
+        assert_eq!(now[feature], want, "{}", feature.word());
     }
 }
 
