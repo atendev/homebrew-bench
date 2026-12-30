@@ -604,6 +604,58 @@ pub struct WhileModifier {
 pub struct Escape {
     pub check: EscapeCheck,
     pub dc: EscapeDc,
+    /// The check is rolled with Disadvantage (the mimic's grapple).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disadvantage: bool,
+}
+
+/// The Grappled condition as an attack or a failed save lands it (ADR 0005): only in an attack's
+/// `on_hit` or a saving throw's `on_failure`.
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Grapple {
+    /// The DC of the escape check, 1 or more. The check is the better of Athletics and Acrobatics.
+    pub escape_dc: i32,
+    /// A larger creature is not grappled. Absent means any size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_size: Option<crate::stat_block::Size>,
+    /// How many creatures this ability of this creature can hold at once, 1 or more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub holds: Option<u32>,
+    /// Conditions that last until the grapple ends.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<Condition>,
+    /// Checks made to escape have Disadvantage.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub escape_disadvantage: bool,
+}
+
+impl Grapple {
+    /// What lands: Grappled with its escape, then each condition in `also`.
+    pub(crate) fn conditions(&self) -> impl Iterator<Item = ConditionEffect> + '_ {
+        let escape = Escape { check: EscapeCheck::Best, dc: EscapeDc::Fixed(self.escape_dc), disadvantage: self.escape_disadvantage };
+        std::iter::once((Condition::Grappled, Some(escape))).chain(self.also.iter().map(|c| (*c, None))).map(|(condition, escape)| ConditionEffect {
+            condition,
+            duration: Duration::Permanent,
+            ends_on_damage: false,
+            source_ability: None,
+            escape,
+            while_: Vec::new(),
+        })
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.escape_dc < 1 {
+            return Err("a grapple's escape_dc must be 1 or more".into());
+        }
+        if self.holds == Some(0) {
+            return Err("a grapple's holds must be 1 or more".into());
+        }
+        if self.also.iter().enumerate().any(|(i, c)| *c == Condition::Grappled || self.also[..i].contains(c)) {
+            return Err("a grapple's also takes each condition once and never grappled".into());
+        }
+        Ok(())
+    }
 }
 
 /// The check an escape rolls. It uses the stat block's `skills` entry (`athletics`,
@@ -1428,6 +1480,7 @@ pub enum Effect {
     SavingThrow(SavingThrow),
     Damage(DamageEffect),
     Condition(ConditionEffect),
+    Grapple(Grapple),
     TimedModifier(TimedModifier),
     RollModifier(RollModifier),
     ForcedMove(ForcedMove),
@@ -1952,6 +2005,28 @@ impl Effect {
             _ => {}
         }
         self.children().try_for_each(|e| e.check_zones(false))
+    }
+
+    /// Whether this effect is a grapple or holds one in a nested effect.
+    pub fn holds_grapple(&self) -> bool {
+        matches!(self, Effect::Grapple(_)) || self.children().any(Effect::holds_grapple)
+    }
+
+    /// Refuses a grapple anywhere but directly in an attack's `on_hit` or a saving throw's
+    /// `on_failure`, and anywhere under a zone, `on_end` or `on_turn_start`.
+    pub fn check_grapples(&self) -> Result<(), String> {
+        const WHERE: &str = "grapple belongs in an attack's on_hit or a saving throw's on_failure";
+        let direct = match self {
+            Effect::Grapple(_) => return Err(WHERE.into()),
+            Effect::Zone(_) | Effect::TimedModifier(_) if self.holds_grapple() => return Err(WHERE.into()),
+            Effect::Attack(a) => &a.on_hit,
+            Effect::SavingThrow(s) => &s.on_failure,
+            _ => return self.children().try_for_each(Effect::check_grapples),
+        };
+        direct.iter().try_for_each(|e| match e {
+            Effect::Grapple(g) => g.check(),
+            _ => e.check_grapples(),
+        })
     }
 
     /// Refuses `break_concentration` anywhere but a saving throw's `on_failure` or a zone's effect (ADR 0025).

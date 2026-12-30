@@ -52,12 +52,22 @@ impl<'a> Ctx<'a> {
         let mut total = Value { band_kill, ..Value::default() };
         let mut control = 0.0f64;
         let mut advantage = 0.0f64;
+        let (mut grip, mut grip_advantage) = (0.0f64, 0.0f64);
         for effect in effects {
             match effect {
                 Effect::Condition(c) => {
                     let value = self.condition_value(footing.by(actor), c, save_dc, target, depth);
                     control = control.max(value.control);
                     advantage = advantage.max(value.later);
+                }
+                Effect::Grapple(g) => {
+                    if crate::engine::grapple_refusal(self.state, &actor.id, footing.ability.unwrap_or_default(), target, g).is_none() {
+                        for c in g.conditions() {
+                            let value = self.condition_value(footing.by(actor), &c, save_dc, target, depth);
+                            grip = grip.max(value.control);
+                            grip_advantage = grip_advantage.max(value.later);
+                        }
+                    }
                 }
                 Effect::TimedModifier(TimedModifier { target: ModifierTarget::BehaviorTable { die, rows }, .. }) => {
                     control = control.max(self.table_control(behavior::table_factor(*die, rows), target, depth));
@@ -83,8 +93,10 @@ impl<'a> Ctx<'a> {
                 _ => total.add(self.effect_value(actor, block, effect, target, depth, footing).0),
             }
         }
-        total.later += advantage;
-        (total, control)
+        total.grip_control += (grip - control).max(0.0);
+        total.grip_later += (grip_advantage - advantage).max(0.0);
+        total.later += advantage.max(grip_advantage);
+        (total, control.max(grip))
     }
 
     /// Control: per round counted ([`Self::condition_rounds`]), the share of `target`'s threat the

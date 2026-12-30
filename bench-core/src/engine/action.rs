@@ -390,7 +390,12 @@ pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Opti
     let dc = escape_dc(&escape);
     let roll = on_stream_ok(state, |state, stream| {
         let drawn = stream.roll_die(20);
-        Ok(player_roll(state, actor_id, 20, drawn))
+        let first = player_roll(state, actor_id, 20, drawn);
+        if !escape.disadvantage {
+            return Ok(first);
+        }
+        let drawn = stream.roll_die(20);
+        Ok(first.min(player_roll_in(state, actor_id, 20, drawn, false)))
     })?;
     let total = roll as i32 + modifier;
     let success = total >= dc;
@@ -400,7 +405,12 @@ pub(super) fn escape(state: &mut EncounterState, actor_id: &str, condition: Opti
     let message = format!("{actor_id} {} to escape {name} (check {total} against DC {dc})", if success { "succeeds" } else { "fails" });
     let mut events = vec![EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("escape", message, actor_id, actor_id) }];
     if success {
-        state.combatants[i].conditions.remove(index);
+        match instance.grapple {
+            Some(mark) => state.combatants[i].conditions.retain(|c| c.grapple.as_ref() != Some(&mark)),
+            None => {
+                state.combatants[i].conditions.remove(index);
+            }
+        }
         events.push(event("condition_end", format!("{actor_id} is no longer {name}"), actor_id, actor_id));
     }
     Ok(events)

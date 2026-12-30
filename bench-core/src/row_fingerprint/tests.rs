@@ -564,6 +564,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::Frightened => &["\"condition\":\"frightened\""],
         Feature::KillBands => &["\"dies\"", "\"drop_to_zero\""],
         Feature::Marks => &["\"from\":\"source\""],
+        Feature::Grapples => &["\"grapple\":"],
     }
 }
 
@@ -678,6 +679,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::Frightened => json!({"condition": {"condition": "frightened", "duration": "until_end_of_turn"}}),
         Feature::KillBands => json!({"hit_point_bands": {"bands": [{"max": 10, "effects": ["dies"]}]}}),
         Feature::Marks => json!({"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}),
+        Feature::Grapples => json!({"grapple": {"escape_dc": 14}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };

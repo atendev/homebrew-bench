@@ -15,6 +15,7 @@ mod delayed_effects;
 mod durations_and_turn_end_saves;
 mod dying_and_movement;
 mod escape;
+mod grapple;
 mod hit_point_bands;
 mod lighting;
 mod legendary_resistance;
