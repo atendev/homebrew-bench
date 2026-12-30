@@ -216,6 +216,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build the kill band target choice](tickets/226-build-the-kill-band-target-choice.md): a strike with a kill band takes a lower threat it can kill when that removes more danger (`kill_bands` epoch 1; 223 regenerates)
 - [Open resistance windows for saves set off by `bench remove`](tickets/227-open-resistance-windows-for-remove-saves.md): `bench remove` is held whole, including the turn it ends, so its saves open resistance windows and ask-mode PC dice are asked; old saves keep their behavior through the `RemoveWindows` vintage.
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md): breath weapons, Line breaths included, count (policy v22); level 15 wins fall 2.4 points and the user accepted it. Rows are stale until 223.
+- [Build the condition horizon](tickets/205-build-the-condition-horizon.md): a condition that can last two turns counts up to two rounds, cut to the fight length (policy v23); rows are stale until 223.
 
 ## Not yet specified
 
@@ -262,7 +263,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Upcast rows for summon entries that scale only through `cast_level` formulas](tickets/201-upcast-rows-for-summon-entries-that-scale-only-through-cast-level.md)
 - [Pre-cast summons](tickets/202-pre-cast-summons.md)
 - [Caster-directed control spells](tickets/206-caster-directed-control-spells.md)
-- [Build the condition horizon](tickets/205-build-the-condition-horizon.md)
 - [Plan Line breaths as areas in the batch attack planner](tickets/228-plan-line-breaths-as-areas-in-the-batch-attack-planner.md)
 - [Build source-turn-start modifiers and modifier escapes](tickets/214-build-source-turn-start-modifiers-and-modifier-escapes.md)
 - [Switch the SRD save immunity entries](tickets/210-switch-the-srd-save-immunity-entries.md)
