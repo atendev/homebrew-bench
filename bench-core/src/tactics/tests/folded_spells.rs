@@ -10,7 +10,7 @@ fn hold_empty(state: &mut EncounterState) {
 
 /// A condition from the cleric that its concentration does not hold, such as a Sunburst blind.
 fn blind_an_ogre(state: &mut EncounterState) {
-    state.combatants.iter_mut().find(|c| c.id == "ogre-0").unwrap().conditions.push(crate::encounter::ConditionInstance { magic: Default::default(),
+    state.combatants.iter_mut().find(|c| c.id == "ogre-0").unwrap().conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), grapple: None,
         condition: Condition::Blinded, duration: Duration::Minutes(1), source: Some("cleric".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None });
 }
 
