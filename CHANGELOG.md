@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.131. Foresight joins the spell effects. Escaping a homebrew spell's modifier in an older saved encounter now ends its conditions too, and the lift report no longer contradicts itself about the panel.
 - The engine is 0.1.130. A timed modifier may target `source_turn_start` and may carry an escape, taken with `bench escape --ability`. No shipped entry uses either yet, so no stored row changes.
 - The engine is 0.1.129 (ADR 0005). An attack's `on_hit` or a save's `on_failure` takes `grapple`, which lands Grappled and any `also` conditions as one unit with an escape DC. No shipped entry uses it yet, so no stored row changes.
 - The engine is 0.1.128 (ADR 0005, "Folded mechanics"). Delayed Blast Fireball joins the spell effects as a level-7 concentration sphere with one growth step folded in: 13d6 fire at the cast. The planner treats a held concentration spell that was only a damaging blast as free to replace. No stored row casts one, so only the new spell lift row is generated.
