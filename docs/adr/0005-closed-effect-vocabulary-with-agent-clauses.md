@@ -60,3 +60,17 @@ SRD imports ship a default resolution for each unmodeled ability or clause, in t
 **Ticket 208 (from 157).** A `death_ward` timed modifier, change `none`, is spent by the next damage or `drop_to_zero` that would drop an Active bearer to 0 Hit Points, which leaves it at 1, or by the next `dies`, even at 0, which then does nothing. `vanishes` is not a kill. One event spends one ward. In damage the ward applies after the Hit Point loss and before the damage hooks, so concentration rolls its save and a summon stays; in `die_outright` and `drop_to_zero` it applies before anything else. Spending it fires its `on_end`. It is refused with `ends_on_damage`. No epoch, policy version or rules vintage step: only inputs that hold the modifier reach the new code.
 
 **Ticket 216 (from 188).** A `magic_resistance` trait effect takes `saves`, `advantage` or `succeed`, and an optional `spell_attacks_miss`. It goes once per stat block, on a trait with no usage, never in a spell. An ability or stat block aura that is magical without being a spell carries `magical_effect: true`; the key is not `magical`, which damage entries use. Each resolution carries its magic (none, spell or other), and a condition or modifier with a later save or effect stores whether it was magical, absent meaning not. A live save made before this holds its own stat block copy with the trait unmodeled, so no older encounter changes and there is no vintage step.
+
+## Folded mechanics
+
+A mechanic the vocabulary cannot express may be folded into existing vocabulary only when all three hold:
+
+1. The fold prices the best play under the rules, argued in the decision that adopts it. The batch policy need not be able to choose that play itself.
+2. The fold, and the option it gives up, are disclosed in agent clauses.
+3. A human reviewer approves it, at homebrew intake too.
+
+A fold is not a default. A default is a value the engine supplies when the entry leaves it out. A fold is the entry itself, written out, disclosed and reviewed before any run (ADR 0021).
+
+Delayed Blast Fireball is the first fold. Its bead grows 1d6 as each of the caster's turns ends, and the caster can end Concentration at any time with no action. Ending it just after the cast turn ends explodes it at 13d6 with no delay, so the entry is one 13d6 sphere at the cast. Holding longer delays the whole blast by a round for about 3.5 more average damage. That is reasoning, not a measurement: batch cannot end Concentration at will. The entry keeps `concentration: true`, so casting it ends the caster's other concentration spell.
+
+The fold leaves the caster concentrating on a spell that holds nothing. A concentration spell whose effects are only damaging area saves, with no repeat or delayed effect, is such a blast, and the planner treats it as free to replace whatever conditions the caster has on its opponents. A single-target spell of this shape, such as Mind Spike, is left out: a partly modeled one keeps something the engine does not track.

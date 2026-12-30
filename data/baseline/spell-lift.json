@@ -6278,6 +6278,136 @@
       ]
     },
     {
+      "id": "delayed-blast-fireball",
+      "name": "Delayed Blast Fireball",
+      "level": 7,
+      "rows": [
+        {
+          "kind": "headline",
+          "party_level": 13,
+          "cast_level": 7,
+          "control_spell_level": 7,
+          "status": "measured",
+          "control_win_rate": 0.6317,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0483,
+            "low": 0.0231,
+            "high": 0.0736,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.0433,
+            "low": 0.0084,
+            "high": 0.0782,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0533,
+            "low": 0.0168,
+            "high": 0.0899,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.045,
+            "low": -0.0738,
+            "high": -0.0162,
+            "fights": 600
+          },
+          "casts": 226,
+          "countered": 0,
+          "damage_per_cast": 138.17,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "2c905788a9f7ec1dc2fecd1bb6a44425ebd39cbf76b6e61a3893b666fb3d1899",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 15,
+          "cast_level": 8,
+          "control_spell_level": 8,
+          "status": "measured",
+          "control_win_rate": 0.572,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": -0.016,
+            "low": -0.0295,
+            "high": -0.0025,
+            "fights": 500
+          },
+          "single_lift": {
+            "mean": -0.01,
+            "low": -0.0238,
+            "high": 0.0038,
+            "fights": 200
+          },
+          "group_lift": {
+            "mean": -0.02,
+            "low": -0.0406,
+            "high": 0.0006,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": 0.0,
+            "low": -0.02,
+            "high": 0.02,
+            "fights": 500
+          },
+          "casts": 82,
+          "countered": 0,
+          "damage_per_cast": 131.17,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "bd037bce7ba422759d97795dd3eb5b58491fcb82af9acdb96f4dda6ec31d0d5f",
+          "provenance": "generated"
+        },
+        {
+          "kind": "upcast",
+          "party_level": 17,
+          "cast_level": 9,
+          "control_spell_level": 9,
+          "status": "measured",
+          "control_win_rate": 0.5817,
+          "control_in_band": true,
+          "win_lift": {
+            "mean": 0.0167,
+            "low": -0.0012,
+            "high": 0.0345,
+            "fights": 600
+          },
+          "single_lift": {
+            "mean": 0.01,
+            "low": -0.0117,
+            "high": 0.0317,
+            "fights": 300
+          },
+          "group_lift": {
+            "mean": 0.0233,
+            "low": -0.0051,
+            "high": 0.0517,
+            "fights": 300
+          },
+          "casualty_change": {
+            "mean": -0.0167,
+            "low": -0.0351,
+            "high": 0.0018,
+            "fights": 600
+          },
+          "casts": 154,
+          "countered": 0,
+          "damage_per_cast": 124.55,
+          "healing_per_cast": 0.0,
+          "members": [],
+          "notes": [],
+          "fingerprint": "d31c2e6da6ee91728b59d70acf88c46401efb8fdddeffb9ede6f0db6d5569073",
+          "provenance": "generated"
+        }
+      ]
+    },
+    {
       "id": "disintegrate",
       "name": "Disintegrate",
       "level": 6,

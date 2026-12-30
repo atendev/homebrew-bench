@@ -13,6 +13,10 @@ Read the whole text first. When it gives no level, ask the user for one before y
 - **No level.** The text gives no level and the user doesn't confirm one when you ask: "The text gives no level for <Name> and you didn't confirm one, so I wrote no spell entry."
 - **SRD id.** The id is an SRD spell id. Pick a kebab-case id from the spell's name and check it with `bench spell <id>`: `not_found` means it is free. When the name gives an SRD id, such as a homebrew Fireball, propose a distinct one, such as `fireball-variant`. If the user keeps the SRD id: "<id> is an SRD spell id, so I wrote no spell entry under it. Pick another id."
 
+- **Growing spell outside the fold.** The spell's damage grows while it is held and it does not match the fold pattern below: "<Name> grows while it is held, which the engine cannot run, so I wrote no spell entry. In live mode I can still play it as agent judgment."
+
+**Fold pattern** (ADR 0005, "Folded mechanics"). A growing spell is accepted only when all four hold: it grows by a fixed number of dice as the caster's turn ends; it explodes only when the spell ends, as an area where each creature saves and the spell does nothing else; the caster can end it at any time with no action; and one growth step adds no more than one-tenth of the base damage (1d6 on 12d6 passes, 1d6 on 8d6 does not). Fold exactly one step into the base dice and keep `concentration: true`. Write agent clauses saying that the explosion resolves at the cast, what that assumes about ending Concentration between turns, and that holding longer is given up. Flag the folded dice, and ask the user to approve the fold by name at review. `delayed-blast-fireball` is the model.
+
 A partly modeled spell is accepted: the effects carry what the vocabulary expresses, and every other sentence becomes an agent clause.
 
 Done when the spell is refused with its message, or accepted with an id that `bench spell <id>` reports as `not_found`.

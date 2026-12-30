@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.128 (ADR 0005, "Folded mechanics"). Delayed Blast Fireball joins the spell effects as a level-7 concentration sphere with one growth step folded in: 13d6 fire at the cast. The planner treats a held concentration spell that was only a damaging blast as free to replace. No stored row casts one, so only the new spell lift row is generated.
 - The engine is 0.1.113 and the batch policy is v21 (ADR 0025, 0028). A placed zone takes `wall: true`: in batch a member that can move steps out at the start of its turn, and the planner counts turn-end damage only on members that cannot. Blade Barrier, Wall of Thorns and Grease join the spell effects, and Wall of Fire and Wall of Ice become wall zones.
 - The engine is 0.1.113 and the batch policy is v21 (ADR 0005). Stat block abilities take `immunity_after_success: true` on one save: a success bars that creature from that monster's ability for the rest of the encounter, behind the new `SaveImmunity` rules vintage step. No shipped entry uses it yet.
 - The engine is 0.1.112 and the batch policy is v20 (ADR 0028). Batch values a cast's zones over one roster, counts caster-turn moments on the turns they fire within the buff horizon, and values a `pick` zone on that many opponents. Earthquake and Storm of Vengeance join the spell effects.
