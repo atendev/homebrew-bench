@@ -218,6 +218,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Count breath weapons in the concentration estimate](tickets/222-count-breath-weapons-in-the-concentration-estimate.md): breath weapons, Line breaths included, count (policy v22); level 15 wins fall 2.4 points and the user accepted it. Rows are stale until 223.
 - [Build the condition horizon](tickets/205-build-the-condition-horizon.md): a condition that can last two turns counts up to two rounds, cut to the fight length (policy v23); rows are stale until 223.
 - [Build the wake cost](./tickets/183-build-the-wake-cost.md): A plan that damages a held opponent now loses the part of that creature's next turn the damage is expected to give back (policy v24; baselines stale until 223).
+- [Speed 0 while Paralyzed, Petrified or Unconscious](./tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md): these creatures and downed ones have Speed 0, under the new `HeldSpeedZero` rules vintage and `RULES_EPOCH` 5; the regen waits for 223.
 
 ## Not yet specified
 
@@ -258,7 +259,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build granted zone moves](tickets/144-build-granted-zone-moves.md)
 - [Switch the Sea Hag's Death Glare](tickets/181-switch-the-sea-hags-death-glare.md)
 - [Switch the SRD aura entries](tickets/191-switch-the-srd-aura-entries.md)
-- [Speed 0 while Paralyzed, Petrified or Unconscious](tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md)
 - [Faerie Fire's Advantage as a modifier](tickets/198-faerie-fires-advantage-as-a-modifier.md)
 - [Upcast rows for summon entries that scale only through `cast_level` formulas](tickets/201-upcast-rows-for-summon-entries-that-scale-only-through-cast-level.md)
 - [Pre-cast summons](tickets/202-pre-cast-summons.md)
@@ -412,7 +412,7 @@ Blocking in brackets.
 - [Build stat block auras](tickets/190-build-stat-block-auras.md) (closed)
 - [Switch the SRD aura entries](tickets/191-switch-the-srd-aura-entries.md)
 - [Build the Dodge action](tickets/193-build-the-dodge-action.md) (closed)
-- [Speed 0 while Paralyzed, Petrified or Unconscious](tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md)
+- [Speed 0 while Paralyzed, Petrified or Unconscious](tickets/194-speed-0-while-paralyzed-petrified-or-unconscious.md) (closed)
 - [Credit turn-start damage to its spell in tallies](tickets/195-credit-turn-start-damage-to-its-spell-in-tallies.md) (closed)
 - [Build the Restrained price](tickets/196-build-the-restrained-price.md)
 - [Faerie Fire's Advantage as a modifier](tickets/198-faerie-fires-advantage-as-a-modifier.md) (blocked by 196)
