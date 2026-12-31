@@ -118,3 +118,37 @@ fn advantage_on_checks_raises_initiative_and_moves_a_pre_cast_bearer_up_the_orde
     }
     assert!(raised > 0);
 }
+
+#[test]
+fn surprise_poison_and_advantage_combine_on_initiative_and_on_a_late_joiner() {
+    for seed in 0..20 {
+        let note = |setup: &dyn Fn(&mut EncounterState), surprised: bool| {
+            let mut state = held(EscapeCheck::Best, false);
+            state.rng = RngState::new(seed);
+            setup(&mut state);
+            let surprised = if surprised { vec!["prisoner".to_string()] } else { vec![] };
+            let events = roll_initiative(&mut state, InitiativeOptions { individual: true, surprised, pre_casts: vec![] }).unwrap();
+            let message = events.iter().find(|e| e.actor_id.as_deref() == Some("prisoner")).unwrap().message.clone();
+            (state.initiative_rolls["prisoner"], message)
+        };
+        let advantaged = note(&|s| checks(s, None, "advantage"), false);
+        assert!(advantaged.1.ends_with("(Advantage: hex)"), "{}", advantaged.1);
+        assert!(note(&poison, false).1.ends_with("(Disadvantage: poisoned)"));
+        let cancelled = note(&|s| checks(s, None, "advantage"), true);
+        assert!(!cancelled.1.contains('('), "{}", cancelled.1);
+        assert!(note(&poison, false).0 <= cancelled.0 && cancelled.0 <= advantaged.0);
+        let old = |s: &mut EncounterState| {
+            poison(s);
+            s.settings.rules_vintage = RulesVintage::CheckModifiers.before();
+        };
+        assert_eq!(note(&old, false).0, cancelled.0);
+
+        let mut state = held(EscapeCheck::Best, false);
+        poison(&mut state);
+        let joiner = state.combatants[0].clone();
+        let (mut one, mut two) = (Stream::from_state(RngState::new(seed)), Stream::from_state(RngState::new(seed)));
+        let kept = joining_initiative(&state, &mut one, &joiner, None);
+        assert_eq!(kept.0, two.roll_die(20).min(two.roll_die(20)));
+        assert_eq!(kept.1, " (Disadvantage: poisoned)");
+    }
+}

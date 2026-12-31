@@ -84,6 +84,23 @@ pub(super) fn initiative_disposition(sources: &[(RollDisposition, String)], surp
     combined_disposition(sources.iter().map(|(d, _)| *d).chain(surprise))
 }
 
+/// The Initiative die and event note of a creature joining mid-fight (`bench add`). An entered
+/// `face` is the player's kept die, so it stands whatever the disposition.
+pub(crate) fn joining_initiative(state: &EncounterState, stream: &mut Stream, combatant: &Combatant, face: Option<u32>) -> (u32, String) {
+    let sources = initiative_sources(state, combatant);
+    let disposition = initiative_disposition(&sources, false);
+    let first = stream.roll_die(20);
+    let drawn = match disposition {
+        RollDisposition::Normal => first,
+        RollDisposition::Advantage => first.max(stream.roll_die(20)),
+        RollDisposition::Disadvantage => first.min(stream.roll_die(20)),
+    };
+    match face {
+        Some(face) => (face, String::new()),
+        None => (drawn, disposition_note(disposition, sources)),
+    }
+}
+
 /// Each combatant's Initiative disposition as things stand, for [`reroll_initiative`].
 pub(crate) fn initiative_dispositions(state: &EncounterState, surprised: &[String]) -> Vec<(String, RollDisposition)> {
     state
