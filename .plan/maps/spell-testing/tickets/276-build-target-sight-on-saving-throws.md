@@ -4,6 +4,8 @@ title: Build target sight on saving throws
 type: task
 mode: AFK
 blocked_by: [266]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T05:19:49Z
 ---
 
 ## Question
