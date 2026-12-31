@@ -18,7 +18,7 @@ Ticket: [258 Should a Blinded creature be able to cast spells that need sight?](
 | 12 | Shipped data | by hand; with a text test | Text test with pinned exceptions; stat blocks through the importer |
 | 13 | Planner, and pricing Blinded higher | price now; later | One shared check now; pricing is a later ticket |
 | 14 | Target must see the caster | here; later; never | One low-priority grilling ticket |
-| 15 | Vintage and epoch | with a `sight` feature; without | Vintage step, no feature, no epoch, overruling the recommended feature |
+| 15 | Vintage and epoch | with a `sight` feature; without | Vintage steps, no feature, no epoch, overruling the recommended feature; the audit added a step for the shipped spell keys |
 | 16 | Regen | at once; shared | Shared with 218 or 210; the user is asked first |
 | 17 | Records | new ADR; amendments | Amend 0017, 0019, 0005 and 0021; new term "Must see" |
 | 18 | Build split | three; four; five | Two engine tickets, two data tickets and one regen |
