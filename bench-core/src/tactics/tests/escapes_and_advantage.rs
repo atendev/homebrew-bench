@@ -1,4 +1,5 @@
 use super::*;
+use crate::engine::check_success;
 
 #[test]
 fn a_check_succeeds_on_the_d20_faces_that_reach_the_dc() {

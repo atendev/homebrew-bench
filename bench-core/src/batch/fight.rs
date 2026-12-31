@@ -119,7 +119,9 @@ pub(super) fn fight(spec: &BatchSpec, templates: &Templates, constants: &PolicyC
             .map(|c| c.id.clone())
             .ok_or_else(|| BatchError::Invalid(format!("the pre-cast of {} has no caster `{}` in the party", p.spell_id, p.caster_block)))?;
         log.line_with(|| format!("PRE-CAST {caster}: {}", p.spell_id));
-        let events = pre_cast::cast(&mut state, &caster, &p.spell_id, p.slot_level, constants).map_err(invalid)?;
+        let before = engine::initiative_dispositions(&state, &[]);
+        let mut events = pre_cast::cast(&mut state, &caster, &p.spell_id, p.slot_level, constants).map_err(invalid)?;
+        events.extend(engine::reroll_initiative(&mut state, &before, &[]).map_err(invalid)?);
         log.events(&state, &events, &mut monster_damage);
         // Everyone is at full health, so a heal's rolled total restored nothing.
         if let Some(tally) = log.casts.get_mut(&p.spell_id) {
