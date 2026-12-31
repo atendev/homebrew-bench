@@ -76,7 +76,6 @@ fn each_value_reads_blinded_invisible_and_darkness_with_and_without_blindsight()
 fn a_skip_rolls_nothing_and_records_no_immunity() {
     let mut state = glaring("user");
     give(&mut state, "orc", Condition::Blinded);
-    let rng = state.rng.clone();
     let events = act(&mut state, "ogre", "gaze", &["orc", "orc-2"]).unwrap();
     assert_eq!(skips(&events), ["orc is blinded and cannot see ogre, so it does nothing to it"]);
     assert_eq!(state.combatants[1].hp, 40);
@@ -84,7 +83,7 @@ fn a_skip_rolls_nothing_and_records_no_immunity() {
     assert!(state.aura_immunities.is_empty());
     let mut alone = glaring("user");
     cast_effect(&mut alone, "ogre", fx(gaze(Some("user"))), &["orc-2"]).unwrap();
-    assert_ne!(alone.rng, rng);
+    assert_eq!(state.rng, alone.rng, "the skipped orc drew no die");
 }
 
 #[test]
@@ -150,6 +149,14 @@ fn an_action_that_would_skip_every_target_names_each_reason() {
     assert!(message.contains("orc-2 is immune to it after a successful save"), "{message}");
     state.combatants[1].conditions.clear();
     assert_eq!(check_action_targets(&state, "ogre", "gaze", None, &targets), Ok(()));
+}
+
+#[test]
+fn a_reaction_only_skips() {
+    let mut state = glaring("user");
+    state.stat_blocks[0].stat_block.reactions = vec![ability("flare", vec![fx(gaze(Some("user")))], None)];
+    give(&mut state, "orc", Condition::Blinded);
+    assert_eq!(check_action_targets(&state, "ogre", "flare", None, &["orc".to_string()]), Ok(()));
 }
 
 #[test]

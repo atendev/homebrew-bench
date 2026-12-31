@@ -149,7 +149,7 @@ pub(super) fn check_target_requirement(state: &EncounterState, actor_id: &str, a
 }
 
 /// Refuses an ability whose saves would skip every named target, at least one for its immunity or
-/// for what it can't see.
+/// for what it can't see. A reaction is never refused for sight, only skipped.
 fn check_skipped_targets(state: &EncounterState, actor_id: &str, ability: &AbilityEntry, target_ids: &[String]) -> Result<(), String> {
     let source = SaveSource::new(state, actor_id, Some(&ability.id));
     let mut immune: Vec<&str> = Vec::new();
@@ -183,6 +183,10 @@ fn check_skipped_targets(state: &EncounterState, actor_id: &str, ability: &Abili
                 reasons.push(reason);
             }
         }
+    }
+    let reaction = state.combatants.iter().find(|c| c.id == actor_id).and_then(|c| block_of(state, c)).is_some_and(|b| b.reactions.iter().any(|r| r.id == ability.id));
+    if unseen && reaction {
+        return Ok(());
     }
     let why = if unseen {
         reasons.join("; ")
