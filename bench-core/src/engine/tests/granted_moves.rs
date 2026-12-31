@@ -119,3 +119,24 @@ fn a_move_is_refused_with_no_grant_and_the_grant_ends_with_concentration() {
     assert!(err.to_string().contains("no zone orb"), "{err}");
     assert!(!economy(&state, "mage").action_used);
 }
+
+#[test]
+fn one_spent_action_moves_every_zone_of_the_cast() {
+    let mut state = crate::testing::arena(slotted_caster("orb", Some(2)), 30, &[("ogre1", "Ogre"), ("ogre2", "Ogre")], vec![pc_block("pc", 500)]);
+    let mut spell = sphere("bonus_action", &["moved_into", "end_turn"]);
+    spell.effects.push(spell.effects[0].clone());
+    state.homebrew_spells = vec![spell];
+    act(&mut state, "mage", "orb", &["ogre1"]).unwrap();
+    next_round(&mut state);
+    zone_move(&mut state, &["ogre2"]).unwrap();
+    assert_eq!(state.zones.iter().map(|z| z.members.clone()).collect::<Vec<_>>(), [["ogre2"], ["ogre2"]]);
+}
+
+#[test]
+fn a_zone_that_moves_with_its_caster_rams_too() {
+    let mut state = cast_orb("with_caster", &["moved_into", "end_turn"], &["ogre1"]);
+    next_round(&mut state);
+    let id = state.zones[0].id.clone();
+    let events = crate::engine::repick_zone(&mut state, &id, &["ogre2".to_string()], None).unwrap();
+    assert_eq!(fired(&events, "moved_into"), ["ogre2"]);
+}

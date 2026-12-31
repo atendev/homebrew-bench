@@ -794,6 +794,10 @@ pub(crate) fn move_granted(state: &mut EncounterState, rosters: &[ZoneRoster]) -
         ..event("zone_command", format!("{source} moves {spell_id}"), &source, &source)
     }];
     for roster in rosters {
+        // An earlier zone's moments can break the caster's concentration, ending the rest.
+        if !state.zones.iter().any(|z| z.id == roster.zone_id) {
+            continue;
+        }
         events.extend(repick(state, &roster.zone_id, &roster.members, roster.ram.as_deref())?);
     }
     Ok(events)
