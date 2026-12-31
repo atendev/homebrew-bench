@@ -1,0 +1,99 @@
+diff --git a/bench-core/src/tactics/hold.rs b/bench-core/src/tactics/hold.rs
+index 66eee513..53738b6f 100644
+--- a/bench-core/src/tactics/hold.rs
++++ b/bench-core/src/tactics/hold.rs
+@@ -113,12 +113,13 @@ impl<'a> Ctx<'a> {
+         if immune || depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
+             return Value::default();
+         }
+-        let whole = threat_factor(c.condition, takes_actions(c), 1.0);
++        let charm = (c.condition == Condition::Charmed).then(|| self.probe_charm_share(target, Some(by.actor))).flatten();
++        let whole = charm.unwrap_or_else(|| threat_factor(c.condition, takes_actions(c), 1.0));
+         if whole == 0.0 {
+             return Value::default();
+         }
+         let share = self.attack_share(target);
+-        let factor = threat_factor(c.condition, takes_actions(c), share);
++        let factor = charm.unwrap_or_else(|| threat_factor(c.condition, takes_actions(c), share));
+         let carried = self.carried_factor(target, share);
+         // A target that rolls no attacks still grants them Advantage, so both reads must be covered.
+         if factor <= carried && whole <= self.carried_factor(target, 1.0) {
+@@ -216,9 +217,39 @@ impl<'a> Ctx<'a> {
+         let no_actions = self.state.active_modifiers.iter().any(|m| {
+             m.while_condition == Some(condition) && m.target == ModifierTarget::Actions && m.bearer() == Some(target.id.as_str())
+         });
++        if condition == Condition::Charmed && !no_actions {
++            if let Some(share) = self.probe_charm_share(target, None) {
++                return share;
++            }
++        }
+         threat_factor(condition, no_actions, attack_share)
+     }
+ 
++    /// PROBE_PRICE: "flat:x", "last:x" (1.0 when only charmers stand, else x), "drop" (the threat the ban takes).
++    fn probe_charm_share(&self, target: &Combatant, by: Option<&Combatant>) -> Option<f64> {
++        static MODE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
++        let mode = MODE.get_or_init(|| std::env::var("PROBE_PRICE").ok()).as_deref()?;
++        if let Some(x) = mode.strip_prefix("flat:") {
++            return Some(x.parse().unwrap());
++        }
++        let mut charmers: Vec<&str> = target.conditions.iter().filter(|c| c.condition == Condition::Charmed).filter_map(|c| c.source.as_deref()).collect();
++        charmers.extend(by.map(|b| b.id.as_str()));
++        if !self.opponents(target).any(|o| o.end_state == EndState::Active && !charmers.contains(&o.id.as_str())) {
++            return Some(1.0);
++        }
++        if let Some(x) = mode.strip_prefix("last:") {
++            return Some(x.parse().unwrap());
++        }
++        if self.threat_nesting.get() >= MAX_THREAT_NESTING {
++            return Some(0.0);
++        }
++        let mut free = target.clone();
++        free.conditions.retain(|c| c.condition != Condition::Charmed);
++        let open = self.threat_parts_fresh(&free).total;
++        let barred = self.probe_threat(&free, &charmers).total;
++        Some(if open > 0.0 { (1.0 - barred / open).max(0.0) } else { 0.0 })
++    }
++
+     /// The highest factor among the conditions and behavior tables `target` carries, from any source.
+     fn carried_factor(&self, target: &Combatant, attack_share: f64) -> f64 {
+         target
+diff --git a/bench-core/src/tactics/threat.rs b/bench-core/src/tactics/threat.rs
+index 1230d6a1..7cd4ef7d 100644
+--- a/bench-core/src/tactics/threat.rs
++++ b/bench-core/src/tactics/threat.rs
+@@ -35,7 +35,21 @@ impl<'a> Ctx<'a> {
+         value
+     }
+ 
++    pub(super) fn probe_threat(&self, c: &Combatant, barred: &[&str]) -> ThreatParts {
++        let open = self.threat_nesting.get();
++        self.threat_nesting.set(open + 1);
++        let value = self.threat_barred(c, barred);
++        self.threat_nesting.set(open);
++        value
++    }
++
+     pub(super) fn threat_unnested(&self, c: &Combatant) -> ThreatParts {
++        static AVG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++        let barred = if *AVG.get_or_init(|| std::env::var_os("PROBE_AVG").is_some()) { crate::engine::charmers(self.state, c) } else { Vec::new() };
++        self.threat_barred(c, &barred)
++    }
++
++    fn threat_barred(&self, c: &Combatant, barred: &[&str]) -> ThreatParts {
+         let mut best = ThreatParts::default();
+         if !can_act(c) {
+             return best;
+@@ -45,9 +59,11 @@ impl<'a> Ctx<'a> {
+         if foes.is_empty() {
+             return best;
+         }
+-        let n = foes.len() as f64;
+         for (index, a) in block.actions.iter().enumerate().filter(|(_, a)| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
+             let mut parts = ThreatParts::default();
++            let harms = !barred.is_empty() && crate::engine::charm_harms(self.state.settings.rules_vintage, block, &self.book, &a.effects);
++            let foes: Vec<&&Combatant> = foes.iter().filter(|f| !harms || !barred.contains(&f.id.as_str())).collect();
++            let n = foes.len() as f64;
+             for f in &foes {
+                 let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
+                 parts.damage += v.total_damage().min(hit_points(f)) / n;
