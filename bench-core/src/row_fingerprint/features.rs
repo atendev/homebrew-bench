@@ -100,7 +100,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::Grapples, 0),
     (Feature::SaveAdvantage, 0),
     // 1: a Charmed creature can't attack or harm its charmer (ticket 273).
-    (Feature::Charmed, 1),
+    // 2: the planner prices Charmed by who is left to attack and whether damage ends it (ticket 277).
+    (Feature::Charmed, 2),
     // 1: the planner prices a granted Advantage from real hit chances (ticket 263).
     (Feature::GrantedAdvantage, 1),
 ];

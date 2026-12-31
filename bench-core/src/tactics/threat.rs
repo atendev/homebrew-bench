@@ -45,10 +45,11 @@ impl<'a> Ctx<'a> {
         if foes.is_empty() {
             return best;
         }
-        let n = foes.len() as f64;
         for (index, a) in block.actions.iter().enumerate().filter(|(_, a)| !a.effects.is_empty() && query::ability_ready(self.state, &c.id, a)) {
             let mut parts = ThreatParts::default();
-            for f in &foes {
+            let barred = self.barred_charmers(c, block, &a.effects);
+            let n = foes.iter().filter(|f| !barred.contains(&f.id.as_str())).count() as f64;
+            for f in foes.iter().filter(|f| !barred.contains(&f.id.as_str())) {
                 let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
                 parts.damage += v.total_damage().min(hit_points(f)) / n;
                 parts.total += (v.total_damage() + v.heal) / n;
@@ -105,7 +106,8 @@ impl<'a> Ctx<'a> {
             let Some(block) = self.block(foe) else { continue };
             let focused = self.ranked_opponents(foe, None).first().is_some_and(|t| t.id == caster.id);
             let mut best: Option<((f64, f64), f64)> = None;
-            for a in block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a) && !self.unseen(foe, block, a, [caster.id.as_str()])) {
+            let usable = block.actions.iter().filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a) && !self.unseen(foe, block, a, [caster.id.as_str()]));
+            for a in usable.filter(|a| !self.barred_charmers(foe, block, &a.effects).contains(&caster.id.as_str())) {
                 let attacks = if focused { self.roll_value(foe, block, &a.effects, caster, Rolls::Attacks(AttackFilter::Any), 0, Footing::of(a)) } else { (0.0, 0.0) };
                 let saves = self.roll_value(foe, block, &a.effects, caster, if focused { Rolls::Saves(None) } else { area_save_rolls(a) }, 0, Footing::of(a)).0;
                 if best.map_or(true, |(b, s)| attacks.0 + saves > b.0 + s + 1e-9) {
