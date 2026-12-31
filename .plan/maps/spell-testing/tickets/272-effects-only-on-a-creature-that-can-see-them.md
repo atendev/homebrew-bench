@@ -4,6 +4,8 @@ title: Effects only on a creature that can see them
 type: grilling
 mode: HITL
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-31T03:52:31Z
 ---
 
 ## Question

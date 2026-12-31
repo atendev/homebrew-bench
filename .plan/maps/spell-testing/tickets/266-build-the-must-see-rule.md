@@ -4,6 +4,8 @@ title: Build the must-see rule
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wayfinder-master
+claimed_at: 2026-12-31T03:52:31Z
 ---
 
 ## Question
