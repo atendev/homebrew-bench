@@ -273,3 +273,16 @@ fn a_fight_of_one_caster_against_one_charmed_creature_ends_before_the_round_cap(
     let report = crate::batch::run(&spec).unwrap();
     assert_eq!(report.summary.levels[0].stalemates, 0);
 }
+
+#[test]
+fn a_second_round_is_not_scaled_while_others_stand() {
+    let second = |state: &EncounterState| {
+        let effect = || save(vec![repeating("charmed", "normal")]);
+        turns(state, "ogre", effect()) / first_turn(state, "ogre", effect()) - 1.0
+    };
+    let mut state = field(&["ogre"], true);
+    let others = second(&state);
+    down(&mut state, "ally");
+    // Wisdom 10 against DC 12 fails the repeat save on 11 of 20 faces.
+    assert!(others > 0.0 && close(second(&state), others * 0.55), "{others} {}", second(&state));
+}
