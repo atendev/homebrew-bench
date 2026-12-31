@@ -153,6 +153,7 @@ impl<'a> Ctx<'a> {
 
     pub(super) fn multiattack_step_rolls(&self, actor: &Combatant, block: &StatBlock, step: &MultiattackStep, target: &Combatant, kind: Rolls, depth: u8, footing: Footing) -> (f64, f64) {
         let slot = |action_id: &str, cast: Option<&crate::effect::Cast>| match cast {
+            _ if self.step_unseen(actor, block, action_id, cast, target) => (0.0, 0.0),
             Some(c) => self.roll_value(actor, block, &[Effect::Cast(c.clone())], target, kind, depth, footing),
             None => self.roll_value(actor, block, &[Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() })], target, kind, depth, footing),
         };

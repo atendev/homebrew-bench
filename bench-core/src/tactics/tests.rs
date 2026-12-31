@@ -108,6 +108,7 @@ fn encounter(blocks: Vec<StatBlock>, mut combatants: Vec<Combatant>) -> Encounte
     spell_marked: vec![],
     resolving: None,
     choice: None,
+    unseen_at_start: Vec::new(),
     }
 }
 

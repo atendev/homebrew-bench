@@ -396,7 +396,9 @@ impl<'a> Ctx<'a> {
     pub(super) fn multiattack_value(&self, actor: &Combatant, block: &StatBlock, steps: &[MultiattackStep], target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
         let mut total = Value::default();
         let mut picks = Vec::new();
+        let unseen = |action_id: &str, cast: Option<&crate::effect::Cast>| self.step_unseen(actor, block, action_id, cast, target);
         let slot = |action_id: &str, cast: Option<&crate::effect::Cast>| match cast {
+            _ if unseen(action_id, cast) => Value::default(),
             Some(c) => self.effect_value(actor, block, &Effect::Cast(c.clone()), target, depth + 1, footing).0,
             None => self.action_value(actor, block, action_id, target, depth, footing),
         };
@@ -406,18 +408,19 @@ impl<'a> Ctx<'a> {
                     total.add_uses(slot(action_id, cast.as_ref()), *count);
                 }
                 MultiattackStep::Choice { options, pick } => {
-                    let mut scored: Vec<(f64, usize, Value)> = options
+                    // The engine refuses a picked option that can't see while another can.
+                    let mut scored: Vec<(bool, f64, usize, Value)> = options
                         .iter()
                         .enumerate()
                         .map(|(i, o)| {
                             let mut v = Value::default();
                             v.add_uses(slot(&o.action_id, o.cast.as_ref()), o.count);
-                            (v.worth(), i, v)
+                            (unseen(&o.action_id, o.cast.as_ref()), v.worth(), i, v)
                         })
                         .collect();
-                    scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+                    scored.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)).then(a.2.cmp(&b.2)));
                     let mut chosen: Vec<usize> = Vec::new();
-                    for (_, i, v) in scored.into_iter().take(*pick as usize) {
+                    for (_, _, i, v) in scored.into_iter().take(*pick as usize) {
                         total.add_uses(v, 1);
                         chosen.push(i);
                     }
@@ -426,7 +429,8 @@ impl<'a> Ctx<'a> {
                 }
                 MultiattackStep::Alternatives { sets } => {
                     let mut best: Option<(f64, usize, Value, Vec<Vec<usize>>)> = None;
-                    for (i, set) in sets.iter().enumerate() {
+                    for i in self.pickable_sets(actor, block, sets, target) {
+                        let set = &sets[i];
                         let (v, p) = self.multiattack_value(actor, block, set, target, depth, footing);
                         let s = v.worth();
                         if best.as_ref().map_or(true, |b| s > b.0 + 1e-9) {

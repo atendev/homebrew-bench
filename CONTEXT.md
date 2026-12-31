@@ -61,7 +61,7 @@ One combatant sees another unless the other is Invisible and the first has no Bl
 _Avoid_: Line of sight, visible to
 
 **Must see**:
-What a spell or ability asks its user to see when it is used: its target, a point, or nothing. "Its target" means the user sees each creature it targets. "A point" means the user can see at all: it isn't Blinded without Blindsight, or in Darkness without a sense for it. A user targeting itself is judged as for a point, so being Invisible never stops it. Only the moment of use counts, not what the spell does afterwards.
+What a spell or ability asks its user to see when it is used: its target, a point, or nothing. "Its target" means the user sees each creature it targets. "A point" means the user can see at all: it isn't Blinded without Blindsight, or in Darkness without a sense for it. A user targeting itself is judged as for a point, so being Invisible never stops it. Only the moment of use counts, not what the spell does afterwards. A Multiattack asks each step separately, and a reaction's target is the creature that triggered it.
 _Avoid_: Needs sight (the aura rule about who sees the aura's bearer, and a teleport's own flag), sight-gated
 
 **See Invisible**:

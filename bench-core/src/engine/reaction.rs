@@ -152,7 +152,7 @@ pub(super) fn reaction_melee_cannot_reach(state: &EncounterState, caster: &Comba
 /// The windows a leveled cast opens: one per enemy of the caster that can react and has a
 /// ready reaction with a spell-cast trigger whose `within_feet` the caster meets and whose melee
 /// attack, if any, can reach the caster, in initiative order. Distance and engagement are read
-/// once, when the cast is held. Sight is not read.
+/// once, when the cast is held, and so is what the reactor must see (ADR 0019).
 pub(super) fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id: &str, level: u8, target_ids: &[String], origin: Option<String>) -> Vec<ReactionWindow> {
     let caster = &state.combatants[caster];
     let mut windows: Vec<ReactionWindow> = state
@@ -169,6 +169,7 @@ pub(super) fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id
                     _ => false,
                 })
                 .filter(|a| !reaction_melee_cannot_reach(state, caster, r, block, a))
+                .filter(|a| !sight::reaction_unseen(state, r, block, a, &caster.id))
                 .filter(|a| ability_ready(state, &r.id, a))
                 .map(|a| ReactionOption { id: a.id.clone(), name: a.name.clone() })
                 .collect();
@@ -280,15 +281,17 @@ pub(super) fn opportunity_windows(state: &EncounterState, mover: usize, reactors
 /// trigger matches the attack, if it can react at all. A critical hit opens it too.
 pub(super) fn hit_window(state: &EncounterState, target: usize, attack: &crate::effect::Attack, trigger: WindowTrigger) -> Option<ReactionWindow> {
     let reactor = &state.combatants[target];
-    if matches!(&trigger, WindowTrigger::Hit { attacker_id, .. } if *attacker_id == reactor.id) {
+    can_react(state, reactor).ok()?;
+    let WindowTrigger::Hit { attacker_id, .. } = &trigger else { return None };
+    if *attacker_id == reactor.id {
         return None;
     }
-    can_react(state, reactor).ok()?;
-    let options: Vec<ReactionOption> = stat_block(state, reactor)
-        .ok()?
+    let block = stat_block(state, reactor).ok()?;
+    let options: Vec<ReactionOption> = block
         .reactions
         .iter()
         .filter(|a| matches!(a.trigger, Some(ReactionTrigger::HitByAttackRoll { attack: filter }) if filter.matches(attack)))
+        .filter(|a| !sight::reaction_unseen(state, reactor, block, a, attacker_id))
         .filter(|a| ability_ready(state, &reactor.id, a))
         .map(|a| ReactionOption { id: a.id.clone(), name: a.name.clone() })
         .collect();

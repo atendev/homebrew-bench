@@ -9,7 +9,7 @@ use super::*;
 
 pub(crate) use super::damage::zone_magic;
 pub(crate) use super::zone::{acts_on, aura_reading};
-pub(crate) use super::sight::{sight_refusal, teleport_blocked};
+pub(crate) use super::sight::{sight_refusal, step_refusal, teleport_blocked, Steps};
 pub(crate) use super::{
     ability_ready, automatic_save_failure, bound_cast_delayed, bound_cast_effects, can_act, cast_effects, cast_level, cast_level_of, disposition_with, escape_dc,
     escape_modifier, extra_action_allows, extra_action_uses, no_actions, no_bonus_actions, opportunity_attack_candidates, repeat_ability, repeat_cost, save_disposition_with, walk_speed,

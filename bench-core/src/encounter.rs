@@ -662,6 +662,11 @@ pub struct EncounterState {
     #[serde(skip)]
     #[schemars(skip)]
     pub choice: Option<String>,
+    /// The targets the actor couldn't see when its action began, so a Multiattack step that
+    /// loses a target midway drops it and one that never saw it is skipped. Never stored.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub unseen_at_start: Vec<String>,
 }
 
 /// What the active creature's behavior table gave this turn (`digest.turn_behavior`).
@@ -1078,6 +1083,7 @@ pub(crate) fn setup(spec: &StartSpec) -> Result<Setup, EngineError> {
         spell_marked: vec![],
         resolving: None,
         choice: None,
+        unseen_at_start: Vec::new(),
     };
     Ok(Setup { state, surprised, warnings })
 }
@@ -1286,6 +1292,7 @@ mod tests {
             spell_marked: vec![],
             resolving: None,
             choice: None,
+            unseen_at_start: Vec::new(),
         };
         state.update_tamper_hash();
         let first = state.tamper_hash.clone();

@@ -822,6 +822,23 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// Whether the engine would skip this Multiattack slot on `target` for sight.
+    fn step_unseen(&self, actor: &Combatant, block: &StatBlock, action_id: &str, cast: Option<&crate::effect::Cast>, target: &Combatant) -> bool {
+        query::step_refusal(self.state, actor, block, &self.book, action_id, cast, None, [target.id.as_str()]).is_some()
+    }
+
+    /// The `Alternatives` sets the engine will take on `target`: those with every step seen, else
+    /// those with any, else all.
+    fn pickable_sets(&self, actor: &Combatant, block: &StatBlock, sets: &[Vec<MultiattackStep>], target: &Combatant) -> Vec<usize> {
+        let targets = [target.id.as_str()];
+        let steps = query::Steps { state: self.state, actor, block, book: &self.book, choice: None, target_ids: targets.to_vec() };
+        let all = |keep: &dyn Fn(&[MultiattackStep]) -> bool| (0..sets.len()).filter(|&i| keep(&sets[i])).collect::<Vec<_>>();
+        [all(&|set| set.iter().all(|s| steps.clear(s))), all(&|set| set.iter().any(|s| steps.usable(s)))]
+            .into_iter()
+            .find(|found| !found.is_empty())
+            .unwrap_or_else(|| all(&|_| true))
+    }
+
     /// The engine's own must-see rule, so no plan is one it would refuse.
     fn unseen<'t>(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, targets: impl IntoIterator<Item = &'t str> + Clone) -> bool {
         query::sight_refusal(self.state, actor, block, &self.book, ability, &ability.effects, None, targets).is_some()
