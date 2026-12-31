@@ -1,11 +1,12 @@
 # Summon and repeat spells at intake
 
-A spell that calls or conjures something, or lets the caster attack again on later turns, belongs to one family. The entry's effects decide the family; there is no family field. Spell intake's other steps still apply.
+A spell that calls or conjures something, or gives the caster an action on later turns, belongs to one family. The entry's effects decide the family; there is no family field. Spell intake's other steps still apply.
 
 | The text | Family | Write |
 |---|---|---|
 | Makes a creature with its own stat block (Summon Dragon, Animate Objects) | Creature summon | A `summon` effect, below |
 | Lets the caster attack or force a save again on later turns, with no creature (Spiritual Weapon, Call Lightning) | Repeat attack | `repeat`, below |
+| Lets the caster move a placed area with an action or a Bonus Action (Moonbeam, Flaming Sphere) | Granted move | A `zone` with `move`: read [spell-zones.md](spell-zones.md) in full |
 | Puts a pack, spirit or pillar with no stat block in an area that acts on creatures (most Conjure spells) | Conjure zone | A `zone`: read [spell-zones.md](spell-zones.md) in full |
 | Replaces a creature's statistics with another creature's (Polymorph, True Polymorph, Shapechange) | Form replacement | Nothing: refuse (spell intake step 1) |
 
@@ -33,6 +34,24 @@ Set `"repeat": "bonus_action"` or `"action"`, whichever the later turns cost. `e
 - A repeat the entry cannot hold stays an agent clause: a non-concentration spell, later damage that differs from the cast's, or a rider of any other kind.
 - A text whose cast turn does nothing, with attacks only later, still attacks on the cast turn in the engine. Flag it.
 
+## Granted actions
+
+A spell grants its caster an action through `repeat`, a zone's `move` or a summon's `command`. It takes at most one of `repeat` and an action or Bonus Action move. The other grants are not modeled as one:
+
+| The grant | Write |
+|---|---|
+| The cast fires nothing and only readies an attack, usable on the cast turn (Flame Blade, Produce Flame) | An agent clause. A spell that does nothing else is refused (spell intake step 1) |
+| A choice made again on each use, or "can't target a creature again if it saved" (Eyebite) | An agent clause: a repeat holds no `choose_one` and remembers no saves |
+| An action that depends on what a creature wears or carries (Heat Metal) | An agent clause |
+| A contest or forced movement (Telekinesis) | An agent clause |
+| Dash, Disengage or another standard action as a Bonus Action (Expeditious Retreat) | Not `repeat`. Disengage: an `extra_action` modifier with `only: ["disengage"]` (see [batch-mode.md](batch-mode.md)), plus a clause that the text spends the Bonus Action. Dash and the rest: an agent clause |
+| Moving a mark to a new target (Hex, Hunter's Mark) | An agent clause beside the on-hit rider |
+| Choosing what an enemy does (Compulsion) | An agent clause |
+| Something on the caster's turn that costs no action | Not a grant: a zone's `source_start_turn` or `source_end_turn`, or a `source_turn_start` modifier |
+| A grant with no combat use (Mage Hand, moving an illusion, Arcane Eye, Levitate, Control Water) | An agent clause |
+
+A rule about where the action can be aimed, such as under Call Lightning's cloud, is an agent clause too.
+
 ## Flags
 
 Add each of these to step 3's `intake_flags`:
@@ -42,6 +61,8 @@ Add each of these to step 3's `intake_flags`:
 | You picked one variant | Which one, and that the others are agent clauses |
 | You inferred `command`, the repeat's action or a creature number | What you read it from |
 | The creature has sentences in `agent_clauses` | That batch plays the creature without them |
+| The text lets the caster use the repeat on the cast turn | That the engine allows it from the caster's next turn |
+| A granted action is not modeled | Which one, and that batch plays the spell without it |
 | A non-concentration spell has its own duration | That the engine does not track it |
 | The text lets the creature outlive its caster | That the engine removes it when the caster goes down |
 
