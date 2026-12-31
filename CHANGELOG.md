@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.141. The planner no longer drops a held control spell to cast a summon, so the Giant Insect, Summon Dragon and Animate Objects rows changed.
 - The engine is 0.1.140. `damage_per_cast` counts repeat-save damage, so the Weird and Phantasmal Killer rows changed.
 - The engine is 0.1.139. A `long` summon is pre-cast in batch and live, and its creature fights from round 1. Older saved encounters replay without it. No stored row changes.
 - The engine is 0.1.138. A grapple may deal damage each turn and carry the held creature. No shipped entry uses either, so no stored row changes.

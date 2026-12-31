@@ -68,11 +68,11 @@ impl<'a> Ctx<'a> {
 
     fn plan_written(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
         let resource = usage_word(block, &self.book, ability);
-        if let Some(summons) = top_summons(block, &self.book, &ability.effects) {
-            return self.summon_plan(actor, block, ability, section, resource, &summons);
-        }
         if self.breaks_own_concentration(actor, block, ability) || only_disengages(&ability.effects) {
             return None;
+        }
+        if let Some(summons) = top_summons(block, &self.book, &ability.effects) {
+            return self.summon_plan(actor, block, ability, section, resource, &summons);
         }
         if let Some((zones, concentration, spell_id)) = top_zones(block, &self.book, &ability.effects) {
             return self.zone_plan(actor, block, ability, section, resource, &zones, concentration, &spell_id);
