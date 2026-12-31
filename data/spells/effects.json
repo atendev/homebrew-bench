@@ -2494,6 +2494,61 @@
     ],
     "source": "SRD 5.2.1"
   },
+  "flaming-sphere": {
+    "agent_clauses": [
+      "The sphere is 5 feet across and each move rolls it up to 30 feet; the engine does not model the distance.",
+      "A move can roll the sphere over barriers up to 5 feet tall and jump it across pits up to 10 feet wide.",
+      "Flammable objects the sphere touches that are not worn or carried start burning, and it sheds Bright Light in a 20-foot radius and Dim Light for 20 feet more."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "zone": {
+          "area": {
+            "sphere": {
+              "radius": 5
+            }
+          },
+          "origin": "target_point",
+          "move": "bonus_action",
+          "on": [
+            "moved_into",
+            "end_turn"
+          ],
+          "effect": {
+            "saving_throw": {
+              "ability": "dex",
+              "damage": [
+                {
+                  "dice": "2d6",
+                  "magical": true,
+                  "type": "fire"
+                }
+              ],
+              "dc": 0,
+              "half_on_success": true,
+              "no_damage_on_success": false
+            }
+          }
+        }
+      }
+    ],
+    "id": "flaming-sphere",
+    "level": 2,
+    "name": "Flaming Sphere",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_dice": {
+            "dice": "1d6"
+          }
+        }
+      }
+    ],
+    "source": "SRD 5.2.1"
+  },
   "flesh-to-stone": {
     "agent_clauses": [
       "On a successful save, the target's Speed is 0 until the start of the caster's next turn.",
@@ -4168,7 +4223,7 @@
   },
   "moonbeam": {
     "agent_clauses": [
-      "The caster can take a Magic action on later turns to move the Cylinder up to 60 feet, and a creature it moves into makes the save.",
+      "Each move carries the Cylinder up to 60 feet; the engine does not model the distance.",
       "A shape-shifted creature that fails the save reverts to its true form and can't shape-shift until it leaves the Cylinder.",
       "The Cylinder is filled with Dim Light."
     ],
@@ -4184,6 +4239,7 @@
             }
           },
           "origin": "target_point",
+          "move": "action",
           "on": [
             "appear",
             "enter",

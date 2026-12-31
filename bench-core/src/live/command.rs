@@ -66,6 +66,14 @@ pub enum Command {
         creature: String,
         enter: bool,
     },
+    /// Spend the caster's granted action to move a cast's zones (ADR 0025). The creatures named are the new roster,
+    /// and the first is the one a `moved_into` zone rams.
+    ZoneMove {
+        /// A zone id, or the spell's id when only one of its casts is up.
+        zone: String,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        creatures: Vec<String>,
+    },
     /// End the active turn. Legendary actions listed here resolve in order
     /// between the end of this turn and the start of the next.
     EndTurn {
@@ -121,6 +129,7 @@ impl Command {
             Command::Disengage { .. } => "disengage",
             Command::Escape { .. } => "escape",
             Command::Zone { .. } => "zone",
+            Command::ZoneMove { .. } => "zone",
             Command::Respond { .. } => "respond",
             Command::EndTurn { .. } => "end-turn",
             Command::End { .. } => "end",

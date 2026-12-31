@@ -305,6 +305,7 @@ impl<'a> Ctx<'a> {
             area: None,
             choice: None,
             disengage: disengaged.map(|d| d.0),
+            zone_moves: Vec::new(),
         }
     }
 

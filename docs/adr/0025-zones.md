@@ -33,7 +33,18 @@ Built from ticket 096 (Conjure spells as zones) as ticket 110.
 - **Batch re-pick.** From the caster's second turn of the spell on (the cast turn's pick is the roster), at the start of the caster's turn and before its action, if the caster can move (`walk_speed` above 0 and `can_act`), the cast's area pick runs again. The batch driver asks the planner (`tactics::zone_repick`) for the pick and the engine applies it (`repick_zone`). The pick is the area cast's own: opponents by threat and the zone effect's expected damage up to the size-class count, then the allies in melee with them unless the zone spares the caster's side, with a tie keeping the creature already on the roster.
 - **Roster change.** A member the pick drops leaves under the usual leave rule (`zone_leave`) and keeps any condition that lasts until the spell ends. A creature the pick adds joins (`zone_enter`) and fires `enter`, subject to the once-per-turn record; a kept member never fires `enter` again. A change logs one `zone_move` line. A cast with no change logs nothing.
 - **Live mode.** No command. The DM moves the zone with `zone enter|leave`.
-- **Known limits.** The text moves the zone mid-turn with the caster's movement; start of turn is the batch simplification. Each movable zone of one cast is picked on its own. Ticket 090 reuses `move` for Moonbeam's action-gated move.
+- **Known limits.** The text moves the zone mid-turn with the caster's movement; start of turn is the batch simplification. Each movable zone of one cast is picked on its own. Ticket 090 reuses `move` for the granted moves below.
+
+## Granted moves
+
+Built from ticket 090 (Actions a spell grants while it lasts) as ticket 144. Moonbeam and Flaming Sphere.
+
+- **`move: "action" | "bonus_action"`.** The caster may spend that action on a later turn to move the zone, on placed zones only. It runs `with_caster`'s re-pick when the action is spent, not at turn start. The loader refuses it on a spell that is not concentration, on a spell that also has `repeat`, and on a spell whose zones carry different `move` values.
+- **`moved_into`.** A moment for the one creature a move rams, on any `move` value, under the once-per-turn record. In batch it is the first opponent the re-pick adds, else the first opponent it keeps, never an ally. A creature walking in and `zone enter` never fire it. The loader refuses it on a zone with no `move` key and on an aura. A move that changes no roster still rams.
+- **The grant.** It arms when the caster's turn of the cast ends, or at once when cast off-turn or before the fight. It ends with its zone, so with concentration. One spent action moves every zone of the cast, each picked on its own.
+- **Planning.** The move is a plan of its own action kind: what it fires (`enter` on the added members, `moved_into` on the rammed one, opponents minus allies) plus the change in the zones' per-round value times the rounds a repeat counts (ADR 0030). A move that changes no roster and rams nobody is worth 0. The cast gains nothing for the grant.
+- **Live mode.** `bench zone move <zone> <creatures...>` spends the action and sets the roster to the creatures named; the first takes `moved_into`. It refuses a spent or unarmed grant as `repeat` does.
+- **Known limits.** Flaming Sphere's ram on the cast turn is lost. No move distance is modeled: a move re-picks from the whole fight. Moonbeam slid off a kept member and back to force a second save is not modeled.
 
 ## Held zones and ally-only zones
 

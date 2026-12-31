@@ -84,6 +84,8 @@ pub enum PlanKind {
     Teleport,
     /// The Bonus Action a repeating spell grants.
     Repeat,
+    /// The action or Bonus Action that moves a spell's zones (ADR 0025).
+    ZoneMove,
 }
 
 /// The chosen move-plus-action plan and why.
@@ -110,6 +112,9 @@ pub struct Plan {
     /// The Disengage taken before the plan's move, so stepping out provokes nothing.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disengage: Option<DisengageBy>,
+    /// The roster each zone takes when a granted move is spent: zone id and members.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub zone_moves: Vec<(String, Vec<String>)>,
 }
 
 /// What spends a Disengage before an action plan steps out of engagement.
@@ -217,8 +222,8 @@ fn chosen(ctx: &Ctx, actor_id: &str, section: Section) -> Option<Plan> {
         }
     }
     match section {
-        Section::Action => candidates.extend(ctx.repeat_plan(actor, block, section)),
-        Section::Bonus => candidates.extend(ctx.summon_bonus_plans(actor, block)),
+        Section::Action => candidates.extend(ctx.repeat_plan(actor, block, section).into_iter().chain(ctx.zone_move_plan(actor, block, section))),
+        Section::Bonus => candidates.extend(ctx.summon_bonus_plans(actor, block).into_iter().chain(ctx.zone_move_plan(actor, block, section))),
         Section::Extra | Section::Legendary => {}
     }
     pick_best(block, &ctx.book, abilities, candidates)

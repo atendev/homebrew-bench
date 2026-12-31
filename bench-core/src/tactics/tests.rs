@@ -771,6 +771,7 @@ mod step_outs;
 mod counters;
 mod buffs;
 mod forced_moves;
+mod granted_moves;
 mod grapples;
 mod haste_and_marks;
 mod escapes_and_advantage;

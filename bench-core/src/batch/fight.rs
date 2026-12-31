@@ -179,7 +179,7 @@ pub(super) fn decided(state: &EncounterState) -> Option<Outcome> {
 pub(super) fn move_zones(state: &mut EncounterState, actor: &str, constants: &PolicyConstants, log: &mut Log, damage: &mut i32) {
     for zone_id in engine::movable_zones(state, actor) {
         let Some(picked) = tactics::zone_repick(state, &zone_id, constants) else { continue };
-        if let Ok(events) = engine::repick_zone(state, &zone_id, &picked) {
+        if let Ok(events) = engine::repick_zone(state, &zone_id, &picked, None) {
             log.events(state, &events, damage);
         }
     }
@@ -341,6 +341,11 @@ pub(super) fn execute_steps(state: &mut EncounterState, plan: &tactics::Plan, ev
             state,
             StepRequest::Move { actor_id: plan.actor_id.clone(), target_id: Some(m.target_id.clone()), band: m.band, feet: left, opportunity: vec![], declined: vec![] },
         )?);
+    }
+    if plan.kind == tactics::PlanKind::ZoneMove {
+        let rosters: Vec<engine::ZoneRoster> = plan.zone_moves.iter().map(|(zone_id, members)| engine::ZoneRoster { zone_id: zone_id.clone(), members: members.clone(), ram: None }).collect();
+        events.extend(engine::move_granted(state, &rosters)?);
+        return Ok(());
     }
     state.player_dice.picks = plan.picks.iter().cloned().collect();
     let result = match plan.section {

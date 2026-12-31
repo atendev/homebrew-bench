@@ -598,7 +598,7 @@ fn members(state: &EncounterState) -> Vec<String> {
 fn repick(state: &mut EncounterState, picked: &[&str]) -> Vec<EngineEvent> {
     let picked: Vec<String> = picked.iter().map(|s| s.to_string()).collect();
     let id = state.zones[0].id.clone();
-    zone::repick(state, &id, &picked).unwrap()
+    zone::repick(state, &id, &picked, None).unwrap()
 }
 
 /// The mage's next turn, with the other three creatures' turns ended in between.
@@ -682,7 +682,7 @@ fn the_planner_re_picks_a_movable_zone_by_the_area_pick_and_spares_the_casters_s
     let mut picked = crate::tactics::zone_repick(&state, &id, &constants).unwrap();
     picked.sort();
     assert_eq!(picked, vec!["ogre1".to_string(), "ogre2".to_string()], "both opponents fit a size class 4 area, and the ally is spared");
-    let events = repick_zone(&mut state, &id, &picked).unwrap();
+    let events = repick_zone(&mut state, &id, &picked, None).unwrap();
     assert_eq!(fired(&events, "ogre1", "enter"), 1, "{events:?}");
     assert_eq!(fired(&events, "ogre2", "enter"), 0, "{events:?}");
     let down = combatant_index(&state, "ogre1");

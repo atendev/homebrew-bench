@@ -50,5 +50,6 @@ pub fn choose_behavior_attack(state: &EncounterState, actor_id: &str, constants:
         area: None,
         choice: None,
         disengage: None,
+        zone_moves: Vec::new(),
     })
 }

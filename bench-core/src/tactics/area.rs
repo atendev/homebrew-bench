@@ -152,6 +152,7 @@ impl<'a> Ctx<'a> {
             area: Some(area_note),
             choice: None,
             disengage: None,
+            zone_moves: Vec::new(),
         })
     }
 }

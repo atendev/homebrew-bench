@@ -186,6 +186,7 @@ fn zoned_fight(caster: &str, moments: &[ZoneMoment], effect: serde_json::Value) 
         source_turn: 1,
         trait_aura: false,
         lapsed: false,
+        armed: false,
     });
     state
 }
