@@ -21,20 +21,24 @@ impl Need {
         self.at_all |= key == Some(MustSee::Point);
     }
 
-    fn walk(&mut self, block: &StatBlock, book: &SpellBook, effects: &[Effect], depth: u8) {
-        for effect in effects {
+    /// `choice` is the option a `choose_one` inside a cast spell or a used action was named.
+    fn walk(&mut self, block: &StatBlock, book: &SpellBook, effects: &[Effect], choice: Option<&str>, depth: u8) {
+        let spliced = choice.map(|id| crate::effect::splice(effects, id));
+        for effect in spliced.as_deref().unwrap_or(effects) {
             match effect {
                 Effect::Cast(cast) if depth < 4 => match book.get(&cast.spell_id) {
                     Some(spell) => {
                         self.key(spell.must_see);
-                        self.walk(block, book, &spell.effects, depth + 1);
+                        // A delayed effect is something the teleport rides with.
+                        self.anything_else |= !spell.delayed.is_empty();
+                        self.walk(block, book, &spell.effects, choice, depth + 1);
                     }
                     None => self.anything_else = true,
                 },
                 Effect::UseAction(u) if depth < 4 => match block.actions.iter().find(|a| a.id == u.action_id) {
                     Some(action) => {
                         self.key(action.must_see);
-                        self.walk(block, book, &action.effects, depth + 1);
+                        self.walk(block, book, &action.effects, choice, depth + 1);
                     }
                     None => self.anything_else = true,
                 },
@@ -52,9 +56,11 @@ fn blind_reason(state: &EncounterState, actor: &Combatant) -> Option<String> {
     })
 }
 
-/// Why `actor` can't use `ability`, running `effects` on `target_ids`, for what it can't see.
+/// Why `actor` can't use `ability`, running `effects` with `choice` on `target_ids`, for what it
+/// can't see.
 /// A creature that names itself only has to be able to see at all. An ability that does nothing
 /// but sight teleports needs that too. `None` below the `SightTargeting` vintage.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn sight_refusal<'t>(
     state: &EncounterState,
     actor: &Combatant,
@@ -62,6 +68,7 @@ pub(crate) fn sight_refusal<'t>(
     book: &SpellBook,
     ability: &AbilityEntry,
     effects: &[Effect],
+    choice: Option<&str>,
     target_ids: impl IntoIterator<Item = &'t str> + Clone,
 ) -> Option<String> {
     if state.settings.rules_vintage < RulesVintage::SightTargeting {
@@ -75,7 +82,7 @@ pub(crate) fn sight_refusal<'t>(
     }
     let mut need = Need::default();
     need.key(ability.must_see);
-    need.walk(block, book, effects, 0);
+    need.walk(block, book, effects, choice, 0);
     if need.targets {
         let mut named: Vec<&str> = Vec::new();
         let mut reasons: Vec<String> = Vec::new();
@@ -100,12 +107,13 @@ pub(super) fn refuse_unseen(
     actor_index: usize,
     ability: &AbilityEntry,
     effects: &[Effect],
+    choice: Option<&str>,
     target_ids: &[String],
 ) -> Result<(), EngineError> {
     let actor = &state.combatants[actor_index];
     let block = stat_block(state, actor)?;
     let targets = target_ids.iter().map(String::as_str);
-    match sight_refusal(state, actor, block, &book_of(state)?, ability, effects, targets) {
+    match sight_refusal(state, actor, block, &book_of(state)?, ability, effects, choice, targets) {
         Some(reason) => Err(EngineError::Illegal(format!("{} needs sight: {reason}", ability.id))),
         None => Ok(()),
     }

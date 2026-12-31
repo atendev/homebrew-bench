@@ -51,7 +51,7 @@ pub(super) fn resolve_action(
     };
     action_refusal(state, actor_index, &effects, target_ids)?;
     if section != ActionSection::Reaction {
-        sight::refuse_unseen(state, actor_index, &action, &effects, target_ids)?;
+        sight::refuse_unseen(state, actor_index, &action, &effects, picked.as_deref(), target_ids)?;
     }
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;

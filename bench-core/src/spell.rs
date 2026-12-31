@@ -195,7 +195,13 @@ impl SpellEffect {
             return Ok(());
         }
         let text = pasted.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
-        let says = |phrase: &str| text.match_indices(phrase).any(|(at, _)| !text[at + phrase.len()..].starts_with(char::is_alphabetic));
+        // "See or hear" asks no sight, since the engine has no hearing.
+        let says = |phrase: &str| {
+            text.match_indices(phrase).any(|(at, _)| {
+                let rest = &text[at + phrase.len()..];
+                !rest.starts_with(char::is_alphabetic) && !rest.starts_with(" or hear")
+            })
+        };
         match ["you can see", "you see"].into_iter().find(|p| says(p)) {
             Some(phrase) => Err(format!(
                 "spell {} says \"{phrase}\": set must_see to target, point or nothing, or set needs_sight on its teleport",

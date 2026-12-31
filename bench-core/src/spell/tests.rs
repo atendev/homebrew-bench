@@ -1514,4 +1514,5 @@ fn a_spell_file_that_says_you_can_see_states_what_the_caster_must_see() {
         }
     }
     assert_eq!(load("The darkness you seek. A creature you hear.", None), Ok(()));
+    assert_eq!(load("A creature you can see or hear takes psychic damage.", None), Ok(()));
 }

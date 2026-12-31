@@ -205,7 +205,7 @@ pub(super) fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]
         let action = stat_block(state, holder)?.legendary_actions.iter().find(|a| a.id == u.action_id);
         if let Some(action) = action.filter(|_| !prompting) {
             check_target_requirement(state, &u.holder_id, action, &u.target_ids).map_err(EngineError::Invalid)?;
-            sight::refuse_unseen(state, index_of(state, &u.holder_id)?, action, &action.effects, &u.target_ids)?;
+            sight::refuse_unseen(state, index_of(state, &u.holder_id)?, action, &action.effects, None, &u.target_ids)?;
         }
         events.extend(use_legendary_action(state, &u.holder_id, &u.action_id, &u.target_ids)?);
     }

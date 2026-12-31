@@ -144,6 +144,32 @@ fn a_teleport_alone_is_refused_and_a_riding_one_is_skipped() {
 }
 
 #[test]
+fn a_cast_is_judged_by_the_option_it_names() {
+    let teleport = serde_json::json!({"teleport": {"range": 30, "destination": "a space you can see", "needs_sight": true}});
+    let hurt = serde_json::json!({"damage": {"dice": "1d4", "type": "force"}});
+    let either = homebrew_spell("either", 1, "action", serde_json::json!({"effects": [{"choose_one": {"options": [
+        {"id": "leave", "effects": [teleport]}, {"id": "stay", "effects": [hurt]},
+    ]}}]}));
+    let mut state = duel(vec![either]);
+    give(&mut state, "mage", Condition::Blinded);
+    let choose = |state: &EncounterState, choice: &str| {
+        let request = StepRequest::Action { actor_id: "mage".into(), action_id: "either".into(), target_ids: vec!["orc".into()], slot_level: None, extra: false, choice: Some(choice.into()) };
+        step_events(&mut state.clone(), request).err().map(|e| e.to_string())
+    };
+    assert!(choose(&state, "leave").unwrap().contains("mage is blinded and cannot see"));
+    assert_eq!(choose(&state, "stay"), None);
+}
+
+#[test]
+fn a_teleport_with_a_delayed_effect_beside_it_is_skipped_not_refused() {
+    let mut spell = blink();
+    spell.delayed = vec![serde_json::from_value(serde_json::json!({"delay": "instant", "trigger": "always", "effect": {"damage": {"dice": "1d4", "type": "force"}}})).unwrap()];
+    let mut state = duel(vec![spell]);
+    give(&mut state, "mage", Condition::Blinded);
+    assert_eq!(refusal(&mut state, "blink", &["orc"]), None);
+}
+
+#[test]
 fn a_legendary_action_is_refused_before_its_use_is_spent() {
     let mut state = legendary_encounter();
     state.settings.rules_vintage = RulesVintage::CURRENT;
@@ -162,7 +188,7 @@ fn a_save_from_before_the_rule_still_takes_a_blinded_cast() {
     let mut state = duel(vec![zap("zap", Some("target"))]);
     state.settings.rules_vintage = RulesVintage::SightTargeting.before();
     give(&mut state, "mage", Condition::Blinded);
-    let reloaded: crate::encounter::EncounterSettings = serde_json::from_value(serde_json::to_value(&state.settings).unwrap()).unwrap();
+    let reloaded: crate::encounter::EncounterSettings = serde_json::from_value(serde_json::to_value(state.settings).unwrap()).unwrap();
     assert_eq!(reloaded.rules_vintage, RulesVintage::PreCastSummons);
     assert_eq!(refusal(&mut state, "zap", &["orc"]), None);
 }

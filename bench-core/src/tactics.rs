@@ -824,6 +824,6 @@ impl<'a> Ctx<'a> {
 
     /// The engine's own must-see rule, so no plan is one it would refuse.
     fn unseen<'t>(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, targets: impl IntoIterator<Item = &'t str> + Clone) -> bool {
-        query::sight_refusal(self.state, actor, block, &self.book, ability, &ability.effects, targets).is_some()
+        query::sight_refusal(self.state, actor, block, &self.book, ability, &ability.effects, None, targets).is_some()
     }
 }
