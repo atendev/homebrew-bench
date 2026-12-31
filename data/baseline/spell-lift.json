@@ -253,7 +253,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "5801a0becb076a6e6104eee7b48d6ac76fa0246075822a74e6886f3fbf9cc9a3",
+          "fingerprint": "ceb3d0b895d212413a915deed5718e44718a7ba4f3624c7028a92ddb44f54d43",
           "provenance": "generated"
         },
         {
@@ -294,7 +294,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a85cb58ef51369f572b80b38e48baf2ba6757de4a58ab6ff4803cb914c9d7268",
+          "fingerprint": "f4cb80f1a4ffdb2d549df0421bd90335af0e14705047e12414b4f3fb22411942",
           "provenance": "generated"
         },
         {
@@ -335,7 +335,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "599759d1e4cd6c1535beddd245c143a0d06f9222f1ca3d605e0bee4c7ba5409a",
+          "fingerprint": "46f1a5e2908a3eb4e53fc292759c4a9e6fdb3e374f2d1d9884888df6dfb067c5",
           "provenance": "generated"
         }
       ]
@@ -480,7 +480,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b1dc699cc3d55bdfa330d3f3b4da7cdd84f87b7c5e51c0f6a28a91cec6d6f6be",
+          "fingerprint": "30f398c376dc151bf272043203f89beb557d1a20665b1440ec45d2e0af4cd42c",
           "provenance": "generated"
         }
       ]
@@ -562,7 +562,7 @@
           "reason": "the engine does not apply its upcast clause: Each target's Hit Points increase by 5 for each spell slot level above 2",
           "members": [],
           "notes": [],
-          "fingerprint": "85ac18da13b9e19299122f0d86a168df66f5b5268e4f730caee3fb8d7190f066",
+          "fingerprint": "bdc2711c9bf6298e1fcb76004709c579a91987c2ef25f00726608d54f1ccdbef",
           "provenance": "generated"
         },
         {
@@ -574,7 +574,7 @@
           "reason": "the engine does not apply its upcast clause: Each target's Hit Points increase by 5 for each spell slot level above 2",
           "members": [],
           "notes": [],
-          "fingerprint": "a7d79a7aaa4345e2ba82cda50fc0b35cf28c071cbb274a20691ec0da323b790c",
+          "fingerprint": "62c209183ffa7ab450f05942062051a0ee98e5bb13f1f8c95a89262bd68d2347",
           "provenance": "generated"
         },
         {
@@ -586,7 +586,7 @@
           "reason": "the engine does not apply its upcast clause: Each target's Hit Points increase by 5 for each spell slot level above 2",
           "members": [],
           "notes": [],
-          "fingerprint": "ac971b6023a604d2e7fba4f7100b7f9d2e9785d489a31cfda9eef593147d9fc0",
+          "fingerprint": "e025064f73050e85f5a7811739f60b6d4c823aac595b19477685417137781be8",
           "provenance": "generated"
         }
       ]
@@ -658,7 +658,7 @@
           "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "2e4bcb735b53b31fec621a047770f0f00e184d8e70aa8e1659762eead2f3a857",
+          "fingerprint": "acdd965321af7b24aad1015ee35f863a3e2a8bb2f8a5f958fb36f930a567eab3",
           "provenance": "generated"
         },
         {
@@ -670,7 +670,7 @@
           "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "5f2033d299e078dc894533a1207d003644c493425001c705ac0b11c493b04bcc",
+          "fingerprint": "00ad0f4fc4bc94b55a228fd1d2a746405ae652d73a2d307cc41f3c60a197db72",
           "provenance": "generated"
         },
         {
@@ -682,7 +682,7 @@
           "reason": "the engine does not apply its upcast clause: The creature's Slam damage increases by 1d4 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "609f5f0b8ff6a26994d32628561f1aaaf8ca1e9b58c0286f89231fb57d0ce3b6",
+          "fingerprint": "f6f8fbdcc13a18ce604b0af187c9d7b4ef3e3e58033d5cdac210aed1808061ee",
           "provenance": "generated"
         }
       ]
@@ -754,7 +754,7 @@
           "reason": "the engine does not apply its upcast clause: The damage of the Grasping Hand increases by 2d6 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "fd14e1e79706b2309b08d17a6ee2161486daec8938e5bde918f62e3fe806ee28",
+          "fingerprint": "df58b7838d31d5e87fea7d2e5aeeeeed12bb6f0fde2778f28be24f674337b1ef",
           "provenance": "generated"
         },
         {
@@ -766,7 +766,7 @@
           "reason": "the engine does not apply its upcast clause: The damage of the Grasping Hand increases by 2d6 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "1577cc4aff9146d2baa57ec11832495ff563504c3ae96e040cab974c0924d42c",
+          "fingerprint": "d281c0fa4c4f637f5d980d26b4cffbe7e72e50d26092544e2d7d4196d48afbf3",
           "provenance": "generated"
         },
         {
@@ -778,7 +778,7 @@
           "reason": "the engine does not apply its upcast clause: The damage of the Grasping Hand increases by 2d6 for each spell slot level above 5",
           "members": [],
           "notes": [],
-          "fingerprint": "703c1c531f6d289f99c9da8de24de8b7b6cfc477e522cd8c0b4ebcde7f6e5fa7",
+          "fingerprint": "149e3dad7f5d0e52328778a1858758eb0ed6b6aeb22b329baef3a4b3e05ac202",
           "provenance": "generated"
         }
       ]
@@ -826,7 +826,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "387c5a6b9b59c1ee9a53bec6b8d0390e64caa9f20ea0cb4bbef7aa089c10f49d",
+          "fingerprint": "97e8a8d572fc15154e3eafd3d8b53b81a6f161e915f0783a32b047acdb99efd5",
           "provenance": "generated"
         }
       ]
@@ -1068,7 +1068,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "9c55010bb54023742094077979b0dfd79380fd708dcafdd65e81a0cd72f35d78",
+          "fingerprint": "272ffddd544226a5a3434c6c4baab317e0d511c7ed7a83f52d2361d0c8624c00",
           "provenance": "generated"
         },
         {
@@ -1110,7 +1110,7 @@
           "ids_per_cast": 1.25,
           "members": [],
           "notes": [],
-          "fingerprint": "d7c58b2aef59a60156c541af788d3007131bfbd8c15b3fb21342e1e662179288",
+          "fingerprint": "676c313cbfec2834ca340fd370d566063a161dfe8cb93e521dc8c263bb0e654f",
           "provenance": "generated"
         },
         {
@@ -1125,7 +1125,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "59b9f10a53370b0a073053de81a3bc599f53e72932af9c79c07a0de6a34157b1",
+          "fingerprint": "74566e6e86672cfeb627650d9cca4621f7016f7011631348affa989a50f7b004",
           "provenance": "generated"
         }
       ]
@@ -1300,7 +1300,7 @@
           "ids_per_cast": 2.79,
           "members": [],
           "notes": [],
-          "fingerprint": "79f4741a89b92205d8a1ea3ff4f296ea6a5692f1c5db76d613cf4835991d45c1",
+          "fingerprint": "0be3af083a582a7651164310e4f7a177e872525a90dfd99250310b997774609f",
           "provenance": "generated"
         },
         {
@@ -1342,7 +1342,7 @@
           "ids_per_cast": 3.05,
           "members": [],
           "notes": [],
-          "fingerprint": "8efce0171963ce0306f79ae1ed7700b30bb0c623d6e61f4835337ec194f52248",
+          "fingerprint": "20716349b0ccf1575580f1f16527ffddd3fdb57fcc4b29997426a0fa4c470f9c",
           "provenance": "generated"
         },
         {
@@ -1384,7 +1384,7 @@
           "ids_per_cast": 2.46,
           "members": [],
           "notes": [],
-          "fingerprint": "fd4b92d62fe991f84b7b44105c8f5b1a9dee426aa0f3a9b45965e6a167e919b3",
+          "fingerprint": "73745a958ea27b8f22cdc249602550da407dcb658fce996297c319e33cf38aa3",
           "provenance": "generated"
         }
       ]
@@ -1455,7 +1455,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "06ca7c4e8689b960d104b99874bb6ea3f37b5aed1f4155dc69ccc5ffcf2aba0e",
+          "fingerprint": "3250f89a2970952b67e3a7747040516d1eefc230f849176bbe0bedd2c325c4f5",
           "provenance": "generated"
         }
       ]
@@ -1552,7 +1552,7 @@
           "reason": "the engine does not apply its upcast clause: A level 4 slot lets your Concentration last up to 10 minutes. A level 5+ slot needs no Concentration and lasts 8 hours (level 5-6) or 24 hours (level 7-8); a level 9 slot lasts until dispelled",
           "members": [],
           "notes": [],
-          "fingerprint": "550ea115824c06020506080c667c1f2a75b4ba762417da410a9214b85a5b34ba",
+          "fingerprint": "14c695238c0b7c88211c98c5ec08db7a92465a461361fdf31e46b9c41836b153",
           "provenance": "generated"
         },
         {
@@ -1564,7 +1564,7 @@
           "reason": "the engine does not apply its upcast clause: A level 4 slot lets your Concentration last up to 10 minutes. A level 5+ slot needs no Concentration and lasts 8 hours (level 5-6) or 24 hours (level 7-8); a level 9 slot lasts until dispelled",
           "members": [],
           "notes": [],
-          "fingerprint": "89eb61cc2088c51eb2f7c8ffd32a14798ea7be0b9708b64f6ed2ca33a73c0a12",
+          "fingerprint": "120c59b17a2e7b5248b57320883f3e52b3df8a43ef77c2e0ea6f18b7d6ced857",
           "provenance": "generated"
         },
         {
@@ -1576,7 +1576,7 @@
           "reason": "the engine does not apply its upcast clause: A level 4 slot lets your Concentration last up to 10 minutes. A level 5+ slot needs no Concentration and lasts 8 hours (level 5-6) or 24 hours (level 7-8); a level 9 slot lasts until dispelled",
           "members": [],
           "notes": [],
-          "fingerprint": "38fd0a22bfe28c828bf2fe2f983873f54aa28f238cfa42cb6ffb9348a8a45fac",
+          "fingerprint": "5143d8aeeba0dbddc173190cb46193b9a4308b019e3fee894604a2e165c31b4f",
           "provenance": "generated"
         }
       ]
@@ -1973,7 +1973,7 @@
           "ids_per_cast": 3.84,
           "members": [],
           "notes": [],
-          "fingerprint": "004791eb6e49e22d9e744d24703a15ec283d0ee860eab876de35683f826f5c33",
+          "fingerprint": "c7cb252aea604f08d796382f804b8024c090a97cbb35c9dbdcd7d9f30d8b90fc",
           "provenance": "generated"
         },
         {
@@ -2015,7 +2015,7 @@
           "ids_per_cast": 3.2,
           "members": [],
           "notes": [],
-          "fingerprint": "3cc2fee2fa05cb57444866cfd502436343a70289468c2a4e90f91b97f6a8ac66",
+          "fingerprint": "956b70fb9289af87c9666d71e1779bb9fbdc2e64d86aaf301d28ba5503eb3ca6",
           "provenance": "generated"
         },
         {
@@ -2057,7 +2057,7 @@
           "ids_per_cast": 3.96,
           "members": [],
           "notes": [],
-          "fingerprint": "8cfffeb6386570379ce691d8b57686239927ad18536f4b83da526324c91afb1e",
+          "fingerprint": "be340e77c6b2e73d9acf42f36258a0cf7bbc78d9cf2d23f28a3c0d6887bcdd5a",
           "provenance": "generated"
         }
       ]
@@ -2232,7 +2232,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "77646a46c3e8e443c767c7b97f29985153e76e22aa42705121c7985d6a030a59",
+          "fingerprint": "21b2566492433a841fb940c9d6f3517a27b3f7aa29ae378b0da98155686f96cc",
           "provenance": "generated"
         },
         {
@@ -2274,7 +2274,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e95da46f47e75df99ff6d4cc4c3e1b03a7857a61272fda04855c501f355ea05b",
+          "fingerprint": "3f240e50a444afe52c32051d69baf359b09d23e072600c9550181d42d835943e",
           "provenance": "generated"
         },
         {
@@ -2316,7 +2316,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "2b32d26846627ffd976055b96c2383f74ed132ebdd0905a92f0e6b434cadecac",
+          "fingerprint": "aad750109e764ed3d0450feda4ace4f86b1349d031981e5d8ce0c207db5b6599",
           "provenance": "generated"
         }
       ]
@@ -2575,7 +2575,7 @@
           "ids_per_cast": 1.73,
           "members": [],
           "notes": [],
-          "fingerprint": "f7c3d65a324429c8fa7a4a0554f1b151bf1a82c7b330c6599f1c4fcc310e9a21",
+          "fingerprint": "4d3762e3fac7278f30a3e295f8003543fb66b80ed3e85797f5e5f170210f84aa",
           "provenance": "generated"
         },
         {
@@ -2617,7 +2617,7 @@
           "ids_per_cast": 1.75,
           "members": [],
           "notes": [],
-          "fingerprint": "be555a19d52e0482bf15c7bf51a6420271078bfc30deb42a41f75efd48784c5f",
+          "fingerprint": "274c67f0f68da0218c8d384383c54312f193fc3f942db68b5c90cd24c595ad2f",
           "provenance": "generated"
         },
         {
@@ -2659,7 +2659,7 @@
           "ids_per_cast": 1.11,
           "members": [],
           "notes": [],
-          "fingerprint": "6b5cce5ab3266c7c822a1a4c2b494031d245f178a203537328d2d9d5233eb676",
+          "fingerprint": "a28c6fd6b3faa7438060921f8a8abd9c84bfac34708723e33fee25c08c551f40",
           "provenance": "generated"
         }
       ]
@@ -3001,7 +3001,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "bce9ae47538d940387b4b94149260422310f2f0ed6bbaa51b05d96f1ab938f6b",
+          "fingerprint": "a23f4afea8ab11936e5d7a1f88f6552244c09f009024208d70c37b9098267f56",
           "provenance": "generated"
         },
         {
@@ -3042,7 +3042,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3000f696f0baf5a310791fc40f6e218612181672517d4bf43d63de62679c930f",
+          "fingerprint": "5534e0a8b9e689bdc524902a262738716cfcd2a1eea498c2bd4d91d07da22f5c",
           "provenance": "generated"
         },
         {
@@ -3083,7 +3083,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f9da0453fdcc5c3dd066d730534597bdf273e8df244a6b5e2a89de92818b147e",
+          "fingerprint": "aeee1c70fdc0de90660e5d3758a6eb94e38615d373990b9e1724bcf94f446012",
           "provenance": "generated"
         }
       ]
@@ -3295,7 +3295,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "84533112296f9dbb0ad763228f19e4dc26ec6cf9fcb0149fb521f568d63d7736",
+          "fingerprint": "46f6e1c915aa3b4ab426ccea575bfc7dd4d8fd1caed151f4e27481ec00f5b24a",
           "provenance": "generated"
         },
         {
@@ -3336,7 +3336,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "6bf11fae87ba0ad5bf09eca29dd04329df44cc639050c47e9e596ccc557f23a1",
+          "fingerprint": "b133541084dfcef72ab52a48a839f8c30eb287a58b2164bee11dd16708c11e63",
           "provenance": "generated"
         },
         {
@@ -3377,7 +3377,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3b415fa3e4eea3b458a26af30e1ef72ec3cab41d737bba011231907c91000c2c",
+          "fingerprint": "5ab27ffa794dbb3a1ab3ca0a4af74bfaf6173548ff1532ea0b8a8590f4688fc1",
           "provenance": "generated"
         }
       ]
@@ -3468,7 +3468,7 @@
           "ids_per_cast": 2.83,
           "members": [],
           "notes": [],
-          "fingerprint": "c27796d328a307c249fac1b1f4694b05a57622053729ac15a80ec6755af08cfb",
+          "fingerprint": "bf6857dbf754eaec18bccc856bed4f927c1f1d1587b5ea5cb4eeb6a611d209e4",
           "provenance": "generated"
         },
         {
@@ -3510,7 +3510,7 @@
           "ids_per_cast": 3.4,
           "members": [],
           "notes": [],
-          "fingerprint": "df3295d8601d8e33771613cbb76735da66ca2cf0358b6ca9b6a779807cc0e2ae",
+          "fingerprint": "a1d87bd4d562667e6668cfe6f8f5a060e541cd342e2cf4e89d7246854800b7b8",
           "provenance": "generated"
         },
         {
@@ -3552,7 +3552,7 @@
           "ids_per_cast": 3.36,
           "members": [],
           "notes": [],
-          "fingerprint": "d07c9e34782155a8d779f552d32d070a0cab80c9f28736ec4f1e8aaa4b118083",
+          "fingerprint": "b87e9e3b271315335ff4b2226cb95d65b72c8c2507976d7068e42f167a69f542",
           "provenance": "generated"
         }
       ]
@@ -3572,14 +3572,14 @@
           "control_in_band": true,
           "win_lift": {
             "mean": -0.0008,
-            "low": -0.0045,
-            "high": 0.0028,
+            "low": -0.0025,
+            "high": 0.0008,
             "fights": 1200
           },
           "single_lift": {
             "mean": -0.0017,
-            "low": -0.009,
-            "high": 0.0056,
+            "low": -0.0049,
+            "high": 0.0016,
             "fights": 600
           },
           "group_lift": {
@@ -3590,18 +3590,18 @@
           },
           "casualty_change": {
             "mean": 0.0,
-            "low": -0.0046,
-            "high": 0.0046,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 1200
           },
-          "casts": 32,
+          "casts": 6,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "24928aa6f661ed33c88620fc8cbd93eeca0b095498390fdc2050a8c04600582f",
+          "fingerprint": "5bdee186ec35ac8ba0e99e74b09b806423d6cc0818818a4610fae26a44b603f5",
           "provenance": "generated"
         },
         {
@@ -3609,41 +3609,14 @@
           "party_level": 9,
           "cast_level": 5,
           "control_spell_level": 5,
-          "status": "measured",
+          "status": "never_cast",
           "control_win_rate": 0.5992,
           "control_in_band": true,
-          "win_lift": {
-            "mean": -0.0008,
-            "low": -0.0025,
-            "high": 0.0008,
-            "fights": 1200
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "group_lift": {
-            "mean": -0.0017,
-            "low": -0.0049,
-            "high": 0.0016,
-            "fights": 600
-          },
-          "casualty_change": {
-            "mean": 0.0008,
-            "low": -0.0008,
-            "high": 0.0025,
-            "fights": 1200
-          },
-          "casts": 2,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "98cf072228c5bb90dfe1e8cc0571395907beeb59f8a67c9448993bed5c3f3aeb",
+          "fingerprint": "69237d280179dffb03400133af3983be4bdc5346603ec1fee4178b0b221b7a2f",
           "provenance": "generated"
         },
         {
@@ -3651,41 +3624,14 @@
           "party_level": 11,
           "cast_level": 6,
           "control_spell_level": 6,
-          "status": "measured",
+          "status": "never_cast",
           "control_win_rate": 0.6167,
           "control_in_band": true,
-          "win_lift": {
-            "mean": -0.0008,
-            "low": -0.0025,
-            "high": 0.0008,
-            "fights": 1200
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "group_lift": {
-            "mean": -0.0017,
-            "low": -0.0049,
-            "high": 0.0016,
-            "fights": 600
-          },
-          "casualty_change": {
-            "mean": -0.0008,
-            "low": -0.0045,
-            "high": 0.0028,
-            "fights": 1200
-          },
-          "casts": 29,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 2.31,
           "members": [],
           "notes": [],
-          "fingerprint": "89cb2ac84145a2373c93bd0097ca03985842ed535c538e3e8136faffcc714ee1",
+          "fingerprint": "9cb983f9e41136f7ffee44d7b2b6f44108c4c133095d0c12c7a49f9e9119dac6",
           "provenance": "generated"
         },
         {
@@ -3693,41 +3639,14 @@
           "party_level": 13,
           "cast_level": 7,
           "control_spell_level": 7,
-          "status": "measured",
+          "status": "never_cast",
           "control_win_rate": 0.6433,
           "control_in_band": true,
-          "win_lift": {
-            "mean": -0.0017,
-            "low": -0.0049,
-            "high": 0.0016,
-            "fights": 900
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 300
-          },
-          "group_lift": {
-            "mean": -0.0033,
-            "low": -0.0099,
-            "high": 0.0032,
-            "fights": 600
-          },
-          "casualty_change": {
-            "mean": 0.0025,
-            "low": -0.0011,
-            "high": 0.0061,
-            "fights": 900
-          },
-          "casts": 38,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 2.45,
           "members": [],
           "notes": [],
-          "fingerprint": "a44fc57afe7629269ff636b17a710da36dc78ecff049f9e42c6d2d680e29e2f7",
+          "fingerprint": "2283df5e685bbd8f886768cb3debdb89b2203e6a0fe1a1ea87a2f8c1369836d4",
           "provenance": "generated"
         },
         {
@@ -3735,41 +3654,14 @@
           "party_level": 15,
           "cast_level": 8,
           "control_spell_level": 8,
-          "status": "measured",
+          "status": "never_cast",
           "control_win_rate": 0.5692,
           "control_in_band": true,
-          "win_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 800
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 200
-          },
-          "group_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "casualty_change": {
-            "mean": 0.0008,
-            "low": -0.0008,
-            "high": 0.0025,
-            "fights": 800
-          },
-          "casts": 8,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 1.25,
           "members": [],
           "notes": [],
-          "fingerprint": "79fbe53e8440204ef86df47ac372d12347d658b0ff9e43fbe1542664468c60f7",
+          "fingerprint": "364b72ac030178e37adeca29ac31ba063f3142b845c04aeb45d0a4433fafae23",
           "provenance": "generated"
         },
         {
@@ -3784,7 +3676,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "a4c4912ecbf66806057a2651943ad44230a9bf13ff2704c7c133fcbdc5201d63",
+          "fingerprint": "7eb5cc62f53322d3d1537eba27a0ed95609cd84b9f4918402f3a93b6d36c3148",
           "provenance": "generated"
         }
       ]
@@ -3806,7 +3698,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "fee7a916a2ccf38267139a97a2fdb37102dc39b1c6ac397e4d8840b4f456ed5a",
+          "fingerprint": "94919740f0efe77cf8cb1d33bce7f3cc49f2204850b6d53d1d853f6bd0d04195",
           "provenance": "generated"
         },
         {
@@ -3818,15 +3710,15 @@
           "control_win_rate": 0.5883,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.0008,
-            "low": -0.0028,
-            "high": 0.0045,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 1200
           },
           "single_lift": {
-            "mean": 0.0017,
-            "low": -0.0056,
-            "high": 0.009,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 600
           },
           "group_lift": {
@@ -3836,19 +3728,19 @@
             "fights": 600
           },
           "casualty_change": {
-            "mean": -0.0025,
-            "low": -0.0061,
-            "high": 0.0011,
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
             "fights": 1200
           },
-          "casts": 48,
+          "casts": 27,
           "countered": 0,
           "damage_per_cast": 0.0,
           "healing_per_cast": 0.0,
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "64c4d4f67402941e79055a74c79947b7153ffb26f5b8863eb0d725859fa1e653",
+          "fingerprint": "d1a1332f3ba162ea642654bbdd1bf199ff73f5e6119963cdccf2fb8363e3d6bf",
           "provenance": "generated"
         },
         {
@@ -3863,7 +3755,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "7c85a8956b9d799c49478e085b0eb365ab23a7581e51ce0fd8d8a3619d028894",
+          "fingerprint": "815875f47b2ad9cf5e41449c92318d810de74a43f8949d978db3dff7b58bd1ac",
           "provenance": "generated"
         },
         {
@@ -3878,7 +3770,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "91c77afb31978f2b930807e0edd4a7ea06955d1dee63e6c6836ca7dd52716444",
+          "fingerprint": "a2518273f7685ba65a1d1d8ff7bfe60f0f53d66b032a6a162a977e3746c12506",
           "provenance": "generated"
         },
         {
@@ -3893,7 +3785,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "31e0aa217cf0e6b256f6782717347f1ff9be12f95a64b70ac8e92283de873d67",
+          "fingerprint": "976901a7af4b6631df4d81d150e2e29af6930f25665f495ad3770cd79f232b9d",
           "provenance": "generated"
         },
         {
@@ -3908,7 +3800,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "ce7126b038a1127ae00e50509468dd955a88f2fc938f98cf378b459efe20ff6a",
+          "fingerprint": "f732cdf58e80e7065ca12f5fdd51bb1efd771820b75539dcd447c0931eba820a",
           "provenance": "generated"
         },
         {
@@ -3916,41 +3808,14 @@
           "party_level": 13,
           "cast_level": 7,
           "control_spell_level": 7,
-          "status": "measured",
+          "status": "never_cast",
           "control_win_rate": 0.6433,
           "control_in_band": true,
-          "win_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 900
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 300
-          },
-          "group_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "casualty_change": {
-            "mean": 0.0,
-            "low": -0.0023,
-            "high": 0.0023,
-            "fights": 900
-          },
-          "casts": 14,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 1.29,
           "members": [],
           "notes": [],
-          "fingerprint": "d94a35a1f6b08ef069cfa6fca612a214a4659a779aed653695119478f2126055",
+          "fingerprint": "634b1e70f2541c42b7771f26ccc1adf223cecf99ef455206fa4776f8740efd40",
           "provenance": "generated"
         },
         {
@@ -3958,41 +3823,14 @@
           "party_level": 15,
           "cast_level": 8,
           "control_spell_level": 8,
-          "status": "measured",
+          "status": "never_cast",
           "control_win_rate": 0.5692,
           "control_in_band": true,
-          "win_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 800
-          },
-          "single_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 200
-          },
-          "group_lift": {
-            "mean": 0.0,
-            "low": 0.0,
-            "high": 0.0,
-            "fights": 600
-          },
-          "casualty_change": {
-            "mean": 0.0008,
-            "low": -0.0008,
-            "high": 0.0025,
-            "fights": 800
-          },
-          "casts": 6,
+          "casts": 0,
           "countered": 0,
-          "damage_per_cast": 0.0,
-          "healing_per_cast": 0.0,
-          "ids_per_cast": 1.17,
           "members": [],
           "notes": [],
-          "fingerprint": "cc51bf54d13bce412c467ef85f4dc961a34c844cebf53d158054f09cca81987f",
+          "fingerprint": "124021363bb987781b671959b0464ac42cb390b8ad19067ac05cbd0872125bc3",
           "provenance": "generated"
         },
         {
@@ -4007,7 +3845,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "40ccb574fcfdb1804f031d2696e59dfa9723f8100a176b352f233f04487671f9",
+          "fingerprint": "adea35cef0442fe3883c68f103dbc9202a2e9e410d1745a76052ce598be47d23",
           "provenance": "generated"
         }
       ]
@@ -4178,7 +4016,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c0b62ffb3845f86396f69012eaceb8f829471105aedb2838836e12e319f8bf17",
+          "fingerprint": "9b5865b96d5dbab8b93d22eb86809bf0341f04693107cdac44d1aaf6b03866b4",
           "provenance": "generated"
         }
       ]
@@ -4267,7 +4105,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "7ae2c7b849b0d2558328ac7551de0f45ede453b80ca47b742071cfc1a282d4ca",
+          "fingerprint": "31ec0515899d61c7a4f890fb9c0b334c5012452728434241a46fe2416d2e63f2",
           "provenance": "generated"
         },
         {
@@ -4308,7 +4146,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "001a29006bfc823d2185f2e48f343fd92dc7e90fb70ae81a34931b9d8fbd486f",
+          "fingerprint": "fc21fda86dd7bdef6ad5deb13261ee55df9f181c61fa68d1e9f87cd9c9e29608",
           "provenance": "generated"
         },
         {
@@ -4349,7 +4187,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "cf13c64a753e7f1fff082d89a50539bdad6a82c1e5c3cace84f188614453dba9",
+          "fingerprint": "379d806587cda7490b93efc7188828efaa6b278e7c1aefbe9f7fd174b6295985",
           "provenance": "generated"
         }
       ]
@@ -4479,7 +4317,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "235417370eee284d33b67892ea36c54c03a643e3d3aa3e3e9e49435aa58a61cf",
+          "fingerprint": "9c910108dab46120cfa51972af88891fbfe20813172bcc0fae5ce4dd19c7d7e0",
           "provenance": "generated"
         },
         {
@@ -4520,7 +4358,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "edbce02b87c74006b37403fe4ebf4810ef133e28709c08fb779758bf87eedc76",
+          "fingerprint": "a89e23dc5513746f0ac119a256b7b171ca99ce657fe6647a7d1880c30da8057b",
           "provenance": "generated"
         },
         {
@@ -4561,7 +4399,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "cd2747176a41936d2314d5918dcbe648d2abc83d49e2504dbd922917f9418590",
+          "fingerprint": "e9a49275f213df7e507065ccbf94320ca652eb6ca038418fc2c9d63164bea9b4",
           "provenance": "generated"
         }
       ]
@@ -4856,7 +4694,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "0cc4db4a400dad30067802c30c61950cc8a67ae9f250076f41a0b88b702b27d1",
+          "fingerprint": "57f37c9766035dc0ec530b5f85eb7fa34aa39a08c4fc27f36274d8a40f8685f4",
           "provenance": "generated"
         },
         {
@@ -4871,7 +4709,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "40290e7a1aa9b497ec7c1a8d35ed96f3817da0b2772eff27f5f1315f6670c3f6",
+          "fingerprint": "9f25ef6664db20a5dce8e40b2b83a4e0b42c45e89a39c3b79be79a70883d539f",
           "provenance": "generated"
         },
         {
@@ -4886,7 +4724,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "931c55af0d648194c1248ad5ebc02e672ff869224495ff390ed046444df333cc",
+          "fingerprint": "e78de174d1aaba73fb48eb95292047f916d2d885b11b4181e5209f9e17f81595",
           "provenance": "generated"
         }
       ]
@@ -5016,7 +4854,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "6e2612cc2a458b605170238c80ee08bdfc2e38391fb8f2c544e89ac59a3b8519",
+          "fingerprint": "ac153225a1d184a8508c8e9579392619a510397f9cff5d6c98fdfc6d8e9940ec",
           "provenance": "generated"
         },
         {
@@ -5057,7 +4895,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "807336625cd2bf47880c3a6ae9bda14dd4c7c924632dd823cf7fb87d75f40304",
+          "fingerprint": "bdb9d92b1451aaa403e8ca53917816e64bd8d32064b0cfe340bdec7b66b6fcec",
           "provenance": "generated"
         },
         {
@@ -5098,7 +4936,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a08a7c72602b15f829f7fd700625c59d02d5a992adf14dd8a82bd0e784abffe1",
+          "fingerprint": "2e5b94a1d46781ed6a154993128f6fce2dc4e03a87934b399089f8dc83af4076",
           "provenance": "generated"
         }
       ]
@@ -5182,7 +5020,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "c61c3c029404ba47ec1e12e6a039187b7c74fb75a551789ccaa4623ad130e844",
+          "fingerprint": "fdef7c35ddb1ea787a09d6cd53e7fa19776df3b533be70d736d497a89d73099a",
           "provenance": "generated"
         },
         {
@@ -5194,7 +5032,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "293c0430c5c10e96aaa154559b99c7b65f5fa7cc5ca7753244200ecce7300b08",
+          "fingerprint": "bc507b41c1c0181ed82801ea8eb66744e5564f778d1471c23bf73b66a727123b",
           "provenance": "generated"
         },
         {
@@ -5206,7 +5044,7 @@
           "reason": "the engine does not apply its upcast clause: The Sphere's radius increases by 5 feet for each spell slot level above 4",
           "members": [],
           "notes": [],
-          "fingerprint": "9512f4a33c95d27b6f94e332df03796e52dd685ee026230c51e10f876e173be9",
+          "fingerprint": "891533aad2c4b73ce186444b04e0401e081d2ab4071830694268b400652b3cdc",
           "provenance": "generated"
         }
       ]
@@ -5295,7 +5133,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e3103b4d0f7be6057f7c19248474dfce74ab3b3a40d00e2dffb7f683661a5c9b",
+          "fingerprint": "b2c40a182edb96cdd877a061fab5d9f811bcd6984eb4e192ea60fd3cf1abc673",
           "provenance": "generated"
         },
         {
@@ -5336,7 +5174,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "36e10bae42f80e211885a43e2ade69d2a6a7b53eb9502b08a99cbd8454890a52",
+          "fingerprint": "2c19f229cf90f66ff44f50e1e14849fd15136b7f2fd6e86c1c058ccda185e793",
           "provenance": "generated"
         },
         {
@@ -5377,7 +5215,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "d1ec86ec944080d906f68becf6c341dfb2dc97f3dcded15002fd8bab8b7ce0cc",
+          "fingerprint": "b169ac0aedb381b41e5ad7378d5f957a939cd8578c9a105a9469ee523df911e6",
           "provenance": "generated"
         }
       ]
@@ -5548,7 +5386,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "850b842fd562769cc547ceb42f5a9b0b3d04d61837da6c1ac61cc674244b7fd0",
+          "fingerprint": "742c07e94b823a9a1fef6379dcbdb1b615228ece51c75b61ff72493619f428f8",
           "provenance": "generated"
         },
         {
@@ -5589,7 +5427,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "1b6a733faf6057c02e2b8f0cf19a523039e6f5a0cc47d676dab78f889189aadc",
+          "fingerprint": "36e231b434b1d057219495b24b90235499f16374d8839c2ef66085f56f730bfb",
           "provenance": "generated"
         },
         {
@@ -5630,7 +5468,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "13acea1dee96b2b26203ae1525a64231feccb14a7a4dfef9d5a88a050519ff3b",
+          "fingerprint": "b694107494114fae37343e5f84ede181774e6a9ed8bb8b6ae94d3e3b8a49084d",
           "provenance": "generated"
         }
       ]
@@ -5955,7 +5793,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "1a45b88c6e4de1a67a3e132d4ce24a3b3ed2a042eaec6d64da94a6a552ceb9c1",
+          "fingerprint": "c3fc14a73510d55a178d83d766c2e49ad46b08438e9629069f961b86f83fc92b",
           "provenance": "generated"
         },
         {
@@ -5997,7 +5835,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "0ab112465f36717a46dc47855645cceb53222c9b184d3fad8e17fd944b590cd8",
+          "fingerprint": "762196677cb3f8590837cfa67a8801323dc248f590b7e1e60db9159c74e88fcf",
           "provenance": "generated"
         },
         {
@@ -6039,7 +5877,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "66d920f8e2f656ddc90894c0eed4831df9c9bbe708bfe3292ea3793b6de86b34",
+          "fingerprint": "9de2e69fb514fe005631ea9333f3425a075c284fe9977e8c658b4a66d2e66ff5",
           "provenance": "generated"
         }
       ]
@@ -6158,7 +5996,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "5057e1bfeb0e8ab98b9f0271ba6a109b9fc45814a91fe869108f40d17d9227b2",
+          "fingerprint": "616135844a4cc68eabd8c154a404a2a9b8c70e62015a224dc924f6f0b38d1f89",
           "provenance": "generated"
         },
         {
@@ -6199,7 +6037,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ead4a9eeb3768754ddbf91c4cc81bdb1ae2dd403d8562a334a0b1b764cb02d1f",
+          "fingerprint": "5c5678c9c5d40fe040277f27a9f81e61b6e0b692405f647443886f605bd735ef",
           "provenance": "generated"
         },
         {
@@ -6240,7 +6078,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "fbb0ecba56bf9e05527f1be1e56f5bdc2dcf71e63c9fc3f6704079ff14ab8866",
+          "fingerprint": "7459a64ac1e8f5ca3fd69e6e0379a11886220dabb061592831062fd87373305b",
           "provenance": "generated"
         }
       ]
@@ -6331,7 +6169,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a79dd33f53f0fa9f134c60f68fd1f05afa46b01fbc8823ba3d69dacda65c71fc",
+          "fingerprint": "30296e1b487c52fd257b4b892a982bf0ff7cdf47dd392f8d5753f7732098be16",
           "provenance": "generated"
         },
         {
@@ -6373,7 +6211,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "445d86555efd84af662d4e4ed722a0c98ec2300dc09c99f541357e2e9a960db2",
+          "fingerprint": "4f9bd330b1cffeb0aef250a48b9a6af5b56acae2b9e47f0c8074f994c969d27e",
           "provenance": "generated"
         },
         {
@@ -6415,7 +6253,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "06880ecc1031ebb1d0c429b010f9b12a786429e0832cd2f096b3c05dfb4b85f7",
+          "fingerprint": "845633afcb16d025162de766949f7cdfe63b7178b5a5f6846ef93695d19256ea",
           "provenance": "generated"
         }
       ]
@@ -6463,7 +6301,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "7ebce937e7556da25e494b673c256b2eb45e27dfb4809aef8ef479b1aff76c71",
+          "fingerprint": "a72c523845fcd0292e977802165f39f2376fe630290159b060aaaf0f674d8719",
           "provenance": "generated"
         }
       ]
@@ -6485,7 +6323,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "627cb64029e361cd67afb475225eacdca209107c72659ee321f431b6416e9761",
+          "fingerprint": "811452ab4cfee8566613fbc629e83263d8ffb57b4fbcb463ede8c7782fa59cf9",
           "provenance": "generated"
         },
         {
@@ -6497,7 +6335,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a level 9 spell slot (up to 8 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "b46dacafe03b370d7a965eefebfcf6195be31d2bf3454cd43dc4179b7e04e24f",
+          "fingerprint": "508409ffefc6d89b876183a232b921cc8b9f5dc38e0484380c158f0c699fdfa3",
           "provenance": "generated"
         }
       ]
@@ -6519,7 +6357,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "b35c006ceb0a2f1ddc0e47bfc9a6749b7271bbb4482bd727b74a259060010af7",
+          "fingerprint": "277bdbde266825798abaf6a00c4324d5e90040d7821c4f01b85a72ac23155db8",
           "provenance": "generated"
         },
         {
@@ -6531,7 +6369,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "34016243ff12081c342f326715930c81745d730a42486bb3a6443f9808a47942",
+          "fingerprint": "cde3f88611abbf7261ef20b447923c740e3365fcb4e5143d65c7267b8fddc5b7",
           "provenance": "generated"
         },
         {
@@ -6543,7 +6381,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "e7f1fcd6a438731fe8a27b711a1023d69e3568fd538e985bb590f3942387a5bf",
+          "fingerprint": "709e7b4296835927e17630a3afa96856d73b4fb43ef61115f6ed4597113357a2",
           "provenance": "generated"
         },
         {
@@ -6555,7 +6393,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "a88b140b69925a9bf4a6a17a80890364a0d2653b89c02707a214cdb05bd7e3ae",
+          "fingerprint": "1d96703340c90f436b915619b0a5687cfa01a18dd8638775bc7b1930907a057e",
           "provenance": "generated"
         },
         {
@@ -6567,7 +6405,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "7e2bfdac1452a16a8263ed37d0e8d1f60056b75aef288f66b3bbbcc3175d3a48",
+          "fingerprint": "f177b8391479f57e1b73ed6723ce4f1940f6b45267f2c0eb89ecb59f32c0a2c8",
           "provenance": "generated"
         }
       ]
@@ -6615,7 +6453,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "5669c0df677d2dbc21ecc815855036c57e2a7872bf98b4d220144973328a9a68",
+          "fingerprint": "abfae8a83f974e24a7c2984add120b352d710ecc71d59717c1a012613b1676f8",
           "provenance": "generated"
         }
       ]
@@ -6685,7 +6523,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "b29a47925ff2e782675f12eccca86ca318465a45ae7f81384802393658a4040a",
+          "fingerprint": "def3fcdcfac371d2c1e37a4fba9d33b94e236867d5fce0ddd6888a3af9ff61e9",
           "provenance": "generated"
         },
         {
@@ -6697,7 +6535,7 @@
           "reason": "the engine does not apply its upcast clause: You can target up to three willing creatures (including yourself) for each spell slot level above 7. The creatures must be within 10 feet of you when you cast the spell",
           "members": [],
           "notes": [],
-          "fingerprint": "ae507f5cc3a3397c3df43ccf8a869e31963deae470d7504bb997d8dfb512ab20",
+          "fingerprint": "7136ca0786f2d70cee82bb8ea4846c55c1c24da602581c14b6cbc61f44ea258d",
           "provenance": "generated"
         },
         {
@@ -6709,7 +6547,7 @@
           "reason": "the engine does not apply its upcast clause: You can target up to three willing creatures (including yourself) for each spell slot level above 7. The creatures must be within 10 feet of you when you cast the spell",
           "members": [],
           "notes": [],
-          "fingerprint": "18447a8b6e37fec406d75344e93db83f73f16f3519498dd5a2e8e624b3ba13d0",
+          "fingerprint": "8633bed86f3a00d61d3acc472a9598b485fb815b5bb399871179bbe167be9131",
           "provenance": "generated"
         }
       ]
@@ -6854,7 +6692,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "aa389e49ac9039052dc477865fda9fd0ae0586df31d630bef5572604eda4731d",
+          "fingerprint": "40c1e401f30db2ed6952a395d2ed50d7c4a7f5be991277d630afbbe748eaff76",
           "provenance": "generated"
         }
       ]
@@ -7025,7 +6863,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "eacafa9d9f86eb84dc506a23e638798c10bbddde85d83c379f953863834ca6a9",
+          "fingerprint": "66f600345a6b916937040996b1dc753d8131e37ffb42ca255acfe02acfb74d91",
           "provenance": "generated"
         }
       ]
@@ -7073,7 +6911,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "46982728af6477f6353b3d386099351d5fcb45327f55a18590071abab601a1c4",
+          "fingerprint": "4e9efbab7780f96eb8a8a8fe9decbc89dca7c30ef65d936578fd7bba5ad6ecf0",
           "provenance": "generated"
         }
       ]
@@ -7285,7 +7123,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "eb6802e0279e38281d96a990afc33f12ed1f38c046737032662d6fc5be9615b5",
+          "fingerprint": "57de110ff1e177a715c0698b590657a9620eee4cd7dc3bde0e0527b40e01eb26",
           "provenance": "generated"
         },
         {
@@ -7326,7 +7164,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "343ccfcd52b95c64c5f85cbd5028106e79a5923025d7c78d75f56d3734e5c17a",
+          "fingerprint": "b8f179c1084057d81b1d99b6522c7d38b36ae03aaa74978f0bff04aac7078874",
           "provenance": "generated"
         },
         {
@@ -7367,7 +7205,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "dd7f88e0c4c781d84a32d4f095081c7544f181e2ee76bb40cfa80f8a19e833fd",
+          "fingerprint": "100de7563bf12772be08be48aa7e7c608a12906c212febde4a3fc405bc4aaf60",
           "provenance": "generated"
         }
       ]
@@ -7497,7 +7335,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "97ff936de92ef76ea75e25f95c95a76a7103e4246734d18d4f6ff94cd786033c",
+          "fingerprint": "51c30e0ae4d0874bdc3736eb6f49f0e2c20cad43c2565d4c51eef8d4110fbb8a",
           "provenance": "generated"
         },
         {
@@ -7538,7 +7376,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "0de899c2fa40ea2ddfebe0433b386ccd498ebad22afaad45000f9ff6ae62c579",
+          "fingerprint": "7671542fbd2e3813cd9c6e60af9ec5b1560505244fddc04592918015f76497bf",
           "provenance": "generated"
         },
         {
@@ -7579,7 +7417,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "1358ba9e26f5e9b151212d631a58bdb2e3b4a5e022a2a2b7b91273aadc24a0a2",
+          "fingerprint": "0e94acbdc64ce2203e92a8ccc75e3a2cbf89504622e742c84a8c6e36c913686a",
           "provenance": "generated"
         }
       ]
@@ -7710,7 +7548,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "7e56d445c32d943f13abc5314824765b09b839c3a9ce6a95ad1f91224542037b",
+          "fingerprint": "9e8da570e1c010f739992fac55ff63afee3b6ab3374869fe2902ce2aa56c2fbe",
           "provenance": "generated"
         },
         {
@@ -7725,7 +7563,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "fa3991bd16c700788e36cd23072f05aff23ed0ff2c069ef847a9eee5937f8ba9",
+          "fingerprint": "0b6eef1fff119aa02ad78f29b66b924bfb5af644fcd5fe3f3f222aa7325f7bf8",
           "provenance": "generated"
         },
         {
@@ -7740,7 +7578,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "c85a2e06a61c13ff390796abd5e8c38858b9e5f7a8205dee0bc14180867ee396",
+          "fingerprint": "2f3bdb0cba1f7a45aaabef54bb6333371dbf0a599ea3b77c8ec94a8588402e57",
           "provenance": "generated"
         }
       ]
@@ -7790,7 +7628,7 @@
           "members": [],
           "notes": [],
           "pre_cast": "cast before every fight, costs no turn and starts at round 1, so it is a best case. Do not compare its lift with an in-fight spell's as equals.",
-          "fingerprint": "0a032041d9daa39065309439380edb2fc7d6fdb5240b556a58db2d8fd4409a94",
+          "fingerprint": "7f8552e21cf7dd0a511af29f553e833173503123b4f11d0af4c2d5056e90eb59",
           "provenance": "generated"
         }
       ]
@@ -7879,7 +7717,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "eb01343357709405ac9146cdb167919fc33e869e60eaf820266960ae5d1e274b",
+          "fingerprint": "c4283317a4115ba9712667f9ed8491cdf65d0272c345b196330b730f8c0ce8da",
           "provenance": "generated"
         },
         {
@@ -7920,7 +7758,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "aa78f2e9f7a8cafdd2c4f9c0541c3e4d3f45f9f9b3ef090de5458359d9616ef9",
+          "fingerprint": "3bfadb819dc00f2ca1f31954f9c92edb481e5a22f66729b097f1c1d7ee97115b",
           "provenance": "generated"
         },
         {
@@ -7961,7 +7799,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "24d2b477857a8c8690d20c3f6d59f08a1903f8e6d4ab8c5ba83eef70d386a744",
+          "fingerprint": "b32367e3a73b27af6a105639e631afdb1d2121cf5341da5faa6bf7e673862308",
           "provenance": "generated"
         }
       ]
@@ -8132,7 +7970,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f47ca1b6865469b10924ec4ccd51a560c614be6e61282e33a56d485ff7f2b233",
+          "fingerprint": "0d999752049f159c502d83de4814c6ef9d176cd1f8f847f7a5aec0b1d3f6cce8",
           "provenance": "generated"
         },
         {
@@ -8173,7 +8011,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "efc6c7167c3d6be9438b2b99da2d34bd1b0e95fbcbcaedf42a84f9f51af50311",
+          "fingerprint": "e8fb773703a7d6fea48174ef0d117bd0f30916f01ae59b10db813212c10a758e",
           "provenance": "generated"
         },
         {
@@ -8214,7 +8052,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3fd110504cf2d3ce7758f31a4bd3495bdb33f9974a6eaa3eca002770861a893c",
+          "fingerprint": "23b6885aa28f9927db31969bc54d3306a615a625fc298bf94ef4dab1e3702f38",
           "provenance": "generated"
         }
       ]
@@ -8248,7 +8086,7 @@
           "reason": "the engine does not apply its upcast clause: The barrier blocks spells of 1 level higher for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "fb76da806f1bcac81c672c4b6b46a2a10052d6cc86a054a604dc06c8ccea6087",
+          "fingerprint": "52a09e09fb5ef7219581fde718963be81414f37198193d3e99245f3c1e22e1e5",
           "provenance": "generated"
         },
         {
@@ -8260,7 +8098,7 @@
           "reason": "the engine does not apply its upcast clause: The barrier blocks spells of 1 level higher for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "bd0593d7dc4e028cdb9a6f373edb9c91b233494c8b12a4c7c73707b52576596a",
+          "fingerprint": "c54abda3d431f9770d72d1653f10b939127d0667c333c4741dec45a42d5b054e",
           "provenance": "generated"
         },
         {
@@ -8272,7 +8110,7 @@
           "reason": "the engine does not apply its upcast clause: The barrier blocks spells of 1 level higher for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "4b4d26f0171cb583a3d7ca002544bfa20dc168ebf89c3f784e4c5297906da080",
+          "fingerprint": "c8b0cde17069d592d397083e3011103a07764148216c93a5870493b07b19614e",
           "provenance": "generated"
         }
       ]
@@ -8680,7 +8518,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b26b313a24ad3899ae704845a98b126431a908ec1bdca27ed27c46742edb42f5",
+          "fingerprint": "565053187d2a636e4a7bbc25124f34a48bbca53398d5acab3e7431e484f402a4",
           "provenance": "generated"
         },
         {
@@ -8721,7 +8559,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "742e54d4d62b529521e0c1221a24dcf6e9b91848f3321636af3f9f2d3f3f13fe",
+          "fingerprint": "341806af8bcd31c0358ddc071d758af02eee845183e1ba8414d21670091b6d12",
           "provenance": "generated"
         },
         {
@@ -8762,7 +8600,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3ec674dc16422bbeafbf5c64f0a2dfcd034c54a361e946f037abc597c06ab48d",
+          "fingerprint": "5c1862c0dddd393db92b02090eaffa45bcd68f7af762d4275053a7d692b4fffa",
           "provenance": "generated"
         }
       ]
@@ -8951,7 +8789,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e7101707ae5f3974500876921c09de928741dfb1a3ad5737881ae58ab9ee44d8",
+          "fingerprint": "41d17fbdcc6cc91eaf2496bf3e0bf35a0a64c007c82adbaa6a00b22681974e59",
           "provenance": "generated"
         },
         {
@@ -8993,7 +8831,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3b48118ad56f1ad09b6414daeef91b35a4c26b43bc9aae73620f84cdcc50b43a",
+          "fingerprint": "24851f7a69f9c002772fd265e972c89edcd692aa9c7f8a9d56e518257baa105d",
           "provenance": "generated"
         },
         {
@@ -9035,7 +8873,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "1d44e363d0fc9c0197872000c5e92f3ed6a2280dec32954a139d056b12507feb",
+          "fingerprint": "960f385cbeeea6ab773a1452d199f8fa24d52c99fb5bb48f0a6e949ec997ea1a",
           "provenance": "generated"
         }
       ]
@@ -9336,7 +9174,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "4b2aed1e9715dfb583274b098d8f8f839f035eb3f3ddaa4638b2833a8d10a964",
+          "fingerprint": "9d7a7db6f107a1a8f925e1a1ab8695128d8cf6a906a14b0097bf64cb6ed5e662",
           "provenance": "generated"
         },
         {
@@ -9378,7 +9216,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "bf8ce253dcc2a4178bd9a5fdd34c87ad87ff92c69f73f948111de66f2dff2ee6",
+          "fingerprint": "dc3200e7bf09a7f82b426b0a77f9d9b26b77b742e06c093d58eaa2be2c127e6e",
           "provenance": "generated"
         },
         {
@@ -9420,7 +9258,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b826683a6f0ed4cd4506131fbfb3dfbe5784bfadcc6c4b7d81ac7501c777565c",
+          "fingerprint": "b358a898a9ec11c96c99b0b196933bb2d7b53ba71f719593aa4a65c8e490070f",
           "provenance": "generated"
         }
       ]
@@ -9560,7 +9398,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3-4 (up to 8 hours), or 5+ (24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "0ae1dea2d0ea4d7f73ab7e0b83d96434aa62f52a3d50ea63adc79750d2951667",
+          "fingerprint": "c6272fae7f7806ee872b062ed2458824c4311128133d782bd55c01e8a0abb4c6",
           "provenance": "generated"
         },
         {
@@ -9572,7 +9410,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3-4 (up to 8 hours), or 5+ (24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "65774dbe5ae338d47d0a0125fd2f901b891893306d21c884bbd895c43a0afd8f",
+          "fingerprint": "a2a02541137f4361eab7995424cc82735df7b4a28fb2942bb85ef8d83fa75945",
           "provenance": "generated"
         },
         {
@@ -9584,7 +9422,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3-4 (up to 8 hours), or 5+ (24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "3cead24bc7d5bc86a477bcddfb9f479b9f4ce5cc3a87a793ff355de78fb68813",
+          "fingerprint": "e10a73a5ae228072b181069a7b36f21ac53717f163a9870f2929122fcd517f6e",
           "provenance": "generated"
         }
       ]
@@ -9885,7 +9723,7 @@
           "ids_per_cast": 3.77,
           "members": [],
           "notes": [],
-          "fingerprint": "d674bbc1ca6aaf5b9da39bf5638b3a9b5dda9b4e0384aa1eabae1746e28a4c4e",
+          "fingerprint": "aa93f590ba8628ff25d893ba4892c8fbee807bab13a97315526adf95b51d3c30",
           "provenance": "generated"
         },
         {
@@ -9927,7 +9765,7 @@
           "ids_per_cast": 3.79,
           "members": [],
           "notes": [],
-          "fingerprint": "45604915717189f3a3cdafdd691aebd810574814008804a7a36351abbf4a630d",
+          "fingerprint": "73173f7fe43ed93296f990a8474de52443b10db3a98276d4796d82060698ea53",
           "provenance": "generated"
         },
         {
@@ -9969,7 +9807,7 @@
           "ids_per_cast": 3.31,
           "members": [],
           "notes": [],
-          "fingerprint": "67b83f1973b8206d23f03c772c22b62c1f24f9ba4cf9aa4b254ddc0080be2ef1",
+          "fingerprint": "1ea4b11e56a9bfbd85451941fdc4f1fa2018b5f6126eab57c761efd3b74641f7",
           "provenance": "generated"
         }
       ]
@@ -10102,7 +9940,7 @@
           "ids_per_cast": 2.4,
           "members": [],
           "notes": [],
-          "fingerprint": "c8bec93ef21daf8095ec8421049871b6902e03de0f91e1e118b62666752b81b3",
+          "fingerprint": "c80492c8de56c8515bc344d18d956c3250bff094518c2c3d7035cc2887bd5587",
           "provenance": "generated"
         },
         {
@@ -10144,7 +9982,7 @@
           "ids_per_cast": 3.41,
           "members": [],
           "notes": [],
-          "fingerprint": "f286163da950fcfb1c71936c1297040f8dd38aabed48dbf190ec713312689879",
+          "fingerprint": "002098260c62a581e41d50aa6b37f5162f75f51077273456c0b85bee277bf010",
           "provenance": "generated"
         },
         {
@@ -10186,7 +10024,7 @@
           "ids_per_cast": 1.48,
           "members": [],
           "notes": [],
-          "fingerprint": "c6710bb7deee55dd4dfa27d5ffb236b5ee7dcf48c251acc98b454d09525be591",
+          "fingerprint": "f311fbc2ce13fe7394a9f52507763910d623662ae8e0f2cce33c91e53dbb3766",
           "provenance": "generated"
         }
       ]
@@ -10391,7 +10229,7 @@
           "ids_per_cast": 3.36,
           "members": [],
           "notes": [],
-          "fingerprint": "698c2f41f10a3f5e381f1f6eac10d684c130bc2551efc233009734037c106b85",
+          "fingerprint": "7e50c1df9d3d3f0b04c9ca602acfde77f677565eac34d786f4ac6c0d4138bae8",
           "provenance": "generated"
         },
         {
@@ -10433,7 +10271,7 @@
           "ids_per_cast": 3.62,
           "members": [],
           "notes": [],
-          "fingerprint": "356c677639725d99f14b32f4368e3e65045734ff3b3b7c631d36bd48f2ae92a7",
+          "fingerprint": "5a847d1fe5f2eb55b3db0aea76dab4ebc47fb20d5954ffb7fee7e5fd942c77f2",
           "provenance": "generated"
         },
         {
@@ -10448,7 +10286,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "718e36bcb95c77945b523a7198d5a4c534cb770c2fba11217badb2bead5f343a",
+          "fingerprint": "9f8f29a5788eb0e9fbf83201b5c0f681abd1405dffb6af6b515a2257da00b319",
           "provenance": "generated"
         }
       ]
@@ -10496,7 +10334,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "16b6cbb7be064ba4c37be322ab59d357477e814f838c61aa47304acdc75dd735",
+          "fingerprint": "b408f1b7a9bab33ad76f9ea21b9394b72004af89e3be10338690ab642daf7c35",
           "provenance": "generated"
         }
       ]
@@ -10617,7 +10455,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 3-4 (up to 8 hours) or 5+ (up to 24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "d36bfbb7ccc3191e0aaa3c6bb1cd31de06fdf7e1a06ded29bfeaf01b420619aa",
+          "fingerprint": "017bdaa92b4c71e7d5f1defa7185b1ec2b49be3384299bf366760df928ec56e7",
           "provenance": "generated"
         },
         {
@@ -10629,7 +10467,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 3-4 (up to 8 hours) or 5+ (up to 24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "589b87640f09cc93fa03f32aed4864d3504d9bb13e9cfa82c37f05b647faaab2",
+          "fingerprint": "1716c7117209272df3e601f50097d8378d88a1bfbb3ffd10c3f642e7878bba9e",
           "provenance": "generated"
         },
         {
@@ -10641,7 +10479,7 @@
           "reason": "the engine does not apply its upcast clause: Your Concentration can last longer with a spell slot of level 3-4 (up to 8 hours) or 5+ (up to 24 hours)",
           "members": [],
           "notes": [],
-          "fingerprint": "b4d6f770b8d951d08c98e2fa30dc7ff021597433be60a58d26e5072962e234cd",
+          "fingerprint": "fc7c2d1dbde73dbf5e6a016b16be03c5b7cd78e15c8b5161ca7a63ea214e60ac",
           "provenance": "generated"
         }
       ]
@@ -10983,7 +10821,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "dc16abc206bc1afe145a86996e2b167d482e38a4f7f59c822137561457529c7b",
+          "fingerprint": "33a52d26a5e86c656f8e8745949c01d9a372e810a08b593a87900d73f33d2735",
           "provenance": "generated"
         },
         {
@@ -11024,7 +10862,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ccbb4d0de23468570655cdfc211062161d75c4aff3ab64a298b508ff6f048020",
+          "fingerprint": "92fe817545d0120967ae7f3b80bc1369675026d2a61165b54bb46be8e67733db",
           "provenance": "generated"
         },
         {
@@ -11065,7 +10903,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "0c16b84d65be707c54b85276e82443f49a10f6a096832209edb7d7e243efcb7d",
+          "fingerprint": "eb0789f37caabc4ec3a52f0a5d5bb9498c59b36a1f37dbb29f1fb7299022c1be",
           "provenance": "generated"
         }
       ]
@@ -11236,7 +11074,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "0c5aa4f851a0e53b172910ef4073c5748206392ab666d9d0f4a7bf6fa2e8b95d",
+          "fingerprint": "8059eb945a20d93fc2213ded5f9c1fd5ec1e60f03bfd03d0a1daac358200d0ed",
           "provenance": "generated"
         },
         {
@@ -11277,7 +11115,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "6b20b15eef95d61279def9975f8ca7d50c3c43f892995e591e89713a12546b42",
+          "fingerprint": "aea8758d2ce602460382fc6c8ff1407b8361439cd038cc7fc528e3892a70e987",
           "provenance": "generated"
         },
         {
@@ -11318,7 +11156,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "bf86397c3622f05027e57ceb242a58869e264d41abd1c2a3809b3def5550b2c0",
+          "fingerprint": "d916fb0dd284e6948d99a641e694f977097343a45c0a76462443d53e37599921",
           "provenance": "generated"
         }
       ]
@@ -11366,7 +11204,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "dbe9dbd43974599f4e5b1105ea8c48e0ed892ee00529782bbb356344e0c9fee4",
+          "fingerprint": "6a0f7d886d04e1689f14f1643bcad2e9f447c0b90b8add3b0590cabf5725a6d5",
           "provenance": "generated"
         }
       ]
@@ -11667,7 +11505,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f48a86fef026d7a648ec495be310d18d759675dd951fe5d48d326e07cb5d66cd",
+          "fingerprint": "1070b73cf6248fbd3f589c5c8dfdf4297a83ed0446c6f602df50d33b02899cb0",
           "provenance": "generated"
         },
         {
@@ -11709,7 +11547,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "60e5047b87b320753ce71166a6ebe6c03967c5361c2e4f89f27e5b5f112d099a",
+          "fingerprint": "eeb5e654ef08626659d15e0277e1b6b80f10a46e3e4ec85011783c0336851fc7",
           "provenance": "generated"
         },
         {
@@ -11751,7 +11589,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b4e6da109f5cb6f084594d726784ee3b9f665332a83db249b21270a885e8869d",
+          "fingerprint": "f1afeedbf345d09d425621175aeb8861b3e603fa4fa18bcda4bba5e6ecc929da",
           "provenance": "generated"
         }
       ]
@@ -11881,7 +11719,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b0fb9751cdf19bc73a1be46f1a4edc918ff09b0f338951dbf0449452a115f8fb",
+          "fingerprint": "7d5f19ab4890ea0727b78e1ce568a1bfe03262d3f81b0a588a79ae63093c0e13",
           "provenance": "generated"
         },
         {
@@ -11922,7 +11760,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e9ec76c2d48d35a9419d2b127f843d6b2bd6470ba1a356ad0379282ea3db0c4f",
+          "fingerprint": "7d159878a6a2108c56c90c9ff58ad625ca4a48d11115f4ae03c1e70f8e3ee181",
           "provenance": "generated"
         },
         {
@@ -11963,7 +11801,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f56389e4c3ec8f6747df8eaab6ed82a84401cd1af2e7f82eccb11762eac5c6a6",
+          "fingerprint": "33960508f75339deabd6a6244c21d13f1e738e33b19279945ce9c09c3ea70980",
           "provenance": "generated"
         }
       ]
@@ -12060,7 +11898,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "b324e274d44b48a8e7d590e3a67a81313dca3b2d925eb2efd4051a4cf452ae69",
+          "fingerprint": "d6b367625e39814bb7d0f1df3c4518858118ff5d0924ae2c316ff9466322bf5d",
           "provenance": "generated"
         },
         {
@@ -12075,7 +11913,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "899ff28178798db379a2328c25b13c9901ac3df950a10b731249cadd721e162b",
+          "fingerprint": "b405135e55f9bc4d8d3116950ac04b1466eb205baa654d91cf119a23dd814d4d",
           "provenance": "generated"
         },
         {
@@ -12090,7 +11928,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "80727ccf25fe226bbe38777b98ff69425d8de790c098179f2e7859eed4ac6036",
+          "fingerprint": "6ff9fa2c5a85db6d9e47eb098dcd978f43084855ea6fc98444c793f4de445493",
           "provenance": "generated"
         }
       ]
@@ -12139,7 +11977,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "6dfb3a4cd8ff6d0759d7b15effa12680d3b1f27c07010e634b01deb26d5f371f",
+          "fingerprint": "20f7de1134db8c80b39e83559de2b21ae82f30ab5f6817755957345ce9a490bb",
           "provenance": "generated"
         }
       ]
@@ -12373,7 +12211,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "dac7784241d7b0da09a07620b32fe84cb7231e8dc780c4210655a3a931c7a77a",
+          "fingerprint": "2c8c4cdeca1ac6852edbe8bb8b82d6f00ecc35a540b449f8b5b683e99bb7ae65",
           "provenance": "generated"
         },
         {
@@ -12414,7 +12252,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "84ba6a7eda0baa3498396c6800782376dbc5469aff937dcf84b7c54624ec179a",
+          "fingerprint": "a8240196a2ff6ecec9b2fe10ecc56772a0e203831ff539c4788aa907e9358132",
           "provenance": "generated"
         },
         {
@@ -12455,7 +12293,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c689a4660a91f02a99aa6b4efc082c03ba4c5c7a6f725699729bd1124bc2aed0",
+          "fingerprint": "72938ef5f0f44a7bc7a738ae511bb676bfb194bfffac306b5e1a4829aac44c45",
           "provenance": "generated"
         }
       ]
@@ -12756,7 +12594,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "6983567f8f0966e62b9ffdf17a1143c67566e44d1e00201e53bba43aad73188c",
+          "fingerprint": "0fbdd8b4d1df2606e12602bc6470fa93359bc567695ba2e144979a84fa53175f",
           "provenance": "generated"
         },
         {
@@ -12798,7 +12636,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "9fd0214d76298dc067d6c465d3bf5c29f89500b188f1930ea489e43ff61a5200",
+          "fingerprint": "2cdb7e65c9ccfb6ed454e847f8c4611c770f4dc1c16e263fae8eea2084d78930",
           "provenance": "generated"
         },
         {
@@ -12840,7 +12678,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "373a1edd729e9b5f4b413b2d4b7ef8f4b8169b830d35c483fb6f9a700b701ec5",
+          "fingerprint": "8331849f6342d3a11c885d19431a072ad714e42e51d0937be8efcc05062ddef8",
           "provenance": "generated"
         }
       ]
@@ -12973,7 +12811,7 @@
           "ids_per_cast": 2.61,
           "members": [],
           "notes": [],
-          "fingerprint": "49f0d0fce390202aeefb1d8d5111eb81a1d47ed8472e004b084f9c447f0599df",
+          "fingerprint": "fe53995287f085f18c6e5b432261cc372a73b0993ad447ee283f067103799a21",
           "provenance": "generated"
         },
         {
@@ -13015,7 +12853,7 @@
           "ids_per_cast": 2.77,
           "members": [],
           "notes": [],
-          "fingerprint": "3d0d6b479116f6406d32523f352547d7dd32143828da37bec1bab5fdac0e6a7f",
+          "fingerprint": "d71f325d24ba711da45a4b4aee2dc75210a5f18f8f024cdaab49ea011ab5815d",
           "provenance": "generated"
         },
         {
@@ -13057,7 +12895,7 @@
           "ids_per_cast": 2.94,
           "members": [],
           "notes": [],
-          "fingerprint": "c9bd4cf05c0ecd66592730cf15ec3b5c571e4e8fe81238fa3a4902798a4110e0",
+          "fingerprint": "e13ab3b52638ef48bda89f964f11fa734fdb9142507a9992af381da1a764f760",
           "provenance": "generated"
         }
       ]
@@ -13079,7 +12917,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "4baaa4f419b1d2d0049b1cd49e8cce3eed6f2797b4b6d29114e6220bdb804365",
+          "fingerprint": "d785545753cdda7c76409d5d9f00c890d46b33ff2647fed1418e1d561a1b693f",
           "provenance": "generated"
         }
       ]
@@ -13296,7 +13134,7 @@
           "ids_per_cast": 2.3,
           "members": [],
           "notes": [],
-          "fingerprint": "edaeafbbb670d28160e1160dc3db20823559617c58995746c8ce33e51fd25f68",
+          "fingerprint": "e2834bfe277677573710d607d81aeb42a9dd4218d4daca1b4d57409473755e09",
           "provenance": "generated"
         },
         {
@@ -13338,7 +13176,7 @@
           "ids_per_cast": 2.45,
           "members": [],
           "notes": [],
-          "fingerprint": "56500217c81e5e5a0e851839f77f9e078bd05b47afbd60d63542f5a491f7c155",
+          "fingerprint": "f688e8c2fcb2578f8e8bb70193082764da7f2911bb840b85a1a1085950088f9c",
           "provenance": "generated"
         },
         {
@@ -13380,7 +13218,7 @@
           "ids_per_cast": 2.67,
           "members": [],
           "notes": [],
-          "fingerprint": "33a9050b657c93283faab5a1d3f72788a95dfaee7d2635e89a7a3fc034aa3ce7",
+          "fingerprint": "e7e79edad323fe7c5b69e427bdd94795b1a860bf2c56790138cb847797849274",
           "provenance": "generated"
         }
       ]
@@ -13414,7 +13252,7 @@
           "reason": "the engine does not apply its upcast clause: The duration is longer with a spell slot of level 7 (10 days), 8 (30 days), or 9 (366 days)",
           "members": [],
           "notes": [],
-          "fingerprint": "67cfbdb7a25a5a7cfa4d4fa19f74978f12d66a029c5ce002bf68893a94c4a5eb",
+          "fingerprint": "910661b5b202b79245e1607ac3ddaaff8d189c6f80eb4f4f49a532ca2a496328",
           "provenance": "generated"
         },
         {
@@ -13426,7 +13264,7 @@
           "reason": "the engine does not apply its upcast clause: The duration is longer with a spell slot of level 7 (10 days), 8 (30 days), or 9 (366 days)",
           "members": [],
           "notes": [],
-          "fingerprint": "978bdcc9eeae964eb40ed1ee45701c9fc1306d0cb8b7f77d171a6be695810091",
+          "fingerprint": "4d5361eb406b3f54c8c6430d135440d6c168c3fd5ac38d76d3934e3ef728a0de",
           "provenance": "generated"
         },
         {
@@ -13438,7 +13276,7 @@
           "reason": "the engine does not apply its upcast clause: The duration is longer with a spell slot of level 7 (10 days), 8 (30 days), or 9 (366 days)",
           "members": [],
           "notes": [],
-          "fingerprint": "3ad160895cc59d923ae2013e8e61790571be2d2b1a7fcbc6c9c54bd72809d7f7",
+          "fingerprint": "c0119aadd05ca211198139b390e692c43fb3cc0d7da887ea361e3c298b2bc902",
           "provenance": "generated"
         }
       ]
@@ -13486,7 +13324,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3a0312aa11e751ac0f6bab32c7be38cb5d026b0b10a4d4ce6b813a5e31a687fa",
+          "fingerprint": "48fb609f93a139d29a968894d7d985a7e2818929aa1d5171cfa25320c0db5683",
           "provenance": "generated"
         }
       ]
@@ -13508,7 +13346,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "3d4d699a5c27c1dd44a35a33d77f9d0f0de10986ac8c6a28c11d19f71e4a1ee1",
+          "fingerprint": "4bbfdabb66be35e4b912969362b2cb265eeaacc1fcbf1c5ab08a0e28af398815",
           "provenance": "generated"
         }
       ]
@@ -13767,7 +13605,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "cb24a7ffca6cf27feaaf6fe3416b642a7e930f48ed1f21810065cbe847f3142f",
+          "fingerprint": "24b8bef62f4e863807b37259266184a7a7e8d446ba365e71d7220eaf737a955c",
           "provenance": "generated"
         },
         {
@@ -13809,7 +13647,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3d92c70e0ce20b1bd896777f6358d01ab4ef9b9fbdbf0fa7c3b3e0b65eb64ac6",
+          "fingerprint": "dd058eb02de689b9ced751a00a42e7c96097d1d02dc9e3faae7ff25f5e3a22d6",
           "provenance": "generated"
         },
         {
@@ -13851,7 +13689,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c68eb6cc43a2789a718fe8d2e7991c1fe8c653227a821b42afef7fc4be838762",
+          "fingerprint": "0dbc99313ab1aceb2a48a82f130687a1e680addceb57b76a81ce838dd65c2775",
           "provenance": "generated"
         }
       ]
@@ -14174,7 +14012,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "058d4404f60e6c7cf22cca73f20aedcfeef7ec70d5580b6da86d2ffc5c483c13",
+          "fingerprint": "ae77d70403c5f0b8b1662277fcff507b5534b4b26cab3c98ac45804ffd7a1855",
           "provenance": "generated"
         },
         {
@@ -14215,7 +14053,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "1fb2efdee021a77d1abf805245efb45ba9fa0736ee953b42529c1728622a7632",
+          "fingerprint": "7a104ae4431d95bc44f7f076b887365f27eb30d4bfe62ce7a1574e9326bc923f",
           "provenance": "generated"
         },
         {
@@ -14256,7 +14094,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "d142b4e96bb4706a91e99b212a8f32090f71492929c866ced08d9bab504a01cc",
+          "fingerprint": "904b07f88410d818fde19cb4b2a59aa7292c7a0fa0c5958bf6c9af1099d988c4",
           "provenance": "generated"
         }
       ]
@@ -14480,7 +14318,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "eeeca845107695f0d2a3f339ee15e1b17861ece93fa4d867c05d8cc6e376cd85",
+          "fingerprint": "26ca4aff05c4ed5bba92de0d45c5708389b8a66f12aa7e49383a196e4ad7828d",
           "provenance": "generated"
         },
         {
@@ -14522,7 +14360,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "86ff2aa336037b9a1fd6e5531455b8c7818d0af4c4d0631f2dba8039fd03bbc5",
+          "fingerprint": "2c1887e8afbd751b87df8679e8c40054fd9e24d25d38d44b465727820d4b80d5",
           "provenance": "generated"
         },
         {
@@ -14564,7 +14402,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f436346e63a69dc9e39847dd08a5c5987161c3accf8d428d8806b8f181e95076",
+          "fingerprint": "b58eeadc3e790c338798767026f34b04497f8d25a390d9a36e91fe10d1ca1a2d",
           "provenance": "generated"
         }
       ]
@@ -14735,7 +14573,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "5980ac3698253a822697726d22a8cf3940ecd0e3d7882e7117e723d334672482",
+          "fingerprint": "1edec5b820edf6875c88b57fb115572c6f6058fbf190266f0633d54e772c9746",
           "provenance": "generated"
         }
       ]
@@ -14779,7 +14617,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "bc61d913ec6bad82f90bac5327d60dd626f832767c72504ff41b9cc591189b45",
+          "fingerprint": "d188bd3bd76f41a321d86928dc4d599e10befe154937a9cec0a2e82cb9b3aa21",
           "provenance": "generated"
         }
       ]
@@ -14828,7 +14666,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ec11f549a076639d279f5da6253206dd1e726f0a97394e5dfe3f5e41c3ed1f88",
+          "fingerprint": "fc4a7441d1e11f5e17c7077c385c9a34b648deba0941aef7675af2c0d53defcf",
           "provenance": "generated"
         }
       ]
@@ -14850,7 +14688,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "243bb90033fc7e4b8f6b49402af43feb87465782485baab27fa5806fb09dce4c",
+          "fingerprint": "185e9d1f5631460b5ed683e3a4e4624a1cc8e7a153898d796882597bd35099dc",
           "provenance": "generated"
         }
       ]
@@ -14929,7 +14767,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "49483e0b51d2e0d977413f79085c273fde96247dfa324602f378ce767ae9c36a",
+          "fingerprint": "42d0bc701e004cee8a76dcd2604935ba415b65815645e61ee870bccec715a918",
           "provenance": "generated"
         },
         {
@@ -14941,7 +14779,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "8cc6aa6d8352391207d015ed19167ce1d5c971340eac9c6e2005583c62eae311",
+          "fingerprint": "153c98a9d3691986cc6ebea08dbb3a43f44425e5a259e16076f4fb1c54284aff",
           "provenance": "generated"
         },
         {
@@ -14953,7 +14791,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "bbc86ba014cf1ea17e5afb99e88fd90e451a8f4ef6f28f5358be9d40cf1cec84",
+          "fingerprint": "15924b0257c51bbe4668eb2522cfa566df298e44bd3f58e6a2130064858c0a30",
           "provenance": "generated"
         }
       ]
@@ -15001,7 +14839,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "5ff76ab111a743025a9214025b2318ba55896b302d9909e6414514ffc9089234",
+          "fingerprint": "80b7b03f838278ce62bd9ce557abfd86d349e10f448b4a961e8bd6dfee0dfaed",
           "provenance": "generated"
         }
       ]
@@ -15213,7 +15051,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "9943a8fb32b902d0a58de5c66ad15ff112c76aff47a6be5ccb4e51615454a0d8",
+          "fingerprint": "c7c2c7cdd26a4c52a36e41d427124c69fb3c3baed855b225aaa406733bd2fd29",
           "provenance": "generated"
         }
       ]
@@ -15232,7 +15070,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "7d268a64dc0586faaa76a7d61d1b389e703dfecf00e3d63e3bb948e984481852",
+          "fingerprint": "b4ba1cca1993bdafaad0b2114c1b6c089f348ab8e4b6ed71ba0e83ea59d64ed6",
           "provenance": "generated"
         }
       ]
@@ -15321,7 +15159,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "ad90f5340419d9f4716d1109475d978dd7fbf234218be74bb98bce37b760846f",
+          "fingerprint": "b20652380a5f731538a9043e9edbf763add76432d0fbecf8b2841af34e7bc682",
           "provenance": "generated"
         }
       ]
@@ -15340,7 +15178,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "02c7ad42dc9c80b0c7b707ac24597f3873f24688dd31979b683e545eb7c6c093",
+          "fingerprint": "ec4b93f83cc7413294b87322e355cb8f9065c967953a529403c7798c266d3e27",
           "provenance": "generated"
         }
       ]
@@ -15537,7 +15375,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "770630cc5eab491a8adca46b7caa9da710d2350a510545425af307c86bf317a9",
+          "fingerprint": "1a0c6ea621338de0713fc6daafa6136fcdf4599ed0997550da4ff2ffcacffe43",
           "provenance": "generated"
         }
       ]
@@ -15812,7 +15650,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "6b097413c1203d008659a034af6bb0a557d3b5488ae77ba3ec69231b98355116",
+          "fingerprint": "1ed060912ae5a072ffc682d626bd42217b8937a0d20cf2d56ae33c7e23732017",
           "provenance": "generated"
         },
         {
@@ -15853,7 +15691,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e35b00ac0585aa6e1f333b9a83ecc4620fe374a28403b8d1c9cd47faaaaf2373",
+          "fingerprint": "0bf0cd44e142fcdabe28f9dc8adeea6f413647e351dc182d9e9c14b3fb3ce2fe",
           "provenance": "generated"
         },
         {
@@ -15894,7 +15732,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "33525d47a465cb96fe612d3ec380690c99cca9ad7bdde578b44d90f2bbe8d9ab",
+          "fingerprint": "ed7bf665079469442bf686ce0119a5e21ad27443c5d5580ed41993b2ebff98de",
           "provenance": "generated"
         }
       ]
@@ -16169,7 +16007,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c121e4465fb6503ebf639e5bf57921c8b34ebce0d4f43297ba4c920f38559f04",
+          "fingerprint": "e41761b6d680e1c1b8fb48130a5d18fe8d7b17cbddb278800a9966732b6ea5da",
           "provenance": "generated"
         },
         {
@@ -16210,7 +16048,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c26a366b97c43787207fd983a05565bc24a1abce9ebdac520873ccc2982e2690",
+          "fingerprint": "fd77ad8188915e75d3ae892e1bdbb6dac1a2b85c9f1a54f76f30c59c0ed5b756",
           "provenance": "generated"
         },
         {
@@ -16251,7 +16089,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "7e04f36120fc1ee65b3b6b31719cdbd275abdf72688529048cc85860be06af55",
+          "fingerprint": "aeb6ff79dc34cad2bfe4026852da75a0adf2de42dba2301ebef25db1c1e9d01c",
           "provenance": "generated"
         }
       ]
@@ -16521,7 +16359,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b3ba6a1573a57fc71c9125ead342ec126c0b9742b0d055106e29de2a5f10fb9d",
+          "fingerprint": "d15b90fe9472cd69c0cbd7332dd8a30d500446b5d0312432e2777693b1b2a5f4",
           "provenance": "generated"
         }
       ]
@@ -16684,7 +16522,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "82b8fa14c3168ea1b1523da42658cb3d481b76c137fd028e765daacbc1aa294e",
+          "fingerprint": "20a72a75738091b7ca395690c751b89d178c7adc0f488861a6a7e7f3a4b3c6df",
           "provenance": "generated"
         }
       ]
@@ -16896,7 +16734,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "495358527e9a2add6ca1f0f5d69f1b8ac390d6b3117cb416202ab1e74dc0e5fc",
+          "fingerprint": "a1cced1d72658874ce9ddec58b4219f5793fa1e138a945a882ec67efd3e3f86c",
           "provenance": "generated"
         },
         {
@@ -16937,7 +16775,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "22fbbe96c17406327c2ffda8fd649f367b634e1a4709a3d3c537469f0bec2ef7",
+          "fingerprint": "262701f084c3840a672dcab3db549a795f9a4cd5b194ed523869bbe6960b58a8",
           "provenance": "generated"
         },
         {
@@ -16978,7 +16816,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b08908dd5e650d5ee2597ecea0edb9b79c465f173f31cc69bbf74a19e6c6b832",
+          "fingerprint": "9f579a97e2bfb94a48087efdc5d59365018bb45613fee2ffd003c8521651482d",
           "provenance": "generated"
         }
       ]
@@ -17231,7 +17069,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "58699d5e8d61b02779f5b06c18c460f684ebbc5189c2ace0f26b56c3e63209cf",
+          "fingerprint": "8a90bf49fb3ecfb4b5d3883f6d3be20983082afc1e4508f3335a07c1a5415afe",
           "provenance": "generated"
         },
         {
@@ -17272,7 +17110,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "281cad35dd238cf7e679975ed1082aae40a6142233b6ff2c5f493945c9c1e9fd",
+          "fingerprint": "e3789b94bd5a0fe005fee4acca8b3ec1772466475005b8015b335c9d10cbd52e",
           "provenance": "generated"
         },
         {
@@ -17313,7 +17151,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "caee1911f5ca2f69d099982dc024daf9b607934fe8376d2019bf3c5d4dde956f",
+          "fingerprint": "a87bdfadc56ec7a2b3d287e2bc302a3373b059f5dec74d2f9f5f788e4c4c03ff",
           "provenance": "generated"
         }
       ]
@@ -17484,7 +17322,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "f80ae851c702d12d895beb95a0feab6be20ef9c832853b6f70b6cf036255decc",
+          "fingerprint": "09b97abebe8d93c65eda32208d1c7535e9962e50da99d6389da8618b6b52fc79",
           "provenance": "generated"
         }
       ]
@@ -17554,7 +17392,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "68ae2ecf6370b81e6c9bbd40a12ea87ae7ff5795a3bd9861dc00cc6bc6e03862",
+          "fingerprint": "4f436e2d0c51173a54cea8edda4dc6ab0a4ea42864362c7ae242b01b6e0f8d47",
           "provenance": "generated"
         }
       ]
@@ -17684,7 +17522,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ec5eaf0c7cb34ce89cc7128989c5f8fdc916d4962518f92bc1f47efafb269b78",
+          "fingerprint": "1602a58f59480a7233d7e306d3911e5e5b89949789d4999cc6a195e77c458d53",
           "provenance": "generated"
         },
         {
@@ -17725,7 +17563,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "d57bb393ea329416acc07697998294b9a4115bcc0a69b5060242a8726ef6e8cc",
+          "fingerprint": "7a65f0da4fecb9c7aeb542cfd933f39f0fd6eac7ef72006b3f01bbf7ffc13dac",
           "provenance": "generated"
         },
         {
@@ -17766,7 +17604,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "bd13ff6a3c2c7b4e64341f779e6c6216641b904151eab384c9d57738501b5dd1",
+          "fingerprint": "29393e24db6642ef6fd7c5337bb88ee88ea69277ac337191b4f49c9026fdb198",
           "provenance": "generated"
         }
       ]
@@ -17862,7 +17700,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "de49a5fbfdfb6cb98a15887145a23410a5bc8f998370156b13e88987d50f5711",
+          "fingerprint": "540d3936797f6f3cc6c77739298d058d62422402aad9164bb5aa12f31a5d2922",
           "provenance": "generated"
         }
       ]
@@ -17906,7 +17744,7 @@
           "countered": 0,
           "members": [],
           "notes": [],
-          "fingerprint": "309212f3f486a275ffc8fa42a8c544978491c8cc3f230ddaa5a899a3f409434b",
+          "fingerprint": "de90e6f908bea6a10b50d411be68d66499f41851d1739377747852b2dd719b23",
           "provenance": "generated"
         }
       ]
@@ -18200,7 +18038,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "e64a2015f274037feda691d20d23d958b9cd9004402048e97fb0357bedfa676f",
+          "fingerprint": "e76c056632062a665118a8baf0b1595dbf17539f0907429a7f70c624c855d617",
           "provenance": "generated"
         },
         {
@@ -18241,7 +18079,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "8f25ceb3f65d4ac6577d1b2425db333506de2a669270b4c8aaeff7adc427f4b0",
+          "fingerprint": "b7ee24f83e29a9f89acfea9b9c780102203bc372a5a9f88e9f27de9d0fc1e336",
           "provenance": "generated"
         },
         {
@@ -18282,7 +18120,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "85103a58026f846410735b06860a5c73a7acb7b9ef9f809ced3a4097dcda0d32",
+          "fingerprint": "932cabd70faf56e2f91c0576da39fa413de18d4ad6fac0a271b81e1822c72670",
           "provenance": "generated"
         }
       ]
@@ -18301,7 +18139,7 @@
           "reason": "nothing it does lasts on its own side into a fight that starts at full health, with no enemy present before initiative",
           "members": [],
           "notes": [],
-          "fingerprint": "2b2a0048d61597f938ac778610f27532f9f3c34fe507f87a7f2b1bc8836bf3cb",
+          "fingerprint": "93a8f1fca5d90527d87b2a824dea53aa284be9d6f4cd6c9a087783567c18b7ce",
           "provenance": "generated"
         }
       ]
@@ -18476,7 +18314,7 @@
           "ids_per_cast": 1.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b0c1a980b6c6091c491d1649f53a1df0f7a7879878167fb1eb76ff684569e016",
+          "fingerprint": "307424a12d5f1c084b2b3f827330265787f9e96ed5b62236d4835b16c03292f5",
           "provenance": "generated"
         }
       ]
@@ -18647,7 +18485,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "1817e6e84b3f2ee35e47fabaf7d6d3003699471bc99f2ce366ec6d747457973b",
+          "fingerprint": "5ed75fdbcf1d91d7bf91be134206d33441ba2860b6d9fe23a7471c5c518e7b06",
           "provenance": "generated"
         },
         {
@@ -18688,7 +18526,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "175c2e3a726d7e07f959f3e594235c79d6dde4dcfac698bffde710ba081ab32e",
+          "fingerprint": "ba960dc7871f0f101af5bd05e07c94d0f7ccc9a688d2d66becc7fa9e613d30f8",
           "provenance": "generated"
         },
         {
@@ -18729,7 +18567,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a3c829468231b05f18ef963ad5ba38f1a72a7fecbd3fcf212e214c725167095a",
+          "fingerprint": "43f32955eb8121e59ee9ff2efeda7fc62bac1c628da8e50d28a701eb03cdf459",
           "provenance": "generated"
         }
       ]
@@ -18900,7 +18738,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "3f5672f3e532e23ba623e3a6c35bbad374033f78243aedf37659fd1f4d5e0dbe",
+          "fingerprint": "a01f69517c2d1ace37a188ffacdc1233aae8d12de10809ac935ddb74f650d4f2",
           "provenance": "generated"
         },
         {
@@ -18941,7 +18779,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "55f8c6b9ca6b6861791eb65e7857b1e591effed9976550489375a85e2a1d62e4",
+          "fingerprint": "dac5fc17ec7ccffa9ee0942e69bab7768557ccdebc59e159bbf2191ba42d4d59",
           "provenance": "generated"
         },
         {
@@ -18982,7 +18820,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c6c99fc9bdeed9253c158d43f3d33dc3f1db32b2b7483fa9fee6c3f0f0c88175",
+          "fingerprint": "32b671df6e6e59e97d97efe9ff82c5c913e12b58d94e3d34094c7b19d148a390",
           "provenance": "generated"
         }
       ]
@@ -19042,7 +18880,7 @@
           "reason": "the engine does not apply its upcast clause: The damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "d8ce2a34ed0b9b518826a46111c0ecdafff98d417e3f410380fb3ba84228e8be",
+          "fingerprint": "9a2f6fffa44fbecd06c8842201dd033132ae2ff134bc3d8d28ef2fe54654f8ce",
           "provenance": "generated"
         },
         {
@@ -19054,7 +18892,7 @@
           "reason": "the engine does not apply its upcast clause: The damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "7c783ab8495bbefe43c8007d7ce164baae340a15e56b3a3cec54462a35d9ad37",
+          "fingerprint": "16eb712c8081dbce4ca8f5faae44f93a75e1e8252115d03ea2bfbdf3cc10fddd",
           "provenance": "generated"
         },
         {
@@ -19066,7 +18904,7 @@
           "reason": "the engine does not apply its upcast clause: The damage from passing through the sheet of frigid air increases by 1d6 for each spell slot level above 6",
           "members": [],
           "notes": [],
-          "fingerprint": "c888625f8d1ec702e17ad8060e2bcafe3a426564b03cfbe8b0369586da14dd40",
+          "fingerprint": "a2418159f94f2dd3bf7de179965fe51d943365b819c3359bd2acdf5aa74bf2ae",
           "provenance": "generated"
         }
       ]
@@ -19155,7 +18993,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "c1b40de549191bde802e3860d2a02dcc5bc774a7d8f7f09d0639cf0d359b2d96",
+          "fingerprint": "54652d4f9bab345c500a1c2d38294fa0c775ae2089c0cbfd6e2b1885c585a6b7",
           "provenance": "generated"
         },
         {
@@ -19196,7 +19034,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "ba8278e60a2f0388266a3ffe97027c4d9680dd08b366d69e18ee2fd5cf7611a9",
+          "fingerprint": "793c26489b00a7e4a6f8bbcb5a72ce56e190522b59807371d5922a25f2648647",
           "provenance": "generated"
         },
         {
@@ -19237,7 +19075,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "a1883c1945979e5e3d3b3a62e2408cfc90ce4731e5bfbff6ff26171d5184b823",
+          "fingerprint": "2941b96b15dbd536fa40bc6b4b954d18e2d2e0158ad9505a25b79038a46877b6",
           "provenance": "generated"
         }
       ]
@@ -19333,7 +19171,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "92d16f9a68bb43f33f65b30312b5332ce96bf8c0755c43133c4175e9795319da",
+          "fingerprint": "1688ebdc1c9215362486f029696e8bad23e77a6a1e98f2488aa205aa7fa1092c",
           "provenance": "generated"
         }
       ]
@@ -20209,7 +20047,7 @@
       "control_spell_level": 7,
       "member": "adult-gold-dragon",
       "shape": "single",
-      "fingerprint": "d54cefa54281c9357e4df05123881460c63fdb550567de68f59326f8039afe99",
+      "fingerprint": "266099d10e28a5d2c1b0d8fe6c9091ee3dff16ad582219c6ddfc554e91e0de32",
       "outcomes": "2111121212121131221121112121233221232221122221221111111122121312211212311112211111112212211112122111"
     },
     {
@@ -20217,7 +20055,7 @@
       "control_spell_level": 7,
       "member": "assassin",
       "shape": "group",
-      "fingerprint": "576a1b0edd02358317976bf86fd5447e671a7b40fb59d2c00685b4b457b07128",
+      "fingerprint": "4cdff1a299c1ec7bffd5e2f68d3ee0a3d35daa7900f9ac94762fdd3e0a4593b6",
       "outcomes": "2222112112212222322121212111121221311222322321211121212121111222123122212211111112222122212211112111"
     },
     {
@@ -20225,7 +20063,7 @@
       "control_spell_level": 7,
       "member": "dragon-turtle",
       "shape": "single",
-      "fingerprint": "2d4033a8153dcf8ddcc72a74eb56f7170c791eb5dbc499ab8002985a14e44876",
+      "fingerprint": "4e4bdb396d29fdbb5f95acbb055566e0bd779d93bbde549a7da8d150ce553057",
       "outcomes": "1121212111111113112211211111121111111131122132111112122321111211211211221122121311112111112112121111"
     },
     {
@@ -20233,7 +20071,7 @@
       "control_spell_level": 7,
       "member": "frost-giant",
       "shape": "group",
-      "fingerprint": "ea129a5839236d00316bfb667df13f27a185a537340118409c13a4248fa77c23",
+      "fingerprint": "7ead23dc15541ade95b73ce5495967169d76d396b443a36336ceb9861e206c3e",
       "outcomes": "1111122112121123121211221211212111121212211212112223111111121112111111112121212113111112111212212113"
     },
     {
@@ -20241,7 +20079,7 @@
       "control_spell_level": 7,
       "member": "kraken",
       "shape": "single",
-      "fingerprint": "88a1b28eb47072a746936740ca08106c78fbebaeda85cc53e56bff7986b2c1f6",
+      "fingerprint": "8d784d12dddf49d32aecfe7e4d78490bc355c3822d3e6a86095f0b68958956ff",
       "outcomes": "2112221111211211211111111123112211323211113121111121123221321121223112212111321121223321113333312111"
     },
     {
@@ -20249,7 +20087,7 @@
       "control_spell_level": 7,
       "member": "mummy-lord",
       "shape": "group",
-      "fingerprint": "deed1cd6d91a789872312cdc6b16434bd2df9339a1e2035af70a3d0771db6f72",
+      "fingerprint": "d561b18f1752d8fd2f563ec40e816e626febc40301ddcefc0f84596f446657a0",
       "outcomes": "2111211211222232121131212112121221221122111112111111112111212122222122111121121112112211111113311121"
     },
     {
@@ -20257,7 +20095,7 @@
       "control_spell_level": 7,
       "member": "remorhaz",
       "shape": "group",
-      "fingerprint": "e731d13412ad77da8278b296b27c3e58e8e85980f72b47c9a0af020c75b9fa32",
+      "fingerprint": "45b9af73c02a6b46bf674746de9a7433cf55f0d007d073432bafb59cb7b1a55f",
       "outcomes": "3122321211121212311112111122111211221321132211122122211110011211112112132111212212220213221212121223"
     },
     {
@@ -20265,7 +20103,7 @@
       "control_spell_level": 7,
       "member": "spirit-naga",
       "shape": "group",
-      "fingerprint": "329477f4af3c1361da999aa033934f5f14da8db74de164886aaa2f3074dde0e6",
+      "fingerprint": "b07dd85fedc35088d5a1b08eb8ef5fe4463ce6466444fff553f86639edf83da9",
       "outcomes": "1111212123112222211212122212111212111122211221112221321212211112221221113221221212122321212212112121"
     },
     {
@@ -20273,7 +20111,7 @@
       "control_spell_level": 7,
       "member": "tyrannosaurus-rex",
       "shape": "group",
-      "fingerprint": "b98092aa3db6573f8cd9b5ae699a652faaf74c26c6de3846ef774429c7f64e72",
+      "fingerprint": "982cd247b41f9a07a28081fb3a674dac9b658e97227c38e250982dce73f17590",
       "outcomes": "1112111122111111221112121111212121113121111111221232311121223111211121221312121112221211211211231111"
     },
     {
@@ -20281,7 +20119,7 @@
       "control_spell_level": 8,
       "member": "ancient-white-dragon",
       "shape": "single",
-      "fingerprint": "562b86121758c4b11c26973a9c28d3f016568d9f9f92d66e93bbc05fd573bd2a",
+      "fingerprint": "0f22b4b48e0ec68e5f8bba0f5d974f7e761cbc20bdb9a23e6a8c14a6d40c2856",
       "outcomes": "2212122131122221222122111222222211221211231122321221221222121212221211221232212122232122111212222211"
     },
     {
@@ -20289,7 +20127,7 @@
       "control_spell_level": 8,
       "member": "assassin",
       "shape": "group",
-      "fingerprint": "3ee0d99af6b2e46663c466165bea51f19d8b3a2b0e4c87699db1dd0e9eb15603",
+      "fingerprint": "ada45e459a31705b6ee38312541ac529a1be19cd1a786a7395e4df6b3a0011ee",
       "outcomes": "1231121312121123111121111111211112212221213313232111222122212113212131123211121122111123111212132111"
     },
     {
@@ -20297,7 +20135,7 @@
       "control_spell_level": 8,
       "member": "bone-devil",
       "shape": "group",
-      "fingerprint": "e5fe4f4f83535b4bb7e66c1f504412699b00beb61848e48892db41557a232bb9",
+      "fingerprint": "f70cef3c6e275ba1f6d132e2812d40ec26f29b24e579c6334f7ceb9c0a151c95",
       "outcomes": "2221132121322211112122221221221111211322111222231111222211212222111111111331223112112112212322121231"
     },
     {
@@ -20305,7 +20143,7 @@
       "control_spell_level": 8,
       "member": "hezrou",
       "shape": "group",
-      "fingerprint": "c4ebcebf0bd85ab379be95a2274f3027f00a5892ebc1bca302f625d1f5beb4c6",
+      "fingerprint": "0b9cecbdc8fafe646f0b9aba67a025ac649ba1008ac8eafe831ca5edaf7e211f",
       "outcomes": "1212211221221112213231113311112221112312111311132121111111211122121111122111221212213121211112131111"
     },
     {
@@ -20313,7 +20151,7 @@
       "control_spell_level": 8,
       "member": "hydra",
       "shape": "group",
-      "fingerprint": "525ef29391f7d2e7b6e60d7d8713dd674adf928c559dab7e7980e0b24d80a1c0",
+      "fingerprint": "75c75e2c04e02f52a766978fb10af583eb436a93ffbbc1d1881ed0d5c3e413dc",
       "outcomes": "2122231121322122312121231331122232111121211222232121112111112221132211222122113122211213113221211311"
     },
     {
@@ -20321,7 +20159,7 @@
       "control_spell_level": 8,
       "member": "pit-fiend",
       "shape": "single",
-      "fingerprint": "627a76c57bed94ffeeb956a7cd429f185af9ce985a698f8a8149305d93f7f75c",
+      "fingerprint": "0b81918f9417649dad0610ac48eed81825b0f534e0aee7e62865f02803f9b362",
       "outcomes": "1212211212111111211221111121122112111122222111211321111112212111121111212122112121112112211121221211"
     },
     {
@@ -20329,7 +20167,7 @@
       "control_spell_level": 8,
       "member": "sphinx-of-lore",
       "shape": "group",
-      "fingerprint": "fae7c7d6e03ea5e723cf07bf6d09cbaa1988dd552281d0e75dcd91cf5904ad44",
+      "fingerprint": "e89ed294ab655253accb80fb575661ff099c213abf332139b264fe9555f36b14",
       "outcomes": "3112111211111321112132231222112111212233131121122121112111111331211122212211112121131222211112111312"
     },
     {
@@ -20337,7 +20175,7 @@
       "control_spell_level": 8,
       "member": "stone-golem",
       "shape": "group",
-      "fingerprint": "5565a122cf95eddd5b94018e483151e44e144cc1c265401f104e620aa52b76c1",
+      "fingerprint": "91a773699cd448acc19a9b6e0898d530e6edc47e4d89b9c4f838799df2797e9c",
       "outcomes": "2112213221212122222213220111112321122132132021321311211211122211230122221313121223112122222212211122"
     },
     {
@@ -20345,7 +20183,7 @@
       "control_spell_level": 0,
       "member": "ancient-black-dragon",
       "shape": "single",
-      "fingerprint": "afd81bd7b7089a15537a30289363c7f4520140f9958fe631bebb2160445b0ead",
+      "fingerprint": "50f555a5f39031237dc31d31a81f5a790ae8c8ca3547d42d8bc3a245099a8d73",
       "outcomes": "1111211322131212111312121111311323111131122111131122211123213111211121211131111111111221112121121111"
     },
     {
@@ -20353,7 +20191,7 @@
       "control_spell_level": 0,
       "member": "ancient-brass-dragon",
       "shape": "single",
-      "fingerprint": "ddcfd3176ef73f31463dd0ab793d8d766b6c9eea43834ff5173f6a706572c215",
+      "fingerprint": "b0f25d262feeccec7c46e687b9967103be39a1a5e8d6dc0caf4611ed28afbfaf",
       "outcomes": "1111111111111113111131111111311131221111121311111111111311111111111111111111111111111121111111113113"
     },
     {
@@ -20361,7 +20199,7 @@
       "control_spell_level": 0,
       "member": "ancient-copper-dragon",
       "shape": "single",
-      "fingerprint": "c7ece6e97cf8c6529833457b532d4433163e7d5a3b38f88b951578ccbd8d2b88",
+      "fingerprint": "453a455ae67320c61bcb72a21a159b6cc76ce154cf00e20eb062015c9afbc880",
       "outcomes": "1111111111211311121121121111132111112111221121111111212111111121112111311122133111211111111121112111"
     },
     {
@@ -20369,7 +20207,7 @@
       "control_spell_level": 0,
       "member": "ancient-white-dragon",
       "shape": "single",
-      "fingerprint": "b5ce83a4504d0b164f3611edf723e901972ba25290c0077e33107a801d514a54",
+      "fingerprint": "601821b6fbd4100b1b03ef7d67f10d3b6ba264a02a705d97b5f69382a0ce10f8",
       "outcomes": "2111113111111111111111111111111111111111111211111121111111111111312111111111111111123121311211111112"
     },
     {
@@ -20377,7 +20215,7 @@
       "control_spell_level": 0,
       "member": "cloud-giant",
       "shape": "group",
-      "fingerprint": "19a0258c91e0bea1ad9102e3c423185feeed96996ae2345b76cba74bef2b85ed",
+      "fingerprint": "a0bf69d1f5f920f2e4803ead0507b271bebab2d7388994d918034999c7089b58",
       "outcomes": "2111211111111211111111211111111211111111122111222111111131111211121111111111111211111111111111111111"
     },
     {
@@ -20385,7 +20223,7 @@
       "control_spell_level": 0,
       "member": "glabrezu",
       "shape": "group",
-      "fingerprint": "bc939b0f710ec73f1feeb22e4fde54210e1e4c87875bd4b450c5ea4b5b5413eb",
+      "fingerprint": "d99356f7f7849508a12a2dbe8a7125ae68e9bf0a97e501b809cb002997a13ae9",
       "outcomes": "1111133113111111111111111111311311131111133131111313111111133121111211333113111131311111112111211113"
     },
     {
@@ -20393,7 +20231,7 @@
       "control_spell_level": 0,
       "member": "guardian-naga",
       "shape": "group",
-      "fingerprint": "e6c37239dd369c68a17d73f9b1cd4486a46d2218805e5a984186ac51c7dcb7ca",
+      "fingerprint": "f4c8551c53527fdec22db35b193799422476a823d19771ce560d4530dfef85d4",
       "outcomes": "1112112112111121211111113111121121112121122111111111112211112211121111111111121111321231211121111111"
     },
     {
@@ -20401,7 +20239,7 @@
       "control_spell_level": 0,
       "member": "solar",
       "shape": "single",
-      "fingerprint": "8b6e47d9056e5a49b389ba8205f810bcaf7891161d907ce1e7650024309b5c1e",
+      "fingerprint": "4f04ddf8afd30623c80a65c3a22a3bf1b38b6e38268b2f916d69b4ea709e529d",
       "outcomes": "1333133222321231333132333112333212111331321221331333322113223222221333211313131133213131332322212131"
     },
     {
@@ -20409,7 +20247,7 @@
       "control_spell_level": 0,
       "member": "stone-golem",
       "shape": "group",
-      "fingerprint": "3caffab15352fa8a99a6c468621090f1480b4b5ead528abc01f0f33f706fe5c2",
+      "fingerprint": "9dd79b1f7e56e637766440636c12b9141b3e34d42ba895cf4afba30a90bd8a3f",
       "outcomes": "3113121111111111131211111121121111111111111111111111113111111211111131111111111111111111111211111111"
     },
     {
@@ -20417,7 +20255,7 @@
       "control_spell_level": 0,
       "member": "young-black-dragon",
       "shape": "group",
-      "fingerprint": "c9a6ec12d334b766766317d10662a05c06efc168eeee7ca2e070d10b6d08aa11",
+      "fingerprint": "059db63bc1eb0f433001934a31097b8a7be178b9dbd38edc1c7901e8b86a0cf1",
       "outcomes": "1111111111211111111311111121111111111111111111111111111111111111111112111111111111111111111111111111"
     },
     {
@@ -20425,7 +20263,7 @@
       "control_spell_level": 0,
       "member": "young-green-dragon",
       "shape": "group",
-      "fingerprint": "e547c83ca935192bd47ea691dcd3422e311e6bd44e9ab57b30da1296f4136b60",
+      "fingerprint": "75733da1a76e8e408f2536d394be6fbd0efe731e2659515fad2d13fb40288fd1",
       "outcomes": "1111111111111111111111111111111111111111111111111111111112131111121111111111111111113111111111111121"
     },
     {
@@ -20433,7 +20271,7 @@
       "control_spell_level": 9,
       "member": "ancient-black-dragon",
       "shape": "single",
-      "fingerprint": "faad57df6d0cdbcd8f140b21ba7bd61677e2b74f13e2dbe5f72c678cf0de58aa",
+      "fingerprint": "1be234aea40b6c67838f570f508051d49c9589fab2d0507d9610c0d5da63f8b4",
       "outcomes": "3122213133122122211112211112222312222112222212222122211222123222222122211122122231212222222111212121"
     },
     {
@@ -20441,7 +20279,7 @@
       "control_spell_level": 9,
       "member": "ancient-brass-dragon",
       "shape": "single",
-      "fingerprint": "3641c6dee617b10749d72db2a7828812226d237f2136f5b37d32871cc36a0424",
+      "fingerprint": "2d091b9e609f8c412d8d5ad38c07fb125d2d96d9609df4324760620912859fe6",
       "outcomes": "2112111123111111131311221113311112311111123111111121111112321111121111111122111221111111111111212222"
     },
     {
@@ -20449,7 +20287,7 @@
       "control_spell_level": 9,
       "member": "ancient-copper-dragon",
       "shape": "single",
-      "fingerprint": "9867fac50039cc7d54ce6621001a5bdd19e3162f52c02d771f44f2c1db88676b",
+      "fingerprint": "1b80e2881845b1d29ab1294e6eb3ddcc38e4962082f88bbe1a6f7a23eca99e65",
       "outcomes": "2111121222121112222231212221212111222112222222223211212211212221311222111222221211212122212211121212"
     },
     {
@@ -20457,7 +20295,7 @@
       "control_spell_level": 9,
       "member": "ancient-white-dragon",
       "shape": "single",
-      "fingerprint": "23bf0b5f9e5223c42e1f9346b642847b093fc7d1c8fd9da5e7049eacf2fb031a",
+      "fingerprint": "a1415b76fdd3789087f94896eeeb3131d7b094d4bbf9e141a696bcebbbcd9290",
       "outcomes": "2111111212311211111222111112111221212111111221321111311111131212211112111111112111231112233121113111"
     },
     {
@@ -20465,7 +20303,7 @@
       "control_spell_level": 9,
       "member": "cloud-giant",
       "shape": "group",
-      "fingerprint": "b62c1671fff48b66541a05e38b62099818ac0f1180b1150728c609ea104ce783",
+      "fingerprint": "4f3042796c4ec16fea10c6fd3d4eb014babc5df2ebd4114018d1090421a5e864",
       "outcomes": "2221232122122212221321233113211112122122222321222121131212111221121112122221111312232112222122111213"
     },
     {
@@ -20473,7 +20311,7 @@
       "control_spell_level": 9,
       "member": "glabrezu",
       "shape": "group",
-      "fingerprint": "b37694db8f0b6eb875031d86d2607c88ef90cfba2acb990b24256a6cfd179b5a",
+      "fingerprint": "cda2d6774dc2d3b51cdeb956e493b82fae110002cd3cee7b1a4c24a7249abd89",
       "outcomes": "1213222222121121211211212111131113321222111121312332111122311221312122111111111112132322132322223112"
     },
     {
@@ -20481,7 +20319,7 @@
       "control_spell_level": 9,
       "member": "guardian-naga",
       "shape": "group",
-      "fingerprint": "97d60bdf95cda74d8432e608e1ad2cf6a7a3fd754b5db9e93b04e1c9dfaddc8b",
+      "fingerprint": "b6d5a6fa5418b33f82f6eb196f005424827c6c18474da2793d7f847c9df12ae6",
       "outcomes": "2112112122112122111211221321122221212221222233112233312211222312221213231221322111111222213123221222"
     },
     {
@@ -20489,7 +20327,7 @@
       "control_spell_level": 9,
       "member": "solar",
       "shape": "single",
-      "fingerprint": "7b14df6b3e95969ca69cb6ba1eee0627d5a807ec5214ae620f31538a68ed4e43",
+      "fingerprint": "4fcc255500179a0d2571b5640a4d08213e7274b91365dbd1877695e0ba642a9c",
       "outcomes": "1123232333121221223123112231122211223212123232212211322322321332222312212121323322211311222222321222"
     },
     {
@@ -20497,7 +20335,7 @@
       "control_spell_level": 9,
       "member": "stone-golem",
       "shape": "group",
-      "fingerprint": "5f45f668ee5a2c6bf98c71e541897fae61f44b0cf6d5270a26b1c56d3682c332",
+      "fingerprint": "984506e88d975314b207948c97dcede266940da0ac6cca46eb3721943ef6ef17",
       "outcomes": "1221121211121112221211111121122111111121111111111211130111121122111221113121222121111212221221111222"
     },
     {
@@ -20505,7 +20343,7 @@
       "control_spell_level": 9,
       "member": "young-black-dragon",
       "shape": "group",
-      "fingerprint": "6a3a5f54d515d8de2fc1992a89d6b82bc1347f3792ea3e71294147f6bce138b9",
+      "fingerprint": "b21e8e355abf8e1d59a5c59d61a68092a3c4c251c9759ec63d0e96d54894f39c",
       "outcomes": "1111121231211211212212121211211121211211212311213123111211213122113112111311112223211111211111211111"
     },
     {
@@ -20513,7 +20351,7 @@
       "control_spell_level": 9,
       "member": "young-green-dragon",
       "shape": "group",
-      "fingerprint": "b7a617573de34105e1635fc927b6d52301f50e2883df3455b9b0c34ec5a7e4d6",
+      "fingerprint": "99de163f5c820d261cfec17d46c3774d9498ac5c1a25d7c359d871a797f4be28",
       "outcomes": "2133112312122122121211213121132321131122113221112111111121112131231112212331113121111111122221123311"
     }
   ]
