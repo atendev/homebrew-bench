@@ -476,6 +476,9 @@ pub struct ZoneInstance {
     /// Creatures a `zone leave` command removed from an aura, until the same.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub removed: Vec<String>,
+    /// The charmers of the caster when it put up a harmful aura, which the aura leaves alone (ADR 0017).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spared: Vec<String>,
     pub started_round: u32,
     /// Rounds the zone has left; absent, it lasts while its spell is held.
     #[serde(default, skip_serializing_if = "Option::is_none")]

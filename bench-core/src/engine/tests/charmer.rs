@@ -217,3 +217,22 @@ fn a_drawn_attack_never_falls_on_the_charmer() {
     state.combatants[0].conditions = vec![sourced(Condition::Charmed, Some(&drawn))];
     step_events(&mut state, StepRequest::EndTurn { legendary: vec![] }).unwrap();
 }
+
+#[test]
+fn a_new_harmful_aura_leaves_its_bearers_charmer_out_for_good() {
+    let guard = homebrew_spell("guard", 0, "action", json!({
+        "effects": [{"zone": {"origin": "self_", "area": {"emanation": {"radius": 15}}, "on": ["end_turn"], "spares": "chosen", "effect": save(json!([{"condition": {"condition": "prone", "duration": {"rounds": 1}}}]))}}],
+        "concentration": true,
+    }));
+    let mut state = charmed(&[Some("b")], vec![entry("guard", vec![json!({"cast": {"spell_id": "guard", "upcast": false}})])]);
+    state.homebrew_spells = vec![guard];
+    let mut planned = state.clone();
+    act(&mut state, "a", "guard", &[]).unwrap();
+    let roster = |s: &EncounterState| s.zones[0].members.iter().chain(&s.zones[0].fill).cloned().collect::<Vec<_>>();
+    assert!(roster(&state).contains(&"c".into()) && !roster(&state).contains(&"b".into()), "{:?}", roster(&state));
+    step_events(&mut state, StepRequest::Move { actor_id: "a".into(), band: RangeBand::Near, target_id: Some("d".into()), feet: 30, opportunity: vec![], declined: vec![] }).unwrap();
+    assert!(!roster(&state).contains(&"b".into()), "a move reads the aura again: {:?}", roster(&state));
+
+    planned.combatants[2].end_state = EndState::Dead;
+    assert!(choose(&planned, "a", Section::Action, &PolicyConstants::default()).is_none(), "an aura that only the charmer stands in is not worth casting");
+}

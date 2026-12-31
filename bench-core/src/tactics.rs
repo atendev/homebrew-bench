@@ -363,9 +363,15 @@ pub fn fallback(state: &EncounterState, actor_id: &str, constants: &PolicyConsta
     let opponents = ctx.ranked_opponents(actor, None);
     let approachable = opponents.iter().find(|t| !crate::engine::fear_bars(state, actor, &t.id, RangeBand::Engaged));
     let Some(&target) = approachable else {
-        out.reason = if opponents.is_empty() && ctx.opponents(actor).any(|o| crate::engine::charmers(state, actor).contains(&o.id.as_str())) {
+        let charmers = crate::engine::charmers(state, actor);
+        out.reason = if !opponents.is_empty() {
+            "it can't approach any opponent it fears"
+        } else if ctx.opponents(actor).any(|o| charmers.contains(&o.id.as_str())) {
             "only its charmer is left"
-        } else if opponents.is_empty() { "no opponent is left" } else { "it can't approach any opponent it fears" }.into();
+        } else {
+            "no opponent is left"
+        }
+        .into();
         return out;
     };
     let band = ctx.band(actor, target);

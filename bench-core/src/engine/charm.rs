@@ -146,6 +146,17 @@ pub(crate) fn harms(vintage: RulesVintage, block: &StatBlock, book: &SpellBook, 
     harmful
 }
 
+/// The charmers of `actor_id` that a new aura with `effect` must leave alone, since the aura
+/// follows its bearer and so can't be placed clear of them.
+pub(crate) fn spared_by(state: &EncounterState, actor_id: &str, effect: &Effect) -> Result<Vec<String>, EngineError> {
+    let actor = &state.combatants[index_of(state, actor_id)?];
+    let charmers = charmers(state, actor);
+    if charmers.is_empty() || !harms(state.settings.rules_vintage, stat_block(state, actor)?, &book_of(state)?, std::slice::from_ref(effect)) {
+        return Ok(Vec::new());
+    }
+    Ok(charmers.into_iter().map(String::from).collect())
+}
+
 /// Refuses a use whose harmful part reaches a charmer of the actor, before anything is rolled or
 /// spent. Otherwise returns the note for a harmful use while a Charmed instance names no source.
 pub(super) fn refusal(

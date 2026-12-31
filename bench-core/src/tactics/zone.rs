@@ -193,7 +193,8 @@ impl<'a> Ctx<'a> {
     /// The opponents and allies an aura is read to hold, whether they still have to close, and why.
     fn aura_members(&self, actor: &Combatant, zone: &ZoneEffect, per_target: &dyn Fn(&Combatant) -> Value, wake: &dyn Fn(&Combatant) -> f64) -> (Vec<&Combatant>, Vec<&Combatant>, bool, &'static str) {
         let (engaged, fill) = query::aura_reading(self.state, &actor.id, zone);
-        let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter_map(|id| self.combatant(id)).collect();
+        let spared = crate::engine::aura_spared(self.state, &actor.id, &zone.effect).expect("a planning actor has a stat block and a spell book");
+        let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter(|id| !spared.contains(id)).filter_map(|id| self.combatant(id)).collect();
         if !read.is_empty() {
             let (foes, allies) = read.into_iter().partition(|c| c.side_id != actor.side_id);
             return (foes, allies, false, "read from engagement");
