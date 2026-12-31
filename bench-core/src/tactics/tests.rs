@@ -821,3 +821,27 @@ fn a_confusion_table_removes_70_percent_of_a_turns_threat() {
     .unwrap();
     assert!(close(behavior::table_factor(10, &rows), 0.7));
 }
+
+#[test]
+fn a_foes_likely_rolls_come_from_the_alternative_it_can_see_to_use() {
+    let mut brute = block("brute", 30, 14);
+    brute.actions.push(melee("claw", 5, "1d8"));
+    let mut gaze = melee("gaze", 5, "1d8");
+    gaze.must_see = Some(crate::effect::MustSee::Target);
+    brute.actions.push(gaze);
+    let mut state = encounter(vec![block("archer", 20, 12), brute], vec![fighter("archer", "party", 20), fighter("brute", "monsters", 30)]);
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+    state.combatants[0].conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition: Condition::Invisible, duration: crate::effect::Duration::Rounds(10), source: None, ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
+    let step: MultiattackStep = serde_json::from_value(serde_json::json!({"alternatives": {"sets": [
+        [{"action": {"action_id": "gaze", "count": 1}}, {"action": {"action_id": "claw", "count": 3}}],
+        [{"action": {"action_id": "claw", "count": 1}}],
+    ]}}))
+    .unwrap();
+    let constants = PolicyConstants::default();
+    let ctx = ctx(&state, &constants);
+    let (brute, archer) = (&state.combatants[1], &state.combatants[0]);
+    let rolls = |s: &MultiattackStep| ctx.multiattack_step_rolls(brute, ctx.block(brute).unwrap(), s, archer, Rolls::Attacks(AttackFilter::Any), 0, Footing::default()).0;
+    let one_claw: MultiattackStep = serde_json::from_value(serde_json::json!({"action": {"action_id": "claw", "count": 1}})).unwrap();
+    assert!(rolls(&one_claw) > 0.0);
+    assert_eq!(rolls(&step), rolls(&one_claw));
+}

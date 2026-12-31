@@ -57,6 +57,22 @@ fn blind_reason(state: &EncounterState, actor: &Combatant) -> Option<String> {
     })
 }
 
+/// Why `actor` can't see each of `target_ids` it can't, said once per creature. Naming itself,
+/// it only has to be able to see at all.
+fn unseen_reasons(state: &EncounterState, actor: &Combatant, target_ids: &[&str]) -> Vec<String> {
+    target_ids
+        .iter()
+        .enumerate()
+        .filter(|&(i, id)| !target_ids[..i].contains(id))
+        .filter_map(|(_, &id)| {
+            if id == actor.id {
+                return blind_reason(state, actor);
+            }
+            state.combatants.iter().find(|c| c.id == id).and_then(|t| unseen_reason(state, actor, t))
+        })
+        .collect()
+}
+
 /// Why `actor` can't use `ability`, running `effects` with `choice` on `target_ids`, for what it
 /// can't see.
 /// A creature that names itself only has to be able to see at all. An ability that does nothing
@@ -87,16 +103,7 @@ pub(crate) fn sight_refusal<'t>(
     need.key(ability.must_see);
     need.walk(block, book, effects, choice, 0);
     if need.targets {
-        let mut named: Vec<&str> = Vec::new();
-        let mut reasons: Vec<String> = Vec::new();
-        for id in target_ids {
-            if named.contains(&id) {
-                continue;
-            }
-            named.push(id);
-            let reason = if id == actor.id { blind.clone() } else { find(id).and_then(|t| unseen_reason(state, actor, t)) };
-            reasons.extend(reason);
-        }
+        let reasons = unseen_reasons(state, actor, &all_targets);
         if !reasons.is_empty() {
             return Some(reasons.join("; "));
         }
@@ -169,12 +176,7 @@ impl Steps<'_> {
             return None;
         }
         blind_reason(self.state, self.actor).or_else(|| {
-            let unseen: Vec<String> = self
-                .target_ids
-                .iter()
-                .filter_map(|id| self.state.combatants.iter().find(|c| c.id == *id))
-                .filter_map(|t| unseen_reason(self.state, self.actor, t))
-                .collect();
+            let unseen = unseen_reasons(self.state, self.actor, &self.target_ids);
             (!unseen.is_empty()).then(|| unseen.join("; "))
         })
     }
