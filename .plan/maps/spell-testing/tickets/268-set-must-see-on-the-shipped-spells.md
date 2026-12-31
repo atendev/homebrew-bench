@@ -3,7 +3,7 @@ id: 268
 title: Set must-see on the shipped spells
 type: task
 mode: AFK
-blocked_by: [266, 267]
+blocked_by: [266, 267, 276]
 ---
 
 ## Question
