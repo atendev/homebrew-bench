@@ -44,6 +44,9 @@ pub enum Feature {
     Charmed,
     /// An `attacks_against` modifier with `advantage` borne by the target.
     GrantedAdvantage,
+    /// A grapple, or a `condition` effect that concentration does not hold and that can still be
+    /// there on its user's next turn, landed by a spell or by a block that casts.
+    UnheldConditions,
 }
 
 impl Feature {
@@ -66,6 +69,7 @@ impl Feature {
             Feature::SaveAdvantage => "save advantage",
             Feature::Charmed => "charmed",
             Feature::GrantedAdvantage => "granted advantage",
+            Feature::UnheldConditions => "unheld conditions",
         }
     }
 }
@@ -104,6 +108,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::Charmed, 2),
     // 1: the planner prices a granted Advantage from real hit chances (ticket 263).
     (Feature::GrantedAdvantage, 1),
+    // 1: the planner replaces a concentration spell that holds no condition or modifier (ticket 237).
+    (Feature::UnheldConditions, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -129,12 +135,19 @@ fn add_block(block: &StatBlock, out: &mut BTreeSet<Feature>) {
     if !block.reactions.is_empty() {
         out.insert(Feature::Reactions);
     }
-    for entry in [&block.traits, &block.actions, &block.bonus_actions, &block.reactions, &block.legendary_actions].into_iter().flatten() {
+    let entries = || [&block.traits, &block.actions, &block.bonus_actions, &block.reactions, &block.legendary_actions].into_iter().flatten();
+    let mut own = BTreeSet::new();
+    for entry in entries() {
         if matches!(entry.trigger, Some(ReactionTrigger::SpellCast { .. })) {
             out.insert(Feature::Counterspell);
         }
-        add_list(&entry.effects, out);
+        add_list(&entry.effects, &mut own);
     }
+    // Only a block that casts can hold concentration, so its conditions matter to no other.
+    if !entries().flat_map(|e| &e.effects).any(|e| matches!(e, Effect::Cast(_))) {
+        own.remove(&Feature::UnheldConditions);
+    }
+    out.append(&mut own);
 }
 
 /// The features of one effect list and everything under it. A Charmed bearer that is also
@@ -163,6 +176,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     match effect {
         Effect::Condition(c) => {
             lasts(&c.duration);
+            if outlasts_concentration(&c.duration) {
+                out.insert(Feature::UnheldConditions);
+            }
             if c.while_.iter().any(|m| matches!(m.target, ModifierTarget::BehaviorTable { .. })) {
                 out.insert(Feature::BehaviorTables);
             }
@@ -175,6 +191,7 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         }
         Effect::Grapple(g) => {
             out.insert(Feature::Grapples);
+            out.insert(Feature::UnheldConditions);
             if g.also.contains(&Condition::Restrained) {
                 out.insert(Feature::Restrained);
             }
@@ -252,6 +269,23 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     }
     for (_, list) in effect.child_lists() {
         add_list(list, out);
+    }
+}
+
+/// Concentration does not hold it, and it does not end with a turn of its bearer's.
+fn outlasts_concentration(duration: &Duration) -> bool {
+    match duration {
+        Duration::UntilEndOfNextTurn | Duration::UntilEndOfTurn | Duration::UntilStartOfNextTurn | Duration::TriggeringAttack => false,
+        Duration::Rounds(_)
+        | Duration::Minutes(_)
+        | Duration::Hours(_)
+        | Duration::Days(_)
+        | Duration::UntilSave { .. }
+        | Duration::Concentration
+        | Duration::Instant
+        | Duration::Permanent
+        | Duration::UntilEndOfSourceNextTurn
+        | Duration::UntilEndOfSourceTurn => !duration.held_by_concentration(),
     }
 }
 
