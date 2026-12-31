@@ -4,6 +4,8 @@ title: What is Charmed worth to the batch planner?
 type: grilling
 mode: HITL
 blocked_by: [273]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T07:38:00Z
 ---
 
 ## Question

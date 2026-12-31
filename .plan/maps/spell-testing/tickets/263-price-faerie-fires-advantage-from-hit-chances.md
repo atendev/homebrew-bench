@@ -4,6 +4,8 @@ title: Price Faerie Fire's Advantage from hit chances
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T07:38:00Z
 ---
 
 ## Question
