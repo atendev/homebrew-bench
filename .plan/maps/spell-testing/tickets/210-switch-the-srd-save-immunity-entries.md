@@ -14,6 +14,7 @@ Switch the SRD entries named in [161](161-save-immunity-after-a-success-on-monst
 
 - Skills: `tdd`, `code-review`.
 - Regen ticket: regenerate only the rows `bench baseline status` names. Never run beside another regen ticket.
+- Horrific Visage also gets `target_sees: "user"` ([272](272-effects-only-on-a-creature-that-can-see-them.md)) if the engine reads it by then. If not, keep "can see the ghost" as an agent clause and leave the key to 269.
 
 ## Resolution
 
