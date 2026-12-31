@@ -22,6 +22,10 @@ Write the homebrew-bench skill text for spell-granted actions: the `move` values
 
 `references/spell-summons.md` already documents both `repeat` values and area repeats. Left: the `move` values, `moved_into`, the out-of-scope list, the intake flags and the `spell-zones.md` rows that call granted actions "not modeled".
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+The homebrew-bench skill now covers spell-granted actions. `references/spell-zones.md` has a section on moving a placed zone (the `move` values and `moved_into`) with its intake flags, and no longer calls a granted move "not modeled". `references/spell-summons.md` lists the grants that are not modeled and what to write for each. Intake, live mode and the two batch references have short matching lines, including `bench zone move`.
+
+Two points differ from a plain copy of 090. A cast that only readies an attack (Flame Blade, Produce Flame) is an agent clause, as 090 left it out. A Dash granted as a Bonus Action (Expeditious Retreat) is an agent clause, because the engine's extra action covers only one attack and Disengage.
+
+Docs only: no engine change and no regen. Report: [145 report](../assets/145-skill-spell-granted-actions-at-intake-report.md).
