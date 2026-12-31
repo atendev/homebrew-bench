@@ -1,0 +1,64 @@
+diff --git a/bench-core/src/engine.rs b/bench-core/src/engine.rs
+index a0f0c14d..8b62029c 100644
+--- a/bench-core/src/engine.rs
++++ b/bench-core/src/engine.rs
+@@ -41,7 +41,7 @@ pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<
+ pub use action::*;
+ pub(crate) use behavior::must_leave;
+ pub use behavior::{is_single_melee_attack, turn_behavior};
+-pub(crate) use movement::{band_between, fear_bars};
++pub(crate) use movement::{band_between, fear_bars, probe_charmed_by};
+ use attack::*;
+ pub(crate) use cast::*;
+ pub use concentration::*;
+diff --git a/bench-core/src/engine/movement.rs b/bench-core/src/engine/movement.rs
+index 68498b00..a22cc385 100644
+--- a/bench-core/src/engine/movement.rs
++++ b/bench-core/src/engine/movement.rs
+@@ -390,3 +390,7 @@ pub(super) fn near_after_teleport(state: &mut EncounterState, i: usize, subject:
+         }
+     }
+ }
++
++pub(crate) fn probe_charmed_by(bearer: &Combatant, other: &str) -> bool {
++    bearer.conditions.iter().any(|c| c.condition == Condition::Charmed && c.source.as_deref() == Some(other))
++}
+diff --git a/bench-core/src/engine/reaction.rs b/bench-core/src/engine/reaction.rs
+index 89318017..25c0bd87 100644
+--- a/bench-core/src/engine/reaction.rs
++++ b/bench-core/src/engine/reaction.rs
+@@ -218,6 +218,9 @@ pub(super) fn opportunity_eligibility(state: &EncounterState, reactor: usize, mo
+     if r.side_id == m.side_id {
+         return Err(Ineligible::Rule(format!("{} is on {}'s side", r.id, m.id)));
+     }
++    if std::env::var_os("PROBE_CHARM").is_some() && probe_charmed_by(r, &m.id) {
++        return Err(Ineligible::Rule("charmed".into()));
++    }
+     can_react(state, r).map_err(Ineligible::Rule)?;
+     if m.action_economy.disengaged {
+         return Err(Ineligible::Rule(format!("{} has disengaged", m.id)));
+diff --git a/bench-core/src/engine/resolve.rs b/bench-core/src/engine/resolve.rs
+index 4f2a472f..b8ccde5a 100644
+--- a/bench-core/src/engine/resolve.rs
++++ b/bench-core/src/engine/resolve.rs
+@@ -675,7 +675,7 @@ pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id
+     state
+         .combatants
+         .iter()
+-        .find(|c| c.side_id != actor_side && !down(c))
++        .find(|c| c.side_id != actor_side && !down(c) && !(std::env::var_os("PROBE_CHARM").is_some() && probe_charmed_by(&state.combatants[index_of(state, actor_id).unwrap()], &c.id)))
+         .map_or_else(|| target_id.to_string(), |c| c.id.clone())
+ }
+ 
+diff --git a/bench-core/src/tactics.rs b/bench-core/src/tactics.rs
+index 1c0ca282..5d4fe8ed 100644
+--- a/bench-core/src/tactics.rs
++++ b/bench-core/src/tactics.rs
+@@ -758,6 +758,7 @@ impl<'a> Ctx<'a> {
+     fn ranked_opponents_keeping(&self, actor: &Combatant, immediate: Option<&dyn Fn(&Combatant) -> f64>, keep: &[String]) -> Vec<&'a Combatant> {
+         let mut rows: Vec<(f64, f64, f64, &Combatant)> = self
+             .opponents(actor)
++            .filter(|c| std::env::var_os("PROBE_CHARM").is_none() || !crate::engine::probe_charmed_by(actor, &c.id))
+             .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && !c.end_state.is_gone()))
+             .map(|c| (self.threat(c), immediate.map_or(0.0, |f| f(c)), hp_fraction(c), c))
+             .collect();
