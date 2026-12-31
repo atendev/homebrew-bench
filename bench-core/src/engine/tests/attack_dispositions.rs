@@ -171,7 +171,7 @@ fn an_engaged_creature_throwing_at_a_foe_it_is_not_engaged_with_has_disadvantage
     let (thrower, goblin, ogre) = (&state.combatants[0], &state.combatants[1], &state.combatants[2]);
     assert_eq!(disposition(&state, thrower, ogre, &javelin), RollDisposition::Disadvantage);
     assert_eq!(disposition(&state, thrower, goblin, &javelin), RollDisposition::Normal);
-    assert_eq!(disposition_with(&state, thrower, ogre, &javelin, Within::HeldAnd("ogre")), RollDisposition::Normal, "moving in makes it a melee attack");
+    assert_eq!(disposition_with(&state, thrower, ogre, &javelin, Within::HeldAnd("ogre"), None), RollDisposition::Normal, "moving in makes it a melee attack");
     let alone = duel(|b, c| {
         b.push(test_stat_block("ogre", "Ogre", 30, 11));
         c.push(test_combatant("ogre", "ogre", 30, "enemy"));
@@ -269,15 +269,15 @@ fn disposition_with_reads_close_combat_from_where_the_attacker_is_left() {
         engage_duel(c);
     });
     let (archer, ogre) = (&state.combatants[0], &state.combatants[2]);
-    assert_eq!(disposition_with(&state, archer, ogre, &bow(), Within::Held), RollDisposition::Disadvantage);
-    assert_eq!(disposition_with(&state, archer, ogre, &bow(), Within::Nobody), RollDisposition::Normal);
+    assert_eq!(disposition_with(&state, archer, ogre, &bow(), Within::Held, None), RollDisposition::Disadvantage);
+    assert_eq!(disposition_with(&state, archer, ogre, &bow(), Within::Nobody, None), RollDisposition::Normal);
     let alone = duel(|b, c| {
         b.push(test_stat_block("ogre", "Ogre", 30, 11));
         c.push(test_combatant("ogre", "ogre", 30, "enemy"));
     });
     let (archer, ogre) = (&alone.combatants[0], &alone.combatants[2]);
-    assert_eq!(disposition_with(&alone, archer, ogre, &bow(), Within::Held), RollDisposition::Normal);
-    assert_eq!(disposition_with(&alone, archer, ogre, &bow(), Within::HeldAnd("ogre")), RollDisposition::Disadvantage);
+    assert_eq!(disposition_with(&alone, archer, ogre, &bow(), Within::Held, None), RollDisposition::Normal);
+    assert_eq!(disposition_with(&alone, archer, ogre, &bow(), Within::HeldAnd("ogre"), None), RollDisposition::Disadvantage);
 }
 
 #[test]

@@ -6,7 +6,7 @@ use crate::rules_vintage::RulesVintage;
 /// allows, a ranged attack in close combat, the actor's timed modifiers, and lighting roll
 /// modifiers on its traits. "Within 5 feet" is the actor's engagement as the state holds it.
 pub(crate) fn disposition(state: &EncounterState, actor: &Combatant, target: &Combatant, attack: &Attack) -> RollDisposition {
-    disposition_with(state, actor, target, attack, Within::Held)
+    disposition_with(state, actor, target, attack, Within::Held, None)
 }
 
 /// Who is within 5 feet of an attacker when it rolls (ADR 0017: engagement, never range bands).
@@ -32,8 +32,9 @@ impl Within<'_> {
 }
 
 /// `disposition` with "within 5 feet" read from `within` instead of the state's engagement, for
-/// both the target's Prone and the close-combat rule.
-pub(crate) fn disposition_with(state: &EncounterState, actor: &Combatant, target: &Combatant, attack: &Attack, within: Within) -> RollDisposition {
+/// both the target's Prone and the close-combat rule. `extra` is one more source, combined with
+/// the rest.
+pub(crate) fn disposition_with(state: &EncounterState, actor: &Combatant, target: &Combatant, attack: &Attack, within: Within, extra: Option<RollDisposition>) -> RollDisposition {
     use RollDisposition::{Advantage, Disadvantage};
     let has = |c: &Combatant, f: fn(Condition) -> bool| c.conditions.iter().any(|i| f(i.condition));
     let grappled_away = actor
@@ -65,7 +66,8 @@ pub(crate) fn disposition_with(state: &EncounterState, actor: &Combatant, target
             .chain(modifier_dispositions(state, actor, ModifierTarget::AttackRolls))
             .chain(modifier_dispositions(state, target, ModifierTarget::AttacksAgainst))
             .chain(dispositions(state.modifiers_on(&actor.id).filter(|m| m.source.as_deref() == Some(target.id.as_str())), ModifierTarget::AttackRollsAgainstSource))
-            .chain(lighting_modifiers(state, actor, Roll::Attack).into_iter().map(|(d, _)| d)),
+            .chain(lighting_modifiers(state, actor, Roll::Attack).into_iter().map(|(d, _)| d))
+            .chain(extra),
     )
 }
 

@@ -1,5 +1,5 @@
 use super::*;
-use crate::effect::{ConditionEffect, Duration, Effect, HitPointBand, ModifierBearer, ModifierTarget, ReactionTrigger, RiderFrom};
+use crate::effect::{ConditionEffect, Duration, Effect, HitPointBand, ModifierBearer, ModifierChange, ModifierTarget, ReactionTrigger, RiderFrom};
 use crate::spell::CastingTime;
 use crate::stat_block::Condition;
 use crate::summon::Inputs;
@@ -42,6 +42,8 @@ pub enum Feature {
     SaveAdvantage,
     /// A Charmed condition that can land without Incapacitated beside it for as long.
     Charmed,
+    /// An `attacks_against` modifier with `advantage` borne by the target.
+    GrantedAdvantage,
 }
 
 impl Feature {
@@ -63,6 +65,7 @@ impl Feature {
             Feature::Grapples => "grapples",
             Feature::SaveAdvantage => "save advantage",
             Feature::Charmed => "charmed",
+            Feature::GrantedAdvantage => "granted advantage",
         }
     }
 }
@@ -98,6 +101,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::SaveAdvantage, 0),
     // 1: a Charmed creature can't attack or harm its charmer (ticket 273).
     (Feature::Charmed, 1),
+    // 1: the planner prices a granted Advantage from real hit chances (ticket 263).
+    (Feature::GrantedAdvantage, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -186,6 +191,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             }
             if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
                 out.insert(Feature::Marks);
+            }
+            if m.bearer == ModifierBearer::Target && m.target == ModifierTarget::AttacksAgainst && matches!(m.change, ModifierChange::Advantage) {
+                out.insert(Feature::GrantedAdvantage);
             }
         }
         Effect::SavingThrow(s) => {
