@@ -221,6 +221,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             if !s.repeat_damage.is_empty() {
                 out.insert(Feature::RepeatDamage);
             }
+            if s.save_count.iter().flat_map(|count| &count.conditions).any(|c| outlasts_concentration(&c.duration)) {
+                out.insert(Feature::UnheldConditions);
+            }
             if s.advantage.is_some() {
                 out.insert(Feature::SaveAdvantage);
             }
