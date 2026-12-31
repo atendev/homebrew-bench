@@ -164,6 +164,10 @@ _Avoid_: Default party, test party
 The rounds the batch tactics policy values a buff over: at most two, no more than the fight is expected to last, with each round weighted by the chance the caster still holds concentration by then. Haste's lethargy counts against it as a lost turn for the bearer, weighted by the chance concentration breaks inside the horizon.
 _Avoid_: Buff duration (the spell's own duration is longer)
 
+**Charmer**:
+The combatant recorded as the source of a Charmed condition. The creature that bears the condition can't attack it or target it with harmful effects. The charmer's allies and summons are not charmers.
+_Avoid_: Controller (that is about whose orders a creature follows), caster
+
 **Hold chance**:
 The chance a condition that damage can end still stands when its bearer's next turn starts, as the batch tactics policy estimates it from the damage the caster's side is expected to put on the bearer before then. A condition no damage can end has a hold chance of 1.
 _Avoid_: Wake chance, break chance
