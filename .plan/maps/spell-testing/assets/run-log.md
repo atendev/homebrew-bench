@@ -42,3 +42,6 @@
 | 265 | task | claude-sonnet-5-6 | medium | default | 1 | - | 8.82M | $3.72 |
 | 258 | grilling | claude-opus-5-6 | medium | default | 2 | - | 4.62M | $4.33 |
 | 262 | grilling | claude-opus-5-6 | medium | default | 1 | - | 4.81M | $3.80 |
+| 260 | task | claude-sonnet-5-6 | medium | default | 2 | - | 18.32M | $4.39 |
+| 266 | task | claude-sonnet-5-6 | medium | default | 2 | - | 12.98M | $4.07 |
+| 272 | grilling | claude-opus-5-6 | medium | default | 1 | - | 2.23M | $2.69 |
