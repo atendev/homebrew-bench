@@ -522,18 +522,16 @@ pub(super) fn resolve_save(
 ) -> Result<Option<bool>, EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
     let creature_type = stat_block(state, &target)?.creature_type.clone();
-    let source = SaveSource::resolving(state, actor_id);
-    if source.bars(save, target_id) {
-        events.push(event("no_effect", format!("{target_id} is immune to it after a successful save"), actor_id, target_id));
-        return Ok(None);
-    }
-    if !save.reaches(&creature_type) {
-        events.push(event("no_effect", format!("{target_id} is {creature_type}, which this effect does not reach"), actor_id, target_id));
-        return Ok(None);
-    }
-    if let Some(requirement) = save.target_has.as_ref().filter(|r| !meets_requirement(&target, actor_id, r)) {
-        let because = if requirement.from_actor { format!(" because of {actor_id}") } else { String::new() };
-        let message = format!("{target_id} is not {}{because}, which this effect needs", requirement.conditions());
+    if let Some(skip) = save_skip(save, SaveSource::resolving(state, actor_id), &target, &creature_type) {
+        let message = match skip {
+            SaveSkip::Immune => format!("{target_id} is immune to it after a successful save"),
+            SaveSkip::Type => format!("{target_id} is {creature_type}, which this effect does not reach"),
+            SaveSkip::Requirement(requirement) => {
+                let because = if requirement.from_actor { format!(" because of {actor_id}") } else { String::new() };
+                format!("{target_id} is not {}{because}, which this effect needs", requirement.conditions())
+            }
+            SaveSkip::Unseen(reason) => format!("{reason}, so it does nothing to it"),
+        };
         events.push(event("no_effect", message, actor_id, target_id));
         return Ok(None);
     }
@@ -598,37 +596,68 @@ pub(super) fn resolve_multiattack_steps(
     for step in steps {
         match step {
             MultiattackStep::Action { action_id, count, cast } => {
-                for _ in 0..count {
-                    resolve_multiattack_slot(state, stream, actor_id, &action_id, cast.as_ref(), target_ids, events)?;
-                }
+                resolve_multiattack_uses(state, stream, actor_id, &action_id, count, cast.as_ref(), None, target_ids, events)?;
             }
             MultiattackStep::Choice { options, pick } => {
                 // Phase 1 default: pick the first `pick` distinct options deterministically.
                 // Live mode will later pause with a pending prompt for these picks; the batch
                 // tactics policy will supply them as part of its plan. When that lands, the
                 // engine will use those picks instead of this deterministic fallback.
-                let pick = pick.min(options.len() as u32);
-                let chosen: Vec<usize> = match state.player_dice.picks.pop_front() {
-                    Some(indexes) => indexes.into_iter().filter(|i| *i < options.len()).take(pick as usize).collect(),
-                    None => (0..pick as usize).collect(),
-                };
-                for opt in chosen.into_iter().map(|i| options[i].clone()) {
+                for i in sight::chosen_options(&mut state.player_dice.picks, options.len(), pick) {
+                    let opt = &options[i];
                     let label = opt.cast.as_ref().map_or(opt.action_id.as_str(), |c| c.spell_id.as_str());
-                    events.push(multiattack_choice_event(actor_id, label));
-                    for _ in 0..opt.count {
-                        resolve_multiattack_slot(state, stream, actor_id, &opt.action_id, opt.cast.as_ref(), target_ids, events)?;
-                    }
+                    resolve_multiattack_uses(state, stream, actor_id, &opt.action_id, opt.count, opt.cast.as_ref(), Some(label), target_ids, events)?;
                 }
             }
             MultiattackStep::Alternatives { sets } => {
                 // Same deterministic fallback as `Choice`: the first set, until live prompts
                 // and the batch tactics policy supply the pick.
-                let index = state.player_dice.picks.pop_front().and_then(|v| v.first().copied()).unwrap_or(0);
+                let index = sight::chosen_set(&mut state.player_dice.picks);
                 let Some(set) = sets.into_iter().nth(index) else { continue };
                 events.push(multiattack_choice_event(actor_id, &format!("alternative {}", index + 1)));
                 resolve_multiattack_steps(state, stream, actor_id, set, target_ids, events)?;
             }
         }
+    }
+    Ok(())
+}
+
+/// One step's uses, judged for sight before each. `announce` names a picked option, said once
+/// before its first use. A step that can't see is one `no_effect` line and spends nothing.
+#[allow(clippy::too_many_arguments)]
+fn resolve_multiattack_uses(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    action_id: &str,
+    count: u32,
+    cast: Option<&crate::effect::Cast>,
+    announce: Option<&str>,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let step = cast.map_or(action_id, |c| c.spell_id.as_str());
+    let mut announce = announce;
+    let mut said_dropped = Vec::new();
+    for _ in 0..count {
+        let targets = match sight::step_sight(state, index_of(state, actor_id)?, action_id, cast, target_ids)? {
+            sight::StepSight::Skipped(reason) => {
+                events.push(event("no_effect", format!("{reason}, so the {step} step is skipped"), actor_id, actor_id));
+                break;
+            }
+            sight::StepSight::Seen(targets) => targets,
+            sight::StepSight::Lost { kept, dropped } => {
+                if dropped != said_dropped {
+                    events.push(event("no_effect", format!("{actor_id} can no longer see {}, so the {step} step leaves them out", dropped.join(", ")), actor_id, actor_id));
+                    said_dropped = dropped;
+                }
+                kept
+            }
+        };
+        if let Some(label) = announce.take() {
+            events.push(multiattack_choice_event(actor_id, label));
+        }
+        resolve_multiattack_slot(state, stream, actor_id, action_id, cast, &targets, events)?;
     }
     Ok(())
 }
@@ -656,6 +685,10 @@ pub(super) fn resolve_multiattack_slot(
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
+    if let Some(charmer) = slot_bars(state, actor_id, action_id, cast, target_ids)? {
+        events.push(charm::skipped(actor_id, &charmer));
+        return Ok(());
+    }
     let Some(cast) = cast else {
         return resolve_nested_action(state, stream, actor_id, action_id, target_ids, events);
     };
@@ -666,25 +699,48 @@ pub(super) fn resolve_multiattack_slot(
     resolve_effect(state, stream, actor_id, Effect::Cast(cast.clone()), target_ids, events)
 }
 
+/// The charmer a Multiattack slot would harm, when the actor was Charmed partway through.
+fn slot_bars(
+    state: &EncounterState,
+    actor_id: &str,
+    action_id: &str,
+    cast: Option<&crate::effect::Cast>,
+    target_ids: &[String],
+) -> Result<Option<String>, EngineError> {
+    let i = index_of(state, actor_id)?;
+    let charmers = charm::charmers(state, &state.combatants[i]);
+    let Some(charmer) = target_ids.iter().find(|id| charmers.contains(&id.as_str())) else { return Ok(None) };
+    let effect = match cast {
+        Some(cast) => Effect::Cast(cast.clone()),
+        None => Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() }),
+    };
+    let refused = charm::refusal(state, i, std::slice::from_ref(&effect), state.choice.as_deref(), target_ids).is_err();
+    Ok(refused.then(|| charmer.clone()))
+}
+
 /// Batch fights let the remaining attacks of a multiattack move to a living opponent once the
-/// chosen target is down. Live mode leaves the choice to the caller.
-pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id: &str) -> String {
+/// chosen target is down. Live mode leaves the choice to the caller. `Err` names a standing charmer
+/// when the only living opponents left are creatures the attacker is Charmed by.
+pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id: &str) -> Result<String, String> {
+    let keep = Ok(target_id.to_string());
     if !state.player_dice.retarget_downed {
-        return target_id.to_string();
+        return keep;
     }
     let down = |c: &Combatant| c.end_state != EndState::Active;
-    let Ok(t) = index_of(state, target_id) else { return target_id.to_string() };
+    let Ok(t) = index_of(state, target_id) else { return keep };
     if !down(&state.combatants[t]) {
-        return target_id.to_string();
+        return keep;
     }
-    let Some(actor_side) = state.combatants.iter().find(|c| c.id == actor_id).map(|c| c.side_id.clone()) else {
-        return target_id.to_string();
-    };
-    state
-        .combatants
-        .iter()
-        .find(|c| c.side_id != actor_side && !down(c))
-        .map_or_else(|| target_id.to_string(), |c| c.id.clone())
+    let Some(actor) = state.combatants.iter().find(|c| c.id == actor_id) else { return keep };
+    let charmers = charm::charmers(state, actor);
+    let mut up = state.combatants.iter().filter(|c| c.side_id != actor.side_id && !down(c));
+    if let Some(c) = up.clone().find(|c| !charmers.contains(&c.id.as_str())) {
+        return Ok(c.id.clone());
+    }
+    match up.next() {
+        Some(c) if !charmers.is_empty() => Err(c.id.clone()),
+        _ => keep,
+    }
 }
 
 pub(super) fn resolve_nested_action(

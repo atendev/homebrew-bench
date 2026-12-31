@@ -153,6 +153,7 @@ impl<'a> Ctx<'a> {
 
     pub(super) fn multiattack_step_rolls(&self, actor: &Combatant, block: &StatBlock, step: &MultiattackStep, target: &Combatant, kind: Rolls, depth: u8, footing: Footing) -> (f64, f64) {
         let slot = |action_id: &str, cast: Option<&crate::effect::Cast>| match cast {
+            _ if self.step_unseen(actor, block, action_id, cast, target) => (0.0, 0.0),
             Some(c) => self.roll_value(actor, block, &[Effect::Cast(c.clone())], target, kind, depth, footing),
             None => self.roll_value(actor, block, &[Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() })], target, kind, depth, footing),
         };
@@ -173,10 +174,12 @@ impl<'a> Ctx<'a> {
                 scored.sort_by(|a, b| b.1 .0.total_cmp(&a.1 .0).then(a.0.cmp(&b.0)));
                 scored.into_iter().take(*pick as usize).fold((0.0, 0.0), |acc, (_, v)| (acc.0 + v.0, acc.1.max(v.1)))
             }
-            MultiattackStep::Alternatives { sets } => sets
-                .iter()
-                .map(|set| {
-                    set.iter()
+            MultiattackStep::Alternatives { sets } => self
+                .pickable_sets(actor, block, sets, target)
+                .into_iter()
+                .map(|i| {
+                    sets[i]
+                        .iter()
                         .map(|s| self.multiattack_step_rolls(actor, block, s, target, kind, depth + 1, footing))
                         .fold((0.0, 0.0), |acc, v| (acc.0 + v.0, f64::max(acc.1, v.1)))
                 })

@@ -50,13 +50,15 @@ pub(super) fn resolve_action(
         None => effects,
     };
     action_refusal(state, actor_index, &effects, target_ids)?;
+    let assumption = charm::refusal(state, actor_index, &effects, picked.as_deref(), target_ids)?;
     if section != ActionSection::Reaction {
         sight::refuse_unseen(state, actor_index, &action, &effects, picked.as_deref(), target_ids)?;
     }
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
-    let events = run_action_effects(state, actor_id, action_id, &action, effects, picked, &casting, extra, section, target_ids)?;
+    let mut events = run_action_effects(state, actor_id, action_id, &action, effects, picked, &casting, extra, section, target_ids)?;
+    events.splice(0..0, assumption);
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {
         _ if extra => economy.extra_action_used = true,
@@ -181,6 +183,8 @@ fn run_action_effects(
             events.push(event("choice", format!("{actor_id} chooses {id}"), actor_id, actor_id));
         }
         let was_choice = std::mem::replace(&mut state.choice, picked);
+        let unseen = sight::unseen_targets(state, index_of(state, actor_id)?, target_ids);
+        let was_unseen = std::mem::replace(&mut state.unseen_at_start, unseen);
         let was_reacting = state.reactions.reacting;
         let was_origin = state.reactions.origin.replace(action_id.to_string());
         state.reactions.reacting |= section == ActionSection::Reaction;
@@ -195,6 +199,7 @@ fn run_action_effects(
                     state.reactions.reacting = was_reacting;
                     state.reactions.origin = was_origin.clone();
                     state.choice = was_choice.clone();
+                    state.unseen_at_start = was_unseen.clone();
                 }
                 resolved?;
                 if state.pending.is_some() {
@@ -206,6 +211,7 @@ fn run_action_effects(
         state.reactions.reacting = was_reacting;
         state.reactions.origin = was_origin;
         state.choice = was_choice;
+        state.unseen_at_start = was_unseen;
         Ok(())
     })?;
     Ok(events)
@@ -715,20 +721,14 @@ pub(super) fn check_step_caps(
                 }
             }
             MultiattackStep::Choice { options, pick } => {
-                let pick = (*pick).min(options.len() as u32) as usize;
-                let chosen: Vec<usize> = match picks.pop_front() {
-                    Some(indexes) => indexes.into_iter().filter(|i| *i < options.len()).take(pick).collect(),
-                    None => (0..pick).collect(),
-                };
-                for opt in chosen.into_iter().map(|i| &options[i]) {
+                for opt in sight::chosen_options(picks, options.len(), *pick).into_iter().map(|i| &options[i]) {
                     for _ in 0..opt.count {
                         slot(&opt.action_id, opt.cast.as_ref(), picks, moves)?;
                     }
                 }
             }
             MultiattackStep::Alternatives { sets } => {
-                let index = picks.pop_front().and_then(|v| v.first().copied()).unwrap_or(0);
-                if let Some(set) = sets.get(index) {
+                if let Some(set) = sets.get(sight::chosen_set(picks)) {
                     check_step_caps(state, actor_index, set, picks, given, moves)?;
                 }
             }

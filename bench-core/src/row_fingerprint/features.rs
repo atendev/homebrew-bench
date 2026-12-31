@@ -1,5 +1,5 @@
 use super::*;
-use crate::effect::{Duration, Effect, HitPointBand, ModifierBearer, ModifierTarget, ReactionTrigger, RiderFrom};
+use crate::effect::{ConditionEffect, Duration, Effect, HitPointBand, ModifierBearer, ModifierTarget, ReactionTrigger, RiderFrom};
 use crate::spell::CastingTime;
 use crate::stat_block::Condition;
 use crate::summon::Inputs;
@@ -40,6 +40,8 @@ pub enum Feature {
     Grapples,
     /// A save with its own `advantage`.
     SaveAdvantage,
+    /// A Charmed condition that can land without Incapacitated beside it for as long.
+    Charmed,
 }
 
 impl Feature {
@@ -60,6 +62,7 @@ impl Feature {
             Feature::Marks => "marks",
             Feature::Grapples => "grapples",
             Feature::SaveAdvantage => "save advantage",
+            Feature::Charmed => "charmed",
         }
     }
 }
@@ -93,6 +96,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::Marks, 1),
     (Feature::Grapples, 0),
     (Feature::SaveAdvantage, 0),
+    // 1: a Charmed creature can't attack or harm its charmer (ticket 273).
+    (Feature::Charmed, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -107,8 +112,9 @@ pub(super) fn of_spell(spell: &SpellEffect) -> BTreeSet<Feature> {
     if spell.casting_time == CastingTime::Reaction {
         out.insert(Feature::Reactions);
     }
-    for effect in spell.effects.iter().chain(spell.delayed.iter().map(|d| &d.effect)) {
-        add_effect(effect, &mut out);
+    add_list(&spell.effects, &mut out);
+    for delayed in &spell.delayed {
+        add_list(std::slice::from_ref(&delayed.effect), &mut out);
     }
     out
 }
@@ -121,9 +127,23 @@ fn add_block(block: &StatBlock, out: &mut BTreeSet<Feature>) {
         if matches!(entry.trigger, Some(ReactionTrigger::SpellCast { .. })) {
             out.insert(Feature::Counterspell);
         }
-        for effect in &entry.effects {
-            add_effect(effect, out);
-        }
+        add_list(&entry.effects, out);
+    }
+}
+
+/// The features of one effect list and everything under it. A Charmed bearer that is also
+/// Incapacitated for as long never acts against its charmer, so that pair alone is not `charmed`.
+fn add_list(effects: &[Effect], out: &mut BTreeSet<Feature>) {
+    let held = |c: &ConditionEffect| {
+        effects.iter().any(|e| {
+            matches!(e, Effect::Condition(i) if i.condition == Condition::Incapacitated && i.duration == c.duration && i.ends_on_damage == c.ends_on_damage)
+        })
+    };
+    if effects.iter().any(|e| matches!(e, Effect::Condition(c) if c.condition == Condition::Charmed && !held(c))) {
+        out.insert(Feature::Charmed);
+    }
+    for effect in effects {
+        add_effect(effect, out);
     }
 }
 
@@ -154,6 +174,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             }
             if g.also.contains(&Condition::Frightened) {
                 out.insert(Feature::Frightened);
+            }
+            if g.also.contains(&Condition::Charmed) {
+                out.insert(Feature::Charmed);
             }
         }
         Effect::TimedModifier(m) => {
@@ -218,8 +241,8 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         | Effect::ChooseOne(_)
         | Effect::ForcedDodge => {}
     }
-    for child in effect.children() {
-        add_effect(child, out);
+    for (_, list) in effect.child_lists() {
+        add_list(list, out);
     }
 }
 

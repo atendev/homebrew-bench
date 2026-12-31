@@ -293,6 +293,9 @@ pub struct SavingThrow {
     /// skipped with no roll.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_has: Option<TargetRequirement>,
+    /// What the target must see (ADR 0017); a creature that can't is skipped with no roll.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_sees: Option<TargetSight>,
     /// When the target rolls this save with Advantage. Its repeat save never does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub advantage: Option<SaveAdvantage>,
@@ -318,6 +321,17 @@ pub struct SavingThrow {
 pub enum SaveAdvantage {
     /// "If you or your allies are fighting it": the target is on another side than the caster.
     Fighting,
+}
+
+/// A saving throw's `target_sees`. An Unconscious creature, or one down at 0 Hit Points, never
+/// sees here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TargetSight {
+    /// The creature the save comes from: "each creature that can see the ghost".
+    User,
+    /// Only that it can see at all: "each creature who can see the pattern".
+    Effect,
 }
 
 /// A saving throw's `target_has`. Paralyzed, Petrified, Stunned and Unconscious count as
@@ -1841,7 +1855,7 @@ impl Effect {
 
     /// The nested effects and the fields they sit in, as a path names them: `on_hit[2]`, or `effect`
     /// for a wrapper's single effect.
-    fn child_lists(&self) -> Vec<(String, &[Effect])> {
+    pub(crate) fn child_lists(&self) -> Vec<(String, &[Effect])> {
         match self {
             Effect::Attack(a) => vec![("on_hit".into(), &a.on_hit[..])],
             Effect::SavingThrow(s) => vec![("on_failure".into(), &s.on_failure[..])],

@@ -178,6 +178,7 @@ fn zoned_fight(caster: &str, moments: &[ZoneMoment], effect: serde_json::Value) 
         fill: vec![],
         added: vec![],
         removed: vec![],
+        spared: vec![],
         started_round: 1,
         rounds_left: None,
         by_source: false,

@@ -256,6 +256,9 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Effects only on a creature that can see them](./tickets/272-effects-only-on-a-creature-that-can-see-them.md): a creature that can't see is skipped with no roll, through a new save key `target_sees` (`user` or `effect`); an Unconscious creature never sees, for auras' `needs_sight` too. [Report](assets/272-effects-only-on-a-creature-that-can-see-them-report.md).
 - [Build the must-see rule](tickets/266-build-the-must-see-rule.md): `must_see` and `teleport.needs_sight` stop a creature that can't see, live and batch, from the `SightTargeting` vintage (engine 0.1.143). [Report](assets/266-build-the-must-see-rule-report.md).
 - [Build save Advantage while fighting](tickets/260-build-save-advantage-while-fighting.md): a save takes `advantage: "fighting"` on its first roll, used by both Charms and both Dominates (engine 0.1.142). [Report](assets/260-build-save-advantage-while-fighting-report.md).
+- [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md): a save can say `target_sees: user|effect` and skips a creature that can't see, with Unconscious creatures never seeing; no shipped entry uses it yet.
+- [Read must-see in Multiattack steps and reactions](tickets/267-read-must-see-in-multiattack-steps-and-reactions.md): Multiattack steps and both reaction windows read `must_see` from the new `SightSteps` vintage; no epoch or regen; a reaction run by hand isn't checked.
+- [Build the ban on attacking the charmer](tickets/273-build-the-ban-on-attacking-the-charmer.md): a Charmed creature can't attack or harm its charmer, live or in batch, and a new harmful aura leaves the charmer out; only Charm Person and Charm Monster lift rows moved.
 
 ## Not yet specified
 
@@ -299,9 +302,12 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Switch the SRD save immunity entries](tickets/210-switch-the-srd-save-immunity-entries.md)
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md)
 - [Price Faerie Fire's Advantage from hit chances](tickets/263-price-faerie-fires-advantage-from-hit-chances.md)
-- [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md)
-- [Read must-see in Multiattack steps and reactions](tickets/267-read-must-see-in-multiattack-steps-and-reactions.md)
-- [Build the ban on attacking the charmer](tickets/273-build-the-ban-on-attacking-the-charmer.md)
+- [Build the Command and Compulsion entries](tickets/259-build-the-command-and-compulsion-entries.md)
+- [Build the controlled modifier and the Dominates](tickets/261-build-the-controlled-modifier-and-the-dominates.md)
+- [Set must-see on the shipped spells](tickets/268-set-must-see-on-the-shipped-spells.md)
+- [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md)
+- [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md)
+- [What is Charmed worth to the batch planner?](tickets/274-what-is-charmed-worth-to-the-batch-planner.md)
 
 ## Build tickets
 
@@ -494,13 +500,13 @@ Blocking in brackets.
 - [Why do some upcast summon rows lower the win rate against groups?](tickets/264-why-do-some-upcast-summon-rows-lower-the-win-rate.md) (closed)
 - [A summon cast must not drop a held control spell](tickets/265-a-summon-cast-must-not-drop-a-held-control-spell.md) (closed)
 - [Build the must-see rule](tickets/266-build-the-must-see-rule.md) (closed)
-- [Read must-see in Multiattack steps and reactions](tickets/267-read-must-see-in-multiattack-steps-and-reactions.md) (blocked by 266)
+- [Read must-see in Multiattack steps and reactions](tickets/267-read-must-see-in-multiattack-steps-and-reactions.md) (closed)
 - [Set must-see on the shipped spells](tickets/268-set-must-see-on-the-shipped-spells.md) (blocked by 266, 267, 276)
 - [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md) (blocked by 266, 267, 276)
 - [Regen after the must-see keys](tickets/270-regen-after-the-must-see-keys.md) (blocked by 268, 269)
-- [Build the ban on attacking the charmer](tickets/273-build-the-ban-on-attacking-the-charmer.md) (blocked by 260)
+- [Build the ban on attacking the charmer](tickets/273-build-the-ban-on-attacking-the-charmer.md) (closed)
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md) (blocked by 273)
-- [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md) (blocked by 266)
+- [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md) (closed)
 
 ### Grilling tickets
 

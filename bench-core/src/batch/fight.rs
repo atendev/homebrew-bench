@@ -399,3 +399,52 @@ pub(super) fn legendary_window(state: &mut EncounterState, constants: &PolicyCon
         }
     }
 }
+
+#[cfg(test)]
+mod charm_tests {
+    use super::*;
+    use crate::rules_vintage::RulesVintage;
+    use crate::stat_block::{AbilityEntry, Condition};
+    use crate::testing::{test_combatant, test_encounter, test_stat_block};
+    use serde_json::json;
+
+    /// An ogre and a fighter in melee, each with a bite, Charmed by the other where `charmed` says.
+    fn rounds_to_end(charmed: [bool; 2]) -> u32 {
+        let bite: AbilityEntry = serde_json::from_value(json!({"id": "bite", "name": "Bite", "effects": [
+            {"attack": {"modifier": 20, "reach": 5, "target_count": 1, "damage": [{"dice": "1d4", "modifier": 8, "type": "piercing"}]}}
+        ]}))
+        .unwrap();
+        let ids = ["fighter", "ogre"];
+        let blocks = ids
+            .map(|id| {
+                let mut block = test_stat_block(id, id, 30, 10);
+                block.actions = vec![bite.clone()];
+                block
+            })
+            .to_vec();
+        let mut state = test_encounter(blocks, vec![test_combatant("fighter", "fighter", 30, PARTY_SIDE), test_combatant("ogre", "ogre", 30, "monsters")]);
+        state.settings.rules_vintage = RulesVintage::CURRENT;
+        for i in 0..2 {
+            state.combatants[i].engagement = vec![ids[1 - i].to_string()];
+            if charmed[i] {
+                state.combatants[i].conditions.push(serde_json::from_value(json!({"condition": Condition::Charmed, "source": ids[1 - i], "started_round": 1,
+                    "duration": {"until_save": {"ability": "wis", "dc": 10}}})).unwrap());
+            }
+        }
+        let constants = PolicyConstants::default();
+        let (mut log, mut damage) = (Log::new(false), 0);
+        while decided(&state).is_none() {
+            assert!(state.round <= crate::batch::DEFAULT_MAX_ROUNDS, "the fight reached the round cap");
+            let actor = state.active_turn.clone().unwrap();
+            take_turn(&mut state, &actor, &constants, &mut log, &mut damage);
+            end_turn(&mut state, &constants, &mut log, &mut damage).unwrap();
+        }
+        state.round
+    }
+
+    #[test]
+    fn a_lone_charmed_monster_and_two_creatures_charming_each_other_both_end_before_the_cap() {
+        assert!(rounds_to_end([false, true]) > 0);
+        assert!(rounds_to_end([true, true]) > 0);
+    }
+}

@@ -394,6 +394,9 @@ fn check_aura(entry: &AbilityEntry, effect: &Effect, zone: &crate::effect::ZoneE
     if let Some(name) = effect.held_resistance() {
         return Err(format!("{name} is a trait effect of its own").into());
     }
+    if matches!(&*zone.effect, Effect::SavingThrow(save) if save.target_sees == Some(crate::effect::TargetSight::User)) {
+        return Err("a trait aura says what a member must see of its bearer with needs_sight, not target_sees user".into());
+    }
     effect.check_zones(true)?;
     effect.check_dice()?;
     effect.check_repeat_dc()?;

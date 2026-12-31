@@ -235,3 +235,185 @@ fn the_cast_card_says_what_the_caster_must_see() {
     assert!(card(&blink()).contains("the teleport needs a caster that can see"));
     assert!(!card(&zap("zap", Some("nothing"))).contains("Sight:"));
 }
+
+fn act_slot(action_id: &str, count: u32) -> serde_json::Value {
+    serde_json::json!({"action": {"action_id": action_id, "count": count}})
+}
+
+fn pick_one(action_ids: &[&str]) -> serde_json::Value {
+    let options: Vec<_> = action_ids.iter().map(|id| serde_json::json!({"action_id": id, "count": 1})).collect();
+    serde_json::json!({"choice": {"options": options, "pick": 1}})
+}
+
+/// The mage of [`duel`] with a `multi` Multiattack over `steps`: `gaze` must see its target,
+/// `claw` needs no sight, and `veil` hits its first target and turns it Invisible.
+fn brawl(steps: Vec<serde_json::Value>) -> EncounterState {
+    let mut state = duel(vec![zap("zap", Some("target"))]);
+    let damage = fx(serde_json::json!({"damage": {"dice": "1d4", "type": "force"}}));
+    let mut gaze = ability("gaze", vec![damage], None);
+    gaze.must_see = Some(MustSee::Target);
+    let mut claw = smash(100, "1d8", 3);
+    claw.id = "claw".into();
+    let veil = ability("veil", vec![fx(serde_json::json!({"attack": {"modifier": 100, "reach": 5, "target_count": 1, "damage": [],
+        "on_hit": [{"condition": {"condition": "invisible", "duration": {"rounds": 10}}}]}}))], None);
+    let multi = ability("multi", vec![fx(serde_json::json!({"multiattack": {"steps": steps}}))], None);
+    state.stat_blocks[0].stat_block.actions.extend([gaze, claw, veil, multi]);
+    state
+}
+
+fn count(events: &[EngineEvent], kind: &str) -> usize {
+    events.iter().filter(|e| e.kind == kind).count()
+}
+
+fn damaged(events: &[EngineEvent]) -> Vec<&str> {
+    events.iter().filter(|e| e.kind == "damage").filter_map(|e| e.target_id.as_deref()).collect()
+}
+
+#[test]
+fn an_unseen_fixed_step_is_skipped_with_one_line_and_the_rest_resolves() {
+    let cast_slot = serde_json::json!({"action": {"action_id": "zap", "count": 2, "cast": {"spell_id": "zap", "slot_level": null, "upcast": false}}});
+    for skipped in [act_slot("gaze", 2), cast_slot] {
+        let mut state = brawl(vec![skipped, act_slot("claw", 1)]);
+        give(&mut state, "orc", Condition::Invisible);
+        let events = act(&mut state, "mage", "multi", &["orc"]).unwrap();
+        assert_eq!(count(&events, "no_effect"), 1, "{events:?}");
+        assert_eq!(count(&events, "cast"), 0, "{events:?}");
+        assert_eq!(damaged(&events), ["orc"]);
+        assert!(!state.combatants[0].resources.keys().any(|k| k.contains("slot")), "{:?}", state.combatants[0].resources);
+    }
+}
+
+#[test]
+fn a_multiattack_with_no_usable_step_is_refused_and_spends_nothing() {
+    let mut state = brawl(vec![act_slot("gaze", 1), pick_one(&["gaze", "zap"])]);
+    give(&mut state, "mage", Condition::Blinded);
+    let before = serde_json::to_value(&state.combatants).unwrap();
+    let message = act(&mut state, "mage", "multi", &["orc"]).unwrap_err().to_string();
+    assert!(message.contains("multi needs sight: mage is blinded and cannot see"), "{message}");
+    assert_eq!(serde_json::to_value(&state.combatants).unwrap(), before);
+}
+
+#[test]
+fn a_picked_step_that_cant_see_is_refused_when_another_option_can_be_used() {
+    let alternatives = serde_json::json!({"alternatives": {"sets": [[act_slot("gaze", 1)], [act_slot("claw", 1)]]}});
+    for (step, named) in [(pick_one(&["gaze", "claw"]), "gaze"), (alternatives, "alternative 1")] {
+        let mut state = brawl(vec![step]);
+        give(&mut state, "orc", Condition::Invisible);
+        let message = act(&mut state.clone(), "mage", "multi", &["orc"]).unwrap_err().to_string();
+        assert!(message.contains(named) && message.contains("cannot see orc"), "{message}");
+        state.player_dice.picks.push_back(vec![1]);
+        assert_eq!(damaged(&act(&mut state, "mage", "multi", &["orc"]).unwrap()), ["orc"]);
+    }
+}
+
+#[test]
+fn a_choice_with_no_usable_option_is_skipped() {
+    let mut state = brawl(vec![pick_one(&["gaze", "zap"]), act_slot("claw", 1)]);
+    give(&mut state, "orc", Condition::Invisible);
+    let events = act(&mut state, "mage", "multi", &["orc"]).unwrap();
+    assert_eq!(count(&events, "no_effect"), 1, "{events:?}");
+    assert_eq!(count(&events, "multiattack_choice"), 0, "{events:?}");
+    assert_eq!(damaged(&events), ["orc"]);
+}
+
+#[test]
+fn sight_lost_between_steps_drops_only_the_unseen_targets() {
+    let mut both = brawl(vec![act_slot("veil", 1), act_slot("gaze", 2)]);
+    let events = act(&mut both, "mage", "multi", &["orc", "orc-2"]).unwrap();
+    assert_eq!(damaged(&events), ["orc-2", "orc-2"]);
+    assert_eq!(count(&events, "no_effect"), 1, "{events:?}");
+
+    let mut one = brawl(vec![act_slot("veil", 1), act_slot("gaze", 2)]);
+    let events = act(&mut one, "mage", "multi", &["orc"]).unwrap();
+    assert_eq!(damaged(&events), Vec::<&str>::new());
+    assert_eq!(count(&events, "no_effect"), 1, "{events:?}");
+
+    let mut unseen_from_the_start = brawl(vec![act_slot("gaze", 1), act_slot("claw", 1)]);
+    give(&mut unseen_from_the_start, "orc", Condition::Invisible);
+    let events = act(&mut unseen_from_the_start, "mage", "multi", &["orc-2", "orc"]).unwrap();
+    assert_eq!(damaged(&events), ["orc-2"], "the gaze step is skipped whole, and the claw hits the first target");
+}
+
+#[test]
+fn a_save_from_before_steps_read_sight_runs_every_step() {
+    let mut state = brawl(vec![act_slot("gaze", 1)]);
+    state.settings.rules_vintage = RulesVintage::SightSteps.before();
+    give(&mut state, "orc", Condition::Invisible);
+    assert_eq!(damaged(&act(&mut state, "mage", "multi", &["orc"]).unwrap()), ["orc"]);
+}
+
+#[test]
+fn the_policy_scores_a_skipped_step_zero_and_never_picks_it() {
+    use crate::tactics::{choose, PolicyConstants, Section};
+    let plan = |state: &EncounterState| choose(state, "mage", Section::Action, &PolicyConstants::default());
+    let alternatives = serde_json::json!({"alternatives": {"sets": [[act_slot("gaze", 1), act_slot("claw", 3)], [act_slot("claw", 1)]]}});
+    for step in [pick_one(&["gaze", "claw"]), alternatives] {
+        let mut state = brawl(vec![step]);
+        state.stat_blocks[0].stat_block.actions.retain(|a| ["gaze", "claw", "multi"].contains(&a.id.as_str()));
+        for orc in ["orc", "orc-2"] {
+            give(&mut state, orc, Condition::Invisible);
+            state.combatants[0].ranges.insert(orc.into(), RangeBand::Engaged);
+        }
+        let planned = plan(&state).expect("a plan");
+        state.player_dice.picks = planned.picks.clone().into();
+        let targets: Vec<&str> = planned.targets.iter().map(String::as_str).collect();
+        act(&mut state, "mage", &planned.action_id, &targets).unwrap();
+    }
+
+    let mut blinded = brawl(vec![act_slot("gaze", 1)]);
+    blinded.stat_blocks[0].stat_block.actions.retain(|a| ["gaze", "multi"].contains(&a.id.as_str()));
+    give(&mut blinded, "mage", Condition::Blinded);
+    assert!(plan(&blinded).is_none(), "{:?}", plan(&blinded));
+}
+
+/// The warlock's Counterspell window for the mage's Fireball, after `setup`.
+fn counter_window(key: Option<MustSee>, setup: impl FnOnce(&mut EncounterState)) -> Option<Vec<String>> {
+    let mut state = counter_encounter(40, true);
+    state.settings.rules_vintage = RulesVintage::CURRENT;
+    state.stat_blocks[1].stat_block.reactions[0].must_see = key;
+    setup(&mut state);
+    window_options(answering(&state, vec![]))
+}
+
+#[test]
+fn a_counterspell_must_see_the_caster() {
+    let listed = Some(vec!["counterspell".to_string()]);
+    let invisible = |s: &mut EncounterState| give(s, "mage", Condition::Invisible);
+    let blinded = |s: &mut EncounterState| give(s, "warlock", Condition::Blinded);
+    assert_eq!(counter_window(Some(MustSee::Target), |_| {}), listed);
+    assert_eq!(counter_window(Some(MustSee::Target), invisible), None);
+    assert_eq!(counter_window(Some(MustSee::Target), blinded), None);
+    assert_eq!(counter_window(Some(MustSee::Point), invisible), listed, "a point ignores the trigger");
+    assert_eq!(counter_window(Some(MustSee::Point), blinded), None);
+    assert_eq!(counter_window(None, blinded), listed);
+    let old = |s: &mut EncounterState| {
+        s.settings.rules_vintage = RulesVintage::SightSteps.before();
+        give(s, "mage", Condition::Invisible);
+    };
+    assert_eq!(counter_window(Some(MustSee::Target), old), listed);
+}
+
+#[test]
+fn a_reaction_to_a_hit_must_see_the_attacker_or_the_point_it_teleports_to() {
+    let teleport = serde_json::json!({"teleport": {"range": 30, "destination": "a space you can see", "needs_sight": true}});
+    let parry = |key: Option<MustSee>, effects: Option<&serde_json::Value>, condition: Option<(&str, Condition)>| {
+        let mut state = duel(vec![]);
+        let mut claw = smash(100, "1d8", 3);
+        claw.id = "claw".into();
+        state.stat_blocks[0].stat_block.actions.push(claw);
+        let mut reaction = ability("parry", effects.cloned().map(fx).into_iter().collect(), None);
+        reaction.trigger = Some(crate::effect::ReactionTrigger::HitByAttackRoll { attack: crate::effect::AttackFilter::Any });
+        reaction.must_see = key;
+        state.stat_blocks[1].stat_block.reactions.push(reaction);
+        if let Some((id, condition)) = condition {
+            give(&mut state, id, condition);
+        }
+        let mut state = answering(&state, vec![]);
+        act(&mut state, "mage", "claw", &["orc"]).unwrap();
+        state.reactions.waiting.is_some()
+    };
+    assert!(parry(Some(MustSee::Target), None, None));
+    assert!(!parry(Some(MustSee::Target), None, Some(("mage", Condition::Invisible))));
+    assert!(!parry(None, Some(&teleport), Some(("orc", Condition::Blinded))));
+    assert!(parry(None, Some(&teleport), None));
+}

@@ -1,8 +1,9 @@
 //! Zones: a spell's area that stays for the spell's duration, and a trait's aura (ADR 0025).
 
 use super::*;
+use super::charm;
 use crate::rules_vintage::RulesVintage;
-use crate::effect::{ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
+use crate::effect::{TargetSight, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{SaveImmunity, ZoneFired, ZoneInstance};
 
 fn active(state: &EncounterState, id: &str) -> bool {
@@ -35,7 +36,10 @@ fn band_to(bearer: &Combatant, other: &Combatant) -> RangeBand {
 /// (`spares: opponents`) reads the bearer's engaged allies instead, capped by the area, with no fill.
 /// Opponents engaged with the bearer always count; the area's size-class count caps the rest.
 fn read_aura(state: &EncounterState, zone: &ZoneInstance) -> (Vec<String>, Vec<String>) {
-    aura_reading(state, &zone.source, &zone.zone)
+    let (mut engaged, mut fill) = aura_reading(state, &zone.source, &zone.zone);
+    engaged.retain(|id| !zone.spared.contains(id));
+    fill.retain(|id| !zone.spared.contains(id));
+    (engaged, fill)
 }
 
 /// The reading of an aura of `zone` borne by `source`, for a zone that is not yet an instance: the batch planner reads
@@ -155,6 +159,7 @@ pub(super) fn register(
         fill: vec![],
         added: vec![],
         removed: vec![],
+        spared: vec![],
         started_round: state.round,
         rounds_left,
         by_source: by_source && rounds_left.is_some(),
@@ -174,6 +179,7 @@ pub(super) fn register(
             }
         }
         ZoneOrigin::Self_ => {
+            instance.spared = charm::spared_by(state, actor_id, &instance.zone.effect)?;
             let (engaged, fill) = read_aura(state, &instance);
             instance.members = engaged;
             instance.fill = fill;
@@ -226,6 +232,7 @@ pub(super) fn raise_auras(state: &mut EncounterState, ids: &[String], events: &m
                 fill: vec![],
                 added: vec![],
                 removed: vec![],
+                spared: vec![],
                 started_round: state.round,
                 rounds_left: None,
                 by_source: false,
@@ -259,7 +266,11 @@ fn aura_skips(state: &EncounterState, zone: &ZoneInstance, creature: &str) -> Op
     if zone.zone.while_able && !can_act(bearer) {
         return Some(format!("{} cannot act, so it does nothing to {creature}", bearer.id));
     }
-    if zone.zone.needs_sight && !sees(state, member, bearer) {
+    let seen = || match state.settings.rules_vintage >= RulesVintage::UnawareTargets {
+        true => target_blind_reason(state, member, &bearer.id, TargetSight::User).is_none(),
+        false => sees(state, member, bearer),
+    };
+    if zone.zone.needs_sight && !seen() {
         return Some(format!("{creature} cannot see {}, so it does nothing to it", bearer.id));
     }
     let immune = state.aura_immunities.iter().any(|i| i.creature == creature && i.bearer == zone.source && i.trait_id == zone.spell_id);
