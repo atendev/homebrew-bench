@@ -173,7 +173,7 @@ What the batch tactics policy takes off a plan for damaging a held opponent: the
 _Avoid_: Wake penalty, friendly-fire cost
 
 **Pre-cast**:
-A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
+A `long` spell cast just before initiative, so its lasting effects are up at round 1 at the cost of a slot and no turn (ADR 0024). A creature it summons is one of those effects. In batch the buff horizon ranks its targets and never cuts its lift short. In live mode either side declares one with `bench start --pre-cast` and the user names the targets (ADR 0022).
 _Avoid_: Pre-buff, prep cast
 
 **Batch tactics policy**:
@@ -249,7 +249,7 @@ A number in every row fingerprint, raised by hand when a change to the engine ca
 _Avoid_: Engine version, baseline version, policy epoch
 
 **Feature epoch**:
-A rules epoch for one feature (zones, summons, repeat saves, reactions, counterspell, restrained, behavior tables). Only rows whose inputs use the feature read it. The rules epoch is the `core` feature's, read by every row.
+A rules epoch for one feature (zones, summons, repeat saves, reactions, counterspell, restrained, behavior tables, repeat damage). Only rows whose inputs use the feature read it. The rules epoch is the `core` feature's, read by every row.
 _Avoid_: Feature flag, feature version, policy epoch
 
 **Rules vintage**:
@@ -404,7 +404,7 @@ The `save_count` key on a saving throw: a tally of the repeat saves of the group
 _Avoid_: Two-stage save, failure track
 
 **Repeat-save damage**:
-The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read from the `RepeatSaves` rules vintage on. A `repeat_damage` event is logged per failed group (ADR 0032).
+The `repeat_damage` list on a saving throw: damage the bearer takes once each time its repeat save fails, at the repeat-save moment, in group order. It rides on the save's direct `until_save` elements and is read from the `RepeatSaves` rules vintage on. A `repeat_damage` event is logged per failed group (ADR 0032). A batch tally credits that damage to the spell that left it.
 _Avoid_: Ongoing damage, DoT
 
 **No-action modifier**:

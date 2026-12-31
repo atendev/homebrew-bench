@@ -21,8 +21,9 @@ The entry holds one `summon` effect with `count`, `command` and `stat_block`. Co
 - **Count.** A cast makes at most 10. A `count` that can pass 10 at the largest inputs is refused.
 - **Upcast.** Put a higher slot's numbers in formulas over `cast_level`; `scaling` rules do not reach inside a template. A formula naming `cast_level` in `count` or `stat_block` counts as an upcast rule, so spell batch adds the upcast rows. An `upcast_clause` beside them holds only growth that no formula applies, or the live agent applies it twice.
 - **Placement.** The cast takes no target ids, so leave out `target_count`. A `summon` is refused inside `delayed`, a `zone` or another summon.
+- **Long cast.** A `casting_time: long` summon is pre-cast, and its creature is on the field from round 1. List the `summon` directly in `effects`, or in the `on_end` of a modifier that carries into round 1. A pre-cast refuses one anywhere else.
 
-A summon leaves the fight at 0 Hit Points, when concentration ends, or when its caster goes down. The engine tracks no other duration, so on a non-concentration spell the creature stays until one of the others; flag that.
+A summon leaves the fight at 0 Hit Points, when concentration ends, or when its caster goes down. The engine tracks no other duration, so on a non-concentration spell the creature stays until one of the others; flag that. A creature the text lets outlive its caster, as Animate Dead's does, still leaves with the caster; flag that too.
 
 ## Repeat attack
 
@@ -41,5 +42,7 @@ Add each of these to step 3's `intake_flags`:
 | You picked one variant | Which one, and that the others are agent clauses |
 | You inferred `command`, the repeat's action or a creature number | What you read it from |
 | The creature has sentences in `agent_clauses` | That batch plays the creature without them |
+| A non-concentration spell has its own duration | That the engine does not track it |
+| The text lets the creature outlive its caster | That the engine removes it when the caster goes down |
 
 Done when the card from `bench spell <id> --spell <file>` shows the `summon` effect or the effects to repeat, the file holds `repeat` for a repeat attack, every creature sentence is in the template or an agent clause, and each case above that applies has its flag.

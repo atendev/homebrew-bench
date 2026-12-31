@@ -255,6 +255,7 @@ fn a_repeat_save_tick_carries_a_spell_damage_mark_only_when_a_spell_made_it() {
             dc: 10,
             damage: vec![serde_json::from_value(serde_json::json!({"dice": "2d1", "type": "fire"})).unwrap()],
             by_spell,
+            source_spell: None,
         });
         let failed = [(Some("fighter".to_string()), "rot".to_string(), Ability::Con, Some(10))];
         crate::engine::repeat_save::deal_repeat_damage(&mut state, &mut Stream::from_seed(1), "goblin", &failed, &[], &mut Vec::new()).unwrap();

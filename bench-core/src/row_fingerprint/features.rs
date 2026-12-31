@@ -17,6 +17,8 @@ pub enum Feature {
     Summons,
     /// An `until_save` duration, repeat-save damage or a save count.
     RepeatSaves,
+    /// A save's `repeat_damage`.
+    RepeatDamage,
     /// An entry under a stat block's `reactions`, or a spell cast as a reaction. Opportunity
     /// Attacks and modifiers that take Reactions away are `core`.
     Reactions,
@@ -45,6 +47,7 @@ impl Feature {
             Feature::Zones => "zones",
             Feature::Summons => "summons",
             Feature::RepeatSaves => "repeat saves",
+            Feature::RepeatDamage => "repeat damage",
             Feature::Reactions => "reactions",
             Feature::Counterspell => "counterspell",
             Feature::Restrained => "restrained",
@@ -68,6 +71,8 @@ pub const RULES: &[(Feature, u32)] = &[
     // 1: an uncommanded summon's Dodge gives the Dodge's benefit (ticket 193).
     (Feature::Summons, 1),
     (Feature::RepeatSaves, 0),
+    // 1: a batch tally credits repeat-save damage to its spell (ticket 247).
+    (Feature::RepeatDamage, 1),
     (Feature::Reactions, 0),
     (Feature::Counterspell, 0),
     // 1: the planner prices a landed Restrained at 0.5 of threat plus the side's Advantage (ticket 196).
@@ -158,6 +163,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         Effect::SavingThrow(s) => {
             if !s.repeat_damage.is_empty() || s.save_count.is_some() {
                 out.insert(Feature::RepeatSaves);
+            }
+            if !s.repeat_damage.is_empty() {
+                out.insert(Feature::RepeatDamage);
             }
             if s.on_failure.iter().any(holds_mark) {
                 out.insert(Feature::SaveMarks);
