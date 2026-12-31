@@ -51,7 +51,7 @@ pub(super) fn repeating(name: &str, on_damage: &str) -> Json {
 
 /// The turns of `target`'s the caster's effect is worth over one round: its control over the
 /// target's threat. `horizon.rs` covers the second round.
-fn first_turn(state: &EncounterState, target: &str, effect: Json) -> f64 {
+pub(super) fn first_turn(state: &EncounterState, target: &str, effect: Json) -> f64 {
     measured(state, target, effect, true)
 }
 
@@ -146,11 +146,14 @@ fn a_repeat_save_on_damage_holds_more_than_ending_on_damage_and_less_with_advant
 
 #[test]
 fn a_charmed_target_is_focused_only_when_no_other_opponent_is_able() {
-    let charm = || save(vec![woken("charmed")]);
-    assert!(close(first_turn(&field(&["ogre"], false), "ogre", charm()), 0.5 * (-SWORD_HITS).exp()));
+    let charm = || save(vec![repeating("charmed", "normal")]);
+    // Wisdom 10 against DC 12 fails the repeat save on 11 of 20 faces.
+    let fails = 0.55;
+    let lone = first_turn(&field(&["ogre"], false), "ogre", charm());
+    assert!(close(lone, 0.5 * fails * (-SWORD_HITS * (1.0 - fails)).exp()), "{lone}");
     let two = field(&["ogre", "imp"], false);
-    assert!(close(first_turn(&two, "ogre", charm()), 0.5));
-    assert!(close(first_turn(&two, "imp", charm()), 0.5));
+    assert!(close(first_turn(&two, "ogre", charm()), 0.5 * fails));
+    assert!(close(first_turn(&two, "imp", charm()), 0.5 * fails));
 }
 
 #[test]

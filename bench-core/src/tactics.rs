@@ -23,6 +23,7 @@ mod area;
 mod behavior;
 mod buff;
 mod cast;
+mod charm;
 mod constants;
 mod heal;
 mod hold;
@@ -287,6 +288,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
     let kept = best.map_or(0.0, |p| p.score);
     let mut chosen: Option<EscapePlan> = None;
     let mut scratch: Option<EncounterState> = None;
+    let ctx = Ctx::new(state, constants, None);
     for (index, instance) in actor.conditions.iter().enumerate() {
         let Some(escape) = instance.escape else { continue };
         if actor.conditions[..index].iter().any(|c| c.condition == instance.condition && c.escape.is_some()) {
@@ -300,17 +302,17 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         let factor = match &instance.grapple {
             Some(mark) => {
                 freed.combatants[i].conditions.retain(|c| c.grapple.as_ref() != Some(mark));
-                held.iter().filter(|c| c.grapple.as_ref() == Some(mark)).map(|c| condition_factor(c.condition)).fold(0.0, f64::max)
+                held.iter().filter(|c| c.grapple.as_ref() == Some(mark)).map(|c| ctx.escape_factor(actor, c)).fold(0.0, f64::max)
             }
             None => {
                 freed.combatants[i].conditions.remove(index);
-                condition_factor(instance.condition)
+                ctx.escape_factor(actor, instance)
             }
         };
         let next = choose(freed, actor_id, Section::Action, constants).map_or(0.0, |p| p.score);
         let zone = Ctx::new(freed, constants, None).zone_pass_chance(&freed.combatants[i], instance.condition);
         freed.combatants[i].conditions = held;
-        let stops = instance.grapple.as_ref().map_or(0.0, |mark| Ctx::new(state, constants, None).ticks_stopped_by_escape(actor, mark));
+        let stops = instance.grapple.as_ref().map_or(0.0, |mark| ctx.ticks_stopped_by_escape(actor, mark));
         let value = factor * next * success * zone + stops * success;
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
             let stopping = if stops > 0.0 { format!(", plus {stops:.2} of damage each turn stopped x {success:.2}") } else { String::new() };
@@ -324,7 +326,6 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
             });
         }
     }
-    let ctx = Ctx::new(state, constants, None);
     let mut seen: Vec<&str> = Vec::new();
     for held in state.modifiers_on(actor_id) {
         let Some(escape) = held.escape else { continue };

@@ -5,7 +5,7 @@ use crate::effect::ConditionEffect;
 use serde_json::{json, Value as Json};
 
 /// Lands `effect`'s conditions on `id`, from `source`.
-fn holding(state: &mut EncounterState, id: &str, effect: Json) {
+pub(super) fn holding(state: &mut EncounterState, id: &str, effect: Json) {
     let effect: ConditionEffect = serde_json::from_value(effect["condition"].clone()).unwrap();
     combatant(state, id).conditions.push(crate::encounter::ConditionInstance {
         condition: effect.condition,
@@ -21,12 +21,12 @@ fn holding(state: &mut EncounterState, id: &str, effect: Json) {
     });
 }
 
-fn blast(half_on_success: bool) -> Json {
+pub(super) fn blast(half_on_success: bool) -> Json {
     json!({"saving_throw": {"ability": "dex", "dc": 15, "damage": [{"dice": "4d6", "type": "fire"}], "half_on_success": half_on_success, "no_damage_on_success": !half_on_success}})
 }
 
 /// The wake cost of `effect` from `actor` on `target`.
-fn cost(state: &EncounterState, actor: &str, target: &str, effect: Json) -> f64 {
+pub(super) fn cost(state: &EncounterState, actor: &str, target: &str, effect: Json) -> f64 {
     let constants = PolicyConstants::default();
     let ctx = ctx(state, &constants);
     let (actor, target) = (ctx.combatant(actor).unwrap(), ctx.combatant(target).unwrap());
@@ -37,7 +37,7 @@ fn cost(state: &EncounterState, actor: &str, target: &str, effect: Json) -> f64 
     ctx.wake_cost(actor, block, std::slice::from_ref(&effect), target, footing, dropped)
 }
 
-fn woken_threat(state: &EncounterState, id: &str) -> f64 {
+pub(super) fn woken_threat(state: &EncounterState, id: &str) -> f64 {
     let mut state = state.clone();
     combatant(&mut state, id).conditions.clear();
     woken_threat_keeping(&state, id)
@@ -58,11 +58,11 @@ fn asleep(foes: &[&str], sleepers: &[&str], hold: Json) -> EncounterState {
     state
 }
 
-fn plan_of(state: &EncounterState, effect: Json) -> Option<Plan> {
+pub(super) fn plan_of(state: &EncounterState, effect: Json) -> Option<Plan> {
     effect_plan(state, "caster", "probe", vec![effect])
 }
 
-fn burst() -> Json {
+pub(super) fn burst() -> Json {
     json!({"area": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "effect": blast(true)}})
 }
 
@@ -114,7 +114,7 @@ fn a_target_that_stays_held_drops_or_is_down_costs_nothing() {
 fn a_likelier_wake_costs_more() {
     let held = |hold: Json, effect: Json| cost(&asleep(&["ogre"], &["ogre"], hold), "caster", "ogre", effect);
     // A Charmed creature still rolls its save.
-    assert!(held(woken("charmed"), blast(true)) > held(woken("charmed"), blast(false)));
+    assert!(held(repeating("charmed", "normal"), blast(true)) > held(repeating("charmed", "normal"), blast(false)));
     let ends = held(woken("stunned"), blast(true));
     let normal = held(repeating("stunned", "normal"), blast(true));
     let advantage = held(repeating("stunned", "advantage"), blast(true));
@@ -166,6 +166,9 @@ fn a_kill_band_does_not_take_a_held_target_that_nets_nothing() {
         "damage": [{"dice": "1d4", "type": "radiant"}],
         "on_failure": [{"hit_point_bands": {"bands": [{"max": 30, "effects": ["dies"]}]}}]}});
     let mut state = asleep(&["ogre", "imp"], &["ogre"], woken("charmed"));
+    // With only its charmer standing, waking the ogre gives back its whole turn.
+    let ally = combatant(&mut state, "ally");
+    (ally.hp, ally.end_state) = (0, EndState::Unconscious);
     snapshot(&mut state, "ogre").actions = vec![melee("claw", 5, "60d8")];
     combatant(&mut state, "ogre").hp = 30;
     combatant(&mut state, "imp").hp = 200;
@@ -189,13 +192,13 @@ fn spell(state: &mut EncounterState, id: &str, body: Json) {
 }
 
 /// The caster's one Action casts `zone` from a homebrew spell.
-fn zoning(mut state: EncounterState, zones: &[&Json]) -> EncounterState {
+pub(super) fn zoning(mut state: EncounterState, zones: &[&Json]) -> EncounterState {
     spell(&mut state, "pyre", json!({"effects": zones, "concentration": true, "pasted_source": "x"}));
     snapshot(&mut state, "caster").actions = vec![entry(json!({"id": "pyre", "name": "pyre", "kind": "modeled", "effects": [{"cast": {"spell_id": "pyre", "slot_level": 2, "upcast": false}}]}))];
     state
 }
 
-fn pyre(turns: Json, effect: Json) -> Json {
+pub(super) fn pyre(turns: Json, effect: Json) -> Json {
     json!({"zone": {"area": {"sphere": {"radius": 20}}, "origin": "target_point", "on": ["appear", "source_start_turn"], "turns": turns, "movable": true, "effect": effect}})
 }
 

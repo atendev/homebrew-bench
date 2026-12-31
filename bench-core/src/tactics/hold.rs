@@ -1,5 +1,6 @@
 use super::*;
 use crate::effect::{ConditionEffect, ModifierTarget, OnDamage, TimedModifier};
+use crate::encounter::ConditionInstance;
 use crate::rules_vintage::RulesVintage;
 
 /// What taking `target` out of the fight is worth.
@@ -8,10 +9,11 @@ pub(super) fn removal_value(target: &Combatant) -> Value {
 }
 
 /// The share of a creature's next-turn threat `condition` removes, when `attack_share` of that
-/// threat is attack rolls and `takes_actions` says it also loses its actions.
-fn threat_factor(condition: Condition, takes_actions: bool, attack_share: f64) -> f64 {
+/// threat is attack rolls, `takes_actions` says it also loses its actions and `charm` is the
+/// price of a Charmed one.
+fn threat_factor(condition: Condition, takes_actions: bool, attack_share: f64, charm: f64) -> f64 {
     let only_attacks = matches!(condition, Condition::Restrained | Condition::Blinded | Condition::Frightened | Condition::Poisoned);
-    let factor = condition_factor(condition) * if only_attacks { attack_share } else { 1.0 };
+    let factor = if condition == Condition::Charmed { charm } else { condition_factor(condition) * if only_attacks { attack_share } else { 1.0 } };
     factor.max(if takes_actions { NO_ACTION_FACTOR } else { 0.0 })
 }
 
@@ -114,12 +116,16 @@ impl<'a> Ctx<'a> {
         if immune || depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
             return Value::default();
         }
-        let whole = threat_factor(c.condition, takes_actions(c), 1.0);
+        let charmed = c.condition == Condition::Charmed;
+        let alone = charmed && self.only_charmers_left(target, Some(by.actor.id.as_str()));
+        let survives = if charmed { self.survives_damage(target, c.ends_on_damage, &c.duration, save_dc, by.magic) } else { 1.0 };
+        let charm = Self::charm_price(alone, survives);
+        let whole = threat_factor(c.condition, takes_actions(c), 1.0, charm);
         if whole == 0.0 {
             return Value::default();
         }
         let share = self.attack_share(target);
-        let factor = threat_factor(c.condition, takes_actions(c), share);
+        let factor = threat_factor(c.condition, takes_actions(c), share, charm);
         let carried = self.carried_factor(target, share);
         // A target that rolls no attacks still grants them Advantage, so both reads must be covered.
         if factor <= carried && whole <= self.carried_factor(target, 1.0) {
@@ -134,6 +140,8 @@ impl<'a> Ctx<'a> {
         } else {
             (hold, 0.0)
         };
+        // With only charmers left, the next damage that would end the charm is theirs to hold back.
+        let second = if alone { second * survives } else { second };
         let advantage = self.advantage_damage(by, c, target, first, second, extra);
         let threat = self.threat(target);
         let taken = |chance: f64| (factor * chance - carried).max(0.0);
@@ -173,7 +181,8 @@ impl<'a> Ctx<'a> {
         let (Some(block), Some(likely)) = (self.block(target), likely) else { return 1.0 };
         let likely = &block.actions[likely];
         let (attacks, saves) = self.nested(|| {
-            self.opponents(target).filter(|o| o.end_state == EndState::Active).fold((0.0, 0.0), |(attacks, saves), foe| {
+            let barred = self.barred_charmers(target, block, &likely.effects);
+            self.opponents(target).filter(|o| o.end_state == EndState::Active && !barred.contains(&o.id.as_str())).fold((0.0, 0.0), |(attacks, saves), foe| {
                 let rolls = |kind| self.roll_value(target, block, &likely.effects, foe, kind, 0, Footing::of(likely)).0;
                 (attacks + rolls(Rolls::Attacks(AttackFilter::Any)), saves + rolls(Rolls::Saves(None)))
             })
@@ -228,11 +237,12 @@ impl<'a> Ctx<'a> {
     }
 
     /// The share of `target`'s threat a `condition` it carries takes.
-    pub(super) fn carried_condition_factor(&self, target: &Combatant, condition: Condition, attack_share: f64) -> f64 {
+    pub(super) fn carried_condition_factor(&self, target: &Combatant, c: &ConditionInstance, attack_share: f64) -> f64 {
         let no_actions = self.state.active_modifiers.iter().any(|m| {
-            m.while_condition == Some(condition) && m.target == ModifierTarget::Actions && m.bearer() == Some(target.id.as_str())
+            m.while_condition == Some(c.condition) && m.target == ModifierTarget::Actions && m.bearer() == Some(target.id.as_str())
         });
-        threat_factor(condition, no_actions, attack_share)
+        let charm = if c.condition == Condition::Charmed { self.carried_charm_price(target, c) } else { 0.0 };
+        threat_factor(c.condition, no_actions, attack_share, charm)
     }
 
     /// The highest factor among the conditions and behavior tables `target` carries, from any source.
@@ -240,7 +250,7 @@ impl<'a> Ctx<'a> {
         target
             .conditions
             .iter()
-            .map(|c| self.carried_condition_factor(target, c.condition, attack_share))
+            .map(|c| self.carried_condition_factor(target, c, attack_share))
             .chain(self.state.modifiers_on(&target.id).filter_map(|m| match &m.target {
                 ModifierTarget::BehaviorTable { die, rows } => Some(behavior::table_factor(*die, rows)),
                 _ => None,
@@ -283,7 +293,7 @@ impl<'a> Ctx<'a> {
     pub(super) fn damage_events(&self, actor: &Combatant, target: &Combatant) -> f64 {
         let order = &self.state.initiative_order;
         let Some(at) = order.iter().position(|id| *id == actor.id) else { return 0.0 };
-        let focused = !self.opponents(actor).any(|o| o.id != target.id && can_act(o));
+        let focused = !self.opponents(actor).any(|o| o.id != target.id && self.fights_on(o));
         order
             .iter()
             .cycle()
