@@ -569,6 +569,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::SaveAdvantage => &["\"advantage\":\""],
         Feature::Charmed => &["\"condition\":\"charmed\""],
         Feature::GrantedAdvantage => &["attacks_against"],
+        Feature::UnheldConditions => &["\"grapple\":", "\"condition\":\""],
     }
 }
 
@@ -584,9 +585,21 @@ fn uses_feature(feature: Feature, inputs: &str) -> bool {
             .into_iter()
             .filter(|m| m.contains("\"change\":\"advantage\"") && !m.contains("\"bearer\":\"actor\""))
             .collect(),
+        // One line per block or spell: a block counts only when it casts.
+        Feature::UnheldConditions => inputs
+            .lines()
+            .filter(|l| !l.contains("\"ability_scores\":") || l.contains("\"cast\":"))
+            .flat_map(|l| objects_under(l, "\"condition\":{").into_iter().filter(|c| outlasts(c)).chain(l.match_indices("\"grapple\":").map(|(_, m)| m)))
+            .collect(),
         _ => vec![inputs],
     };
     within.iter().any(|text| markers(feature).iter().any(|m| text.contains(m)))
+}
+
+/// A serialized condition that concentration does not hold and no turn of its bearer's ends.
+fn outlasts(condition: &str) -> bool {
+    let ended = ["until_end_of_next_turn", "until_end_of_turn", "until_start_of_next_turn", "triggering_attack", "\"duration\":\"concentration\"", "\"concentration\":null", "\"concentration\":true"];
+    !ended.iter().any(|d| condition.contains(d))
 }
 
 /// Every JSON list that follows `key`, which ends at the list's opening bracket.
@@ -635,7 +648,8 @@ fn named(text: &str) -> impl Iterator<Item = &str> {
 /// The serialized fixture, party and every spell they reach, read with no walk of the effects.
 fn curve_inputs(world: &World, spells: &HashMap<&str, String>, fixture: &str, party_level: u8) -> String {
     let block = world.fixtures.iter().find(|f| f.id == fixture).expect("fixture");
-    let mut text = serde_json::to_string(&(block, &world.party[&party_level])).expect("serializes");
+    let blocks = std::iter::once(block).chain(&world.party[&party_level]);
+    let mut text: String = blocks.map(|b| serde_json::to_string(b).expect("serializes") + "\n").collect();
     let mut seen = BTreeSet::new();
     let mut left: Vec<&str> = named(&text).collect();
     let mut reached = Vec::new();
@@ -645,7 +659,7 @@ fn curve_inputs(world: &World, spells: &HashMap<&str, String>, fixture: &str, pa
             left.extend(named(entry));
         }
     }
-    text.extend(reached);
+    text.push_str(&reached.join("\n"));
     text
 }
 
@@ -717,10 +731,14 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::SaveAdvantage => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "advantage": "fighting"}}),
         Feature::GrantedAdvantage => json!({"timed_modifier": {"target": {"attacks_against": null}, "change": "advantage", "duration": {"rounds": 1}}}),
+        // A block counts only when it casts.
+        Feature::UnheldConditions => json!({"condition": {"condition": "blinded", "duration": {"rounds": 1}}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };
-    let entry = serde_json::from_value(json!({"id": "test-ability", "name": "Test Ability", "effects": [effect]})).expect("an ability parses");
+    let cast = (feature == Feature::UnheldConditions).then(|| json!({"cast": {"spell_id": "fire-bolt", "upcast": false}}));
+    let effects: Vec<Value> = std::iter::once(effect).chain(cast).collect();
+    let entry = serde_json::from_value(json!({"id": "test-ability", "name": "Test Ability", "effects": effects})).expect("an ability parses");
     (entry, feature == Feature::Reactions)
 }
 

@@ -267,18 +267,6 @@ impl SpellEffect {
         }
     }
 
-    /// A concentration spell that is only a damaging blast at the cast, as a folded mechanic
-    /// leaves it (ADR 0005): its concentration holds nothing, so replacing it loses nothing.
-    /// A single-target spell does not count: a partly modeled one, like Mind Spike, keeps
-    /// something the engine does not track.
-    pub fn is_concentration_blast(&self) -> bool {
-        let blast = |e: &Effect| {
-            let Effect::Area(area) = e else { return false };
-            matches!(&*area.effect, Effect::SavingThrow(save) if !save.damage.is_empty() && save.on_failure.is_empty() && save.repeat_damage.is_empty())
-        };
-        self.concentration && self.repeat.is_none() && self.delayed.is_empty() && !self.effects.is_empty() && self.effects.iter().all(blast)
-    }
-
     /// Refuses an `until_save` with `concentration: true` in an entry whose own `concentration`
     /// is false: a spell that never takes concentration can never lose it (ADR 0005).
     fn check_concentration_saves(&self) -> Result<(), String> {
