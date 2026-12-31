@@ -1141,53 +1141,7 @@
   },
   "charm-monster": {
     "agent_clauses": [
-      "The condition ends if the caster or its allies damage the target."
-    ],
-    "casting_time": "action",
-    "concentration": false,
-    "target_count": 1,
-    "effects": [
-      {
-        "saving_throw": {
-          "ability": "wis",
-          "advantage": "fighting",
-          "damage": [],
-          "dc": 0,
-          "half_on_success": false,
-          "no_damage_on_success": false,
-          "on_failure": [
-            {
-              "condition": {
-                "condition": "charmed",
-                "duration": {
-                  "concentration": null
-                },
-                "source_ability": "charm-monster"
-              }
-            }
-          ]
-        }
-      }
-    ],
-    "id": "charm-monster",
-    "level": 4,
-    "name": "Charm Monster",
-    "scaling": [
-      {
-        "effect_index": 0,
-        "per_slot": {
-          "extra_targets": {
-            "count": 1
-          }
-        }
-      }
-    ],
-    "source": "SRD 5.2.1"
-  },
-  "charm-person": {
-    "agent_clauses": [
-      "The condition ends if the caster or its allies damage the target.",
-      "The target is Friendly to the caster while Charmed."
+      "Damage from the target's own side ends the condition here too."
     ],
     "casting_time": "action",
     "concentration": false,
@@ -1208,6 +1162,58 @@
                 "duration": {
                   "hours": 1
                 },
+                "ends_on_damage": true,
+                "source_ability": "charm-monster"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "charm-monster",
+    "level": 4,
+    "name": "Charm Monster",
+    "scaling": [
+      {
+        "effect_index": 0,
+        "per_slot": {
+          "extra_targets": {
+            "count": 1
+          }
+        }
+      }
+    ],
+    "notes": "An area cast by the Charmed creature is assumed to fit around its charmer, most generously for a blast centered on itself with the charmer beside it.",
+    "source": "SRD 5.2.1"
+  },
+  "charm-person": {
+    "agent_clauses": [
+      "Damage from the target's own side ends the condition here too.",
+      "The target is Friendly to the caster while Charmed."
+    ],
+    "casting_time": "action",
+    "concentration": false,
+    "target_count": 1,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "advantage": "fighting",
+          "creature_type_gate": [
+            "humanoid"
+          ],
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "charmed",
+                "duration": {
+                  "hours": 1
+                },
+                "ends_on_damage": true,
                 "source_ability": "charm-person"
               }
             }
@@ -1228,6 +1234,7 @@
         }
       }
     ],
+    "notes": "Only a Humanoid can be charmed, so its row covers fewer fights. An area cast by the Charmed creature is assumed to fit around its charmer, most generously for a blast centered on itself with the charmer beside it.",
     "source": "SRD 5.2.1"
   },
   "chill-touch": {

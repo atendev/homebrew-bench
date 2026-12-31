@@ -1841,7 +1841,7 @@ impl Effect {
 
     /// The nested effects and the fields they sit in, as a path names them: `on_hit[2]`, or `effect`
     /// for a wrapper's single effect.
-    fn child_lists(&self) -> Vec<(String, &[Effect])> {
+    pub(crate) fn child_lists(&self) -> Vec<(String, &[Effect])> {
         match self {
             Effect::Attack(a) => vec![("on_hit".into(), &a.on_hit[..])],
             Effect::SavingThrow(s) => vec![("on_failure".into(), &s.on_failure[..])],

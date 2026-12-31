@@ -76,6 +76,10 @@ pub fn digest(state: &EncounterState, public: bool) -> Value {
                 "end_state": c.end_state,
             });
             let obj = v.as_object_mut().expect("object");
+            let charmers = engine::charmers(state, c);
+            if !charmers.is_empty() {
+                obj.insert("cant_target".into(), Value::from(charmers));
+            }
             if let Some(link) = &c.summon {
                 obj.insert("summoner".into(), Value::from(link.summoner.clone()));
                 obj.insert("summon_spell".into(), Value::from(link.spell_id.clone()));

@@ -7,6 +7,7 @@ mod action;
 mod attack;
 mod behavior;
 mod cast;
+mod charm;
 mod concentration;
 mod damage;
 mod grapple;
@@ -65,6 +66,7 @@ pub use pre_cast::{lasts, Declaration};
 pub(crate) use action::moves_refused;
 #[cfg(test)]
 pub(crate) use query::{opportunity_eligible, reaction_refusal};
+pub(crate) use charm::{charmers, harms as charm_harms, spared_by as aura_spared};
 
 use crate::encounter::Rolled;
 use crate::spell::DelayTrigger;
