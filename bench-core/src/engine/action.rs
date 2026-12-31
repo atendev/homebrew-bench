@@ -50,13 +50,15 @@ pub(super) fn resolve_action(
         None => effects,
     };
     action_refusal(state, actor_index, &effects, target_ids)?;
+    let assumption = charm::refusal(state, actor_index, &effects, picked.as_deref(), target_ids)?;
     if section != ActionSection::Reaction {
         sight::refuse_unseen(state, actor_index, &action, &effects, picked.as_deref(), target_ids)?;
     }
     if let Some(usage) = &action.usage {
         spend_usage(state, actor_index, action_id, usage)?;
     }
-    let events = run_action_effects(state, actor_id, action_id, &action, effects, picked, &casting, extra, section, target_ids)?;
+    let mut events = run_action_effects(state, actor_id, action_id, &action, effects, picked, &casting, extra, section, target_ids)?;
+    events.splice(0..0, assumption);
     let economy = &mut state.combatants[actor_index].action_economy;
     match section {
         _ if extra => economy.extra_action_used = true,

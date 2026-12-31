@@ -1141,7 +1141,7 @@
   },
   "charm-monster": {
     "agent_clauses": [
-      "The condition ends if the caster or its allies damage the target."
+      "Damage from the target's own side ends the condition here too."
     ],
     "casting_time": "action",
     "concentration": false,
@@ -1160,8 +1160,9 @@
               "condition": {
                 "condition": "charmed",
                 "duration": {
-                  "concentration": null
+                  "hours": 1
                 },
+                "ends_on_damage": true,
                 "source_ability": "charm-monster"
               }
             }
@@ -1186,7 +1187,7 @@
   },
   "charm-person": {
     "agent_clauses": [
-      "The condition ends if the caster or its allies damage the target.",
+      "Damage from the target's own side ends the condition here too.",
       "The target is Friendly to the caster while Charmed."
     ],
     "casting_time": "action",
@@ -1197,6 +1198,9 @@
         "saving_throw": {
           "ability": "wis",
           "advantage": "fighting",
+          "creature_type_gate": [
+            "humanoid"
+          ],
           "damage": [],
           "dc": 0,
           "half_on_success": false,
@@ -1208,6 +1212,7 @@
                 "duration": {
                   "hours": 1
                 },
+                "ends_on_damage": true,
                 "source_ability": "charm-person"
               }
             }

@@ -125,7 +125,9 @@ pub(super) fn refuse_end_turn(state: &EncounterState) -> Result<(), EngineError>
 fn owes_attack(state: &EncounterState, i: usize) -> Result<bool, EngineError> {
     let actor = &state.combatants[i];
     let economy = &actor.action_economy;
-    let in_reach = turn_behavior(state, &actor.id).and_then(|t| t.target.as_ref()).is_some_and(|t| actor.engagement.contains(t));
+    let in_reach = turn_behavior(state, &actor.id)
+        .and_then(|t| t.target.as_ref())
+        .is_some_and(|t| actor.engagement.contains(t) && !charm::bars(state, &actor.id, t));
     if !in_reach || economy.action_used || economy.extra_action_used || no_actions(state, &actor.id) || refuse_uncommanded(actor).is_err() {
         return Ok(false);
     }
@@ -186,10 +188,11 @@ pub(super) fn roll_turn(state: &mut EncounterState, bearer: &str, had_table: boo
 /// The opponents engaged with the bearer, in combatant order. Allies are never drawn.
 fn reachable_foes(state: &EncounterState, i: usize) -> Vec<String> {
     let actor = &state.combatants[i];
+    let charmers = charm::charmers(state, actor);
     state
         .combatants
         .iter()
-        .filter(|c| c.side_id != actor.side_id && actor.engagement.contains(&c.id))
+        .filter(|c| c.side_id != actor.side_id && actor.engagement.contains(&c.id) && !charmers.contains(&c.id.as_str()))
         .filter(|c| !matches!(c.end_state, EndState::Dead | EndState::Vanished))
         .map(|c| c.id.clone())
         .collect()

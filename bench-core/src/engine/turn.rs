@@ -505,6 +505,14 @@ pub(super) fn spend_legendary(
     Ok((action, used, budget))
 }
 
+fn legendary_charm_refusal(state: &EncounterState, holder_id: &str, action_id: &str, target_ids: &[String]) -> Result<Option<EngineEvent>, EngineError> {
+    let i = index_of(state, holder_id)?;
+    match stat_block(state, &state.combatants[i])?.legendary_actions.iter().find(|a| a.id == action_id) {
+        Some(action) => charm::refusal(state, i, &action.effects, None, target_ids),
+        None => Ok(None),
+    }
+}
+
 /// Spend one legendary action in the window after the active turn ends. Every
 /// legendary action costs one use, and its own usage (recharge, cooldown, uses
 /// per day) is spent too.
@@ -514,6 +522,7 @@ pub fn use_legendary_action(
     action_id: &str,
     target_ids: &[String],
 ) -> Result<Vec<EngineEvent>, EngineError> {
+    let assumption = legendary_charm_refusal(state, holder_id, action_id, target_ids)?;
     let (action, used, budget) = spend_legendary(state, holder_id, action_id)?;
     let mut events = vec![event(
         "legendary",
@@ -521,6 +530,7 @@ pub fn use_legendary_action(
         holder_id,
         holder_id,
     )];
+    events.extend(assumption);
     let magic = Magic::of(&action);
     on_stream_ok(state, |state, stream| {
         in_ability(state, holder_id, action_id, magic, |state| {

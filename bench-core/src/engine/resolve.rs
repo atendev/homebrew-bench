@@ -656,6 +656,10 @@ pub(super) fn resolve_multiattack_slot(
     target_ids: &[String],
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
+    if let Some(charmer) = slot_bars(state, actor_id, action_id, cast, target_ids)? {
+        events.push(charm::skipped(actor_id, &charmer));
+        return Ok(());
+    }
     let Some(cast) = cast else {
         return resolve_nested_action(state, stream, actor_id, action_id, target_ids, events);
     };
@@ -666,25 +670,47 @@ pub(super) fn resolve_multiattack_slot(
     resolve_effect(state, stream, actor_id, Effect::Cast(cast.clone()), target_ids, events)
 }
 
+/// The charmer a Multiattack slot would harm, when the actor was Charmed partway through.
+fn slot_bars(
+    state: &EncounterState,
+    actor_id: &str,
+    action_id: &str,
+    cast: Option<&crate::effect::Cast>,
+    target_ids: &[String],
+) -> Result<Option<String>, EngineError> {
+    let i = index_of(state, actor_id)?;
+    let charmers = charm::charmers(state, &state.combatants[i]);
+    let Some(charmer) = target_ids.iter().find(|id| charmers.contains(&id.as_str())) else { return Ok(None) };
+    let effect = match cast {
+        Some(cast) => Effect::Cast(cast.clone()),
+        None => Effect::UseAction(crate::effect::UseAction { action_id: action_id.into() }),
+    };
+    let refused = charm::refusal(state, i, std::slice::from_ref(&effect), state.choice.as_deref(), target_ids).is_err();
+    Ok(refused.then(|| charmer.clone()))
+}
+
 /// Batch fights let the remaining attacks of a multiattack move to a living opponent once the
-/// chosen target is down. Live mode leaves the choice to the caller.
-pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id: &str) -> String {
+/// chosen target is down. Live mode leaves the choice to the caller. `None` when the only living
+/// opponents left are creatures the attacker is Charmed by.
+pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id: &str) -> Option<String> {
+    let keep = Some(target_id.to_string());
     if !state.player_dice.retarget_downed {
-        return target_id.to_string();
+        return keep;
     }
     let down = |c: &Combatant| c.end_state != EndState::Active;
-    let Ok(t) = index_of(state, target_id) else { return target_id.to_string() };
+    let Ok(t) = index_of(state, target_id) else { return keep };
     if !down(&state.combatants[t]) {
-        return target_id.to_string();
+        return keep;
     }
-    let Some(actor_side) = state.combatants.iter().find(|c| c.id == actor_id).map(|c| c.side_id.clone()) else {
-        return target_id.to_string();
-    };
-    state
-        .combatants
-        .iter()
-        .find(|c| c.side_id != actor_side && !down(c))
-        .map_or_else(|| target_id.to_string(), |c| c.id.clone())
+    let Some(actor) = state.combatants.iter().find(|c| c.id == actor_id) else { return keep };
+    let charmers = charm::charmers(state, actor);
+    let mut up = state.combatants.iter().filter(|c| c.side_id != actor.side_id && !down(c)).peekable();
+    let any_up = up.peek().is_some();
+    match up.find(|c| !charmers.contains(&c.id.as_str())) {
+        Some(c) => Some(c.id.clone()),
+        None if any_up && !charmers.is_empty() => None,
+        None => keep,
+    }
 }
 
 pub(super) fn resolve_nested_action(

@@ -363,7 +363,9 @@ pub fn fallback(state: &EncounterState, actor_id: &str, constants: &PolicyConsta
     let opponents = ctx.ranked_opponents(actor, None);
     let approachable = opponents.iter().find(|t| !crate::engine::fear_bars(state, actor, &t.id, RangeBand::Engaged));
     let Some(&target) = approachable else {
-        out.reason = if opponents.is_empty() { "no opponent is left" } else { "it can't approach any opponent it fears" }.into();
+        out.reason = if opponents.is_empty() && ctx.opponents(actor).any(|o| crate::engine::charmers(state, actor).contains(&o.id.as_str())) {
+            "only its charmer is left"
+        } else if opponents.is_empty() { "no opponent is left" } else { "it can't approach any opponent it fears" }.into();
         return out;
     };
     let band = ctx.band(actor, target);
@@ -756,8 +758,10 @@ impl<'a> Ctx<'a> {
 
     /// [`Self::ranked_opponents`], with a tie in every ranking key going to the ids in `keep` before the id decides.
     fn ranked_opponents_keeping(&self, actor: &Combatant, immediate: Option<&dyn Fn(&Combatant) -> f64>, keep: &[String]) -> Vec<&'a Combatant> {
+        let charmers = crate::engine::charmers(self.state, actor);
         let mut rows: Vec<(f64, f64, f64, &Combatant)> = self
             .opponents(actor)
+            .filter(|c| !charmers.contains(&c.id.as_str()) || keep.contains(&c.id))
             .filter(|c| c.end_state == EndState::Active || (self.constants.target_downed && !c.end_state.is_gone()))
             .map(|c| (self.threat(c), immediate.map_or(0.0, |f| f(c)), hp_fraction(c), c))
             .collect();
@@ -809,6 +813,12 @@ impl<'a> Ctx<'a> {
         let mut resolved = true;
         flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
         let id = ability.id.clone();
+        let charmers = crate::engine::charmers(self.state, actor);
+        let charmed: Vec<&str> = if !charmers.is_empty() && crate::engine::charm_harms(self.state.settings.rules_vintage, block, &self.book, &ability.effects) {
+            charmers
+        } else {
+            Vec::new()
+        };
         let unseen: Vec<String> = self
             .state
             .combatants
@@ -818,7 +828,7 @@ impl<'a> Ctx<'a> {
             .collect();
         move |target| {
             let source = SaveSource::new(self.state, &actor.id, Some(&id));
-            unseen.contains(&target.id) || resolved && self.block(target).is_some_and(|b| all_saves_skip(&effects, Some(source), target, &b.creature_type))
+            charmed.contains(&target.id.as_str()) || unseen.contains(&target.id) || resolved && self.block(target).is_some_and(|b| all_saves_skip(&effects, Some(source), target, &b.creature_type))
         }
     }
 

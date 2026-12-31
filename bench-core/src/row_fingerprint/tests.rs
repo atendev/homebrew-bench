@@ -567,6 +567,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::Marks => &["\"from\":\"source\""],
         Feature::Grapples => &["\"grapple\":"],
         Feature::SaveAdvantage => &["\"advantage\":\""],
+        Feature::Charmed => &["\"condition\":\"charmed\""],
     }
 }
 
@@ -576,6 +577,8 @@ fn uses_feature(feature: Feature, inputs: &str) -> bool {
     let within: Vec<&str> = match feature {
         Feature::SaveMarks => lists_under(inputs, "\"on_failure\":["),
         Feature::KillBands => lists_under(inputs, "\"bands\":["),
+        // A charm that lands with Incapacitated beside it is not the feature.
+        Feature::Charmed => lists_under(inputs, "\"on_failure\":[").into_iter().filter(|l| !l.contains("\"condition\":\"incapacitated\"")).collect(),
         _ => vec![inputs],
     };
     within.iter().any(|text| markers(feature).iter().any(|m| text.contains(m)))
@@ -685,6 +688,8 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::KillBands => json!({"hit_point_bands": {"bands": [{"max": 10, "effects": ["dies"]}]}}),
         Feature::Marks => json!({"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}),
         Feature::Grapples => json!({"grapple": {"escape_dc": 14}}),
+        Feature::Charmed => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
+            "on_failure": [{"condition": {"condition": "charmed", "duration": "until_end_of_turn"}}]}}),
         Feature::SaveAdvantage => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "advantage": "fighting"}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
@@ -766,4 +771,12 @@ fn frightened_is_detected_on_actions_traits_aura_zones_and_spells_however_nested
     }
     let spell: SpellEffect = serde_json::from_value(json!({"id": "dread", "name": "Dread", "source": "test", "level": 3, "casting_time": "action", "concentration": false, "effects": [aura]})).expect("a spell parses");
     assert!(features::of_spell(&spell).contains(&Feature::Frightened));
+}
+
+#[test]
+fn a_charm_held_beside_incapacitated_is_not_the_charmed_feature() {
+    let book = SpellBook::srd().expect("srd spells");
+    let charmed = |id: &str| features::of_spell(book.get(id).expect("an SRD entry")).contains(&Feature::Charmed);
+    assert!(!charmed("hypnotic-pattern"));
+    assert!(charmed("irresistible-dance") && charmed("charm-person") && charmed("charm-monster"));
 }
