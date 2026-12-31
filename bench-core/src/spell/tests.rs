@@ -1495,7 +1495,7 @@ fn only_delayed_blast_fireball_is_a_concentration_blast() {
 
 #[test]
 fn the_charms_and_dominates_give_advantage_to_a_target_being_fought() {
-    let book: serde_json::Value = serde_json::from_str(crate::embedded::data_json("data/spells/effects.json").unwrap()).unwrap();
+    let book: serde_json::Value = serde_json::from_str(crate::embedded::spell_effects_json()).unwrap();
     for id in ["charm-person", "charm-monster", "dominate-person", "dominate-monster"] {
         assert_eq!(book[id]["effects"][0]["saving_throw"]["advantage"], "fighting", "{id}");
         assert!(!book[id]["agent_clauses"].to_string().contains("Advantage"), "{id}");

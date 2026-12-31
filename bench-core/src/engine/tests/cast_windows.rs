@@ -221,13 +221,11 @@ fn a_cast_at_the_entrys_own_level_has_no_upcast_clause_and_an_unmodeled_cast_has
 fn an_srd_cast_logs_its_clauses_after_concentration_and_before_the_upcast_clause_and_effects() {
     let events = srd_clause_cast(40, ReactionAnswer::Pass);
     let clauses: Vec<&str> = events.iter().filter(|e| e.kind == "agent_clause").map(|e| e.message.as_str()).collect();
-    assert_eq!(clauses.len(), 2, "{clauses:?}");
-    for (clause, text) in clauses.iter().zip(["Advantage on the save", "telepathic link"]) {
-        assert!(clause.starts_with("mage dominate-person") && clause.contains(text), "{clause}");
-    }
+    assert_eq!(clauses.len(), 1, "{clauses:?}");
+    assert!(clauses[0].starts_with("mage dominate-person") && clauses[0].contains("telepathic link"), "{clauses:?}");
     assert_eq!(
-        kinds(&events)[..6],
-        ["cast", "concentration", "agent_clause", "agent_clause", "upcast_clause", "save"],
+        kinds(&events)[..5],
+        ["cast", "concentration", "agent_clause", "upcast_clause", "save"],
         "{:?}",
         kinds(&events)
     );
