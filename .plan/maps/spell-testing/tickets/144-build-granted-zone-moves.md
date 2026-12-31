@@ -4,6 +4,8 @@ title: Build granted zone moves
 type: task
 mode: AFK
 blocked_by: [088]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T11:36:12Z
 ---
 
 ## Question
