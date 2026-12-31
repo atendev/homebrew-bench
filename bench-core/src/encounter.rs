@@ -498,6 +498,9 @@ pub struct ZoneInstance {
     /// The bearer of a trait aura was down when the roster was last checked, so it holds no members.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub lapsed: bool,
+    /// A granted move is usable: the caster has passed the turn it cast on (ADR 0025).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub armed: bool,
 }
 
 /// A creature a spell's zones have already acted on during the current initiative turn.

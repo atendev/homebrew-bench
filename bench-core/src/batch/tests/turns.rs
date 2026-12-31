@@ -164,6 +164,7 @@ fn plan_casting(spell: &str, slot: Option<u8>, given: usize) -> (EncounterState,
         area: None,
             choice: None,
         disengage: None,
+        zone_moves: Vec::new(),
     };
     let result = execute(&mut state, &plan).map(|_| ()).map_err(|failure| failure.error.to_string());
     (state, result)

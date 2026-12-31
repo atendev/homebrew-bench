@@ -63,6 +63,7 @@ impl<'a> Ctx<'a> {
                     area: None,
                     choice: None,
                     disengage: None,
+                    zone_moves: Vec::new(),
                 });
             }
         }
@@ -108,6 +109,7 @@ impl<'a> Ctx<'a> {
             area: None,
             choice: None,
             disengage: None,
+            zone_moves: Vec::new(),
         })
     }
 

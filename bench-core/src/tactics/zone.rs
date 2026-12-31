@@ -1,4 +1,19 @@
 use super::*;
+use crate::engine;
+use crate::spell::RepeatCost;
+
+/// The id a granted move goes by in a plan.
+const ZONE_MOVE_ABILITY_ID: &str = "zone-move";
+
+/// The zones of `source` it may move now by spending the action of `section`.
+fn granted_zones<'a>(state: &'a EncounterState, source: &str, section: Section) -> Vec<&'a crate::encounter::ZoneInstance> {
+    let cost = match section {
+        Section::Action => RepeatCost::Action,
+        Section::Bonus => RepeatCost::BonusAction,
+        Section::Extra | Section::Legendary => return Vec::new(),
+    };
+    state.zones.iter().filter(|z| z.source == source && z.armed && engine::move_cost(&z.zone) == Some(cost)).collect()
+}
 use crate::engine::can_move;
 
 impl<'a> Ctx<'a> {
@@ -187,6 +202,85 @@ impl<'a> Ctx<'a> {
             area: None,
             choice: None,
             disengage: None,
+            zone_moves: Vec::new(),
+        })
+    }
+
+    /// Spending a granted move (ADR 0025): what the move fires, `enter` on the creatures it adds and `moved_into` on
+    /// the one it rams, plus the change in the zones' per-round value over the rounds a repeat counts. `None` for a
+    /// caster with no armed move of this section. A move that changes no roster and rams nobody is worth nothing.
+    pub(super) fn zone_move_plan(&self, actor: &Combatant, block: &StatBlock, section: Section) -> Option<Plan> {
+        let zones = granted_zones(self.state, &actor.id, section);
+        let spell_id = zones.first()?.spell_id.clone();
+        let rounds = self.repeat_rounds(actor);
+        let (mut damage, mut control, mut harm) = (0.0, 0.0, 0.0);
+        let mut targets: Vec<String> = Vec::new();
+        let mut zone_moves = Vec::new();
+        for instance in zones {
+            let zone = &instance.zone;
+            let picked = zone_repick(self.state, &instance.id, self.constants)?;
+            zone_moves.push((instance.id.clone(), picked.clone()));
+            let uncapped = |t: &Combatant| {
+                self.one_turn(|| self.effect_value(actor, block, &zone.effect, t, 0, Footing { magic: Magic::Spell, ..Footing::default() }).0)
+            };
+            let added: Vec<&String> = picked.iter().filter(|p| !instance.members.contains(p)).collect();
+            let unchanged = added.is_empty() && instance.members.iter().all(|m| picked.contains(m));
+            let on = |m| zone.on.contains(&m);
+            let rammed = engine::rammed_by(self.state, instance, &picked).filter(|_| on(ZoneMoment::MovedInto));
+            if unchanged && !on(ZoneMoment::MovedInto) {
+                continue;
+            }
+            let mut fired: Vec<&String> = if on(ZoneMoment::Enter) { added } else { Vec::new() };
+            if let Some(id) = rammed.as_ref().filter(|id| !fired.contains(id)) {
+                fired.push(id);
+            }
+            let mut add = |id: &str, times: f64, wakes: bool| {
+                let Some(t) = self.combatant(id) else { return };
+                let value = uncapped(t).capped(hit_points(t));
+                if t.side_id == actor.side_id {
+                    harm += (value.total_damage() + value.control) * times;
+                    return;
+                }
+                damage += value.total_damage() * times;
+                control += value.control * times;
+                if wakes {
+                    control -= self.zone_wake(actor, block, &zone.effect, t, &uncapped);
+                }
+            };
+            for id in fired {
+                add(id, 1.0, true);
+            }
+            let member_turn = on(ZoneMoment::StartTurn) || on(ZoneMoment::EndTurn);
+            let caster_turn = on(ZoneMoment::SourceStartTurn) || on(ZoneMoment::SourceEndTurn);
+            let per_round = f64::from(u8::from(member_turn) + u8::from(caster_turn)) * rounds;
+            for id in &picked {
+                add(id, per_round, false);
+            }
+            for id in &instance.members {
+                add(id, -per_round, false);
+            }
+            targets.extend(picked);
+        }
+        let w = &self.constants.weights;
+        let survival = -harm;
+        Some(Plan {
+            kind: PlanKind::ZoneMove,
+            actor_id: actor.id.clone(),
+            section,
+            action_id: ZONE_MOVE_ABILITY_ID.into(),
+            targets,
+            movement: Vec::new(),
+            picks: Vec::new(),
+            expected_damage: damage,
+            control,
+            survival,
+            score: w.score(damage, control, survival, 0.0),
+            reason: format!("moves {spell_id} over {rounds:.2} rounds"),
+            resource: None,
+            area: None,
+            choice: None,
+            disengage: None,
+            zone_moves,
         })
     }
 

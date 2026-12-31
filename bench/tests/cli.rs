@@ -1008,3 +1008,37 @@ fn a_selector_names_a_unit_of_its_own_table() {
     assert_eq!(bench.err(&["baseline", "generate", "--spells", "--spell", "nope", "--dry-run", "--panel", panel.as_str(), "--out", "x.json"]), "not_found");
 }
 
+
+#[test]
+fn zone_move_spends_the_granted_bonus_action_and_rams_the_first_creature_named() {
+    let bench = Bench::new();
+    let mut block: Value = serde_json::from_str(&std::fs::read_to_string(data("fixtures/goblin-warrior.json")).unwrap()).unwrap();
+    block["spellcasting"] = serde_json::json!({"ability": "wis", "save_dc": 12, "attack_bonus": 4});
+    block["actions"].as_array_mut().unwrap().push(serde_json::json!({
+        "id": "flaming-sphere", "name": "Flaming Sphere", "desc": "Cast Flaming Sphere.", "kind": "modeled", "usage": "at_will",
+        "effects": [{"cast": {"slot_level": null, "spell_id": "flaming-sphere", "upcast": false}}]
+    }));
+    let goblin = bench.cwd.join("sphere-goblin.json");
+    std::fs::write(&goblin, block.to_string()).unwrap();
+    let pc = data("party/standard/standard-striker-03.json");
+    bench.ok(&["start", &pc, goblin.to_str().unwrap(), "--seed", "11", "--id", "orb"]);
+
+    let until_goblin = || loop {
+        bench.ok(&["end-turn", "-e", "orb"]);
+        if bench.ok(&["state", "-e", "orb"])["digest"]["active_turn"] == "goblin-warrior" {
+            break;
+        }
+    };
+    if bench.ok(&["state", "-e", "orb"])["digest"]["active_turn"] != "goblin-warrior" {
+        until_goblin();
+    }
+    bench.ok(&["action", "goblin-warrior", "flaming-sphere", "standard-striker-03", "-e", "orb"]);
+    assert_eq!(bench.err(&["zone", "move", "flaming-sphere", "standard-striker-03", "-e", "orb"]), "illegal_action");
+    assert_eq!(bench.err(&["zone", "enter", "flaming-sphere", "-e", "orb"]), "invalid_argument");
+    until_goblin();
+    let moved = bench.ok(&["zone", "move", "flaming-sphere", "standard-striker-03", "-e", "orb"]);
+    let rammed = |e: &Value| e["message"].as_str().is_some_and(|m| m.contains("moved_into for standard-striker-03"));
+    assert!(moved["events"].as_array().unwrap().iter().any(rammed), "{moved:#}");
+    assert_eq!(bench.err(&["zone", "move", "flaming-sphere", "-e", "orb"]), "illegal_action");
+    assert_eq!(bench.ok(&["replay", "-e", "orb"])["matches"], true);
+}

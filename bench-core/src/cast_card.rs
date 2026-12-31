@@ -66,6 +66,9 @@ pub struct CastCard {
     /// What the caster's later repeat of these effects costs (ADR 0030), for a repeating spell.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repeat: Option<RepeatCost>,
+    /// What the caster's later move of the spell's zone costs (ADR 0025), for a granted move.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zone_move: Option<RepeatCost>,
     /// What the caster has to see to cast it, or nothing to say.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sight: Option<&'static str>,
@@ -169,6 +172,7 @@ pub fn card(vintage: RulesVintage, spell: &SpellEffect, caster: Option<CardCaste
         delayed,
         targets,
         repeat: spell.repeat,
+        zone_move: spell.effects.iter().find_map(|e| if let Effect::Zone(z) = e { crate::engine::move_cost(z) } else { None }),
         sight: sight_line(vintage, spell),
         agent_clauses: spell.agent_clauses.clone(),
         upcast_clause: spell.upcast_clause.clone(),
@@ -205,6 +209,13 @@ fn sight_line(vintage: RulesVintage, spell: &SpellEffect) -> Option<&'static str
 pub struct GatedOut {
     pub id: String,
     pub creature_type: String,
+}
+
+fn cost_word(cost: RepeatCost) -> &'static str {
+    match cost {
+        RepeatCost::Action => "Action",
+        RepeatCost::BonusAction => "Bonus Action",
+    }
 }
 
 /// `effects` with each area and zone replaced by the effect it holds.
@@ -409,14 +420,18 @@ fn render(card: &CastCard) -> String {
     lines.push(format!("Targets: {command} {}.", card.targets));
     lines.extend(card.sight.map(str::to_string));
     if let Some(cost) = card.repeat {
-        let cost = match cost {
-            RepeatCost::Action => "Action",
-            RepeatCost::BonusAction => "Bonus Action",
-        };
+        let cost = cost_word(cost);
         let caster = card.caster.as_ref().map_or("<caster>", |c| c.id.as_str());
         lines.push(format!(
             "Repeat: {cost}. On later turns, while concentration lasts, `bench action {caster} repeat <target-id>...` repeats these effects at level {} and spends no slot.",
             card.cast_level
+        ));
+    }
+    if let Some(cost) = card.zone_move {
+        lines.push(format!(
+            "Zone move: {}. On later turns, while concentration lasts, `bench zone move {} <creature-id>...` sets the zone's new roster; name the creature it rams first.",
+            cost_word(cost),
+            card.spell_id
         ));
     }
     if let Some(types) = &card.type_limit {

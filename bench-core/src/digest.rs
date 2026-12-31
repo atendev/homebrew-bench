@@ -89,6 +89,10 @@ pub fn digest(state: &EncounterState, public: bool) -> Value {
             if let Some(grant) = &c.repeat {
                 obj.insert("repeat".into(), serde_json::json!({"spell": grant.spell_id, "level": grant.level, "ready": grant.armed}));
             }
+            let movable = state.zones.iter().filter(|z| z.source == c.id).find_map(|z| crate::engine::move_cost(&z.zone).map(|cost| (z, cost)));
+            if let Some((zone, cost)) = movable {
+                obj.insert("zone_move".into(), serde_json::json!({"spell": zone.spell_id, "cost": cost, "ready": zone.armed}));
+            }
             if public && !state.is_party(&c.id) {
                 if c.end_state != EndState::Vanished {
                     obj.insert("wounded".into(), Value::from(wounded(c).word()));

@@ -25,6 +25,7 @@ mod modifiers_and_haste;
 mod must_see;
 mod no_actions;
 mod folded_spells;
+mod granted_moves;
 mod opportunity_and_legendary;
 mod repeat;
 mod repeat_damage;

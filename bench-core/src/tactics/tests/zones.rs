@@ -154,6 +154,7 @@ fn a_caster_already_holding_the_zone_does_not_recast_it() {
         source_turn: 1,
         trait_aura: false,
         lapsed: false,
+        armed: false,
     });
     let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
     assert!(plan.is_none_or(|p| p.expected_damage == 0.0), "no second copy while the first holds");
@@ -185,6 +186,7 @@ fn a_caster_concentrating_on_a_zone_does_not_start_another() {
         source_turn: 1,
         trait_aura: false,
         lapsed: false,
+        armed: false,
     });
     state.zones = other;
     let plan = choose(&state, "cleric", Section::Action, &PolicyConstants::default());
