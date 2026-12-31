@@ -60,6 +60,10 @@ _Avoid_: Adjacent, in contact
 One combatant sees another unless the other is Invisible and the first has no Blindsight, Truesight or See Invisible, the first is Blinded and has no Blindsight, or the encounter is in Darkness and the first has no Darkvision, Blindsight or Truesight. Sense ranges don't count, and line of sight is otherwise assumed. Invisible's attack effects, the Frightened condition and Opportunity Attacks all use this.
 _Avoid_: Line of sight, visible to
 
+**Must see**:
+What a spell or ability asks its user to see when it is used: its target, a point, or nothing. "Its target" means the user sees each creature it targets. "A point" means the user can see at all: it isn't Blinded without Blindsight, or in Darkness without a sense for it. A user targeting itself is judged as for a point, so being Invisible never stops it. Only the moment of use counts, not what the spell does afterwards.
+_Avoid_: Needs sight (the aura rule about who sees the aura's bearer, and a teleport's own flag), sight-gated
+
 **See Invisible**:
 Seeing Invisible creatures as if they weren't Invisible, from a trait or from the See Invisibility spell. It doesn't help a Blinded creature or one in Darkness. Truesight already includes it.
 _Avoid_: See invisibility (for the capability), invisible sight
