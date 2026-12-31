@@ -48,3 +48,5 @@
 | 273 | task | claude-sonnet-5-6 | medium | default | 2 | 1 handoff | 20.55M | $5.62 |
 | 267 | task | claude-sonnet-5-6 | medium | default | 2 | - | 9.48M | $3.33 |
 | 276 | task | claude-sonnet-5-6 | medium | default | 2 | - | 7.33M | $2.64 |
+| 263 | task | claude-sonnet-5-6 | medium | default | 1 | billing error resume | 6.44M | $1.99 |
+| 274 | grilling | claude-opus-5-6 | medium | default | 1 | billing error resume | 3.91M | $3.88 |
