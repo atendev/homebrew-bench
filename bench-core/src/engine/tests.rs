@@ -41,6 +41,7 @@ mod nested_binding;
 mod summon;
 mod dodge;
 mod target_requirement;
+mod target_sight;
 mod turn_start;
 mod source_turn_start;
 mod typed_upcast;
@@ -138,6 +139,7 @@ fn save_damage(dc: i32, half_on_success: bool, damage: Vec<Damage>, setup: impl 
         creature_type_gate: None,
         creature_type_exclude: None,
         target_has: None,
+        target_sees: None,
         advantage: None,
         damage,
         on_failure: vec![],
@@ -448,6 +450,7 @@ fn dex_save() -> crate::effect::SavingThrow {
         creature_type_gate: None,
         creature_type_exclude: None,
         target_has: None,
+        target_sees: None,
         advantage: None,
         damage: vec![],
         on_failure: vec![],

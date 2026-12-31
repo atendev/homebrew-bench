@@ -140,6 +140,32 @@ fn needs_sight_skips_a_blinded_member_and_an_invisible_bearer() {
 }
 
 #[test]
+fn needs_sight_skips_a_sleeping_member_except_in_an_older_save() {
+    use crate::rules_vintage::RulesVintage;
+    for (vintage, saves) in [(RulesVintage::CURRENT, 0), (RulesVintage::UnawareTargets.before(), 2)] {
+        let mut state = fight(stench(30, serde_json::json!({"needs_sight": true}), none()));
+        state.settings.rules_vintage = vintage;
+        let reloaded: crate::encounter::EncounterSettings = serde_json::from_value(serde_json::to_value(state.settings).unwrap()).unwrap();
+        assert_eq!(reloaded.rules_vintage, vintage);
+        give(&mut state, PC, Condition::Unconscious);
+        assert_eq!(count(&to_turn(&mut state, PC), "save"), saves, "{vintage:?}");
+    }
+}
+
+#[test]
+fn a_trait_aura_save_takes_target_sees_effect_but_not_user() {
+    let load = |extra: serde_json::Value, key: &str| {
+        let mut block = serde_json::to_value(test_stat_block("g", "G", 10, 1)).unwrap();
+        block["traits"] = serde_json::json!([stench(10, extra, serde_json::json!({"target_sees": key}))]);
+        serde_json::from_value::<StatBlock>(block).map_err(|e| e.to_string())
+    };
+    for extra in [none(), serde_json::json!({"needs_sight": true})] {
+        load(extra.clone(), "effect").unwrap();
+        assert!(load(extra, "user").unwrap_err().contains("needs_sight, not target_sees user"));
+    }
+}
+
+#[test]
 fn the_type_gate_skips_an_undead_without_recording_immunity() {
     let mut state = fight(stench(0, none(), serde_json::json!({"creature_type_gate": ["beast"], "immunity_after_success": true})));
     let events = to_turn(&mut state, PC);

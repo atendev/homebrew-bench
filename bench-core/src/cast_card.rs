@@ -3,11 +3,11 @@
 use serde::Serialize;
 
 use crate::spell::{DelayTrigger, DelayedEffect, RepeatCost};
-use crate::effect::{Duration, Effect, MustSee, SavingThrow, TargetRequirement};
+use crate::effect::{Duration, Effect, MustSee, SavingThrow, TargetRequirement, TargetSight};
 use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine::{self, block_of, sections, TargetCount};
 use crate::rules_vintage::RulesVintage;
-use crate::rules::{all_saves_skip, SaveSource};
+use crate::rules::{all_saves_skip, save_skip, SaveSkip, SaveSource};
 use crate::spell::{CastingTime, SpellEffect};
 use crate::stat_block::{AbilityEntry, IntakeFlag, StatBlock};
 
@@ -92,6 +92,13 @@ pub struct CastCard {
     /// condition, filled by [`flag_gated_out`].
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unmet: Vec<String>,
+    /// What a target must see, when every effect is a save with a `target_sees`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub target_sees: Vec<TargetSight>,
+    /// With a caster, the active combatants every save skips now, at least partly for what they
+    /// can't see, filled by [`flag_gated_out`].
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unseeing: Vec<String>,
     /// The homebrew entry's intake flags, as stored.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub intake_flags: Vec<IntakeFlag>,
@@ -130,6 +137,7 @@ pub fn card(vintage: RulesVintage, spell: &SpellEffect, caster: Option<CardCaste
     let caster = caster.map(|c| numbers(c, &actions));
     let type_limit = type_limit_of(&unwrapped(&effects));
     let requirements = requirements_of(&unwrapped(&effects));
+    let target_sees = sights_of(&unwrapped(&effects));
     let mut notes = Vec::new();
     if let Some(cap) = resolved.target_cap {
         if let Some(n) = effects.iter().filter_map(|e| match e { Effect::Attack(a) => Some(a.target_count.max(1)), _ => None }).filter(|n| *n < cap).min() {
@@ -171,6 +179,8 @@ pub fn card(vintage: RulesVintage, spell: &SpellEffect, caster: Option<CardCaste
         gated_out: Vec::new(),
         requirements,
         unmet: Vec::new(),
+        target_sees,
+        unseeing: Vec::new(),
         intake_flags: spell.intake_flags.clone(),
         text: String::new(),
     };
@@ -238,28 +248,45 @@ fn requirements_of(effects: &[Effect]) -> Vec<TargetRequirement> {
     requirements
 }
 
+fn sights_of(effects: &[Effect]) -> Vec<TargetSight> {
+    let mut sights: Vec<TargetSight> = Vec::new();
+    for effect in effects {
+        let Effect::SavingThrow(SavingThrow { target_sees: Some(sight), .. }) = effect else { return Vec::new() };
+        if !sights.contains(sight) {
+            sights.push(*sight);
+        }
+    }
+    sights
+}
+
 /// Lists the active combatants of `state`, the caster aside, that every save of the card skips: by
-/// its creature type, or else, with a caster, at least partly for lacking a condition. Redraws the
-/// card's text with them.
+/// its creature type, or else, with a caster, at least partly for what it can't see or for lacking a
+/// condition. Redraws the card's text with them.
 pub fn flag_gated_out(card: &mut CastCard, state: &EncounterState) {
     let caster = card.caster.as_ref().map(|c| c.id.as_str());
     let effects = unwrapped(&card.effects);
     let mut gated_out = Vec::new();
     let mut unmet = Vec::new();
+    let mut unseeing = Vec::new();
     for c in state.combatants.iter().filter(|c| c.end_state == EndState::Active && Some(c.id.as_str()) != caster) {
         let Some(block) = block_of(state, c) else { continue };
         let creature_type = &block.creature_type;
         if all_saves_skip(&effects, None, c, creature_type) {
             gated_out.push(GatedOut { id: c.id.clone(), creature_type: creature_type.clone() });
-        } else if caster.is_some_and(|id| all_saves_skip(&effects, Some(SaveSource::new(state, id, None)), c, creature_type)) {
-            unmet.push(c.id.clone());
+        } else if let Some(source) = caster.map(|id| SaveSource::new(state, id, None)) {
+            if !all_saves_skip(&effects, Some(source), c, creature_type) {
+                continue;
+            }
+            let unseen = effects.iter().any(|e| matches!(e, Effect::SavingThrow(save) if matches!(save_skip(save, source, c, creature_type), Some(SaveSkip::Unseen(_)))));
+            if unseen { &mut unseeing } else { &mut unmet }.push(c.id.clone());
         }
     }
-    if gated_out.is_empty() && unmet.is_empty() {
+    if gated_out.is_empty() && unmet.is_empty() && unseeing.is_empty() {
         return;
     }
     card.gated_out = gated_out;
     card.unmet = unmet;
+    card.unseeing = unseeing;
     card.text = render(card);
 }
 
@@ -405,6 +432,20 @@ fn render(card: &CastCard) -> String {
             .map(|r| format!("{}{}", r.conditions(), if r.from_actor { " because of the caster" } else { "" }))
             .collect();
         lines.push(format!("Reaches only creatures that are {}.", needed.join(", or ")));
+    }
+    if !card.target_sees.is_empty() {
+        let seen: Vec<&str> = card
+            .target_sees
+            .iter()
+            .map(|sight| match sight {
+                TargetSight::User => "the caster",
+                TargetSight::Effect => "the effect",
+            })
+            .collect();
+        lines.push(format!("Reaches only creatures that can see {}.", seen.join(", or ")));
+    }
+    if !card.unseeing.is_empty() {
+        lines.push(format!("Warning: {} would be skipped now for not seeing it; pick another target.", card.unseeing.join(", ")));
     }
     if !card.unmet.is_empty() {
         lines.push(format!("Warning: {} would be skipped now for lacking a needed condition; pick another target.", card.unmet.join(", ")));
@@ -610,8 +651,8 @@ mod tests {
         let free = combatant("free", &block);
         let mut card = card(RulesVintage::CURRENT, &spell, Some(CardCaster { combatant: &mage, block: &block }), None).unwrap();
         let creature_type = block.creature_type.clone();
-        let barred = crate::rules::all_saves_skip(&unwrapped(&card.effects), Some(crate::rules::SaveSource { actor: "mage", ability: None, immunities: &[] }), &free, &creature_type);
-        let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), free]);
+        let state = crate::testing::test_encounter(vec![block.clone()], vec![mage.clone(), free.clone()]);
+        let barred = crate::rules::all_saves_skip(&unwrapped(&card.effects), Some(crate::rules::SaveSource::new(&state, "mage", None)), &free, &creature_type);
         flag_gated_out(&mut card, &state);
         (card, barred)
     }

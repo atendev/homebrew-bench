@@ -67,13 +67,15 @@ pub enum RulesVintage {
     SightTargeting,
     /// A Charmed creature can't attack its charmer or target it with a harmful effect (ADR 0017).
     CharmerBan,
+    /// A trait aura's `needs_sight` skips an Unconscious or downed member (ADR 0017).
+    UnawareTargets,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::CharmerBan;
+    pub const CURRENT: Self = Self::UnawareTargets;
 
-    const CHAIN: [Self; 25] = [
+    const CHAIN: [Self; 26] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -99,6 +101,7 @@ impl RulesVintage {
         Self::PreCastSummons,
         Self::SightTargeting,
         Self::CharmerBan,
+        Self::UnawareTargets,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -169,6 +172,7 @@ pub(crate) struct SettingsWire {
     sight_targeting: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     charmer_ban: bool,
+    unaware_targets: bool,
 }
 
 impl SettingsWire {
@@ -198,6 +202,7 @@ impl SettingsWire {
             self.pre_cast_summons,
             self.sight_targeting,
             self.charmer_ban,
+            self.unaware_targets,
         ]
     }
 }
@@ -232,6 +237,7 @@ impl From<EncounterSettings> for SettingsWire {
             pre_cast_summons: on(RulesVintage::PreCastSummons),
             sight_targeting: on(RulesVintage::SightTargeting),
             charmer_ban: on(RulesVintage::CharmerBan),
+            unaware_targets: on(RulesVintage::UnawareTargets),
         }
     }
 }

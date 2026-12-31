@@ -3,7 +3,7 @@
 use super::*;
 use super::charm;
 use crate::rules_vintage::RulesVintage;
-use crate::effect::{ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
+use crate::effect::{TargetSight, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
 use crate::encounter::{SaveImmunity, ZoneFired, ZoneInstance};
 
 fn active(state: &EncounterState, id: &str) -> bool {
@@ -266,7 +266,11 @@ fn aura_skips(state: &EncounterState, zone: &ZoneInstance, creature: &str) -> Op
     if zone.zone.while_able && !can_act(bearer) {
         return Some(format!("{} cannot act, so it does nothing to {creature}", bearer.id));
     }
-    if zone.zone.needs_sight && !sees(state, member, bearer) {
+    let seen = || match state.settings.rules_vintage >= RulesVintage::UnawareTargets {
+        true => target_blind_reason(state, member, &bearer.id, TargetSight::User).is_none(),
+        false => sees(state, member, bearer),
+    };
+    if zone.zone.needs_sight && !seen() {
         return Some(format!("{creature} cannot see {}, so it does nothing to it", bearer.id));
     }
     let immune = state.aura_immunities.iter().any(|i| i.creature == creature && i.bearer == zone.source && i.trait_id == zone.spell_id);

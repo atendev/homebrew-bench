@@ -60,6 +60,7 @@ use resolve::*;
 use summoned::*;
 pub use turn::*;
 pub(crate) use rolls::*;
+pub(crate) use sight::target_blind_reason;
 pub use scaling::*;
 pub use targets::*;
 pub use pre_cast::{lasts, Declaration};
@@ -84,7 +85,7 @@ use crate::encounter::{
 };
 use crate::rng::Stream;
 use crate::rules_vintage::RulesVintage;
-use crate::rules::{self, all_saves_skip, damage_applies, meets_requirement, save_advantage, SaveSource};
+use crate::rules::{self, all_saves_skip, damage_applies, meets_requirement, save_advantage, save_skip, SaveSkip, SaveSource};
 use crate::spell::SpellBook;
 use crate::stat_block::{Ability, Condition, DamageType, DeathSaves, StatBlock};
 
