@@ -79,13 +79,18 @@ impl<'a> Ctx<'a> {
     /// The expected damage `foe`'s best ready action for them deals `reactor` through the rolls
     /// `kind` selects, and that action's largest average attack hit.
     pub(super) fn foe_rolls(&self, foe: &Combatant, reactor: &Combatant, kind: Rolls) -> (f64, f64) {
+        self.foe_rolls_with(foe, reactor, kind, false)
+    }
+
+    /// [`Self::foe_rolls`], its attack rolls granted one more Advantage source when asked.
+    pub(super) fn foe_rolls_with(&self, foe: &Combatant, reactor: &Combatant, kind: Rolls, granted_advantage: bool) -> (f64, f64) {
         let Some(block) = self.block(foe) else { return (0.0, 0.0) };
         let outer = self.reading_rolls.replace(true);
         let best = block
             .actions
             .iter()
             .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a) && !self.unseen(foe, block, a, [reactor.id.as_str()]))
-            .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0, Footing::of(a)))
+            .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0, Footing { granted_advantage, ..Footing::of(a) }))
             .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b });
         self.reading_rolls.set(outer);
         best
@@ -100,7 +105,7 @@ impl<'a> Ctx<'a> {
                 .actions
                 .iter()
                 .find(|a| a.id == id)
-                .map_or((0.0, 0.0), |a| self.roll_value(actor, block, &a.effects, target, kind, depth + 1, Footing::of(a)))
+                .map_or((0.0, 0.0), |a| self.roll_value(actor, block, &a.effects, target, kind, depth + 1, Footing { granted_advantage: footing.granted_advantage, ..Footing::of(a) }))
         };
         let mut total = (0.0, 0.0f64);
         let mut add = |v: (f64, f64), count: f64| {

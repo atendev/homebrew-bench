@@ -52,7 +52,7 @@ impl<'a> Ctx<'a> {
             }
             Effect::TimedModifier(m) => {
                 let held = if lasting(&m.duration) { &mut out.once } else { &mut out.per_round };
-                held.add(self.rider_value(by, std::slice::from_ref(effect), bearer.0, 1, false).scaled(chance));
+                held.add(self.rider_value(by, std::slice::from_ref(effect), bearer.0, 1, Footing::default()).scaled(chance));
             }
             Effect::ForcedDodge if opposed => out.per_round.control += self.forced_dodge_value(bearer.0) * chance,
             _ => {}

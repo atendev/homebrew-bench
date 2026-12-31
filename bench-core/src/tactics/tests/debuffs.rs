@@ -410,14 +410,21 @@ fn outlined_brute(state: &EncounterState, nesting: u8) -> Value {
     let ctx = Ctx::new(state, &constants, Some(Section::Action));
     ctx.threat_nesting.set(nesting);
     let (caster, brute) = (ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
-    ctx.rider_value(Scored { actor: caster, magic: Default::default() }, &[outlined()], brute, 0, false)
+    ctx.rider_value(Scored { actor: caster, magic: Default::default() }, &[outlined()], brute, 0, Footing::default())
 }
+
+/// What Advantage adds to one sword swing at the brute: +30 hits at the 95% cap, so the hit
+/// chance goes 0.95 to 0.9975 and the crit chance 0.05 to 0.0975.
+const SWORD_GAIN: f64 = SWORD * 0.095;
+
+/// What it adds to one dagger stab: +5 against AC 12 goes 0.7 to 0.91 to hit, 1d4.
+const DAGGER_GAIN: f64 = 2.5 * (0.21 + 0.0475);
 
 #[test]
 fn advantage_on_attacks_against_the_top_target_is_worth_our_sides_advantage_each_round() {
     let state = haste_fight(25, 300);
     let value = outlined_brute(&state, 0);
-    let expected = AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD * 2.0;
+    let expected = SWORD_GAIN * 2.0;
     assert!((value.later - expected).abs() < 1e-9, "{}", value.later);
     assert_eq!((value.control, value.damage), (0.0, 0.0));
     let plan = debuff_plan(&state, &[timed("faerie-fire", serde_json::json!({"attacks_against": null}), "advantage".into(), serde_json::json!({"rounds": 2}))]).expect("a plan");
@@ -433,8 +440,51 @@ fn advantage_on_attacks_against_stops_at_the_hit_that_drops_the_target() {
     let drop = ctx.rounds_to_drop(ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
     assert!(drop > 1.0 && drop < 2.0, "{drop}");
     let value = outlined_brute(&state, 0);
-    let expected = AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * SWORD * drop;
+    let expected = SWORD_GAIN * drop;
     assert!((value.later - expected).abs() < 1e-9, "{}", value.later);
+}
+
+/// What the outline lands through `lands` is worth to a caster who also holds a dagger.
+fn outline_through(state: &EncounterState, lands: serde_json::Value, action_cast: bool) -> f64 {
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(state, &constants, Some(Section::Action));
+    let (caster, brute) = (ctx.combatant("caster").unwrap(), ctx.combatant("brute").unwrap());
+    let effect: Effect = serde_json::from_value(lands).unwrap();
+    let footing = Footing { action_cast, magic: Magic::Spell, ..Footing::default() };
+    ctx.effect_value(caster, ctx.block(caster).unwrap(), &effect, brute, 0, footing).0.later
+}
+
+#[test]
+fn an_action_casts_advantage_leaves_out_the_casters_first_round() {
+    let state = marking_fight(300);
+    let outline = serde_json::to_value(outlined()).unwrap();
+    let through_save = hold::save(vec![outline.clone()]);
+    let through_hit = serde_json::json!({"attack": {"modifier": 5, "reach": 5, "target_count": 1, "damage": [], "on_hit": [outline]}});
+    let side = SWORD_GAIN + DAGGER_GAIN;
+    for lands in [through_save, through_hit] {
+        let bonus_action = outline_through(&state, lands.clone(), false);
+        let action = outline_through(&state, lands, true);
+        assert!(bonus_action > 0.0);
+        assert!((action / bonus_action - (2.0 * side - DAGGER_GAIN) / (2.0 * side)).abs() < 1e-9, "{action} {bonus_action}");
+    }
+}
+
+#[test]
+fn advantage_adds_nothing_where_the_roll_already_has_it_or_cancels() {
+    let mut state = haste_fight(25, 300);
+    afflict(&mut state, "brute", Condition::Restrained);
+    assert_eq!(outlined_brute(&state, 0).later, 0.0);
+    afflict(&mut state, "striker", Condition::Poisoned);
+    assert_eq!(outlined_brute(&state, 0).later, 0.0);
+}
+
+#[test]
+fn advantage_cancels_a_rolls_only_disadvantage() {
+    let mut state = haste_fight(25, 300);
+    afflict(&mut state, "striker", Condition::Poisoned);
+    // From 0.9025 to hit and 0.0025 to crit back to 0.95 and 0.05.
+    let value = outlined_brute(&state, 0);
+    assert!((value.later - SWORD * 0.095 * 2.0).abs() < 1e-9, "{}", value.later);
 }
 
 #[test]

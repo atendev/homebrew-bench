@@ -43,7 +43,7 @@ impl<'a> Ctx<'a> {
         let on_success = if save.no_damage_on_success { 0.0 } else if save.half_on_success { 0.5 } else { 1.0 };
         let mut v = Value { damage: dmg * (p_fail + p_success * on_success), ..Default::default() };
         v.add(self.landed_value(actor, block, &save.on_failure, Some(save.dc), target, depth + 1, footing).scaled(p_fail));
-        v.add(self.rider_value(footing.by(actor), &save.on_failure, target, depth + 1, footing.action_cast).scaled(p_fail));
+        v.add(self.rider_value(footing.by(actor), &save.on_failure, target, depth + 1, footing).scaled(p_fail));
         v.later += self.repeat_damage_value(footing.by(actor), target, target_block, save) * p_fail;
         v.add(self.save_count_value(actor, block, target, save, depth, footing).scaled(p_fail));
         v
@@ -62,9 +62,9 @@ impl<'a> Ctx<'a> {
                 }
                 let mut v = Value { damage: p_hit * dmg + p_crit * crit_dice, ..Default::default() };
                 // A later attack roll of the same cast can carry an on-hit mark (ADR 0012).
-                let on_hit = Footing { action_cast: false, ..footing };
+                let on_hit = Footing { through_hit: true, ..footing };
                 v.add(self.landed_value(actor, block, &attack.on_hit, None, target, depth + 1, on_hit).scaled(p_hit));
-                v.add(self.rider_value(footing.by(actor), &attack.on_hit, target, depth + 1, false).scaled(p_hit));
+                v.add(self.rider_value(footing.by(actor), &attack.on_hit, target, depth + 1, on_hit).scaled(p_hit));
                 v
             }
             Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.id, footing.ability), target, &target_block.creature_type) => Value::default(),
@@ -233,7 +233,7 @@ impl<'a> Ctx<'a> {
         // A read that counts one turn, or a fight with no second round, has nothing to add.
         let second = if rounds > 1.0 { read(Turns::Second) } else { Default::default() };
         let modifiers: Vec<Effect> = group.iter().filter(|e| matches!(e, Effect::TimedModifier(_))).map(|e| (*e).clone()).collect();
-        let riders = self.rider_value(footing.by(actor), &modifiers, target, depth + 1, footing.action_cast);
+        let riders = self.rider_value(footing.by(actor), &modifiers, target, depth + 1, footing);
         let mut delta = counted.scaled(-1.0);
         for (round, (held, landed)) in [first, second].into_iter().enumerate() {
             delta.add(landed.scaled(in_converted[round]));
@@ -255,7 +255,8 @@ impl<'a> Ctx<'a> {
             Moves::In => Within::HeldAnd(&target.id),
             Moves::Out => Within::Nobody,
         };
-        let disposition = query::disposition_with(self.state, actor, target, attack, within);
+        let granted = footing.granted_advantage.then_some(RollDisposition::Advantage);
+        let disposition = query::disposition_with(self.state, actor, target, attack, within, granted);
         let bonus = query::mean_attack_bonus(self.state, actor);
         let base = ((f64::from(21 - (ac - attack.modifier)) + bonus) / 20.0).clamp(0.05, 0.95);
         match disposition {
@@ -553,7 +554,7 @@ impl<'a> Ctx<'a> {
                 rounds = weighted_rounds(h, k, true) - weighted_rounds(h.min(1.0), k, true);
             }
             // A mark cast with the Action lands after the caster's hits this turn.
-            if outlook.action_cast && matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
+            if outlook.action_cast && !outlook.through_hit && matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
                 rounds -= weighted_rounds(h.min(1.0), k, safe);
             }
             if (k < 1.0 || h < cap) && out.horizon.is_none() {
@@ -569,6 +570,10 @@ impl<'a> Ctx<'a> {
                 term.once = Value::default();
             }
             out.damage += (term.value.total_damage() * rounds + term.once.total_damage()).min(term.damage_cap);
+            // The caster's Action went on the cast, so its own rolls gain nothing the first round.
+            if outlook.action_cast {
+                out.damage -= term.caster_part * weighted_rounds(h.min(1.0), k, safe);
+            }
             out.control += term.value.control * rounds + term.once.control;
             out.survival += term.value.survival * rounds + term.once.survival;
             if term.extra_action {
@@ -590,7 +595,7 @@ impl<'a> Ctx<'a> {
             Some(a) => format!("{word} on {0} saves against {saves:.1} {0} save damage", ability_word(*a)),
             None => format!("{word} on saves against {saves:.1} save damage"),
         };
-        let term = |value: Value, note: String| Some(Term { value, extra_action: false, once: Value::default(), damage_cap: f64::INFINITY, note: Some(note) });
+        let term = |value: Value, note: String| Some(Term { value, extra_action: false, once: Value::default(), damage_cap: f64::INFINITY, caster_part: 0.0, note: Some(note) });
         let bonus = m.change.mean_bonus();
         match (&m.target, &m.change, opposed) {
             (ModifierTarget::ArmorClass, ModifierChange::Add(n), false) if *n > 0 => {
@@ -636,8 +641,9 @@ impl<'a> Ctx<'a> {
                 if in_read || !self.is_top_target(actor, bearer) {
                     return None;
                 }
-                let damage = self.advantage_per_round(bearer);
-                term(Value { damage, ..Default::default() }, format!("advantage on attacks against it worth {damage:.1} damage a round"))
+                let (damage, caster_part) = self.granted_advantage_per_round(actor, bearer);
+                let value = Value { damage, ..Default::default() };
+                term(value, format!("advantage on attacks against it worth {damage:.1} damage a round")).map(|t| Term { caster_part, ..t })
             }
             (ModifierTarget::AttackRollsAgainstSource, ModifierChange::Disadvantage, true) => {
                 if self.ranked_opponents(bearer, None).first().map(|c| c.id.as_str()) != Some(actor.id.as_str()) {
@@ -657,7 +663,7 @@ impl<'a> Ctx<'a> {
                     return None;
                 }
                 let note = format!("turn-start effects worth {:.1} a round", total(&worth.per_round));
-                Some(Term { value: worth.per_round, extra_action: false, once: worth.once, damage_cap: hit_points(bearer), note: Some(note) })
+                Some(Term { value: worth.per_round, extra_action: false, once: worth.once, damage_cap: hit_points(bearer), caster_part: 0.0, note: Some(note) })
             }
             (ModifierTarget::Actions, _, true) => {
                 let threat = self.threat(bearer);
@@ -666,11 +672,11 @@ impl<'a> Ctx<'a> {
             (ModifierTarget::DeathWard, _, false) => {
                 let saved = self.ward_price(actor, bearer, &m.duration)?;
                 let once = Value { survival: saved, ..Default::default() };
-                Some(Term { value: Value::default(), extra_action: false, once, damage_cap: f64::INFINITY, note: Some(format!("a ward against a {saved:.1} damage hit")) })
+                Some(Term { value: Value::default(), extra_action: false, once, damage_cap: f64::INFINITY, caster_part: 0.0, note: Some(format!("a ward against a {saved:.1} damage hit")) })
             }
             (ModifierTarget::ExtraAction { only }, _, false) => {
                 let value = Value { damage: self.extra_action_value(bearer, only), ..Default::default() };
-                Some(Term { value, extra_action: true, once: Value::default(), damage_cap: f64::INFINITY, note: None })
+                Some(Term { value, extra_action: true, once: Value::default(), damage_cap: f64::INFINITY, caster_part: 0.0, note: None })
             }
             _ => None,
         }
@@ -700,9 +706,9 @@ impl<'a> Ctx<'a> {
 
     /// The timed modifiers among an attack's `on_hit` or a save's `on_failure` that land on the
     /// target, valued there through `bearer_value` (ADR 0012). The caller scales them by the hit
-    /// or failure chance. Nothing past the depth or threat-nesting limit conditions use. With
-    /// `skips_first_round`, a mark among them counts from the actor's next turn.
-    pub(super) fn rider_value(&self, by: Scored, riders: &[Effect], target: &Combatant, depth: u8, skips_first_round: bool) -> Value {
+    /// or failure chance. Nothing past the depth or threat-nesting limit conditions use. `footing`
+    /// says what of the first round an Action cast leaves out.
+    pub(super) fn rider_value(&self, by: Scored, riders: &[Effect], target: &Combatant, depth: u8, footing: Footing) -> Value {
         let modifiers: Vec<&TimedModifier> = riders
             .iter()
             .filter_map(|e| match e {
@@ -713,7 +719,7 @@ impl<'a> Ctx<'a> {
         if modifiers.is_empty() || depth > 3 || self.removes(riders, target) {
             return Value::default();
         }
-        let outlook = BuffOutlook { action_cast: skips_first_round, in_read: Some(self.in_read()), ..BuffOutlook::new(by) };
+        let outlook = BuffOutlook { action_cast: footing.action_cast, through_hit: footing.through_hit, in_read: Some(self.in_read()), ..BuffOutlook::new(by) };
         let value = self.nested(|| self.bearer_value(&outlook, target, modifiers.into_iter()));
         Value { later: value.damage, control: value.control, survival: value.survival, ..Default::default() }
     }

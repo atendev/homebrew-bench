@@ -568,6 +568,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::Grapples => &["\"grapple\":"],
         Feature::SaveAdvantage => &["\"advantage\":\""],
         Feature::Charmed => &["\"condition\":\"charmed\""],
+        Feature::GrantedAdvantage => &["attacks_against"],
     }
 }
 
@@ -579,6 +580,10 @@ fn uses_feature(feature: Feature, inputs: &str) -> bool {
         Feature::KillBands => lists_under(inputs, "\"bands\":["),
         // A charm that lands with Incapacitated beside it is not the feature.
         Feature::Charmed => lists_under(inputs, "\"on_failure\":[").into_iter().filter(|l| !l.contains("\"condition\":\"incapacitated\"")).collect(),
+        Feature::GrantedAdvantage => objects_under(inputs, "\"timed_modifier\":{")
+            .into_iter()
+            .filter(|m| m.contains("\"change\":\"advantage\"") && !m.contains("\"bearer\":\"actor\""))
+            .collect(),
         _ => vec![inputs],
     };
     within.iter().any(|text| markers(feature).iter().any(|m| text.contains(m)))
@@ -587,6 +592,25 @@ fn uses_feature(feature: Feature, inputs: &str) -> bool {
 /// Every JSON list that follows `key`, which ends at the list's opening bracket.
 fn lists_under<'a>(text: &'a str, key: &str) -> Vec<&'a str> {
     text.match_indices(key).map(|(at, key)| list_at(&text[at + key.len() - 1..])).collect()
+}
+
+/// Every JSON object that follows `key`, which ends at the object's opening brace.
+fn objects_under<'a>(text: &'a str, key: &str) -> Vec<&'a str> {
+    text.match_indices(key)
+        .map(|(at, key)| {
+            let from = &text[at + key.len() - 1..];
+            let mut depth = 0;
+            let end = from.find(|c| {
+                depth += match c {
+                    '{' => 1,
+                    '}' => -1,
+                    _ => 0,
+                };
+                depth == 0
+            });
+            &from[..=end.expect("a closed object")]
+        })
+        .collect()
 }
 
 /// The JSON list `text` starts with, by bracket depth; no serialized string here holds a bracket.
@@ -692,6 +716,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
             "on_failure": [{"condition": {"condition": "charmed", "duration": "until_end_of_turn"}}]}}),
         Feature::SaveAdvantage => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "advantage": "fighting"}}),
+        Feature::GrantedAdvantage => json!({"timed_modifier": {"target": {"attacks_against": null}, "change": "advantage", "duration": {"rounds": 1}}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };

@@ -554,6 +554,10 @@ struct Footing<'f> {
     moves: Moves,
     /// A spell cast that takes the actor's Action is being planned.
     action_cast: bool,
+    /// The effects being scored land on an attack roll's hit.
+    through_hit: bool,
+    /// Attack rolls are read with one more Advantage source, the one a modifier would grant.
+    granted_advantage: bool,
     /// The magic of the effects being scored, read by their saves and attack rolls.
     magic: Magic,
 }
@@ -630,6 +634,8 @@ struct Term {
     once: Value,
     /// The most damage the whole term is worth.
     damage_cap: f64,
+    /// The share of `value`'s damage a round that the caster's own attack rolls deal.
+    caster_part: f64,
     note: Option<String>,
 }
 
@@ -641,6 +647,8 @@ struct BuffOutlook<'c> {
     keep: std::cell::OnceCell<f64>,
     /// The modifiers come from a cast that takes the actor's Action.
     action_cast: bool,
+    /// They land on an attack roll's hit.
+    through_hit: bool,
     /// Whether the value is read inside a threat read or a read of a foe's damage, when the
     /// caller nests the read itself; `None` asks the context.
     in_read: Option<bool>,
@@ -648,7 +656,7 @@ struct BuffOutlook<'c> {
 
 impl<'c> BuffOutlook<'c> {
     fn new(by: Scored<'c>) -> Self {
-        BuffOutlook { by, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false, in_read: None }
+        BuffOutlook { by, rounds_left: std::cell::OnceCell::new(), keep: std::cell::OnceCell::new(), action_cast: false, through_hit: false, in_read: None }
     }
 }
 

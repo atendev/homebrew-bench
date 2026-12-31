@@ -82,7 +82,8 @@ impl<'a> Ctx<'a> {
                     let (value, highest) = self.roll_parts(actor, block, applying, save_dc, target, depth, footing);
                     total.add(value);
                     // Only a save's failure list has a `save_dc`.
-                    total.add(self.rider_value(footing.by(actor), applying, target, depth, footing.action_cast && save_dc.is_some()));
+                    let landed = Footing { through_hit: footing.through_hit || save_dc.is_none(), ..footing };
+                    total.add(self.rider_value(footing.by(actor), applying, target, depth, landed));
                     control = control.max(highest);
                 }
                 Effect::ChooseOne(choice) => {
@@ -206,7 +207,22 @@ impl<'a> Ctx<'a> {
         self.ranked_opponents(actor, None).first().is_some_and(|t| t.id == target.id)
     }
 
-    /// What one round of Advantage on attacks against `target` adds for its opponents.
+    /// What one round of an Advantage source granted on attacks against `target` adds to the
+    /// expected attack damage of its opponents, and how much of that is `actor`'s own (ADR 0012).
+    pub(super) fn granted_advantage_per_round(&self, actor: &Combatant, target: &Combatant) -> (f64, f64) {
+        let attacks = Rolls::Attacks(AttackFilter::Any);
+        let (mut side, mut own) = (0.0, 0.0);
+        for foe in self.opponents(target).filter(|o| can_act(o)) {
+            let gain = self.foe_rolls_with(foe, target, attacks, true).0 - self.foe_rolls(foe, target, attacks).0;
+            side += gain;
+            if foe.id == actor.id {
+                own = gain;
+            }
+        }
+        (side, own)
+    }
+
+    /// What one round of Advantage on attacks against a Restrained or Blinded `target` adds for its opponents.
     pub(super) fn advantage_per_round(&self, target: &Combatant) -> f64 {
         AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0
     }
