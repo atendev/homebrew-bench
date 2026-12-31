@@ -30,4 +30,9 @@ Ticket: [258 Should a Blinded creature be able to cast spells that need sight?](
 
 ## Audit
 
-PENDING
+Approved in round 2 of 5. GPT was skipped both times: Copilot credits were at 17, under the limit of 20.
+
+- Round 1: Claude (claude-opus-5-6) DISAPPROVE 7, Gemini (gemini-4-neon) APPROVE 8. One blocking problem, fixed: a save reads SRD spell entries from the binary, so the keys on shipped spells need their own vintage step, `ShippedSight`, and must land in one ticket. Misty Step's key therefore moved out of 256. Four minor problems, all fixed: the first engine ticket was too large, the 17 creatures with Blindsight had no stated total, ADR 0017's Darkness sentence was not quoted, and the homebrew check missed "you see".
+- Round 2: Claude APPROVE 9, Gemini APPROVE 9, no problems.
+
+Minor problems declined: none.
