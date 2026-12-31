@@ -4,6 +4,8 @@ title: Skill: spell-granted actions at intake
 type: task
 mode: AFK
 blocked_by: [143, 144]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T13:29:37Z
 ---
 
 ## Question
