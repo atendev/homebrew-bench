@@ -8,7 +8,7 @@ blocked_by: [255, 231]
 
 ## Question
 
-Move the Behir, Kraken, Purple Worm, Remorhaz, Tarrasque, Giant Toad, Shambling Mound, Water Elemental and Invisible Stalker to the new keys through the importer, remove the matching clauses and put `needs_sight` on Misty Step.
+Move the Behir, Kraken, Purple Worm, Remorhaz, Tarrasque, Giant Toad, Shambling Mound, Water Elemental and Invisible Stalker to the new keys through the importer, and remove the matching clauses.
 
 ## Notes
 
