@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.150. The planner may replace a concentration spell whose lingering condition concentration does not hold, so a few spell and panel numbers changed.
 - The engine is 0.1.149. A spell may let its caster spend an action or Bonus Action to move its zone (`move: "action"` or `"bonus_action"`), with a `moved_into` moment for the creature it rams and a live `bench zone move`. Moonbeam uses it and Flaming Sphere is new, so the spell table gained and changed rows.
 - The engine is 0.1.148. The planner prices Charmed by whether anyone but the charmer is left to attack and whether damage ends it, so the Charm Person and Charm Monster rows changed.
 - The engine is 0.1.147. The planner prices the Advantage a spell grants on attacks against a foe from real hit chances, so Faerie Fire is cast less and its row changed.

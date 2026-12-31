@@ -1517,12 +1517,6 @@ fn delayed_blast_fireball_is_one_sphere_with_one_growth_step_folded_in() {
 }
 
 #[test]
-fn only_delayed_blast_fireball_is_a_concentration_blast() {
-    let blasts: Vec<String> = entries().into_iter().filter(SpellEffect::is_concentration_blast).map(|s| s.id).collect();
-    assert_eq!(blasts, ["delayed-blast-fireball"]);
-}
-
-#[test]
 fn a_spell_file_that_says_you_can_see_states_what_the_caster_must_see() {
     let dir = crate::testing::TempDir::new("sight-stated");
     let path = dir.path().join("lash.json");

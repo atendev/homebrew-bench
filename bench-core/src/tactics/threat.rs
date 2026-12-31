@@ -144,11 +144,11 @@ impl<'a> Ctx<'a> {
         self.reaches_heal(block, effects, 1)
     }
 
-    /// Casting a concentration spell would end one whose conditions still hold an opponent,
-    /// or whose concentration modifiers are still on a combatant (a Haste on an ally). An
-    /// instance on a creature at 0 HP or gone from the encounter holds nothing, so the caster
-    /// may recast (ADR 0031). A held blast that left nothing behind is free to replace, whatever
-    /// other conditions the caster has on its opponents.
+    /// Casting a concentration spell would end one whose concentration-held conditions still sit
+    /// on an opponent, or whose concentration modifiers are still on a combatant (a Haste on an
+    /// ally). A condition concentration does not hold, like Sunburst's Blinded, survives the new
+    /// spell. An instance on a creature at 0 HP or gone from the encounter holds nothing, so the
+    /// caster may recast (ADR 0031).
     pub(super) fn breaks_own_concentration(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry) -> bool {
         let concentration = ability.effects.iter().any(|e| match e {
             Effect::Cast(c) => query::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
@@ -162,7 +162,7 @@ impl<'a> Ctx<'a> {
             .iter()
             .any(|m| m.source.as_deref() == own && m.remaining.held_by_concentration() && standing(m.bearer()));
         concentration
-            && actor.concentration.as_deref().is_some_and(|held| !self.book.get(held).is_some_and(crate::spell::SpellEffect::is_concentration_blast))
-            && (holds_modifier || self.opponents(actor).any(|o| o.hp > 0 && o.conditions.iter().any(|c| c.source.as_deref() == own)))
+            && actor.concentration.is_some()
+            && (holds_modifier || self.opponents(actor).any(|o| o.hp > 0 && o.conditions.iter().any(|c| c.source.as_deref() == own && c.duration.held_by_concentration())))
     }
 }

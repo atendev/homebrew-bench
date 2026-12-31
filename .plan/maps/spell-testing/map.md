@@ -264,6 +264,8 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build the Charmed price](tickets/277-build-the-charmed-price.md): Charmed is priced as 274 decided (engine 0.1.148, `charmed` epoch 2); only Charm Person and Charm Monster lift rows and one panel value moved.
 - [Build granted zone moves](tickets/144-build-granted-zone-moves.md): `move: "action" | "bonus_action"` with `moved_into`, a planned move and `bench zone move`; Moonbeam moved over and Flaming Sphere added (engine 0.1.149); only their spell rows changed, no epoch or vintage step.
 - [What is a long charm that damage can't end worth?](tickets/278-what-is-a-long-charm-damage-cannot-end-worth.md): the price stays, but a lasting condition that nothing can end early counts up to 4 rounds instead of 2 (ticket 279).
+- [Let a new concentration spell replace one that holds no condition](tickets/237-let-a-new-concentration-spell-replace-one-that-holds-no-condition.md): the planner counts only conditions concentration holds (engine 0.1.150); new `unheld_conditions` feature epoch, no vintage step.
+- [Skill: spell-granted actions at intake](tickets/145-skill-spell-granted-actions-at-intake.md): the skill covers granted zone moves, `moved_into`, the grants that are not modeled and their intake flags.
 
 ## Not yet specified
 
@@ -290,7 +292,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Build the Stoneskin temporary resistance modifier](tickets/126-build-the-stoneskin-temporary-resistance-modifier.md)
 - [Build Enlarge/Reduce: read damage_rolls and model size](tickets/127-build-enlarge-reduce-read-damage-rolls-and-model-size.md)
 - [Build exploding dice, chosen damage type and Sorcerous Burst](tickets/138-build-exploding-dice-chosen-damage-type-and-sorcerous-burst.md)
-- [Let a new concentration spell replace one that holds no condition](tickets/237-let-a-new-concentration-spell-replace-one-that-holds-no-condition.md)
 - [Build Conjure Minor Elementals](tickets/114-build-conjure-minor-elementals.md)
 - [Build the own-hit window and Divine Smite](tickets/134-build-the-own-hit-window-and-divine-smite.md)
 - [Move a Hex or Hunter's Mark mark](tickets/135-move-a-hex-or-hunters-mark-mark.md)
@@ -310,8 +311,8 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md)
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md)
 - [Build the controlled modifier and the Dominates](tickets/261-build-the-controlled-modifier-and-the-dominates.md)
-- [Skill: spell-granted actions at intake](tickets/145-skill-spell-granted-actions-at-intake.md)
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md)
+- [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
 
 ## Build tickets
 
@@ -424,7 +425,7 @@ Blocking in brackets.
 - [Build Weird and Phantasmal Killer entries](tickets/142-build-weird-and-phantasmal-killer-entries.md) (closed)
 - [Build action and area repeats](tickets/143-build-action-and-area-repeats.md) (closed)
 - [Build granted zone moves](tickets/144-build-granted-zone-moves.md) (closed)
-- [Skill: spell-granted actions at intake](tickets/145-skill-spell-granted-actions-at-intake.md) (blocked by 143, 144)
+- [Skill: spell-granted actions at intake](tickets/145-skill-spell-granted-actions-at-intake.md) (closed)
 - [Build Chromatic Orb leap](tickets/146-build-chromatic-orb-leap.md) (blocked by 138)
 - [Build save counts](tickets/147-build-save-counts.md) (closed)
 - [Build Flesh to Stone entry](tickets/148-build-flesh-to-stone-entry.md) (closed)
@@ -484,7 +485,7 @@ Blocking in brackets.
 - [Ability check Disadvantage on Escape](tickets/233-ability-check-disadvantage-on-escape.md) (blocked by 230)
 - [Build six-member spell panels that keep their members](tickets/235-build-six-member-spell-panels-that-keep-their-members.md) (closed)
 - [Fix the panel and escape review findings](tickets/240-batch-2-review-findings.md) (closed)
-- [Let a new concentration spell replace one that holds no condition](tickets/237-let-a-new-concentration-spell-replace-one-that-holds-no-condition.md) (blocked by 140)
+- [Let a new concentration spell replace one that holds no condition](tickets/237-let-a-new-concentration-spell-replace-one-that-holds-no-condition.md) (closed)
 - [Read ability check modifiers on escape checks and Initiative](tickets/242-read-ability-check-modifiers-on-escape-checks-and-initiative.md)
 - [Death saves honor save advantage and disadvantage](tickets/243-death-saves-honor-save-advantage-and-disadvantage.md)
 - [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md)
@@ -512,6 +513,7 @@ Blocking in brackets.
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md) (blocked by 273)
 - [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md) (closed)
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md) (blocked by 278)
+- [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
 - [Build the Charmed price](tickets/277-build-the-charmed-price.md) (closed)
 
 ### Grilling tickets
