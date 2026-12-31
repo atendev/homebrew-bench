@@ -2625,7 +2625,7 @@
   },
   "foresight": {
     "agent_clauses": [
-      "The engine applies no Advantage to the target's Death Saving Throws or ability checks, including escape checks and Initiative; the live agent rules on those.",
+      "The engine applies no Advantage to the target's Death Saving Throws; the live agent rules on those.",
       "The spell ends early if the caster casts it again."
     ],
     "casting_time": "long",

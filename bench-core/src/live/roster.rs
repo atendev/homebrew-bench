@@ -66,8 +66,7 @@ pub(super) fn add_combatant(
     }
 
     let mut stream = Stream::from_state(state.rng.clone());
-    let drawn = stream.roll_die(20);
-    let natural = face.unwrap_or(drawn);
+    let (natural, note) = engine::joining_initiative(state, &mut stream, &combatant, face);
     state.rng = stream.state();
     let total = natural as i32 + block.initiative;
     let slot = state
@@ -87,7 +86,7 @@ pub(super) fn add_combatant(
         "add",
         Some(&id),
         LogLine::same(format!(
-            "ADD {id} ({name}) joins {side_id}, initiative {total}, {position}{}",
+            "ADD {id} ({name}) joins {side_id}, initiative {total}{note}, {position}{}",
             if face.is_some() { " (player dice)" } else { "" }
         )),
     );

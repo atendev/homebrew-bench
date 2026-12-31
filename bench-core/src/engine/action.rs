@@ -454,22 +454,24 @@ pub(super) fn escape(state: &mut EncounterState, actor_id: &str, target: Option<
 /// Spends the action on `escape`'s check. Returns its event and whether it met the DC.
 fn escape_check(state: &mut EncounterState, i: usize, escape: crate::effect::Escape, name: &str) -> Result<(EngineEvent, bool), EngineError> {
     let actor_id = state.combatants[i].id.clone();
-    let modifier = escape_modifier(stat_block(state, &state.combatants[i])?, escape.check);
-    let dc = escape_dc(&escape);
+    let combatant = &state.combatants[i];
+    let check = escape_roll(state, combatant, stat_block(state, combatant)?, &escape);
+    let EscapeRoll { modifier, dc, disposition, .. } = check;
     let roll = on_stream_ok(state, |state, stream| {
         let drawn = stream.roll_die(20);
         let first = player_roll(state, &actor_id, 20, drawn);
-        if !escape.disadvantage {
+        if disposition == RollDisposition::Normal {
             return Ok(first);
         }
         let drawn = stream.roll_die(20);
-        Ok(first.min(player_roll_in(state, &actor_id, 20, drawn, false)))
+        let second = player_roll_in(state, &actor_id, 20, drawn, false);
+        Ok(if disposition == RollDisposition::Advantage { first.max(second) } else { first.min(second) })
     })?;
     let total = roll as i32 + modifier;
     let success = total >= dc;
     state.combatants[i].action_economy.action_used = true;
     let marked = state.player_dice.all_entered_since(&actor_id);
-    let message = format!("{actor_id} {} to escape {name} (check {total} against DC {dc})", if success { "succeeds" } else { "fails" });
+    let message = format!("{actor_id} {} to escape {name} (check {total} against DC {dc}){}", if success { "succeeds" } else { "fails" }, check.note());
     Ok((EngineEvent { roll: Some(roll), total: Some(total), player_dice: marked, ..event("escape", message, &actor_id, &actor_id) }, success))
 }
 

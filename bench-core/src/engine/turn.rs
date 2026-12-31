@@ -10,26 +10,32 @@ pub fn roll_initiative(
     state: &mut EncounterState,
     options: InitiativeOptions,
 ) -> Result<Vec<EngineEvent>, EngineError> {
-    let (rolls, entered) = on_stream_ok(state, |state, stream| {
+    let (rolls, entered, notes) = on_stream_ok(state, |state, stream| {
         let mut rolls: HashMap<String, i32> = HashMap::new();
         let mut grouped_rolls: HashMap<String, (u32, bool)> = HashMap::new();
         let mut entered: HashMap<String, bool> = HashMap::new();
+        let mut notes: HashMap<String, String> = HashMap::new();
         let entrants = state
             .combatants
             .iter()
             .map(|c| Ok((c.id.clone(), c.stat_block_id.clone(), stat_block(state, c)?.initiative)))
             .collect::<Result<Vec<_>, EngineError>>()?;
         for (id, block_id, bonus) in entrants {
+            let sources = initiative_sources(state, &state.combatants[index_of(state, &id)?]);
+            let disposition = initiative_disposition(&sources, options.surprised.contains(&id));
+            notes.insert(id.clone(), disposition_note(disposition, sources));
             let (d20, marked) = match grouped_rolls.get(&block_id) {
                 Some(shared) if !options.individual => *shared,
                 _ => {
                     let first = stream.roll_die(20);
                     let first = player_roll(state, &id, 20, first);
-                    let d20 = if options.surprised.contains(&id) {
-                        let second = stream.roll_die(20);
-                        first.min(player_roll_in(state, &id, 20, second, false))
-                    } else {
-                        first
+                    let d20 = match disposition {
+                        RollDisposition::Normal => first,
+                        kept => {
+                            let second = stream.roll_die(20);
+                            let second = player_roll_in(state, &id, 20, second, false);
+                            if kept == RollDisposition::Advantage { first.max(second) } else { first.min(second) }
+                        }
                     };
                     let shared = (d20, state.player_dice.all_entered_since(&id));
                     grouped_rolls.insert(block_id, shared);
@@ -39,7 +45,7 @@ pub fn roll_initiative(
             entered.insert(id.clone(), marked);
             rolls.insert(id, d20 as i32 + bonus);
         }
-        Ok((rolls, entered))
+        Ok((rolls, entered, notes))
     })?;
     state.initiative_order = initiative_order(state, &rolls, !options.individual);
     state.initiative_rolls = rolls.clone();
@@ -52,7 +58,7 @@ pub fn roll_initiative(
         .iter()
         .map(|id| EngineEvent {
             kind: "initiative".into(),
-            message: format!("{id} rolled {}", rolls[id]),
+            message: format!("{id} rolled {}{}", rolls[id], notes[id]),
             actor_id: Some(id.clone()),
             target_id: None,
             roll: None,

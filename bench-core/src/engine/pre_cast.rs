@@ -55,12 +55,14 @@ impl std::str::FromStr for Declaration {
 
 /// Casts each declaration in order once initiative is rolled, then gives the first in the order the
 /// turn start a pre-cast needs. Does nothing with no declarations.
-pub(crate) fn at_start(state: &mut EncounterState, declarations: &[Declaration]) -> Result<Vec<EngineEvent>, EngineError> {
+pub(crate) fn at_start(state: &mut EncounterState, declarations: &[Declaration], surprised: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
+    let before = initiative_dispositions(state, surprised);
     let mut events = Vec::new();
     for d in declarations {
         events.extend(declared(state, d)?);
     }
     if !declarations.is_empty() {
+        events.extend(reroll_initiative(state, &before, surprised)?);
         events.extend(open_first_turn(state)?);
     }
     Ok(events)

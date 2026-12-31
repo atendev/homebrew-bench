@@ -47,6 +47,8 @@ pub enum Feature {
     /// A grapple, or a `condition` effect that concentration does not hold and that can still be
     /// there on its user's next turn, landed by a spell or by a block that casts.
     UnheldConditions,
+    /// A Poisoned condition, or a modifier or trait on `ability_checks`.
+    CheckModifiers,
 }
 
 impl Feature {
@@ -69,6 +71,7 @@ impl Feature {
             Feature::SaveAdvantage => "save advantage",
             Feature::Charmed => "charmed",
             Feature::GrantedAdvantage => "granted advantage",
+            Feature::CheckModifiers => "check modifiers",
             Feature::UnheldConditions => "unheld conditions",
         }
     }
@@ -110,6 +113,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::GrantedAdvantage, 1),
     // 1: the planner replaces a concentration spell that holds no condition or modifier (ticket 237).
     (Feature::UnheldConditions, 1),
+    // 1: escape checks and Initiative read Advantage and Disadvantage on ability checks (ticket 242).
+    (Feature::CheckModifiers, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -176,6 +181,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     match effect {
         Effect::Condition(c) => {
             lasts(&c.duration);
+            if c.condition == Condition::Poisoned || c.while_.iter().any(|m| on_checks(&m.target)) {
+                out.insert(Feature::CheckModifiers);
+            }
             if outlasts_concentration(&c.duration) {
                 out.insert(Feature::UnheldConditions);
             }
@@ -192,6 +200,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         Effect::Grapple(g) => {
             out.insert(Feature::Grapples);
             out.insert(Feature::UnheldConditions);
+            if g.also.contains(&Condition::Poisoned) {
+                out.insert(Feature::CheckModifiers);
+            }
             if g.also.contains(&Condition::Restrained) {
                 out.insert(Feature::Restrained);
             }
@@ -204,6 +215,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         }
         Effect::TimedModifier(m) => {
             lasts(&m.duration);
+            if on_checks(&m.target) {
+                out.insert(Feature::CheckModifiers);
+            }
             if matches!(m.target, ModifierTarget::BehaviorTable { .. }) {
                 out.insert(Feature::BehaviorTables);
             }
@@ -246,9 +260,13 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
                 out.insert(Feature::KillBands);
             }
         }
+        Effect::RollModifier(m) => {
+            if on_checks(&m.target) {
+                out.insert(Feature::CheckModifiers);
+            }
+        }
         Effect::Attack(_)
         | Effect::Damage(_)
-        | Effect::RollModifier(_)
         | Effect::MagicResistance(_)
         | Effect::LegendaryResistance(_)
         | Effect::ForcedMove(_)
@@ -273,6 +291,10 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     for (_, list) in effect.child_lists() {
         add_list(list, out);
     }
+}
+
+fn on_checks(target: &ModifierTarget) -> bool {
+    matches!(target, ModifierTarget::AbilityChecks { .. })
 }
 
 /// Concentration does not hold it, and it does not end with a turn of its bearer's.

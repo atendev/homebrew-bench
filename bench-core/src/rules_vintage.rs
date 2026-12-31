@@ -71,13 +71,16 @@ pub enum RulesVintage {
     UnawareTargets,
     /// Multiattack steps and both reaction windows read sight too (ADR 0017, ADR 0019).
     SightSteps,
+    /// Escape checks and Initiative read Advantage and Disadvantage on ability checks: Poisoned,
+    /// `ability_checks` modifiers and lighting traits.
+    CheckModifiers,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::SightSteps;
+    pub const CURRENT: Self = Self::CheckModifiers;
 
-    const CHAIN: [Self; 27] = [
+    const CHAIN: [Self; 28] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -105,6 +108,7 @@ impl RulesVintage {
         Self::CharmerBan,
         Self::UnawareTargets,
         Self::SightSteps,
+        Self::CheckModifiers,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -179,10 +183,12 @@ pub(crate) struct SettingsWire {
     unaware_targets: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     sight_steps: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    check_modifiers: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 26] {
+    fn keys(&self) -> [bool; 27] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -210,6 +216,7 @@ impl SettingsWire {
             self.charmer_ban,
             self.unaware_targets,
             self.sight_steps,
+            self.check_modifiers,
         ]
     }
 }
@@ -246,6 +253,7 @@ impl From<EncounterSettings> for SettingsWire {
             charmer_ban: on(RulesVintage::CharmerBan),
             unaware_targets: on(RulesVintage::UnawareTargets),
             sight_steps: on(RulesVintage::SightSteps),
+            check_modifiers: on(RulesVintage::CheckModifiers),
         }
     }
 }

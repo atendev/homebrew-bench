@@ -160,6 +160,20 @@ mod tests {
     }
 
     #[test]
+    fn a_pre_cast_that_grants_advantage_on_checks_rerolls_its_bearers_initiative() {
+        let grant = json!({"timed_modifier": {"target": {"ability_checks": {"ability": null}}, "change": "advantage", "duration": {"hours": 8}, "source_ability": "ward"}});
+        let ward = entry(json!({"target_count": 1, "effects": [grant]}));
+        let (caster, ally, _) = names(&ward);
+        let (state, _) = declare(&ward, PcDice::Engine, &[&format!("{caster}:ward:{ally}")]).unwrap();
+        let log = serde_json::to_string(&state.log).unwrap();
+        let again = format!("{ally} rolled {} (Advantage: ward)", state.initiative_rolls[&ally]);
+        assert!(log.contains(&again), "{log}");
+        assert!(state.initiative_rolls[&ally] >= start(&ward, 7).0.initiative_rolls[&ally]);
+        assert_eq!(state.active_turn.as_ref(), state.initiative_order.first());
+        assert!(live::replay(&state).matches);
+    }
+
+    #[test]
     fn a_declaration_the_fight_cannot_honour_is_refused() {
         let ward = entry(json!({"concentration": true, "target_count": 1, "effects": [ac(2, json!({"hours": 8}), "target")]}));
         let (caster, ally, ogre) = names(&ward);
