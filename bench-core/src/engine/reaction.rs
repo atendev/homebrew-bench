@@ -78,7 +78,7 @@ pub(super) fn resolve_counter_spell(
 ) -> Result<(), EngineError> {
     for target_id in target_ids {
         let stakes = |state: &EncounterState| SaveStakes::Counter(state.reactions.casting.clone());
-        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, &[], stakes, events)? {
+        if !save_succeeds(state, stream, actor_id, target_id, Ability::Con, counter.dc, &[], stakes, None, events)? {
             let spell = state.reactions.casting.as_ref().map_or_else(|| "the spell".into(), |cast| cast.spell_id.clone());
             events.push(event("spell_countered", format!("{target_id}'s {spell} is countered by {actor_id} (slot not expended)"), actor_id, target_id));
             state.reactions.countered = true;

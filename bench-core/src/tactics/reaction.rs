@@ -84,7 +84,7 @@ impl<'a> Ctx<'a> {
         let best = block
             .actions
             .iter()
-            .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a))
+            .filter(|a| !a.effects.is_empty() && query::ability_ready(self.state, &foe.id, a) && !self.unseen(foe, block, a, [reactor.id.as_str()]))
             .map(|a| self.roll_value(foe, block, &a.effects, reactor, kind, 0, Footing::of(a)))
             .fold((0.0, 0.0), |b, v| if v.0 > b.0 + 1e-9 { v } else { b });
         self.reading_rolls.set(outer);

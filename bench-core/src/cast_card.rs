@@ -3,7 +3,7 @@
 use serde::Serialize;
 
 use crate::spell::{DelayTrigger, DelayedEffect, RepeatCost};
-use crate::effect::{Duration, Effect, SavingThrow, TargetRequirement};
+use crate::effect::{Duration, Effect, MustSee, SavingThrow, TargetRequirement};
 use crate::encounter::{Combatant, EncounterState, EndState};
 use crate::engine::{self, block_of, sections, TargetCount};
 use crate::rules_vintage::RulesVintage;
@@ -66,6 +66,9 @@ pub struct CastCard {
     /// What the caster's later repeat of these effects costs (ADR 0030), for a repeating spell.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repeat: Option<RepeatCost>,
+    /// What the caster has to see to cast it, or nothing to say.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sight: Option<&'static str>,
     pub agent_clauses: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub upcast_clause: Option<String>,
@@ -158,6 +161,7 @@ pub fn card(vintage: RulesVintage, spell: &SpellEffect, caster: Option<CardCaste
         delayed,
         targets,
         repeat: spell.repeat,
+        sight: sight_line(vintage, spell),
         agent_clauses: spell.agent_clauses.clone(),
         upcast_clause: spell.upcast_clause.clone(),
         upcast: cast_level > spell.level,
@@ -172,6 +176,18 @@ pub fn card(vintage: RulesVintage, spell: &SpellEffect, caster: Option<CardCaste
     };
     card.text = render(&card);
     Ok(card)
+}
+
+/// The must-see rule as the engine reads it for this entry (ADR 0017).
+fn sight_line(vintage: RulesVintage, spell: &SpellEffect) -> Option<&'static str> {
+    if vintage < RulesVintage::SightTargeting {
+        return None;
+    }
+    match spell.must_see {
+        Some(MustSee::Target) => Some("Sight: the caster must see every creature it targets. Naming itself, it only has to be able to see."),
+        Some(MustSee::Point) => Some("Sight: the caster must be able to see: not Blinded without Blindsight, or in darkness without a sense for it."),
+        _ => spell.effects.iter().any(Effect::holds_sight_teleport).then_some("Sight: the teleport needs a caster that can see."),
+    }
 }
 
 /// A combatant the cast's creature-type limit rules out.
@@ -364,6 +380,7 @@ fn render(card: &CastCard) -> String {
         _ => "`bench action`".to_string(),
     };
     lines.push(format!("Targets: {command} {}.", card.targets));
+    lines.extend(card.sight.map(str::to_string));
     if let Some(cost) = card.repeat {
         let cost = match cost {
             RepeatCost::Action => "Action",
@@ -469,6 +486,16 @@ mod tests {
             let line = format!("Repeat: {cost_name}. On later turns, while concentration lasts, `bench action <caster> repeat <target-id>...` repeats these effects at level 3 and spends no slot.");
             assert!(card.text.lines().any(|l| l == line), "{}", card.text);
         }
+    }
+
+    #[test]
+    fn a_saves_own_advantage_prints_with_its_effect() {
+        let mut spell = cinder_wave();
+        assert!(!card(RulesVintage::CURRENT, &spell, None, None).unwrap().text.contains("fighting"));
+        let Effect::SavingThrow(save) = &mut spell.effects[0] else { panic!("a save") };
+        save.advantage = Some(crate::effect::SaveAdvantage::Fighting);
+        let text = card(RulesVintage::CURRENT, &spell, None, None).unwrap().text;
+        assert!(text.contains("\"advantage\":\"fighting\""), "{text}");
     }
 
     #[test]

@@ -479,7 +479,6 @@
     },
     {
       "agent_clauses": [
-        "Target has Advantage on the save if the caster or its allies are fighting it.",
         "The caster has a telepathic link with the Charmed target."
       ],
       "desc": "Level 7 spell. Cast Dominate Person.",

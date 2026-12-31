@@ -293,6 +293,9 @@ pub struct SavingThrow {
     /// skipped with no roll.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_has: Option<TargetRequirement>,
+    /// When the target rolls this save with Advantage. Its repeat save never does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advantage: Option<SaveAdvantage>,
     pub damage: Vec<Damage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_failure: Vec<Effect>,
@@ -307,6 +310,14 @@ pub struct SavingThrow {
     /// group as `repeat_damage`, and is read from the `RepeatSaves` rules vintage on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save_count: Option<SaveCount>,
+}
+
+/// A saving throw's `advantage`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SaveAdvantage {
+    /// "If you or your allies are fighting it": the target is on another side than the caster.
+    Fighting,
 }
 
 /// A saving throw's `target_has`. Paralyzed, Petrified, Stunned and Unconscious count as
@@ -1315,11 +1326,35 @@ pub struct TempHp {
     pub modifier: i32,
 }
 
+/// What a spell or ability asks its user to see when it is used (ADR 0017).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MustSee {
+    /// Every creature it targets.
+    Target,
+    /// A point or a space, so the user only has to be able to see at all.
+    Point,
+    /// The text mentions sight, but the use doesn't need it.
+    Nothing,
+}
+
+/// Refuses a `needs_sight` teleport beside `must_see: "point"`, which says the same thing twice.
+pub(crate) fn check_sight_key<'a>(key: Option<MustSee>, mut effects: impl Iterator<Item = &'a Effect>) -> Result<(), String> {
+    if key == Some(MustSee::Point) && effects.any(Effect::holds_sight_teleport) {
+        return Err("must_see point and a teleport's needs_sight say the same thing twice; drop needs_sight".into());
+    }
+    Ok(())
+}
+
 /// Teleport.
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Teleport {
     pub range: u32,
     pub destination: String,
+    /// The text asks the user to see the destination: a user that can't see at all doesn't
+    /// teleport (ADR 0017).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_sight: bool,
     /// Who is teleported: the creature using the ability (the default) or each target the
     /// effect resolves against.
     #[serde(default, skip_serializing_if = "TeleportSubject::is_actor")]
@@ -1959,6 +1994,10 @@ impl Effect {
     /// Whether a `summon` sits here or in a nested effect.
     pub fn holds_summon(&self) -> bool {
         matches!(self, Effect::Summon(_)) || self.children().any(Effect::holds_summon)
+    }
+
+    pub(crate) fn holds_sight_teleport(&self) -> bool {
+        matches!(self, Effect::Teleport(t) if t.needs_sight) || self.children().any(Effect::holds_sight_teleport)
     }
 
     /// Whether the effect resolves against its own count of targets, whatever the spell's cap.

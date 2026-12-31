@@ -57,7 +57,7 @@ Two combatants are engaged when they are in melee with each other. The engine tr
 _Avoid_: Adjacent, in contact
 
 **Sees**:
-One combatant sees another unless the other is Invisible and the first has no Blindsight, Truesight or See Invisible, the first is Blinded and has no Blindsight, or the encounter is in Darkness and the first has no Darkvision, Blindsight or Truesight. Sense ranges don't count, and line of sight is otherwise assumed. Invisible's attack effects, the Frightened condition and Opportunity Attacks all use this.
+One combatant sees another unless the other is Invisible and the first has no Blindsight, Truesight or See Invisible, the first is Blinded and has no Blindsight, or the encounter is in Darkness and the first has no Darkvision, Blindsight or Truesight. Sense ranges don't count, and line of sight is otherwise assumed. Invisible's attack effects, the Frightened condition, Opportunity Attacks and targeting that needs sight (see Must see) all use this.
 _Avoid_: Line of sight, visible to
 
 **Must see**:
@@ -362,6 +362,10 @@ _Avoid_: Hit Point floor, death save, extra life
 **Target requirement**:
 A condition a creature must already have for a saving throw to affect it (the Sea Hag's Death Glare works only on a Frightened creature). It can also ask that the creature using the ability caused that condition. A creature without it is skipped with no roll.
 _Avoid_: Condition gate, prerequisite, trigger
+
+**Target sight**:
+What a saving throw asks its target to see before it can be affected: the creature using the ability (the ghost's Horrific Visage), or the effect itself (Hypnotic Pattern), which only asks that the target can see at all. A creature that can't is skipped with no roll. An Unconscious creature, or one down at 0 Hit Points, never sees here.
+_Avoid_: Must see (that is the user's own sight), needs sight (the aura rule)
 
 **Effect choice**:
 A set of named options in an ability, of which its user picks exactly one each time it uses the ability, before any roll (Eyebite's Asleep, Panicked or Sickened). Every target of that use gets the same option. A repeat is a new use, so it picks again.

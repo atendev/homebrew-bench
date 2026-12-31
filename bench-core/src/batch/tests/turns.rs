@@ -204,3 +204,27 @@ fn a_homebrew_teleporter_teleports_itself_and_targets_nobody() {
     assert!(log.contains("DECISION blinker bonus action: teleport -> none | reason: teleports clear of "), "{log}");
 }
 
+#[test]
+fn a_blinded_caster_whose_spells_all_need_sight_falls_back_and_submits_nothing_refused() {
+    let zap = crate::testing::homebrew_spell("zap", 1, "action", serde_json::json!({"must_see": "target", "effects": [{"damage": {"dice": "1d4", "type": "force"}}]}));
+    let mut mage = crate::testing::test_stat_block("mage", "Mage", 30, 12);
+    mage.actions.push(serde_json::from_value(serde_json::json!({"id": "zap", "name": "Zap", "kind": "modeled", "effects": [{"cast": {"spell_id": "zap", "upcast": false}}]})).unwrap());
+    let mut state = crate::testing::arena(mage, 30, &[("orc", "far")], vec![]);
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+    state.homebrew_spells = vec![zap];
+    state.combatants[0].side_id = crate::encounter::PARTY_SIDE.into();
+    let id = state.combatants[0].id.clone();
+    let constants = crate::tactics::PolicyConstants::default();
+    let turn = |state: &EncounterState| {
+        let mut state = state.clone();
+        let mut log = super::super::log::Log::new(true);
+        super::super::fight::take_turn(&mut state, &id, &constants, &mut log, &mut 0);
+        assert!(log.failures.is_empty(), "{:?}", log.lines);
+        log.lines.unwrap().join("\n")
+    };
+    let sighted = turn(&state);
+    assert!(sighted.contains("zap"), "{sighted}");
+    state.combatants[0].conditions.push(serde_json::from_value(serde_json::json!({"condition": "blinded", "duration": {"rounds": 10}})).unwrap());
+    let blind = turn(&state);
+    assert!(!blind.contains("zap") && blind.contains("no legal plan"), "{blind}");
+}

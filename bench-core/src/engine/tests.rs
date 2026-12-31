@@ -21,6 +21,7 @@ mod lighting;
 mod legendary_resistance;
 mod magic_resistance;
 mod modifiers_and_haste;
+mod must_see;
 mod no_actions;
 mod folded_spells;
 mod opportunity_and_legendary;
@@ -29,6 +30,7 @@ mod repeat_damage;
 mod save_count;
 mod repeat_saves_and_holds;
 mod riders;
+mod save_advantage;
 mod save_immunity;
 mod save_rolls_and_teleport;
 mod shield_parry_and_windows;
@@ -55,7 +57,7 @@ pub(crate) use crate::testing::{block_of, cast_effect, combatant_index, end_turn
 
 fn recharge_state(dice: &str, seed: u64) -> EncounterState {
     let mut block = test_stat_block("drake", "Drake", 20, 12);
-    block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "breath".into(),
         name: "Breath".into(),
         desc: None,
@@ -85,7 +87,7 @@ fn gated(dice: &str, modifier: i32, damage_type: DamageType, condition: Option<C
 /// A goblin that cannot miss a fighter with an attack made of `damage` and `on_hit` effects.
 fn attack_state(damage: Vec<Damage>, on_hit: Vec<Effect>, setup: impl FnOnce(&mut StatBlock, &mut Combatant)) -> EncounterState {
     let mut goblin_block = test_stat_block("goblin", "Goblin", 7, 15);
-    goblin_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    goblin_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "bite".into(),
         name: "Bite".into(),
         desc: None,
@@ -135,6 +137,7 @@ fn save_damage(dc: i32, half_on_success: bool, damage: Vec<Damage>, setup: impl 
         creature_type_gate: None,
         creature_type_exclude: None,
         target_has: None,
+        advantage: None,
         damage,
         on_failure: vec![],
         repeat_damage: vec![],
@@ -151,7 +154,7 @@ fn fx(value: serde_json::Value) -> Effect {
 }
 
 fn ability(id: &str, effects: Vec<Effect>, usage: Option<Usage>) -> crate::stat_block::AbilityEntry {
-    crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: id.into(),
         name: id.into(),
         desc: None,
@@ -305,7 +308,7 @@ fn three_way_encounter() -> EncounterState {
 }
 
 fn weapon(id: &str, modifier: i32, damage: i32, range: Option<(u32, u32)>, usage: Option<Usage>) -> crate::stat_block::AbilityEntry {
-    crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: id.into(),
         name: id.into(),
         desc: None,
@@ -346,7 +349,7 @@ fn oa(reactor: &str, attack: Option<&str>) -> OpportunityAttack {
 }
 
 fn no_provoke_trait() -> crate::stat_block::AbilityEntry {
-    crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "flyby".into(),
         name: "Flyby".into(),
         desc: None,
@@ -444,6 +447,7 @@ fn dex_save() -> crate::effect::SavingThrow {
         creature_type_gate: None,
         creature_type_exclude: None,
         target_has: None,
+        advantage: None,
         damage: vec![],
         on_failure: vec![],
         repeat_damage: vec![],

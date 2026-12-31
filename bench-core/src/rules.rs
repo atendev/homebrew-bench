@@ -1,6 +1,6 @@
 //! Rules the engine resolves and the tactics policy scores. One copy, so the planner cannot drift from the engine.
 
-use crate::effect::{Damage, Effect, SavingThrow, TargetRequirement};
+use crate::effect::{Damage, Effect, RollDisposition, SaveAdvantage, SavingThrow, TargetRequirement};
 use crate::encounter::{Combatant, EncounterState, EndState, SaveImmunity};
 use crate::engine::STOPS_ACTING;
 use crate::stat_block::{Condition, DamageType, StatBlock};
@@ -54,6 +54,14 @@ pub fn save_skips(save: &SavingThrow, source: SaveSource, target: &Combatant, cr
     !save.reaches(creature_type)
         || save.target_has.as_ref().is_some_and(|r| !meets_requirement(target, source.actor, r))
         || source.bars(save, &target.id)
+}
+
+/// The Advantage or Disadvantage `save` itself gives `target` against `source`. The engine and the
+/// planner both ask this.
+pub fn save_advantage(save: &SavingThrow, source: &Combatant, target: &Combatant) -> Option<RollDisposition> {
+    match save.advantage? {
+        SaveAdvantage::Fighting => (source.side_id != target.side_id).then_some(RollDisposition::Advantage),
+    }
 }
 
 /// Whether `effects` cannot touch `target`: there are effects, and every one is a saving throw that

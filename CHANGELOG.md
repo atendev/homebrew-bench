@@ -4,6 +4,8 @@
 
 ### Added
 
+- The engine is 0.1.143. A spell or ability may say what its user must see, and a creature that cannot see it is refused. No shipped entry uses it yet.
+- The engine is 0.1.142. Charm Person, Charm Monster and both Dominates give Advantage on the save to a target being fought.
 - The engine is 0.1.141. The planner no longer drops a held control spell to cast a summon, so the Giant Insect, Summon Dragon and Animate Objects rows changed.
 - The engine is 0.1.140. `damage_per_cast` counts repeat-save damage, so the Weird and Phantasmal Killer rows changed.
 - The engine is 0.1.139. A `long` summon is pre-cast in batch and live, and its creature fights from round 1. Older saved encounters replay without it. No stored row changes.

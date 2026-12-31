@@ -48,7 +48,12 @@ impl<'a> Ctx<'a> {
                 if save.on_failure.iter().any(lands)
                     && self.block(actor).is_some_and(|b| !save_skips(save, SaveSource::new(self.state, &zone.source, None), actor, &b.creature_type)) =>
             {
-                self.save_success(actor, save.ability, save.dc, query::zone_magic(self.state, zone))
+                let magic = query::zone_magic(self.state, zone);
+                // As the engine reads it: a source that left the fight gives no Advantage.
+                match self.combatant(&zone.source) {
+                    Some(source) => self.first_save_success(source, save, actor, magic),
+                    None => self.save_success(actor, save.ability, save.dc, magic),
+                }
             }
             effect if lands(effect) => 0.0,
             _ => 1.0,

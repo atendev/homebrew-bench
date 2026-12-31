@@ -67,6 +67,14 @@ impl<'a> Ctx<'a> {
     }
 
     fn plan_written(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
+        if self.unseen(actor, block, ability, []) {
+            return None;
+        }
+        self.plan_sighted(actor, block, ability, section)
+            .filter(|p| !self.unseen(actor, block, ability, p.targets.iter().map(String::as_str)))
+    }
+
+    fn plan_sighted(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, section: Section) -> Option<Plan> {
         let resource = usage_word(block, &self.book, ability);
         if self.breaks_own_concentration(actor, block, ability) || only_disengages(&ability.effects) {
             return None;

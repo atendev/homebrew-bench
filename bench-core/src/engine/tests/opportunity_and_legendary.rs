@@ -60,7 +60,7 @@ fn the_default_attack_is_the_first_at_will_melee_leaf() {
     use crate::effect::{ChoiceOption, Multiattack, MultiattackStep};
     let mut block = test_stat_block("m", "M", 20, 10);
     block.actions = vec![
-        crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+        crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
             id: "multiattack".into(),
             name: "Multiattack".into(),
             desc: None,
