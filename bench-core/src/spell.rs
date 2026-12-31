@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use crate::rules_vintage::RulesVintage;
-use crate::effect::{Duration, Effect};
+use crate::effect::{Duration, Effect, MustSee};
 use crate::stat_block::{DamageType, IntakeFlag};
 use crate::FastMap;
 
@@ -133,6 +133,9 @@ pub struct SpellEffect {
     /// and no delayed effects, raises it. Absent, every id passed is taken (ADR 0023).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_count: Option<u32>,
+    /// What the text asks the caster to see; absent when it asks nothing (ADR 0017).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub must_see: Option<MustSee>,
     #[serde(deserialize_with = "checked_effects")]
     pub effects: Vec<Effect>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -170,12 +173,36 @@ impl SpellEffect {
         spell.check_delayed()?;
         spell.check_scaling()?;
         spell.check_summons()?;
+        crate::effect::check_sight_key(spell.must_see, spell.all_effects()).map_err(|e| format!("spell {}: {e}", spell.id))?;
         for variant in spell.variants() {
             variant.check_target_count()?;
             variant.check_zones()?;
             variant.check_repeat()?;
         }
         Ok(spell)
+    }
+
+    /// The top-level effects and the delayed ones.
+    fn all_effects(&self) -> impl Iterator<Item = &Effect> {
+        self.effects.iter().chain(self.delayed.iter().map(|d| &d.effect))
+    }
+
+    /// Refuses a pasted text that says "you can see" or "you see" when the entry doesn't say what
+    /// the caster must see (ADR 0021). Read for a `--spell` file only, never for a save.
+    fn check_sight_stated(&self) -> Result<(), String> {
+        let Some(pasted) = &self.pasted_source else { return Ok(()) };
+        if self.must_see.is_some() || self.all_effects().any(Effect::holds_sight_teleport) {
+            return Ok(());
+        }
+        let text = pasted.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+        let says = |phrase: &str| text.match_indices(phrase).any(|(at, _)| !text[at + phrase.len()..].starts_with(char::is_alphabetic));
+        match ["you can see", "you see"].into_iter().find(|p| says(p)) {
+            Some(phrase) => Err(format!(
+                "spell {} says \"{phrase}\": set must_see to target, point or nothing, or set needs_sight on its teleport",
+                self.id
+            )),
+            None => Ok(()),
+        }
     }
 
     /// Whether a slot above the spell's level changes its effect or its clause text.
@@ -666,6 +693,7 @@ pub fn load_homebrew<P: AsRef<std::path::Path>>(paths: &[P]) -> Result<Vec<Spell
         let text = std::fs::read_to_string(path).map_err(|e| format!("{name}: failed to read: {e}"))?;
         let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{name}: invalid json: {e}"))?;
         let spell = SpellEffect::parse(value).map_err(|e| format!("{name}: {e}"))?;
+        spell.check_sight_stated().map_err(|e| format!("{name}: {e}"))?;
         if spell.source != HOMEBREW_SOURCE {
             return Err(format!("{name}: spell {} has source {}, and a spell file must be homebrew", spell.id, spell.source));
         }

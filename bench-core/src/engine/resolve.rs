@@ -312,6 +312,10 @@ fn resolve_teleport(
     if subjects.is_empty() {
         return Err(EngineError::Illegal("a teleport of its target needs a target".into()));
     }
+    if let Some(reason) = sight::teleport_blocked(state, &state.combatants[index_of(state, actor_id)?], &teleport) {
+        events.push(event("no_effect", format!("{reason}, so the teleport is skipped"), actor_id, actor_id));
+        return Ok(());
+    }
     for subject in subjects {
         let i = index_of(state, &subject)?;
         near_after_teleport(state, i, &subject);

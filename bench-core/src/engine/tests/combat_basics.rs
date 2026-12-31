@@ -36,7 +36,7 @@ fn all_conditions_are_closed_vocabulary() {
 fn attack_hits_and_deals_damage() {
     let goblin_block = test_stat_block("goblin", "Goblin", 7, 15);
     let mut goblin_block_with_action = goblin_block.clone();
-    goblin_block_with_action.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    goblin_block_with_action.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "scimitar".into(),
         name: "Scimitar".into(),
         desc: None,
@@ -84,7 +84,7 @@ fn attack_hits_and_deals_damage() {
 fn pc_drops_to_zero_becomes_unconscious() {
     let goblin_block = test_stat_block("goblin", "Goblin", 7, 15);
     let mut goblin_block_with_action = goblin_block.clone();
-    goblin_block_with_action.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    goblin_block_with_action.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "smash".into(),
         name: "Smash".into(),
         desc: None,
@@ -129,7 +129,7 @@ fn pc_drops_to_zero_becomes_unconscious() {
 #[test]
 fn monster_dies_at_zero() {
     let mut fighter_block = test_stat_block("fighter", "Fighter", 20, 16);
-    fighter_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    fighter_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "smash".into(),
         name: "Smash".into(),
         desc: None,
@@ -367,7 +367,7 @@ fn initiative_rolls_with_grouping() {
 #[test]
 fn multiattack_choice_resolves_k_distinct_picks() {
     let mut attacker_block = test_stat_block("attacker", "Attacker", 30, 15);
-    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "multiattack".into(),
         name: "Multiattack".into(),
         desc: None,
@@ -389,7 +389,7 @@ fn multiattack_choice_resolves_k_distinct_picks() {
         usage: None,
         trigger: None,
     });
-    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "claw".into(),
         name: "Claw".into(),
         desc: None,
@@ -407,7 +407,7 @@ fn multiattack_choice_resolves_k_distinct_picks() {
         usage: None,
         trigger: None,
     });
-    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "bite".into(),
         name: "Bite".into(),
         desc: None,
@@ -451,7 +451,7 @@ fn multiattack_choice_resolves_k_distinct_picks() {
 #[test]
 fn multiattack_alternatives_and_spell_slots() {
     use crate::effect::{Cast, ChoiceOption, Multiattack, MultiattackStep};
-    let melee = |id: &str, dice: &str| crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    let melee = |id: &str, dice: &str| crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: id.into(),
         name: id.into(),
         desc: None,
@@ -521,7 +521,7 @@ fn multiattack_alternatives_and_spell_slots() {
 fn multiattack_cast_requires_the_named_action() {
     use crate::effect::{Cast, Multiattack, MultiattackStep};
     let mut attacker_block = test_stat_block("attacker", "Attacker", 30, 15);
-    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    attacker_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "multiattack".into(),
         name: "Multiattack".into(),
         desc: None,
@@ -551,7 +551,7 @@ fn concentration_breaks_on_damage() {
     let mut fighter_block = test_stat_block("fighter", "Fighter", 20, 16);
     fighter_block.class = Some("fighter".into());
     let mut goblin_block = test_stat_block("goblin", "Goblin", 7, 15);
-    goblin_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    goblin_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "arrow".into(),
         name: "Arrow".into(),
         desc: None,
@@ -595,7 +595,7 @@ fn concentration_breaks_on_damage() {
 fn entered_damage_dice_mark_every_target_of_one_damage_roll() {
     let mut caster = test_stat_block("caster", "Caster", 20, 12);
     caster.class = Some("wizard".into());
-    caster.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    caster.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: "burst".into(),
         name: "Burst".into(),
         desc: None,

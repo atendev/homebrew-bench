@@ -3,7 +3,7 @@
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::HashMap;
 
-use crate::effect::{Effect, Lighting, ReactionTrigger, Usage};
+use crate::effect::{Effect, Lighting, MustSee, ReactionTrigger, Usage};
 use crate::FastMap;
 
 /// Ability score names.
@@ -218,6 +218,10 @@ pub struct AbilityEntry {
     pub default_resolution: Option<DefaultResolution>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage: Option<Usage>,
+    /// What the text asks its user to see; absent when it asks nothing (ADR 0017). A spell the
+    /// ability casts is also held to the spell's own key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub must_see: Option<MustSee>,
     /// The ability or aura is a magical effect that is not a spell, so Magic Resistance applies
     /// to its saves. Set only where the text says so.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -530,6 +534,7 @@ pub fn check_cast_levels(entry: &AbilityEntry, book: &crate::spell::SpellBook) -
 }
 
 fn check_trigger<E: serde::de::Error>(entry: &AbilityEntry, reaction: bool) -> Result<(), E> {
+    crate::effect::check_sight_key(entry.must_see, entry.effects.iter()).map_err(|e| E::custom(format!("{}: {e}", entry.id)))?;
     if entry.trigger.is_some() && !reaction {
         return Err(E::custom(format!("{}: a trigger belongs on a reaction", entry.id)));
     }

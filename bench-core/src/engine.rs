@@ -24,6 +24,7 @@ mod repeat_save;
 mod resolve;
 mod rolls;
 mod scaling;
+mod sight;
 mod summoned;
 mod targets;
 mod turn;

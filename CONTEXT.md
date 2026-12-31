@@ -57,7 +57,7 @@ Two combatants are engaged when they are in melee with each other. The engine tr
 _Avoid_: Adjacent, in contact
 
 **Sees**:
-One combatant sees another unless the other is Invisible and the first has no Blindsight, Truesight or See Invisible, the first is Blinded and has no Blindsight, or the encounter is in Darkness and the first has no Darkvision, Blindsight or Truesight. Sense ranges don't count, and line of sight is otherwise assumed. Invisible's attack effects, the Frightened condition and Opportunity Attacks all use this.
+One combatant sees another unless the other is Invisible and the first has no Blindsight, Truesight or See Invisible, the first is Blinded and has no Blindsight, or the encounter is in Darkness and the first has no Darkvision, Blindsight or Truesight. Sense ranges don't count, and line of sight is otherwise assumed. Invisible's attack effects, the Frightened condition, Opportunity Attacks and targeting that needs sight (see Must see) all use this.
 _Avoid_: Line of sight, visible to
 
 **Must see**:

@@ -18,7 +18,7 @@ fn block(id: &str, hp: i32, ac: i32) -> StatBlock {
 }
 
 fn melee(id: &str, modifier: i32, dice: &str) -> AbilityEntry {
-    AbilityEntry { magical_effect: false, repeats_spell: false,
+    AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: id.into(),
         name: id.into(),
         desc: None,

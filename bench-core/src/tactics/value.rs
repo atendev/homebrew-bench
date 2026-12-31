@@ -4,6 +4,10 @@ use crate::rules_vintage::RulesVintage;
 impl<'a> Ctx<'a> {
     pub(super) fn ability_value(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, target: &Combatant, depth: u8, footing: Footing) -> (Value, Vec<Vec<usize>>) {
         let footing = Footing { ability: Some(&ability.id), magic: Magic::of(ability), ..footing };
+        // Only a use of its own: a Multiattack step is read through at a greater depth.
+        if depth == 0 && self.unseen(actor, block, ability, [target.id.as_str()]) {
+            return Default::default();
+        }
         let mut total = Value::default();
         let mut picks = Vec::new();
         for effect in &ability.effects {
@@ -108,6 +112,7 @@ impl<'a> Ctx<'a> {
                 let target_threat = if factor == 0.0 || self.threat_nesting.get() >= MAX_THREAT_NESTING { 0.0 } else { self.threat(target) };
                 Value { control: factor * target_threat, ..Default::default() }
             }
+            Effect::Teleport(teleport) if query::teleport_blocked(self.state, actor, teleport).is_some() => Value::default(),
             Effect::Teleport(teleport) if teleport.subject == TeleportSubject::Actor => Value { survival: self.teleport_value(actor, footing), ..Default::default() },
             Effect::Teleport(_) => {
                 let factor = if depth > 3 { 0.0 } else { self.target_teleport_factor(target, target_block) };

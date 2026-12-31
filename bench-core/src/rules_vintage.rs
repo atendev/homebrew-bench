@@ -62,13 +62,16 @@ pub enum RulesVintage {
     /// A pre-cast makes the creature of a top-level `summon`, at its caster's range from each
     /// enemy, and takes no target for it (ADR 0022).
     PreCastSummons,
+    /// A `must_see` action, cast or repeat, and a `needs_sight` teleport, read the user's sight
+    /// (ADR 0017).
+    SightTargeting,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::PreCastSummons;
+    pub const CURRENT: Self = Self::SightTargeting;
 
-    const CHAIN: [Self; 23] = [
+    const CHAIN: [Self; 24] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -92,6 +95,7 @@ impl RulesVintage {
         Self::RemoveWindows,
         Self::HeldSpeedZero,
         Self::PreCastSummons,
+        Self::SightTargeting,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -158,10 +162,12 @@ pub(crate) struct SettingsWire {
     held_speed_zero: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pre_cast_summons: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    sight_targeting: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 22] {
+    fn keys(&self) -> [bool; 23] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -185,6 +191,7 @@ impl SettingsWire {
             self.remove_windows,
             self.held_speed_zero,
             self.pre_cast_summons,
+            self.sight_targeting,
         ]
     }
 }
@@ -217,6 +224,7 @@ impl From<EncounterSettings> for SettingsWire {
             remove_windows: on(RulesVintage::RemoveWindows),
             held_speed_zero: on(RulesVintage::HeldSpeedZero),
             pre_cast_summons: on(RulesVintage::PreCastSummons),
+            sight_targeting: on(RulesVintage::SightTargeting),
         }
     }
 }
