@@ -44,6 +44,8 @@ The harm from casting Charm Person is much smaller, not gone: at party level 5 t
 ### The other readers of the price (decided in auto mode)
 
 - **Threat average.** `threat_unnested` leaves the charmers out for each ability the ban bars and divides by the foes that remain, and that ability is worth 0 when none remain. Heals and other allowed uses still count every foe. `attack_share_of` does the same; the probe did not test that part. An alone bearer then has 0 threat and ranks last, which is right while another opponent can act.
+- **Concentration keep.** `concentration_keep` skips a charmed foe's abilities that the ban bars against the caster. Today it still counts that foe's area saves. Not probed.
+- **Focused.** `damage_events` calls a target focused when no other opponent can act. It uses the same check as the free first target, so an alone bearer no longer counts as another opponent there. Not probed.
 - **Wake cost.** It reads the same price from the target as it stands. A creature under Charm Person has no wake cost while others stand, so allies attack it at its normal rank. This amends 160 and 176, which had it attacked last.
 - **Escape.** `choose_escape` reads the same price in both its branches, since a grapple's `also` can hold Charmed. It must read it before it removes the condition, or the alone case never shows.
 - **Irresistible Dance and Compulsion** take the rule with no special price: 0.5, or 1.0 when alone. Dance's other modifiers are priced beside it as now. **Dominate** takes it too until 261, where `controlled` prices itself higher and wins as the highest factor.
@@ -63,6 +65,7 @@ The harm from casting Charm Person is much smaller, not gone: at party level 5 t
 
 - 0.5 always: the ends-on-damage copy loses up to 6 points.
 - 0 while others stand, whatever the charm: it halves the lift of a charm that damage can't end.
+- 0 when alone too, for a charm that damage ends. The probe can't tell this apart from the decided rule: such a spell is never cast, so its lift is 0, and the decided rule's intervals all include 0. 1.0 is kept on reasoning: with only charmers left, the bearer loses its whole turn's attacks, and one rule then covers both kinds of charm.
 - The measured fall in average threat: no better than 0 for one kind of charm, and worse than 0.5 for the other.
 - 0.75 or 1.0 while others stand: better for the long charm at high levels, worse for Compulsion's shape.
 - Counting only opponents within reach: the price would change with every move.
@@ -77,6 +80,7 @@ The master numbers them; this session leaves `map.md` alone.
    - the second round scaled only when alone, and only on the Charmed factor
    - no wake cost under Charm Person while others stand; a free first target when alone, for a strike, an area and a zone; no free target when another enemy can act
    - threat: harm skips the charmer, heals still count, no division by zero
+   - the concentration estimate ignores a charmed foe's area against its charmer, and an alone bearer does not stop another target from being focused
    - Charm Person's 0 does not hide a Frightened or Restrained factor on the same target
    - escape: an alone bearer tries it, one with other targets does not, and a grapple with Charmed in `also`
    - one caster against one charmed creature ends before the round cap

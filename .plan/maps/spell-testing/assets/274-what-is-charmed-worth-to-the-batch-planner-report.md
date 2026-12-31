@@ -26,3 +26,10 @@ Tables: [274-probe-results.md](274-probe-results.md). `274-probe.patch` was buil
 
 ## Audit
 
+Round 1: approved. Claude (claude-opus-5-6) scored it 8. Gemini was skipped (weekly quota used up) and so was GPT (17 Copilot credits left), so one seat judged this. It found no blocking problem and three minor ones. All were fixed and none declined:
+
+- "0 when alone if damage ends it" is now listed as excluded, and the answer says the probe can't tell it apart from the decided rule.
+- `concentration_keep` is now among the readers the build changes.
+- `damage_events` now shares the check for an alone bearer.
+
+The main thread decided the last two after the grilling round, so the subagent did not see them.
