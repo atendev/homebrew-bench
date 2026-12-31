@@ -54,3 +54,22 @@ fn the_repeat_save_gets_no_advantage() {
     let repeat = turn.iter().find(|e| e.kind == "repeat_save").unwrap();
     assert!(!repeat.message.contains("Advantage"), "{repeat:?}");
 }
+
+#[test]
+fn a_zone_whose_caster_left_the_fight_still_rolls_its_save() {
+    let mut state = facing(serde_json::json!([]));
+    let slick = crate::spell::SpellEffect::parse(serde_json::json!({
+        "id": "beguile", "name": "Slick", "source": "homebrew", "pasted_source": "Slick",
+        "level": 1, "casting_time": "action", "concentration": false,
+        "effects": [{"zone": {"area": {"cube": {"size": 10}}, "duration": {"minutes": 1}, "origin": "target_point", "on": ["end_turn"],
+            "effect": {"saving_throw": {"ability": "dex", "dc": 30, "half_on_success": false, "no_damage_on_success": true, "damage": []}}}}],
+    }))
+    .unwrap_or_else(|e| panic!("{e}"));
+    state.homebrew_spells = vec![slick];
+    act(&mut state, "mage", "beguile", &["ogre"]).unwrap();
+    state.combatants.retain(|c| c.id != "mage");
+    state.initiative_order.retain(|id| id != "mage");
+    state.active_turn = Some("ogre".into());
+    let turn = step_events(&mut state, StepRequest::end_turn()).unwrap();
+    assert!(turn.iter().any(|e| e.kind == "save"), "{turn:?}");
+}

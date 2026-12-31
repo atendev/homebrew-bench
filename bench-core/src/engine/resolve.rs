@@ -534,7 +534,9 @@ pub(super) fn resolve_save(
         return Ok(None);
     }
     let stakes = |state: &EncounterState| SaveStakes::Effect { save: Box::new(save.clone()), magic: state.magic };
-    let extra = save_advantage(save, &state.combatants[index_of(state, actor_id)?], &target).map(|d| (d, "fighting".to_string()));
+    // A zone outlives a source that left the fight, and nobody fights on a departed caster's side.
+    let source = state.combatants.iter().find(|c| c.id == actor_id);
+    let extra = source.and_then(|s| save_advantage(save, s, &target)).map(|d| (d, "fighting".to_string()));
     let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, later_targets, stakes, extra, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if success && save.immunity_after_success {
