@@ -4,6 +4,8 @@ title: Build the Charmed price
 type: task
 mode: AFK
 blocked_by: [273, 274]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T09:15:39Z
 ---
 
 ## Question
