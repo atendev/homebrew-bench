@@ -566,6 +566,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::KillBands => &["\"dies\"", "\"drop_to_zero\""],
         Feature::Marks => &["\"from\":\"source\""],
         Feature::Grapples => &["\"grapple\":"],
+        Feature::SaveAdvantage => &["\"advantage\":\""],
     }
 }
 
@@ -684,6 +685,8 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::KillBands => json!({"hit_point_bands": {"bands": [{"max": 10, "effects": ["dies"]}]}}),
         Feature::Marks => json!({"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}),
         Feature::Grapples => json!({"grapple": {"escape_dc": 14}}),
+        Feature::SaveAdvantage => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
+            "advantage": "fighting"}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
             "on_failure": [{"timed_modifier": {"target": {"extra_damage": {"dice": "1d8", "type": "necrotic", "from": "source"}}, "change": "none", "duration": {"rounds": 1}}}]}}),
     };

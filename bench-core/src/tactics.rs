@@ -15,7 +15,7 @@ use crate::effect::{dice_mean, Magic, Area, AreaEffect, AttackFilter, Duration, 
 use crate::encounter::{Combatant, EncounterState, EndState, RangeBand, SummonLink};
 use crate::engine::query::{self, can_act, ReactionAnswer, ReactionWindow, WindowTrigger, Within};
 use crate::engine::{concentration_dc, EscapeTarget};
-use crate::rules::{adjust_damage_mean, all_saves_skip, damage_applies, save_skips, SaveSource};
+use crate::rules::{adjust_damage_mean, all_saves_skip, damage_applies, save_advantage, save_skips, SaveSource};
 use crate::spell::SpellBook;
 use crate::stat_block::{AbilityEntry, Condition, StatBlock};
 

@@ -29,6 +29,7 @@ mod repeat_damage;
 mod save_count;
 mod repeat_saves_and_holds;
 mod riders;
+mod save_advantage;
 mod save_immunity;
 mod save_rolls_and_teleport;
 mod shield_parry_and_windows;
@@ -135,6 +136,7 @@ fn save_damage(dc: i32, half_on_success: bool, damage: Vec<Damage>, setup: impl 
         creature_type_gate: None,
         creature_type_exclude: None,
         target_has: None,
+        advantage: None,
         damage,
         on_failure: vec![],
         repeat_damage: vec![],
@@ -444,6 +446,7 @@ fn dex_save() -> crate::effect::SavingThrow {
         creature_type_gate: None,
         creature_type_exclude: None,
         target_has: None,
+        advantage: None,
         damage: vec![],
         on_failure: vec![],
         repeat_damage: vec![],

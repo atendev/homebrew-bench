@@ -472,6 +472,16 @@ mod tests {
     }
 
     #[test]
+    fn a_saves_own_advantage_prints_with_its_effect() {
+        let mut spell = cinder_wave();
+        assert!(!card(RulesVintage::CURRENT, &spell, None, None).unwrap().text.contains("fighting"));
+        let Effect::SavingThrow(save) = &mut spell.effects[0] else { panic!("a save") };
+        save.advantage = Some(crate::effect::SaveAdvantage::Fighting);
+        let text = card(RulesVintage::CURRENT, &spell, None, None).unwrap().text;
+        assert!(text.contains("\"advantage\":\"fighting\""), "{text}");
+    }
+
+    #[test]
     fn each_intake_flag_prints_after_the_engine_notes() {
         let mut spell = cinder_wave();
         assert!(!card(RulesVintage::CURRENT, &spell, None, None).unwrap().text.contains("Flag:"));

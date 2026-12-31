@@ -472,6 +472,7 @@ pub(super) fn save_succeeds(
     dc: i32,
     later_targets: &[String],
     stakes: impl FnOnce(&EncounterState) -> SaveStakes,
+    extra: Option<(RollDisposition, String)>,
     events: &mut Vec<EngineEvent>,
 ) -> Result<bool, EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
@@ -489,7 +490,7 @@ pub(super) fn save_succeeds(
         let failed = FailedSave { source_id: actor_id, target_id, ability, dc, total: None, later_targets };
         return resisted(state, failed, stakes, events);
     }
-    let save = roll_save(state, stream, target_id, ability, modifier, magical)?;
+    let save = roll_save_with(state, stream, target_id, ability, modifier, magical, extra)?;
     let success = save.total >= dc;
     events.push(EngineEvent {
         kind: "save".into(),
@@ -533,7 +534,8 @@ pub(super) fn resolve_save(
         return Ok(None);
     }
     let stakes = |state: &EncounterState| SaveStakes::Effect { save: Box::new(save.clone()), magic: state.magic };
-    let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, later_targets, stakes, events)?;
+    let extra = save_advantage(save, &state.combatants[index_of(state, actor_id)?], &target).map(|d| (d, "fighting".to_string()));
+    let success = save_succeeds(state, stream, actor_id, target_id, save.ability, save.dc, later_targets, stakes, extra, events)?;
     note_roll(state, actor_id, target_id, DelayTrigger::FailedSave, !success);
     if success && save.immunity_after_success {
         record_save_immunity(state, actor_id, target_id);

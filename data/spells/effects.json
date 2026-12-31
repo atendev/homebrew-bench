@@ -1141,7 +1141,6 @@
   },
   "charm-monster": {
     "agent_clauses": [
-      "Target has Advantage on the save if the caster or its allies are fighting it.",
       "The condition ends if the caster or its allies damage the target."
     ],
     "casting_time": "action",
@@ -1151,6 +1150,7 @@
       {
         "saving_throw": {
           "ability": "wis",
+          "advantage": "fighting",
           "damage": [],
           "dc": 0,
           "half_on_success": false,
@@ -1186,7 +1186,6 @@
   },
   "charm-person": {
     "agent_clauses": [
-      "Target has Advantage on the save if the caster or its allies are fighting it.",
       "The condition ends if the caster or its allies damage the target.",
       "The target is Friendly to the caster while Charmed."
     ],
@@ -1197,6 +1196,7 @@
       {
         "saving_throw": {
           "ability": "wis",
+          "advantage": "fighting",
           "damage": [],
           "dc": 0,
           "half_on_success": false,
@@ -1995,9 +1995,6 @@
     "source": "SRD 5.2.1"
   },
   "dominate-monster": {
-    "agent_clauses": [
-      "Target has Advantage on the save if the caster or its allies are fighting it."
-    ],
     "casting_time": "action",
     "concentration": true,
     "target_count": 1,
@@ -2005,6 +2002,7 @@
       {
         "saving_throw": {
           "ability": "wis",
+          "advantage": "fighting",
           "damage": [],
           "dc": 0,
           "half_on_success": false,
@@ -2036,7 +2034,6 @@
   },
   "dominate-person": {
     "agent_clauses": [
-      "Target has Advantage on the save if the caster or its allies are fighting it.",
       "The caster has a telepathic link with the Charmed target."
     ],
     "casting_time": "action",
@@ -2046,6 +2043,7 @@
       {
         "saving_throw": {
           "ability": "wis",
+          "advantage": "fighting",
           "damage": [],
           "dc": 0,
           "half_on_success": false,
