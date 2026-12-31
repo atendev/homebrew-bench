@@ -3,7 +3,7 @@ id: 261
 title: Build the controlled modifier and the Dominates
 type: task
 mode: AFK
-blocked_by: [260]
+blocked_by: [260, 273]
 ---
 
 ## Question

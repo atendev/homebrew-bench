@@ -3,7 +3,7 @@ id: 259
 title: Build the Command and Compulsion entries
 type: task
 mode: AFK
-blocked_by: []
+blocked_by: [273]
 ---
 
 ## Question
