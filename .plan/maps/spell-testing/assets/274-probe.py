@@ -6,7 +6,8 @@ import json, os, pathlib, subprocess, sys
 bench, out, fights = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]
 out.mkdir(parents=True, exist_ok=True)
 ARMS = {"today": {}, "today-avg": {"PROBE_AVG": "1"}} | {
-    a: {"PROBE_PRICE": a, "PROBE_AVG": "1"} for a in ("flat:0", "flat:0.25", "last:0", "last:0.25", "last:0.5", "drop")}
+    a: {"PROBE_PRICE": a, "PROBE_AVG": "1"} for a in ("flat:0", "flat:0.25", "last:0", "last:0.25", "last:0.5", "last:0.75", "last:1", "drop", "q:0.5")} | {
+    f"{a}-lone": {"PROBE_PRICE": a, "PROBE_AVG": "1", "PROBE_LONE": "1"} for a in ("last:0", "q:0.5")}
 hour = {"duration": {"hours": 1}}
 SPELLS = {
     "ends-1": (1, False, hour | {"ends_on_damage": True}, 1),
@@ -15,6 +16,8 @@ SPELLS = {
     "lasts-4": (4, False, hour, 1),
     "compulsion": (4, True, {"duration": {"until_save": {"ability": "wis", "concentration": True}}}, 3),
     "irresistible-dance": None,
+    "dominate-person": None,
+    "dominate-monster": None,
 }
 pick = lambda i, all_: sys.argv[i].split(",") if len(sys.argv) > i else list(all_)
 pct = lambda x: f"{100 * x['mean']:+.1f} [{100 * x['low']:+.1f}, {100 * x['high']:+.1f}]"

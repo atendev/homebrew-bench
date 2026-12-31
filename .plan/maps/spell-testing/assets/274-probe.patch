@@ -1,13 +1,25 @@
 diff --git a/bench-core/src/tactics/hold.rs b/bench-core/src/tactics/hold.rs
-index 66eee513..53738b6f 100644
+index 66eee513..86c94c3e 100644
 --- a/bench-core/src/tactics/hold.rs
 +++ b/bench-core/src/tactics/hold.rs
-@@ -113,12 +113,13 @@ impl<'a> Ctx<'a> {
+@@ -2,6 +2,11 @@ use super::*;
+ use crate::effect::{ConditionEffect, ModifierTarget, OnDamage, TimedModifier};
+ use crate::rules_vintage::RulesVintage;
+ 
++pub(super) fn probe_lone() -> bool {
++    static LONE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *LONE.get_or_init(|| std::env::var_os("PROBE_LONE").is_some())
++}
++
+ /// What taking `target` out of the fight is worth.
+ pub(super) fn removal_value(target: &Combatant) -> Value {
+     Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() }
+@@ -113,12 +118,13 @@ impl<'a> Ctx<'a> {
          if immune || depth > 3 || self.threat_nesting.get() >= MAX_THREAT_NESTING {
              return Value::default();
          }
 -        let whole = threat_factor(c.condition, takes_actions(c), 1.0);
-+        let charm = (c.condition == Condition::Charmed).then(|| self.probe_charm_share(target, Some(by.actor))).flatten();
++        let charm = (c.condition == Condition::Charmed).then(|| self.probe_charm_share(target, Some(by.actor), self.survives_damage(target, c.ends_on_damage, &c.duration, save_dc, by.magic))).flatten();
 +        let whole = charm.unwrap_or_else(|| threat_factor(c.condition, takes_actions(c), 1.0));
          if whole == 0.0 {
              return Value::default();
@@ -18,12 +30,31 @@ index 66eee513..53738b6f 100644
          let carried = self.carried_factor(target, share);
          // A target that rolls no attacks still grants them Advantage, so both reads must be covered.
          if factor <= carried && whole <= self.carried_factor(target, 1.0) {
-@@ -216,9 +217,39 @@ impl<'a> Ctx<'a> {
+@@ -126,10 +132,12 @@ impl<'a> Ctx<'a> {
+         }
+         let extra = self.condition_rounds(by.actor, &c.duration) - 1.0;
+         let hold = self.hold_chance(by, c, save_dc, target);
++        let q = self.survives_damage(target, c.ends_on_damage, &c.duration, save_dc, by.magic);
++        let lone = c.condition == Condition::Charmed && probe_lone() && !self.opponents(target).any(|o| o.end_state == EndState::Active && o.id != by.actor.id);
+         let (first, second) = if self.reads_second_turn() {
+             (0.0, hold * hold)
+         } else if extra > 0.0 {
+-            (hold, hold * hold * self.second_round_chance(by, &c.duration, save_dc, target))
++            (hold, hold * hold * self.second_round_chance(by, &c.duration, save_dc, target) * if lone { q } else { 1.0 })
+         } else {
+             (hold, 0.0)
+         };
+@@ -212,19 +220,52 @@ impl<'a> Ctx<'a> {
+     }
+ 
+     /// The share of `target`'s threat a `condition` it carries takes.
+-    pub(super) fn carried_condition_factor(&self, target: &Combatant, condition: Condition, attack_share: f64) -> f64 {
++    pub(super) fn carried_condition_factor(&self, target: &Combatant, condition: Condition, attack_share: f64, q: f64) -> f64 {
          let no_actions = self.state.active_modifiers.iter().any(|m| {
              m.while_condition == Some(condition) && m.target == ModifierTarget::Actions && m.bearer() == Some(target.id.as_str())
          });
 +        if condition == Condition::Charmed && !no_actions {
-+            if let Some(share) = self.probe_charm_share(target, None) {
++            if let Some(share) = self.probe_charm_share(target, None, q) {
 +                return share;
 +            }
 +        }
@@ -31,7 +62,7 @@ index 66eee513..53738b6f 100644
      }
  
 +    /// PROBE_PRICE: "flat:x", "last:x" (1.0 when only charmers stand, else x), "drop" (the threat the ban takes).
-+    fn probe_charm_share(&self, target: &Combatant, by: Option<&Combatant>) -> Option<f64> {
++    fn probe_charm_share(&self, target: &Combatant, by: Option<&Combatant>, q: f64) -> Option<f64> {
 +        static MODE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
 +        let mode = MODE.get_or_init(|| std::env::var("PROBE_PRICE").ok()).as_deref()?;
 +        if let Some(x) = mode.strip_prefix("flat:") {
@@ -41,6 +72,9 @@ index 66eee513..53738b6f 100644
 +        charmers.extend(by.map(|b| b.id.as_str()));
 +        if !self.opponents(target).any(|o| o.end_state == EndState::Active && !charmers.contains(&o.id.as_str())) {
 +            return Some(1.0);
++        }
++        if let Some(x) = mode.strip_prefix("q:") {
++            return Some(q * x.parse::<f64>().unwrap());
 +        }
 +        if let Some(x) = mode.strip_prefix("last:") {
 +            return Some(x.parse().unwrap());
@@ -58,6 +92,13 @@ index 66eee513..53738b6f 100644
      /// The highest factor among the conditions and behavior tables `target` carries, from any source.
      fn carried_factor(&self, target: &Combatant, attack_share: f64) -> f64 {
          target
+             .conditions
+             .iter()
+-            .map(|c| self.carried_condition_factor(target, c.condition, attack_share))
++            .map(|c| self.carried_condition_factor(target, c.condition, attack_share, self.survives_damage(target, c.ends_on_damage, &c.duration, None, c.magic)))
+             .chain(self.state.modifiers_on(&target.id).filter_map(|m| match &m.target {
+                 ModifierTarget::BehaviorTable { die, rows } => Some(behavior::table_factor(*die, rows)),
+                 _ => None,
 diff --git a/bench-core/src/tactics/threat.rs b/bench-core/src/tactics/threat.rs
 index 1230d6a1..7cd4ef7d 100644
 --- a/bench-core/src/tactics/threat.rs
@@ -97,3 +138,29 @@ index 1230d6a1..7cd4ef7d 100644
              for f in &foes {
                  let v = self.ability_value(c, block, a, f, 0, Footing::default()).0;
                  parts.damage += v.total_damage().min(hit_points(f)) / n;
+diff --git a/bench-core/src/tactics/wake.rs b/bench-core/src/tactics/wake.rs
+index 9134fcd6..1fb1c366 100644
+--- a/bench-core/src/tactics/wake.rs
++++ b/bench-core/src/tactics/wake.rs
+@@ -34,7 +34,11 @@ impl<'a> Ctx<'a> {
+ 
+     /// Whether no opponent of `actor` can act, so a plan's first target is free to wake.
+     pub(super) fn only_held_left(&self, actor: &Combatant) -> bool {
+-        !self.opponents(actor).any(can_act)
++        !self.opponents(actor).any(|o| {
++            let charmers = crate::engine::charmers(self.state, o);
++            let lone = super::hold::probe_lone() && !charmers.is_empty() && !self.opponents(o).any(|e| e.end_state == EndState::Active && !charmers.contains(&e.id.as_str()));
++            can_act(o) && !lone
++        })
+     }
+ 
+     /// The control one plan gives back by damaging `target` with `effects`: the drop in the
+@@ -54,7 +58,7 @@ impl<'a> Ctx<'a> {
+         woken.conditions.retain(|c| !self.damage_ended(c));
+         let parts = self.threat_parts_fresh(&woken);
+         let share = self.attack_share_of(&woken, parts.likely);
+-        let factor = |c: &ConditionInstance| self.carried_condition_factor(target, c.condition, share);
++        let factor = |c: &ConditionInstance| self.carried_condition_factor(target, c.condition, share, self.survives_damage(target, c.ends_on_damage, &c.duration, None, c.magic));
+ 
+         let events = self.damage_events(actor, target);
+         let mut groups: Vec<(&ConditionInstance, f64)> = Vec::new();
