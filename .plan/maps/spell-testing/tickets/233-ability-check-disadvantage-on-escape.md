@@ -14,3 +14,7 @@ Make the Escape step and the planner's success chance read Poisoned and `ability
 
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
 - Source: [182 Grapples landed by attacks](182-grapples-landed-by-attacks.md) (Answer; report: ../assets/182-grapples-landed-by-attacks-report.md).
+
+## Answer
+
+Answered by [242](242-read-ability-check-modifiers-on-escape-checks-and-initiative.md): the Escape step and the planner's success chance read Poisoned and `ability_checks` modifiers (engine 0.1.151, `CheckModifiers` rules vintage and feature epoch). No separate work is left.
