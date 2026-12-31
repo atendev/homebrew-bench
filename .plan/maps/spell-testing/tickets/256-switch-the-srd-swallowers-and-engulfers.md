@@ -15,4 +15,4 @@ Move the Behir, Kraken, Purple Worm, Remorhaz, Tarrasque, Giant Toad, Shambling 
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
 - Source: [232](232-swallowed-creatures.md), "Tickets to add" item 4 (report: ../assets/232-swallowed-creatures-report.md).
 - Regen ticket: never run beside another regen ticket.
-- From [258](258-should-a-blinded-creature-cast-spells-that-need-sight.md): `needs_sight` on Misty Step also stops a Blinded caster in saves already under way, because a save reads SRD entries from the binary. If 258's shipped-spell ticket hasn't merged, add its `ShippedSight` vintage step here.
+- From [258](258-should-a-blinded-creature-cast-spells-that-need-sight.md): leave `needs_sight` on Misty Step to 258's shipped-spell ticket. A save reads SRD entries from the binary, so all those keys land at once behind the `ShippedSight` vintage step. If this ticket merges first, a swallowed creature can still use Misty Step until then.
