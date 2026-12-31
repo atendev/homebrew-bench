@@ -4,6 +4,8 @@ title: Read ability check modifiers on escape checks and Initiative
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T15:10:10Z
 ---
 
 ## Question
