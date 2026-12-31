@@ -596,37 +596,68 @@ pub(super) fn resolve_multiattack_steps(
     for step in steps {
         match step {
             MultiattackStep::Action { action_id, count, cast } => {
-                for _ in 0..count {
-                    resolve_multiattack_slot(state, stream, actor_id, &action_id, cast.as_ref(), target_ids, events)?;
-                }
+                resolve_multiattack_uses(state, stream, actor_id, &action_id, count, cast.as_ref(), None, target_ids, events)?;
             }
             MultiattackStep::Choice { options, pick } => {
                 // Phase 1 default: pick the first `pick` distinct options deterministically.
                 // Live mode will later pause with a pending prompt for these picks; the batch
                 // tactics policy will supply them as part of its plan. When that lands, the
                 // engine will use those picks instead of this deterministic fallback.
-                let pick = pick.min(options.len() as u32);
-                let chosen: Vec<usize> = match state.player_dice.picks.pop_front() {
-                    Some(indexes) => indexes.into_iter().filter(|i| *i < options.len()).take(pick as usize).collect(),
-                    None => (0..pick as usize).collect(),
-                };
-                for opt in chosen.into_iter().map(|i| options[i].clone()) {
+                for i in sight::chosen_options(&mut state.player_dice.picks, options.len(), pick) {
+                    let opt = &options[i];
                     let label = opt.cast.as_ref().map_or(opt.action_id.as_str(), |c| c.spell_id.as_str());
-                    events.push(multiattack_choice_event(actor_id, label));
-                    for _ in 0..opt.count {
-                        resolve_multiattack_slot(state, stream, actor_id, &opt.action_id, opt.cast.as_ref(), target_ids, events)?;
-                    }
+                    resolve_multiattack_uses(state, stream, actor_id, &opt.action_id, opt.count, opt.cast.as_ref(), Some(label), target_ids, events)?;
                 }
             }
             MultiattackStep::Alternatives { sets } => {
                 // Same deterministic fallback as `Choice`: the first set, until live prompts
                 // and the batch tactics policy supply the pick.
-                let index = state.player_dice.picks.pop_front().and_then(|v| v.first().copied()).unwrap_or(0);
+                let index = sight::chosen_set(&mut state.player_dice.picks);
                 let Some(set) = sets.into_iter().nth(index) else { continue };
                 events.push(multiattack_choice_event(actor_id, &format!("alternative {}", index + 1)));
                 resolve_multiattack_steps(state, stream, actor_id, set, target_ids, events)?;
             }
         }
+    }
+    Ok(())
+}
+
+/// One step's uses, judged for sight before each. `announce` names a picked option, said once
+/// before its first use. A step that can't see is one `no_effect` line and spends nothing.
+#[allow(clippy::too_many_arguments)]
+fn resolve_multiattack_uses(
+    state: &mut EncounterState,
+    stream: &mut Stream,
+    actor_id: &str,
+    action_id: &str,
+    count: u32,
+    cast: Option<&crate::effect::Cast>,
+    announce: Option<&str>,
+    target_ids: &[String],
+    events: &mut Vec<EngineEvent>,
+) -> Result<(), EngineError> {
+    let step = cast.map_or(action_id, |c| c.spell_id.as_str());
+    let mut announce = announce;
+    let mut said_dropped = Vec::new();
+    for _ in 0..count {
+        let targets = match sight::step_sight(state, index_of(state, actor_id)?, action_id, cast, target_ids)? {
+            sight::StepSight::Skipped(reason) => {
+                events.push(event("no_effect", format!("{reason}, so the {step} step is skipped"), actor_id, actor_id));
+                break;
+            }
+            sight::StepSight::Seen(targets) => targets,
+            sight::StepSight::Lost { kept, dropped } => {
+                if dropped != said_dropped {
+                    events.push(event("no_effect", format!("{actor_id} can no longer see {}, so the {step} step leaves them out", dropped.join(", ")), actor_id, actor_id));
+                    said_dropped = dropped;
+                }
+                kept
+            }
+        };
+        if let Some(label) = announce.take() {
+            events.push(multiattack_choice_event(actor_id, label));
+        }
+        resolve_multiattack_slot(state, stream, actor_id, action_id, cast, &targets, events)?;
     }
     Ok(())
 }

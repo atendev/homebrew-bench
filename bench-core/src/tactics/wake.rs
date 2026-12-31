@@ -144,6 +144,9 @@ impl<'a> Ctx<'a> {
     #[allow(clippy::too_many_arguments)]
     fn step_rolls(&self, actor: &Combatant, block: &StatBlock, steps: &[MultiattackStep], picks: &mut std::vec::IntoIter<Vec<usize>>, target: &Combatant, footing: Footing, chance: f64, depth: u8, out: &mut Vec<f64>) {
         let slot = |action_id: &str, cast: Option<&crate::effect::Cast>, count: u32, out: &mut Vec<f64>| {
+            if self.step_unseen(actor, block, action_id, cast, target) {
+                return;
+            }
             for _ in 0..count {
                 match cast {
                     Some(c) => self.damage_rolls(actor, block, &[Effect::Cast(c.clone())], target, footing, chance, false, depth + 1, out),

@@ -4,6 +4,9 @@
 
 ### Added
 
+- The engine is 0.1.146. Multiattack steps and reaction windows read `must_see`. Older saved encounters replay without it. No stored row changes.
+- The engine is 0.1.145. A save may say what its target must see with `target_sees`, and an Unconscious creature never sees for it or for a trait aura. No shipped entry uses the key yet.
+- The engine is 0.1.144. A Charmed creature can't attack or harm its charmer, and Charm Person and Charm Monster end when the target is damaged, so their rows changed.
 - The engine is 0.1.143. A spell or ability may say what its user must see, and a creature that cannot see it is refused. No shipped entry uses it yet.
 - The engine is 0.1.142. Charm Person, Charm Monster and both Dominates give Advantage on the save to a target being fought.
 - The engine is 0.1.141. The planner no longer drops a held control spell to cast a summon, so the Giant Insect, Summon Dragon and Animate Objects rows changed.

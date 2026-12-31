@@ -532,14 +532,18 @@ pub fn use_legendary_action(
     )];
     events.extend(assumption);
     let magic = Magic::of(&action);
-    on_stream_ok(state, |state, stream| {
+    let unseen = sight::unseen_targets(state, index_of(state, holder_id)?, target_ids);
+    let was_unseen = std::mem::replace(&mut state.unseen_at_start, unseen);
+    let resolved = on_stream_ok(state, |state, stream| {
         in_ability(state, holder_id, action_id, magic, |state| {
             for effect in action.effects {
                 resolve_effect(state, stream, holder_id, effect, target_ids, &mut events)?;
             }
             Ok(())
         })
-    })?;
+    });
+    state.unseen_at_start = was_unseen;
+    resolved?;
     Ok(events)
 }
 

@@ -296,7 +296,8 @@ pub fn test_encounter(
     source_spell: None,
         spell_marked: vec![],
         resolving: None,
-    choice: None,
+        choice: None,
+        unseen_at_start: Vec::new(),
     };
     state.initiative_order = state.combatants.iter().map(|c| c.id.clone()).collect();
     state.active_turn = state.initiative_order.first().cloned();

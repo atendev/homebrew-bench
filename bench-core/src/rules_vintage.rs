@@ -69,13 +69,15 @@ pub enum RulesVintage {
     CharmerBan,
     /// A trait aura's `needs_sight` skips an Unconscious or downed member (ADR 0017).
     UnawareTargets,
+    /// Multiattack steps and both reaction windows read sight too (ADR 0017, ADR 0019).
+    SightSteps,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::UnawareTargets;
+    pub const CURRENT: Self = Self::SightSteps;
 
-    const CHAIN: [Self; 26] = [
+    const CHAIN: [Self; 27] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -102,6 +104,7 @@ impl RulesVintage {
         Self::SightTargeting,
         Self::CharmerBan,
         Self::UnawareTargets,
+        Self::SightSteps,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -172,11 +175,14 @@ pub(crate) struct SettingsWire {
     sight_targeting: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     charmer_ban: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     unaware_targets: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    sight_steps: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 24] {
+    fn keys(&self) -> [bool; 26] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -203,6 +209,7 @@ impl SettingsWire {
             self.sight_targeting,
             self.charmer_ban,
             self.unaware_targets,
+            self.sight_steps,
         ]
     }
 }
@@ -238,6 +245,7 @@ impl From<EncounterSettings> for SettingsWire {
             sight_targeting: on(RulesVintage::SightTargeting),
             charmer_ban: on(RulesVintage::CharmerBan),
             unaware_targets: on(RulesVintage::UnawareTargets),
+            sight_steps: on(RulesVintage::SightSteps),
         }
     }
 }
