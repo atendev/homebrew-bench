@@ -1,8 +1,8 @@
 //! The must-see rule (ADR 0017): whether a creature may use something whose text asks it to see.
 
-use super::rolls::{blind_to_all, Blind};
+use super::rolls::{blind_to_all, counts_as_unconscious, Blind};
 use super::*;
-use crate::effect::{MustSee, Teleport};
+use crate::effect::{MustSee, TargetSight, Teleport};
 use crate::rules_vintage::RulesVintage;
 use crate::spell::SpellBook;
 use crate::stat_block::AbilityEntry;
@@ -123,4 +123,19 @@ pub(super) fn refuse_unseen(
 pub(crate) fn teleport_blocked(state: &EncounterState, actor: &Combatant, teleport: &Teleport) -> Option<String> {
     let read = teleport.needs_sight && state.settings.rules_vintage >= RulesVintage::SightTargeting;
     read.then(|| blind_reason(state, actor)).flatten()
+}
+
+/// Why `target` can't see what `sight` asks of it, for a save that comes from `user` (ADR 0017).
+/// An Unconscious creature sees nothing, and a creature in its own save only has to see at all.
+pub(crate) fn target_blind_reason(state: &EncounterState, target: &Combatant, user: &str, sight: TargetSight) -> Option<String> {
+    if counts_as_unconscious(target) {
+        return Some(format!("{} is unconscious and cannot see", target.id));
+    }
+    if sight == TargetSight::Effect || target.id == user {
+        return blind_reason(state, target);
+    }
+    match state.combatants.iter().find(|c| c.id == user) {
+        Some(user) => unseen_reason(state, target, user),
+        None => Some(format!("{} cannot see {user}, who has left the fight", target.id)),
+    }
 }

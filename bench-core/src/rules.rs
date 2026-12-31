@@ -1,8 +1,8 @@
 //! Rules the engine resolves and the tactics policy scores. One copy, so the planner cannot drift from the engine.
 
 use crate::effect::{Damage, Effect, RollDisposition, SaveAdvantage, SavingThrow, TargetRequirement};
-use crate::encounter::{Combatant, EncounterState, EndState, SaveImmunity};
-use crate::engine::STOPS_ACTING;
+use crate::encounter::{Combatant, EncounterState, EndState};
+use crate::engine::{target_blind_reason, STOPS_ACTING};
 use crate::stat_block::{Condition, DamageType, StatBlock};
 
 /// Whether `target` has a condition `requirement` asks of a creature `actor_id` uses an ability on.
@@ -19,18 +19,18 @@ pub fn meets_requirement(target: &Combatant, actor_id: &str, requirement: &Targe
     })
 }
 
-/// Who makes a save happen: the creature, the ability it is using, and the immunity records that
-/// ability's saves read. A spell or a zone has no `ability`.
+/// Who makes a save happen: the creature and the ability it is using, in the fight it happens in.
+/// A spell or a zone has no `ability`.
 #[derive(Clone, Copy)]
 pub struct SaveSource<'a> {
+    pub state: &'a EncounterState,
     pub actor: &'a str,
     pub ability: Option<&'a str>,
-    pub immunities: &'a [SaveImmunity],
 }
 
 impl<'a> SaveSource<'a> {
     pub fn new(state: &'a EncounterState, actor: &'a str, ability: Option<&'a str>) -> Self {
-        Self { actor, ability, immunities: &state.aura_immunities }
+        Self { state, actor, ability }
     }
 
     /// `actor` with whatever ability of its own is resolving now.
@@ -43,17 +43,38 @@ impl<'a> SaveSource<'a> {
     pub fn bars(&self, save: &SavingThrow, target_id: &str) -> bool {
         save.immunity_after_success
             && self.ability.is_some_and(|ability| {
-                self.immunities.iter().any(|i| i.creature == target_id && i.bearer == self.actor && i.trait_id == ability)
+                self.state.aura_immunities.iter().any(|i| i.creature == target_id && i.bearer == self.actor && i.trait_id == ability)
             })
     }
 }
 
-/// Whether `save` skips `target` with no roll: its creature-type limit or its `target_has` rules the
-/// creature out, or the creature is immune to it. The engine and the planner both ask this.
+/// Why a save leaves a target out with no roll.
+pub enum SaveSkip<'a> {
+    Immune,
+    Type,
+    Requirement(&'a TargetRequirement),
+    /// The reason its `target_sees` isn't met.
+    Unseen(String),
+}
+
+/// Why `save` skips `target`, when it does: the creature is immune to it, its creature-type limit or
+/// its `target_has` rules the creature out, or the creature can't see what `target_sees` asks.
+pub fn save_skip<'s>(save: &'s SavingThrow, source: SaveSource, target: &Combatant, creature_type: &str) -> Option<SaveSkip<'s>> {
+    if source.bars(save, &target.id) {
+        return Some(SaveSkip::Immune);
+    }
+    if !save.reaches(creature_type) {
+        return Some(SaveSkip::Type);
+    }
+    if let Some(requirement) = save.target_has.as_ref().filter(|r| !meets_requirement(target, source.actor, r)) {
+        return Some(SaveSkip::Requirement(requirement));
+    }
+    target_blind_reason(source.state, target, source.actor, save.target_sees?).map(SaveSkip::Unseen)
+}
+
+/// [`save_skip`] as a yes or no. The engine and the planner both ask this.
 pub fn save_skips(save: &SavingThrow, source: SaveSource, target: &Combatant, creature_type: &str) -> bool {
-    !save.reaches(creature_type)
-        || save.target_has.as_ref().is_some_and(|r| !meets_requirement(target, source.actor, r))
-        || source.bars(save, &target.id)
+    save_skip(save, source, target, creature_type).is_some()
 }
 
 /// The Advantage or Disadvantage `save` itself gives `target` against `source`. The engine and the
@@ -65,8 +86,8 @@ pub fn save_advantage(save: &SavingThrow, source: &Combatant, target: &Combatant
 }
 
 /// Whether `effects` cannot touch `target`: there are effects, and every one is a saving throw that
-/// [`save_skips`] it. With no `source` there is nobody to judge a `target_has` or an immunity against,
-/// so only the creature-type limit skips. The planner and the cast card both ask this.
+/// [`save_skips`] it. With no `source` there is nobody to judge a `target_has`, a `target_sees` or an
+/// immunity against, so only the creature-type limit skips. The planner and the cast card both ask this.
 pub fn all_saves_skip(effects: &[Effect], source: Option<SaveSource>, target: &Combatant, creature_type: &str) -> bool {
     !effects.is_empty()
         && effects.iter().all(|e| {

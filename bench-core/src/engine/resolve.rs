@@ -522,18 +522,16 @@ pub(super) fn resolve_save(
 ) -> Result<Option<bool>, EngineError> {
     let target = state.combatants[index_of(state, target_id)?].clone();
     let creature_type = stat_block(state, &target)?.creature_type.clone();
-    let source = SaveSource::resolving(state, actor_id);
-    if source.bars(save, target_id) {
-        events.push(event("no_effect", format!("{target_id} is immune to it after a successful save"), actor_id, target_id));
-        return Ok(None);
-    }
-    if !save.reaches(&creature_type) {
-        events.push(event("no_effect", format!("{target_id} is {creature_type}, which this effect does not reach"), actor_id, target_id));
-        return Ok(None);
-    }
-    if let Some(requirement) = save.target_has.as_ref().filter(|r| !meets_requirement(&target, actor_id, r)) {
-        let because = if requirement.from_actor { format!(" because of {actor_id}") } else { String::new() };
-        let message = format!("{target_id} is not {}{because}, which this effect needs", requirement.conditions());
+    if let Some(skip) = save_skip(save, SaveSource::resolving(state, actor_id), &target, &creature_type) {
+        let message = match skip {
+            SaveSkip::Immune => format!("{target_id} is immune to it after a successful save"),
+            SaveSkip::Type => format!("{target_id} is {creature_type}, which this effect does not reach"),
+            SaveSkip::Requirement(requirement) => {
+                let because = if requirement.from_actor { format!(" because of {actor_id}") } else { String::new() };
+                format!("{target_id} is not {}{because}, which this effect needs", requirement.conditions())
+            }
+            SaveSkip::Unseen(reason) => format!("{reason}, so it does nothing to it"),
+        };
         events.push(event("no_effect", message, actor_id, target_id));
         return Ok(None);
     }
