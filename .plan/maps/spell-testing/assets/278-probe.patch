@@ -1,0 +1,75 @@
+diff --git a/bench-core/src/tactics/charm.rs b/bench-core/src/tactics/charm.rs
+index dac6c7fa..d9929bed 100644
+--- a/bench-core/src/tactics/charm.rs
++++ b/bench-core/src/tactics/charm.rs
+@@ -32,7 +32,13 @@ impl<'a> Ctx<'a> {
+     /// [`Self::charm_price`] of a Charmed instance `bearer` carries.
+     pub(super) fn carried_charm_price(&self, bearer: &Combatant, c: &ConditionInstance) -> f64 {
+         let survives = self.survives_damage(bearer, c.ends_on_damage, &c.duration, None, c.magic);
+-        Self::charm_price(self.only_charmers_left(bearer, None), survives)
++        let alone = self.only_charmers_left(bearer, None);
++        if !alone && super::hold::probe_long(&c.duration, survives) {
++            if let Some(price) = super::hold::probe("PROBE_PRICE") {
++                return price;
++            }
++        }
++        Self::charm_price(alone, survives)
+     }
+ 
+     /// The factor an escape wins back by ending `c`, read while `bearer` still carries it.
+diff --git a/bench-core/src/tactics/hold.rs b/bench-core/src/tactics/hold.rs
+index 255944ca..d5cddbae 100644
+--- a/bench-core/src/tactics/hold.rs
++++ b/bench-core/src/tactics/hold.rs
+@@ -3,6 +3,18 @@ use crate::effect::{ConditionEffect, ModifierTarget, OnDamage, TimedModifier};
+ use crate::encounter::ConditionInstance;
+ use crate::rules_vintage::RulesVintage;
+ 
++pub(super) fn probe(name: &'static str) -> Option<f64> {
++    static P: std::sync::OnceLock<[Option<f64>; 3]> = std::sync::OnceLock::new();
++    let names = ["PROBE_PRICE", "PROBE_ROUNDS", "PROBE_ANY"];
++    let all = P.get_or_init(|| names.map(|n| std::env::var(n).ok().map(|v| v.parse().unwrap())));
++    all[names.iter().position(|n| *n == name).unwrap()]
++}
++
++/// A condition that damage can't end and no repeat save cuts short.
++pub(super) fn probe_long(duration: &Duration, survives: f64) -> bool {
++    survives >= 1.0 && matches!(duration, Duration::Rounds(3..) | Duration::Minutes(_) | Duration::Hours(_) | Duration::Days(_) | Duration::Concentration | Duration::Permanent)
++}
++
+ /// What taking `target` out of the fight is worth.
+ pub(super) fn removal_value(target: &Combatant) -> Value {
+     Value { damage: f64::from(target.hp + target.temp_hp), ..Default::default() }
+@@ -119,7 +131,9 @@ impl<'a> Ctx<'a> {
+         let charmed = c.condition == Condition::Charmed;
+         let alone = charmed && self.only_charmers_left(target, Some(by.actor.id.as_str()));
+         let survives = if charmed { self.survives_damage(target, c.ends_on_damage, &c.duration, save_dc, by.magic) } else { 1.0 };
+-        let charm = Self::charm_price(alone, survives);
++        let grapple = c.duration == Duration::Permanent && c.source_ability.is_none();
++        let long = probe_long(&c.duration, survives) && c.escape.is_none() && !grapple && (charmed || probe("PROBE_ANY").is_some() && c.duration != Duration::Concentration);
++        let charm = if long && !alone { probe("PROBE_PRICE").unwrap_or(0.5) } else { Self::charm_price(alone, survives) };
+         let whole = threat_factor(c.condition, takes_actions(c), 1.0, charm);
+         if whole == 0.0 {
+             return Value::default();
+@@ -143,6 +157,21 @@ impl<'a> Ctx<'a> {
+         // With only charmers left, the next damage that would end the charm is theirs to hold back.
+         let second = if alone { second * survives } else { second };
+         let advantage = self.advantage_damage(by, c, target, first, second, extra);
++        let extra = match probe("PROBE_ROUNDS") {
++            Some(cap) if long && extra > 0.0 => {
++                let keep = if c.duration.held_by_concentration() { self.nested(|| self.concentration_keep(by.actor)) } else { 1.0 };
++                let cap = if let Duration::Rounds(n) = c.duration { cap.min(f64::from(n)) } else { cap };
++                let mut left = (self.rounds_left(by.actor).min(cap) - 1.0).max(0.0);
++                let (mut sum, mut weight) = (0.0, 1.0);
++                while left > 0.0 {
++                    sum += left.min(1.0) * weight;
++                    weight *= keep;
++                    left -= 1.0;
++                }
++                sum
++            }
++            _ => extra,
++        };
+         let threat = self.threat(target);
+         let taken = |chance: f64| (factor * chance - carried).max(0.0);
+         let control = if threat == 0.0 { 0.0 } else { (taken(first) + extra * taken(second)) * threat };
