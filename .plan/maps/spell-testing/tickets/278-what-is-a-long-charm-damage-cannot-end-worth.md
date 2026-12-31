@@ -4,6 +4,8 @@ title: What is a long charm that damage can't end worth?
 type: grilling
 mode: HITL
 blocked_by: [277]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T11:36:12Z
 ---
 
 ## Question
