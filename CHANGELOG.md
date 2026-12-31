@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.148. The planner prices Charmed by whether anyone but the charmer is left to attack and whether damage ends it, so the Charm Person and Charm Monster rows changed.
 - The engine is 0.1.147. The planner prices the Advantage a spell grants on attacks against a foe from real hit chances, so Faerie Fire is cast less and its row changed.
 - The engine is 0.1.146. Multiattack steps and reaction windows read `must_see`. Older saved encounters replay without it. No stored row changes.
 - The engine is 0.1.145. A save may say what its target must see with `target_sees`, and an Unconscious creature never sees for it or for a trait aura. No shipped entry uses the key yet.

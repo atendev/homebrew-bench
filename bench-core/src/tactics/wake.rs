@@ -32,9 +32,9 @@ impl<'a> Ctx<'a> {
         target.conditions.iter().any(|c| self.damage_ended(c))
     }
 
-    /// Whether no opponent of `actor` can act, so a plan's first target is free to wake.
+    /// Whether no opponent of `actor` can act against anyone, so a plan's first target is free to wake.
     pub(super) fn only_held_left(&self, actor: &Combatant) -> bool {
-        !self.opponents(actor).any(can_act)
+        !self.opponents(actor).any(|o| self.fights_on(o))
     }
 
     /// The control one plan gives back by damaging `target` with `effects`: the drop in the
@@ -54,7 +54,7 @@ impl<'a> Ctx<'a> {
         woken.conditions.retain(|c| !self.damage_ended(c));
         let parts = self.threat_parts_fresh(&woken);
         let share = self.attack_share_of(&woken, parts.likely);
-        let factor = |c: &ConditionInstance| self.carried_condition_factor(target, c.condition, share);
+        let factor = |c: &ConditionInstance| self.carried_condition_factor(target, c, share);
 
         let events = self.damage_events(actor, target);
         let mut groups: Vec<(&ConditionInstance, f64)> = Vec::new();

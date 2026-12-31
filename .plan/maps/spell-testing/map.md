@@ -261,6 +261,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build the ban on attacking the charmer](tickets/273-build-the-ban-on-attacking-the-charmer.md): a Charmed creature can't attack or harm its charmer, live or in batch, and a new harmful aura leaves the charmer out; only Charm Person and Charm Monster lift rows moved.
 - [Price Faerie Fire's Advantage from hit chances](tickets/263-price-faerie-fires-advantage-from-hit-chances.md): priced from real hit chances, without the caster's first round on an Action cast (engine 0.1.147); cast far less, and its win lift is now above 0.
 - [What is Charmed worth to the batch planner?](tickets/274-what-is-charmed-worth-to-the-batch-planner.md): all of the target's threat when only its charmers are left standing, else 0.5 times the chance the charm survives one damage event (0 for Charm Person and Charm Monster).
+- [Build the Charmed price](tickets/277-build-the-charmed-price.md): Charmed is priced as 274 decided (engine 0.1.148, `charmed` epoch 2); only Charm Person and Charm Monster lift rows and one panel value moved.
 
 ## Not yet specified
 
@@ -307,7 +308,8 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Set must-see on the shipped spells](tickets/268-set-must-see-on-the-shipped-spells.md)
 - [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md)
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md)
-- [Build the Charmed price](tickets/277-build-the-charmed-price.md)
+- [Build the controlled modifier and the Dominates](tickets/261-build-the-controlled-modifier-and-the-dominates.md)
+- [What is a long charm that damage can't end worth?](tickets/278-what-is-a-long-charm-damage-cannot-end-worth.md)
 
 ## Build tickets
 
@@ -507,7 +509,7 @@ Blocking in brackets.
 - [Build the ban on attacking the charmer](tickets/273-build-the-ban-on-attacking-the-charmer.md) (closed)
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md) (blocked by 273)
 - [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md) (closed)
-- [Build the Charmed price](tickets/277-build-the-charmed-price.md) (blocked by 273, 274)
+- [Build the Charmed price](tickets/277-build-the-charmed-price.md) (closed)
 
 ### Grilling tickets
 

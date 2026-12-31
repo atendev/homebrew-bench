@@ -50,3 +50,4 @@
 | 276 | task | claude-sonnet-5-6 | medium | default | 2 | - | 7.33M | $2.64 |
 | 263 | task | claude-sonnet-5-6 | medium | default | 1 | billing error resume | 6.44M | $1.99 |
 | 274 | grilling | claude-opus-5-6 | medium | default | 1 | billing error resume | 3.91M | $3.88 |
+| 277 | task | claude-sonnet-5-6 | medium | default | 1 | - | 10.42M | $2.86 |
