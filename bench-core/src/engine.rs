@@ -82,7 +82,7 @@ use crate::encounter::{
 };
 use crate::rng::Stream;
 use crate::rules_vintage::RulesVintage;
-use crate::rules::{self, all_saves_skip, damage_applies, meets_requirement, SaveSource};
+use crate::rules::{self, all_saves_skip, damage_applies, meets_requirement, save_advantage, SaveSource};
 use crate::spell::SpellBook;
 use crate::stat_block::{Ability, Condition, DamageType, DeathSaves, StatBlock};
 

@@ -38,6 +38,8 @@ pub enum Feature {
     Marks,
     /// A `grapple` effect.
     Grapples,
+    /// A save with its own `advantage`.
+    SaveAdvantage,
 }
 
 impl Feature {
@@ -57,6 +59,7 @@ impl Feature {
             Feature::KillBands => "kill bands",
             Feature::Marks => "marks",
             Feature::Grapples => "grapples",
+            Feature::SaveAdvantage => "save advantage",
         }
     }
 }
@@ -89,6 +92,7 @@ pub const RULES: &[(Feature, u32)] = &[
     // 1: the planner values a mark on every creature its Action plan goes at (ticket 150).
     (Feature::Marks, 1),
     (Feature::Grapples, 0),
+    (Feature::SaveAdvantage, 0),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -167,6 +171,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             }
             if !s.repeat_damage.is_empty() {
                 out.insert(Feature::RepeatDamage);
+            }
+            if s.advantage.is_some() {
+                out.insert(Feature::SaveAdvantage);
             }
             if s.on_failure.iter().any(holds_mark) {
                 out.insert(Feature::SaveMarks);

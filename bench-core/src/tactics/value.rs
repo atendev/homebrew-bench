@@ -69,7 +69,7 @@ impl<'a> Ctx<'a> {
             }
             Effect::SavingThrow(save) if save_skips(save, SaveSource::new(self.state, &actor.id, footing.ability), target, &target_block.creature_type) => Value::default(),
             Effect::SavingThrow(save) => {
-                let p_success = self.save_success(target, save.ability, save.dc, footing.magic);
+                let p_success = self.first_save_success(actor, save, target, footing.magic);
                 self.credited_save_value(actor, block, save, target, target_block, depth, footing, p_success)
             }
             Effect::Damage(d) => {
@@ -318,6 +318,16 @@ impl<'a> Ctx<'a> {
     /// reads: the stat block's save, timed save bonuses, Advantage and Disadvantage, and the
     /// automatic Strength and Dexterity failures. A save has no natural 1 or 20 rule.
     pub(super) fn save_success(&self, saver: &Combatant, ability: crate::stat_block::Ability, dc: i32, magic: Magic) -> f64 {
+        self.save_success_with(saver, ability, dc, magic, None)
+    }
+
+    /// The chance `target` succeeds on `save` as `actor` forces it. A repeat save is `save_success`,
+    /// without the save's own Advantage.
+    pub(super) fn first_save_success(&self, actor: &Combatant, save: &crate::effect::SavingThrow, target: &Combatant, magic: Magic) -> f64 {
+        self.save_success_with(target, save.ability, save.dc, magic, save_advantage(save, actor, target))
+    }
+
+    fn save_success_with(&self, saver: &Combatant, ability: crate::stat_block::Ability, dc: i32, magic: Magic, extra: Option<RollDisposition>) -> f64 {
         if magic.is_magical() && self.block(saver).is_some_and(StatBlock::succeeds_against_magic) {
             return 1.0;
         }
@@ -328,7 +338,7 @@ impl<'a> Ctx<'a> {
         let modifier = block.saving_throws.get(&ability).copied().unwrap_or_else(|| block.ability_scores.modifier(ability));
         let bonus = query::mean_save_bonus(self.state, saver, ability);
         let p = ((f64::from(21 - (dc - modifier)) + bonus) / 20.0).clamp(0.0, 1.0);
-        match query::save_disposition(self.state, saver, ability, magic.is_magical()) {
+        match query::save_disposition_with(self.state, saver, ability, magic.is_magical(), extra) {
             RollDisposition::Advantage => 1.0 - (1.0 - p).powi(2),
             RollDisposition::Disadvantage => p * p,
             RollDisposition::Normal => p,

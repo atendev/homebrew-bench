@@ -293,6 +293,9 @@ pub struct SavingThrow {
     /// skipped with no roll.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_has: Option<TargetRequirement>,
+    /// When the target rolls this save with Advantage. Its repeat save never does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advantage: Option<SaveAdvantage>,
     pub damage: Vec<Damage>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub on_failure: Vec<Effect>,
@@ -307,6 +310,14 @@ pub struct SavingThrow {
     /// group as `repeat_damage`, and is read from the `RepeatSaves` rules vintage on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save_count: Option<SaveCount>,
+}
+
+/// A saving throw's `advantage`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SaveAdvantage {
+    /// "If you or your allies are fighting it": the target is on another side than the caster.
+    Fighting,
 }
 
 /// A saving throw's `target_has`. Paralyzed, Petrified, Stunned and Unconscious count as

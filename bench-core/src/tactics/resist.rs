@@ -33,7 +33,7 @@ impl<'a> Ctx<'a> {
         if spends {
             return 0.0;
         }
-        1.0 - self.save_success(target, save.ability, save.dc, footing.magic)
+        1.0 - self.first_save_success(actor, save, target, footing.magic)
     }
 
     /// Whether `target` would spend a use on failing `save`, and what the failure costs it over

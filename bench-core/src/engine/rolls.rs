@@ -226,7 +226,12 @@ pub(super) fn save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id
 }
 
 pub(crate) fn save_disposition(state: &EncounterState, target: &Combatant, ability: Ability, magical: bool) -> RollDisposition {
-    combined_disposition(save_sources(state, target, ability, magical).into_iter().map(|(d, _)| d))
+    save_disposition_with(state, target, ability, magical, None)
+}
+
+/// `save_disposition` with one more Advantage or Disadvantage source.
+pub(crate) fn save_disposition_with(state: &EncounterState, target: &Combatant, ability: Ability, magical: bool, extra: Option<RollDisposition>) -> RollDisposition {
+    combined_disposition(save_sources(state, target, ability, magical).into_iter().map(|(d, _)| d).chain(extra))
 }
 
 /// Every Advantage and Disadvantage source on a save, named for the event note: lighting traits,

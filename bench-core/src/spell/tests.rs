@@ -1516,3 +1516,12 @@ fn a_spell_file_that_says_you_can_see_states_what_the_caster_must_see() {
     assert_eq!(load("The darkness you seek. A creature you hear.", None), Ok(()));
     assert_eq!(load("A creature you can see or hear takes psychic damage.", None), Ok(()));
 }
+
+#[test]
+fn the_charms_and_dominates_give_advantage_to_a_target_being_fought() {
+    let book: serde_json::Value = serde_json::from_str(crate::embedded::spell_effects_json()).unwrap();
+    for id in ["charm-person", "charm-monster", "dominate-person", "dominate-monster"] {
+        assert_eq!(book[id]["effects"][0]["saving_throw"]["advantage"], "fighting", "{id}");
+        assert!(!book[id]["agent_clauses"].to_string().contains("Advantage"), "{id}");
+    }
+}
