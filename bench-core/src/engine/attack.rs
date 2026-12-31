@@ -41,9 +41,12 @@ pub(super) fn resolve_attack(
     events: &mut Vec<EngineEvent>,
 ) -> Result<(), EngineError> {
     for target_id in target_ids.iter().take(attack.target_count.max(1) as usize) {
-        let Some(retargeted) = retarget_if_down(state, actor_id, target_id) else {
-            events.push(charm::skipped(actor_id, target_id));
-            continue;
+        let retargeted = match retarget_if_down(state, actor_id, target_id) {
+            Ok(id) => id,
+            Err(charmer) => {
+                events.push(charm::skipped(actor_id, &charmer));
+                continue;
+            }
         };
         let target_id = &retargeted;
         if charm::bars(state, actor_id, target_id) {

@@ -1183,6 +1183,7 @@
         }
       }
     ],
+    "notes": "An area cast by the Charmed creature is assumed to fit around its charmer, most generously for a blast centered on itself with the charmer beside it.",
     "source": "SRD 5.2.1"
   },
   "charm-person": {
@@ -1233,6 +1234,7 @@
         }
       }
     ],
+    "notes": "Only a Humanoid can be charmed, so its row covers fewer fights. An area cast by the Charmed creature is assumed to fit around its charmer, most generously for a blast centered on itself with the charmer beside it.",
     "source": "SRD 5.2.1"
   },
   "chill-touch": {

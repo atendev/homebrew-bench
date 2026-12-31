@@ -149,6 +149,13 @@ fn a_running_zone_keeps_its_charmer_and_never_adds_it() {
     state.combatants[0].conditions = vec![sourced(Condition::Charmed, Some("b"))];
     let zone = state.zones[0].id.clone();
     assert!(zone_repick(&state, &zone, &PolicyConstants::default()).unwrap().contains(&"b".to_string()));
+    let mut running = state.clone();
+    let events: Vec<EngineEvent> = (0..4).flat_map(|_| step_events(&mut running, StepRequest::end_turn()).unwrap()).collect();
+    assert!(events.iter().any(|e| e.kind == "save" && e.target_id.as_deref() == Some("b")), "{events:?}");
+    let mut again = state.clone();
+    again.combatants[0].action_economy.action_used = false;
+    again.zones.clear();
+    assert!(refused(&mut again, "cloud", &["b"]).contains("placed clear of it"));
     state.zones[0].members = vec!["c".into()];
     assert!(!zone_repick(&state, &zone, &PolicyConstants::default()).unwrap().contains(&"b".to_string()));
 }
@@ -171,13 +178,50 @@ fn a_reaction_that_harms_the_charmer_is_refused_and_a_self_ward_is_not() {
 }
 
 #[test]
+fn neither_a_spell_cast_window_nor_a_hit_window_offers_harm_at_the_charmer() {
+    let reaction = |id: &str, trigger: Value, effect: Value| {
+        let mut reaction = entry(id, vec![effect]);
+        reaction.trigger = Some(serde_json::from_value::<ReactionTrigger>(trigger).unwrap());
+        reaction
+    };
+    let ward = json!({"timed_modifier": {"bearer": "self", "target": "armor_class", "change": {"add": 5}, "duration": {"rounds": 1}}});
+    let mut state = charmed(&[Some("b")], vec![]);
+    let cast = json!({"spell_cast": {"caster": "enemy", "within_feet": 60}});
+    let hit = json!({"hit_by_attack_roll": {"attack": "any"}});
+    state.stat_blocks[0].stat_block.reactions =
+        vec![reaction("counter", cast, json!({"counter_spell": {"dc": 10}})), reaction("rebuke", hit.clone(), save(json!([]))), reaction("ward", hit, ward)];
+    let attack: crate::effect::Attack = serde_json::from_value(attack()["attack"].clone()).unwrap();
+    let offered = |attacker: usize| {
+        let id = state.combatants[attacker].id.clone();
+        let casts = crate::engine::reaction::spell_cast_windows(&state, attacker, "zap", 0, &[], None);
+        let trigger = WindowTrigger::Hit { attacker_id: id, total: 20, ac: 10, critical: false };
+        let hit = crate::engine::reaction::hit_window(&state, 0, &attack, trigger);
+        casts.into_iter().chain(hit).flat_map(|w| w.options).map(|o| o.id).collect::<Vec<_>>()
+    };
+    assert_eq!(offered(1), ["ward"]);
+    assert_eq!(offered(2), ["counter", "rebuke", "ward"]);
+}
+
+#[test]
+fn a_legendary_action_at_the_charmer_is_refused_before_a_use_is_spent() {
+    let mut state = legendary_encounter();
+    state.settings.rules_vintage = RulesVintage::CharmerBan;
+    state.combatants[1].conditions = vec![sourced(Condition::Charmed, Some("pc"))];
+    let before = serde_json::to_value(&state).unwrap();
+    let error = end_turn_with(&mut state, vec![lu("dragon", "tail", &["pc"])]).unwrap_err().to_string();
+    assert!(error.contains("Charmed by pc"), "{error}");
+    assert_eq!(serde_json::to_value(&state).unwrap(), before);
+    end_turn_with(&mut state, vec![lu("dragon", "tail", &["knight"])]).unwrap();
+}
+
+#[test]
 fn a_downed_creature_takes_no_more_attacks_when_only_the_charmer_is_left() {
     let mut state = charmed(&[Some("b")], vec![entry("bite", vec![attack()]), entry("multi", vec![json!({"multiattack": {"steps": [{"action": {"action_id": "bite", "count": 3}}]}})])]);
     state.player_dice.retarget_downed = true;
     state.combatants[2].hp = 1;
     let events = act(&mut state, "a", "multi", &["c"]).unwrap();
     assert_eq!(events.iter().filter(|e| e.kind == "attack").count(), 1, "{events:?}");
-    assert_eq!(events.iter().filter(|e| e.message.contains("skipped")).count(), 2, "{events:?}");
+    assert_eq!(events.iter().filter(|e| e.message == "a is Charmed by b, so its attack on it is skipped").count(), 2, "{events:?}");
 }
 
 #[test]
@@ -194,6 +238,7 @@ fn a_creature_charmed_partway_through_a_multiattack_skips_the_rest() {
     let events = act(&mut state, "a", "multi", &["b"]).unwrap();
     assert_eq!(events.iter().filter(|e| e.kind == "attack").count(), 1, "{events:?}");
     assert_eq!(events.iter().filter(|e| e.message.contains("skipped")).count(), 2, "{events:?}");
+    assert_eq!(state.player_dice.faces, [15, 2], "a skipped attack draws none of the entered dice");
 }
 
 #[test]

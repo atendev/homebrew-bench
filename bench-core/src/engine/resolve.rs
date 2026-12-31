@@ -690,10 +690,10 @@ fn slot_bars(
 }
 
 /// Batch fights let the remaining attacks of a multiattack move to a living opponent once the
-/// chosen target is down. Live mode leaves the choice to the caller. `None` when the only living
-/// opponents left are creatures the attacker is Charmed by.
-pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id: &str) -> Option<String> {
-    let keep = Some(target_id.to_string());
+/// chosen target is down. Live mode leaves the choice to the caller. `Err` names a standing charmer
+/// when the only living opponents left are creatures the attacker is Charmed by.
+pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id: &str) -> Result<String, String> {
+    let keep = Ok(target_id.to_string());
     if !state.player_dice.retarget_downed {
         return keep;
     }
@@ -704,12 +704,13 @@ pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id
     }
     let Some(actor) = state.combatants.iter().find(|c| c.id == actor_id) else { return keep };
     let charmers = charm::charmers(state, actor);
-    let mut up = state.combatants.iter().filter(|c| c.side_id != actor.side_id && !down(c)).peekable();
-    let any_up = up.peek().is_some();
-    match up.find(|c| !charmers.contains(&c.id.as_str())) {
-        Some(c) => Some(c.id.clone()),
-        None if any_up && !charmers.is_empty() => None,
-        None => keep,
+    let mut up = state.combatants.iter().filter(|c| c.side_id != actor.side_id && !down(c));
+    if let Some(c) = up.clone().find(|c| !charmers.contains(&c.id.as_str())) {
+        return Ok(c.id.clone());
+    }
+    match up.next() {
+        Some(c) if !charmers.is_empty() => Err(c.id.clone()),
+        _ => keep,
     }
 }
 
