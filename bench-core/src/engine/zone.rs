@@ -3,7 +3,8 @@
 use super::*;
 use super::charm;
 use crate::rules_vintage::RulesVintage;
-use crate::effect::{TargetSight, ZoneEffect, ZoneMoment, ZoneOrigin, ZoneSpares};
+use crate::effect::{TargetSight, ZoneEffect, ZoneMoment, ZoneMove, ZoneOrigin, ZoneSpares};
+use crate::spell::RepeatCost;
 use crate::encounter::{SaveImmunity, ZoneFired, ZoneInstance};
 
 fn active(state: &EncounterState, id: &str) -> bool {
@@ -167,6 +168,7 @@ pub(super) fn register(
         source_turn: 1,
         trait_aura: false,
         lapsed: false,
+        armed: state.active_turn.as_deref() != Some(actor_id),
         zone,
     };
     match instance.zone.origin {
@@ -240,6 +242,7 @@ pub(super) fn raise_auras(state: &mut EncounterState, ids: &[String], events: &m
                 source_turn: 1,
                 trait_aura: true,
                 lapsed: !active(state, id),
+                armed: false,
                 zone,
             };
             (instance.members, instance.fill) = read_aura(state, &instance);
@@ -679,6 +682,22 @@ pub(crate) fn step_out_of_walls(state: &mut EncounterState, creature: &str) -> V
     events
 }
 
+/// Which action a granted move of `zone` spends, `None` for a zone that takes no action to move.
+pub(crate) fn move_cost(zone: &ZoneEffect) -> Option<RepeatCost> {
+    match zone.move_? {
+        ZoneMove::Action => Some(RepeatCost::Action),
+        ZoneMove::BonusAction => Some(RepeatCost::BonusAction),
+        ZoneMove::WithCaster => None,
+    }
+}
+
+/// The roster one zone takes on a move, and the creature it rams when the mover names it.
+pub(crate) struct ZoneRoster {
+    pub zone_id: String,
+    pub members: Vec<String>,
+    pub ram: Option<String>,
+}
+
 /// The ids of `source`'s movable zones due a re-pick at the start of its turn: a placed zone with `move: with_caster`, from
 /// the caster's second turn of the spell on, while the caster can move (walk speed above 0 and able to act).
 pub(crate) fn movable(state: &EncounterState, source: &str) -> Vec<String> {
@@ -687,18 +706,29 @@ pub(crate) fn movable(state: &EncounterState, source: &str) -> Vec<String> {
     if !can_move(state, caster) {
         return vec![];
     }
-    state.zones.iter().filter(|z| z.source == source && z.zone.move_.is_some() && z.source_turn >= 2).map(|z| z.id.clone()).collect()
+    state.zones.iter().filter(|z| z.source == source && z.zone.move_ == Some(ZoneMove::WithCaster) && z.source_turn >= 2).map(|z| z.id.clone()).collect()
+}
+
+/// The creature a move onto `picked` rams when nobody names it: the first opponent the move adds, in the pick's order,
+/// else the first opponent it keeps. Never an ally (ADR 0025).
+pub(crate) fn rammed_by(state: &EncounterState, zone: &ZoneInstance, picked: &[String]) -> Option<String> {
+    let caster = side_of(state, &zone.source);
+    let opponent = |id: &&String| side_of(state, id) != caster;
+    let added = picked.iter().filter(|p| !zone.members.contains(p)).find(opponent);
+    added.or_else(|| picked.iter().find(opponent)).cloned()
 }
 
 /// Put `picked`, the cast's area pick run again, in place of a movable zone's roster. A creature the pick drops leaves
 /// under the usual leave rule and keeps any condition that lasts until the spell ends; a creature it adds joins and fires
 /// `enter`, subject to the once-per-turn record; a creature it keeps fires nothing (ADR 0025, movable zones).
-pub(crate) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
+/// A zone with `moved_into` also fires it on one creature: `ram`, or without one the first opponent the pick adds, else
+/// the first opponent it keeps. Never an ally unless named.
+pub(crate) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String], ram: Option<&str>) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = Vec::new();
     prune(state, &mut events);
     let Some(n) = state.zones.iter().position(|z| z.id == zone_id) else { return Err(EngineError::NotFound(format!("no zone {zone_id}"))) };
     if state.zones[n].zone.move_.is_none() {
-        return Err(EngineError::Invalid(format!("{} does not move with its caster", zone_name(&state.zones[n]))));
+        return Err(EngineError::Invalid(format!("{} does not move", zone_name(&state.zones[n]))));
     }
     let caster_side = side_of(state, &state.zones[n].source).map(str::to_string);
     let mut wanted: Vec<String> = Vec::new();
@@ -712,7 +742,12 @@ pub(crate) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String
     let source = state.zones[n].source.clone();
     let dropped: Vec<String> = state.zones[n].members.iter().filter(|m| !wanted.contains(m)).cloned().collect();
     let joined: Vec<String> = wanted.iter().filter(|w| !state.zones[n].members.contains(w)).cloned().collect();
-    if dropped.is_empty() && joined.is_empty() {
+    let rammed: Option<String> = match ram {
+        Some(named) => wanted.iter().find(|w| w.as_str() == named).cloned(),
+        None => rammed_by(state, &state.zones[n], &wanted),
+    }
+    .filter(|_| state.zones[n].zone.on.contains(&ZoneMoment::MovedInto));
+    if dropped.is_empty() && joined.is_empty() && rammed.is_none() {
         return Ok(events);
     }
     state.zones[n].members.retain(|m| wanted.contains(m));
@@ -727,8 +762,72 @@ pub(crate) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String
             events.push(event("zone_enter", format!("ZONE {name}: {id} enters the zone"), id, id));
             fire(state, stream, zone_id, id, ZoneMoment::Enter, &mut events)?;
         }
+        if let Some(id) = &rammed {
+            fire(state, stream, zone_id, id, ZoneMoment::MovedInto, &mut events)?;
+        }
         Ok(())
     })?;
+    Ok(events)
+}
+
+/// The zone `zone` names, an id or a spell id, with every zone of its cast.
+fn cast_group(state: &EncounterState, zone: &str) -> Result<(usize, Vec<usize>), EngineError> {
+    let matches: Vec<usize> = state.zones.iter().enumerate().filter(|(_, z)| z.id == zone || z.spell_id == zone).map(|(i, _)| i).collect();
+    let Some(&named) = matches.first() else { return Err(EngineError::NotFound(format!("no zone {zone}"))) };
+    let cast = state.zones[named].cast;
+    if matches.iter().any(|&n| state.zones[n].cast != cast) {
+        return Err(EngineError::Invalid(format!("{zone} names more than one zone; use a zone id")));
+    }
+    Ok((named, state.zones.iter().enumerate().filter(|(_, z)| z.cast == cast).map(|(n, _)| n).collect()))
+}
+
+/// Spend the caster's granted action on moving every movable zone of one cast, refused until a later turn than the
+/// cast (ADR 0025). Each zone takes `rosters` its own, with the creature it rams; see [`repick`].
+pub(crate) fn move_granted(state: &mut EncounterState, rosters: &[ZoneRoster]) -> Result<Vec<EngineEvent>, EngineError> {
+    let Some(first) = rosters.first() else { return Err(EngineError::NotFound("no zone to move".into())) };
+    let zone = state.zones.iter().find(|z| z.id == first.zone_id).ok_or_else(|| EngineError::NotFound(format!("no zone {}", first.zone_id)))?;
+    let cost = move_cost(&zone.zone).ok_or_else(|| EngineError::Invalid(format!("{} cannot be moved with an action", zone_name(zone))))?;
+    let (source, spell_id, armed) = (zone.source.clone(), zone.spell_id.clone(), zone.armed);
+    action::spend_granted(state, &source, cost, armed)?;
+    let mut events = vec![EngineEvent {
+        source_spell: Some(spell_id.clone()),
+        ..event("zone_command", format!("{source} moves {spell_id}"), &source, &source)
+    }];
+    for roster in rosters {
+        // An earlier zone's moments can break the caster's concentration, ending the rest.
+        if !state.zones.iter().any(|z| z.id == roster.zone_id) {
+            continue;
+        }
+        events.extend(repick(state, &roster.zone_id, &roster.members, roster.ram.as_deref())?);
+    }
+    Ok(events)
+}
+
+/// The live `zone move` command: the creatures named become the roster of every zone of the cast, and the first
+/// is the one a `moved_into` zone rams (ADR 0025).
+pub(super) fn command_move(state: &mut EncounterState, zone: &str, creatures: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
+    let mut events = Vec::new();
+    prune(state, &mut events);
+    let (named, mut group) = cast_group(state, zone)?;
+    group.retain(|&n| move_cost(&state.zones[n].zone).is_some());
+    if group.is_empty() {
+        return Err(EngineError::Invalid(format!("{} cannot be moved with an action", zone_name(&state.zones[named]))));
+    }
+    for creature in creatures {
+        let i = index_of(state, creature)?;
+        let side = Some(state.combatants[i].side_id.as_str());
+        if state.combatants[i].end_state != EndState::Active {
+            return Err(EngineError::Illegal(format!("{creature} cannot be affected: it is down")));
+        }
+        if group.iter().all(|&n| spares_side(&state.zones[n].zone, side_of(state, &state.zones[n].source), side)) {
+            return Err(EngineError::Illegal(format!("{} spares {creature}'s side", zone_name(&state.zones[group[0]]))));
+        }
+    }
+    let rosters: Vec<ZoneRoster> = group
+        .iter()
+        .map(|&n| ZoneRoster { zone_id: state.zones[n].id.clone(), members: creatures.to_vec(), ram: creatures.first().cloned() })
+        .collect();
+    events.extend(move_granted(state, &rosters)?);
     Ok(events)
 }
 
@@ -737,19 +836,11 @@ pub(crate) fn repick(state: &mut EncounterState, zone_id: &str, picked: &[String
 pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, enter: bool) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = Vec::new();
     prune(state, &mut events);
-    let matches: Vec<usize> = state.zones.iter().enumerate().filter(|(_, z)| z.id == zone || z.spell_id == zone).map(|(i, _)| i).collect();
-    let cast = match matches.first() {
-        None => return Err(EngineError::NotFound(format!("no zone {zone}"))),
-        Some(&n) => state.zones[n].cast,
-    };
-    if matches.iter().any(|&n| state.zones[n].cast != cast) {
-        return Err(EngineError::Invalid(format!("{zone} names more than one zone; use a zone id")));
-    }
+    let (named, group) = cast_group(state, zone)?;
     let i = index_of(state, creature)?;
-    if let Some(zone) = matches.first().map(|&n| &state.zones[n]).filter(|z| enter && z.lapsed) {
-        return Err(EngineError::Illegal(format!("{} holds nobody while {} is down", zone_name(zone), zone.source)));
+    if enter && state.zones[named].lapsed {
+        return Err(EngineError::Illegal(format!("{} holds nobody while {} is down", zone_name(&state.zones[named]), state.zones[named].source)));
     }
-    let group: Vec<usize> = state.zones.iter().enumerate().filter(|(_, z)| z.cast == cast).map(|(n, _)| n).collect();
     let spares = |state: &EncounterState, n: usize| spares_side(&state.zones[n].zone, side_of(state, &state.zones[n].source), Some(state.combatants[i].side_id.as_str()));
     if enter {
         if group.iter().all(|&n| spares(state, n)) {
@@ -805,7 +896,21 @@ pub(super) fn command(state: &mut EncounterState, zone: &str, creature: &str, en
     Ok(events)
 }
 
+/// A cast before the fight's first turn leaves the granted move usable at once.
+pub(super) fn on_pre_cast(state: &mut EncounterState, i: usize) {
+    arm(state, &state.combatants[i].id.clone());
+}
+
+fn arm(state: &mut EncounterState, source: &str) {
+    for zone in state.zones.iter_mut().filter(|z| z.source == source && move_cost(&z.zone).is_some()) {
+        zone.armed = true;
+    }
+}
+
 pub(super) fn on_turn_end(state: &mut EncounterState, point: TurnPoint, ctx: &mut TurnCtx, events: &mut Vec<EngineEvent>) -> Result<(), EngineError> {
+    if point == TurnPoint::EndOpen {
+        arm(state, ctx.subject);
+    }
     if point == TurnPoint::EndFire {
         fire_turn(state, ctx.subject, ZoneMoment::EndTurn, events)?;
         fire_source_turn(state, ctx.subject, ZoneMoment::SourceEndTurn, events)?;

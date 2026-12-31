@@ -32,7 +32,7 @@ mod turn;
 mod turn_start;
 mod zone;
 pub(crate) mod query;
-pub(crate) use zone::{can_move, movable as movable_zones, repick as repick_zone, step_out_of_walls};
+pub(crate) use zone::{can_move, move_cost, move_granted, movable as movable_zones, rammed_by, repick as repick_zone, step_out_of_walls, ZoneRoster};
 
 /// Put up the trait auras of creatures that have joined a fight already under way.
 pub(crate) fn raise_auras(state: &mut EncounterState, ids: &[String]) -> Result<Vec<EngineEvent>, EngineError> {
@@ -157,6 +157,14 @@ pub enum StepRequest {
         creature_id: String,
         /// Put the creature in, which fires the zone's `enter`; false takes it out.
         enter: bool,
+    },
+    /// The live `zone move` command: the caster's granted action moves a cast's zones (ADR 0025).
+    ZoneMove {
+        /// A zone id, or the id of the spell when only one of its casts is up.
+        zone: String,
+        /// The new roster; the first is the creature a `moved_into` zone rams.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        creature_ids: Vec<String>,
     },
     /// The Escape action: spends the action on the check a condition's or modifier's `escape`
     /// names and, on a success, ends what it holds. With no `target`, the actor's first escapable
@@ -297,6 +305,7 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         }
         StepRequest::Disengage { actor_id, extra } => disengage(state, &actor_id, extra)?,
         StepRequest::Zone { zone, creature_id, enter } => zone::command(state, &zone, &creature_id, enter)?,
+        StepRequest::ZoneMove { zone, creature_ids } => zone::command_move(state, &zone, &creature_ids)?,
         StepRequest::Escape { actor_id, target } => escape(state, &actor_id, target)?,
         StepRequest::EndTurn { legendary } => end_turn_events(state, &legendary)?,
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,

@@ -428,7 +428,7 @@ A modifier listed in a condition's `while` key. It lands with the condition on t
 _Avoid_: Rider
 
 **Zone**:
-An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`, and on the caster's turn `source_start_turn`, `source_end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.
+An effect variant: a spell's area that stays for the spell's duration and acts on the creatures in it at listed moments (`appear`, `enter`, `start_turn`, `end_turn`, `moved_into`, and on the caster's turn `source_start_turn`, `source_end_turn`). Its origin sets its kind, an aura or a placed zone. A creature is affected by one spell's zones at most once per initiative turn of any creature.
 _Avoid_: Persistent area, field
 
 **Aura**:
@@ -459,7 +459,7 @@ A placed zone with `wall: true`. In batch a member that can move (walk speed abo
 _Avoid_: Barrier zone
 
 **Movable zone**:
-A placed zone with `move: with_caster`, which the caster drags along. In batch the cast's area pick runs again at the start of each of the caster's turns after the cast turn, while the caster can move (walk speed above 0 and able to act). A creature the new pick drops leaves the roster and keeps any condition that lasts until the spell ends. A creature it adds joins and fires `enter`, once per turn per spell. A kept member fires nothing. Live mode has no command for it: the DM uses `zone enter|leave`. Ties keep current members.
+A placed zone with a `move` key. With `with_caster` the caster drags it along: in batch the cast's area pick runs again at the start of each of the caster's turns after the cast turn, while the caster can move (walk speed above 0 and able to act). A creature the new pick drops leaves the roster and keeps any condition that lasts until the spell ends. A creature it adds joins and fires `enter`, once per turn per spell. A kept member fires nothing. Live mode has no command for it: the DM uses `zone enter|leave`. With `action` or `bonus_action` (a granted move) the caster spends that action on a later turn to re-pick the roster, live as `zone move`. A `moved_into` moment fires on the one creature a move rams: the first opponent added, else the first kept, and in live mode the first creature named. Ties keep current members.
 
 **Held zone**:
 A zone with `hold: N`. While at least N living creatures carry a condition the zone applied, wherever they are, its moments do nothing and log `zone_hold`. A creature stops counting when that condition ends, when it dies, or when the zone ends. A repeat save against the zone's condition counts as the spell affecting the creature that turn, so the zone does not save it again. Never on an aura.

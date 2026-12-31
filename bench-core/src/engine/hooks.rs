@@ -77,7 +77,7 @@ const ON_CONCENTRATION_BROKEN: [BrokenHook; 1] = [repeat::on_concentration_broke
 /// A combatant has been set to 0 hit points by a `dies` effect. A hook that returns true has finished the target.
 const ON_DIES_OUTRIGHT: [DiesHook; 1] = [summoned::on_dies_outright];
 /// A pre-fight cast has been committed.
-const ON_PRE_CAST: [PreCastHook; 1] = [repeat::on_pre_cast];
+const ON_PRE_CAST: [PreCastHook; 2] = [repeat::on_pre_cast, zone::on_pre_cast];
 
 pub(super) fn intercept_action(state: &mut EncounterState, actor_id: &str, action_id: &str, extra: bool) -> Result<Option<Vec<EngineEvent>>, EngineError> {
     for hook in INTERCEPT_ACTION {

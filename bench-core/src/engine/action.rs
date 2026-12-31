@@ -118,6 +118,35 @@ if section != ActionSection::Reaction {
     Ok(())
 }
 
+/// Spend the Action or Bonus Action `cost` names on a granted action that is not in the stat block, refusing it as
+/// `repeat` refuses its own (ADR 0025, 0030).
+pub(super) fn spend_granted(state: &mut EncounterState, actor_id: &str, cost: crate::spell::RepeatCost, armed: bool) -> Result<(), EngineError> {
+    let i = index_of(state, actor_id)?;
+    if !can_act(&state.combatants[i]) {
+        return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
+    }
+    refuse_uncommanded(&state.combatants[i])?;
+    behavior::refuse(state, actor_id, behavior::Doing::Other)?;
+    let bonus = cost == crate::spell::RepeatCost::BonusAction;
+    refuse_out_of_turn(state, actor_id, if bonus { ActionSection::Bonus } else { ActionSection::Action })?;
+    if !armed {
+        return Err(EngineError::Illegal(format!("{actor_id}'s repeat starts on a later turn")));
+    }
+    let economy = &mut state.combatants[i].action_economy;
+    if bonus {
+        if economy.bonus_action_used {
+            return Err(EngineError::Illegal("bonus action already used".into()));
+        }
+        economy.bonus_action_used = true;
+    } else {
+        if economy.action_used {
+            return Err(spent_action(economy, actor_id));
+        }
+        economy.action_used = true;
+    }
+    Ok(())
+}
+
 /// The refusal for an Action that is already gone, saying so when the creature is Dodging.
 pub(super) fn spent_action(economy: &ActionEconomy, actor_id: &str) -> EngineError {
     EngineError::Illegal(if economy.dodging { format!("action already used: {actor_id} is Dodging") } else { "action already used".into() })

@@ -326,8 +326,27 @@ impl SpellEffect {
             }
             delayed.effect.check_zones(false).and_then(|()| delayed.effect.check_breaks(false)).and_then(|()| delayed.effect.check_bands(true)).and_then(|()| delayed.effect.check_immunity(false)).map_err(|e| format!("spell {} delayed[{i}]: {e}", self.id))?;
         }
+        self.check_zone_moves()?;
         if zones && self.target_count.is_some() {
             return Err(format!("spell {} has a zone, whose area governs who is affected, so it takes no spell-level target_count", self.id));
+        }
+        Ok(())
+    }
+
+    /// One spell holds at most one kind of spell-granted action, and only while concentrating (ADR 0025).
+    fn check_zone_moves(&self) -> Result<(), String> {
+        let moves: Vec<crate::effect::ZoneMove> = self.effects.iter().filter_map(|e| if let Effect::Zone(z) = e { z.move_ } else { None }).collect();
+        if moves.windows(2).any(|pair| pair[0] != pair[1]) {
+            return Err(format!("spell {} has zones with different move values; one spell holds one kind of move", self.id));
+        }
+        if !moves.iter().any(|m| *m != crate::effect::ZoneMove::WithCaster) {
+            return Ok(());
+        }
+        if !self.concentration {
+            return Err(format!("spell {} grants an action, so it must be a concentration spell: repeat and an action or bonus_action move end with concentration", self.id));
+        }
+        if self.repeat.is_some() {
+            return Err(format!("spell {} has both repeat and a granted move; a spell takes one of them", self.id));
         }
         Ok(())
     }

@@ -19,6 +19,10 @@ Build 090's granted zone moves: `move: "action" | "bonus_action"` on placed zone
 - Regen ticket: regenerate the spell baseline once at the end. Never run beside another regen ticket.
 - Blocked by 088 only for Moonbeam's entry. Flaming Sphere's entry may land first if needed.
 
-## Resolution
+## Answer
 
-<Filled in at close: the decision and the reason for it.>
+Granted zone moves are built as 090 describes, at engine 0.1.149. A placed zone takes `move: "action" | "bonus_action"` and may list the `moved_into` moment, the planner spends the move when it is worth taking, and `bench zone move <cast> <creatures...>` does it live. Moonbeam uses `move: "action"` and `flaming-sphere` is new. ADR 0025 and CONTEXT Movable zone are amended.
+
+The spell baseline was regenerated once: only the Moonbeam rows changed and the Flaming Sphere rows are new. Moonbeam's level 3 headline lift rose from 0.09 to 0.135, and Flaming Sphere's is 0.08. No epoch or vintage step: only fights whose inputs include these two entries can move, and their fingerprints cover that.
+
+Left out: the homebrew-bench skill docs, which belong to ticket 145. Report: [144 report](../assets/144-build-granted-zone-moves-report.md).

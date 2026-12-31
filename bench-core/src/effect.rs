@@ -1489,6 +1489,8 @@ pub enum ZoneMoment {
     SourceStartTurn,
     /// The zone caster's own turn ends; the zone acts on its whole roster.
     SourceEndTurn,
+    /// The one creature a move of the zone rams (ADR 0025, granted moves).
+    MovedInto,
 }
 
 impl ZoneMoment {
@@ -1500,6 +1502,7 @@ impl ZoneMoment {
             ZoneMoment::EndTurn => "end_turn",
             ZoneMoment::SourceStartTurn => "source_start_turn",
             ZoneMoment::SourceEndTurn => "source_end_turn",
+            ZoneMoment::MovedInto => "moved_into",
         }
     }
 
@@ -1526,6 +1529,10 @@ pub enum ZoneMove {
     /// The caster drags the zone along: in batch the cast's area pick runs again at the start of each caster turn
     /// after the cast turn, while the caster can move (ADR 0025, movable zones).
     WithCaster,
+    /// The caster may spend an action on a later turn to move the zone (ADR 0025, granted moves).
+    Action,
+    /// The same, spending a Bonus Action.
+    BonusAction,
 }
 
 /// Where a zone sits.
@@ -2092,6 +2099,9 @@ impl Effect {
                 }
                 if z.move_.is_some() && z.origin != ZoneOrigin::TargetPoint {
                     return Err("a zone's move needs origin target_point; an aura already moves with its bearer".into());
+                }
+                if z.on.contains(&ZoneMoment::MovedInto) && (z.move_.is_none() || z.origin != ZoneOrigin::TargetPoint) {
+                    return Err("a zone's moved_into moment needs a move key on a placed zone, or it can never fire".into());
                 }
                 if z.wall && z.origin != ZoneOrigin::TargetPoint {
                     return Err("a wall needs origin target_point".into());

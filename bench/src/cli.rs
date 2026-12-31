@@ -43,6 +43,7 @@ pub(crate) struct Reason {
 pub(crate) enum ZoneAction {
     Enter,
     Leave,
+    Move,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -203,13 +204,14 @@ pub(crate) enum Commands {
         #[command(flatten)]
         at: At,
     },
-    /// Put a creature into a zone or take it out, to fire its `enter` or end its membership.
+    /// Put a creature into a zone or take it out, or move a zone with the caster's granted action.
     Zone {
-        /// `enter` or `leave`.
+        /// `enter`, `leave` or `move`.
         action: ZoneAction,
         /// A zone id (`zone-1`), or the spell's id when only one of its zones is up.
         zone: String,
-        creature: String,
+        /// One creature to `enter` or `leave`; for `move`, the new roster, naming the creature rammed first.
+        creatures: Vec<String>,
         #[command(flatten)]
         at: At,
     },

@@ -1246,6 +1246,35 @@ fn a_movable_zone_loads_only_on_a_placed_zone() {
     unknown["move"] = "drifts".into();
     assert!(SpellEffect::parse(zone_entry(true, unknown)).is_err());
 }
+#[test]
+fn a_granted_move_needs_concentration_one_kind_per_spell_and_no_repeat() {
+    let mut placed = zone_body();
+    placed["origin"] = "target_point".into();
+    placed["move"] = "action".into();
+    SpellEffect::parse(zone_entry(true, placed.clone())).unwrap();
+
+    let mut timed = placed.clone();
+    timed["duration"] = serde_json::json!({"rounds": 2});
+    let err = parse_error(zone_entry(false, timed));
+    assert!(err.contains("repeat") && err.contains("move"), "{err}");
+
+    let mut repeating = zone_entry(true, placed.clone());
+    repeating["repeat"] = "action".into();
+    assert!(SpellEffect::parse(repeating).is_err());
+
+    let mut two = zone_entry(true, placed.clone());
+    let mut other = two["effects"][0].clone();
+    other["zone"]["move"] = "bonus_action".into();
+    two["effects"].as_array_mut().unwrap().push(other);
+    assert!(parse_error(two).contains("different move values"));
+
+    let mut ram = placed.clone();
+    ram["on"] = serde_json::json!(["moved_into", "end_turn"]);
+    SpellEffect::parse(zone_entry(true, ram.clone())).unwrap();
+    ram.as_object_mut().unwrap().remove("move");
+    assert!(parse_error(zone_entry(true, ram)).contains("moved_into"));
+}
+
 fn restraining_save() -> serde_json::Value {
     serde_json::json!({"saving_throw": {"ability": "dex", "dc": 14, "half_on_success": false, "no_damage_on_success": true, "damage": [],
         "on_failure": [{"condition": {"condition": "restrained", "duration": {"until_save": {"ability": "dex", "concentration": true}}}}]}})

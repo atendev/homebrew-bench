@@ -200,7 +200,14 @@ pub(crate) fn run(command: Commands) -> Result<String, CodedError> {
             let target = condition.map(EscapeTarget::Condition).or(ability.map(EscapeTarget::Ability));
             step(&at, Command::Escape { actor, target })
         }
-        Commands::Zone { action, zone, creature, at } => step(&at, Command::Zone { zone, creature, enter: matches!(action, ZoneAction::Enter) }),
+        Commands::Zone { action, zone, creatures, at } => {
+            let command = match (action, <[String; 1]>::try_from(creatures)) {
+                (ZoneAction::Move, one) => Command::ZoneMove { zone, creatures: one.map_or_else(|many| many, Vec::from) },
+                (action, Ok([creature])) => Command::Zone { zone, creature, enter: matches!(action, ZoneAction::Enter) },
+                (_, Err(_)) => return Err(CodedError::new(ErrorCode::InvalidArgument, "zone enter and leave take one creature")),
+            };
+            step(&at, command)
+        }
         Commands::Move { actor, band, target, feet, opportunity, at } => {
             step(&at, Command::Move { actor, target, band: band.into(), feet, opportunity })
         }
