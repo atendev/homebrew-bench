@@ -4,6 +4,8 @@ title: Let a new concentration spell replace one that holds no condition
 type: task
 mode: AFK
 blocked_by: [140]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2026-12-31T13:29:37Z
 ---
 
 ## Question
