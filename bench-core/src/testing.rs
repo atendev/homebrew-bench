@@ -341,7 +341,7 @@ pub fn cast_effect(
     let block_id = state.combatants.iter().find(|c| c.id == actor).unwrap_or_else(|| panic!("no combatant {actor}")).stat_block_id.clone();
     let snapshot = state.stat_blocks.iter_mut().find(|s| s.id == block_id).unwrap_or_else(|| panic!("no stat block {block_id}"));
     snapshot.stat_block.actions.retain(|a| a.id != PROBE_ACTION);
-    snapshot.stat_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false,
+    snapshot.stat_block.actions.push(crate::stat_block::AbilityEntry { magical_effect: false, repeats_spell: false, must_see: None,
         id: PROBE_ACTION.into(),
         name: PROBE_ACTION.into(),
         desc: None,

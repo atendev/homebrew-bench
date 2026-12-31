@@ -1492,3 +1492,27 @@ fn only_delayed_blast_fireball_is_a_concentration_blast() {
     let blasts: Vec<String> = entries().into_iter().filter(SpellEffect::is_concentration_blast).map(|s| s.id).collect();
     assert_eq!(blasts, ["delayed-blast-fireball"]);
 }
+
+#[test]
+fn a_spell_file_that_says_you_can_see_states_what_the_caster_must_see() {
+    let dir = crate::testing::TempDir::new("sight-stated");
+    let path = dir.path().join("lash.json");
+    let mut entry = serde_json::to_value(crate::testing::homebrew_spell("lash", 1, "action", serde_json::json!({}))).unwrap();
+    let mut load = |pasted: &str, must_see: Option<&str>| {
+        entry["pasted_source"] = pasted.into();
+        match must_see {
+            Some(value) => entry["must_see"] = value.into(),
+            None => drop(entry.as_object_mut().unwrap().remove("must_see")),
+        }
+        std::fs::write(&path, entry.to_string()).unwrap();
+        crate::spell::load_homebrew(&[&path]).map(|_| ())
+    };
+    for pasted in ["A creature you can\nsee within range.", "Which you take when you see a creature casting."] {
+        assert!(load(pasted, None).unwrap_err().contains("set must_see"), "{pasted}");
+        for value in ["target", "point", "nothing"] {
+            assert_eq!(load(pasted, Some(value)), Ok(()), "{pasted} {value}");
+        }
+    }
+    assert_eq!(load("The darkness you seek. A creature you hear.", None), Ok(()));
+    assert_eq!(load("A creature you can see or hear takes psychic damage.", None), Ok(()));
+}

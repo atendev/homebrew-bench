@@ -809,9 +809,21 @@ impl<'a> Ctx<'a> {
         let mut resolved = true;
         flatten_save_effects(block, &self.book, &ability.effects, &mut effects, &mut resolved);
         let id = ability.id.clone();
+        let unseen: Vec<String> = self
+            .state
+            .combatants
+            .iter()
+            .filter(|t| self.unseen(actor, block, ability, [t.id.as_str()]))
+            .map(|t| t.id.clone())
+            .collect();
         move |target| {
             let source = SaveSource::new(self.state, &actor.id, Some(&id));
-            resolved && self.block(target).is_some_and(|b| all_saves_skip(&effects, Some(source), target, &b.creature_type))
+            unseen.contains(&target.id) || resolved && self.block(target).is_some_and(|b| all_saves_skip(&effects, Some(source), target, &b.creature_type))
         }
+    }
+
+    /// The engine's own must-see rule, so no plan is one it would refuse.
+    fn unseen<'t>(&self, actor: &Combatant, block: &StatBlock, ability: &AbilityEntry, targets: impl IntoIterator<Item = &'t str> + Clone) -> bool {
+        query::sight_refusal(self.state, actor, block, &self.book, ability, &ability.effects, None, targets).is_some()
     }
 }

@@ -30,7 +30,7 @@ pub fn choose_behavior_attack(state: &EncounterState, actor_id: &str, constants:
     let (attack, expected) = block
         .actions
         .iter()
-        .filter(|a| is_single_melee_attack(a) && query::ability_ready(state, actor_id, a))
+        .filter(|a| is_single_melee_attack(a) && query::ability_ready(state, actor_id, a) && !ctx.unseen(actor, block, a, [drawn.as_str()]))
         .map(|a| (a, damage(a)))
         .max_by(|a, b| a.1.total_cmp(&b.1))?;
     Some(Plan {

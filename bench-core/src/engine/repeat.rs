@@ -24,6 +24,7 @@ pub fn repeat_ability(state: &EncounterState, actor_id: &str) -> Option<crate::s
         agent_clauses: vec![],
         default_resolution: None,
         usage: None,
+        must_see: spell.must_see,
         magical_effect: false,
         repeats_spell: true,
         trigger: None,

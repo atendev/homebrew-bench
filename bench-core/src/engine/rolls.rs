@@ -128,21 +128,39 @@ pub(super) fn unseen_reason(state: &EncounterState, observer: &Combatant, observ
         return None;
     }
     let block = stat_block(state, observer).ok();
-    let senses = block.map(|b| &b.senses);
-    let blindsight = senses.is_some_and(|s| s.blindsight.is_some());
-    let truesight = senses.is_some_and(|s| s.truesight.is_some());
-    let darkvision = senses.is_some_and(|s| s.darkvision.is_some());
+    let blindsight = block.is_some_and(|b| b.senses.blindsight.is_some());
+    let truesight = block.is_some_and(|b| b.senses.truesight.is_some());
     let see_invisible = || block.is_some_and(StatBlock::has_see_invisible) || state.modifiers_on(&observer.id).any(|m| m.target == ModifierTarget::SeeInvisible);
     if has(observed, Condition::Invisible) && !blindsight && !truesight && !see_invisible() {
         return Some(format!("{} cannot see {}, who is invisible", observer.id, observed.id));
     }
-    if has(observer, Condition::Blinded) && !blindsight {
-        return Some(format!("{} is blinded and cannot see {}", observer.id, observed.id));
+    Some(match blind_to_all(state, observer)? {
+        Blind::Blinded => format!("{} is blinded and cannot see {}", observer.id, observed.id),
+        Blind::Darkness => format!("{} cannot see {} in darkness", observer.id, observed.id),
+    })
+}
+
+/// Why a creature can't see anything.
+pub(super) enum Blind {
+    Blinded,
+    Darkness,
+}
+
+/// The part of the sight rule that needs no one to look at: Blinded without Blindsight, or in
+/// darkness with no Darkvision, Blindsight or Truesight.
+pub(super) fn blind_to_all(state: &EncounterState, observer: &Combatant) -> Option<Blind> {
+    let blinded = observer.conditions.iter().any(|x| x.condition == Condition::Blinded);
+    let dark = state.settings.lighting == Lighting::Darkness;
+    if !blinded && !dark {
+        return None;
     }
-    if state.settings.lighting == Lighting::Darkness && !darkvision && !blindsight && !truesight {
-        return Some(format!("{} cannot see {} in darkness", observer.id, observed.id));
+    let senses = stat_block(state, observer).ok().map(|b| &b.senses);
+    let blindsight = senses.is_some_and(|s| s.blindsight.is_some());
+    if blinded && !blindsight {
+        return Some(Blind::Blinded);
     }
-    None
+    let pierces = blindsight || senses.is_some_and(|s| s.truesight.is_some() || s.darkvision.is_some());
+    (dark && !pierces).then_some(Blind::Darkness)
 }
 
 /// A combatant counts as Unconscious for attacks when it has the condition or is down
