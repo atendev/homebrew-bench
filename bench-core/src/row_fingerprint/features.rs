@@ -69,7 +69,8 @@ pub const RULES: &[(Feature, u32)] = &[
     // 1: the planner discounts an escape by the zone saves that would undo it (ticket 108).
     (Feature::Zones, 1),
     // 1: an uncommanded summon's Dodge gives the Dodge's benefit (ticket 193).
-    (Feature::Summons, 1),
+    // 2: the planner no longer drops a held control spell to cast a summon (ticket 265).
+    (Feature::Summons, 2),
     (Feature::RepeatSaves, 0),
     // 1: a batch tally credits repeat-save damage to its spell (ticket 247).
     (Feature::RepeatDamage, 1),

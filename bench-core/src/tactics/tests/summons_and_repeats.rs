@@ -88,6 +88,21 @@ fn recasting_the_same_concentration_summon_over_its_own_is_not_worth_it() {
 }
 
 #[test]
+fn a_summon_cast_does_not_drop_a_held_condition_on_a_standing_opponent() {
+    let holding = |hp: i32| {
+        let mut state = filler("pack", Some(2), &[("a", 30)], 2);
+        summon_spell(&mut state, "pack", 3, "free", true);
+        state.combatants.iter_mut().find(|c| c.id == "cleric").unwrap().concentration = Some("web".into());
+        let ogre = state.combatants.iter_mut().find(|c| c.id == "ogre-0").unwrap();
+        ogre.hp = hp;
+        ogre.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition: Condition::Restrained, duration: Duration::Concentration, source: Some("cleric".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
+        choose(&state, "cleric", Section::Action, &PolicyConstants::default()).is_some_and(|p| p.action_id == "cast")
+    };
+    assert!(!holding(60), "the hold on a standing ogre is kept");
+    assert!(holding(0), "a hold on a downed ogre is no reason to hold back");
+}
+
+#[test]
 fn a_cast_that_keeps_the_summons_pays_no_dismissal() {
     let mut state = filler("pack", Some(2), &[("a", 30)], 2);
     summon_spell(&mut state, "pack", 1, "free", false);
