@@ -59,3 +59,5 @@
 | 243 | task | claude-sonnet-5-6 | medium | default | 2 | - | 5.56M | $2.20 |
 | 244 | task | claude-sonnet-5-6 | medium | default | 1 | - | 4.32M | $1.62 |
 | 259 | task | claude-sonnet-5-6 | medium | default | 1 | - | 7.19M | $2.12 |
+| 261 | task | claude-sonnet-5-6 | medium | default | 1 | 1 handoff | 18.8M | $5.82 |
+| 284 | task | claude-sonnet-5-6 | medium | default | 1 | - | 5.74M | $1.93 |
