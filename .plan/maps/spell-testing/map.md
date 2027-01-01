@@ -273,6 +273,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Build the Command and Compulsion entries](./tickets/259-build-the-command-and-compulsion-entries.md): Command is one WIS save with five options (`halt` first) and Compulsion is a new Charmed entry; 11 lift rows regenerated.
 - [A spell with action id command is taken as the summon order](tickets/284-a-spell-named-command-is-taken-as-the-summon-order.md): a `command` with a target casts the creature's own ability and one without still orders summons; new `CommandSpell` vintage, engine 0.1.154, no epoch bump
 - [Build the controlled modifier and the Dominates](tickets/261-build-the-controlled-modifier-and-the-dominates.md): `controlled` and the three Dominates are built; none is cast in the batch tables, so the planner is left alone (engine 0.1.155)
+- [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md): Sprite, Pirate, Harpy and the vampire and bat forms now charm in fights; the mist form and the rest are listed as unmodeled (engine 0.1.156)
 
 ## Not yet specified
 
@@ -312,7 +313,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md)
 - [Set must-see on the shipped spells](tickets/268-set-must-see-on-the-shipped-spells.md)
 - [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md)
-- [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md)
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md)
 - [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
 - [Read Frightened, Invisible and Incapacitated on escape checks and Initiative](tickets/281-read-more-conditions-on-escape-checks-and-initiative.md)
@@ -515,7 +515,7 @@ Blocking in brackets.
 - [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md) (blocked by 266, 267, 276)
 - [Regen after the must-see keys](tickets/270-regen-after-the-must-see-keys.md) (blocked by 268, 269)
 - [Build the ban on attacking the charmer](tickets/273-build-the-ban-on-attacking-the-charmer.md) (closed)
-- [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md) (blocked by 273)
+- [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md) (closed)
 - [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md) (closed)
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md) (blocked by 278)
 - [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
