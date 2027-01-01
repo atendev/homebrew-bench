@@ -384,7 +384,7 @@ Being inside another creature, the swallower. A swallowed creature can affect on
 _Avoid_: Engulfed (the Shambling Mound's Engulf is a grapple), eaten, removed
 
 **Escape**:
-The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier. A turn-start modifier may carry an `escape` too (also Intelligence (Investigation)); a success ends every condition and modifier that source's ability holds on the creature, and the source's concentration when it then holds nothing else.
+The step where a creature spends its action on the check a condition's `escape` key names (Strength Athletics, Dexterity Acrobatics or the better of the two, against the spell's save DC or a fixed DC) to end that one condition on itself. It uses the stat block's skill entry or else the raw ability modifier. Poisoned, `ability_checks` modifiers and lighting traits give the check Advantage or Disadvantage, as they do Initiative, and `best` then takes the check with the higher chance. A turn-start modifier may carry an `escape` too (also Intelligence (Investigation)); a success ends every condition and modifier that source's ability holds on the creature, and the source's concentration when it then holds nothing else.
 _Avoid_: Break free
 
 **Damage event**:

@@ -7,6 +7,7 @@ mod action;
 mod attack;
 mod behavior;
 mod cast;
+mod checks;
 mod charm;
 mod concentration;
 mod damage;
@@ -46,6 +47,7 @@ pub use behavior::{is_single_melee_attack, turn_behavior};
 pub(crate) use movement::{band_between, fear_bars};
 use attack::*;
 pub(crate) use cast::*;
+pub(crate) use checks::*;
 pub use concentration::*;
 pub(crate) use damage::*;
 use duration::*;
@@ -311,8 +313,9 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         StepRequest::Respond { values, accept } => respond(state, values, accept)?,
         StepRequest::RollInitiative(options) => {
             let pre_casts = options.pre_casts.clone();
+            let surprised = options.surprised.clone();
             let mut events = roll_initiative(state, options)?;
-            events.extend(pre_cast::at_start(state, &pre_casts)?);
+            events.extend(pre_cast::at_start(state, &pre_casts, &surprised)?);
             events
         }
     };

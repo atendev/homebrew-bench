@@ -1,5 +1,6 @@
 mod behavior;
 mod charmer;
+mod check_modifiers;
 mod fear_approach;
 mod attack_and_save_dice;
 mod attack_dispositions;

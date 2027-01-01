@@ -122,7 +122,7 @@ fn a_pre_cast_grant_is_ready_on_the_casters_first_turn() {
     long_blade["casting_time"] = serde_json::json!("long");
     state.homebrew_spells = vec![crate::spell::SpellEffect::parse(long_blade).unwrap()];
     let declaration = Declaration { caster: "mage".into(), spell_id: "blade".into(), slot_level: Some(2), targets: vec![] };
-    pre_cast::at_start(&mut state, &[declaration]).unwrap();
+    pre_cast::at_start(&mut state, &[declaration], &[]).unwrap();
     assert!(grant(&state).unwrap().armed);
 }
 

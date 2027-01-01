@@ -63,7 +63,7 @@ impl<'a> Ctx<'a> {
     /// the target has not yet escaped, up to its Hit Points.
     pub(super) fn grapple_ticks_value(&self, actor: &Combatant, target: &Combatant, grapple: &Grapple, each_turn: &EachTurn) -> f64 {
         let (Some(block), Some(escape)) = (self.block(target), grapple.conditions().next().and_then(|c| c.escape)) else { return 0.0 };
-        let held = 1.0 - escape_odds(block, &escape).2;
+        let held = 1.0 - escape_odds(self.state, target, block, &escape).2;
         // At its turn's start the grappler waits a round, so the target gets a turn before the first tick.
         let first_is_safe = each_turn.at != TickAt::SourceTurnStart;
         let ticks = weighted_rounds(self.rounds_left(actor), held, first_is_safe);

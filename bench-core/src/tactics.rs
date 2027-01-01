@@ -269,11 +269,6 @@ impl EscapePlan {
     }
 }
 
-/// The chance a d20 plus `modifier` meets `dc` on an ability check: no natural 1 or 20 rule.
-pub(crate) fn check_success(modifier: i32, dc: i32) -> f64 {
-    f64::from((21 - dc + modifier).clamp(0, 20)) / 20.0
-}
-
 /// Whether `actor_id` spends its action escaping rather than on `best`, the best plan for the
 /// action (`None` when nothing scored). It escapes only when the escape's value beats that plan's
 /// score: the condition factor times the value of its plan for the next round once the condition
@@ -299,7 +294,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
         if actor.conditions[..index].iter().any(|c| c.condition == instance.condition && c.escape.is_some()) {
             continue;
         }
-        let (modifier, dc, success) = escape_odds(block, &escape);
+        let (modifier, dc, success) = escape_odds(state, actor, block, &escape);
         let freed = scratch.get_or_insert_with(|| state.clone());
         let i = freed.combatants.iter().position(|c| c.id == actor_id)?;
         let held = freed.combatants[i].conditions.clone();
@@ -339,7 +334,7 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
             continue;
         }
         seen.push(ability);
-        let (modifier, dc, success) = escape_odds(block, &escape);
+        let (modifier, dc, success) = escape_odds(state, actor, block, &escape);
         let stops = ctx.stopped_by_escape(actor, held);
         let value = success * stops;
         if value > kept && chosen.as_ref().map_or(true, |c| value > c.value) {
@@ -355,10 +350,9 @@ pub fn choose_escape(state: &EncounterState, actor_id: &str, best: Option<&Plan>
 }
 
 /// An escape check's modifier, its DC and the chance it succeeds.
-fn escape_odds(block: &StatBlock, escape: &crate::effect::Escape) -> (i32, i32, f64) {
-    let (modifier, dc) = (query::escape_modifier(block, escape.check), query::escape_dc(escape));
-    let once = check_success(modifier, dc);
-    (modifier, dc, if escape.disadvantage { once * once } else { once })
+fn escape_odds(state: &EncounterState, bearer: &Combatant, block: &StatBlock, escape: &crate::effect::Escape) -> (i32, i32, f64) {
+    let roll = query::escape_roll(state, bearer, block, escape);
+    (roll.modifier, roll.dc, roll.chance())
 }
 
 /// Defensive fallback for a turn where [`choose`] found no action plan.

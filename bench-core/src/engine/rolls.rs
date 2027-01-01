@@ -250,22 +250,28 @@ pub(super) fn save_sources(state: &EncounterState, target: &Combatant, ability: 
     if ability == Ability::Dex && target.conditions.iter().any(|i| i.condition == Condition::Restrained) {
         sources.push((RollDisposition::Disadvantage, "restrained".into()));
     }
-    let timed = state.modifiers_on(&target.id).filter(|m| !m.is_legacy() && reaches(&m.target, Roll::Save(ability)));
-    sources.extend(timed.filter_map(|m| {
+    sources.extend(timed_sources(state, target, Roll::Save(ability)));
+    sources
+}
+
+/// The Advantage and Disadvantage `combatant`'s timed modifiers give `roll`, named for the event note.
+pub(super) fn timed_sources<'a>(state: &'a EncounterState, combatant: &'a Combatant, roll: Roll) -> impl Iterator<Item = (RollDisposition, String)> + 'a {
+    let timed = state.modifiers_on(&combatant.id).filter(move |m| !m.is_legacy() && reaches(&m.target, roll));
+    timed.filter_map(|m| {
         let name = m.source_ability.clone().unwrap_or_else(|| "timed modifier".into());
         match m.change {
             ModifierChange::Advantage => Some((RollDisposition::Advantage, name)),
             ModifierChange::Disadvantage => Some((RollDisposition::Disadvantage, name)),
             _ => None,
         }
-    }));
-    sources
+    })
 }
 
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Roll {
     Attack,
     Save(Ability),
+    Check(Ability),
 }
 
 pub(super) fn lighting_modifiers<'a>(state: &'a EncounterState, combatant: &Combatant, roll: Roll) -> Vec<(RollDisposition, &'a str)> {
@@ -289,6 +295,7 @@ pub(super) fn reaches(target: &ModifierTarget, roll: Roll) -> bool {
     match (target, roll) {
         (ModifierTarget::AttackRolls, Roll::Attack) => true,
         (ModifierTarget::SavingThrows { ability }, Roll::Save(rolled)) => ability.map_or(true, |a| a == rolled),
+        (ModifierTarget::AbilityChecks { ability }, Roll::Check(rolled)) => ability.map_or(true, |a| a == rolled),
         _ => false,
     }
 }
