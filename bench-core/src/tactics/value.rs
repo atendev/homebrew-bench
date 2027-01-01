@@ -625,6 +625,15 @@ impl<'a> Ctx<'a> {
             (ModifierTarget::AttackRolls, change, false) if bonus > 0.0 => {
                 term(Value { damage: self.threat(bearer) * AC_POINT_VALUE * bonus, ..Default::default() }, format!("{} to attack rolls", bonus_word(change)))
             }
+            (ModifierTarget::AttackRolls, ModifierChange::Advantage, false) => {
+                if in_read || !can_act(bearer) || self.state.settings.rules_vintage < RulesVintage::AttackAdvantageValue {
+                    return None;
+                }
+                let damage = self.own_advantage_per_round(bearer);
+                let caster_part = if bearer.id == actor.id { damage } else { 0.0 };
+                let value = Value { damage, ..Default::default() };
+                (damage > 0.0).then(|| Term { value, extra_action: false, once: Value::default(), damage_cap: f64::INFINITY, caster_part, note: Some(format!("advantage on its attack rolls worth {damage:.1} damage a round")) })
+            }
             (ModifierTarget::AttackRolls, change, true) if bonus < 0.0 => {
                 let threat = self.threat(bearer);
                 term(Value { control: threat * AC_POINT_VALUE * -bonus, ..Default::default() }, format!("{} to attack rolls against {threat:.1} threat", bonus_word(change)))
