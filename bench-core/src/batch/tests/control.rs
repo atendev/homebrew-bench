@@ -138,8 +138,8 @@ fn a_multiattack_that_drops_its_target_goes_on_to_another_former_ally() {
     dominate(&mut state, "ogre-a", "fighter-a");
     turn_of(&mut state, "ogre-a");
     let request = StepRequest::Action { actor_id: "ogre-a".into(), action_id: "multiattack".into(), target_ids: vec!["ogre-b".into()], slot_level: None, extra: false, choice: None };
-    crate::engine::step_events(&mut state, request).unwrap();
-    assert!(hp(&state, "ogre-c") < 60);
+    let events = crate::engine::step_events(&mut state, request).unwrap();
+    assert!(events.iter().any(|e| e.message.starts_with("ogre-a attacks ogre-c")));
     assert_eq!(hp(&state, "fighter-a"), 60);
 }
 
