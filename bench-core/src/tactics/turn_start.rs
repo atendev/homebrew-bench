@@ -101,7 +101,7 @@ impl<'a> Ctx<'a> {
             return 0.0;
         }
         let by = Scored { actor: source, magic: held.magic };
-        let worth = self.turn_start_value(by, bearer, &held.on_turn_start, source.side_id != bearer.side_id);
+        let worth = self.turn_start_value(by, bearer, &held.on_turn_start, !self.with(bearer, source));
         let keep = if held.remaining.held_by_concentration() { self.concentration_keep(source) } else { 1.0 };
         let h = f64::from(due).min(self.rounds_left(source));
         let stopped = worth.per_round.worth() * weighted_rounds(h, keep, false) + worth.once.worth() * keep;

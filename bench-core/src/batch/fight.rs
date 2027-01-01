@@ -187,6 +187,10 @@ pub(super) fn move_zones(state: &mut EncounterState, actor: &str, constants: &Po
     }
 }
 
+fn acting_side(state: &EncounterState, actor: &str) -> Option<String> {
+    state.combatants.iter().find(|c| c.id == actor).map(|c| state.acting_side(c).to_string())
+}
+
 /// A summon that waits on its summoner's command and has not had it (ADR 0026): its only legal action is Dodge.
 pub(super) fn uncommanded_summon(state: &EncounterState, actor: &str) -> bool {
     state.combatants.iter().find(|c| c.id == actor).and_then(|c| c.summon.as_ref()).is_some_and(SummonLink::is_uncommanded)
@@ -225,10 +229,15 @@ pub(super) fn take_turn(state: &mut EncounterState, actor: &str, constants: &Pol
     if follow_behavior(state, actor, constants, log, damage) {
         return;
     }
-    move_zones(state, actor, constants, log, damage);
+    // A controlled creature's zones stay its own side's.
+    if state.control_of(actor).is_none() {
+        move_zones(state, actor, constants, log, damage);
+    }
+    let side = acting_side(state, actor);
     let order = if tactics::bonus_marks_first(state, actor, constants) { [Section::Bonus, Section::Action, Section::Extra] } else { [Section::Action, Section::Bonus, Section::Extra] };
     for section in order {
-        if decided(state).is_some() {
+        // A control that ends mid-turn turns the creature back, and the rest of its turn is dropped.
+        if decided(state).is_some() || acting_side(state, actor) != side {
             return;
         }
         let during = match section {
@@ -337,6 +346,7 @@ pub(super) fn execute(state: &mut EncounterState, plan: &tactics::Plan) -> Resul
 }
 
 pub(super) fn execute_steps(state: &mut EncounterState, plan: &tactics::Plan, events: &mut Vec<EngineEvent>) -> Result<(), engine::EngineError> {
+    let side = acting_side(state, &plan.actor_id);
     for m in &plan.movement {
         let left = m.feet;
         events.extend(engine::step_events(
@@ -347,6 +357,9 @@ pub(super) fn execute_steps(state: &mut EncounterState, plan: &tactics::Plan, ev
     if plan.kind == tactics::PlanKind::ZoneMove {
         let rosters: Vec<engine::ZoneRoster> = plan.zone_moves.iter().map(|(zone_id, members)| engine::ZoneRoster { zone_id: zone_id.clone(), members: members.clone(), ram: None }).collect();
         events.extend(engine::move_granted(state, &rosters)?);
+        return Ok(());
+    }
+    if acting_side(state, &plan.actor_id) != side {
         return Ok(());
     }
     state.player_dice.picks = plan.picks.iter().cloned().collect();

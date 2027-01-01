@@ -196,6 +196,10 @@ fn chosen(ctx: &Ctx, actor_id: &str, section: Section) -> Option<Plan> {
     if Ctx::held_back(actor) {
         return None;
     }
+    let controlled = ctx.controlled(actor);
+    if controlled && (section == Section::Legendary || !ctx.opponents(actor).any(|o| o.end_state == EndState::Active)) {
+        return None;
+    }
     let block = ctx.block(actor)?;
     let extra_uses = match section {
         Section::Extra => Some(query::extra_action_uses(state, actor_id)?),
@@ -217,11 +221,20 @@ fn chosen(ctx: &Ctx, actor_id: &str, section: Section) -> Option<Plan> {
         if is_consumable(block, ability) && !ctx.consumable_allowed(actor, block) {
             continue;
         }
+        if controlled && ctx.casts_concentration(block, ability) {
+            continue;
+        }
         if let Some(plan) = ctx.plan_for(actor, block, ability, section) {
             candidates.push(plan);
         }
     }
     match section {
+        // A controlled creature only attacks: no heal, buff or summon, and its zones and summons stay put.
+        _ if controlled => candidates.retain(|p| match p.kind {
+            PlanKind::Strike | PlanKind::Zone => true,
+            PlanKind::Modifier => p.targets.iter().all(|id| ctx.combatant(id).is_some_and(|t| !ctx.with(actor, t))),
+            _ => false,
+        }),
         Section::Action => candidates.extend(ctx.repeat_plan(actor, block, section).into_iter().chain(ctx.zone_move_plan(actor, block, section))),
         Section::Bonus => candidates.extend(ctx.summon_bonus_plans(actor, block).into_iter().chain(ctx.zone_move_plan(actor, block, section))),
         Section::Extra | Section::Legendary => {}
@@ -360,7 +373,12 @@ pub fn fallback(state: &EncounterState, actor_id: &str, constants: &PolicyConsta
     let ctx = Ctx::new(state, constants, None);
     let mut out = Fallback { actor_id: actor_id.into(), movement: vec![], reason: "no ability is ready and in reach".into() };
     let Some(actor) = ctx.combatant(actor_id) else { return out };
-    let opponents = ctx.ranked_opponents(actor, None);
+    let mut opponents = ctx.ranked_opponents(actor, None);
+    // A controlled creature closes on the nearest former ally that stands.
+    if ctx.controlled(actor) {
+        opponents.retain(|o| o.end_state == EndState::Active);
+        opponents.sort_by_key(|o| ctx.band(actor, o));
+    }
     let approachable = opponents.iter().find(|t| !crate::engine::fear_bars(state, actor, &t.id, RangeBand::Engaged));
     let Some(&target) = approachable else {
         let charmers = crate::engine::charmers(state, actor);
@@ -396,6 +414,11 @@ pub fn fallback(state: &EncounterState, actor_id: &str, constants: &PolicyConsta
 /// counter's resource cost.
 pub fn decide_reaction(state: &EncounterState, window: &ReactionWindow, constants: &PolicyConstants) -> (ReactionAnswer, String) {
     let ctx = Ctx::new(state, constants, None);
+    let reactor = &window.reactor_id;
+    // A policy rule, not a modifier: live still allows the Reaction the controller pays for (ADR 0038).
+    if state.control_of(reactor).is_some() && state.active_turn.as_ref() != Some(reactor) {
+        return (ReactionAnswer::Pass, format!("{reactor}: takes no reaction while controlled"));
+    }
     match &window.trigger {
         WindowTrigger::Hit { total, ac, critical, .. } => ctx.decide_hit(window, *total, *ac, *critical),
         WindowTrigger::Opportunity { mover_id } => ctx.decide_opportunity(window, mover_id),
@@ -746,14 +769,23 @@ impl<'a> Ctx<'a> {
         self.state.stat_blocks.iter().find(|s| s.id == c.stat_block_id).map(|s| &s.stat_block)
     }
 
+    /// Whether `other` is `actor` or on the side it acts for (ADR 0038).
+    fn with(&self, actor: &Combatant, other: &Combatant) -> bool {
+        other.id == actor.id || other.side_id == self.state.acting_side(actor)
+    }
+
+    fn controlled(&self, c: &Combatant) -> bool {
+        self.state.control_of(&c.id).is_some()
+    }
+
     fn opponents(&self, actor: &Combatant) -> impl Iterator<Item = &'a Combatant> + '_ {
-        let side = actor.side_id.clone();
-        self.state.combatants.iter().filter(move |c| c.side_id != side)
+        let (id, side) = (actor.id.clone(), self.state.acting_side(actor).to_string());
+        self.state.combatants.iter().filter(move |c| c.id != id && c.side_id != side)
     }
 
     fn allies(&self, actor: &Combatant) -> impl Iterator<Item = &'a Combatant> + '_ {
-        let side = actor.side_id.clone();
-        self.state.combatants.iter().filter(move |c| c.side_id == side)
+        let (id, side) = (actor.id.clone(), self.state.acting_side(actor).to_string());
+        self.state.combatants.iter().filter(move |c| c.id == id || c.side_id == side)
     }
 
     fn band(&self, a: &Combatant, b: &Combatant) -> RangeBand {

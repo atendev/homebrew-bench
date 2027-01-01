@@ -118,6 +118,7 @@ fn failure_rows(report: &BatchReport) -> Vec<&String> {
 
 
 mod assumptions;
+mod control;
 mod fights;
 mod haste;
 mod legendary;

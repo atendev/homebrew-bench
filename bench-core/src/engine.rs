@@ -320,8 +320,14 @@ pub fn step_events(state: &mut EncounterState, request: StepRequest) -> Result<V
         }
     };
     let mut events = events;
-    grapple::release(state, &mut events);
+    settle(state, &mut events);
     Ok(events)
+}
+
+/// Ends what a step left unable to hold: a control whose condition is gone, and grapples.
+fn settle(state: &mut EncounterState, events: &mut Vec<EngineEvent>) {
+    release_control(state);
+    grapple::release(state, events);
 }
 
 fn book_of(state: &EncounterState) -> Result<SpellBook<'_>, EngineError> {

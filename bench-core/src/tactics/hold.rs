@@ -119,7 +119,13 @@ impl<'a> Ctx<'a> {
         let charmed = c.condition == Condition::Charmed;
         let alone = charmed && self.only_charmers_left(target, Some(by.actor.id.as_str()));
         let survives = if charmed { self.survives_damage(target, c.ends_on_damage, &c.duration, save_dc, by.magic) } else { 1.0 };
-        let charm = Self::charm_price(alone, survives);
+        let turns = c.while_.iter().any(|w| w.target == ModifierTarget::Controlled);
+        // A creature already controlled has nothing left to turn.
+        if turns && self.controlled(target) {
+            return Value::default();
+        }
+        // A controlled creature gives none of its threat to its own side (ADR 0038).
+        let charm = if turns { 1.0 } else { Self::charm_price(alone, survives) };
         let whole = threat_factor(c.condition, takes_actions(c), 1.0, charm);
         if whole == 0.0 {
             return Value::default();
@@ -128,7 +134,8 @@ impl<'a> Ctx<'a> {
         let factor = threat_factor(c.condition, takes_actions(c), share, charm);
         let carried = self.carried_factor(target, share);
         // A target that rolls no attacks still grants them Advantage, so both reads must be covered.
-        if factor <= carried && whole <= self.carried_factor(target, 1.0) {
+        let turned = if turns && can_act(target) { self.turned_damage(target) } else { 0.0 };
+        if turned == 0.0 && factor <= carried && whole <= self.carried_factor(target, 1.0) {
             return Value::default();
         }
         let extra = self.condition_rounds(by.actor, &c.duration) - 1.0;
@@ -146,7 +153,36 @@ impl<'a> Ctx<'a> {
         let threat = self.threat(target);
         let taken = |chance: f64| (factor * chance - carried).max(0.0);
         let control = if threat == 0.0 { 0.0 } else { (taken(first) + extra * taken(second)) * threat };
+        let control = control + (first + extra * second) * turned;
         Value { control, later: advantage, ..Default::default() }
+    }
+
+    /// The best expected damage `bearer`'s next action does a creature of its own side that it can
+    /// reach or shoot: what controlling it adds to preventing its threat. 0 when none stands.
+    pub(super) fn turned_damage(&self, bearer: &Combatant) -> f64 {
+        let Some(block) = self.block(bearer) else { return 0.0 };
+        let walk = query::walk_speed(self.state, bearer);
+        self.nested(|| {
+            let mut best = 0.0f64;
+            let usable = |a: &&AbilityEntry| !a.effects.is_empty() && query::ability_ready(self.state, &bearer.id, a) && !self.casts_concentration(block, a);
+            for a in block.actions.iter().filter(usable) {
+                let melee = needs_engaged(block, &self.book, &a.effects, 0);
+                let reached = |other: &&Combatant| {
+                    !melee
+                        || match self.band(bearer, other) {
+                            RangeBand::Engaged => true,
+                            RangeBand::Near => walk >= 5,
+                            RangeBand::Far => walk >= 35,
+                        }
+                };
+                let own = self.state.combatants.iter().filter(|o| o.id != bearer.id && o.side_id == bearer.side_id && o.end_state == EndState::Active);
+                for other in own.filter(reached) {
+                    let damage = self.ability_value(bearer, block, a, other, 0, Footing::of(a)).0.total_damage();
+                    best = best.max(damage.min(hit_points(other)));
+                }
+            }
+            best
+        })
     }
 
     /// The chance a condition `by` lands is still held for a second turn, apart from damage:
@@ -251,6 +287,12 @@ impl<'a> Ctx<'a> {
         let no_actions = self.state.active_modifiers.iter().any(|m| {
             m.while_condition == Some(c.condition) && m.target == ModifierTarget::Actions && m.bearer() == Some(target.id.as_str())
         });
+        let turned = self.state.active_modifiers.iter().any(|m| {
+            m.target == ModifierTarget::Controlled && m.while_condition == Some(c.condition) && m.source == c.source && m.bearer() == Some(target.id.as_str())
+        });
+        if turned {
+            return 1.0;
+        }
         let charm = if c.condition == Condition::Charmed { self.carried_charm_price(target, c) } else { 0.0 };
         threat_factor(c.condition, no_actions, attack_share, charm)
     }
@@ -311,7 +353,7 @@ impl<'a> Ctx<'a> {
             .take(order.len() - 1)
             .take_while(|id| **id != target.id)
             .filter_map(|id| self.combatant(id))
-            .filter(|c| c.side_id == actor.side_id && can_act(c))
+            .filter(|c| self.with(actor, c) && can_act(c))
             .map(|ally| self.events_from(ally, focused, target))
             .sum()
     }

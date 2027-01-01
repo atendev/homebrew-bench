@@ -66,6 +66,7 @@ pub(super) fn apply_override(
             .map(|c| c.id.clone())
             .collect();
         concentration_events.extend(engine::end_concentration(state, &dropped)?);
+        engine::release_control(state);
         engine::release_grapples(state, &mut concentration_events);
         let mut tag = rule_tag(rule);
         state.standing_assumptions.retain(|a| a.path != path);

@@ -86,7 +86,7 @@ impl<'a> Ctx<'a> {
             if *id == bearer.id {
                 return true;
             }
-            if self.combatant(id).is_some_and(|c| c.side_id != actor.side_id && can_act(c)) {
+            if self.combatant(id).is_some_and(|c| !self.with(actor, c) && can_act(c)) {
                 return false;
             }
         }
@@ -102,7 +102,7 @@ impl<'a> Ctx<'a> {
         let save_at = |damage: f64| self.save_success(caster, crate::stat_block::Ability::Con, concentration_dc(damage as i32), Magic::None);
         let mut counted = 0.0;
         let mut keep = 1.0;
-        for foe in self.opponents(caster).filter(|o| can_act(o)) {
+        for foe in self.opponents(caster).filter(|o| can_act(o) && !self.controlled(o)) {
             let Some(block) = self.block(foe) else { continue };
             let focused = self.ranked_opponents(foe, None).first().is_some_and(|t| t.id == caster.id);
             let mut best: Option<((f64, f64), f64)> = None;

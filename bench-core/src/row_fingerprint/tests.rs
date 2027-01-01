@@ -573,6 +573,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::UnheldConditions => &["\"grapple\":", "\"condition\":\""],
         Feature::DeathSaveModifiers => &["\"saving_throws\":{\"ability\":null}"],
         Feature::AttackAdvantage => &["\"target\":\"attack_rolls\""],
+        Feature::Control => &["\"target\":\"controlled\""],
     }
 }
 
@@ -746,6 +747,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::CheckModifiers => json!({"timed_modifier": {"target": {"ability_checks": {"ability": "str"}}, "change": "disadvantage", "duration": {"rounds": 1}}}),
         Feature::DeathSaveModifiers => json!({"timed_modifier": {"target": {"saving_throws": {"ability": null}}, "change": "advantage", "duration": {"rounds": 1}}}),
         Feature::AttackAdvantage => json!({"timed_modifier": {"target": "attack_rolls", "change": "advantage", "duration": {"rounds": 1}}}),
+        Feature::Control => json!({"condition": {"condition": "charmed", "duration": "until_end_of_turn", "while": [{"target": "controlled", "change": "none"}]}}),
         // A block counts only when it casts.
         Feature::UnheldConditions => json!({"condition": {"condition": "blinded", "duration": {"rounds": 1}}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,

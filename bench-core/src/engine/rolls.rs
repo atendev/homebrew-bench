@@ -81,7 +81,7 @@ pub(super) fn in_close_combat(state: &EncounterState, actor: &Combatant, target:
         && state
             .combatants
             .iter()
-            .any(|e| e.side_id != actor.side_id && within.reaches(actor, e) && can_act(e) && sees(state, e, actor))
+            .any(|e| e.id != actor.id && e.side_id != state.acting_side(actor) && within.reaches(actor, e) && can_act(e) && sees(state, e, actor))
 }
 
 /// "Within 5 feet" (ADR 0017): either combatant holds the other in its engagement list.
