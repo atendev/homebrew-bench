@@ -572,6 +572,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::GrantedAdvantage => &["attacks_against"],
         Feature::UnheldConditions => &["\"grapple\":", "\"condition\":\""],
         Feature::DeathSaveModifiers => &["\"saving_throws\":{\"ability\":null}"],
+        Feature::AttackAdvantage => &["\"target\":\"attack_rolls\""],
     }
 }
 
@@ -591,6 +592,10 @@ fn uses_feature(feature: Feature, inputs: &str) -> bool {
         Feature::DeathSaveModifiers => objects_under(inputs, "\"timed_modifier\":{")
             .into_iter()
             .filter(|m| m.contains("advantage\""))
+            .collect(),
+        Feature::AttackAdvantage => objects_under(inputs, "\"timed_modifier\":{")
+            .into_iter()
+            .filter(|m| m.contains("\"change\":\"advantage\"") && m.contains("\"target\":\"attack_rolls\""))
             .collect(),
         // One line per block or spell: a block counts only when it casts.
         Feature::UnheldConditions => inputs
@@ -740,6 +745,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
         Feature::GrantedAdvantage => json!({"timed_modifier": {"target": {"attacks_against": null}, "change": "advantage", "duration": {"rounds": 1}}}),
         Feature::CheckModifiers => json!({"timed_modifier": {"target": {"ability_checks": {"ability": "str"}}, "change": "disadvantage", "duration": {"rounds": 1}}}),
         Feature::DeathSaveModifiers => json!({"timed_modifier": {"target": {"saving_throws": {"ability": null}}, "change": "advantage", "duration": {"rounds": 1}}}),
+        Feature::AttackAdvantage => json!({"timed_modifier": {"target": "attack_rolls", "change": "advantage", "duration": {"rounds": 1}}}),
         // A block counts only when it casts.
         Feature::UnheldConditions => json!({"condition": {"condition": "blinded", "duration": {"rounds": 1}}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,

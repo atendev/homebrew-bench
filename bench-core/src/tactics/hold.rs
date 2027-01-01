@@ -231,6 +231,16 @@ impl<'a> Ctx<'a> {
         (side, own)
     }
 
+    /// What one round of Advantage on its own attack rolls adds to the expected damage of
+    /// `bearer`'s best action against its top-ranked opponent; 0 when a save does more anyway.
+    pub(super) fn own_advantage_per_round(&self, bearer: &Combatant) -> f64 {
+        let Some(foe) = self.ranked_opponents(bearer, None).into_iter().next() else { return 0.0 };
+        let attacks = Rolls::Attacks(AttackFilter::Any);
+        let saves = self.foe_rolls(bearer, foe, Rolls::Saves(None)).0;
+        let granted = self.foe_rolls_with(bearer, foe, attacks, true).0;
+        granted.max(saves) - self.foe_rolls(bearer, foe, attacks).0.max(saves)
+    }
+
     /// What one round of Advantage on attacks against a Restrained or Blinded `target` adds for its opponents.
     pub(super) fn advantage_per_round(&self, target: &Combatant) -> f64 {
         AC_POINT_VALUE * ATTACK_DISADVANTAGE_POINTS * self.incoming_rolls(target, Rolls::Attacks(AttackFilter::Any)).0
