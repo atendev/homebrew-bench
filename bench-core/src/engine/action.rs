@@ -23,7 +23,7 @@ pub(super) fn resolve_action(
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
-    let built_in = match hooks::intercept_action(state, actor_id, action_id, extra)? {
+    let built_in = match hooks::intercept_action(state, actor_id, action_id, target_ids, extra)? {
         Some(events) => Some(events),
         None if is_built_in_dodge(state, actor_index, actor_id, action_id)? => Some(dodge(state, actor_id, extra)?),
         None => None,
