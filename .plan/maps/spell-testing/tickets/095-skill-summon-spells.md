@@ -1,6 +1,6 @@
 ---
 id: 095
-title: Skill: summon spells
+title: "Skill: summon spells"
 type: task
 mode: AFK
 blocked_by: [091, 092, 093, 094]

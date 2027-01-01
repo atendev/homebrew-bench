@@ -1,6 +1,6 @@
 ---
 id: 125
-title: On-hit damage riders: Hex, Hunter's Mark and Divine Smite
+title: "On-hit damage riders: Hex, Hunter's Mark and Divine Smite"
 type: grilling
 mode: HITL
 blocked_by: []

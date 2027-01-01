@@ -1,6 +1,6 @@
 ---
 id: 136
-title: Other SRD on-hit spells: Divine Favor, Searing Smite, Shining Smite, Ensnaring Strike
+title: "Other SRD on-hit spells: Divine Favor, Searing Smite, Shining Smite, Ensnaring Strike"
 type: grilling
 mode: HITL
 blocked_by: [134]

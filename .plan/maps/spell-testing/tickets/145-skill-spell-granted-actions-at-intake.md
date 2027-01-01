@@ -1,6 +1,6 @@
 ---
 id: 145
-title: Skill: spell-granted actions at intake
+title: "Skill: spell-granted actions at intake"
 type: task
 mode: AFK
 blocked_by: [143, 144]
