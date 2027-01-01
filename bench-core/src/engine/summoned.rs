@@ -7,17 +7,23 @@ use crate::rules_vintage::RulesVintage;
 /// summoner's bonus action and readies every summon of `bonus_action` command for its next turn.
 /// An uncommanded summon may only take the built-in Dodge, whatever its stat block names; below the
 /// `Dodge` rules vintage that only spends its action. `None` leaves the action to the caller.
-pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str, extra: bool) -> Result<Option<Vec<EngineEvent>>, EngineError> {
+///
+/// The order takes no target, so from the `CommandSpell` rules vintage a `command` that names one
+/// is the actor's own ability of that id, if its stat block has one (the Command spell).
+pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_id: &str, target_ids: &[String], extra: bool) -> Result<Option<Vec<EngineEvent>>, EngineError> {
     use crate::summon::SummonCommand;
     let i = index_of(state, actor_id)?;
-    let reaction = state.combatants[i].summon.is_some() && stat_block(state, &state.combatants[i])?.reactions.iter().any(|a| a.id == action_id);
-    if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (action_id == "command" || (state.combatants[i].summon.is_some() && !reaction)) {
+    let block = stat_block(state, &state.combatants[i])?;
+    let reaction = state.combatants[i].summon.is_some() && block.reactions.iter().any(|a| a.id == action_id);
+    let own_command = [&block.actions, &block.bonus_actions, &block.reactions].into_iter().flatten().any(|a| a.id == "command");
+    let order = action_id == "command" && !(own_command && !target_ids.is_empty() && state.settings.rules_vintage >= RulesVintage::CommandSpell);
+    if state.active_turn.as_deref().is_some_and(|a| a != actor_id) && (order || (state.combatants[i].summon.is_some() && !reaction)) {
         return Err(EngineError::Illegal(format!("{actor_id} is not the active combatant")));
     }
-    if action_id == "command" || (state.combatants[i].summon.is_some() && !reaction) {
+    if order || (state.combatants[i].summon.is_some() && !reaction) {
         refuse_no_actions(state, actor_id)?;
     }
-    if action_id == "command" {
+    if order {
         behavior::refuse(state, actor_id, behavior::Doing::Other)?;
         refuse_no_bonus_actions(state, actor_id)?;
         let held: Vec<usize> = (0..state.combatants.len())
@@ -25,7 +31,7 @@ pub(super) fn summon_action(state: &mut EncounterState, actor_id: &str, action_i
             .filter(|&j| state.combatants[j].summon.as_ref().is_some_and(|l| l.summoner == actor_id && l.command == SummonCommand::BonusAction))
             .collect();
         if held.is_empty() {
-            if stat_block(state, &state.combatants[i])?.actions.iter().any(|a| a.id == "command") {
+            if own_command {
                 return Ok(None);
             }
             return Err(EngineError::Illegal(format!("{actor_id} has no summons to command")));

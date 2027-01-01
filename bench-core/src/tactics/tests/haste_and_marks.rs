@@ -369,6 +369,23 @@ fn a_condition_on_an_opponent_at_zero_hit_points_no_longer_holds_the_caster() {
 }
 
 #[test]
+fn an_invisibility_concentration_holds_on_a_standing_ally_refuses_the_recast() {
+    let held = |bearer: &str, condition: Condition, duration: Duration, hp: i32| {
+        recast_after_holding(|state| {
+            let ally = state.combatants.iter_mut().find(|c| c.id == bearer).unwrap();
+            ally.hp = hp;
+            ally.conditions.push(crate::encounter::ConditionInstance { magic: Default::default(), condition, duration, source: Some("standard-caster-05".into()), ends_on_damage: false, started_round: 0, source_ability: None, zone: None, escape: None, grapple: None });
+        })
+    };
+    for ally in ["standard-striker-05", "standard-caster-05"] {
+        assert!(!held(ally, Condition::Invisible, Duration::Concentration, 10), "recasting would end the invisibility on {ally}");
+    }
+    assert!(held("standard-striker-05", Condition::Invisible, Duration::Rounds(3), 10), "concentration does not hold it");
+    assert!(held("standard-striker-05", Condition::Restrained, Duration::Concentration, 10), "a harm to an ally is no reason to keep concentrating");
+    assert!(held("standard-striker-05", Condition::Invisible, Duration::Concentration, 0), "a downed ally no longer holds the caster");
+}
+
+#[test]
 fn a_mark_is_the_riders_crit_weighted_average_times_the_expected_hits_over_the_horizon() {
     let state = marking_fight(300);
     let plan = marked(&state, "1d6", "any").expect("a plan");

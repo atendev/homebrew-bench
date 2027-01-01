@@ -77,7 +77,8 @@ impl<'a> Ctx<'a> {
             holds.push(Hold { factor, before, after: before * keep });
         }
         holds.sort_by(|a, b| b.factor.total_cmp(&a.factor));
-        (expected_factor(&holds, |h| h.before) - expected_factor(&holds, |h| h.after)).max(0.0) * parts.total
+        let turned = if self.controlled(target) { self.turned_damage(target) } else { 0.0 };
+        (expected_factor(&holds, |h| h.before) - expected_factor(&holds, |h| h.after)).max(0.0) * (parts.total + turned)
     }
 
     /// The chance of each roll in `effects` that damages `target`. `chance` is that of the roll

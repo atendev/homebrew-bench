@@ -777,6 +777,24 @@ impl EncounterState {
         self.modifiers_on(bearer).find(|m| m.target == crate::effect::ModifierTarget::DeathWard)
     }
 
+    /// The newest `controlled` modifier still held on `bearer`: the control that rules it now.
+    pub(crate) fn control_of(&self, bearer: &str) -> Option<&ActiveModifier> {
+        self.active_modifiers
+            .iter()
+            .rev()
+            .find(|m| m.target == crate::effect::ModifierTarget::Controlled && m.bearer() == Some(bearer) && m.is_held(self))
+    }
+
+    /// The side `c` acts for (ADR 0038): its controller's on its own turn while it is controlled,
+    /// else its own `side_id`. Only comparisons on the acting path read this.
+    pub(crate) fn acting_side<'a>(&'a self, c: &'a Combatant) -> &'a str {
+        if self.active_turn.as_deref() != Some(c.id.as_str()) {
+            return &c.side_id;
+        }
+        let controller = self.control_of(&c.id).and_then(|m| m.source.as_deref());
+        controller.and_then(|id| self.combatants.iter().find(|s| s.id == id)).map_or(&c.side_id, |s| &s.side_id)
+    }
+
     /// The modifiers that apply to `bearer`. Among modifiers on one bearer with the same
     /// `source_ability` and the same `target`, only one applies: the most potent, else the
     /// most recent (PHB "Combining Spell Effects"). Potency is the size of the change in

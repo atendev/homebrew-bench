@@ -52,6 +52,10 @@ _Avoid_: Dead, killed, dismissed, banished
 A summoned combatant with `command: bonus_action` acts only after its summoner spends a Bonus Action to command it, which lasts one turn of the summon. Until then it may only Dodge. A `free` summon is always commanded.
 _Avoid_: Controlled, ordered
 
+**Controlled**:
+A creature under a `controlled` modifier (Dominate Person): on its own turns it acts for its controller's side, and at every other time it stays on its own. Its controller is the newest source that still holds it.
+_Avoid_: Commanded (that is about summons), turned, side-swapped
+
 **Engaged**:
 Two combatants are engaged when they are in melee with each other. The engine tracks engagement and a coarse range band instead of positions on a map. A rule that says "within 5 feet" reads as engaged.
 _Avoid_: Adjacent, in contact

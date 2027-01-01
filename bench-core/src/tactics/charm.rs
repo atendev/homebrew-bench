@@ -16,7 +16,7 @@ impl<'a> Ctx<'a> {
 
     /// Whether `c` can act and has someone it may still act against.
     pub(super) fn fights_on(&self, c: &Combatant) -> bool {
-        can_act(c) && !(c.conditions.iter().any(|i| i.condition == Condition::Charmed) && self.only_charmers_left(c, None))
+        can_act(c) && !self.controlled(c) && !(c.conditions.iter().any(|i| i.condition == Condition::Charmed) && self.only_charmers_left(c, None))
     }
 
     /// The share of `bearer`'s threat a charm takes: all of it when `alone`, else half the chance

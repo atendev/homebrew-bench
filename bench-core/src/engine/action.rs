@@ -23,7 +23,7 @@ pub(super) fn resolve_action(
     if !can_act(&state.combatants[actor_index]) {
         return Err(EngineError::Illegal(format!("{actor_id} cannot act")));
     }
-    let built_in = match hooks::intercept_action(state, actor_id, action_id, extra)? {
+    let built_in = match hooks::intercept_action(state, actor_id, action_id, target_ids, extra)? {
         Some(events) => Some(events),
         None if is_built_in_dodge(state, actor_index, actor_id, action_id)? => Some(dodge(state, actor_id, extra)?),
         None => None,
@@ -549,9 +549,35 @@ pub(super) fn set_disengaged(state: &mut EncounterState, actor_id: &str, by: Opt
 
 /// Drops the `while` modifiers whose condition has ended, so they don't pile up unseen.
 pub(super) fn drop_unheld_modifiers(state: &mut EncounterState) {
+    release_control(state);
     let held: Vec<bool> = state.active_modifiers.iter().map(|m| m.is_held(state)).collect();
     let mut held = held.into_iter();
     state.active_modifiers.retain(|_| held.next().unwrap_or(true));
+}
+
+/// Drops each `controlled` modifier whose condition has ended. A creature no older control still
+/// holds leaves its engagements with its own side (ADR 0038).
+pub(crate) fn release_control(state: &mut EncounterState) {
+    let over = |m: &ActiveModifier, state: &EncounterState| m.target == ModifierTarget::Controlled && !m.is_held(state);
+    let freed: Vec<String> = state.active_modifiers.iter().filter(|m| over(m, state)).filter_map(|m| m.bearer().map(str::to_string)).collect();
+    if freed.is_empty() {
+        return;
+    }
+    let keep: Vec<bool> = state.active_modifiers.iter().map(|m| !over(m, state)).collect();
+    let mut keep = keep.into_iter();
+    state.active_modifiers.retain(|_| keep.next().unwrap_or(true));
+    for bearer in freed {
+        let Some(i) = state.combatants.iter().position(|c| c.id == bearer) else { continue };
+        if state.control_of(&bearer).is_some() {
+            continue;
+        }
+        let side = state.combatants[i].side_id.clone();
+        let own: Vec<String> = state.combatants.iter().filter(|c| c.side_id == side && c.id != bearer).map(|c| c.id.clone()).collect();
+        state.combatants[i].engagement.retain(|id| !own.contains(id));
+        for other in state.combatants.iter_mut().filter(|c| own.contains(&c.id)) {
+            other.engagement.retain(|id| *id != bearer);
+        }
+    }
 }
 
 /// Whether an `actions` `none` modifier stops `actor_id` taking actions, bonus actions and the

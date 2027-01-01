@@ -80,6 +80,10 @@ pub fn digest(state: &EncounterState, public: bool) -> Value {
             if !charmers.is_empty() {
                 obj.insert("cant_target".into(), Value::from(charmers));
             }
+            if let Some(control) = state.control_of(&c.id) {
+                let spell = c.conditions.iter().find(|x| Some(x.condition) == control.while_condition && x.source == control.source).and_then(|x| x.source_ability.clone());
+                obj.insert("controlled_by".into(), serde_json::json!({"controller": control.source, "spell": spell}));
+            }
             if let Some(link) = &c.summon {
                 obj.insert("summoner".into(), Value::from(link.summoner.clone()));
                 obj.insert("summon_spell".into(), Value::from(link.spell_id.clone()));

@@ -189,10 +189,11 @@ pub(super) fn roll_turn(state: &mut EncounterState, bearer: &str, had_table: boo
 fn reachable_foes(state: &EncounterState, i: usize) -> Vec<String> {
     let actor = &state.combatants[i];
     let charmers = charm::charmers(state, actor);
+    let side = state.acting_side(actor);
     state
         .combatants
         .iter()
-        .filter(|c| c.side_id != actor.side_id && actor.engagement.contains(&c.id) && !charmers.contains(&c.id.as_str()))
+        .filter(|c| c.id != actor.id && c.side_id != side && actor.engagement.contains(&c.id) && !charmers.contains(&c.id.as_str()))
         .filter(|c| !matches!(c.end_state, EndState::Dead | EndState::Vanished))
         .map(|c| c.id.clone())
         .collect()

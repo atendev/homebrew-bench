@@ -1175,5 +1175,259 @@
     "reason": "The 20 Hit Point threshold is modeled as hit_point_bands: Unconscious at or below it, Psychic damage otherwise.",
     "citation": "incubus bonus_actions.nightmare.desc: \"Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.\"",
     "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "sprite",
+    "path": "actions.enchanting-bow.effects",
+    "value": [
+      {
+        "attack": {
+          "modifier": 6,
+          "reach": null,
+          "range": [
+            40,
+            160
+          ],
+          "target_count": 1,
+          "damage": [
+            {
+              "dice": "1d1",
+              "type": "piercing",
+              "modifier": 0,
+              "magical": false
+            }
+          ],
+          "on_hit": [
+            {
+              "condition": {
+                "condition": "charmed",
+                "duration": {
+                  "rounds": 1
+                },
+                "source_ability": "enchanting-bow"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "reason": "A one-round rounds duration counts the source's turn starts, which is \"until the start of the sprite's next turn\".",
+    "citation": "sprite actions.enchanting-bow.desc: \"Ranged Attack Roll: +6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite’s next turn.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "sprite",
+    "path": "actions.enchanting-bow.agent_clauses",
+    "value": [],
+    "reason": "A one-round rounds duration counts the source's turn starts, which is \"until the start of the sprite's next turn\".",
+    "citation": "sprite actions.enchanting-bow.desc: \"Ranged Attack Roll: +6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite’s next turn.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "pirate",
+    "path": "actions.enthralling-panache.effects",
+    "value": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "dc": 12,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "repeat_save": null,
+          "two_stage": null,
+          "immunity_after_success": false,
+          "hp_gate": null,
+          "creature_type_gate": null,
+          "damage": [],
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "charmed",
+                "duration": {
+                  "rounds": 1
+                },
+                "source_ability": "enthralling-panache"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "reason": "Upstream has no structured save for it. A one-round rounds duration ends as the pirate's next turn starts.",
+    "citation": "pirate actions.enthralling-panache.desc: \"Wisdom Saving Throw: DC 12, one creature the pirate can see within 30 feet. Failure: The target has the Charmed condition until the start of the pirate’s next turn.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "pirate",
+    "path": "actions.enthralling-panache.must_see",
+    "value": "target",
+    "reason": "The pirate has to see the creature it uses it on.",
+    "citation": "pirate actions.enthralling-panache.desc: \"Wisdom Saving Throw: DC 12, one creature the pirate can see within 30 feet. Failure: The target has the Charmed condition until the start of the pirate’s next turn.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "harpy",
+    "path": "actions.luring-song.effects",
+    "value": [
+      {
+        "area": {
+          "area": {
+            "emanation": {
+              "radius": 300
+            }
+          },
+          "origin": "self_",
+          "target_count": null,
+          "effect": {
+            "saving_throw": {
+              "ability": "wis",
+              "dc": 11,
+              "half_on_success": false,
+              "no_damage_on_success": false,
+              "repeat_save": null,
+              "two_stage": null,
+              "immunity_after_success": true,
+              "hp_gate": null,
+              "creature_type_gate": [
+                "humanoid",
+                "giant"
+              ],
+              "damage": [],
+              "on_failure": [
+                {
+                  "condition": {
+                    "condition": "charmed",
+                    "duration": {
+                      "until_save": {
+                        "ability": "wis"
+                      }
+                    },
+                    "source_ability": "luring-song"
+                  }
+                },
+                {
+                  "condition": {
+                    "condition": "incapacitated",
+                    "duration": {
+                      "until_save": {
+                        "ability": "wis"
+                      }
+                    },
+                    "source_ability": "luring-song"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "reason": "Upstream has no structured save for it. The save, the creature types, both conditions and the turn-end repeat save are modeled; the rest is agent clauses.",
+    "citation": "harpy actions.luring-song.desc: \"The harpy sings a magical melody, which lasts until the harpy’s Concentration ends on it. Wisdom Saving Throw: DC 11, each Humanoid and Giant in a 300-foot Emanation originating from the harpy when the song starts. Failure: The target has the Charmed condition until the song ends and repeats the save at the end of each of its turns. While Charmed, the target has the Incapacitated condition and ignores the Luring Song of other harpies. If the target is more than 5 feet from the harpy, the target moves on its turn toward the harpy by the most direct route, trying to get within 5 feet of the harpy. It doesn’t avoid Opportunity Attacks; however, before moving into damaging terrain (such as lava or a pit) and whenever it takes damage from a source other than the harpy, the target repeats the save. Success: The target is immune to this harpy’s Luring Song for 24 hours.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "harpy",
+    "path": "actions.luring-song.agent_clauses",
+    "value": [
+      "The song lasts until the harpy's Concentration ends on it: remove its Charmed and Incapacitated with bench override when the harpy loses Concentration or drops.",
+      "A Charmed target more than 5 feet from the harpy moves toward it on its turn by the most direct route, not avoiding Opportunity Attacks, and repeats the save before it enters damaging terrain.",
+      "A Charmed target repeats the save whenever it takes damage from a source other than the harpy.",
+      "A creature that ends the condition with a repeat save is also immune to this harpy's song for 24 hours; the engine records immunity only for a success on the first save.",
+      "A Charmed target ignores the Luring Song of other harpies."
+    ],
+    "reason": "Upstream has no structured save for it. The save, the creature types, both conditions and the turn-end repeat save are modeled; the rest is agent clauses.",
+    "citation": "harpy actions.luring-song.desc: \"The harpy sings a magical melody, which lasts until the harpy’s Concentration ends on it. Wisdom Saving Throw: DC 11, each Humanoid and Giant in a 300-foot Emanation originating from the harpy when the song starts. Failure: The target has the Charmed condition until the song ends and repeats the save at the end of each of its turns. While Charmed, the target has the Incapacitated condition and ignores the Luring Song of other harpies. If the target is more than 5 feet from the harpy, the target moves on its turn toward the harpy by the most direct route, trying to get within 5 feet of the harpy. It doesn’t avoid Opportunity Attacks; however, before moving into damaging terrain (such as lava or a pit) and whenever it takes damage from a source other than the harpy, the target repeats the save. Success: The target is immune to this harpy’s Luring Song for 24 hours.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "harpy",
+    "path": "actions.luring-song.magical_effect",
+    "value": true,
+    "reason": "The text calls the song a magical melody.",
+    "citation": "harpy actions.luring-song.desc: \"The harpy sings a magical melody, which lasts until the harpy’s Concentration ends on it. Wisdom Saving Throw: DC 11, each Humanoid and Giant in a 300-foot Emanation originating from the harpy when the song starts. Failure: The target has the Charmed condition until the song ends and repeats the save at the end of each of its turns. While Charmed, the target has the Incapacitated condition and ignores the Luring Song of other harpies. If the target is more than 5 feet from the harpy, the target moves on its turn toward the harpy by the most direct route, trying to get within 5 feet of the harpy. It doesn’t avoid Opportunity Attacks; however, before moving into damaging terrain (such as lava or a pit) and whenever it takes damage from a source other than the harpy, the target repeats the save. Success: The target is immune to this harpy’s Luring Song for 24 hours.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "vampire-vampire",
+    "path": "spellcasting",
+    "value": {
+      "ability": "cha",
+      "save_dc": 17,
+      "attack_bonus": 9
+    },
+    "reason": "The vampire casts Charm Person with Charisma, spell save DC 17.",
+    "citation": "vampire-vampire bonus_actions.charm.desc: \"The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "vampire-vampire",
+    "path": "bonus_actions.charm.effects",
+    "value": [
+      {
+        "cast": {
+          "spell_id": "charm-person",
+          "slot_level": null,
+          "upcast": false
+        }
+      }
+    ],
+    "reason": "The vampire casts Charm Person with Charisma, spell save DC 17.",
+    "citation": "vampire-vampire bonus_actions.charm.desc: \"The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "vampire-vampire",
+    "path": "bonus_actions.charm.agent_clauses",
+    "value": [
+      "The Charmed target is a willing recipient of the vampire's Bite, whose damage doesn't end the spell: the engine ends it on any damage, so restore it with bench override after a Bite.",
+      "The cast needs no spell components, so Counterspell can't stop it.",
+      "The duration is 24 hours, not Charm Person's 1 hour.",
+      "When the spell ends, the target is unaware it was Charmed by the vampire."
+    ],
+    "reason": "The vampire casts Charm Person with Charisma, spell save DC 17.",
+    "citation": "vampire-vampire bonus_actions.charm.desc: \"The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "vampire-bat",
+    "path": "spellcasting",
+    "value": {
+      "ability": "cha",
+      "save_dc": 17,
+      "attack_bonus": 9
+    },
+    "reason": "The vampire casts Charm Person with Charisma, spell save DC 17.",
+    "citation": "vampire-bat bonus_actions.charm.desc: \"The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "vampire-bat",
+    "path": "bonus_actions.charm.effects",
+    "value": [
+      {
+        "cast": {
+          "spell_id": "charm-person",
+          "slot_level": null,
+          "upcast": false
+        }
+      }
+    ],
+    "reason": "The vampire casts Charm Person with Charisma, spell save DC 17.",
+    "citation": "vampire-bat bonus_actions.charm.desc: \"The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
+  },
+  {
+    "monster_id": "vampire-bat",
+    "path": "bonus_actions.charm.agent_clauses",
+    "value": [
+      "The Charmed target is a willing recipient of the vampire's Bite, whose damage doesn't end the spell: the engine ends it on any damage, so restore it with bench override after a Bite.",
+      "The cast needs no spell components, so Counterspell can't stop it.",
+      "The duration is 24 hours, not Charm Person's 1 hour.",
+      "When the spell ends, the target is unaware it was Charmed by the vampire."
+    ],
+    "reason": "The vampire casts Charm Person with Charisma, spell save DC 17.",
+    "citation": "vampire-bat bonus_actions.charm.desc: \"The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.\"",
+    "commit": "a6212beb4b278917c2cff41c2b04c4ef4f3e0d6f"
   }
 ]

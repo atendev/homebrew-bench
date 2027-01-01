@@ -962,6 +962,9 @@ pub enum ModifierTarget {
     SourceTurnStart,
     /// The bearer can't take a Bonus Action (Confusion). Its change is `none`.
     BonusActions,
+    /// On its own turns the bearer acts for the source's side (Dominate Person, ADR 0038). It is
+    /// written in a condition's `while`, so it ends with the condition. Its change is `none`.
+    Controlled,
     /// At the start of each of its turns the bearer rolls `die` and must follow the behavior of
     /// the row the face falls in (Confusion). The rows cover 1 to `die` once each. Its change is
     /// `none`.
@@ -1115,7 +1118,7 @@ impl ModifierTarget {
     pub fn takes_none(&self) -> bool {
         matches!(
             self,
-            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::BehaviorTable { .. } | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart | ModifierTarget::SourceTurnStart | ModifierTarget::DeathWard
+            ModifierTarget::Reactions | ModifierTarget::Actions | ModifierTarget::BonusActions | ModifierTarget::Controlled | ModifierTarget::BehaviorTable { .. } | ModifierTarget::ExtraAction { .. } | ModifierTarget::SeeInvisible | ModifierTarget::ExtraDamage { .. } | ModifierTarget::TurnStart | ModifierTarget::SourceTurnStart | ModifierTarget::DeathWard
         )
     }
 
@@ -1166,6 +1169,9 @@ pub fn check_die_target(target: &ModifierTarget, change: &ModifierChange) -> Res
     }
     if *target == ModifierTarget::BonusActions && !matches!(change, ModifierChange::None) {
         return Err("bonus_actions takes only the change none".into());
+    }
+    if *target == ModifierTarget::Controlled && !matches!(change, ModifierChange::None) {
+        return Err("controlled takes only the change none".into());
     }
     if let ModifierTarget::BehaviorTable { die, rows } = target {
         if !matches!(change, ModifierChange::None) {
@@ -2203,6 +2209,7 @@ impl Effect {
 
     pub(crate) fn check_die_targets(&self) -> Result<(), String> {
         match self {
+            Effect::TimedModifier(m) if m.target == ModifierTarget::Controlled => return Err("controlled belongs in a condition's while".into()),
             Effect::TimedModifier(m) => check_die_target(&m.target, &m.change)?,
             Effect::Condition(c) => c.while_.iter().try_for_each(|m| check_die_target(&m.target, &m.change))?,
             _ => {}

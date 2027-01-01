@@ -34,9 +34,6 @@
       "name": "Needle Sword"
     },
     {
-      "agent_clauses": [
-        "The target has the Charmed condition until the start of the sprite’s next turn."
-      ],
       "desc": "Ranged Attack Roll: +6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite’s next turn.",
       "effects": [
         {
@@ -50,7 +47,17 @@
               }
             ],
             "modifier": 6,
-            "on_hit": [],
+            "on_hit": [
+              {
+                "condition": {
+                  "condition": "charmed",
+                  "duration": {
+                    "rounds": 1
+                  },
+                  "source_ability": "enchanting-bow"
+                }
+              }
+            ],
             "range": [
               40,
               160
@@ -61,7 +68,7 @@
         }
       ],
       "id": "enchanting-bow",
-      "kind": "partly_modeled",
+      "kind": "modeled",
       "name": "Enchanting Bow"
     },
     {

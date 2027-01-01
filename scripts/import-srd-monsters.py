@@ -841,8 +841,8 @@ def apply_path(blocks, monster_id, path, value, review_fail):
     block = blocks[monster_id]
     parts = path.split(".")
     if len(parts) == 1:
-        if path == "xp":
-            block["xp"] = value
+        if path in ("xp", "spellcasting"):
+            block[path] = value
         elif path in SECTIONS:
             block[path] = value
         else:
@@ -854,11 +854,8 @@ def apply_path(blocks, monster_id, path, value, review_fail):
         if ability is None:
             review_fail(f"correction {monster_id}.{path} matches no upstream ability")
             return
-        if field == "usage":
-            ability["usage"] = value
-            return
-        if field == "desc":
-            ability["desc"] = value
+        if field in ("usage", "desc", "must_see", "magical_effect"):
+            ability[field] = value
             return
         if field in ("effects", "agent_clauses"):
             ability[field] = value
