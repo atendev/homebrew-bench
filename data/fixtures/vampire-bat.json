@@ -59,7 +59,8 @@
       "agent_clauses": [
         "The Charmed target is a willing recipient of the vampire's Bite, whose damage doesn't end the spell: the engine ends it on any damage, so restore it with bench override after a Bite.",
         "The cast needs no spell components, so Counterspell can't stop it.",
-        "The duration is 24 hours, not Charm Person's 1 hour."
+        "The duration is 24 hours, not Charm Person's 1 hour.",
+        "When the spell ends, the target is unaware it was Charmed by the vampire."
       ],
       "desc": "The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.",
       "effects": [

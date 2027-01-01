@@ -10,7 +10,7 @@
   ],
   "party": "standard",
   "inputs": {
-    "fixture_set": "484493a9b660daf6eb8288db44d9b12496cba1dbf09be88a14aae0d68026e0e1",
+    "fixture_set": "e61487258e29ddd464650b73d20613b3e69fd5f215f789ea13fd3268218a4a05",
     "party": "a6f5c06be9329153323db83a8807c6af44f527a82dfbb86e2322ede94abe0594",
     "policy_id": "homebrew-bench.tactics",
     "policy_version": 25,
@@ -3674,7 +3674,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "c6f9a3b18e0b4b555a4119db1f576d387156a513e0fd26d1c7b0bfb9c8659fba"
+          "fingerprint": "95b0acff4fb3469d9ce6cf0f2c6137e817d907c349a91ea47ee6ca1dc037411e"
         },
         {
           "shape": "single",
@@ -3694,12 +3694,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "acd3600f81e26226c2671af84c72d767677776048d8c2820a62b3e719cde6fe3"
+          "fingerprint": "04faa0f39f1774e139b9d513beaaccf70bb5b5d5b54c7ba3d66d4d558b647ed2"
         },
         {
           "shape": "single",
@@ -3724,7 +3723,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "ca29e3bf81a1adff1ed244a1a125fadbd251e1253801d8f94e7f91a219895eaf"
+          "fingerprint": "5a7f21c66828f93e8aea13efefb17e860578f37223fdae58e81d51d9cd9a971d"
         },
         {
           "shape": "single",
@@ -6097,12 +6096,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
           "fights": 20,
           "wins": 0,
           "deaths": 0,
           "win_rate": 0.0,
-          "fingerprint": "9f19d514fbc6876cf706f7a68f2837a97145112701a15e628a529715a4d2483e"
+          "fingerprint": "fb1cbeb68d091bce0c49cd43c06161339f96c02fc391cfadf2cb899150da5988"
         },
         {
           "shape": "group",
@@ -9917,7 +9915,7 @@
           "wins": 2,
           "deaths": 29,
           "win_rate": 0.07,
-          "fingerprint": "9dff7b521d02a629399f9520076bfce036c74b7034ebc3d248f68becc01fc172"
+          "fingerprint": "a3ee4d194a960bfa02e6b47f3e0f6cc8f44c175da39a994455972a448044018f"
         },
         {
           "shape": "single",
@@ -9937,12 +9935,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "fc9bdd893ab714d0b876f60442b25816d3c0cd00dfe73a56fd2b1f4eb6e19b98"
+          "fingerprint": "492e148431c00799d5dbbed45f8019b20d4d3bbdf3bd85b032a0921a4f3b5e03"
         },
         {
           "shape": "single",
@@ -9967,7 +9964,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "6a42a46d622aca4fc770363f83092f22239a60f364d22276458c52d2b836187a"
+          "fingerprint": "fac55aee0cdde5fdc0b6926f3bb551380dd3b124bdfe0feda15d50208d230ccf"
         },
         {
           "shape": "single",
@@ -12880,12 +12877,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
           "fights": 20,
           "wins": 0,
           "deaths": 0,
           "win_rate": 0.0,
-          "fingerprint": "07cb130ccc9d9d1718fb7edd8169f04a4d9c6e56ef576caf93167a784fd5f34e"
+          "fingerprint": "2de83a9a4c05c3a355535f3ff176bda4ebe6d23afa01adf5c668006668689ce1"
         },
         {
           "shape": "group",
@@ -16880,7 +16876,7 @@
           "wins": 81,
           "deaths": 28,
           "win_rate": 0.81,
-          "fingerprint": "5f482d027fa3c020439770232b40da8597683adbe672c122c4df641121fcfc50"
+          "fingerprint": "668564cb5ca4532a2ea4aa5ed2600dd7dc9836b4fc49cec8c9a3d4a46c36cefb"
         },
         {
           "shape": "single",
@@ -16900,12 +16896,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "bf7c62a139e03df257ad1838b169821e60af3548b041499afc6f58f45f8eef8e"
+          "fingerprint": "b5b33b8bcd6703adc6198b245516df2fb55e633c296c6b198d40434f12b8681f"
         },
         {
           "shape": "single",
@@ -16930,7 +16925,7 @@
           "wins": 34,
           "deaths": 72,
           "win_rate": 0.34,
-          "fingerprint": "d060e77533cbecb42364f578d6846f27966cb4249c62b4bcfab17c4714ca34dc"
+          "fingerprint": "f23e0ec51da3f4c90aaa99fed5952f2436c3a9000a2d2f05c62cb218e3e4d9ac"
         },
         {
           "shape": "single",
@@ -20329,7 +20324,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "9871a3fb239a9dd0857c4075010248faaec10b2b35b19dd140e1962d0ee57312"
+          "fingerprint": "a929bd26dfcb971e89fc16ffc3f953edf696a9ffdad557d635d20b4839ecda74"
         },
         {
           "shape": "group",
@@ -20349,12 +20344,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
-          "fights": 30,
-          "wins": 3,
+          "fights": 50,
+          "wins": 8,
           "deaths": 0,
-          "win_rate": 0.1,
-          "fingerprint": "c68eda8f188a3671ddb8726402627e3b9d368c4b16f5cf8a838f1c922dd82e20"
+          "win_rate": 0.16,
+          "fingerprint": "fff0b3885cf20f170a682b4ff882a3c5df23bf415e5859298d13c12d50e9f238"
         },
         {
           "shape": "group",
@@ -24445,7 +24439,7 @@
           "wins": 50,
           "deaths": 1,
           "win_rate": 1.0,
-          "fingerprint": "9f8623f8ea9f4756460d667f50982791c23054aab261a93a009649651adc6d7a"
+          "fingerprint": "129eefc73b23c9eb9127e1a856c9b838e5675078b92d404cb8601a950736c294"
         },
         {
           "shape": "single",
@@ -24465,12 +24459,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "fe274aa861431f18ff097b98ea8bdd5bdc9a052a1276a834d2fa50bdb4e53d37"
+          "fingerprint": "bda043b63ec784ccb3205758a831595bba430f321e93f644b3052d53021ba38f"
         },
         {
           "shape": "single",
@@ -24495,7 +24488,7 @@
           "wins": 69,
           "deaths": 40,
           "win_rate": 0.69,
-          "fingerprint": "67d336eb759f13893f17c2c482f8ea3cab15f000a53b9e01f7a40089e606f549"
+          "fingerprint": "0eda22719c2de8dfc5a986d4ab67b5cfe623ab25db876a355ae34dd841f69a37"
         },
         {
           "shape": "single",
@@ -28038,7 +28031,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "677aebc067db4cf9a9aa6791e4c63a75ddfde91860b3104a8124e79953f6f709"
+          "fingerprint": "728119f9c17d8640fe5305829b961986d481271fc3ed2c03ad7351a417b5cc0e"
         },
         {
           "shape": "group",
@@ -28058,12 +28051,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
-          "fights": 80,
-          "wins": 76,
+          "fights": 60,
+          "wins": 59,
           "deaths": 0,
-          "win_rate": 0.95,
-          "fingerprint": "0a2239bbff1e17dc14f08cc4bdaef74f06443516af10e7a53403cb7af9a3c804"
+          "win_rate": 0.98,
+          "fingerprint": "b54f90ab97da58f06a86c5de06598a774151535669f6a5c36503be84d4c24825"
         },
         {
           "shape": "group",
@@ -32215,7 +32207,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "46c58fe1cf421103e497aefa47d5549fcf3e17c5af7956e7810a4c1f2e3c1fbe"
+          "fingerprint": "39530bfd42c82b127e73de87239f5891c913c698b26484dda19e2fcc754c2c1d"
         },
         {
           "shape": "single",
@@ -32235,12 +32227,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "eae39c95ded8a5de45354709a72f1e12dcfeae7397685cf343a44154a7aec5bd"
+          "fingerprint": "33ccb27a9e9b5205887d952a469caf7940c70456ab2bb7fea2e628c5660132e0"
         },
         {
           "shape": "single",
@@ -32265,7 +32256,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "fdf9973e5e616cba857d94cfaca5e0c17f645a62416de2ad292059dd9ffdfddb"
+          "fingerprint": "46aecc6076aa40ffa7bdd91bccfdec6c373a3b7ee164862d1afec687ede7889d"
         },
         {
           "shape": "single",
@@ -35941,7 +35932,7 @@
           "wins": 5,
           "deaths": 36,
           "win_rate": 0.13,
-          "fingerprint": "ddef15265e3ada22dd9ee08d9ccafa86f958b19e04ca478d0de1643691e4e027"
+          "fingerprint": "1f3566b15a19ceb3c7fac526d5e22bbc0f2c9da6fc2ae1561aef13be053c09df"
         },
         {
           "shape": "group",
@@ -35961,12 +35952,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
-          "fights": 70,
-          "wins": 68,
-          "deaths": 7,
-          "win_rate": 0.97,
-          "fingerprint": "e45e948b331192b7d94198537413e928a76abba40bea574dbc3183078b51c34b"
+          "fights": 50,
+          "wins": 50,
+          "deaths": 5,
+          "win_rate": 1.0,
+          "fingerprint": "06b7c555272266ba432b65cab92bb89de830f702974c5b5c6deffde4a35ea872"
         },
         {
           "shape": "group",
@@ -35991,7 +35981,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "67533f7306a357e178f1cb6cc43b9268873cb74913557a6161c384c47667e689"
+          "fingerprint": "b41809a1cb8b13cf82395b15ead41e9fc58611c4374c9522ea3fc26cec8bce87"
         },
         {
           "shape": "group",
@@ -40193,7 +40183,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "4480b4a266d09296ab649abf97153c2362e9637b7fa7ecbae47d910c0ef60723"
+          "fingerprint": "d22392bdbf86c8a2fdb0f3245c3c456b13fdaf71288693c8ff9a52a7d735ece4"
         },
         {
           "shape": "single",
@@ -40213,12 +40203,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "7d4e33cf458be2c0edcd5b35b9c3262233fb9b6bceed294984066830b3e5b1a9"
+          "fingerprint": "6a930df7e4ee95413e44f34f727fd201f11751b3ab32bb94620b0b5d000a2a72"
         },
         {
           "shape": "single",
@@ -40243,7 +40232,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "8eb735cd4b1eed798c66f57b0e71509645a1a09b2b4c321d62990b37c0dcf3cd"
+          "fingerprint": "9002a081993962461c58cf2c62354c93f646f9fce64e79a2cdb7d93078a83faa"
         },
         {
           "shape": "single",
@@ -44006,7 +43995,7 @@
           "wins": 71,
           "deaths": 47,
           "win_rate": 0.71,
-          "fingerprint": "dd3ba352420d22c99e95f6f7e504f14528369b058bb74f2d3a97176521b18e34"
+          "fingerprint": "0afc8269b9b80378b7f23b59a5afc63d2114e6d6d8b52a03d9c14a5da478f082"
         },
         {
           "shape": "group",
@@ -44026,12 +44015,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
-          "deaths": 1,
+          "deaths": 2,
           "win_rate": 1.0,
-          "fingerprint": "1e0bf2236080afaee02c8b4e95dec868cf97a9ca4be80406bd8a7103434ee600"
+          "fingerprint": "3559486e5295556ed17fb610a30b7e3e54a87ec500eb04b28ac035e1a28c89a5"
         },
         {
           "shape": "group",
@@ -44056,7 +44044,7 @@
           "wins": 0,
           "deaths": 20,
           "win_rate": 0.0,
-          "fingerprint": "da1a370b6bf8544ff864ee0e391947f3f0f1aea5173155f5e731c4fbd0d1d442"
+          "fingerprint": "56841e82faa99196d0a52ba29e129260f6fa7b1a78d638a09dc470bd0aad115e"
         },
         {
           "shape": "group",
@@ -48225,7 +48213,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "c1c75b3bde41eb8c9844c9769f8818f44c32013385cc78bc3ec2fcfc56d2b2f7"
+          "fingerprint": "2ccd0d07d0285a9eeaf8cd23c988c0e1d49a62574c9ebb2e6b88f901f9ac7aa4"
         },
         {
           "shape": "single",
@@ -48245,12 +48233,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "afde06fba6f748763475338577fe32c53f6c04ee668d3d61c22aaf3e7c6a26e4"
+          "fingerprint": "ac55b7bfd2bf3dfe47fcc7c01828ac357b1af431d50988f475ef4b9f95dfe7c4"
         },
         {
           "shape": "single",
@@ -48275,7 +48262,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "068bf78e18dbded86d5bb6fde997740f341233515e9abe119680039e2ad13e46"
+          "fingerprint": "6549ae0a27d2931e0e4295d54932e11c532e1b7a113531b3085a0a465dab106e"
         },
         {
           "shape": "single",
@@ -52127,7 +52114,7 @@
           "wins": 59,
           "deaths": 6,
           "win_rate": 0.98,
-          "fingerprint": "5dc1c4b96f5f0fad5f945173f1630742a0a7b6890f480682a31eda56e30af19a"
+          "fingerprint": "4854e534d7bfd5beca52c1253c4e3aa5ea1a9c81dfdb646051387daeee0f284e"
         },
         {
           "shape": "group",
@@ -52147,12 +52134,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "a44e3375a31fd884435069ec5443e9d8864ecc5c5ba4cf88d956163ef886c88c"
+          "fingerprint": "93bc6928ff34b431db0c677b3e5529ed67728891180327ce515bdb90b650586a"
         },
         {
           "shape": "group",
@@ -52177,7 +52163,7 @@
           "wins": 8,
           "deaths": 42,
           "win_rate": 0.16,
-          "fingerprint": "803c189d1e248acd474dc5eb2993511523f3f93a788d6e2308eb0f25845f20c7"
+          "fingerprint": "8ec865ecf190c6a021a760a31c902a42f81d0cc6ebe6da88acaed1e945976126"
         },
         {
           "shape": "group",
@@ -56335,7 +56321,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "3bd127a70985349b4ef0250c44fa50c9adfa000e5a7e869a1e40423154724bb6"
+          "fingerprint": "f7b010cc65c66475c775a02eac8b9db249eaa9de31ee03ed44e7c1f58bd4952f"
         },
         {
           "shape": "single",
@@ -56355,12 +56341,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "8723a50fe3fc1eb2b1c05172a5e031c8f3b7f194c23faba8f504de53ae82e623"
+          "fingerprint": "027584a27e69d1fcd1550356edbaa0f25d6f5af49e60769da6e28ec5c77f7576"
         },
         {
           "shape": "single",
@@ -56385,7 +56370,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "29fb5f6018456a000bbccebf3a0e1909348640010db67d62a1c0ba5cdaea9eef"
+          "fingerprint": "df5a4db1b3b5bde237777a6cbcc41be0fca053ff1ad201059004245e3b1a456b"
         },
         {
           "shape": "single",
@@ -60274,7 +60259,7 @@
           "wins": 50,
           "deaths": 3,
           "win_rate": 1.0,
-          "fingerprint": "1d14a688ca92ad7ebfc05c566bdb4b554b79dc0b57f75b9d92261bb0bb7bafa0"
+          "fingerprint": "cb0e1d7af051a2e931e715fc94ddb725014c4e2a5ab16010a376150d6f1e9ba0"
         },
         {
           "shape": "group",
@@ -60294,12 +60279,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "425733e22ad257d06ab0351a4f55f10964e6dad105f713f8b3271ecfb9e76bb1"
+          "fingerprint": "accbd137fd9e0970d578e121b480732c09e1672d505d3367bd5ec3da081a349d"
         },
         {
           "shape": "group",
@@ -60324,7 +60308,7 @@
           "wins": 28,
           "deaths": 80,
           "win_rate": 0.28,
-          "fingerprint": "1cfd6a61accae02fbf10b3f90a6281d326d13619fbb2a379d6333849efe9424b"
+          "fingerprint": "59c01c5fb03aa105f5412cf2292755ad8ee0f33e69d9c188805f2e2475fd5306"
         },
         {
           "shape": "group",
@@ -64515,7 +64499,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "7651c7d1fd7921b99804c1128502f31b90e4bf7d3afe1099183fdbd8a4da3635"
+          "fingerprint": "5cd35956225c857250bc6a76b7ee6f99c112f4e669e379404fb5dae720365c35"
         },
         {
           "shape": "single",
@@ -64535,12 +64519,11 @@
           "cr": 13.0,
           "copies": 1,
           "seed": 4858027740097566877,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "fe3890c357f4f3725f1a1098f786b4cb9676d61bc8a3137e4c1203fde699a85c"
+          "fingerprint": "cdc989c007655f3f96643ce4426cc0259055a77ff89c403c407849b8fcfd0ff6"
         },
         {
           "shape": "single",
@@ -64565,7 +64548,7 @@
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "e56b8d7024fcfd0cb3a7d2882abc92834c518fad1a738cf8173801457d692441"
+          "fingerprint": "1d51473924732f94805b22ca1bcff2a880d26d5d550db8376e445f34d11d2f62"
         },
         {
           "shape": "single",
@@ -68466,7 +68449,7 @@
           "wins": 50,
           "deaths": 1,
           "win_rate": 1.0,
-          "fingerprint": "84e33ce5f04f2ca130a14d1760a14e34fab9e082d3972badfe1c5959d3dc0e33"
+          "fingerprint": "9df2d99e3af81d20d0cb6fbc0f2028bca3bef4a8768e3f3ca2a49c9429b55ba8"
         },
         {
           "shape": "group",
@@ -68486,12 +68469,11 @@
           "cr": 13.0,
           "copies": 4,
           "seed": 14293499641908255598,
-          "spellcaster": true,
           "fights": 50,
           "wins": 50,
           "deaths": 0,
           "win_rate": 1.0,
-          "fingerprint": "3b8e1797edee360aeceeca98e68bec4640dccfcbc2d092141aaef740bf210784"
+          "fingerprint": "d1ba627786dea385c3385c2c5b7d9f4126141c75d6775f6cfbf35c6b53699b96"
         },
         {
           "shape": "group",
@@ -68516,7 +68498,7 @@
           "wins": 72,
           "deaths": 63,
           "win_rate": 0.72,
-          "fingerprint": "55c3724e398c2f923669d3a524ce47a2ad05ec93f8d87c67bb53a2228a8f7bcd"
+          "fingerprint": "077e5f470b2e6eb0fce28e56405604f1ff1a942e837a8094579070e082b75de9"
         },
         {
           "shape": "group",

@@ -4,7 +4,7 @@
 
 ### Added
 
-- The engine is 0.1.156. The Sprite's Enchanting Bow, the Pirate's Enthralling Panache, the Harpy's Luring Song and the Vampire's Charm now apply Charmed in fights, so their rows changed.
+- The engine is 0.1.156. The Sprite's Enchanting Bow, the Pirate's Enthralling Panache, the Harpy's Luring Song and the Vampire's Charm (vampire and bat forms; mist form can't take it) now apply Charmed in fights, so their rows changed.
 - The engine is 0.1.155. Dominate Beast, Dominate Person and Dominate Monster join the spell effects: the held creature acts for the caster. No batch fight casts them yet, so their rows read never cast.
 - The engine is 0.1.154. A creature that holds commanded summons can now cast the Command spell: `bench action <caster> command` with a target casts it, and with no target orders the summons. No stored table moved.
 - The engine is 0.1.153. The planner values Advantage on attack rolls when it picks who gets a buff, so Foresight goes to an ally who gains from it. The Foresight spell row was regenerated.

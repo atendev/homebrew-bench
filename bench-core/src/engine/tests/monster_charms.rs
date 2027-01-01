@@ -91,12 +91,19 @@ fn a_harpy_song_charms_and_incapacitates_a_humanoid_until_a_repeat_save() {
 }
 
 #[test]
-fn a_vampires_charm_casts_charm_person_for_every_form_that_lists_it() {
-    for form in ["vampire-vampire", "vampire-mist", "vampire-bat"] {
+fn a_vampires_charm_casts_charm_person_in_the_forms_that_can_take_a_bonus_action() {
+    for form in ["vampire-vampire", "vampire-bat"] {
         assert_eq!(fixture(form).spellcasting.unwrap().save_dc, 17, "{form}");
         let mut state = facing(form);
         act(&mut state, "m", "charm", &["pc"]).unwrap();
         assert_eq!(held(&state, "pc"), charmed_by_m(), "{form}");
         assert!(state.combatants[0].action_economy.bonus_action_used && !state.combatants[0].action_economy.action_used, "{form}");
     }
+}
+
+#[test]
+fn a_vampire_in_mist_form_has_no_charm_to_cast() {
+    let mist = fixture("vampire-mist");
+    assert!(mist.spellcasting.is_none());
+    assert!(mist.bonus_actions.iter().filter(|a| a.id == "charm").all(|a| a.effects.is_empty()));
 }
