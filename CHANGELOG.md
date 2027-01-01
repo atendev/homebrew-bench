@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.155. Dominate Beast, Dominate Person and Dominate Monster join the spell effects: the held creature acts for the caster. No batch fight casts them yet, so their rows read never cast.
 - The engine is 0.1.154. A creature that holds commanded summons can now cast the Command spell: `bench action <caster> command` with a target casts it, and with no target orders the summons. No stored table moved.
 - The engine is 0.1.153. The planner values Advantage on attack rolls when it picks who gets a buff, so Foresight goes to an ally who gains from it. The Foresight spell row was regenerated.
 - The engine is 0.1.152. A death save rolls with Advantage or Disadvantage from effects on every saving throw, so Foresight now helps a downed party member. Holy Aura is modeled on its caster only and ends when the caster drops, so it does not help a death save yet. The two spell rows were regenerated.
