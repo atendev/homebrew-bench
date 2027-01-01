@@ -4,6 +4,8 @@ title: Build the controlled modifier and the Dominates
 type: task
 mode: AFK
 blocked_by: [260, 273, 277]
+claimed_by: wayfinder-master
+claimed_at: 2027-01-01T13:50:00Z
 ---
 
 ## Question
