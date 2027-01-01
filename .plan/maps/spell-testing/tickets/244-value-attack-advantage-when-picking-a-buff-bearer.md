@@ -4,6 +4,8 @@ title: Value attack advantage when picking a buff's bearer
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2027-01-01T11:17:51Z
 ---
 
 ## Question
