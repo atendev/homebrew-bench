@@ -1504,7 +1504,7 @@
     "id": "compulsion",
     "level": 4,
     "name": "Compulsion",
-    "notes": "The turn-end save assumes the caster spends the Bonus Action every turn. In batch the target acts freely apart from not attacking its charmer, so the spell reads low: at party level 7, Charmed alone measured -0.5 win-lift points, with Speed 0 too -0.3, and with its actions lost as well +1.1 (100 fights per panel member, engine 0.1.135, before Charmed stopped attacks on the charmer). The planner still prices Charmed at 0.5, so batch may cast it for nothing.",
+    "notes": "The turn-end save assumes the caster spends the Bonus Action every turn. In batch the target acts freely apart from not attacking its charmer, so the spell reads low: at party level 7, Charmed alone measured -0.5 win-lift points, with Speed 0 too -0.3, and with its actions lost as well +1.1 (100 fights per panel member, engine 0.1.135, before Charmed stopped attacks on the charmer). The planner prices Charmed at all of the target's threat when only its charmers are left to fight, else at half the chance it outlasts a damage event, so batch may still cast it for nothing.",
     "source": "SRD 5.2.1"
   },
   "cone-of-cold": {
