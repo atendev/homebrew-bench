@@ -212,19 +212,36 @@ pub(super) fn save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id
     let saver = &state.combatants[index_of(state, saver_id)?];
     let mut sources = save_sources(state, saver, ability, magical);
     sources.extend(extra);
+    Ok(d20_keeping(state, stream, saver_id, sources))
+}
+
+/// The d20 of a death save and its note. Only sources that reach every saving throw apply, from the
+/// `DeathSaveModifiers` vintage.
+pub(super) fn death_save_d20(state: &mut EncounterState, stream: &mut Stream, saver_id: &str) -> Result<(u32, String), EngineError> {
+    let saver = &state.combatants[index_of(state, saver_id)?];
+    let mut sources = vec![];
+    if state.settings.rules_vintage >= RulesVintage::DeathSaveModifiers {
+        sources = lighting_sources(state, saver, Roll::DeathSave);
+        sources.extend(timed_sources(state, saver, Roll::DeathSave));
+    }
+    Ok(d20_keeping(state, stream, saver_id, sources))
+}
+
+/// One d20 for `roller`, or two with the kept one picked by `sources`, and the note naming them.
+fn d20_keeping(state: &mut EncounterState, stream: &mut Stream, roller: &str, sources: Vec<(RollDisposition, String)>) -> (u32, String) {
     let advantage = combined_disposition(sources.iter().map(|(d, _)| *d));
     let note = disposition_note(advantage, sources);
     let first = stream.roll_die(20);
-    let first = player_roll(state, saver_id, 20, first);
+    let first = player_roll(state, roller, 20, first);
     let roll = match advantage {
         RollDisposition::Normal => first,
         kept => {
             let second = stream.roll_die(20);
-            let second = player_roll_in(state, saver_id, 20, second, false);
+            let second = player_roll_in(state, roller, 20, second, false);
             if kept == RollDisposition::Advantage { first.max(second) } else { first.min(second) }
         }
     };
-    Ok((roll, note))
+    (roll, note)
 }
 
 pub(crate) fn save_disposition(state: &EncounterState, target: &Combatant, ability: Ability, magical: bool) -> RollDisposition {
@@ -272,6 +289,7 @@ pub(super) enum Roll {
     Attack,
     Save(Ability),
     Check(Ability),
+    DeathSave,
 }
 
 pub(super) fn lighting_modifiers<'a>(state: &'a EncounterState, combatant: &Combatant, roll: Roll) -> Vec<(RollDisposition, &'a str)> {
@@ -296,6 +314,7 @@ pub(super) fn reaches(target: &ModifierTarget, roll: Roll) -> bool {
         (ModifierTarget::AttackRolls, Roll::Attack) => true,
         (ModifierTarget::SavingThrows { ability }, Roll::Save(rolled)) => ability.map_or(true, |a| a == rolled),
         (ModifierTarget::AbilityChecks { ability }, Roll::Check(rolled)) => ability.map_or(true, |a| a == rolled),
+        (ModifierTarget::SavingThrows { ability: None }, Roll::DeathSave) => true,
         _ => false,
     }
 }

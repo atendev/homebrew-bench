@@ -301,6 +301,39 @@ fn a_no_ability_save_die_reaches_death_saves_but_a_flat_bonus_does_not() {
     assert_eq!(con_only.message, plain.message, "a die tied to one ability stays off death saves");
 }
 
+/// The downed PC's death save at the start of its turn after the brute's, and the stream it left.
+fn death_save_at(vintage: RulesVintage, modifier: Option<ActiveModifier>) -> (EngineEvent, RngState) {
+    let mut state = downed_pc_state(modifier);
+    state.settings.rules_vintage = vintage;
+    state.initiative_order = vec!["brute".into(), "pc".into()];
+    let events = step_events(&mut state, StepRequest::EndTurn { legendary: vec![] }).unwrap();
+    (events.into_iter().find(|e| e.kind == "death_save").unwrap(), state.rng)
+}
+
+#[test]
+fn a_death_save_keeps_the_die_a_no_ability_save_modifier_picks() {
+    let current = |modifier| death_save_at(RulesVintage::DeathSaveModifiers, modifier);
+    let (plain, plain_rng) = current(None);
+    let mut stream = Stream::from_state(plain_rng.clone());
+    let other = stream.roll_die(20);
+    let second = stream.state();
+    let first = plain.roll.unwrap();
+    assert_ne!(first, other, "the two dice must differ to tell which one is kept");
+    let foresight = |change| Some(dice("pc", "foresight", all_saves(), change));
+    for (change, kept, note) in [
+        (ModifierChange::Advantage, first.max(other), "(Advantage: foresight)"),
+        (ModifierChange::Disadvantage, first.min(other), "(Disadvantage: foresight)"),
+    ] {
+        let (save, rng) = current(foresight(change));
+        assert_eq!((save.roll, rng), (Some(kept), second.clone()));
+        assert!(save.message.ends_with(note), "{}", save.message);
+    }
+    let (dex_only, rng) = current(Some(dice("pc", "haste", ModifierTarget::SavingThrows { ability: Some(Ability::Dex) }, ModifierChange::Advantage)));
+    assert_eq!((dex_only.message, rng), (plain.message.clone(), plain_rng.clone()));
+    let (old, rng) = death_save_at(RulesVintage::DeathSaveModifiers.before(), foresight(ModifierChange::Advantage));
+    assert_eq!((old.message, rng), (plain.message, plain_rng));
+}
+
 #[test]
 fn an_ask_mode_pc_is_prompted_for_its_die_and_the_attack_is_marked() {
     let mut state = duel(|blocks, _| blocks[0].class = Some("fighter".into()));

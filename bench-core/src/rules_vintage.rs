@@ -74,13 +74,16 @@ pub enum RulesVintage {
     /// Escape checks and Initiative read Advantage and Disadvantage on ability checks: Poisoned,
     /// `ability_checks` modifiers and lighting traits.
     CheckModifiers,
+    /// Death saves read Advantage and Disadvantage from modifiers and lighting traits that reach
+    /// every saving throw.
+    DeathSaveModifiers,
 }
 
 impl RulesVintage {
     /// What `bench start` and batch run under.
-    pub const CURRENT: Self = Self::CheckModifiers;
+    pub const CURRENT: Self = Self::DeathSaveModifiers;
 
-    const CHAIN: [Self; 28] = [
+    const CHAIN: [Self; 29] = [
         Self::Original,
         Self::ReactionWindows,
         Self::SpellCastWindows,
@@ -109,6 +112,7 @@ impl RulesVintage {
         Self::UnawareTargets,
         Self::SightSteps,
         Self::CheckModifiers,
+        Self::DeathSaveModifiers,
     ];
 
     /// The step just before this one; `Original` has none and stays itself.
@@ -185,10 +189,12 @@ pub(crate) struct SettingsWire {
     sight_steps: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     check_modifiers: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    death_save_modifiers: bool,
 }
 
 impl SettingsWire {
-    fn keys(&self) -> [bool; 27] {
+    fn keys(&self) -> [bool; 28] {
         [
             self.reaction_windows,
             self.spell_cast_windows,
@@ -217,6 +223,7 @@ impl SettingsWire {
             self.unaware_targets,
             self.sight_steps,
             self.check_modifiers,
+            self.death_save_modifiers,
         ]
     }
 }
@@ -254,6 +261,7 @@ impl From<EncounterSettings> for SettingsWire {
             unaware_targets: on(RulesVintage::UnawareTargets),
             sight_steps: on(RulesVintage::SightSteps),
             check_modifiers: on(RulesVintage::CheckModifiers),
+            death_save_modifiers: on(RulesVintage::DeathSaveModifiers),
         }
     }
 }

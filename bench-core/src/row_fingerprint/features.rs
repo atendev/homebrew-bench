@@ -49,6 +49,8 @@ pub enum Feature {
     UnheldConditions,
     /// A Poisoned condition, or a modifier or trait on `ability_checks`.
     CheckModifiers,
+    /// Advantage or Disadvantage on every saving throw, which a death save is.
+    DeathSaveModifiers,
 }
 
 impl Feature {
@@ -72,6 +74,7 @@ impl Feature {
             Feature::Charmed => "charmed",
             Feature::GrantedAdvantage => "granted advantage",
             Feature::CheckModifiers => "check modifiers",
+            Feature::DeathSaveModifiers => "death save modifiers",
             Feature::UnheldConditions => "unheld conditions",
         }
     }
@@ -115,6 +118,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::UnheldConditions, 1),
     // 1: escape checks and Initiative read Advantage and Disadvantage on ability checks (ticket 242).
     (Feature::CheckModifiers, 1),
+    // 1: death saves read Advantage and Disadvantage that reach every saving throw (ticket 243).
+    (Feature::DeathSaveModifiers, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -147,6 +152,10 @@ fn add_block(block: &StatBlock, out: &mut BTreeSet<Feature>) {
             out.insert(Feature::Counterspell);
         }
         add_list(&entry.effects, &mut own);
+    }
+    // A trait's modifier is its owner's alone, and only a dying block rolls death saves.
+    if block.dying && entries().flat_map(|e| &e.effects).any(|e| matches!(e, Effect::RollModifier(m) if on_all_saves(&m.target))) {
+        out.insert(Feature::DeathSaveModifiers);
     }
     // Only a block that casts can hold concentration, so its conditions matter to no other.
     if !entries().flat_map(|e| &e.effects).any(|e| matches!(e, Effect::Cast(_))) {
@@ -181,6 +190,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     match effect {
         Effect::Condition(c) => {
             lasts(&c.duration);
+            if c.while_.iter().any(|m| sways_death_saves(&m.target, &m.change)) {
+                out.insert(Feature::DeathSaveModifiers);
+            }
             if c.condition == Condition::Poisoned || c.while_.iter().any(|m| on_checks(&m.target)) {
                 out.insert(Feature::CheckModifiers);
             }
@@ -215,6 +227,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
         }
         Effect::TimedModifier(m) => {
             lasts(&m.duration);
+            if sways_death_saves(&m.target, &m.change) {
+                out.insert(Feature::DeathSaveModifiers);
+            }
             if on_checks(&m.target) {
                 out.insert(Feature::CheckModifiers);
             }
@@ -291,6 +306,14 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
     for (_, list) in effect.child_lists() {
         add_list(list, out);
     }
+}
+
+fn on_all_saves(target: &ModifierTarget) -> bool {
+    matches!(target, ModifierTarget::SavingThrows { ability: None })
+}
+
+fn sways_death_saves(target: &ModifierTarget, change: &ModifierChange) -> bool {
+    on_all_saves(target) && matches!(change, ModifierChange::Advantage | ModifierChange::Disadvantage)
 }
 
 fn on_checks(target: &ModifierTarget) -> bool {
