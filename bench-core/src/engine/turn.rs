@@ -382,33 +382,31 @@ pub(super) fn roll_death_saves(state: &mut EncounterState, combatant_id: &str, e
     if !stat_block(state, &state.combatants[i])?.dying {
         return Ok(());
     }
-    // A death save is tied to no ability, so only no-ability save modifiers reach it. Dice
-    // always do (ticket 093); flat bonuses only with `flat_save_bonuses`, so older saves
-    // refold unchanged.
-    let all_saves = |t: &ModifierTarget| matches!(t, ModifierTarget::SavingThrows { ability: None });
-    let (roll, die, die_note) = on_stream_ok(state, |state, stream| {
-        let roll = stream.roll_die(20);
-        let roll = player_roll(state, combatant_id, 20, roll);
-        let (die, die_note) = bonus_dice(state, stream, combatant_id, all_saves)?;
-        Ok((roll, die, die_note))
+    // Dice reach a death save at every vintage (ticket 093); flat bonuses only with
+    // `FlatSaveBonuses`, so older saves refold unchanged.
+    let reaching = |t: &ModifierTarget| reaches(t, Roll::DeathSave);
+    let (roll, note, die, die_note) = on_stream_ok(state, |state, stream| {
+        let (roll, note) = death_save_d20(state, stream, combatant_id)?;
+        let (die, die_note) = bonus_dice(state, stream, combatant_id, reaching)?;
+        Ok((roll, note, die, die_note))
     })?;
     let marked = state.player_dice.all_entered_since(combatant_id);
-    let flat = if state.settings.rules_vintage >= RulesVintage::FlatSaveBonuses { added(state, combatant_id, all_saves) } else { 0 };
+    let flat = if state.settings.rules_vintage >= RulesVintage::FlatSaveBonuses { added(state, combatant_id, reaching) } else { 0 };
     let total = roll as i32 + die + flat;
     let message = if roll == 20 {
         state.combatants[i].hp = 1;
         state.combatants[i].end_state = EndState::Active;
         state.combatants[i].death_saves = DeathSaves::default();
-        format!("{combatant_id} rolls a natural 20 and regains consciousness{die_note}")
+        format!("{combatant_id} rolls a natural 20 and regains consciousness{note}{die_note}")
     } else if roll == 1 {
         state.combatants[i].death_saves.failures += 2;
-        format!("{combatant_id} rolls a natural 1: two failures{die_note}")
+        format!("{combatant_id} rolls a natural 1: two failures{note}{die_note}")
     } else if total >= 10 {
         state.combatants[i].death_saves.successes += 1;
-        format!("{combatant_id} succeeds a death save{die_note}")
+        format!("{combatant_id} succeeds a death save{note}{die_note}")
     } else {
         state.combatants[i].death_saves.failures += 1;
-        format!("{combatant_id} fails a death save{die_note}")
+        format!("{combatant_id} fails a death save{note}{die_note}")
     };
     let total = (!die_note.is_empty() || flat != 0).then_some(total);
     events.push(EngineEvent { roll: Some(roll), total, player_dice: marked, ..event("death_save", message, combatant_id, combatant_id) });
