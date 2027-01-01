@@ -32,7 +32,7 @@
       "19": "ee8753a176c181a88eb2be42c166767b104353df2c10a80cad1c17730d7fa245",
       "20": "c2f7653599df13ba8ffbe43c7e5aa98d1c8009828bb0c063d71b8698ce8ee0b3"
     },
-    "engine_version": "0.1.154"
+    "engine_version": "0.1.156"
   },
   "excluded": [],
   "fixtures": [
@@ -64582,7 +64582,10 @@
     {
       "id": "harpy",
       "cr": 1.0,
-      "fixture": "560118a8a4ada9ceb9347a8271edb6399d3e7b096f529f5a1ec47b9d68e72f88",
+      "fixture": "77ef6004a6ff7d7396f8aa0668df4afdf3e65a1a1f7d77495eb265ef85d585db",
+      "ignored_abilities": [
+        "luring-song"
+      ],
       "cells": [
         {
           "level": 1,
@@ -64592,7 +64595,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "a3e08c4e8d0d5654420e07c4455ced427259a506cea27ec19fad7c994c378b20",
+          "fingerprint": "c778b438b0f7f1d6cc06518006d9d786a6b1c01c6bfd562a8f1028a9e85224e3",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64610,7 +64613,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "125b65a1b0d33764f3213f8e8760fdab3c7069149a24a17acc3e993c45640cd5",
+          "fingerprint": "12c6c4965fd6c2d71c11277f60139576cf33bac219bc48d13db33dcb1a7b258c",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64628,7 +64631,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "944cd2ca6d4bb7ac72adf106e41b171747258a040aa1d7e6cec58f7f66ed730b",
+          "fingerprint": "aa06b23a2b819320bf226919e149d70cb012fcf2032caff97339232c7c37ccb8",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64646,7 +64649,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "cab911b33d5291171d032bef08529e47670d0bc83e9dd04d166e6ac6f2d09f45",
+          "fingerprint": "dc438abb7d94ce2fc477e361dd89d58f011e89793657ad644d1bdddcfd590d6e",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64664,7 +64667,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "38b6dd09b83d5bb996a6ed8af99c834b46b62e0c3fb05c40fc67c42a133eee35",
+          "fingerprint": "3a93a008214df37a2952fb990e763f3818315ff53f88fddf6bfb10f7961c094b",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64682,7 +64685,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "78cbc3e4bbba30bb25ddd814a685ec517ddde37b9ed559073292b0d2a5220d17",
+          "fingerprint": "63b4fb6ba570b22ea49e31128c0800bd1e8439cb77c2de97b81a5f95f7977af6",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64700,7 +64703,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "0fc60ec3ba66643c83f5ff48c9389379d1a0c39eb0c4959aab9eadaebe396ca9",
+          "fingerprint": "5422f19ee5fb5159d2bc3f62ddbf3bcc9d113a638fe932ba733fd9e17eb2a948",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64718,7 +64721,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "fdfcb6d55442baa884388da0ab7eb7b739c20f939bf47981b0bbeb08bd5e85b6",
+          "fingerprint": "721a2d91910e1d5b5bd603198a951e706d47c5923ea253323706e89b8b240a11",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64736,7 +64739,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "e6b51f88f7718dabcdba0827a0fef11e0f2bb8d0d1169cbf401617786f137fda",
+          "fingerprint": "27d64f6b4eb323d372160ac871af6b5c6f5f2d3eb2bd7effaab1edf19f02f14a",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64754,7 +64757,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "d66227c08a3db910f59faceafe7fcfd6916bc7690299c3c334d38aa9f36f022d",
+          "fingerprint": "81ff9693a98471c702de3efe1982bf4774e316e345b4b42a1352614a5c97d1a6",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64772,7 +64775,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "118ca3fe41b0ac404f4809081fee6cf9ceb121a722ac0f22b9a309d521456a3b",
+          "fingerprint": "d64ce9f278d5cee7f7315ec631f7b0d431dbeb7afb63a50782d6097e9ab42451",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64790,7 +64793,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "bbc2f3e27b5d699373e49f5ebd651ae543b6dfa4472d6730c4517e3971882aca",
+          "fingerprint": "3156b10e4057dede0e467ad67600d34c7c2c83958d9e7c29abb7f4e7baa5c5d6",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64808,7 +64811,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "93b0d86c4a1a398845ebafc006c8b898ce458689d8fb0131125f715efd3b7d82",
+          "fingerprint": "eac1c1488c68c5b548de78990262420f7105bdedf02fa5bb8d88886082cd2867",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64829,7 +64832,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "faf7f6a6ec04a8fa1dd8b21b108694d826ef12bb24060035f6c1bbd8b942287a",
+          "fingerprint": "e469fc7049cb4658450b4d63e81ca32af947191b4b990e925580c4d787162402",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64850,7 +64853,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "089117f4341605edcbb327591deadd36372f48cb01cf24510d9ce8e2afe89a58",
+          "fingerprint": "b731b4f43c155012866d13983c556844d15ba259ba635a7c94cc0b724ac79178",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64872,7 +64875,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "3ff51b874b18996d1923aff7fd284dd2f0b08dbf03f290aab9dc7a761c2f3156",
+          "fingerprint": "ec3ec9f32f6185e9d39e3bfee36e817f7ba19ba3e12597632226e5850145b57b",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64894,7 +64897,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "7658e9c630cfd0534e6204b6655e946a2dc722e2ea3288b4c098f20c6bea54f7",
+          "fingerprint": "487090ff21e09e73bb6d4e95888236859f47f50b9c7c1bd0eaac66e4e1b27d47",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64917,7 +64920,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "0edee2ba1a74bd4c1e5139dd6ce10cdb7f5edecee8806326e27c37014adc0a8a",
+          "fingerprint": "59a0ac4a8ade456644068db24a619ee556ff98c63fbc1eacfaffe859ef7960c7",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64940,7 +64943,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "424ea43cd6c737a0f60c1428fa1c49b56c5be6c1f0cf9d415d281e9a11c76331",
+          "fingerprint": "a8e369099de0fc8714edd44e2a554852e662a47cd244e11150f3074f07912ee6",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -64963,7 +64966,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "f78ceda556425244f501398de8553bb834ce5188b32315c0b5a25d49d1a6ebff",
+          "fingerprint": "009314013c8ce830259504b09443e42589e5eb904e20cbae99902cb1bc16627b",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89174,20 +89177,23 @@
     {
       "id": "pirate",
       "cr": 1.0,
-      "fixture": "552d7298f2683c74b4e9142535335a80343a61862265b6c8d9156bd7f5983929",
+      "fixture": "d17fcfb519e02ee3e1a8d3182c5454ba82cd5f7e4aa6fd4f761e7296476ce22b",
       "cells": [
         {
           "level": 1,
           "fights": 100,
           "wins": 100,
-          "deaths": 2,
+          "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 3.0,
-          "fingerprint": "54e6e49b274393d922aa3e0dcd201f883c1cbd2292118831a8751e030cf40387",
+          "dpr_median": 1.83,
+          "fingerprint": "00caf2c9177353714720aec8c0951e9ec2179368c948b1c13a4ac7012c261804",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "cccec7ca2e58d1fc721350c20932595a42f56c26b209d896f7c90be3e41ee9fe",
             "base_seed": 20261102,
@@ -89201,11 +89207,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 3.0,
-          "fingerprint": "77d87e16dcc7a701404bdeced94ae7f17a161cfaa5d4dc912a5817c26d828335",
+          "dpr_median": 1.67,
+          "fingerprint": "aaba030fe9666adb63b6d98190b76fa99da64efddd08c61fd72abcbed0af6a9d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "9a49e96e34e6bf3f6525f1d96109bc9e638aab41e1e96fe6ba6b4900dfd7fef6",
             "base_seed": 20261102,
@@ -89219,11 +89228,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 2.0,
-          "fingerprint": "cad0a97c334c56ebea0ceb7665e7acce76f4088ae81e74689dc99886155c4aca",
+          "dpr_median": 0.0,
+          "fingerprint": "2bba6e704f97224a3e6b4b7336459d23b7fc791f791a23a38eb55a1af37f1305",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "4865a0ce42f996c8bf3ad4812153355531ce035a6fa8418acf5c4777a14d103d",
             "base_seed": 20261102,
@@ -89238,10 +89250,13 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "764c6b595e9a3cfa2ae27cd10cc603329f7f30b497be698e9a9ace40dd960367",
+          "fingerprint": "4d739181efbd2eb9a4987730d616956c81fab3d815a5b1188194d85af01c926d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "ba379bd958bd12bf71d2a93dd426864f0f8074cceb34c9717d88aa8eb246a55e",
             "base_seed": 20261102,
@@ -89256,10 +89271,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "967d49e89d7bc8d65bd5e0a105ce5fd5437a3698d8db1e1ed7b546d381ad7bfe",
+          "fingerprint": "a57f45576490ec9f9a796ec58c46bdb3539a7e2b525804628492f89e73dec8b1",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "f768fa0df59f500df96fefe97f974ac258b3e08b8f9f545773c6c06101f670b9",
             "base_seed": 20261102,
@@ -89274,10 +89292,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "e6c54b8384c750f67aa712c173a67413dafb599f6e341cccdce2a9fbf1c189fa",
+          "fingerprint": "4c0cb307eb2f3c41b0526865588b8d465a0c86e00a68f24768e68ea782118094",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "96ec0718c508e828d542b8c5a3f22ec23ab9aa46be99ec59cd91ec7f77795211",
             "base_seed": 20261102,
@@ -89292,10 +89313,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "e531576c8560f02b06fcbd80c915083d0785753a201b0db44bb493a21948c85a",
+          "fingerprint": "909ce77940895183f2db8591a4515a369983d9ef22f6696eca733bef95ae0c89",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "7bb6b2db82020ad20715c67e6532b3ae2f0334036e303ade469d4302b39a9c59",
             "base_seed": 20261102,
@@ -89310,10 +89334,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "4f503cedf9b136a61dac6739567aa119202a15bd524ef7b0ce9850575c2fe413",
+          "fingerprint": "06ffaf1169819695e4d64f3c070893be693caaf3ea7aaac9c3671fe66aaeb865",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "760ca744ae2d2997d414319aacf85c0f4507c339fb6a8253859fb09714ff1534",
             "base_seed": 20261102,
@@ -89328,10 +89355,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "9a3cbb061db703ad29e195d687e9618693f44f5e2ea3847f098c2c832fcdc49b",
+          "fingerprint": "ef1dd5e2bab42b18c3c11ce0548aae3002dae852cb3e5cb5102d81a782a5bde5",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "da04d1b443adc475c6a8c9c64f765244285ecaea0253e912dcc59ac348a51017",
             "base_seed": 20261102,
@@ -89346,10 +89376,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "1b11f58fdfa6598d318d96b389211f92f029643ac7a4f4457a231bb0af2e6a5c",
+          "fingerprint": "644019cee384baadfabc901ac3c70c77a046e53afebac25d7bd8437822143105",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "c646a68e1f5372ff4143003ccdc81a4b08dfab525f7aa8e4c562fdf3155b32eb",
             "base_seed": 20261102,
@@ -89364,10 +89397,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "0984b0bd38dbe84c746d4e3be9357784a5913cbcfe927fb5f543492218fffdb1",
+          "fingerprint": "9bdd0bf657fe35c198ce3f23dc545f7bdfdaedfdd5c4ff3fa30e01e77a9912a4",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "d0327bda672f6d3340d3139ea871aca7751cd93e929decf462c9451bb21c7726",
             "base_seed": 20261102,
@@ -89382,10 +89418,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "afa61e11ec8dd57973fd60ed81a80f2a4dbeaeb6070fc75a7a5ca87da262c463",
+          "fingerprint": "0b4ae7b7bf9c5b508b0a4213624efbd214a146f296013077e095c7dacb7a1294",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "b82b5a78d1da709e99c6d6e2a36307dde28b22166caab579091a67f2e0602d2c",
             "base_seed": 20261102,
@@ -89400,7 +89439,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "93683474cc8acf587b3354bdd47f52898cd44f6d1963e92848157cd8cd09e3be",
+          "fingerprint": "1a540b94eeb51201d9b9a399448c002a662964aa1404e333a5ab2aa41e04c482",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89421,7 +89460,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "c2b103e9b1c3ed5a785003aa90fda3b875cab70d15c2a28203626e9cdd640048",
+          "fingerprint": "74999d5598c7cb7cbf0997895cc0c4bd6ffdeb595986faaf79095478e1acaa11",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89442,7 +89481,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "d4889e974a5e69fdebc1b9ca16f01b2ec68e71d8c6ac3c598a049d0e452838aa",
+          "fingerprint": "aa8d2ec19403b14633b463a234192e3572eb52693c43a11342931f81a1e15850",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89464,7 +89503,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "b48bad711f49e8f802e1f64f3fd550d790dc49fa38c10e77c2b55c1df703f979",
+          "fingerprint": "7eeffaf28049803b9390632f5bb579ea91d294cf74a5dcd0cb335938f633126d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89486,7 +89525,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "6f640b67cf281a5b58bfd96d4d4343f0f3a0c99c9c1c1264ddd7faa7642f8504",
+          "fingerprint": "55c893dd8a65384ec741aa93950fa4abe37d24feae9c9aa229330760c744b2d7",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89509,7 +89548,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "a4c0380798b50c72c0aa21480a2d3e1c18c77c7df1d3244193855816f0ad82d3",
+          "fingerprint": "2765d29cc0f1d203ab5fd73090e34edbded94b1c525d6b9f4c765c1a0c25b2e5",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89532,7 +89571,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "2baac3a692d106992e5c9cbdbbd0543baefb77d43d677232a272261bc197f39e",
+          "fingerprint": "b4c881abf6e62715261f23a018423d02f2d7760f230b7786db5e3dd3060e66fa",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -89555,7 +89594,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "4b1ce753d9a7205e60108c23eaff5012be5f50a04de72f966738f327165264f5",
+          "fingerprint": "363da96a4968ff39b58d3e9ab31b81c839b08af59877c9a83c90ef30e15b43db",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107410,10 +107449,7 @@
     {
       "id": "sprite",
       "cr": 0.25,
-      "fixture": "b13136a1234f4edfd1fc6c04711c745299f863691f12ca6a663cd5042bca9698",
-      "ignored_abilities": [
-        "enchanting-bow"
-      ],
+      "fixture": "8af0ce6e925c2be047168f701c991f73b7d87670cd7ca2a413dadc0ef8b77d9d",
       "cells": [
         {
           "level": 1,
@@ -107423,10 +107459,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "d936cf68bb8b185d9079d5a9dd3f175ff3ff0d89d456122da30d794f322c2411",
+          "fingerprint": "1c38c933a95e0b3e762da36b25fbea2661840d6e720c441dafe23fe50deed7c6",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "cccec7ca2e58d1fc721350c20932595a42f56c26b209d896f7c90be3e41ee9fe",
             "base_seed": 20261102,
@@ -107441,10 +107480,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "4cbf1b32cdbbf4ca6fbd8accf648835b3aac277d2c40de52bd8615c84ee640a2",
+          "fingerprint": "d21bfc4f71ce8b17f79404e7f96cef1fc0af8ad8effd424b179f62460bd319b0",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "9a49e96e34e6bf3f6525f1d96109bc9e638aab41e1e96fe6ba6b4900dfd7fef6",
             "base_seed": 20261102,
@@ -107459,10 +107501,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "ce646c24579fb3a85da662b1a937f60f03f28fd997701910dd8763edff6014fa",
+          "fingerprint": "fbe72230bb186223731f2f57f656f4ff7abe67c9eacc5b53b39e96477b55fc14",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "4865a0ce42f996c8bf3ad4812153355531ce035a6fa8418acf5c4777a14d103d",
             "base_seed": 20261102,
@@ -107477,10 +107522,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "9b0990a13f9307af8e04b3a330291298f622336b99ef3af0935048ff743769a9",
+          "fingerprint": "9ee253470e70f47dc99fe705d065c5afcd1dade3980b2ebd65e9086fef364a32",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "ba379bd958bd12bf71d2a93dd426864f0f8074cceb34c9717d88aa8eb246a55e",
             "base_seed": 20261102,
@@ -107495,10 +107543,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "c02c6817aaa6be35ed4e451dd25d3239717a3a5d2372faf28f4306bd5b171cba",
+          "fingerprint": "17d2c36a44820c39e6e55f6d132732ff90e148409463f037837a7095c7674d5b",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "f768fa0df59f500df96fefe97f974ac258b3e08b8f9f545773c6c06101f670b9",
             "base_seed": 20261102,
@@ -107513,10 +107564,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "7a4347ac4f6fa72a32bf0fde9530e4f96537bc57bdd8dea6c154180f08f1bb83",
+          "fingerprint": "8f7c6340f1e414a27e360d17b12f6c3fad5f66bca877af7739f2449766bfe2ac",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "96ec0718c508e828d542b8c5a3f22ec23ab9aa46be99ec59cd91ec7f77795211",
             "base_seed": 20261102,
@@ -107531,10 +107585,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "1f684bda817c7cf025a2d8f67eb91032ab720d1443fa99db4dac37d17597f81f",
+          "fingerprint": "6e8edcac4c2a5b6ee249154bd94dd0c397827f365ab74ce39075367d4ca4f770",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "7bb6b2db82020ad20715c67e6532b3ae2f0334036e303ade469d4302b39a9c59",
             "base_seed": 20261102,
@@ -107549,10 +107606,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "735f6e602d2ff5b366b876a0867e85c113929bbe258f3599d8587dfb8bede377",
+          "fingerprint": "018a26adf4d1c9a474034a8c542dd43c6d5ec5c6d4afae47b3033b4b15339d4d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "760ca744ae2d2997d414319aacf85c0f4507c339fb6a8253859fb09714ff1534",
             "base_seed": 20261102,
@@ -107567,10 +107627,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "63a8b2f9f659a307e377b1a20ddd2e2c90bcae63ff6b4588bdac518c479ff194",
+          "fingerprint": "7a27dab71082183566caa79bbfff89b9829057ff1192db1dd5c8693b51fa86f0",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "da04d1b443adc475c6a8c9c64f765244285ecaea0253e912dcc59ac348a51017",
             "base_seed": 20261102,
@@ -107585,10 +107648,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "df120121e1f001d65eec1959b271b608011362f1ef337c099ce6c3de68f3ad24",
+          "fingerprint": "7704399801963b09f3d2fce5fee5e97e0795092864da7e017561ddaebefad8da",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "c646a68e1f5372ff4143003ccdc81a4b08dfab525f7aa8e4c562fdf3155b32eb",
             "base_seed": 20261102,
@@ -107603,10 +107669,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "a0751ddf43fa382b8fac456f98fa8966df8109c98bfae4c8db25113046bb8904",
+          "fingerprint": "c595aae118cde931aabb8490d2b457adc741e99ddf13b4cc525878c75190952a",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "d0327bda672f6d3340d3139ea871aca7751cd93e929decf462c9451bb21c7726",
             "base_seed": 20261102,
@@ -107621,10 +107690,13 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "4f7fd6762bb062632f49f1b1d735a6dfe907c9319b80e04beb2e901742c9f874",
+          "fingerprint": "7b50901d6f0f8a33e23ca3c8181e2fd270802c3df5e7d917499f74b6d44372e6",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
+            "features": {
+              "charmed": 2
+            },
             "policy": "3661a414751899d7b25cb8f341986572",
             "party": "b82b5a78d1da709e99c6d6e2a36307dde28b22166caab579091a67f2e0602d2c",
             "base_seed": 20261102,
@@ -107639,7 +107711,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "02d674ff85bc842a149031af6ce698c9aa92c92b1e42b01f57a7e8669629947b",
+          "fingerprint": "3f059202cef007e75119487ac1cc6b60b225e0138986a5aa3059fa54d74c8447",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107660,7 +107732,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "71c4ce1d4c622960fcc473d94101e6cf23d80eed16d31f41c1b54634c16a41be",
+          "fingerprint": "54d863d22a34752879982d73fe940f36fc5e29f6ce96e5f5e7ed8ca63a2a0cb1",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107681,7 +107753,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "be5466bc0bcf5221d5a4d8e1feb3eab9731c109abe4eca23f9063d899cce46a6",
+          "fingerprint": "03e1b8a66349b7745cda9d9c117bb269b2f5248b2398eef3422f7216674c7cc5",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107703,7 +107775,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "f79984ff494e537a177f8d9e1433548fbe4622687f3d4b562b032f353f7729b1",
+          "fingerprint": "730895352aefdcf0769a2c7c971c7712c62ae1791f38fd48a1b8531d2bc035da",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107725,7 +107797,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "cf7f1604a33ecd71456de80303a4176c7a57b591ae3d88a540733630749b05c2",
+          "fingerprint": "688baabe691d8d745eca0bb6778462c1213f02cb1a04a36210ec6496fba62c11",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107748,7 +107820,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "568639c5e6fea74d52e5ca6e1bf7066aead5f00971250a09f912736bd0879c29",
+          "fingerprint": "588a8fcd684fd08b63dd177ca4ac7c55cf14ca8edcab454f749477a4813d7bab",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107771,7 +107843,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "eb58fda1cf6d587cceb05587ace298b3ab52e2f90e0344faabda01ca0a001608",
+          "fingerprint": "d1d2e831c1b23a537fca4ce42dabf8be4e2adb7653f45387f28b40816d759876",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -107794,7 +107866,7 @@
           "stalemates": 0,
           "rounds_median": 1.0,
           "dpr_median": 0.0,
-          "fingerprint": "2111adb58db39b8da14d5f4613d15e85f5b59560837a0c2f6bc3118c0102b668",
+          "fingerprint": "b2a4a3a6ccc0783da295d949c52c8ba0f38761b031fcab55630ccd2047f8259a",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -117493,9 +117565,10 @@
     {
       "id": "vampire-bat",
       "cr": 13.0,
-      "fixture": "5e4a69253cb8d36640112dbcd46355a94edf6785e6001c722a9de3c1420bb6eb",
+      "fixture": "e9ef716d2387255771fd783d4fcb3b15e43e217f308e206a9e7bf9c2d657a02b",
       "ignored_abilities": [
-        "bite"
+        "bite",
+        "charm"
       ],
       "cells": [
         {
@@ -117505,12 +117578,14 @@
           "deaths": 100,
           "stalemates": 0,
           "rounds_median": 7.0,
-          "dpr_median": 11.88,
-          "fingerprint": "b9deb96832c9ec32ce9ff841146ec9e87f7326e2ce56d916fec86c607e1d68c1",
+          "dpr_median": 12.78,
+          "fingerprint": "223ff5da8408aeafc4299142c90e2da9f81f356d9f30e1a35da41d6fc8d2c732",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117522,16 +117597,18 @@
         {
           "level": 2,
           "fights": 100,
-          "wins": 0,
+          "wins": 1,
           "deaths": 100,
           "stalemates": 0,
-          "rounds_median": 9.0,
-          "dpr_median": 12.0,
-          "fingerprint": "e409b742102bf85228c778e626f0eef762e8e2cb9e2b88050017d5da55de1912",
+          "rounds_median": 10.0,
+          "dpr_median": 12.14,
+          "fingerprint": "8ae336aaba92df3dc1f78936e64697db9c037422fbcf6ba91a2e099d85544764",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117543,16 +117620,18 @@
         {
           "level": 3,
           "fights": 100,
-          "wins": 35,
-          "deaths": 84,
-          "stalemates": 0,
-          "rounds_median": 12.0,
-          "dpr_median": 12.16,
-          "fingerprint": "d3394552eb94dc5882a8222029fd0f79e07b87c166c38ead2c3abdc305c7349b",
+          "wins": 23,
+          "deaths": 86,
+          "stalemates": 1,
+          "rounds_median": 13.0,
+          "dpr_median": 13.01,
+          "fingerprint": "da986717f51a64b438d8f5cfcbf600e02c020edcaa8c4ca232c2b30d48167b80",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117564,16 +117643,18 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 78,
-          "deaths": 43,
-          "stalemates": 0,
-          "rounds_median": 9.0,
-          "dpr_median": 12.75,
-          "fingerprint": "29c69472a73f1c8a5112d6e65024816b19288cd1606786918d25bc43daa61a53",
+          "wins": 57,
+          "deaths": 52,
+          "stalemates": 3,
+          "rounds_median": 11.0,
+          "dpr_median": 12.5,
+          "fingerprint": "8501edac7d146ac4c657617a27d7d89b76574ceeace43578f9337a4766263433",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117585,16 +117666,18 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 100,
-          "deaths": 0,
-          "stalemates": 0,
+          "wins": 89,
+          "deaths": 16,
+          "stalemates": 2,
           "rounds_median": 6.0,
-          "dpr_median": 13.55,
-          "fingerprint": "11300105bcdb5ba19f4757fb13d47bc17048d8d5eb218d38db6ce845536b2a8b",
+          "dpr_median": 12.79,
+          "fingerprint": "ce195ae9ec0b8e7aa04f0dee27efd751a724845d102adc4f02b96d32c75004fe",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117606,16 +117689,18 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 100,
-          "deaths": 0,
-          "stalemates": 0,
-          "rounds_median": 5.0,
-          "dpr_median": 12.33,
-          "fingerprint": "c50b1b0f801a2d12e514882eaff597198b00d03e18bfdc724f8417bf30dd32e1",
+          "wins": 96,
+          "deaths": 5,
+          "stalemates": 3,
+          "rounds_median": 6.0,
+          "dpr_median": 12.95,
+          "fingerprint": "eed0d2f2a84bda1c7ab22dc001e4311c51a87def5c0a2d8490e43738102fdd65",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117627,16 +117712,18 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 100,
-          "deaths": 0,
-          "stalemates": 0,
+          "wins": 98,
+          "deaths": 5,
+          "stalemates": 2,
           "rounds_median": 5.0,
-          "dpr_median": 11.45,
-          "fingerprint": "58bb4c038ac992d46c0f1a19352d19043ff11c424d61d45c2fb1ed115707de5d",
+          "dpr_median": 11.0,
+          "fingerprint": "fe39eb29417c58257f577e017667d0814991f71e1cc66fc8e778164f2bed99d9",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117648,16 +117735,18 @@
         {
           "level": 8,
           "fights": 100,
-          "wins": 100,
+          "wins": 99,
           "deaths": 0,
-          "stalemates": 0,
+          "stalemates": 1,
           "rounds_median": 4.0,
-          "dpr_median": 12.5,
-          "fingerprint": "73f6e005b9db7a00c6a2a0b929846174b1264b4656e6fc3de29f8b17d1a16ec3",
+          "dpr_median": 13.37,
+          "fingerprint": "d73c1f75fad28661f4f655422a36f790b86add5ffe979e261861cbc529c460ff",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117673,12 +117762,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 11.17,
-          "fingerprint": "2b3843ceb6148071d1cf2c687bccbc200f9b81fbdd96850c606da36f453829bf",
+          "dpr_median": 11.71,
+          "fingerprint": "402542331243e1a1c92225f9a298dfe013660f3ca80ffd2ea78db70107a7158b",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117694,12 +117785,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 13.0,
-          "fingerprint": "5faa01cd3e8e97953dbe17b7011b169f96f80f9b70eaf3c42540cb58312209cd",
+          "dpr_median": 11.88,
+          "fingerprint": "6502ad8969347c820e767d138d2be5470313af045307f9f843c1987a98486a9d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117715,12 +117808,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 12.0,
-          "fingerprint": "6a5f1cdb884ce0ecf79a564cc8769a0d6922e7370a61734c8254e97a0dcaf25b",
+          "dpr_median": 11.0,
+          "fingerprint": "252dcf04b14869e6034712b7ebe6745ac10bc2453ceb9e8e49d9c73bbaccf76f",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117736,12 +117831,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 9.67,
-          "fingerprint": "7712ef0ff64b5448150454276048e7f62714d7292d0d3c66127035af227c3a7e",
+          "dpr_median": 10.4,
+          "fingerprint": "1a17515f662d0475c7c2d78ac67d62786401e68c9282cd321752871ba625aacb",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117757,13 +117854,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 11.5,
-          "fingerprint": "166585a1c1c94d78185ca724731c715f41883ee41e626bd4dba9b1b1fe99ba96",
+          "dpr_median": 12.17,
+          "fingerprint": "b35f38f824e0e8250681214256dcd264517d4783c7757c0feb3cc91aebfd50c8",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
               "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117779,13 +117877,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 9.0,
-          "fingerprint": "2cc84d7299720803167b56d3ca3fc0dffe7dd04435844bb3543fe6367c3e4039",
+          "dpr_median": 10.08,
+          "fingerprint": "906a0a281100dea3fb301a4c7b0bd3ac67d6cc0792ddc937e1a946ecd1c63c05",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
               "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -117801,8 +117900,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 9.83,
-          "fingerprint": "045a7119a709e3c43e507afcf4a804f95d76aa835b42b95a4c38833212c3ed15",
+          "dpr_median": 11.0,
+          "fingerprint": "89a67b4af001befb7d20dd662f771681401b2249b6cd3b067c3b170e85726762",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -117824,8 +117923,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 8.75,
-          "fingerprint": "002b9ef3d737d9d646cd48c0ef853c30d9f7b1d7a98f98e30331101e59297e3c",
+          "dpr_median": 8.42,
+          "fingerprint": "b83c3629eb04cb85294ec90725202151d4269df92471f1874d4e786e4634e31a",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -117847,8 +117946,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 9.83,
-          "fingerprint": "82f9ef004cede2216e6a2bfe1dea0b296f061f7199d16508b7c5e82e13dfd180",
+          "dpr_median": 9.5,
+          "fingerprint": "c529408d9577b387172bc21818eabbc293e785836bdd4e6dbdfcc925353449c1",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -117871,8 +117970,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 8.75,
-          "fingerprint": "4566b7138465dd4d48d085579e7066ef7c505f6b280a2eda8276f81ab11fd5b9",
+          "dpr_median": 8.5,
+          "fingerprint": "d86b0c9ee54e4d54d10c19f3a303dbf464b55b8683b30393a6e2771f35be8619",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -117896,7 +117995,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 8.5,
-          "fingerprint": "f53fc2f6002e3f5ccdfba3421f46d5d8eaa9799d2db4afff4feeab4547490457",
+          "fingerprint": "4cbf8d4710ac9d53664b6568ddad50e9685679c4eb7b3f0cae87de6c350b027f",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -117919,8 +118018,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 3.0,
-          "fingerprint": "172a65e55e7785a0c45ccc24165075649467b05dd65051cce914af33c5ab62cc",
+          "dpr_median": 5.83,
+          "fingerprint": "53403915bf97c29afc52b38462d1342b9b4f25797b9bc96264db1c31de6fdf8e",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -118346,7 +118445,10 @@
     {
       "id": "vampire-mist",
       "cr": 13.0,
-      "fixture": "86bb66899c25f731b468e55f9545a0dfa2f1989eedf20ea3d06b418af56dbbb1",
+      "fixture": "090d39b8f1ef6eb2b68e351976ebf2191b53f6eebd5b9c788502882884b81f28",
+      "ignored_abilities": [
+        "charm"
+      ],
       "cells": [
         {
           "level": 1,
@@ -118354,13 +118456,15 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 12.0,
+          "rounds_median": 13.0,
           "dpr_median": 0.0,
-          "fingerprint": "1aca73a323c6f9f9a4e41e61aba19a00c079de2c04a5e2d16766c1f7e4435a74",
+          "fingerprint": "ae82ead93fa4f5b7d281ca8a3ba27672feae073b7d207a723a309bf14221466f",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118375,13 +118479,15 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 11.0,
+          "rounds_median": 12.0,
           "dpr_median": 0.0,
-          "fingerprint": "ddb2573c6ecd2913853d4970f44038f8036c96093a484399d35860254057beab",
+          "fingerprint": "986e0c470cf9060fd82fa8a3e9fcc3b5e3860d8ca49e12308f508f26675207db",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118398,11 +118504,13 @@
           "stalemates": 0,
           "rounds_median": 9.0,
           "dpr_median": 0.0,
-          "fingerprint": "d4996284abd76caaf8753bdf7f6e7d3598385566119170b6c5fc3fc2c1822cc7",
+          "fingerprint": "adb679d3ea4200090a42a8a4ecca5ada4dc25983e27979abcd7cca108109c07a",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118417,13 +118525,15 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 7.0,
+          "rounds_median": 8.0,
           "dpr_median": 0.0,
-          "fingerprint": "6c5f764a117ca7fd65f49f60addf00730412d7f73917ad7789c057e8a2dc98e0",
+          "fingerprint": "100fa4851d5bda07ba5d57f65fcf5ae5421a74cadb6ea1b3b9d27041927f5104",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118440,11 +118550,13 @@
           "stalemates": 0,
           "rounds_median": 5.0,
           "dpr_median": 0.0,
-          "fingerprint": "263a97e4742477a4df1a424a9e368d8cb8cbd60a6da34a992a7e6d255fffee7d",
+          "fingerprint": "6313045cf06e83142b4d9daa7d9b855caa80df1dde21e8fae2753bff93adb995",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118459,13 +118571,15 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 4.0,
+          "rounds_median": 5.0,
           "dpr_median": 0.0,
-          "fingerprint": "6f5dc5738115c9d61d1d022b5ce65e7579da295e8bb9c23832a5107a4268e184",
+          "fingerprint": "f95b6f128c6e0fabf4382d228ed9ba26b9449771248240e5bfa4e481cad2856b",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118482,11 +118596,13 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 0.0,
-          "fingerprint": "c74dfe359876eb503d1afc4d72eb91f0ab5e4d0467ce2499fd7cbffd4ba213e8",
+          "fingerprint": "d44fa2dfa0b7d2ec3347b0d083804cbbaceea8d8a85156be52d474cac46e4bd8",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118503,11 +118619,13 @@
           "stalemates": 0,
           "rounds_median": 4.0,
           "dpr_median": 0.0,
-          "fingerprint": "97d74205ef7c2f37d1f9869006a9188873b84df1c5ff9dea226aa4bbcda43f2f",
+          "fingerprint": "95168aa29c7081353769bd03d07d7e1c9b02682f1c6947a70de3e112b190fc6c",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118522,13 +118640,15 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 3.0,
+          "rounds_median": 4.0,
           "dpr_median": 0.0,
-          "fingerprint": "18aec9b9870670efce1a50cf1ce57b2c47ac2fb59fa63ec00ba2f7fd40d0d52b",
+          "fingerprint": "5daf2e5140bf83876e7f3e08c2be2960a23fb5a7ca9bd091aa8fcfb16aebf77d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118545,11 +118665,13 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 0.0,
-          "fingerprint": "e74dfd9e44d77c7a2d20745bf08ad8c988cf2e82ec4fe351b2d477962a0ac131",
+          "fingerprint": "40adae7769ad0f4e1e916be905ba6098d82f9489d49a642ddd2bdf8ebfaa3a00",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118566,11 +118688,13 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 0.0,
-          "fingerprint": "b01d7c74002908a21170d4143d257ac7b648aa193f514399008c48a48e870c36",
+          "fingerprint": "9cf12629af4c4ad171c2b5ba08b8c8acef65e6337d94fe5e93f55008650f34a1",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118587,11 +118711,13 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 0.0,
-          "fingerprint": "f2aed2598787eae94a1912b1fd74e1c86c722fdf77c98756e93be3839866a1e5",
+          "fingerprint": "9a2bdbbe17cf02a6f10a1c1abd3bc27a4d0dd61b6f7a4721a5d4597a0be1858d",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118608,12 +118734,13 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 0.0,
-          "fingerprint": "f07a310942494236cf2dc00818b9454abfb55e6e42c9c02b4d5cc48949a0721f",
+          "fingerprint": "efc4e8a964092af3bc203614d8f8a2e4ab9f591cf540c820185ed313257bde7f",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
               "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118630,12 +118757,13 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 0.0,
-          "fingerprint": "377942ce95403a6d99d5e7551375880f59a6fbb41121aaf6450cc52733f9e082",
+          "fingerprint": "031c4f93787bdfed63bd26dfb9156a120cedc8a1485be6c0618474af53e53314",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
               "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -118652,7 +118780,7 @@
           "stalemates": 0,
           "rounds_median": 3.0,
           "dpr_median": 0.0,
-          "fingerprint": "7e4c2d940ab3853214923b856a06cd87f36b064a7da21d88b9f30d5e649ea67f",
+          "fingerprint": "714308d1c4eea53be148eeeea6fa7a2d34eee58d60b62fa876319e6397cc1d14",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -118673,9 +118801,9 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
+          "rounds_median": 3.0,
           "dpr_median": 0.0,
-          "fingerprint": "07c877415091cc1caec89d1e7317801ca4e93519ce2e097b9d57be968543957d",
+          "fingerprint": "08dfb6c4f0cf8164613034cdfea0763873994b02027dcb7c5fe42ab13b685908",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -118698,7 +118826,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "303830feb4700172d00b76855131aa47f5b0d74f6078d352ef26f2e8b3ccf310",
+          "fingerprint": "59f10c918b2dc8eae712199e628d4df829187f90253031a1731b5be69c7d248e",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -118722,7 +118850,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "f20c37a15553fbbf6f22a7b7a3e3c3b05d8744c5678f1b2f0785407f43c77e11",
+          "fingerprint": "ba8ab6449824991173d96000f117e82aea2f3dbe59980ef320b283afa58d2744",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -118746,7 +118874,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "925c6a02d68aa79f0580818fcb1ec692cb22e9c1fa80ba05c110c65cfce26158",
+          "fingerprint": "da17c0d0aea280040c87aa6b0251ab545a3b3402d49070b14df715e8236fdb6e",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -118770,7 +118898,7 @@
           "stalemates": 0,
           "rounds_median": 2.0,
           "dpr_median": 0.0,
-          "fingerprint": "43d1864b74727653c3fd553912ad613fd7d498dd9e669ba0e3e05e99f7efd310",
+          "fingerprint": "43604d54aec0b773ced3e71d058f158a3e5a1fd4cfd8ce4be5030d1c9ed40109",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -119241,10 +119369,11 @@
     {
       "id": "vampire-vampire",
       "cr": 13.0,
-      "fixture": "2a7140a3fc0d54b8cabccb60b7ff8aed7043fa813d2eb2bc553e56e5e8321766",
+      "fixture": "5b9cd0f159e54281067e9e6c89f840e73a23e7dac2ffab11018a68fefc5cc6e9",
       "ignored_abilities": [
         "grave-strike",
-        "bite"
+        "bite",
+        "charm"
       ],
       "cells": [
         {
@@ -119254,12 +119383,14 @@
           "deaths": 100,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 29.0,
-          "fingerprint": "ff8b334f16e0c2e28a61791a60904085f9ec6aeadf5b262437111c255bfc19c2",
+          "dpr_median": 30.23,
+          "fingerprint": "abf1c1281e3a07247bd13ac31891b6dd428679ad02a8604b79171d37083d1552",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119274,13 +119405,15 @@
           "wins": 0,
           "deaths": 100,
           "stalemates": 0,
-          "rounds_median": 5.5,
-          "dpr_median": 30.4,
-          "fingerprint": "31992822af8ae3f6968b6dcb4958c3ae4a900fb8e3bf0d146c2b73651e67b96d",
+          "rounds_median": 5.0,
+          "dpr_median": 30.82,
+          "fingerprint": "ca2206d8f4e8e3e308894f106cb8007e4e35792509cec2b2ca026a86a1d66dff",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119296,12 +119429,14 @@
           "deaths": 100,
           "stalemates": 0,
           "rounds_median": 6.0,
-          "dpr_median": 30.29,
-          "fingerprint": "dceb44b832deee4a17ceaad2f7b8e5dc0cab1eb8606b53c69e04866def597f5e",
+          "dpr_median": 29.9,
+          "fingerprint": "e6837bf998790ea3c30fe6b3712b6dfafa113cfc592dd6d3c4ba23b4713f1871",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119313,16 +119448,18 @@
         {
           "level": 4,
           "fights": 100,
-          "wins": 1,
-          "deaths": 99,
+          "wins": 0,
+          "deaths": 100,
           "stalemates": 0,
           "rounds_median": 7.0,
           "dpr_median": 29.56,
-          "fingerprint": "ed31abc1f0f78342d204807c811704998d6bf2d775da9fe25052b0b5d3ec07ec",
+          "fingerprint": "575be3a0ba04b75a1a673809f2c9929f80e73028a4da49fa54942aadabf01a42",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119334,16 +119471,18 @@
         {
           "level": 5,
           "fights": 100,
-          "wins": 78,
-          "deaths": 38,
+          "wins": 48,
+          "deaths": 62,
           "stalemates": 0,
-          "rounds_median": 7.0,
-          "dpr_median": 30.66,
-          "fingerprint": "8c75f86fc83883d5aa59b2dae556933eaf7f7ce26f70bfed60ef144b90445c8c",
+          "rounds_median": 9.0,
+          "dpr_median": 30.55,
+          "fingerprint": "192f11d20f357693600046a91a1965df429efa5ca456342078a6fc46d3e112a9",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119355,16 +119494,18 @@
         {
           "level": 6,
           "fights": 100,
-          "wins": 96,
-          "deaths": 16,
+          "wins": 58,
+          "deaths": 52,
           "stalemates": 0,
-          "rounds_median": 6.0,
-          "dpr_median": 30.85,
-          "fingerprint": "c2f843a27bef8afa70f355f458e8038d369951a8335024e3072ea2011ac79e20",
+          "rounds_median": 8.5,
+          "dpr_median": 29.01,
+          "fingerprint": "dd54aa5ea685d1080f907e85aba6fbc4086e8fed5ac8f53c01b60fb8623e3761",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119376,16 +119517,18 @@
         {
           "level": 7,
           "fights": 100,
-          "wins": 98,
-          "deaths": 9,
+          "wins": 76,
+          "deaths": 30,
           "stalemates": 0,
-          "rounds_median": 5.0,
-          "dpr_median": 31.0,
-          "fingerprint": "501b1f304554aac77a8cb2c84ebffc395c7e933b25d261ad180cf3e0443dbff6",
+          "rounds_median": 7.0,
+          "dpr_median": 31.23,
+          "fingerprint": "76d9192a77e5cf27ccbc6f75b105f669a41754e3f2165d874db9b4d86e0f5092",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119397,16 +119540,18 @@
         {
           "level": 8,
           "fights": 100,
-          "wins": 100,
-          "deaths": 2,
+          "wins": 90,
+          "deaths": 16,
           "stalemates": 0,
           "rounds_median": 5.0,
-          "dpr_median": 30.0,
-          "fingerprint": "74aa519731f51028de02ba7863cf2fdd805fb731781a02a5888475795d72c46e",
+          "dpr_median": 28.0,
+          "fingerprint": "82694300243a842ada221c17ce837faf3033e55f9c2d87e79b511d18a7436d17",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119418,16 +119563,18 @@
         {
           "level": 9,
           "fights": 100,
-          "wins": 100,
-          "deaths": 1,
+          "wins": 99,
+          "deaths": 3,
           "stalemates": 0,
           "rounds_median": 4.0,
-          "dpr_median": 26.92,
-          "fingerprint": "ded9031a8d1a8e6d07509e7017e0ccbcd34efb558b6aa45ac10db7efc4314e93",
+          "dpr_median": 27.35,
+          "fingerprint": "1a49ce0a50be22ff2966d3711326f5c635cd740664cbcb68c52a86d132f85c00",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119443,12 +119590,14 @@
           "deaths": 2,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 28.5,
-          "fingerprint": "841bd6a34fbeb6d26d0c7a71543fa5f773873fa4d667579ab8ef301a93404156",
+          "dpr_median": 27.42,
+          "fingerprint": "e9f6b8445f82d2137c3277d053da7c51aab6ef959b60502f170c032a07504eca",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119464,12 +119613,14 @@
           "deaths": 1,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 27.5,
-          "fingerprint": "4cb0c704bbfeb4b35c61f5d6f4335bf8be0170da299bff95e9fc9e528884b053",
+          "dpr_median": 27.33,
+          "fingerprint": "fca1b4ab7016b98c4bc46850f0f4c8cb6e1960965b664d96a51e692e20825be8",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119485,12 +119636,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 25.38,
-          "fingerprint": "754c6a6535df3553fefadbabe571dffbf202cf0292383ff8526494fa77377d8d",
+          "dpr_median": 24.29,
+          "fingerprint": "a44f4ab540c235a269b0b0dd9da15b560c4366c36dd2d2c19d073177b71e95d8",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
+              "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119506,13 +119659,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 25.0,
-          "fingerprint": "b6a9b0f64db9a9f18b472cdfc230a06c1ac0ef5c4c88890fce85d4b9cc337099",
+          "dpr_median": 24.83,
+          "fingerprint": "f8747320b13b83101efcbc98b44ae180f1fd9299d57446e597fda25261e8e562",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
               "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119528,13 +119682,14 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 3.0,
-          "dpr_median": 25.5,
-          "fingerprint": "5dd4b2a376b3a97d8eafff340b0f5699c4688aa94dcd5eef11ec933cc39949d8",
+          "dpr_median": 24.17,
+          "fingerprint": "9a37013ce21cf194ce1014a58e82603fb0ba66b8adbf5337fdee0b8776466396",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
             "features": {
               "charmed": 2,
+              "unheld_conditions": 1,
               "check_modifiers": 1
             },
             "policy": "3661a414751899d7b25cb8f341986572",
@@ -119550,8 +119705,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 22.38,
-          "fingerprint": "39485d0ab4219f7b5d989e8af45b1741260c4da9f82be12b17d0976093350e72",
+          "dpr_median": 24.23,
+          "fingerprint": "963513f98e678cec2995374f967ad3501c10d0a2845b5df9259ace1e569ad694",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -119572,9 +119727,9 @@
           "wins": 100,
           "deaths": 0,
           "stalemates": 0,
-          "rounds_median": 2.0,
-          "dpr_median": 23.33,
-          "fingerprint": "3e337489d718ea611a56f350afe006c6c05eb49b3370206fac8da1f735008f2c",
+          "rounds_median": 3.0,
+          "dpr_median": 22.5,
+          "fingerprint": "b77e17b525b2faeb171cbc8af5ec84229e1ff36693d2265eb6c5dea6d5b243cc",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -119596,8 +119751,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 19.75,
-          "fingerprint": "16fc243edbe0b687f9158c84de5d362732f74a436698ebaeeba92ea6491d2d30",
+          "dpr_median": 19.5,
+          "fingerprint": "efe710b241eee803e0dbb1cb21a14c80f2f5e3597ee7e70afca8d4cb91953a42",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -119620,8 +119775,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 20.0,
-          "fingerprint": "2ca697bcf94f9c2b141406b442855383bef1f4f9da40291581d6dfd4c15f4092",
+          "dpr_median": 20.5,
+          "fingerprint": "440833d7426ca8f836780ebfceaba58adadb4a7fa6b07d1f25adb2cd97440309",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -119644,8 +119799,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 17.5,
-          "fingerprint": "92ef94774f495e558bb4228a472d68b7462b46b2bc3bb647d5f5cce5b2c270ee",
+          "dpr_median": 18.0,
+          "fingerprint": "2688c4e5d311a93f6fd4150c8d4d8cbffab4976352bf7af5e2fde9cc0896f9e0",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -119668,8 +119823,8 @@
           "deaths": 0,
           "stalemates": 0,
           "rounds_median": 2.0,
-          "dpr_median": 18.5,
-          "fingerprint": "46be2e51e7a774c19050509b014037b3100fa912825a7e488e0933de66c62213",
+          "dpr_median": 17.5,
+          "fingerprint": "0e1f324c831c7caaf419ca58564fb9ee5b2c817beb9dd30e1455feffe1756c09",
           "provenance": "generated",
           "inputs": {
             "rules_epoch": 5,
@@ -139895,9 +140050,9 @@
       "thin": false,
       "fights": 2700,
       "wins": 2685,
-      "deaths": 112,
+      "deaths": 110,
       "win_rate": 0.9944,
-      "death_rate": 0.0415,
+      "death_rate": 0.0407,
       "band": "moderate",
       "rounds": {
         "p10": 2.0,
@@ -139906,7 +140061,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 3.0,
+        "median": 2.5,
         "p90": 5.0
       }
     },
@@ -139931,7 +140086,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 2.75,
+        "median": 2.5,
         "p90": 4.75
       }
     },
@@ -145407,7 +145562,7 @@
         "p90": 7.0
       },
       "dpr": {
-        "p10": 11.88,
+        "p10": 12.78,
         "median": 42.33,
         "p90": 68.75
       }
@@ -145423,18 +145578,18 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 100,
+      "wins": 101,
       "deaths": 1600,
-      "win_rate": 0.0588,
+      "win_rate": 0.0594,
       "death_rate": 0.9412,
       "band": "high",
       "rounds": {
         "p10": 2.0,
         "median": 4.0,
-        "p90": 9.0
+        "p90": 10.0
       },
       "dpr": {
-        "p10": 12.0,
+        "p10": 12.14,
         "median": 41.63,
         "p90": 74.0
       }
@@ -145450,10 +145605,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 135,
-      "deaths": 1584,
-      "win_rate": 0.0794,
-      "death_rate": 0.9318,
+      "wins": 123,
+      "deaths": 1586,
+      "win_rate": 0.0724,
+      "death_rate": 0.9329,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -145461,7 +145616,7 @@
         "p90": 9.0
       },
       "dpr": {
-        "p10": 12.16,
+        "p10": 13.01,
         "median": 44.3,
         "p90": 68.67
       }
@@ -145477,10 +145632,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 191,
-      "deaths": 1534,
-      "win_rate": 0.1124,
-      "death_rate": 0.9024,
+      "wins": 169,
+      "deaths": 1544,
+      "win_rate": 0.0994,
+      "death_rate": 0.9082,
       "band": "high",
       "rounds": {
         "p10": 3.0,
@@ -145488,7 +145643,7 @@
         "p90": 9.0
       },
       "dpr": {
-        "p10": 12.75,
+        "p10": 12.5,
         "median": 46.9,
         "p90": 70.0
       }
@@ -145504,18 +145659,18 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 593,
-      "deaths": 1166,
-      "win_rate": 0.3488,
-      "death_rate": 0.6859,
+      "wins": 552,
+      "deaths": 1206,
+      "win_rate": 0.3247,
+      "death_rate": 0.7094,
       "band": "high",
       "rounds": {
         "p10": 4.0,
         "median": 7.0,
-        "p90": 8.5
+        "p90": 9.0
       },
       "dpr": {
-        "p10": 13.55,
+        "p10": 12.79,
         "median": 47.06,
         "p90": 68.75
       }
@@ -145531,18 +145686,18 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 876,
-      "deaths": 877,
-      "win_rate": 0.5153,
-      "death_rate": 0.5159,
+      "wins": 834,
+      "deaths": 918,
+      "win_rate": 0.4906,
+      "death_rate": 0.54,
       "band": "high",
       "rounds": {
         "p10": 4.0,
-        "median": 6.0,
+        "median": 7.0,
         "p90": 8.0
       },
       "dpr": {
-        "p10": 12.33,
+        "p10": 12.95,
         "median": 45.52,
         "p90": 72.42
       }
@@ -145558,10 +145713,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1133,
-      "deaths": 622,
-      "win_rate": 0.6665,
-      "death_rate": 0.3659,
+      "wins": 1109,
+      "deaths": 648,
+      "win_rate": 0.6524,
+      "death_rate": 0.3812,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -145569,7 +145724,7 @@
         "p90": 8.0
       },
       "dpr": {
-        "p10": 11.45,
+        "p10": 11.0,
         "median": 44.81,
         "p90": 76.75
       }
@@ -145585,10 +145740,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1433,
-      "deaths": 327,
-      "win_rate": 0.8429,
-      "death_rate": 0.1924,
+      "wins": 1422,
+      "deaths": 341,
+      "win_rate": 0.8365,
+      "death_rate": 0.2006,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -145596,7 +145751,7 @@
         "p90": 6.0
       },
       "dpr": {
-        "p10": 12.5,
+        "p10": 13.37,
         "median": 45.03,
         "p90": 76.34
       }
@@ -145612,10 +145767,10 @@
       ],
       "thin": false,
       "fights": 1700,
-      "wins": 1580,
-      "deaths": 157,
-      "win_rate": 0.9294,
-      "death_rate": 0.0924,
+      "wins": 1579,
+      "deaths": 159,
+      "win_rate": 0.9288,
+      "death_rate": 0.0935,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -145623,7 +145778,7 @@
         "p90": 5.0
       },
       "dpr": {
-        "p10": 11.17,
+        "p10": 11.71,
         "median": 38.5,
         "p90": 75.45
       }
@@ -145650,7 +145805,7 @@
         "p90": 5.0
       },
       "dpr": {
-        "p10": 13.0,
+        "p10": 11.88,
         "median": 40.83,
         "p90": 78.08
       }
@@ -145677,7 +145832,7 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 12.0,
+        "p10": 11.0,
         "median": 41.08,
         "p90": 74.67
       }
@@ -145704,7 +145859,7 @@
         "p90": 4.0
       },
       "dpr": {
-        "p10": 9.67,
+        "p10": 10.4,
         "median": 39.71,
         "p90": 77.83
       }
@@ -145731,7 +145886,7 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 11.5,
+        "p10": 12.17,
         "median": 37.0,
         "p90": 81.75
       }
@@ -145758,7 +145913,7 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 9.0,
+        "p10": 10.08,
         "median": 39.83,
         "p90": 82.83
       }
@@ -145785,7 +145940,7 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 9.83,
+        "p10": 11.0,
         "median": 35.88,
         "p90": 86.75
       }
@@ -145812,7 +145967,7 @@
         "p90": 3.0
       },
       "dpr": {
-        "p10": 8.75,
+        "p10": 8.42,
         "median": 36.75,
         "p90": 84.25
       }
@@ -145839,7 +145994,7 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 9.83,
+        "p10": 9.5,
         "median": 34.58,
         "p90": 80.0
       }
@@ -145866,7 +146021,7 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 8.75,
+        "p10": 8.5,
         "median": 31.17,
         "p90": 85.5
       }
@@ -145920,7 +146075,7 @@
         "p90": 2.0
       },
       "dpr": {
-        "p10": 3.0,
+        "p10": 5.83,
         "median": 29.75,
         "p90": 77.0
       }
@@ -145942,7 +146097,7 @@
       "rounds": {
         "p10": 2.0,
         "median": 3.0,
-        "p90": 12.0
+        "p90": 13.0
       },
       "dpr": {
         "p10": 0.0,
@@ -145959,15 +146114,15 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 100,
+      "wins": 101,
       "deaths": 700,
-      "win_rate": 0.125,
+      "win_rate": 0.1263,
       "death_rate": 0.875,
       "band": "high",
       "rounds": {
         "p10": 2.0,
         "median": 3.0,
-        "p90": 11.0
+        "p90": 12.0
       },
       "dpr": {
         "p10": 0.0,
@@ -145984,15 +146139,15 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 135,
-      "deaths": 684,
-      "win_rate": 0.1688,
-      "death_rate": 0.855,
+      "wins": 123,
+      "deaths": 686,
+      "win_rate": 0.1538,
+      "death_rate": 0.8575,
       "band": "high",
       "rounds": {
         "p10": 2.0,
         "median": 3.5,
-        "p90": 12.0
+        "p90": 13.0
       },
       "dpr": {
         "p10": 0.0,
@@ -146009,15 +146164,15 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 179,
-      "deaths": 642,
-      "win_rate": 0.2238,
-      "death_rate": 0.8025,
+      "wins": 157,
+      "deaths": 652,
+      "win_rate": 0.1963,
+      "death_rate": 0.815,
       "band": "high",
       "rounds": {
         "p10": 3.0,
         "median": 4.5,
-        "p90": 9.0
+        "p90": 11.0
       },
       "dpr": {
         "p10": 0.0,
@@ -146034,15 +146189,15 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 299,
-      "deaths": 520,
-      "win_rate": 0.3738,
-      "death_rate": 0.65,
+      "wins": 258,
+      "deaths": 560,
+      "win_rate": 0.3225,
+      "death_rate": 0.7,
       "band": "high",
       "rounds": {
         "p10": 3.0,
         "median": 5.5,
-        "p90": 7.0
+        "p90": 9.0
       },
       "dpr": {
         "p10": 0.0,
@@ -146059,15 +146214,15 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 356,
-      "deaths": 463,
-      "win_rate": 0.445,
-      "death_rate": 0.5788,
+      "wins": 314,
+      "deaths": 504,
+      "win_rate": 0.3925,
+      "death_rate": 0.63,
       "band": "high",
       "rounds": {
         "p10": 3.0,
-        "median": 5.0,
-        "p90": 8.0
+        "median": 5.5,
+        "p90": 8.5
       },
       "dpr": {
         "p10": 0.0,
@@ -146084,14 +146239,14 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 470,
-      "deaths": 349,
-      "win_rate": 0.5875,
-      "death_rate": 0.4363,
+      "wins": 446,
+      "deaths": 375,
+      "win_rate": 0.5575,
+      "death_rate": 0.4688,
       "band": "high",
       "rounds": {
         "p10": 4.0,
-        "median": 5.0,
+        "median": 5.5,
         "p90": 8.0
       },
       "dpr": {
@@ -146109,10 +146264,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 622,
-      "deaths": 193,
-      "win_rate": 0.7775,
-      "death_rate": 0.2413,
+      "wins": 611,
+      "deaths": 207,
+      "win_rate": 0.7638,
+      "death_rate": 0.2588,
       "band": "high",
       "rounds": {
         "p10": 4.0,
@@ -146134,10 +146289,10 @@
       ],
       "thin": false,
       "fights": 800,
-      "wins": 720,
-      "deaths": 93,
-      "win_rate": 0.9,
-      "death_rate": 0.1163,
+      "wins": 719,
+      "deaths": 95,
+      "win_rate": 0.8988,
+      "death_rate": 0.1188,
       "band": "moderate",
       "rounds": {
         "p10": 3.0,
@@ -146196,7 +146351,7 @@
       },
       "dpr": {
         "p10": 0.0,
-        "median": 44.44,
+        "median": 44.36,
         "p90": 96.88
       }
     },

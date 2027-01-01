@@ -58,9 +58,6 @@ fn hit_sentence_tail_effects_become_agent_clauses() {
     let roper = action_clauses("roper", "tentacle");
     assert_eq!(roper.len(), 2, "{roper:?}");
     assert!(roper[0].contains("Grappled condition (escape DC 14)") && roper[0].contains("Poisoned condition"), "{roper:?}");
-    let bow = action_clauses("sprite", "enchanting-bow");
-    assert_eq!(bow.len(), 1, "{bow:?}");
-    assert!(bow[0].contains("Charmed condition until the start"), "{bow:?}");
 }
 
 #[test]

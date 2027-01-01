@@ -584,7 +584,7 @@ fn uses_feature(feature: Feature, inputs: &str) -> bool {
         Feature::SaveMarks => lists_under(inputs, "\"on_failure\":["),
         Feature::KillBands => lists_under(inputs, "\"bands\":["),
         // A charm that lands with Incapacitated beside it is not the feature.
-        Feature::Charmed => lists_under(inputs, "\"on_failure\":[").into_iter().filter(|l| !l.contains("\"condition\":\"incapacitated\"")).collect(),
+        Feature::Charmed => [lists_under(inputs, "\"on_failure\":["), lists_under(inputs, "\"on_hit\":[")].concat().into_iter().filter(|l| !l.contains("\"condition\":\"incapacitated\"")).collect(),
         Feature::GrantedAdvantage => objects_under(inputs, "\"timed_modifier\":{")
             .into_iter()
             .filter(|m| m.contains("\"change\":\"advantage\"") && !m.contains("\"bearer\":\"actor\""))
