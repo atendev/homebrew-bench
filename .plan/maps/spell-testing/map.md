@@ -269,6 +269,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Read ability check modifiers on escape checks and Initiative](./tickets/242-read-ability-check-modifiers-on-escape-checks-and-initiative.md): escape checks and Initiative read Poisoned, `ability_checks` modifiers and lighting traits, including after a pre-cast and on `bench add` (engine 0.1.151, `CheckModifiers` vintage and epoch).
 - [Ability check Disadvantage on Escape](./tickets/233-ability-check-disadvantage-on-escape.md): answered by 242's build.
 - [Death saves honor save advantage and disadvantage](./tickets/243-death-saves-honor-save-advantage-and-disadvantage.md): death saves roll with save Advantage or Disadvantage (engine 0.1.152, `DeathSaveModifiers` vintage, own `death_save_modifiers` epoch).
+- [Value attack advantage when picking a buff's bearer](./tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md): the planner prices attack-roll Advantage from real hit chances when picking a bearer (engine 0.1.153, `AttackAdvantageValue` vintage, own `attack_advantage` epoch).
 
 ## Not yet specified
 
@@ -286,7 +287,6 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build the reach rule in the concentration estimate](tickets/245-build-the-reach-rule-in-the-concentration-estimate.md)
-- [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md)
 - [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md)
 - [Build Conjure Elemental](tickets/113-build-conjure-elemental.md)
@@ -492,7 +492,7 @@ Blocking in brackets.
 - [Let a new concentration spell replace one that holds no condition](tickets/237-let-a-new-concentration-spell-replace-one-that-holds-no-condition.md) (closed)
 - [Read ability check modifiers on escape checks and Initiative](tickets/242-read-ability-check-modifiers-on-escape-checks-and-initiative.md) (closed)
 - [Death saves honor save advantage and disadvantage](tickets/243-death-saves-honor-save-advantage-and-disadvantage.md) (closed)
-- [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md)
+- [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md) (closed)
 - [Build the reach rule in the concentration estimate](tickets/245-build-the-reach-rule-in-the-concentration-estimate.md) (blocked by 239)
 - [Credit repeat-save damage to its spell](tickets/247-credit-repeat-save-damage-to-its-spell.md) (closed)
 - [Build upcast rows for summon formulas](tickets/249-build-upcast-rows-for-summon-formulas.md) (closed)
