@@ -4,7 +4,7 @@ title: A spell with action id command is taken as the summon order
 type: task
 mode: AFK
 blocked_by: []
-claimed_by: wayfinder-master
+claimed_by: wfm-spell-testing-1798811271
 claimed_at: 2027-01-01T13:50:00Z
 ---
 
