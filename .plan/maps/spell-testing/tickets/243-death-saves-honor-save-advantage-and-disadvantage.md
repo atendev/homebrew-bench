@@ -4,6 +4,8 @@ title: Death saves honor save advantage and disadvantage
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2027-01-01T09:58:37Z
 ---
 
 ## Question
