@@ -4,6 +4,8 @@ title: Build the Command and Compulsion entries
 type: task
 mode: AFK
 blocked_by: [273]
+claimed_by: wfm-spell-testing-1798449536
+claimed_at: 2027-01-01T11:44:58Z
 ---
 
 ## Question
