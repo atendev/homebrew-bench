@@ -4,6 +4,8 @@ title: Model the monsters' Charmed effects
 type: task
 mode: AFK
 blocked_by: [273]
+claimed_by: wfm-spell-testing-1798811271
+claimed_at: 2027-01-01T16:55:00Z
 ---
 
 ## Question
