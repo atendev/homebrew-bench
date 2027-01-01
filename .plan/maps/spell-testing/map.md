@@ -268,6 +268,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Skill: spell-granted actions at intake](tickets/145-skill-spell-granted-actions-at-intake.md): the skill covers granted zone moves, `moved_into`, the grants that are not modeled and their intake flags.
 - [Read ability check modifiers on escape checks and Initiative](./tickets/242-read-ability-check-modifiers-on-escape-checks-and-initiative.md): escape checks and Initiative read Poisoned, `ability_checks` modifiers and lighting traits, including after a pre-cast and on `bench add` (engine 0.1.151, `CheckModifiers` vintage and epoch).
 - [Ability check Disadvantage on Escape](./tickets/233-ability-check-disadvantage-on-escape.md): answered by 242's build.
+- [Death saves honor save advantage and disadvantage](./tickets/243-death-saves-honor-save-advantage-and-disadvantage.md): death saves roll with save Advantage or Disadvantage (engine 0.1.152, `DeathSaveModifiers` vintage, own `death_save_modifiers` epoch).
 
 ## Not yet specified
 
@@ -285,7 +286,6 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 Open, unblocked, unclaimed tickets. None blocks the destination.
 
 - [Build the reach rule in the concentration estimate](tickets/245-build-the-reach-rule-in-the-concentration-estimate.md)
-- [Death saves honor save advantage and disadvantage](tickets/243-death-saves-honor-save-advantage-and-disadvantage.md)
 - [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md)
 - [Build sealed-off enclosures](tickets/098-build-sealed-off-enclosures.md)
 - [Build Conjure Animals and Conjure Celestial](tickets/112-build-conjure-animals-and-celestial.md)
@@ -315,6 +315,8 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md)
 - [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
 - [Read Frightened, Invisible and Incapacitated on escape checks and Initiative](tickets/281-read-more-conditions-on-escape-checks-and-initiative.md)
+- [Build Holy Aura's save Advantage on allies in its Emanation](tickets/282-build-holy-auras-save-advantage-on-allies.md)
+- [Build Beacon of Hope's Advantage on death saves](tickets/283-build-beacon-of-hope-death-save-advantage.md)
 
 ## Build tickets
 
@@ -489,7 +491,7 @@ Blocking in brackets.
 - [Fix the panel and escape review findings](tickets/240-batch-2-review-findings.md) (closed)
 - [Let a new concentration spell replace one that holds no condition](tickets/237-let-a-new-concentration-spell-replace-one-that-holds-no-condition.md) (closed)
 - [Read ability check modifiers on escape checks and Initiative](tickets/242-read-ability-check-modifiers-on-escape-checks-and-initiative.md) (closed)
-- [Death saves honor save advantage and disadvantage](tickets/243-death-saves-honor-save-advantage-and-disadvantage.md)
+- [Death saves honor save advantage and disadvantage](tickets/243-death-saves-honor-save-advantage-and-disadvantage.md) (closed)
 - [Value attack advantage when picking a buff's bearer](tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md)
 - [Build the reach rule in the concentration estimate](tickets/245-build-the-reach-rule-in-the-concentration-estimate.md) (blocked by 239)
 - [Credit repeat-save damage to its spell](tickets/247-credit-repeat-save-damage-to-its-spell.md) (closed)
@@ -517,6 +519,8 @@ Blocking in brackets.
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md) (blocked by 278)
 - [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
 - [Read Frightened, Invisible and Incapacitated on escape checks and Initiative](tickets/281-read-more-conditions-on-escape-checks-and-initiative.md)
+- [Build Holy Aura's save Advantage on allies in its Emanation](tickets/282-build-holy-auras-save-advantage-on-allies.md)
+- [Build Beacon of Hope's Advantage on death saves](tickets/283-build-beacon-of-hope-death-save-advantage.md)
 - [Build the Charmed price](tickets/277-build-the-charmed-price.md) (closed)
 
 ### Grilling tickets

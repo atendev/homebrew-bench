@@ -4,6 +4,7 @@
 
 ### Added
 
+- The engine is 0.1.152. A death save rolls with Advantage or Disadvantage from effects on every saving throw, so Foresight now helps a downed party member. Holy Aura is modeled on its caster only and ends when the caster drops, so it does not help a death save yet. The two spell rows were regenerated.
 - The engine is 0.1.151. Escape checks and Initiative read Poisoned, `ability_checks` modifiers and lighting traits, so Hex, Bestow Curse and Foresight affect them. Rows that use these changed.
 - The engine is 0.1.150. The planner may replace a concentration spell whose lingering condition concentration does not hold, so a few spell and panel numbers changed.
 - The engine is 0.1.149. A spell may let its caster spend an action or Bonus Action to move its zone (`move: "action"` or `"bonus_action"`), with a `moved_into` moment for the creature it rams and a live `bench zone move`. Moonbeam uses it and Flaming Sphere is new, so the spell table gained and changed rows.

@@ -1028,13 +1028,18 @@ fn make_saves_pass(state: &mut EncounterState) {
 }
 
 fn downed_pc(modifier: Option<ActiveModifier>) -> (EngineEvent, RngState) {
+    let mut state = downed_pc_state(modifier);
+    let events = death_save_alone(&mut state, "pc");
+    (events.into_iter().find(|e| e.kind == "death_save").unwrap(), state.rng)
+}
+
+fn downed_pc_state(modifier: Option<ActiveModifier>) -> EncounterState {
     let mut state = brute_vs_pc(20, smash(30, "1d6", 0), |pc| {
         pc.hp = 0;
         pc.end_state = EndState::Unconscious;
     });
     state.active_modifiers.extend(modifier);
-    let events = death_save_alone(&mut state, "pc");
-    (events.into_iter().find(|e| e.kind == "death_save").unwrap(), state.rng)
+    state
 }
 
 fn bane_state(slot: u8, passer: Option<&str>) -> EncounterState {

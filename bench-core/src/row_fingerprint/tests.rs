@@ -571,6 +571,7 @@ fn markers(feature: Feature) -> &'static [&'static str] {
         Feature::CheckModifiers => &["\"ability_checks\":", "\"condition\":\"poisoned\""],
         Feature::GrantedAdvantage => &["attacks_against"],
         Feature::UnheldConditions => &["\"grapple\":", "\"condition\":\""],
+        Feature::DeathSaveModifiers => &["\"saving_throws\":{\"ability\":null}"],
     }
 }
 
@@ -585,6 +586,11 @@ fn uses_feature(feature: Feature, inputs: &str) -> bool {
         Feature::GrantedAdvantage => objects_under(inputs, "\"timed_modifier\":{")
             .into_iter()
             .filter(|m| m.contains("\"change\":\"advantage\"") && !m.contains("\"bearer\":\"actor\""))
+            .collect(),
+        // A die or a flat bonus on every save is not the feature.
+        Feature::DeathSaveModifiers => objects_under(inputs, "\"timed_modifier\":{")
+            .into_iter()
+            .filter(|m| m.contains("advantage\""))
             .collect(),
         // One line per block or spell: a block counts only when it casts.
         Feature::UnheldConditions => inputs
@@ -733,6 +739,7 @@ fn ability_using(feature: Feature) -> (AbilityEntry, bool) {
             "advantage": "fighting"}}),
         Feature::GrantedAdvantage => json!({"timed_modifier": {"target": {"attacks_against": null}, "change": "advantage", "duration": {"rounds": 1}}}),
         Feature::CheckModifiers => json!({"timed_modifier": {"target": {"ability_checks": {"ability": "str"}}, "change": "disadvantage", "duration": {"rounds": 1}}}),
+        Feature::DeathSaveModifiers => json!({"timed_modifier": {"target": {"saving_throws": {"ability": null}}, "change": "advantage", "duration": {"rounds": 1}}}),
         // A block counts only when it casts.
         Feature::UnheldConditions => json!({"condition": {"condition": "blinded", "duration": {"rounds": 1}}}),
         Feature::SaveMarks => json!({"saving_throw": {"ability": "wis", "dc": 15, "damage": [], "half_on_success": false, "no_damage_on_success": false,
@@ -783,6 +790,17 @@ fn a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_b
         }
         assert_eq!(now[feature], want, "{}", feature.word());
     }
+}
+
+#[test]
+fn a_save_trait_counts_for_death_saves_only_on_a_block_that_dies() {
+    let mut block = base().rated().next().expect("a fixture").clone();
+    let sunlight = json!({"roll_modifier": {"lighting": "sunlight", "disposition": "disadvantage", "target": {"saving_throws": {"ability": null}}}});
+    block.traits.push(serde_json::from_value(json!({"id": "test-trait", "name": "Test Trait", "effects": [sunlight]})).expect("a trait parses"));
+    block.dying = false;
+    assert!(!features::of_block(&block).contains(&Feature::DeathSaveModifiers));
+    block.dying = true;
+    assert!(features::of_block(&block).contains(&Feature::DeathSaveModifiers));
 }
 
 #[test]

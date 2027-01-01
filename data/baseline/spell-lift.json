@@ -7932,27 +7932,27 @@
           "control_win_rate": 0.5992,
           "control_in_band": true,
           "win_lift": {
-            "mean": 0.1357,
-            "low": 0.0991,
-            "high": 0.1722,
+            "mean": 0.1505,
+            "low": 0.1142,
+            "high": 0.1868,
             "fights": 1100
           },
           "single_lift": {
-            "mean": 0.068,
-            "low": 0.012,
-            "high": 0.124,
+            "mean": 0.086,
+            "low": 0.0312,
+            "high": 0.1408,
             "fights": 500
           },
           "group_lift": {
-            "mean": 0.2033,
-            "low": 0.1563,
-            "high": 0.2504,
+            "mean": 0.215,
+            "low": 0.1675,
+            "high": 0.2625,
             "fights": 600
           },
           "casualty_change": {
-            "mean": -0.1322,
-            "low": -0.1695,
-            "high": -0.0948,
+            "mean": -0.1555,
+            "low": -0.1921,
+            "high": -0.1189,
             "fights": 1100
           },
           "casts": 1100,
@@ -7963,7 +7963,7 @@
           "members": [],
           "notes": [],
           "pre_cast": "cast before every fight, costs no turn and starts at round 1, so it is a best case. Do not compare its lift with an in-fight spell's as equals.",
-          "fingerprint": "d1d7b9bf24d7e2c88462e3d89f5355dc5238b3f58ebd392cb472cbbd5a0a8043",
+          "fingerprint": "ac8db5d478278c2947ecc0c431515fc25eafc38baeac6b224b27d248970f1498",
           "provenance": "generated"
         }
       ]
@@ -10669,7 +10669,7 @@
           "healing_per_cast": 0.0,
           "members": [],
           "notes": [],
-          "fingerprint": "b408f1b7a9bab33ad76f9ea21b9394b72004af89e3be10338690ab642daf7c35",
+          "fingerprint": "a57dcd5651791e04b27f0969586ab4a02d2ce604644d17028664d112f46a83a5",
           "provenance": "generated"
         }
       ]
