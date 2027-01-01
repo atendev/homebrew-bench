@@ -1406,8 +1406,9 @@
   },
   "command": {
     "agent_clauses": [
-      "On a failed save, the target follows a one-word command on its next turn: Approach, Drop, Flee, Grovel, or Halt.",
-      "One additional creature per spell slot level above 1."
+      "Drop: the target also drops whatever it is holding.",
+      "Approach: move the target toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you.",
+      "Flee: move the target away from you by the fastest available means; Opportunity Attacks apply."
     ],
     "casting_time": "action",
     "concentration": false,
@@ -1422,12 +1423,43 @@
           "no_damage_on_success": false,
           "on_failure": [
             {
-              "condition": {
-                "condition": "prone",
-                "duration": {
-                  "instant": null
-                },
-                "source_ability": "command"
+              "choose_one": {
+                "options": [
+                  {
+                    "id": "halt",
+                    "effects": [
+                      {"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn", "source_ability": "command"}},
+                      {"timed_modifier": {"target": "speed", "change": {"set": 0}, "duration": "until_end_of_next_turn", "source_ability": "command"}}
+                    ]
+                  },
+                  {
+                    "id": "grovel",
+                    "effects": [
+                      {"timed_modifier": {"target": "turn_start", "change": "none", "duration": "until_end_of_next_turn", "source_ability": "command", "on_turn_start": [{"condition": {"condition": "prone", "duration": "until_start_of_next_turn", "source_ability": "command"}}]}},
+                      {"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn", "source_ability": "command"}},
+                      {"timed_modifier": {"target": "speed", "change": {"set": 0}, "duration": "until_end_of_next_turn", "source_ability": "command"}}
+                    ]
+                  },
+                  {
+                    "id": "drop",
+                    "effects": [
+                      {"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn", "source_ability": "command"}},
+                      {"timed_modifier": {"target": "speed", "change": {"set": 0}, "duration": "until_end_of_next_turn", "source_ability": "command"}}
+                    ]
+                  },
+                  {
+                    "id": "approach",
+                    "effects": [
+                      {"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn", "source_ability": "command"}}
+                    ]
+                  },
+                  {
+                    "id": "flee",
+                    "effects": [
+                      {"timed_modifier": {"target": "actions", "change": "none", "duration": "until_end_of_next_turn", "source_ability": "command"}}
+                    ]
+                  }
+                ]
               }
             }
           ]
@@ -1437,6 +1469,7 @@
     "id": "command",
     "level": 1,
     "name": "Command",
+    "notes": "Halt is listed first because batch takes the first option on a tie, and the text's order would make it pick Approach, which leaves the target free to move. Batch picks only Halt or Grovel. Approach takes the target's action even when it stops short of 5 feet. Batch never flees, so it misses the Opportunity Attacks. Standing up costs no movement here, so Grovel is slightly understated.",
     "scaling": [
       {
         "effect_index": 0,
@@ -1447,6 +1480,31 @@
         }
       }
     ],
+    "source": "SRD 5.2.1"
+  },
+  "compulsion": {
+    "agent_clauses": [
+      "For the duration, you can take a Bonus Action to designate a direction that is horizontal to you. Each Charmed target must use as much of its movement as possible to move in that direction on its next turn, taking the safest route.",
+      "After moving in this way, a target repeats the save, ending the spell on itself on a success; the engine rolls it at the end of each of its turns."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "effects": [
+      {
+        "area": {
+          "area": {"emanation": {"radius": 30}},
+          "effect": {"saving_throw": {"ability": "wis", "damage": [], "dc": 0, "half_on_success": false, "no_damage_on_success": false, "on_failure": [
+            {"condition": {"condition": "charmed", "duration": {"until_save": {"ability": "wis", "concentration": true}}, "source_ability": "compulsion"}}
+          ]}},
+          "origin": "self_",
+          "spares": "chosen"
+        }
+      }
+    ],
+    "id": "compulsion",
+    "level": 4,
+    "name": "Compulsion",
+    "notes": "The turn-end save assumes the caster spends the Bonus Action every turn. In batch the target acts freely apart from not attacking its charmer, so the spell reads low: at party level 7, Charmed alone measured -0.5 win-lift points, with Speed 0 too -0.3, and with its actions lost as well +1.1 (100 fights per panel member, engine 0.1.135, before Charmed stopped attacks on the charmer). The planner still prices Charmed at 0.5, so batch may cast it for nothing.",
     "source": "SRD 5.2.1"
   },
   "cone-of-cold": {

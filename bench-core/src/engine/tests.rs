@@ -9,6 +9,7 @@ mod auras;
 mod cast_windows;
 mod death_ward;
 mod combat_basics;
+mod command_compulsion;
 mod concentration_repeat_saves;
 mod damage_repeat_saves;
 mod damage_and_casts;
