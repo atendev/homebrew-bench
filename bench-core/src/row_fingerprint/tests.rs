@@ -796,6 +796,10 @@ fn a_fixture_that_gains_a_feature_joins_exactly_the_rows_that_fight_it_to_that_b
         if *feature == Feature::RepeatSaves {
             want.extend(fights(&gained[&Feature::RepeatDamage]));
         }
+        // A control rides on a charm.
+        if *feature == Feature::Charmed {
+            want.extend(fights(&gained[&Feature::Control]));
+        }
         assert_eq!(now[feature], want, "{}", feature.word());
     }
 }
