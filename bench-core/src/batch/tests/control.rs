@@ -187,6 +187,39 @@ fn control_that_ends_mid_round_turns_the_creature_back_and_frees_its_own_side() 
 }
 
 #[test]
+fn damage_that_breaks_the_control_frees_the_creature_in_the_same_step() {
+    let mut state = arena(&["fighter-a", "ogre-a", "ogre-b"]);
+    engage(&mut state, "ogre-a", "ogre-b");
+    engage(&mut state, "ogre-a", "fighter-a");
+    dominate(&mut state, "ogre-a", "fighter-a");
+    let a = at(&state, "ogre-a");
+    state.combatants[a].conditions[0] = serde_json::from_value(json!({"condition": "charmed", "source": "fighter-a", "source_ability": "dominate-monster", "started_round": 1,
+        "duration": {"until_save": {"ability": "wis", "dc": -10, "on_damage": "normal", "turn_end": false}}}))
+    .unwrap();
+    turn_of(&mut state, "fighter-a");
+    let request = StepRequest::Action { actor_id: "fighter-a".into(), action_id: "bite".into(), target_ids: vec!["ogre-a".into()], slot_level: None, extra: false, choice: None };
+    crate::engine::step_events(&mut state, request).unwrap();
+    assert!(state.active_modifiers.is_empty());
+    assert!(state.combatants[at(&state, "ogre-b")].engagement.is_empty());
+}
+
+#[test]
+fn with_no_former_ally_standing_it_does_not_spend_its_action_on_an_escape() {
+    let mut state = arena(&["fighter-a", "ogre-a"]);
+    let hold = serde_json::from_value(json!({
+        "target": "source_turn_start", "change": "none", "remaining": "permanent", "source": "fighter-a", "bearer": "ogre-a", "source_ability": "force",
+        "on_turn_start": [{"damage": {"dice": "2d1", "type": "psychic", "magical": true}}],
+        "escape": {"check": "strength_athletics", "dc": {"fixed": 2}}}))
+    .unwrap();
+    state.active_modifiers.push(hold);
+    let escape = |state: &EncounterState| tactics::choose_escape(state, "ogre-a", None, &PolicyConstants::default());
+    turn_of(&mut state, "ogre-a");
+    assert!(escape(&state).is_some());
+    dominate(&mut state, "ogre-a", "fighter-a");
+    assert!(escape(&state).is_none());
+}
+
+#[test]
 fn the_newest_of_two_controllers_wins_and_the_older_one_resumes() {
     let mut state = arena(&["fighter-a", "fighter-b", "ogre-a", "ogre-b", "ogre-c"]);
     for other in ["fighter-b", "ogre-b"] {
