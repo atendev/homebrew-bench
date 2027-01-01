@@ -4,6 +4,8 @@ title: Keep an ally buff the planner would drop for another concentration spell
 type: task
 mode: AFK
 blocked_by: []
+claimed_by: wfm-spell-testing-1798811271
+claimed_at: 2027-01-01T21:14:00Z
 ---
 
 ## Question
