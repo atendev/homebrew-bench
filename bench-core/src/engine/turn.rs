@@ -178,7 +178,7 @@ pub fn finish_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, Engin
     fire_ended(state, std::mem::take(&mut ctx.ended), &mut events)?;
     run_hooks(&ON_TURN_END, state, TurnPoint::EndClose, &mut ctx, &mut events)?;
     state.rolled.clear();
-    grapple::release(state, &mut events);
+    settle(state, &mut events);
     Ok(events)
 }
 
@@ -223,7 +223,7 @@ pub(super) fn legendary_window(state: &mut EncounterState, uses: &[LegendaryUse]
 /// creature.
 pub fn start_next_turn(state: &mut EncounterState) -> Result<Vec<EngineEvent>, EngineError> {
     let mut events = turn_to_next(state)?;
-    grapple::release(state, &mut events);
+    settle(state, &mut events);
     Ok(events)
 }
 

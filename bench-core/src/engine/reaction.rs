@@ -158,7 +158,7 @@ pub(super) fn spell_cast_windows(state: &EncounterState, caster: usize, spell_id
     let mut windows: Vec<ReactionWindow> = state
         .combatants
         .iter()
-        .filter(|r| r.side_id != caster.side_id && can_react(state, r).is_ok())
+        .filter(|r| r.side_id != state.acting_side(caster) && can_react(state, r).is_ok())
         .filter_map(|r| {
             let block = stat_block(state, r).ok()?;
             let options: Vec<ReactionOption> = block
@@ -219,7 +219,8 @@ impl Ineligible {
 pub(super) fn opportunity_eligibility(state: &EncounterState, reactor: usize, mover: usize) -> Result<(), Ineligible> {
     let r = &state.combatants[reactor];
     let m = &state.combatants[mover];
-    if r.side_id == m.side_id {
+    // Control turns a creature on its own side, so neither end of one is refused for its side.
+    if r.side_id == m.side_id && state.control_of(&r.id).is_none() && state.control_of(&m.id).is_none() {
         return Err(Ineligible::Rule(format!("{} is on {}'s side", r.id, m.id)));
     }
     can_react(state, r).map_err(Ineligible::Rule)?;

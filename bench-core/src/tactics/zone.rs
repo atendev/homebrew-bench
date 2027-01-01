@@ -118,7 +118,7 @@ impl<'a> Ctx<'a> {
             let (mut foes, mut allies, closing, aura): (Vec<&Combatant>, Vec<&Combatant>, bool, Option<&str>) = match zone.origin {
                 ZoneOrigin::TargetPoint => {
                     let ids = roster.as_ref().map_or(&[][..], |p| &p.targets);
-                    let (f, a) = ids.iter().filter_map(|id| self.combatant(id)).partition(|c: &&Combatant| c.side_id != actor.side_id);
+                    let (f, a) = ids.iter().filter_map(|id| self.combatant(id)).partition(|c: &&Combatant| !self.with(actor, c));
                     (f, a, false, None)
                 }
                 ZoneOrigin::Self_ => {
@@ -237,7 +237,7 @@ impl<'a> Ctx<'a> {
             let mut add = |id: &str, times: f64, wakes: bool| {
                 let Some(t) = self.combatant(id) else { return };
                 let value = uncapped(t).capped(hit_points(t));
-                if t.side_id == actor.side_id {
+                if self.with(actor, t) {
                     harm += (value.total_damage() + value.control) * times;
                     return;
                 }
@@ -290,7 +290,7 @@ impl<'a> Ctx<'a> {
         let spared = crate::engine::aura_spared(self.state, &actor.id, &zone.effect).expect("a planning actor has a stat block and a spell book");
         let read: Vec<&Combatant> = engaged.iter().chain(fill.iter()).filter(|id| !spared.contains(id)).filter_map(|id| self.combatant(id)).collect();
         if !read.is_empty() {
-            let (foes, allies) = read.into_iter().partition(|c| c.side_id != actor.side_id);
+            let (foes, allies) = read.into_iter().partition(|c| !self.with(actor, c));
             return (foes, allies, false, "read from engagement");
         }
         if !self.opponents(actor).any(|o| o.end_state == EndState::Active && self.band(actor, o) == RangeBand::Near) {

@@ -135,7 +135,7 @@ impl<'a> Ctx<'a> {
         weighted_rounds(h, self.concentration_keep(actor), false)
     }
 
-    fn casts_concentration(&self, block: &StatBlock, ability: &AbilityEntry) -> bool {
+    pub(super) fn casts_concentration(&self, block: &StatBlock, ability: &AbilityEntry) -> bool {
         ability.effects.iter().any(|e| match e {
             Effect::Cast(c) => query::bound_cast_effects(block, &self.book, c).is_some_and(|(_, conc)| conc),
             _ => false,

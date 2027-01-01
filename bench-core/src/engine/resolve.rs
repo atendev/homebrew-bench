@@ -77,7 +77,7 @@ pub(super) fn resolve_effect(
             }
         }
     }
-    grapple::release(state, events);
+    settle(state, events);
     Ok(())
 }
 
@@ -733,7 +733,8 @@ pub(super) fn retarget_if_down(state: &EncounterState, actor_id: &str, target_id
     }
     let Some(actor) = state.combatants.iter().find(|c| c.id == actor_id) else { return keep };
     let charmers = charm::charmers(state, actor);
-    let mut up = state.combatants.iter().filter(|c| c.side_id != actor.side_id && !down(c));
+    let side = state.acting_side(actor);
+    let mut up = state.combatants.iter().filter(|c| c.id != actor.id && c.side_id != side && !down(c));
     if let Some(c) = up.clone().find(|c| !charmers.contains(&c.id.as_str())) {
         return Ok(c.id.clone());
     }

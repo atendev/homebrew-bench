@@ -2059,6 +2059,50 @@
     "notes": "The engine does not model Legendary Resistance or Magic Resistance, so the trip to another plane reads high against creatures that have them.",
     "source": "SRD 5.2.1"
   },
+  "dominate-beast": {
+    "agent_clauses": [
+      "The caster has a telepathic link with the Charmed target."
+    ],
+    "casting_time": "action",
+    "concentration": true,
+    "target_count": 1,
+    "effects": [
+      {
+        "saving_throw": {
+          "ability": "wis",
+          "advantage": "fighting",
+          "creature_type_gate": ["beast"],
+          "damage": [],
+          "dc": 0,
+          "half_on_success": false,
+          "no_damage_on_success": false,
+          "on_failure": [
+            {
+              "condition": {
+                "condition": "charmed",
+                "duration": {
+                  "until_save": {
+                    "ability": "wis",
+                    "concentration": true,
+                    "on_damage": "normal",
+                    "turn_end": false
+                  }
+                },
+                "source_ability": "dominate-beast",
+                "while": [{"target": "controlled", "change": "none"}]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "id": "dominate-beast",
+    "level": 4,
+    "name": "Dominate Beast",
+    "notes": "Only a Beast can be dominated, so its row covers fewer fights. The caster orders the target's whole turn; in batch it attacks its former allies. Overstated: they neither attack it nor try to free it. Understated: it makes no Reaction the caster pays for and takes no order to harm itself. Direction unclear: it takes none of its own reactions or legendary actions, and the caster's side makes no Opportunity Attack on it.",
+    "source": "SRD 5.2.1",
+    "upcast_clause": "Your Concentration can last longer with a spell slot of level 5 (up to 10 minutes), 6 (up to 1 hour), or 7+ (up to 8 hours)."
+  },
   "dominate-monster": {
     "casting_time": "action",
     "concentration": true,
@@ -2084,7 +2128,8 @@
                     "turn_end": false
                   }
                 },
-                "source_ability": "dominate-monster"
+                "source_ability": "dominate-monster",
+                "while": [{"target": "controlled", "change": "none"}]
               }
             }
           ]
@@ -2094,6 +2139,7 @@
     "id": "dominate-monster",
     "level": 8,
     "name": "Dominate Monster",
+    "notes": "The caster orders the target's whole turn; in batch it attacks its former allies. Overstated: they neither attack it nor try to free it. Understated: it makes no Reaction the caster pays for and takes no order to harm itself. Direction unclear: it takes none of its own reactions or legendary actions, and the caster's side makes no Opportunity Attack on it.",
     "source": "SRD 5.2.1",
     "upcast_clause": "Your Concentration can last longer with a level 9 spell slot (up to 8 hours)."
   },
@@ -2109,6 +2155,7 @@
         "saving_throw": {
           "ability": "wis",
           "advantage": "fighting",
+          "creature_type_gate": ["humanoid"],
           "damage": [],
           "dc": 0,
           "half_on_success": false,
@@ -2125,7 +2172,8 @@
                     "turn_end": false
                   }
                 },
-                "source_ability": "dominate-person"
+                "source_ability": "dominate-person",
+                "while": [{"target": "controlled", "change": "none"}]
               }
             }
           ]
@@ -2135,6 +2183,7 @@
     "id": "dominate-person",
     "level": 5,
     "name": "Dominate Person",
+    "notes": "Only a Humanoid can be dominated, so its row covers fewer fights. The caster orders the target's whole turn; in batch it attacks its former allies. Overstated: they neither attack it nor try to free it. Understated: it makes no Reaction the caster pays for and takes no order to harm itself. Direction unclear: it takes none of its own reactions or legendary actions, and the caster's side makes no Opportunity Attack on it.",
     "source": "SRD 5.2.1",
     "upcast_clause": "Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours)."
   },

@@ -299,7 +299,7 @@ impl<'a> Ctx<'a> {
                         c.id != target.id && c.end_state == EndState::Active && (c.engagement.contains(&target.id) || target.engagement.contains(&c.id))
                     });
                     for other in near {
-                        let sign = if other.side_id == actor.side_id { -1.0 } else { 1.0 };
+                        let sign = if self.with(actor, other) { -1.0 } else { 1.0 };
                         sum.add(self.effect_value(actor, block, &area.effect, other, depth + 1, footing).0.scaled(sign));
                     }
                     sum
@@ -517,7 +517,7 @@ impl<'a> Ctx<'a> {
     /// from the same `source_ability`.
     pub(super) fn bearer_value<'m>(&self, outlook: &BuffOutlook, bearer: &Combatant, modifiers: impl Iterator<Item = &'m TimedModifier>) -> BearerValue {
         let actor = outlook.by.actor;
-        let opposed = bearer.side_id != actor.side_id;
+        let opposed = !self.with(actor, bearer);
         let in_read = outlook.in_read.unwrap_or_else(|| self.in_read());
         let mut out = BearerValue::default();
         for m in modifiers {

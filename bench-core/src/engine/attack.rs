@@ -124,7 +124,7 @@ pub(super) fn resolve_attack(
                     _ => resolve_effect(state, stream, actor_id, effect.clone(), hit, events)?,
                 }
             }
-            grapple::release(state, events);
+            settle(state, events);
         }
         end_triggering_attack(state, stream, target_id, events)?;
     }

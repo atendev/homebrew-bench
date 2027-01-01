@@ -13,7 +13,8 @@ impl<'a> Ctx<'a> {
     }
 
     pub(super) fn opportunity_decision(&self, reactor: &Combatant, mover: &Combatant) -> OpportunityDecision {
-        let pick = self.opportunity_value(reactor, mover);
+        // Neither side of a control swings at the bearer, and it swings at nobody off its turn (ADR 0038).
+        let pick = if self.controlled(reactor) || self.controlled(mover) { None } else { self.opportunity_value(reactor, mover) };
         let reserve = self.reaction_reserve(reactor);
         OpportunityDecision { pick, reserve }
     }
@@ -265,6 +266,9 @@ impl<'a> Ctx<'a> {
         let (Some(reactor), Some(mover)) = (self.combatant(reactor_id), self.combatant(mover_id)) else {
             return hold("no such combatant".into());
         };
+        if self.controlled(mover) {
+            return hold("it is controlled".into());
+        }
         let decision = self.opportunity_decision(reactor, mover);
         let Some(pick) = decision.pick.as_ref().filter(|p| window.option(&p.attack_id).is_some()) else {
             return hold("no at-will melee attack".into());
