@@ -51,6 +51,8 @@ pub enum Feature {
     CheckModifiers,
     /// Advantage or Disadvantage on every saving throw, which a death save is.
     DeathSaveModifiers,
+    /// An `attack_rolls` modifier with `advantage`.
+    AttackAdvantage,
 }
 
 impl Feature {
@@ -75,6 +77,7 @@ impl Feature {
             Feature::GrantedAdvantage => "granted advantage",
             Feature::CheckModifiers => "check modifiers",
             Feature::DeathSaveModifiers => "death save modifiers",
+            Feature::AttackAdvantage => "attack advantage",
             Feature::UnheldConditions => "unheld conditions",
         }
     }
@@ -120,6 +123,8 @@ pub const RULES: &[(Feature, u32)] = &[
     (Feature::CheckModifiers, 1),
     // 1: death saves read Advantage and Disadvantage that reach every saving throw (ticket 243).
     (Feature::DeathSaveModifiers, 1),
+    // 1: the planner values Advantage on a buff bearer's attack rolls (ticket 244).
+    (Feature::AttackAdvantage, 1),
 ];
 
 /// Every feature the block's own abilities use. Spells it casts are in its spell closure.
@@ -238,6 +243,9 @@ fn add_effect(effect: &Effect, out: &mut BTreeSet<Feature>) {
             }
             if matches!(m.target, ModifierTarget::ExtraDamage { from: RiderFrom::Source, .. }) {
                 out.insert(Feature::Marks);
+            }
+            if m.target == ModifierTarget::AttackRolls && matches!(m.change, ModifierChange::Advantage) {
+                out.insert(Feature::AttackAdvantage);
             }
             if m.bearer == ModifierBearer::Target && m.target == ModifierTarget::AttacksAgainst && matches!(m.change, ModifierChange::Advantage) {
                 out.insert(Feature::GrantedAdvantage);

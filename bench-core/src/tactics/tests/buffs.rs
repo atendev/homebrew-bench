@@ -177,3 +177,46 @@ fn a_heal_on_a_standing_ally_is_unchanged_and_carries_no_revive_tag() {
     price.check(&reason);
     assert!(price.take && close(price.value, 2.0) && close(price.chance, 1.0), "a heal counts the 2 hit points it restores: {reason}");
 }
+
+fn advantage_on_attack_rolls() -> TimedModifier {
+    serde_json::from_value(serde_json::json!({"bearer": "target", "change": "advantage", "duration": {"hours": 8},
+        "source_ability": "true-aim", "target": "attack_rolls"}))
+    .unwrap()
+}
+
+fn current_haste_fight() -> EncounterState {
+    let mut state = haste_fight(25, 300);
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+    state
+}
+
+#[test]
+fn attack_advantage_goes_to_the_ally_whose_attacks_gain_most_from_it() {
+    let mut state = current_haste_fight();
+    let rank = |state: &EncounterState| rank_buff_bearers(state, &PolicyConstants::default(), "caster", &[&advantage_on_attack_rolls()]);
+    assert_eq!(rank(&state)[0], "striker");
+
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::AttackAdvantageValue.before();
+    assert_eq!(rank(&state)[0], "caster");
+}
+
+#[test]
+fn attack_advantage_is_worth_nothing_to_a_bearer_whose_save_beats_its_attack() {
+    let mut state = current_haste_fight();
+    let breath: Effect = serde_json::from_value(serde_json::json!({"saving_throw": {"ability": "dex", "dc": 25, "half_on_success": false, "no_damage_on_success": true,
+        "damage": [{"dice": "20d6", "type": "fire"}]}}))
+    .unwrap();
+    let mut roar = flat("roar", 1);
+    roar.effects = vec![breath];
+    snapshot(&mut state, "striker").actions.push(roar);
+    let constants = PolicyConstants::default();
+    let ctx = Ctx::new(&state, &constants, Some(Section::Action));
+    let (caster, striker) = (ctx.combatant("caster").unwrap(), ctx.combatant("striker").unwrap());
+    let term = ctx.modifier_term(Scored { actor: caster, magic: Default::default() }, striker, &advantage_on_attack_rolls(), false, false);
+    assert!(term.is_none());
+    let sword_only = current_haste_fight();
+    let ctx = Ctx::new(&sword_only, &constants, Some(Section::Action));
+    let (caster, striker) = (ctx.combatant("caster").unwrap(), ctx.combatant("striker").unwrap());
+    let term = ctx.modifier_term(Scored { actor: caster, magic: Default::default() }, striker, &advantage_on_attack_rolls(), false, false).unwrap();
+    assert!((term.value.damage - SWORD * 0.095).abs() < 1e-9, "{}", term.value.damage);
+}
