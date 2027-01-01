@@ -1548,3 +1548,9 @@ fn the_charms_and_dominates_give_advantage_to_a_target_being_fought() {
         assert!(!book[id]["agent_clauses"].to_string().contains("Advantage"), "{id}");
     }
 }
+
+#[test]
+fn command_lists_halt_first_and_approach_after_grovel() {
+    let command = SpellEffect::parse(effects_file()["command"].clone()).unwrap();
+    assert_eq!(command.choice_ids(), ["halt", "grovel", "drop", "approach", "flee"]);
+}

@@ -847,3 +847,21 @@ fn a_foes_likely_rolls_come_from_the_alternative_it_can_see_to_use() {
     assert!(rolls(&one_claw) > 0.0);
     assert_eq!(rolls(&step), rolls(&one_claw));
 }
+
+#[test]
+fn a_command_is_only_ever_halt_or_grovel() {
+    let choice = |allies: &dyn Fn(&mut EncounterState)| {
+        let mut state = claw_duel(["1d8", "1d8"], [30, 30]);
+        allies(&mut state);
+        engage(&mut state, "ogre", "a");
+        let caster = snapshot(&mut state, "a");
+        caster.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Wis, save_dc: 18, attack_bonus: 0 });
+        caster.spell_slots = Some(vec![2]);
+        caster.actions = vec![entry(serde_json::json!({"id": "command", "name": "command", "kind": "modeled",
+            "effects": [{"cast": {"spell_id": "command", "slot_level": 1, "upcast": false}}]}))];
+        choose_action(&state, "a").choice.unwrap()
+    };
+    assert_eq!(choice(&|state| engage(state, "ogre", "b")), "grovel", "a melee ally makes use of Prone");
+    let immune = |state: &mut EncounterState| snapshot(state, "ogre").condition_immunities = vec![Condition::Prone];
+    assert_eq!(choice(&immune), "halt", "where Prone adds nothing the tie goes to the first listed, never to approach");
+}
