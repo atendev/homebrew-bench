@@ -57,3 +57,4 @@
 | 145 | task | claude-sonnet-5-6 | medium | default | 2 | - | 3.01M | $1.78 |
 | 242 | task | claude-sonnet-5-6 | medium | default | 2 | - | 8.64M | $3.51 |
 | 243 | task | claude-sonnet-5-6 | medium | default | 2 | - | 5.56M | $2.20 |
+| 244 | task | claude-sonnet-5-6 | medium | default | 1 | - | 4.32M | $1.62 |
