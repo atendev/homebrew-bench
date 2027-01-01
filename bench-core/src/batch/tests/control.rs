@@ -6,7 +6,7 @@ use crate::batch::log::Log;
 use crate::encounter::{EncounterState, RangeBand};
 use crate::engine::{ReactionAnswer, ReactionOption, ReactionWindow, StepRequest, WindowTrigger};
 use crate::rules_vintage::RulesVintage;
-use crate::stat_block::{AbilityEntry, Condition, };
+use crate::stat_block::{AbilityEntry, Condition};
 use crate::tactics::{self, PolicyConstants, Section};
 use crate::testing::{test_combatant, test_encounter, test_stat_block};
 use serde_json::json;
