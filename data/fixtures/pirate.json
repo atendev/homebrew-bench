@@ -72,10 +72,37 @@
       "name": "Dagger"
     },
     {
-      "default_resolution": "skipped",
       "desc": "Wisdom Saving Throw: DC 12, one creature the pirate can see within 30 feet. Failure: The target has the Charmed condition until the start of the pirate’s next turn.",
+      "effects": [
+        {
+          "saving_throw": {
+            "ability": "wis",
+            "creature_type_gate": null,
+            "damage": [],
+            "dc": 12,
+            "half_on_success": false,
+            "hp_gate": null,
+            "immunity_after_success": false,
+            "no_damage_on_success": false,
+            "on_failure": [
+              {
+                "condition": {
+                  "condition": "charmed",
+                  "duration": {
+                    "rounds": 1
+                  },
+                  "source_ability": "enthralling-panache"
+                }
+              }
+            ],
+            "repeat_save": null,
+            "two_stage": null
+          }
+        }
+      ],
       "id": "enthralling-panache",
-      "kind": "unmodeled",
+      "kind": "modeled",
+      "must_see": "target",
       "name": "Enthralling Panache"
     }
   ],
