@@ -22,6 +22,7 @@ mod grapple;
 mod hit_point_bands;
 mod lighting;
 mod legendary_resistance;
+mod monster_charms;
 mod magic_resistance;
 mod modifiers_and_haste;
 mod must_see;
