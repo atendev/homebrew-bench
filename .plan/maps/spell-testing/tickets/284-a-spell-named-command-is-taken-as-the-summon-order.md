@@ -1,0 +1,16 @@
+---
+id: 284
+title: A spell with action id command is taken as the summon order
+type: task
+mode: AFK
+blocked_by: []
+---
+
+## Question
+
+A spell action with id `command` is taken as the built-in summon order when the caster holds `bonus_action` summons (`bench-core/src/engine/summoned.rs`), so the Command spell is never cast. Fix it. If the fix changes fight outcomes, it needs a rules vintage step and an epoch decision (ADR 0035, 0036) and counts as a regen ticket.
+
+## Notes
+
+- Skills: `tdd`, `codebase-design`, `code-review`.
+- Source: [259](259-build-the-command-and-compulsion-entries.md) (report: ../assets/259-build-the-command-and-compulsion-entries-report.md).

@@ -15,3 +15,4 @@ Build the `controlled` modifier target and the three Dominates as 206 decided, p
 - Skills: `tdd`, `codebase-design`, `domain-modeling`, `code-review`.
 - Source: [206](206-caster-directed-control-spells.md), "Tickets to add" item 3 (report: ../assets/206-caster-directed-control-spells-report.md).
 - Regen ticket: never run beside another regen ticket. Monster curve rows at party levels 13 and up go stale too.
+- From 259: update the `controlled` intake line in `spell-intake.md`.
