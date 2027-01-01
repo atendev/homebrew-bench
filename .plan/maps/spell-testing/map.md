@@ -274,6 +274,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [A spell with action id command is taken as the summon order](tickets/284-a-spell-named-command-is-taken-as-the-summon-order.md): a `command` with a target casts the creature's own ability and one without still orders summons; new `CommandSpell` vintage, engine 0.1.154, no epoch bump
 - [Build the controlled modifier and the Dominates](tickets/261-build-the-controlled-modifier-and-the-dominates.md): `controlled` and the three Dominates are built; none is cast in the batch tables, so the planner is left alone (engine 0.1.155)
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md): Sprite, Pirate, Harpy and the vampire and bat forms now charm in fights; the mist form and the rest are listed as unmodeled (engine 0.1.156)
+- [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md): the planner keeps an Invisibility it is concentrating on for the caster or an ally; no stored row changes, and only a homebrew long-cast Invisibility could trigger it today (engine 0.1.157)
 
 ## Not yet specified
 
@@ -314,7 +315,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Set must-see on the shipped spells](tickets/268-set-must-see-on-the-shipped-spells.md)
 - [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md)
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md)
-- [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
 - [Read Frightened, Invisible and Incapacitated on escape checks and Initiative](tickets/281-read-more-conditions-on-escape-checks-and-initiative.md)
 - [Build Holy Aura's save Advantage on allies in its Emanation](tickets/282-build-holy-auras-save-advantage-on-allies.md)
 - [Build Beacon of Hope's Advantage on death saves](tickets/283-build-beacon-of-hope-death-save-advantage.md)
@@ -518,7 +518,7 @@ Blocking in brackets.
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md) (closed)
 - [Build target sight on saving throws](tickets/276-build-target-sight-on-saving-throws.md) (closed)
 - [Count up to 4 rounds for a lasting condition](tickets/279-count-up-to-4-rounds-for-a-lasting-condition.md) (blocked by 278)
-- [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md)
+- [Keep an ally buff the planner would drop for another concentration spell](tickets/280-keep-an-ally-buff-the-planner-would-drop-for-concentration.md) (closed)
 - [Read Frightened, Invisible and Incapacitated on escape checks and Initiative](tickets/281-read-more-conditions-on-escape-checks-and-initiative.md)
 - [Build Holy Aura's save Advantage on allies in its Emanation](tickets/282-build-holy-auras-save-advantage-on-allies.md)
 - [Build Beacon of Hope's Advantage on death saves](tickets/283-build-beacon-of-hope-death-save-advantage.md)
