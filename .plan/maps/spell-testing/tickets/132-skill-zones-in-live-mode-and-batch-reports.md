@@ -1,6 +1,6 @@
 ---
 id: 132
-title: Skill: zones in live mode and batch reports
+title: "Skill: zones in live mode and batch reports"
 type: task
 mode: AFK
 blocked_by: []

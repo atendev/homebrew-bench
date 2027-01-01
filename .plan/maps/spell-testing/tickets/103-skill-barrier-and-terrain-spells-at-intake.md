@@ -1,6 +1,6 @@
 ---
 id: 103
-title: Skill: barrier and terrain spells at intake
+title: "Skill: barrier and terrain spells at intake"
 type: task
 mode: AFK
 blocked_by: [098, 100, 102]

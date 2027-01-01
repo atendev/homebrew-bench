@@ -1,6 +1,6 @@
 ---
 id: 127
-title: Build Enlarge/Reduce: read damage_rolls and model size
+title: "Build Enlarge/Reduce: read damage_rolls and model size"
 type: task
 mode: AFK
 blocked_by: []

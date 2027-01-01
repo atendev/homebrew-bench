@@ -1,6 +1,6 @@
 ---
 id: 089
-title: Skill: zone spells at intake
+title: "Skill: zone spells at intake"
 type: task
 mode: AFK
 blocked_by: [084, 085]
