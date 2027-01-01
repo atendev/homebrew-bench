@@ -270,6 +270,7 @@ A spell-testing spec. Each homebrew spell is converted into an effects entry, ch
 - [Ability check Disadvantage on Escape](./tickets/233-ability-check-disadvantage-on-escape.md): answered by 242's build.
 - [Death saves honor save advantage and disadvantage](./tickets/243-death-saves-honor-save-advantage-and-disadvantage.md): death saves roll with save Advantage or Disadvantage (engine 0.1.152, `DeathSaveModifiers` vintage, own `death_save_modifiers` epoch).
 - [Value attack advantage when picking a buff's bearer](./tickets/244-value-attack-advantage-when-picking-a-buff-bearer.md): the planner prices attack-roll Advantage from real hit chances when picking a bearer (engine 0.1.153, `AttackAdvantageValue` vintage, own `attack_advantage` epoch).
+- [Build the Command and Compulsion entries](./tickets/259-build-the-command-and-compulsion-entries.md): Command is one WIS save with five options (`halt` first) and Compulsion is a new Charmed entry; 11 lift rows regenerated.
 
 ## Not yet specified
 
@@ -307,7 +308,6 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Switch the SRD aura entries](tickets/191-switch-the-srd-aura-entries.md)
 - [Switch the SRD save immunity entries](tickets/210-switch-the-srd-save-immunity-entries.md)
 - [Import Legendary Resistance and Magic Resistance](tickets/218-import-legendary-resistance-and-magic-resistance.md)
-- [Build the Command and Compulsion entries](tickets/259-build-the-command-and-compulsion-entries.md)
 - [Set must-see on the shipped spells](tickets/268-set-must-see-on-the-shipped-spells.md)
 - [Set must-see on the stat blocks](tickets/269-set-must-see-on-the-stat-blocks.md)
 - [Model the monsters' Charmed effects](tickets/275-model-the-monsters-charmed-effects.md)
@@ -317,6 +317,7 @@ Open, unblocked, unclaimed tickets. None blocks the destination.
 - [Read Frightened, Invisible and Incapacitated on escape checks and Initiative](tickets/281-read-more-conditions-on-escape-checks-and-initiative.md)
 - [Build Holy Aura's save Advantage on allies in its Emanation](tickets/282-build-holy-auras-save-advantage-on-allies.md)
 - [Build Beacon of Hope's Advantage on death saves](tickets/283-build-beacon-of-hope-death-save-advantage.md)
+- [A spell with action id command is taken as the summon order](tickets/284-a-spell-named-command-is-taken-as-the-summon-order.md)
 
 ## Build tickets
 
@@ -502,7 +503,7 @@ Blocking in brackets.
 - [Build the swallow effect](tickets/254-build-the-swallow-effect.md) (blocked by 098, 253)
 - [Plan swallows in batch](tickets/255-plan-swallows-in-batch.md) (blocked by 254)
 - [Switch the SRD swallowers and engulfers](tickets/256-switch-the-srd-swallowers-and-engulfers.md) (blocked by 255, 231)
-- [Build the Command and Compulsion entries](tickets/259-build-the-command-and-compulsion-entries.md) (blocked by 273)
+- [Build the Command and Compulsion entries](tickets/259-build-the-command-and-compulsion-entries.md) (closed)
 - [Build save Advantage while fighting](tickets/260-build-save-advantage-while-fighting.md) (closed)
 - [Build the controlled modifier and the Dominates](tickets/261-build-the-controlled-modifier-and-the-dominates.md) (blocked by 260, 273, 277)
 - [Price Faerie Fire's Advantage from hit chances](tickets/263-price-faerie-fires-advantage-from-hit-chances.md) (closed)
@@ -521,6 +522,7 @@ Blocking in brackets.
 - [Read Frightened, Invisible and Incapacitated on escape checks and Initiative](tickets/281-read-more-conditions-on-escape-checks-and-initiative.md)
 - [Build Holy Aura's save Advantage on allies in its Emanation](tickets/282-build-holy-auras-save-advantage-on-allies.md)
 - [Build Beacon of Hope's Advantage on death saves](tickets/283-build-beacon-of-hope-death-save-advantage.md)
+- [A spell with action id command is taken as the summon order](tickets/284-a-spell-named-command-is-taken-as-the-summon-order.md)
 - [Build the Charmed price](tickets/277-build-the-charmed-price.md) (closed)
 
 ### Grilling tickets
