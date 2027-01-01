@@ -849,6 +849,27 @@ fn a_foes_likely_rolls_come_from_the_alternative_it_can_see_to_use() {
 }
 
 #[test]
+fn the_planned_command_spell_casts_while_its_caster_holds_an_uncommanded_summon() {
+    let mut state = claw_duel(["1d8", "1d8"], [30, 30]);
+    let caster = snapshot(&mut state, "a");
+    caster.spellcasting = Some(crate::stat_block::Spellcasting { ability: crate::stat_block::Ability::Wis, save_dc: 18, attack_bonus: 0 });
+    caster.spell_slots = Some(vec![2]);
+    caster.actions = vec![entry(serde_json::json!({"id": "command", "name": "command", "kind": "modeled",
+        "effects": [{"cast": {"spell_id": "command", "slot_level": 1, "upcast": false}}]}))];
+    state.combatants.iter_mut().find(|c| c.id == "b").unwrap().summon =
+        Some(crate::encounter::SummonLink { summoner: "a".into(), spell_id: "conjure".into(), command: crate::summon::SummonCommand::BonusAction, commanded: false });
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+    state.active_turn = Some("a".into());
+    let plan = choose_action(&state, "a");
+    assert_eq!(plan.action_id, "command");
+    crate::engine::step_events(&mut state, crate::engine::StepRequest::Action {
+        actor_id: "a".into(), action_id: plan.action_id, target_ids: plan.targets, slot_level: None, extra: false, choice: plan.choice,
+    }).unwrap();
+    assert!(state.combatants.iter().find(|c| c.id == "a").unwrap().action_economy.action_used);
+    assert!(state.combatants.iter().find(|c| c.id == "b").unwrap().summon.as_ref().unwrap().is_uncommanded());
+}
+
+#[test]
 fn a_command_is_only_ever_halt_or_grovel() {
     let choice = |allies: &dyn Fn(&mut EncounterState)| {
         let mut state = claw_duel(["1d8", "1d8"], [30, 30]);

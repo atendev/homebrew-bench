@@ -353,3 +353,42 @@ fn a_summon_with_no_hit_points_is_refused() {
     assert!(err.contains("at least 1"), "{err}");
     assert!(summon.check(Some(0)).unwrap_err().contains("at least 1"));
 }
+
+/// A druid with an ability of its own by the id `command`, as a Command caster has, holding a summon.
+fn caster_with_its_own_command() -> EncounterState {
+    let mut druid = test_stat_block("druid", "Druid", 30, 12);
+    druid.actions.push(serde_json::from_value(json!({"id": "command", "name": "Command", "kind": "modeled",
+        "effects": [{"damage": {"dice": "1d4", "type": "psychic"}}]})).unwrap());
+    let mut state = party();
+    state.stat_blocks = test_encounter(vec![druid, test_stat_block("ogre", "Ogre", 59, 11)], vec![]).stat_blocks;
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CURRENT;
+    cast(&mut state, summon_effect(json!(1), SummonCommand::BonusAction)).unwrap();
+    state.combatants[1].action_economy = Default::default();
+    state.active_turn = Some("druid".into());
+    state
+}
+
+fn command_ogre(state: &mut EncounterState) {
+    step_events(state, StepRequest::Action { actor_id: "druid".into(), action_id: "command".into(), target_ids: vec!["ogre".into()], slot_level: None, extra: false, choice: None }).unwrap();
+}
+
+#[test]
+fn a_command_at_a_target_uses_the_casters_own_ability_and_one_at_nobody_orders_its_summons() {
+    let mut state = caster_with_its_own_command();
+    command_ogre(&mut state);
+    assert!(state.combatants[0].hp < 59);
+    assert!(state.combatants[1].action_economy.action_used);
+    assert!(!state.combatants[1].action_economy.bonus_action_used && !link(&state, "wolf").commanded);
+
+    act(&mut state, "druid", "command").unwrap();
+    assert!(link(&state, "wolf").commanded);
+}
+
+#[test]
+fn a_save_from_before_the_command_spell_step_still_takes_it_as_the_order() {
+    let mut state = caster_with_its_own_command();
+    state.settings.rules_vintage = crate::rules_vintage::RulesVintage::CommandSpell.before();
+    command_ogre(&mut state);
+    assert!(link(&state, "wolf").commanded);
+    assert_eq!(state.combatants[0].hp, 59);
+}
